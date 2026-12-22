@@ -1,0 +1,40 @@
+[package]
+name = "chain-schedule"
+version = "0.31.18"
+description = "Checks a release list's chainSchedule before it is signed (CHAIN-SPEC 3.3's publisher rules), and encodes and decodes its entries, with chain-tx's own rule schedule code"
+edition.workspace = true
+# chain-tx's.
+rust-version = "1.89"
+license.workspace = true
+publish.workspace = true
+
+# A tool for the release tooling, not part of the node. It reads files and
+# prints JSON; every rule it applies is chain-tx's.
+[dependencies]
+chain-tx = { path = "../../crates/chain-tx" }
+# genesisFilesRoot and the reservations decoder (CHAIN-SPEC 4.7).
+chain-state = { path = "../../crates/chain-state", default-features = false }
+# The genesis files' writers (CHAIN-SPEC 3.5, 8.1), which check every
+# authorization through the anchor a node builds, its BLS checks, and the
+# input files' forms (`forms`), which the node's exports write too.
+chain-block = { path = "../../crates/chain-block", features = ["forms"] }
+chain-exec = { path = "../../crates/chain-exec" }
+keys = { path = "../../crates/keys" }
+# The first roster from the daily grants (`genesis-release`): the grants
+# book and P53's checks of each grant.
+chain-node = { path = "../../crates/chain-node" }
+# The workspace's pin.
+serde_json = "=1.0.157"
+# P28 2.4's cid of a cluster (commit::tdh::cid), the daily path's own, for
+# genesis-release's check of the clusters execution reads whole.
+commit = { path = "../../crates/commit" }
+tdh-core = { path = "../../crates/tdh-core" }
+
+[dev-dependencies]
+# Test grants for genesis-release: the daily grant and its encoding.
+protocol = { path = "../../crates/protocol" }
+# Wallets that sign a test roster for a test network.
+chain-tx = { path = "../../crates/chain-tx", features = ["test-utils"] }
+# (commit and tdh-core, above, also give the tests chain 1's NETWORK_ID, the
+# devnets' and the export's wallet leaves.)
+node-api = { path = "../../crates/node-api" }

@@ -1,0 +1,54 @@
+{
+ "description": "No result: EVENTS_THROUGH(F) still checks every delegation event in blocks <= B. Two events at one position in a block after F and before B make the input invalid, although S6.2 never reads them (P26 S6.0, S3.1).",
+ "cycle": {
+  "block": 26215721,
+  "timestamp": 1792281599
+ },
+ "consolidation": {
+  "through": 26215000
+ },
+ "consolidation_events": [
+  {
+   "block": 101,
+   "tx_index": 0,
+   "log_index": 0,
+   "kind": "REGISTER",
+   "from": "0x00000000000000000000000000000000000000a1",
+   "to": "0x00000000000000000000000000000000000000b2",
+   "collection": "memes",
+   "timestamp": 1477694159
+  },
+  {
+   "block": 102,
+   "tx_index": 0,
+   "log_index": 0,
+   "kind": "REGISTER",
+   "from": "0x00000000000000000000000000000000000000b2",
+   "to": "0x00000000000000000000000000000000000000a1",
+   "collection": "memes",
+   "timestamp": 1477694171
+  },
+  {
+   "block": 26215710,
+   "tx_index": 0,
+   "log_index": 0,
+   "kind": "REGISTER",
+   "from": "0x00000000000000000000000000000000000000c3",
+   "to": "0x00000000000000000000000000000000000000d4",
+   "collection": "memes",
+   "timestamp": 1792281467
+  },
+  {
+   "block": 26215710,
+   "tx_index": 0,
+   "log_index": 0,
+   "kind": "REGISTER",
+   "from": "0x00000000000000000000000000000000000000e5",
+   "to": "0x00000000000000000000000000000000000000f6",
+   "collection": "memes",
+   "timestamp": 1792281467
+  }
+ ],
+ "expected_invalid": "two delegation events at one position, in a block after F and <= B (P26 S6.0, S3.1)",
+ "derivation": "F = 26,215,000. A1-B2 is a valid pair at or before F. The events C3 -> D4 and E5 -> F6 both claim position (26,215,710, 0, 0), in a block after F and <= B = 26,215,721. S3.1's position checks cover every delegation event up to B whatever the source, so the input has no result."
+}

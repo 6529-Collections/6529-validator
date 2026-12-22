@@ -1,0 +1,81 @@
+/* The identity page's sections 6 to 8: Collection and creations
+   (idcollection.js), Control and safety (idcontrol.js), History
+   (idhistory.js). Colours are the app's tokens, so light and dark follow
+   the page's theme. The "coming" row (.idp-coming) is the page's own. */
+
+.idm { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); align-items: start; }
+.idm-history { grid-template-columns: 1fr; }
+.idm-block { min-width: 0; display: grid; gap: 14px; align-content: start; }
+.idm-sub { margin: 0; font-size: 16px; line-height: 24px; font-weight: 600; color: var(--ink-1); }
+.idm-group { display: grid; gap: 6px; padding-top: 12px; border-top: 1px solid var(--raised); }
+.idm-label { font-size: var(--fs-meta); line-height: var(--lh-meta); font-weight: 600; color: var(--ink-2); }
+.idm-count { margin: 0; font-size: 15px; line-height: 22px; color: var(--ink-1); font-variant-numeric: tabular-nums; }
+.idm-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: var(--fs-meta); line-height: var(--lh-meta); color: var(--ink-2); overflow-wrap: anywhere; }
+.idm-more-n { color: var(--ink-3); }
+.idm-ghow { color: var(--ink-3); }
+.idm .loading { padding: 0; text-align: left; font-size: var(--fs-meta); line-height: var(--lh-meta); }
+.idm .cap, .idm .small { margin: 0; }
+.idm-more { display: inline-flex; align-items: center; gap: 4px; justify-self: start; font-size: var(--fs-meta); line-height: var(--lh-meta); font-weight: 600; }
+.idm-more .g { width: 14px; height: 14px; }
+.idm-act { margin-left: 6px; font-size: var(--fs-meta); }
+.idm-warn { color: var(--wait); }
+
+/* Control and safety: each wallet's devices and recovery */
+.idm-wallets { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.idm-wrow { display: grid; gap: 2px; font-size: var(--fs-meta); line-height: var(--lh-meta); color: var(--ink-2); }
+.idm-wrow .mono { color: var(--ink-1); }
+.idm-wfacts { display: flex; flex-wrap: wrap; gap: 2px 14px; }
+
+/* History: one row per transaction */
+.idm-txs { margin: 0; padding: 0; list-style: none; }
+.idm-tx { display: flex; gap: 14px; align-items: baseline; justify-content: space-between; padding: 10px 0; border-top: 1px solid var(--raised); }
+.idm-tx:first-child { border-top: 0; padding-top: 0; }
+.idm-txm { min-width: 0; }
+.idm-txw { display: block; color: var(--ink-1); line-height: 22px; overflow-wrap: anywhere; }
+.idm-txst { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: var(--fs-meta); line-height: var(--lh-meta); color: var(--ink-3); }
+.idm-done { display: inline-flex; align-items: center; gap: 4px; color: var(--holds); cursor: help; }
+.idm-done .g { width: 14px; height: 14px; }
+.idm-state { color: var(--wait); }
+.idm-open { flex: none; display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-meta); white-space: nowrap; }
+.idm-open .g { width: 14px; height: 14px; }
+
+@media (max-width: 600px) {
+  .idm { grid-template-columns: 1fr; gap: 16px; }
+  .idm-tx { flex-wrap: wrap; gap: 4px 14px; }
+}
+
+/* A part that spans the section: the delegations table, the one Coming row */
+.idm-wide { grid-column: 1 / -1; }
+.idm-old .section.idsec { margin: 0; }
+/* the old Identity parts drawn in Control and safety: flat inside the section's card, no card in a card */
+.idm-old .card { background: none; border: 0; box-shadow: none; padding: 0; margin: 0; }
+.idm-old .section.idsec { padding: 0; }
+/* Control and safety: the group headings, then one size below them the
+   subheadings, Identity's old part headings among them */
+.idm-control .idm-sub { font-size: 18px; line-height: 26px; }
+.idm-control .idm-label, .idm-old .sechead, .idm-old .idgrouph { font-size: 15px; line-height: 22px; font-weight: 600; color: var(--ink-1); margin: 0; }
+.idm-old .idsechead { margin: 0 0 6px; }
+.idm-old .section.idsec { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--raised); }
+/* Shared wallets · Sign a request: inside the card, as the other links */
+.idm-old .rulemore { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: var(--fs-meta); line-height: var(--lh-meta); }
+/* History on a phone: Record in the same place on every row */
+@media (max-width: 600px) {
+  .idm-tx { display: grid; grid-template-columns: minmax(0, 1fr) auto; flex-wrap: nowrap; align-items: start; }
+  .idm-open { justify-self: end; }
+}
+/* The identity page has less room than the standalone delegation table.
+   Use the same stacked rows as on phones while the header is one column. */
+@media (max-width: 1100px) {
+  .idm-deleg > .idwideonly { display: none; }
+  .idm-deleg > .idnarrowonly { display: block; }
+}
+/* Control at full width: merges a third, devices and recovery two thirds */
+@media (min-width: 901px) { .idm-control { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); } }
+/* only a real link is blue */
+.idm-wrow > span.small, .idm-wrow .idm-wfacts span { color: var(--ink-2); }
+/* On a phone: Cancel manager on its own line at the right; a proxy TDH row's actions on one line under it */
+@media (max-width: 600px) {
+  .idm-mrow .idm-act { display: block; margin: 4px 0 0 auto; }
+  .idm-old .iddtop { flex-wrap: wrap; }
+  .idm-old .ptacts { display: flex; flex-wrap: nowrap; gap: 12px; flex-basis: 100%; }
+}

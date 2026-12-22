@@ -1,0 +1,74 @@
+{
+  "state": "live",
+  "reason": null,
+  "rule_version": 3,
+  "network_id": "0x5c1e00000000000000000000000000000000000000000000000000000000e2e2",
+  "registry_domain": "0x5c1e00000000000000000000000000000000000000000000000000000000e2e2",
+  "proposes": true,
+  "proposes_why": null,
+  "start_day": 20770,
+  "start_date": "2026-11-13",
+  "start_time": 1794571200000,
+  "head": {
+    "height": 4710,
+    "slot": 4721,
+    "time": 1795444170000,
+    "root": "0x5c1e00000000000000000000000000000000000000000000000000000000e2e2"
+  },
+  "finalized": {
+    "height": 4694,
+    "slot": 4704,
+    "time": 1795443660000,
+    "root": "0x5c1e00000000000000000000000000000000000000000000000000000000e2e2",
+    "epoch": 588,
+    "tdh_day": null
+  },
+  "safe": {
+    "height": 4694,
+    "slot": 4704,
+    "time": 1795443660000,
+    "root": "0x5c1e00000000000000000000000000000000000000000000000000000000e2e2",
+    "epoch": 588
+  },
+  "catch_up": null,
+  "slot_ms": 30000,
+  "epoch_slots": 8,
+  "final_after_ms": 600000,
+  "safe_after_ms": 360000,
+  "currency": {
+    "symbol": "$fake6529",
+    "asset_id": "0x5c1e00000000000000000000000000000000000000000000000000000000e2e2",
+    "decimals": 18,
+    "test": true
+  },
+  "switch": null,
+  "rules": {
+    "vest_divisor": 90,
+    "vest_dust": "1000000000000000000",
+    "vest_rule": 2
+  },
+  "fees": {
+    "base": [
+      {
+        "resource": 1,
+        "kind": "bytes",
+        "per_unit": "160000000000000"
+      },
+      {
+        "resource": 2,
+        "kind": "ru",
+        "per_unit": "1600000000000"
+      }
+    ],
+    "transfer_estimate": "283840000000000000",
+    "transfer_max_work": 143200,
+    "transfer_most": "354800000000000000"
+  },
+  "state_records": 41870212,
+  "pending": [],
+  "sync": null,
+  "own_turns": [],
+  "hide_block_turns_upload": 0,
+  "refetch": null,
+  "tdh_days": null
+}

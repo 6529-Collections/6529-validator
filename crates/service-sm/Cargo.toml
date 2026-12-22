@@ -1,0 +1,17 @@
+[package]
+name = "service-sm"
+version = "0.31.18"
+description = "The service's and the update's state machines, shared by the validator, the node and the desktop app: the holder's Stop (\"Stop stays off\"), the update verdict, Update now's download and install. Pure: no I/O, no clock, serde only, so the app shares them without linking the node"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+# Every version is pinned exactly, as the workspace pins them.
+[dependencies]
+serde = { version = "=1.0.230", features = ["derive"] }
+
+[dev-dependencies]
+# Already in the lock; its default features would add five crates.
+proptest = { version = "=1.12.0", default-features = false, features = ["std"] }
+serde_json = "=1.0.157"

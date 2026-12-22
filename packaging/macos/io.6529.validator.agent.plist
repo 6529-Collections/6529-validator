@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  The 6529 validator as a LaunchAgent of the user who opened
+  "6529 Validator.app" (packaging/README.md, "Installers"). The app writes
+  it to ~/Library/LaunchAgents/io.6529.validator.agent.plist with the
+  placeholders filled in: it runs `validator run` from inside the app, as
+  this user, whenever this user is logged in, with the data in
+  ~/Library/Application Support/6529-validator. No administrator password.
+
+  For a Mac that signs with no one logged in, use the system daemon instead
+  (`sudo validator service install`, docs/install/macos.md).
+-->
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>io.6529.validator.agent</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>{{BINARY}}</string>
+		<string>run</string>
+		<string>--data-dir</string>
+		<string>{{DATA_DIR}}</string>
+		<string>--no-browser</string>
+	</array>
+	<key>RunAtLoad</key>
+	<true/>
+	<!-- Started again after any exit, a clean one too: a SIGTERM that left
+	     the agent loaded (Activity Monitor's Quit, say) ended the validator
+	     with exit 0 and nothing started it (rc.8). Stop the validator in
+	     the app disables and unloads the agent, so it stays stopped. -->
+	<key>KeepAlive</key>
+	<true/>
+	<key>ThrottleInterval</key>
+	<integer>30</integer>
+	<key>ExitTimeOut</key>
+	<integer>60</integer>
+	<!-- From 0.28.1, Standard, as the system daemon is (packaging/launchd),
+	     not Background: macOS throttles a Background job's CPU, disk and
+	     network harder and delays its timers, and the validator keeps live
+	     connections and votes on time. -->
+	<key>ProcessType</key>
+	<string>Standard</string>
+	<!-- Umask 077 (63): what the validator creates is this user's only. -->
+	<key>Umask</key>
+	<integer>63</integer>
+	<!-- From 0.28.1, 8192 open files, as the system daemon has; launchd's
+	     default is 256. -->
+	<key>SoftResourceLimits</key>
+	<dict>
+		<key>NumberOfFiles</key>
+		<integer>8192</integer>
+	</dict>
+	<key>StandardOutPath</key>
+	<string>{{DATA_DIR}}/logs/agent-stdout.log</string>
+	<key>StandardErrorPath</key>
+	<string>{{DATA_DIR}}/logs/agent-stderr.log</string>
+</dict>
+</plist>

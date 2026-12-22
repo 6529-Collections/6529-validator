@@ -1,0 +1,36 @@
+[package]
+name = "chain-api"
+version = "0.31.18"
+description = "The local API's chain routes over the running chain engine: node-api's ChainApi implemented from the driver's read of each pass and the API's indexes, the fake node's answers its parity test checks against"
+edition.workspace = true
+# node-api's, through eth.
+rust-version = "1.94.1"
+license.workspace = true
+publish.workspace = true
+
+[features]
+test-clock = ["chain-tx/test-clock", "chain-exec/test-clock", "dep:wave-events"]
+
+[dependencies]
+# The block explorer reads a block's header and body from its bytes.
+chain-block = { path = "../chain-block" }
+chain-econ = { path = "../chain-econ" }
+chain-exec = { path = "../chain-exec" }
+chain-node = { path = "../chain-node" }
+chain-state = { path = "../chain-state" }
+chain-tx = { path = "../chain-tx" }
+node-api = { path = "../node-api" }
+serde_json = "=1.0.157"
+wave-events = { path = "../wave-events", optional = true }
+
+[dev-dependencies]
+chain-tx = { path = "../chain-tx", features = ["test-utils", "test-clock"] }
+# Index::poison, for the send book's reads of a failed index; and the test
+# chain's BLS as the engine's NodeBls (test-chain).
+chain-node = { path = "../chain-node", features = ["test-utils", "test-chain"] }
+# The parity test against the fake node chain-fe's pages are built on.
+node-ui = { path = "../node-ui" }
+# A genesis built by the genesis tools over the test chain's validators.
+chain-block = { path = "../chain-block", features = ["test-chain"] }
+# Content::without_pictures, to test a release with pictures off.
+node-api = { path = "../node-api", features = ["test-pictures"] }

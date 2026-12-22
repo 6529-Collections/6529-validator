@@ -1,0 +1,12 @@
+{
+  "syncToken": "1790812800",
+  "createDate": "2026-10-01-00-00-00",
+  "prefixes": [
+    {"ip_prefix": "198.51.100.0/26", "region": "example-1", "service": "AMAZON", "network_border_group": "example-1"},
+    {"ip_prefix": "198.51.100.0/26", "region": "example-1", "service": "EC2", "network_border_group": "example-1"},
+    {"ip_prefix": "198.51.100.240/28", "region": "example-2", "service": "AMAZON", "network_border_group": "example-2"}
+  ],
+  "ipv6_prefixes": [
+    {"ipv6_prefix": "2001:db8:1::/48", "region": "example-3", "service": "AMAZON", "network_border_group": "example-3"}
+  ]
+}

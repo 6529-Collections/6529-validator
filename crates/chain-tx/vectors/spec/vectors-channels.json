@@ -1,0 +1,2851 @@
+{
+ "about": "P61's paid channels for 6529 AI, rule version 15: CHANNEL_OPEN, CHANNEL_CLAIM, CHANNEL_CLOSE_COOP and AI_CHANNEL_SETTLE, 6529 AI's vectors replayed through the reference.",
+ "ruleVersion": 15,
+ "networkId": "0x53929f81f84ac199d1155e0cff0ae25cc43ca45d7434abdabf675c583f1c02b5",
+ "source": {
+  "repository": "6529-ai",
+  "commit": "1cccac9",
+  "path": "docs/chain-stage1-vectors.json",
+  "sha256": "811eb48182a72fcb1f89cfd69be9876753724f2154672bdf7104ceaac3d9c263",
+  "vendoredAs": "6529-ai-channels-vectors.json"
+ },
+ "minTxRuleVersion": {
+  "replay": 8,
+  "note": "6529 AI's file runs with minTxRuleVersion 8, from its providers' page, and refuses a CHANNEL_OPEN whose header names rule version 7 at step 4 (0x0108). P61's schedule sets minTxRuleVersion to 1 at every entry through rule version 15, under which that header passes step 4. The replay runs under 8, the file's stand-in, so every vector after it keeps the file's state."
+ },
+ "keys": [
+  {
+   "key": "0x0B60",
+   "name": "CH_MIN_DEPOSIT",
+   "type": "uint128",
+   "entryValue": "100000000000000000"
+  },
+  {
+   "key": "0x0B61",
+   "name": "CH_MAX_DEPOSIT",
+   "type": "uint128",
+   "entryValue": "10000000000000000000"
+  },
+  {
+   "key": "0x0B63",
+   "name": "CH_MIN_LIFETIME",
+   "type": "uint64",
+   "entryValue": "3600000"
+  },
+  {
+   "key": "0x0B64",
+   "name": "CH_MAX_LIFETIME",
+   "type": "uint64",
+   "entryValue": "7776000000"
+  },
+  {
+   "key": "0x0B65",
+   "name": "CH_GRACE",
+   "type": "uint64",
+   "entryValue": "86400000"
+  }
+ ],
+ "types": {
+  "ChannelOpen": {
+   "encodeType": "ChannelOpen(TxHeader header,ChannelOpenBody body)ChannelOpenBody(bytes32 provider,uint128 amount,uint64 expiresAt,uint8 keyType,bytes32 key)TxHeader(uint32 ruleVersion,bytes32 principal,uint8 keyType,bytes32 keyId,bytes32 authRef,uint32 nonceLane,uint64 nonce,uint64 notBefore,uint64 expiresAt,uint64 ethRefNumber,bytes32 ethRefHash,uint8 feeMode,bytes32 sponsorRef,uint128 maxFee,uint64 maxWork,uint128 tipPerRU)",
+   "typeHash": "0xa50895b740252bf78b3d6e3804f7b7e1376f741d862bac6d384b02d54649c10e"
+  },
+  "ChannelClaim": {
+   "encodeType": "ChannelClaim(TxHeader header,ChannelClaimBody body)ChannelClaimBody(bytes32 channelId,uint128 cumulative,uint128 increase,uint64 seq,bytes32 lastReceipt,uint64 issuedAt,bytes signature)TxHeader(uint32 ruleVersion,bytes32 principal,uint8 keyType,bytes32 keyId,bytes32 authRef,uint32 nonceLane,uint64 nonce,uint64 notBefore,uint64 expiresAt,uint64 ethRefNumber,bytes32 ethRefHash,uint8 feeMode,bytes32 sponsorRef,uint128 maxFee,uint64 maxWork,uint128 tipPerRU)",
+   "typeHash": "0x8205c38b10b720a7d140563a5562c78c078dfae56d1da987fa7165f72aeaf4f1"
+  },
+  "ChannelCloseCoop": {
+   "encodeType": "ChannelCloseCoop(TxHeader header,ChannelCloseCoopBody body)ChannelCloseCoopBody(bytes32 channelId,uint128 finalPaid,bytes payerSig,bytes providerSig,uint64 validUntil)TxHeader(uint32 ruleVersion,bytes32 principal,uint8 keyType,bytes32 keyId,bytes32 authRef,uint32 nonceLane,uint64 nonce,uint64 notBefore,uint64 expiresAt,uint64 ethRefNumber,bytes32 ethRefHash,uint8 feeMode,bytes32 sponsorRef,uint128 maxFee,uint64 maxWork,uint128 tipPerRU)",
+   "typeHash": "0xcde48c70481f1752e08e91663efcd30adc035775ecfefe51ef02d2f81ca58634"
+  },
+  "AiVoucher": {
+   "encodeType": "AiVoucher(bytes32 channelId,bytes32 provider,bytes32 networkId,uint128 cumulative,uint128 increase,uint64 seq,bytes32 lastReceipt,uint64 issuedAt,uint64 issuedAtSeconds)",
+   "typeHash": "0x3d88ca245eae5387289320548bcc2db59bac456760a5207628a486e911bc8b35"
+  },
+  "AiChannelClose": {
+   "encodeType": "AiChannelClose(bytes32 channelId,bytes32 provider,bytes32 networkId,uint128 finalPaid,uint64 validUntil,uint64 validUntilSeconds)",
+   "typeHash": "0x86ced52a72f0de3fad7499b75a732e0273df049c38c9fb932072e8d216b6adc2"
+  }
+ },
+ "offChainDomainSeparator": "0x19415e644af0cf78d45472e8576773e374c10f390a7462d0566b267e50715eb9",
+ "family": {
+  "id": "0x1204",
+  "name": "Channel",
+  "key": [
+   "bytes32 channelId"
+  ],
+  "value": [
+   "bytes32 payer",
+   "bytes32 provider",
+   "bytes32 assetId",
+   "uint128 deposited",
+   "uint128 paid",
+   "uint8 keyType",
+   "bytes32 key",
+   "uint64 openedAt",
+   "uint64 expiresAt",
+   "uint64 settleAt"
+  ]
+ },
+ "prices": {
+  "stateRuPerByte": 50,
+  "operations": {
+   "CHANNEL_OPEN": {
+    "secp256k1 key": {
+     "opWorkAtStart": 33300,
+     "admissionOpWork": 40700,
+     "step9Bound": 142500,
+     "handlerWorstStateBytes": 753,
+     "leastMaxWork": 180150
+    },
+    "Ed25519 key": {
+     "opWorkAtStart": 37000,
+     "admissionOpWork": 44400,
+     "step9Bound": 146200,
+     "handlerWorstStateBytes": 753,
+     "leastMaxWork": 183850
+    }
+   },
+   "CHANNEL_CLAIM": {
+    "Ed25519 voucher": {
+     "opWorkAtStart": 48200,
+     "admissionOpWork": 48200,
+     "step9Bound": 150000,
+     "handlerWorstStateBytes": 151,
+     "leastMaxWork": 157550
+    },
+    "secp256k1 voucher": {
+     "opWorkAtStart": 118200,
+     "admissionOpWork": 118200,
+     "step9Bound": 220000,
+     "handlerWorstStateBytes": 151,
+     "leastMaxWork": 227550
+    }
+   },
+   "CHANNEL_CLOSE_COOP": {
+    "one 64-byte signature": {
+     "opWorkAtStart": 55600,
+     "admissionOpWork": 55600,
+     "step9Bound": 157400,
+     "handlerWorstStateBytes": 302,
+     "leastMaxWork": 172500
+    },
+    "one 65-byte signature": {
+     "opWorkAtStart": 125600,
+     "admissionOpWork": 125600,
+     "step9Bound": 227400,
+     "handlerWorstStateBytes": 302,
+     "leastMaxWork": 242500
+    },
+    "both, 64 and 65": {
+     "opWorkAtStart": 145600,
+     "admissionOpWork": 145600,
+     "step9Bound": 247400,
+     "handlerWorstStateBytes": 302,
+     "leastMaxWork": 262500
+    },
+    "both, 65 and 65": {
+     "opWorkAtStart": 215600,
+     "admissionOpWork": 215600,
+     "step9Bound": 317400,
+     "handlerWorstStateBytes": 302,
+     "leastMaxWork": 332500
+    }
+   }
+  },
+  "settleItem": {
+   "kind": "0x0F38",
+   "queue": 1,
+   "priceFromSystemBudget": 23500,
+   "mostRecords": 5
+  },
+  "recordBytes": {
+   "channel": 287,
+   "balance": 151,
+   "push": 315
+  }
+ },
+ "sequence": [
+  {
+   "name": "setup: provider 1 registers, inference and VMs",
+   "block": {
+    "height": 2001,
+    "timeMs": 1799403630000
+   },
+   "opType": "0x1004",
+   "txId": "0xbbb3781cba3d694c31e5ad0b23f57be0428ae073fc928871b66e9d0b2f215305",
+   "stage": "handler",
+   "code": "0x0000",
+   "detail": 0,
+   "leastMaxWork": 174500,
+   "opWork": 35200,
+   "sigWork": 90000,
+   "envelopeStateBytes": 236,
+   "newStateBytes": 899,
+   "ruUsed": 170150,
+   "fee": {
+    "reserve": 3401600000000000,
+    "charge": 3332000000000000,
+    "refund": 69600000000000
+   },
+   "kind": "transaction"
+  },
+  {
+   "name": "setup: provider 1's first serving key",
+   "block": {
+    "height": 2002,
+    "timeMs": 1799403660000
+   },
+   "opType": "0x1009",
+   "txId": "0x68dfd58819264410418302fa4c31c16289beb4de3cc15f70c07cb3658e6fc239",
+   "stage": "handler",
+   "code": "0x0000",
+   "detail": 0,
+   "leastMaxWork": 390500,
+   "opWork": 52200,
+   "sigWork": 90000,
+   "envelopeStateBytes": 0,
+   "newStateBytes": 290,
+   "ruUsed": 156700,
+   "fee": {
+    "reserve": 6912000000000000,
+    "charge": 3171200000000000,
+    "refund": 3740800000000000
+   },
+   "kind": "transaction"
+  },
+  {
+   "name": "setup: provider 2 registers, VMs and IPFS",
+   "block": {
+    "height": 2003,
+    "timeMs": 1799403690000
+   },
+   "opType": "0x1004",
+   "txId": "0xdca8cf1e40ac639b8f6e51eb9dc1ca3936f50e0c762fc6a478a059189fc8b7a7",
+   "stage": "handler",
+   "code": "0x0000",
+   "detail": 0,
+   "leastMaxWork": 174500,
+   "opWork": 35200,
+   "sigWork": 90000,
+   "envelopeStateBytes": 236,
+   "newStateBytes": 788,
+   "ruUsed": 164600,
+   "fee": {
+    "reserve": 3401600000000000,
+    "charge": 3243200000000000,
+    "refund": 158400000000000
+   },
+   "kind": "transaction"
+  },
+  {
+   "name": "setup: provider 2's first serving key",
+   "block": {
+    "height": 2004,
+    "timeMs": 1799403720000
+   },
+   "opType": "0x1009",
+   "txId": "0x8b5348fb2cdc6ec778b6cc7d098940ddbfd4d3b47b48c0e6ec38e4c71f2de6b2",
+   "stage": "handler",
+   "code": "0x0000",
+   "detail": 0,
+   "leastMaxWork": 390500,
+   "opWork": 52200,
+   "sigWork": 90000,
+   "envelopeStateBytes": 0,
+   "newStateBytes": 290,
+   "ruUsed": 156700,
+   "fee": {
+    "reserve": 6912000000000000,
+    "charge": 3171200000000000,
+    "refund": 3740800000000000
+   },
+   "kind": "transaction"
+  },
+  {
+   "name": "MODEL_REGISTER accepted: a model of 2.5 GB, the fields stage 1 fills, MODEL number 1",
+   "block": {
+    "height": 2365,
+    "timeMs": 1799414550000
+   },
+   "opType": "0x1001",
+   "txId": "0x949dfba5c0c4295add096df9c2d13e3233dbe45e7b158107b76ff2ff0c42a350",
+   "stage": "handler",
+   "code": "0x0000",
+   "detail": 0,
+   "step9Bound": 135400,
+   "leastMaxWork": 173800,
+   "opWork": 33600,
+   "sigWork": 90000,
+   "envelopeStateBytes": 236,
+   "newStateBytes": 1003,
+   "ruUsed": 173750,
+   "fee": {
+    "reserve": 3521600000000000,
+    "charge": 3520800000000000,
+    "refund": 800000000000
+   },
+   "kind": "transaction"
+  },
+  {
+   "name": "MODEL_REGISTER accepted: a second model, license 0 OTHER with its text in the manifest, MODEL number 2",
+   "block": {
+    "height": 2366,
+    "timeMs": 1799414580000
+   },
+   "opType": "0x1001",
+   "txId": "0x54faf53e57147dcc253aecbac35ff05a2cd104c017d0df347af01670d3f6eb23",
+   "stage": "handler",
+   "code": "0x0000",
+   "detail": 0,
+   "step9Bound": 135400,
+   "leastMaxWork": 173800,
+   "opWork": 33600,
+   "sigWork": 90000,
+   "envelopeStateBytes": 236,
+   "newStateBytes": 892,
+   "ruUsed": 168200,
+   "fee": {
+    "reserve": 3521600000000000,
+    "charge": 3432000000000000,
+    "refund": 89600000000000
+   },
+   "kind": "transaction"
+  },
+  {
+   "name": "MODEL_REGISTER refused: the same body again",
+   "block": {
+    "height": 2367,
+    "timeMs": 1799414610000
+   },
+   "opType": "0x1001",
+   "txId": "0x650d235029cdad11a60eed92272b83ade5d6e418c34ad84c20f0dacd57514835",
+   "stage": "handler",
+   "code": "0x1003",
+   "detail": 0,
+   "step9Bound": 135400,
+   "leastMaxWork": 173800,
+   "opWork": 33600,
+   "sigWork": 90000,
+   "envelopeStateBytes": 0,
+   "newStateBytes": 0,
+   "ruUsed": 123600,
+   "fee": {
+    "reserve": 3521600000000000,
+    "charge": 2718400000000000,
+    "refund": 803200000000000
+   },
+   "kind": "transaction"
+  },
+  {
+   "name": "MODEL_WITHDRAW refused: by an account that did not register it",
+   "block": {
+    "height": 2368,
+    "timeMs": 1799414640000
+   },
+   "opType": "0x1002",
+   "txId": "0xe38cbf35c7259f0aaefc21db5752caf088d55bbc8a75dd1e6a0063f4fe4fa075",
+   "stage": "handler",
+   "code": "0x1004",
+   "detail": 65536,
+   "step9Bound": 124300,
+   "leastMaxWork": 124300,
+   "opWork": 22500,
+   "sigWork": 90000,
+   "envelopeStateBytes": 0,
+   "newStateBytes": 0,
+   "ruUsed": 112500,
+   "fee": {
+    "reserve": 2456000000000000,
+    "charge": 2267200000000000,
+    "refund": 188800000000000
+   },
+   "kind": "transaction"
+  },
+  {
+   "name": "MODEL_WITHDRAW accepted: its registrant withdraws it",
+   "block": {
+    "height": 2369,
+    "timeMs": 1799414670000
+   },
+   "opType": "0x1002",
+   "txId": "0xac1a55c0e2ccac44230c610893cdc74c92baf173823e46032da719eb9c89e61a",
+   "stage": "handler",
+   "code": "0x0000",
+   "detail": 0,
+   "step9Bound": 124300,
+   "leastMaxWork": 124300,
+   "opWork": 22500,
+   "sigWork": 90000,
+   "envelopeStateBytes": 0,
+   "newStateBytes": 0,
+   "ruUsed": 112500,
+   "fee": {
+    "reserve": 2456000000000000,
+    "charge": 2267200000000000,
+    "refund": 188800000000000
+   },
+   "kind": "transaction"
+  },
+  {
+   "name": "MODEL_REGISTER accepted: a WITHDRAWN entry registered again by another account, MODEL number 1 kept",
+   "block": {
+    "height": 2370,
+    "timeMs": 1799414700000
+   },
+   "opType": "0x1001",
+   "txId": "0xec8a9f6d3403e250c6f5161540f20d3742d345ff1aad1052bc8cae802dd149d6",
+   "stage": "handler",
+   "code": "0x0000",
+   "detail": 0,
+   "step9Bound": 135400,
+   "leastMaxWork": 173800,
+   "opWork": 33600,
+   "sigWork": 90000,
+   "envelopeStateBytes": 0,
+   "newStateBytes": 0,
+   "ruUsed": 123600,
+   "fee": {
+    "reserve": 3521600000000000,
+    "charge": 2718400000000000,
+    "refund": 803200000000000
+   },
+   "kind": "transaction"
+  },
+  {
+   "name": "CHANNEL_OPEN accepted: payer A to provider 1, 5, an Ed25519 voucher key, 30 days",
+   "block": {
+    "height": 2491,
+    "timeMs": 1799418330000
+   },
+   "opType": "0x1010",
+   "txId": "0x7ec66622465b8119f0d478092ee0406ffef2f43cc083a86a7a15d0917a3a2343",
+   "stage": "handler",
+   "code": "0x0000",
+   "detail": 0,
+   "step9Bound": 146200,
+   "leastMaxWork": 183850,
+   "opWork": 44400,
+   "sigWork": 90000,
+   "envelopeStateBytes": 236,
+   "newStateBytes": 989,
+   "ruUsed": 183850,
+   "fee": {
+    "reserve": 3500000000000000,
+    "charge": 3500000000000000,
+    "refund": 0
+   },
+   "changes": [
+    {
+     "stateKey": "0x0901020000000000000000000000007e5f4552091a69125d5dfcb7b8c2659029395bdf805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+     "before": "0x090100010000000000000003409e62dffab94000",
+     "after": "0x090100010000000000000002fb3ad15db5c54000"
+    },
+    {
+     "stateKey": "0x090107dabf31a8cd41a428fdf9de4c6f859a8e3869c1763b6532d6fa691cee5f1c1847805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+     "before": null,
+     "after": "0x0901000100000000000000004563918244f40000"
+    },
+    {
+     "stateKey": "0x1204dabf31a8cd41a428fdf9de4c6f859a8e3869c1763b6532d6fa691cee5f1c1847",
+     "before": null,
+     "after": "0x120400010000000000000000000000007e5f4552091a69125d5dfcb7b8c2659029395bdf000000000000000000000000cd2a3d9f938e13cd947ec05abc7fe734df8dd826805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e00000000000000004563918244f4000000000000000000000000000000000000020dcb6b40f441c9071414f631d9596221d13710f8fd6af90bc258d52fb5eebdcd000001a2f5b0bb90000001a3902f8390000001a39555df90"
+    }
+   ],
+   "queued": [
+    {
+     "bucket": 20857,
+     "seq": 0,
+     "kind": "0x0F38",
+     "dueTime": 1802096730000,
+     "objectRef": "0xdabf31a8cd41a428fdf9de4c6f859a8e3869c1763b6532d6fa691cee5f1c1847"
+    }
+   ],
+   "kind": "transaction"
+  },
+  {
+   "name": "CHANNEL_OPEN accepted: payer B to provider 1, 1, a secp256k1 voucher key, 2 days",
+   "block": {
+    "height": 2492,
+    "timeMs": 1799418360000
+   },
+   "opType": "0x1010",
+   "txId": "0xf818633793e54e8e3560bc6036a8de934f48794685c0618e6ecf24811cfec301",
+   "stage": "handler",
+   "code": "0x0000",
+   "detail": 0,
+   "step9Bound": 142500,
+   "leastMaxWork": 180150,
+   "opWork": 40700,
+   "sigWork": 90000,
+   "envelopeStateBytes": 0,
+   "newStateBytes": 658,
+   "ruUsed": 163600,
+   "fee": {
+    "reserve": 3440800000000000,
+    "charge": 3176000000000000,
+    "refund": 264800000000000
+   },
+   "changes": [
+    {
+     "stateKey": "0x0901020000000000000000000000006813eb9362372eef6200f3b1dbc3f819671cba69805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+     "before": "0x090100010000000000000001a02af72359a88000",
+     "after": "0x090100010000000000000001924a406fb2448000"
+    },
+    {
+     "stateKey": "0x090107ff5631ea7aa49ad6e293b6cdc24a8ed275bd19aa8dc79c1ed3534e6952d0dabb805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+     "before": null,
+     "after": "0x0901000100000000000000000de0b6b3a7640000"
+    },
+    {
+     "stateKey": "0x1204ff5631ea7aa49ad6e293b6cdc24a8ed275bd19aa8dc79c1ed3534e6952d0dabb",
+     "before": null,
+     "after": "0x120400010000000000000000000000006813eb9362372eef6200f3b1dbc3f819671cba69000000000000000000000000cd2a3d9f938e13cd947ec05abc7fe734df8dd826805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e00000000000000000de0b6b3a764000000000000000000000000000000000000010000000000000000000000003c44cdddb6a900fa2b585dd299e03d12fa4293bc000001a2f5b130c0000001a2fffde8c0000001a3052444c0"
+    }
+   ],
+   "queued": [
+    {
+     "bucket": 20829,
+     "seq": 0,
+     "kind": "0x0F38",
+     "dueTime": 1799677560000,
+     "objectRef": "0xff5631ea7aa49ad6e293b6cdc24a8ed275bd19aa8dc79c1ed3534e6952d0dabb"
+    }
+   ],
+   "kind": "transaction"
+  },
+  {
+   "name": "CHANNEL_OPEN accepted: CH_MIN_DEPOSIT for exactly CH_MIN_LIFETIME",
+   "block": {
+    "height": 2493,
+    "timeMs": 1799418390000
+   },
+   "opType": "0x1010",
+   "txId": "0xfb5eafb23dfe26f7cc752a7f0d3a4c09be58ef275d2832a68769d3082acf676e",
+   "stage": "handler",
+   "code": "0x0000",
+   "detail": 0,
+   "step9Bound": 146200,
+   "leastMaxWork": 183850,
+   "opWork": 44400,
+   "sigWork": 90000,
+   "envelopeStateBytes": 0,
+   "newStateBytes": 658,
+   "ruUsed": 167300,
+   "fee": {
+    "reserve": 3500000000000000,
+    "charge": 3235200000000000,
+    "refund": 264800000000000
+   },
+   "changes": [
+    {
+     "stateKey": "0x090102000000000000000000000000f39fd6e51aad88f6f4ce6ab8827279cfffb92266805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+     "before": "0x090100010000000000000000029c33f24080c000",
+     "after": "0x0901000100000000000000000138ee79e2f6c000"
+    },
+    {
+     "stateKey": "0x090107af500dcc702aa2484f73bb92f95ba4518b350b3772827bcbce4903324ac0f6a8805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+     "before": null,
+     "after": "0x090100010000000000000000016345785d8a0000"
+    },
+    {
+     "stateKey": "0x1204af500dcc702aa2484f73bb92f95ba4518b350b3772827bcbce4903324ac0f6a8",
+     "before": null,
+     "after": "0x12040001000000000000000000000000f39fd6e51aad88f6f4ce6ab8827279cfffb92266000000000000000000000000cd2a3d9f938e13cd947ec05abc7fe734df8dd826805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e0000000000000000016345785d8a000000000000000000000000000000000000029a9be6f480fc2a05530f2ffca5be45b90276f69003c99b1dbedc0c89ef647aea000001a2f5b1a5f0000001a2f5e89470000001a2fb0ef070"
+    }
+   ],
+   "queued": [
+    {
+     "bucket": 20827,
+     "seq": 0,
+     "kind": "0x0F38",
+     "dueTime": 1799508390000,
+     "objectRef": "0xaf500dcc702aa2484f73bb92f95ba4518b350b3772827bcbce4903324ac0f6a8"
+    }
+   ],
+   "kind": "transaction"
+  },
+  {
+   "name": "CHANNEL_OPEN accepted: payer A again, 2, for exactly CH_MAX_LIFETIME",
+   "block": {
+    "height": 2494,
+    "timeMs": 1799418420000
+   },
+   "opType": "0x1010",
+   "txId": "0x14625b0c51661757219824d7991db9f5c7066aa8aaf609c98740e722c9f32216",
+   "stage": "handler",
+   "code": "0x0000",
+   "detail": 0,
+   "step9Bound": 146200,
+   "leastMaxWork": 183850,
+   "opWork": 44400,
+   "sigWork": 90000,
+   "envelopeStateBytes": 0,
+   "newStateBytes": 658,
+   "ruUsed": 167300,
+   "fee": {
+    "reserve": 3500000000000000,
+    "charge": 3235200000000000,
+    "refund": 264800000000000
+   },
+   "changes": [
+    {
+     "stateKey": "0x0901020000000000000000000000007e5f4552091a69125d5dfcb7b8c2659029395bdf805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+     "before": "0x090100010000000000000002fb2e6222750e8000",
+     "after": "0x090100010000000000000002df6cf4bb26468000"
+    },
+    {
+     "stateKey": "0x09010732f35a915b7641468df570eceaec14f5bbae025a44ab38ee32ee018441d202f0805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+     "before": null,
+     "after": "0x0901000100000000000000001bc16d674ec80000"
+    },
+    {
+     "stateKey": "0x120432f35a915b7641468df570eceaec14f5bbae025a44ab38ee32ee018441d202f0",
+     "before": null,
+     "after": "0x120400010000000000000000000000007e5f4552091a69125d5dfcb7b8c2659029395bdf000000000000000000000000cd2a3d9f938e13cd947ec05abc7fe734df8dd826805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e00000000000000001bc16d674ec8000000000000000000000000000000000000029a9be6f480fc2a05530f2ffca5be45b90276f69003c99b1dbedc0c89ef647aea000001a2f5b21b20000001a4c52e7320000001a4ca54cf20"
+    }
+   ],
+   "queued": [
+    {
+     "bucket": 20917,
+     "seq": 0,
+     "kind": "0x0F38",
+     "dueTime": 1807280820000,
+     "objectRef": "0x32f35a915b7641468df570eceaec14f5bbae025a44ab38ee32ee018441d202f0"
+    }
+   ],
+   "kind": "transaction"
+  },
+  {
+   "name": "CHANNEL_OPEN refused: provider zero",
+   "block": {
+    "height": 2495,
+    "timeMs": 1799418450000
+   },
+   "opType": "0x1010",
+   "txId": "0xc8e8f025753067ac6f6922fffa94bf9072e7c06c760cb4928dad276e7ddac995",
+   "stage": "step 6",
+   "code": "0x010D",
+   "detail": 65536,
+   "kind": "transaction"
+  },
+  {
+   "name": "CHANNEL_OPEN refused: the payer itself as provider",
+   "block": {
+    "height": 2496,
+    "timeMs": 1799418480000
+   },
+   "opType": "0x1010",
+   "txId": "0x8e9bd869b280d2a053ba8cce81dcc91eac4f7472753e304822efe703cb38b05a",
+   "stage": "step 6",
+   "code": "0x010D",
+   "detail": 65536,
+   "kind": "transaction"
+  },
+  {
+   "name": "CHANNEL_OPEN refused: one base unit under CH_MIN_DEPOSIT",
+   "block": {
+    "height": 2497,
+    "timeMs": 1799418510000
+   },
+   "opType": "0x1010",
+   "txId": "0xed77433d00aff0f8c29a0c8936f7cee05e9b3abba8a3526ed57b47fbdc848fb1",
+   "stage": "step 6",
+   "code": "0x0109",
+   "detail": 131072,
+   "kind": "transaction"
+  },
+  {
+   "name": "CHANNEL_OPEN refused: one base unit over CH_MAX_DEPOSIT",
+   "block": {
+    "height": 2498,
+    "timeMs": 1799418540000
+   },
+   "opType": "0x1010",
+   "txId": "0xe9cffe1ea852165362e2b5de9001e38d0854e6e54454968e3a5b8d69ab9fab52",
+   "stage": "step 6",
+   "code": "0x0109",
+   "detail": 131072,
+   "kind": "transaction"
+  },
+  {
+   "name": "CHANNEL_OPEN refused: keyType 3",
+   "block": {
+    "height": 2499,
+    "timeMs": 1799418570000
+   },
+   "opType": "0x1010",
+   "txId": "0xf279f4a7dbd9867e86e86b41d62aa03467753b773e1d96ef667b1b7fc61b9bf2",
+   "stage": "step 6",
+   "code": "0x010A",
+   "detail": 262144,
+   "kind": "transaction"
+  },
+  {
+   "name": "CHANNEL_OPEN refused: a keyType 1 key that is no address word",
+   "block": {
+    "height": 2500,
+    "timeMs": 1799418600000
+   },
+   "opType": "0x1010",
+   "txId": "0x7ddcbb7be4e04eeed612004c0aa7560423dbdaf62323bccaae24b3f02cbe54f9",
+   "stage": "step 6",
+   "code": "0x010D",
+   "detail": 327680,
+   "kind": "transaction"
+  },
+  {
+   "name": "CHANNEL_OPEN refused: an Ed25519 key of small order",
+   "block": {
+    "height": 2501,
+    "timeMs": 1799418630000
+   },
+   "opType": "0x1010",
+   "txId": "0x1200da60ee0aa9d6e227ac20de515cab13a505ca0799931848d8906a35ce1cd9",
+   "stage": "step 6",
+   "code": "0x010D",
+   "detail": 327680,
+   "kind": "transaction"
+  },
+  {
+   "name": "CHANNEL_OPEN refused: expiresAt one ms under CH_MIN_LIFETIME",
+   "block": {
+    "height": 2502,
+    "timeMs": 1799418660000
+   },
+   "opType": "0x1010",
+   "txId": "0xd766d6e16ba1617c504a897de167e4e3a7a7f6981a71aa3f77acf5cfe2dcf753",
+   "stage": "handler",
+   "code": "0x3016",
+   "detail": 196608,
+   "step9Bound": 146200,
+   "leastMaxWork": 183850,
+   "opWork": 37000,
+   "sigWork": 90000,
+   "envelopeStateBytes": 0,
+   "newStateBytes": 0,
+   "ruUsed": 127000,
+   "fee": {
+    "reserve": 3500000000000000,
+    "charge": 2590400000000000,
+    "refund": 909600000000000
+   },
+   "changes": [],
+   "queued": [],
+   "kind": "transaction"
+  },
+  {
+   "name": "CHANNEL_OPEN refused: expiresAt one ms past CH_MAX_LIFETIME",
+   "block": {
+    "height": 2503,
+    "timeMs": 1799418690000
+   },
+   "opType": "0x1010",
+   "txId": "0x10b8d974ea7c9bd9a5c38cec3a3b149b107d1eaa0c36c8ceb6c8f50c7cec8f05",
+   "stage": "handler",
+   "code": "0x3016",
+   "detail": 196608,
+   "step9Bound": 146200,
+   "leastMaxWork": 183850,
+   "opWork": 37000,
+   "sigWork": 90000,
+   "envelopeStateBytes": 0,
+   "newStateBytes": 0,
+   "ruUsed": 127000,
+   "fee": {
+    "reserve": 3500000000000000,
+    "charge": 2590400000000000,
+    "refund": 909600000000000
+   },
+   "changes": [],
+   "queued": [],
+   "kind": "transaction"
+  },
+  {
+   "name": "CHANNEL_OPEN refused: an address with no Provider record",
+   "block": {
+    "height": 2504,
+    "timeMs": 1799418720000
+   },
+   "opType": "0x1010",
+   "txId": "0x42712e5674fbffac132ac9f2496c3a6f05fa4d694150d903648a7d6a1fcf0211",
+   "stage": "handler",
+   "code": "0x1002",
+   "detail": 65536,
+   "step9Bound": 146200,
+   "leastMaxWork": 183850,
+   "opWork": 37000,
+   "sigWork": 90000,
+   "envelopeStateBytes": 0,
+   "newStateBytes": 0,
+   "ruUsed": 127000,
+   "fee": {
+    "reserve": 3500000000000000,
+    "charge": 2590400000000000,
+    "refund": 909600000000000
+   },
+   "changes": [],
+   "queued": [],
+   "kind": "transaction"
+  },
+  {
+   "name": "CHANNEL_OPEN refused: provider 2, which offers no inference",
+   "block": {
+    "height": 2505,
+    "timeMs": 1799418750000
+   },
+   "opType": "0x1010",
+   "txId": "0xad4b6e937ff2d34f41862f6d570448f145a376b649a2c3349b1327da75650c02",
+   "stage": "handler",
+   "code": "0x3028",
+   "detail": 65536,
+   "step9Bound": 146200,
+   "leastMaxWork": 183850,
+   "opWork": 37000,
+   "sigWork": 90000,
+   "envelopeStateBytes": 0,
+   "newStateBytes": 0,
+   "ruUsed": 127000,
+   "fee": {
+    "reserve": 3500000000000000,
+    "charge": 2590400000000000,
+    "refund": 909600000000000
+   },
+   "changes": [],
+   "queued": [],
+   "kind": "transaction"
+  },
+  {
+   "name": "CHANNEL_OPEN refused: provider 1's own address as the voucher key",
+   "block": {
+    "height": 2506,
+    "timeMs": 1799418780000
+   },
+   "opType": "0x1010",
+   "txId": "0x26ad31d5e9bab0a7d0a34d497db208f345efc799a81845c63afc2615f9482055",
+   "stage": "handler",
+   "code": "0x3029",
+   "detail": 327680,
+   "step9Bound": 142500,
+   "leastMaxWork": 180150,
+   "opWork": 33300,
+   "sigWork": 90000,
+   "envelopeStateBytes": 0,
+   "newStateBytes": 0,
+   "ruUsed": 123300,
+   "fee": {
+    "reserve": 3440800000000000,
+    "charge": 2531200000000000,
+    "refund": 909600000000000
+   },
+   "changes": [],
+   "queued": [],
+   "kind": "transaction"
+  },
+  {
+   "name": "CHANNEL_OPEN refused: provider 1's serving key as the voucher key",
+   "block": {
+    "height": 2507,
+    "timeMs": 1799418810000
+   },
+   "opType": "0x1010",
+   "txId": "0x8e86d186a761a2ddfdf91ccdcfde181f249cf6716fefb4c3cd03e61fb8483c7c",
+   "stage": "handler",
+   "code": "0x3029",
+   "detail": 327680,
+   "step9Bound": 146200,
+   "leastMaxWork": 183850,
+   "opWork": 37000,
+   "sigWork": 90000,
+   "envelopeStateBytes": 0,
+   "newStateBytes": 0,
+   "ruUsed": 127000,
+   "fee": {
+    "reserve": 3500000000000000,
+    "charge": 2590400000000000,
+    "refund": 909600000000000
+   },
+   "changes": [],
+   "queued": [],
+   "kind": "transaction"
+  },
+  {
+   "name": "CHANNEL_OPEN refused: a header of rule version 7, below minTxRuleVersion",
+   "block": {
+    "height": 2508,
+    "timeMs": 1799418840000
+   },
+   "opType": "0x1010",
+   "txId": null,
+   "stage": "step 4",
+   "code": "0x0108",
+   "detail": 16842752,
+   "kind": "transaction"
+  },
+  {
+   "name": "CHANNEL_OPEN refused: a header of rule version 16, above the one in force",
+   "block": {
+    "height": 2509,
+    "timeMs": 1799418870000
+   },
+   "opType": "0x1010",
+   "txId": null,
+   "stage": "step 4",
+   "code": "0x0108",
+   "detail": 16842752,
+   "kind": "transaction"
+  },
+  {
+   "name": "CHANNEL_OPEN refused: a contract wallet's keyType 3",
+   "block": {
+    "height": 2510,
+    "timeMs": 1799418900000
+   },
+   "opType": "0x1010",
+   "txId": "0x1404ee70f3a0f8012cd0dd70d0950f727fb13e8aae37896be76d221bd2361f59",
+   "stage": "step 5",
+   "code": "0x0204",
+   "detail": 16973824,
+   "kind": "transaction"
+  },
+  {
+   "name": "CHANNEL_OPEN refused: a principal that is not zero",
+   "block": {
+    "height": 2511,
+    "timeMs": 1799418930000
+   },
+   "opType": "0x1010",
+   "txId": "0x8101208cd74dceb3c5fa01ec74369fe6fe58e2ac11535e152796e70bed610560",
+   "stage": "step 5",
+   "code": "0x020C",
+   "detail": 16908288,
+   "kind": "transaction"
+  },
+  {
+   "name": "CHANNEL_OPEN refused: a session key's keyType 2",
+   "block": {
+    "height": 2512,
+    "timeMs": 1799418960000
+   },
+   "opType": "0x1010",
+   "txId": "0xc72b79e114fa6b7c88f91625abd22a42c01b75fd4e47fa1cc9f84b6fd365728f",
+   "stage": "step 5",
+   "code": "0x010E",
+   "detail": 17104896,
+   "kind": "transaction"
+  },
+  {
+   "name": "CHANNEL_OPEN refused: fee mode 1",
+   "block": {
+    "height": 2513,
+    "timeMs": 1799418990000
+   },
+   "opType": "0x1010",
+   "txId": "0x274af8a594a181233fc16574dd9d379f0f3458d7bc566c4a35d81e7fcb34cf9a",
+   "stage": "step 5",
+   "code": "0x0309",
+   "detail": 17498112,
+   "kind": "transaction"
+  },
+  {
+   "name": "CHANNEL_OPEN refused: a nonce one ahead",
+   "block": {
+    "height": 2514,
+    "timeMs": 1799419020000
+   },
+   "opType": "0x1010",
+   "txId": "0xdf8739e99142c65e57cd6cd54cc6c2de38d227d866c4ae32e022b151afdbd3a7",
+   "stage": "step 9",
+   "code": "0x0301",
+   "detail": 17235968,
+   "part": "nonce",
+   "step9Bound": 146200,
+   "leastMaxWork": 183850,
+   "kind": "transaction"
+  },
+  {
+   "name": "CHANNEL_OPEN refused: maxWork one RU below the bound",
+   "block": {
+    "height": 2515,
+    "timeMs": 1799419050000
+   },
+   "opType": "0x1010",
+   "txId": "0x7d67100ecb494349635885388de416bb9b3d67ec37f975d8c6dac7f8d6c5d8f7",
+   "stage": "step 9",
+   "code": "0x1009",
+   "detail": 17694720,
+   "part": "work",
+   "step9Bound": 146200,
+   "leastMaxWork": 183850,
+   "kind": "transaction"
+  },
+  {
+   "name": "CHANNEL_OPEN accepted: a header of rule version 8, minTxRuleVersion",
+   "block": {
+    "height": 2516,
+    "timeMs": 1799419080000
+   },
+   "opType": "0x1010",
+   "txId": "0x6dfd7593e1bcd7f2a332a68a2ce726f7955335aeca8753d83056992b63beeec0",
+   "stage": "handler",
+   "code": "0x0000",
+   "detail": 0,
+   "step9Bound": 146200,
+   "leastMaxWork": 183850,
+   "opWork": 44400,
+   "sigWork": 90000,
+   "envelopeStateBytes": 0,
+   "newStateBytes": 658,
+   "ruUsed": 167300,
+   "fee": {
+    "reserve": 3500000000000000,
+    "charge": 3235200000000000,
+    "refund": 264800000000000
+   },
+   "changes": [
+    {
+     "stateKey": "0x0901020000000000000000000000006813eb9362372eef6200f3b1dbc3f819671cba69805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+     "before": "0x090100010000000000000001923ec209ff7d8000",
+     "after": "0x0901000100000000000000018b4e66b02bcb8000"
+    },
+    {
+     "stateKey": "0x090107117c7239329432dcf9e5ccaec1bc6151a88230899057aa4eee8b76a88b339193805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+     "before": null,
+     "after": "0x09010001000000000000000006f05b59d3b20000"
+    },
+    {
+     "stateKey": "0x1204117c7239329432dcf9e5ccaec1bc6151a88230899057aa4eee8b76a88b339193",
+     "before": null,
+     "after": "0x120400010000000000000000000000006813eb9362372eef6200f3b1dbc3f819671cba69000000000000000000000000cd2a3d9f938e13cd947ec05abc7fe734df8dd826805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e000000000000000006f05b59d3b2000000000000000000000000000000000000020dcb6b40f441c9071414f631d9596221d13710f8fd6af90bc258d52fb5eebdcd000001a2f5bc2d40000001a3052f4140000001a30a559d40"
+    }
+   ],
+   "queued": [
+    {
+     "bucket": 20830,
+     "seq": 0,
+     "kind": "0x0F38",
+     "dueTime": 1799764680000,
+     "objectRef": "0x117c7239329432dcf9e5ccaec1bc6151a88230899057aa4eee8b76a88b339193"
+    }
+   ],
+   "kind": "transaction"
+  },
+  {
+   "name": "CHANNEL_CLAIM accepted: 1.5 by the Ed25519 voucher key, all of it new",
+   "block": {
+    "height": 2524,
+    "timeMs": 1799419320000
+   },
+   "opType": "0x1012",
+   "txId": "0x8f8056b653eea187a21df5640d9eadec3a05176f893cb6a5bbcd086f0346f88e",
+   "stage": "handler",
+   "code": "0x0000",
+   "detail": 0,
+   "step9Bound": 150000,
+   "leastMaxWork": 157550,
+   "opWork": 48200,
+   "sigWork": 90000,
+   "envelopeStateBytes": 0,
+   "newStateBytes": 0,
+   "ruUsed": 138200,
+   "fee": {
+    "reserve": 3224800000000000,
+    "charge": 2915200000000000,
+    "refund": 309600000000000
+   },
+   "changes": [
+    {
+     "stateKey": "0x090102000000000000000000000000cd2a3d9f938e13cd947ec05abc7fe734df8dd826805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+     "before": "0x0901000100000000000000000dbe272327040000",
+     "after": "0x090100010000000000000000228f3930a21a0000"
+    },
+    {
+     "stateKey": "0x090107dabf31a8cd41a428fdf9de4c6f859a8e3869c1763b6532d6fa691cee5f1c1847805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+     "before": "0x0901000100000000000000004563918244f40000",
+     "after": "0x09010001000000000000000030927f74c9de0000"
+    },
+    {
+     "stateKey": "0x1204dabf31a8cd41a428fdf9de4c6f859a8e3869c1763b6532d6fa691cee5f1c1847",
+     "before": "0x120400010000000000000000000000007e5f4552091a69125d5dfcb7b8c2659029395bdf000000000000000000000000cd2a3d9f938e13cd947ec05abc7fe734df8dd826805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e00000000000000004563918244f4000000000000000000000000000000000000020dcb6b40f441c9071414f631d9596221d13710f8fd6af90bc258d52fb5eebdcd000001a2f5b0bb90000001a3902f8390000001a39555df90",
+     "after": "0x120400010000000000000000000000007e5f4552091a69125d5dfcb7b8c2659029395bdf000000000000000000000000cd2a3d9f938e13cd947ec05abc7fe734df8dd826805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e00000000000000004563918244f40000000000000000000014d1120d7b160000020dcb6b40f441c9071414f631d9596221d13710f8fd6af90bc258d52fb5eebdcd000001a2f5b0bb90000001a3902f8390000001a39555df90"
+    }
+   ],
+   "queued": [],
+   "kind": "transaction"
+  },
+  {
+   "name": "CHANNEL_CLAIM accepted: a newer voucher of 2 pays the 0.5 since the last claim",
+   "block": {
+    "height": 2525,
+    "timeMs": 1799419350000
+   },
+   "opType": "0x1012",
+   "txId": "0xa5d60633ccef8f6b4be7d63a8436eea70dfce23f3deb303eec9dee41974054d3",
+   "stage": "handler",
+   "code": "0x0000",
+   "detail": 0,
+   "step9Bound": 150000,
+   "leastMaxWork": 157550,
+   "opWork": 48200,
+   "sigWork": 90000,
+   "envelopeStateBytes": 0,
+   "newStateBytes": 0,
+   "ruUsed": 138200,
+   "fee": {
+    "reserve": 3224800000000000,
+    "charge": 2915200000000000,
+    "refund": 309600000000000
+   },
+   "changes": [
+    {
+     "stateKey": "0x090102000000000000000000000000cd2a3d9f938e13cd947ec05abc7fe734df8dd826805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+     "before": "0x0901000100000000000000002284ddd4bda70000",
+     "after": "0x0901000100000000000000002975392e91590000"
+    },
+    {
+     "stateKey": "0x090107dabf31a8cd41a428fdf9de4c6f859a8e3869c1763b6532d6fa691cee5f1c1847805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+     "before": "0x09010001000000000000000030927f74c9de0000",
+     "after": "0x09010001000000000000000029a2241af62c0000"
+    },
+    {
+     "stateKey": "0x1204dabf31a8cd41a428fdf9de4c6f859a8e3869c1763b6532d6fa691cee5f1c1847",
+     "before": "0x120400010000000000000000000000007e5f4552091a69125d5dfcb7b8c2659029395bdf000000000000000000000000cd2a3d9f938e13cd947ec05abc7fe734df8dd826805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e00000000000000004563918244f40000000000000000000014d1120d7b160000020dcb6b40f441c9071414f631d9596221d13710f8fd6af90bc258d52fb5eebdcd000001a2f5b0bb90000001a3902f8390000001a39555df90",
+     "after": "0x120400010000000000000000000000007e5f4552091a69125d5dfcb7b8c2659029395bdf000000000000000000000000cd2a3d9f938e13cd947ec05abc7fe734df8dd826805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e00000000000000004563918244f4000000000000000000001bc16d674ec80000020dcb6b40f441c9071414f631d9596221d13710f8fd6af90bc258d52fb5eebdcd000001a2f5b0bb90000001a3902f8390000001a39555df90"
+    }
+   ],
+   "queued": [],
+   "kind": "transaction"
+  },
+  {
+   "name": "CHANNEL_CLAIM refused: an older voucher of 1.8, at or below paid",
+   "block": {
+    "height": 2526,
+    "timeMs": 1799419380000
+   },
+   "opType": "0x1012",
+   "txId": "0x3bc877f0590f805e084568abb7b97bb83e076fd2a5e52132a90a4c9bbd6b0525",
+   "stage": "handler",
+   "code": "0x100C",
+   "detail": 0,
+   "step9Bound": 150000,
+   "leastMaxWork": 157550,
+   "opWork": 48200,
+   "sigWork": 90000,
+   "envelopeStateBytes": 0,
+   "newStateBytes": 0,
+   "ruUsed": 138200,
+   "fee": {
+    "reserve": 3224800000000000,
+    "charge": 2915200000000000,
+    "refund": 309600000000000
+   },
+   "changes": [],
+   "queued": [],
+   "kind": "transaction"
+  },
+  {
+   "name": "CHANNEL_CLAIM refused: the voucher of 2 again, at exactly paid",
+   "block": {
+    "height": 2527,
+    "timeMs": 1799419410000
+   },
+   "opType": "0x1012",
+   "txId": "0x5a14aeff28a9e299326a3df582320056422f752fe1eb6ed3020cd1f695ec9667",
+   "stage": "handler",
+   "code": "0x100C",
+   "detail": 0,
+   "step9Bound": 150000,
+   "leastMaxWork": 157550,
+   "opWork": 48200,
+   "sigWork": 90000,
+   "envelopeStateBytes": 0,
+   "newStateBytes": 0,
+   "ruUsed": 138200,
+   "fee": {
+    "reserve": 3224800000000000,
+    "charge": 2915200000000000,
+    "refund": 309600000000000
+   },
+   "changes": [],
+   "queued": [],
+   "kind": "transaction"
+  },
+  {
+   "name": "CHANNEL_CLAIM accepted: 0.4 by the secp256k1 voucher key",
+   "block": {
+    "height": 2528,
+    "timeMs": 1799419440000
+   },
+   "opType": "0x1012",
+   "txId": "0xf9a17bfeb0919e4b6d9f15334f9a652a09a7c299550f5fb1aa7e41e856fe948d",
+   "stage": "handler",
+   "code": "0x0000",
+   "detail": 0,
+   "step9Bound": 220000,
+   "leastMaxWork": 227550,
+   "opWork": 118200,
+   "sigWork": 90000,
+   "envelopeStateBytes": 0,
+   "newStateBytes": 0,
+   "ruUsed": 208200,
+   "fee": {
+    "reserve": 4346400000000000,
+    "charge": 4036800000000000,
+    "refund": 309600000000000
+   },
+   "changes": [
+    {
+     "stateKey": "0x090102000000000000000000000000cd2a3d9f938e13cd947ec05abc7fe734df8dd826805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+     "before": "0x09010001000000000000000029522b040a6b8000",
+     "after": "0x0901000100000000000000002edf40e580938000"
+    },
+    {
+     "stateKey": "0x090107ff5631ea7aa49ad6e293b6cdc24a8ed275bd19aa8dc79c1ed3534e6952d0dabb805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+     "before": "0x0901000100000000000000000de0b6b3a7640000",
+     "after": "0x0901000100000000000000000853a0d2313c0000"
+    },
+    {
+     "stateKey": "0x1204ff5631ea7aa49ad6e293b6cdc24a8ed275bd19aa8dc79c1ed3534e6952d0dabb",
+     "before": "0x120400010000000000000000000000006813eb9362372eef6200f3b1dbc3f819671cba69000000000000000000000000cd2a3d9f938e13cd947ec05abc7fe734df8dd826805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e00000000000000000de0b6b3a764000000000000000000000000000000000000010000000000000000000000003c44cdddb6a900fa2b585dd299e03d12fa4293bc000001a2f5b130c0000001a2fffde8c0000001a3052444c0",
+     "after": "0x120400010000000000000000000000006813eb9362372eef6200f3b1dbc3f819671cba69000000000000000000000000cd2a3d9f938e13cd947ec05abc7fe734df8dd826805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e00000000000000000de0b6b3a76400000000000000000000058d15e176280000010000000000000000000000003c44cdddb6a900fa2b585dd299e03d12fa4293bc000001a2f5b130c0000001a2fffde8c0000001a3052444c0"
+    }
+   ],
+   "queued": [],
+   "kind": "transaction"
+  },
+  {
+   "name": "CHANNEL_CLAIM refused: a signature of 66 bytes",
+   "block": {
+    "height": 2529,
+    "timeMs": 1799419470000
+   },
+   "opType": "0x1012",
+   "txId": null,
+   "stage": "step 1",
+   "code": "0x0109",
+   "detail": 0,
+   "kind": "transaction"
+  },
+  {
+   "name": "CHANNEL_CLAIM refused: channelId zero",
+   "block": {
+    "height": 2530,
+    "timeMs": 1799419500000
+   },
+   "opType": "0x1012",
+   "txId": "0x09eee8ce5663af86ce1e24c55192ab8c9a3bc5adbe9582a0d1ff427ab7bf352d",
+   "stage": "step 6",
+   "code": "0x010D",
+   "detail": 65536,
+   "kind": "transaction"
+  },
+  {
+   "name": "CHANNEL_CLAIM refused: increase above cumulative",
+   "block": {
+    "height": 2531,
+    "timeMs": 1799419530000
+   },
+   "opType": "0x1012",
+   "txId": "0xdb797069a7e576ba0b0b61055e9f12aea7c6a7495a9114dbf9a76f929b9c7b83",
+   "stage": "step 6",
+   "code": "0x010D",
+   "detail": 196608,
+   "kind": "transaction"
+  },
+  {
+   "name": "CHANNEL_CLAIM refused: a signature of 63 bytes",
+   "block": {
+    "height": 2532,
+    "timeMs": 1799419560000
+   },
+   "opType": "0x1012",
+   "txId": "0xa75d314ca96a44bed298affe63c5914fdec6a119fd54d5e9b5de098e0be71d20",
+   "stage": "step 6",
+   "code": "0x0109",
+   "detail": 458752,
+   "kind": "transaction"
+  },
+  {
+   "name": "CHANNEL_CLAIM refused: a secp256k1 signature with a high s",
+   "block": {
+    "height": 2533,
+    "timeMs": 1799419590000
+   },
+   "opType": "0x1012",
+   "txId": "0x9fae06849082537b8bcc35dff7e47457f71c5b1f95b988e5d9837a1cc81d4485",
+   "stage": "step 6",
+   "code": "0x010D",
+   "detail": 458752,
+   "kind": "transaction"
+  },
+  {
+   "name": "CHANNEL_CLAIM refused: a channel that does not exist",
+   "block": {
+    "height": 2534,
+    "timeMs": 1799419620000
+   },
+   "opType": "0x1012",
+   "txId": "0xfc2c1be3bbe2fe43e85d354beea1cf408b804d270250263726a01d1646816ecc",
+   "stage": "handler",
+   "code": "0x1002",
+   "detail": 65536,
+   "step9Bound": 150000,
+   "leastMaxWork": 157550,
+   "opWork": 48200,
+   "sigWork": 90000,
+   "envelopeStateBytes": 0,
+   "newStateBytes": 0,
+   "ruUsed": 138200,
+   "fee": {
+    "reserve": 3224800000000000,
+    "charge": 2915200000000000,
+    "refund": 309600000000000
+   },
+   "changes": [],
+   "queued": [],
+   "kind": "transaction"
+  },
+  {
+   "name": "CHANNEL_CLAIM refused: by provider 2, not the channel's provider",
+   "block": {
+    "height": 2535,
+    "timeMs": 1799419650000
+   },
+   "opType": "0x1012",
+   "txId": "0x335deec05a3fba004a6e7d62566b79b815876c039fdc8a8f87c75ba94f246823",
+   "stage": "handler",
+   "code": "0x1004",
+   "detail": 65536,
+   "step9Bound": 150000,
+   "leastMaxWork": 157550,
+   "opWork": 48200,
+   "sigWork": 90000,
+   "envelopeStateBytes": 0,
+   "newStateBytes": 0,
+   "ruUsed": 138200,
+   "fee": {
+    "reserve": 3224800000000000,
+    "charge": 2915200000000000,
+    "refund": 309600000000000
+   },
+   "changes": [],
+   "queued": [],
+   "kind": "transaction"
+  },
+  {
+   "name": "CHANNEL_CLAIM refused: a voucher dated one ms after the block",
+   "block": {
+    "height": 2536,
+    "timeMs": 1799419680000
+   },
+   "opType": "0x1012",
+   "txId": "0x004129ebd48da8fc4a902b0ff13309c30ae346258af2e27c370997b52233bb25",
+   "stage": "handler",
+   "code": "0x3027",
+   "detail": 393216,
+   "step9Bound": 150000,
+   "leastMaxWork": 157550,
+   "opWork": 48200,
+   "sigWork": 90000,
+   "envelopeStateBytes": 0,
+   "newStateBytes": 0,
+   "ruUsed": 138200,
+   "fee": {
+    "reserve": 3224800000000000,
+    "charge": 2915200000000000,
+    "refund": 309600000000000
+   },
+   "changes": [],
+   "queued": [],
+   "kind": "transaction"
+  },
+  {
+   "name": "CHANNEL_CLAIM refused: cumulative one base unit over deposited",
+   "block": {
+    "height": 2537,
+    "timeMs": 1799419710000
+   },
+   "opType": "0x1012",
+   "txId": "0xb493269c6b1212991a1b3812b8dccd985f1ea18000f938647f69ad7d68751080",
+   "stage": "handler",
+   "code": "0x3023",
+   "detail": 131072,
+   "step9Bound": 150000,
+   "leastMaxWork": 157550,
+   "opWork": 48200,
+   "sigWork": 90000,
+   "envelopeStateBytes": 0,
+   "newStateBytes": 0,
+   "ruUsed": 138200,
+   "fee": {
+    "reserve": 3224800000000000,
+    "charge": 2915200000000000,
+    "refund": 309600000000000
+   },
+   "changes": [],
+   "queued": [],
+   "kind": "transaction"
+  },
+  {
+   "name": "CHANNEL_CLAIM refused: signed by another key",
+   "block": {
+    "height": 2538,
+    "timeMs": 1799419740000
+   },
+   "opType": "0x1012",
+   "txId": "0x5d5e258df4f6382d26b949e263376b207bde13c12b5696764736c92415ee055d",
+   "stage": "handler",
+   "code": "0x3022",
+   "detail": 458752,
+   "step9Bound": 150000,
+   "leastMaxWork": 157550,
+   "opWork": 48200,
+   "sigWork": 90000,
+   "envelopeStateBytes": 0,
+   "newStateBytes": 0,
+   "ruUsed": 138200,
+   "fee": {
+    "reserve": 3224800000000000,
+    "charge": 2915200000000000,
+    "refund": 309600000000000
+   },
+   "changes": [],
+   "queued": [],
+   "kind": "transaction"
+  },
+  {
+   "name": "CHANNEL_CLAIM refused: signed for another network",
+   "block": {
+    "height": 2539,
+    "timeMs": 1799419770000
+   },
+   "opType": "0x1012",
+   "txId": "0x26e471d769da94d81ba6eb2f5485aae408714a429c7102b630f3a219fd280c05",
+   "stage": "handler",
+   "code": "0x3022",
+   "detail": 458752,
+   "step9Bound": 150000,
+   "leastMaxWork": 157550,
+   "opWork": 48200,
+   "sigWork": 90000,
+   "envelopeStateBytes": 0,
+   "newStateBytes": 0,
+   "ruUsed": 138200,
+   "fee": {
+    "reserve": 3224800000000000,
+    "charge": 2915200000000000,
+    "refund": 309600000000000
+   },
+   "changes": [],
+   "queued": [],
+   "kind": "transaction"
+  },
+  {
+   "name": "CHANNEL_CLAIM refused: a 64-byte signature on a secp256k1 key's channel",
+   "block": {
+    "height": 2540,
+    "timeMs": 1799419800000
+   },
+   "opType": "0x1012",
+   "txId": "0xcc06fb4fe9186442335bdd8acd27137ea0ea8ba7da65fb5b96d5afb9415de7b3",
+   "stage": "handler",
+   "code": "0x3022",
+   "detail": 458752,
+   "step9Bound": 150000,
+   "leastMaxWork": 157550,
+   "opWork": 48200,
+   "sigWork": 90000,
+   "envelopeStateBytes": 0,
+   "newStateBytes": 0,
+   "ruUsed": 138200,
+   "fee": {
+    "reserve": 3224800000000000,
+    "charge": 2915200000000000,
+    "refund": 309600000000000
+   },
+   "changes": [],
+   "queued": [],
+   "kind": "transaction"
+  },
+  {
+   "name": "CHANNEL_CLAIM accepted: a voucher dated at exactly the block's time",
+   "block": {
+    "height": 2541,
+    "timeMs": 1799419830000
+   },
+   "opType": "0x1012",
+   "txId": "0xc5069da21ba80e36040da03d11164b6a81efad429226f78c90845f88a90221e3",
+   "stage": "handler",
+   "code": "0x0000",
+   "detail": 0,
+   "step9Bound": 150000,
+   "leastMaxWork": 157550,
+   "opWork": 48200,
+   "sigWork": 90000,
+   "envelopeStateBytes": 0,
+   "newStateBytes": 0,
+   "ruUsed": 138200,
+   "fee": {
+    "reserve": 3224800000000000,
+    "charge": 2915200000000000,
+    "refund": 309600000000000
+   },
+   "changes": [
+    {
+     "stateKey": "0x090102000000000000000000000000cd2a3d9f938e13cd947ec05abc7fe734df8dd826805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+     "before": "0x0901000100000000000000002e96c162416e8000",
+     "after": "0x0901000100000000000000003c777815e8d28000"
+    },
+    {
+     "stateKey": "0x090107dabf31a8cd41a428fdf9de4c6f859a8e3869c1763b6532d6fa691cee5f1c1847805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+     "before": "0x09010001000000000000000029a2241af62c0000",
+     "after": "0x0901000100000000000000001bc16d674ec80000"
+    },
+    {
+     "stateKey": "0x1204dabf31a8cd41a428fdf9de4c6f859a8e3869c1763b6532d6fa691cee5f1c1847",
+     "before": "0x120400010000000000000000000000007e5f4552091a69125d5dfcb7b8c2659029395bdf000000000000000000000000cd2a3d9f938e13cd947ec05abc7fe734df8dd826805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e00000000000000004563918244f4000000000000000000001bc16d674ec80000020dcb6b40f441c9071414f631d9596221d13710f8fd6af90bc258d52fb5eebdcd000001a2f5b0bb90000001a3902f8390000001a39555df90",
+     "after": "0x120400010000000000000000000000007e5f4552091a69125d5dfcb7b8c2659029395bdf000000000000000000000000cd2a3d9f938e13cd947ec05abc7fe734df8dd826805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e00000000000000004563918244f40000000000000000000029a2241af62c0000020dcb6b40f441c9071414f631d9596221d13710f8fd6af90bc258d52fb5eebdcd000001a2f5b0bb90000001a3902f8390000001a39555df90"
+    }
+   ],
+   "queued": [],
+   "kind": "transaction"
+  },
+  {
+   "name": "CHANNEL_CLOSE_COOP accepted: provider 1 sends it, the payer's voucher key signs, 3.5 of 5 paid",
+   "block": {
+    "height": 2545,
+    "timeMs": 1799419950000
+   },
+   "opType": "0x1013",
+   "txId": "0x5900e0b2afc208005dc666e55ec3da710e685362a80ef8592eefbe653974ffc2",
+   "stage": "handler",
+   "code": "0x0000",
+   "detail": 0,
+   "step9Bound": 157400,
+   "leastMaxWork": 172500,
+   "opWork": 55600,
+   "sigWork": 90000,
+   "envelopeStateBytes": 0,
+   "newStateBytes": 0,
+   "ruUsed": 145600,
+   "fee": {
+    "reserve": 3380800000000000,
+    "charge": 2950400000000000,
+    "refund": 430400000000000
+   },
+   "changes": [
+    {
+     "stateKey": "0x0901020000000000000000000000007e5f4552091a69125d5dfcb7b8c2659029395bdf805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+     "before": "0x090100010000000000000002df36e3ad4839c000",
+     "after": "0x090100010000000000000002f407f5bac34fc000"
+    },
+    {
+     "stateKey": "0x090102000000000000000000000000cd2a3d9f938e13cd947ec05abc7fe734df8dd826805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+     "before": "0x0901000100000000000000003c6c8ed86fc9c000",
+     "after": "0x090100010000000000000000435cea32437bc000"
+    },
+    {
+     "stateKey": "0x090107dabf31a8cd41a428fdf9de4c6f859a8e3869c1763b6532d6fa691cee5f1c1847805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+     "before": "0x0901000100000000000000001bc16d674ec80000",
+     "after": null
+    },
+    {
+     "stateKey": "0x1204dabf31a8cd41a428fdf9de4c6f859a8e3869c1763b6532d6fa691cee5f1c1847",
+     "before": "0x120400010000000000000000000000007e5f4552091a69125d5dfcb7b8c2659029395bdf000000000000000000000000cd2a3d9f938e13cd947ec05abc7fe734df8dd826805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e00000000000000004563918244f40000000000000000000029a2241af62c0000020dcb6b40f441c9071414f631d9596221d13710f8fd6af90bc258d52fb5eebdcd000001a2f5b0bb90000001a3902f8390000001a39555df90",
+     "after": null
+    }
+   ],
+   "queued": [],
+   "kind": "transaction"
+  },
+  {
+   "name": "CHANNEL_CLAIM accepted: 0.5 on payer A's second channel",
+   "block": {
+    "height": 2546,
+    "timeMs": 1799419980000
+   },
+   "opType": "0x1012",
+   "txId": "0x34e354c1188b94b86c9aea6ce5b61d6e686a592ca01ebe75e4d2f48b0367deef",
+   "stage": "handler",
+   "code": "0x0000",
+   "detail": 0,
+   "step9Bound": 150000,
+   "leastMaxWork": 157550,
+   "opWork": 48200,
+   "sigWork": 90000,
+   "envelopeStateBytes": 0,
+   "newStateBytes": 0,
+   "ruUsed": 138200,
+   "fee": {
+    "reserve": 3224800000000000,
+    "charge": 2915200000000000,
+    "refund": 309600000000000
+   },
+   "changes": [
+    {
+     "stateKey": "0x090102000000000000000000000000cd2a3d9f938e13cd947ec05abc7fe734df8dd826805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+     "before": "0x0901000100000000000000004352fcb4501f8000",
+     "after": "0x0901000100000000000000004a43580e23d18000"
+    },
+    {
+     "stateKey": "0x09010732f35a915b7641468df570eceaec14f5bbae025a44ab38ee32ee018441d202f0805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+     "before": "0x0901000100000000000000001bc16d674ec80000",
+     "after": "0x09010001000000000000000014d1120d7b160000"
+    },
+    {
+     "stateKey": "0x120432f35a915b7641468df570eceaec14f5bbae025a44ab38ee32ee018441d202f0",
+     "before": "0x120400010000000000000000000000007e5f4552091a69125d5dfcb7b8c2659029395bdf000000000000000000000000cd2a3d9f938e13cd947ec05abc7fe734df8dd826805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e00000000000000001bc16d674ec8000000000000000000000000000000000000029a9be6f480fc2a05530f2ffca5be45b90276f69003c99b1dbedc0c89ef647aea000001a2f5b21b20000001a4c52e7320000001a4ca54cf20",
+     "after": "0x120400010000000000000000000000007e5f4552091a69125d5dfcb7b8c2659029395bdf000000000000000000000000cd2a3d9f938e13cd947ec05abc7fe734df8dd826805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e00000000000000001bc16d674ec80000000000000000000006f05b59d3b20000029a9be6f480fc2a05530f2ffca5be45b90276f69003c99b1dbedc0c89ef647aea000001a2f5b21b20000001a4c52e7320000001a4ca54cf20"
+    }
+   ],
+   "queued": [],
+   "kind": "transaction"
+  },
+  {
+   "name": "CHANNEL_CLOSE_COOP refused: a payerSig of 66 bytes",
+   "block": {
+    "height": 2547,
+    "timeMs": 1799420010000
+   },
+   "opType": "0x1013",
+   "txId": null,
+   "stage": "step 1",
+   "code": "0x0109",
+   "detail": 0,
+   "kind": "transaction"
+  },
+  {
+   "name": "CHANNEL_CLOSE_COOP refused: channelId zero",
+   "block": {
+    "height": 2548,
+    "timeMs": 1799420040000
+   },
+   "opType": "0x1013",
+   "txId": "0x67a1afc88f4f314a9fb7e32f94b3ea700d10e7d86dd010f56e18529fe10de9f7",
+   "stage": "step 6",
+   "code": "0x010D",
+   "detail": 65536,
+   "kind": "transaction"
+  },
+  {
+   "name": "CHANNEL_CLOSE_COOP refused: a payerSig of 63 bytes",
+   "block": {
+    "height": 2549,
+    "timeMs": 1799420070000
+   },
+   "opType": "0x1013",
+   "txId": "0xbf88a9a6ed6c71f3768cd661642f59552521d87d8ac880fb0afc1628add14a4b",
+   "stage": "step 6",
+   "code": "0x0109",
+   "detail": 196608,
+   "kind": "transaction"
+  },
+  {
+   "name": "CHANNEL_CLOSE_COOP refused: a providerSig of 64 bytes",
+   "block": {
+    "height": 2550,
+    "timeMs": 1799420100000
+   },
+   "opType": "0x1013",
+   "txId": "0x0ec93219aeb6a6f11cd39939e9dfcad3c9ce5a5e61e55c462e0a516cf973c752",
+   "stage": "step 6",
+   "code": "0x0109",
+   "detail": 262144,
+   "kind": "transaction"
+  },
+  {
+   "name": "CHANNEL_CLOSE_COOP refused: both signatures empty",
+   "block": {
+    "height": 2551,
+    "timeMs": 1799420130000
+   },
+   "opType": "0x1013",
+   "txId": "0xeb3e89458927a6b5ad39c7396f0f77f201028c2061cb73b700fc6d6fea967415",
+   "stage": "step 6",
+   "code": "0x010D",
+   "detail": 262144,
+   "kind": "transaction"
+  },
+  {
+   "name": "CHANNEL_CLOSE_COOP refused: a channel that does not exist",
+   "block": {
+    "height": 2552,
+    "timeMs": 1799420160000
+   },
+   "opType": "0x1013",
+   "txId": "0xb95888cfeb15379095e7bebee606e640264ce06cc41644711572acf3da5f6703",
+   "stage": "handler",
+   "code": "0x1002",
+   "detail": 65536,
+   "step9Bound": 227400,
+   "leastMaxWork": 242500,
+   "opWork": 125600,
+   "sigWork": 90000,
+   "envelopeStateBytes": 0,
+   "newStateBytes": 0,
+   "ruUsed": 215600,
+   "fee": {
+    "reserve": 4502400000000000,
+    "charge": 4072000000000000,
+    "refund": 430400000000000
+   },
+   "changes": [],
+   "queued": [],
+   "kind": "transaction"
+  },
+  {
+   "name": "CHANNEL_CLOSE_COOP refused: sent by provider 2, neither side",
+   "block": {
+    "height": 2553,
+    "timeMs": 1799420190000
+   },
+   "opType": "0x1013",
+   "txId": "0x64275f72c3e979188da759487581544afbad3098ab92ab060a418541afe6575b",
+   "stage": "handler",
+   "code": "0x1004",
+   "detail": 65536,
+   "step9Bound": 247400,
+   "leastMaxWork": 262500,
+   "opWork": 145600,
+   "sigWork": 90000,
+   "envelopeStateBytes": 0,
+   "newStateBytes": 0,
+   "ruUsed": 235600,
+   "fee": {
+    "reserve": 4924800000000000,
+    "charge": 4494400000000000,
+    "refund": 430400000000000
+   },
+   "changes": [],
+   "queued": [],
+   "kind": "transaction"
+  },
+  {
+   "name": "CHANNEL_CLOSE_COOP refused: validUntil at the block's time",
+   "block": {
+    "height": 2554,
+    "timeMs": 1799420220000
+   },
+   "opType": "0x1013",
+   "txId": "0xfd0639aa0bcd7a813005c9750ad7e1b5d79266786af76d922d0b824b7e189baa",
+   "stage": "handler",
+   "code": "0x100E",
+   "detail": 327680,
+   "step9Bound": 227400,
+   "leastMaxWork": 242500,
+   "opWork": 125600,
+   "sigWork": 90000,
+   "envelopeStateBytes": 0,
+   "newStateBytes": 0,
+   "ruUsed": 215600,
+   "fee": {
+    "reserve": 4502400000000000,
+    "charge": 4072000000000000,
+    "refund": 430400000000000
+   },
+   "changes": [],
+   "queued": [],
+   "kind": "transaction"
+  },
+  {
+   "name": "CHANNEL_CLOSE_COOP refused: finalPaid one base unit under paid",
+   "block": {
+    "height": 2555,
+    "timeMs": 1799420250000
+   },
+   "opType": "0x1013",
+   "txId": "0x723a75a60df59f3ca2d5a3df6bc76a47a286dfaf42a55096d2e91f817e765c10",
+   "stage": "handler",
+   "code": "0x3023",
+   "detail": 131072,
+   "step9Bound": 227400,
+   "leastMaxWork": 242500,
+   "opWork": 125600,
+   "sigWork": 90000,
+   "envelopeStateBytes": 0,
+   "newStateBytes": 0,
+   "ruUsed": 215600,
+   "fee": {
+    "reserve": 4502400000000000,
+    "charge": 4072000000000000,
+    "refund": 430400000000000
+   },
+   "changes": [],
+   "queued": [],
+   "kind": "transaction"
+  },
+  {
+   "name": "CHANNEL_CLOSE_COOP refused: finalPaid one base unit over deposited",
+   "block": {
+    "height": 2556,
+    "timeMs": 1799420280000
+   },
+   "opType": "0x1013",
+   "txId": "0x50970d6069ae30433edf79443fe28e24871f5763e3f6cfdd66b65bef2380e175",
+   "stage": "handler",
+   "code": "0x3023",
+   "detail": 131072,
+   "step9Bound": 227400,
+   "leastMaxWork": 242500,
+   "opWork": 125600,
+   "sigWork": 90000,
+   "envelopeStateBytes": 0,
+   "newStateBytes": 0,
+   "ruUsed": 215600,
+   "fee": {
+    "reserve": 4502400000000000,
+    "charge": 4072000000000000,
+    "refund": 430400000000000
+   },
+   "changes": [],
+   "queued": [],
+   "kind": "transaction"
+  },
+  {
+   "name": "CHANNEL_CLOSE_COOP refused: payerSig empty, sent by the provider",
+   "block": {
+    "height": 2557,
+    "timeMs": 1799420310000
+   },
+   "opType": "0x1013",
+   "txId": "0x399e88c176d261d72919e80e0462c7334e16656f08578b21fa4850ec009b12a8",
+   "stage": "handler",
+   "code": "0x3022",
+   "detail": 196608,
+   "step9Bound": 227400,
+   "leastMaxWork": 242500,
+   "opWork": 125600,
+   "sigWork": 90000,
+   "envelopeStateBytes": 0,
+   "newStateBytes": 0,
+   "ruUsed": 215600,
+   "fee": {
+    "reserve": 4502400000000000,
+    "charge": 4072000000000000,
+    "refund": 430400000000000
+   },
+   "changes": [],
+   "queued": [],
+   "kind": "transaction"
+  },
+  {
+   "name": "CHANNEL_CLOSE_COOP refused: payerSig by another key",
+   "block": {
+    "height": 2558,
+    "timeMs": 1799420340000
+   },
+   "opType": "0x1013",
+   "txId": "0x4faec7c59d3a2be8cf2a6ef12ad90be2868273d00cb8a698438b10c497e6180f",
+   "stage": "handler",
+   "code": "0x3022",
+   "detail": 196608,
+   "step9Bound": 247400,
+   "leastMaxWork": 262500,
+   "opWork": 145600,
+   "sigWork": 90000,
+   "envelopeStateBytes": 0,
+   "newStateBytes": 0,
+   "ruUsed": 235600,
+   "fee": {
+    "reserve": 4924800000000000,
+    "charge": 4494400000000000,
+    "refund": 430400000000000
+   },
+   "changes": [],
+   "queued": [],
+   "kind": "transaction"
+  },
+  {
+   "name": "CHANNEL_CLOSE_COOP refused: providerSig empty, sent by the payer",
+   "block": {
+    "height": 2559,
+    "timeMs": 1799420370000
+   },
+   "opType": "0x1013",
+   "txId": "0x9ae11185db7b3bd440c8aaf1e96c3178eae6b4eb72514517a865c05e016438f8",
+   "stage": "handler",
+   "code": "0x3022",
+   "detail": 262144,
+   "step9Bound": 157400,
+   "leastMaxWork": 172500,
+   "opWork": 55600,
+   "sigWork": 90000,
+   "envelopeStateBytes": 0,
+   "newStateBytes": 0,
+   "ruUsed": 145600,
+   "fee": {
+    "reserve": 3380800000000000,
+    "charge": 2950400000000000,
+    "refund": 430400000000000
+   },
+   "changes": [],
+   "queued": [],
+   "kind": "transaction"
+  },
+  {
+   "name": "CHANNEL_CLOSE_COOP refused: providerSig by provider 2's wallet",
+   "block": {
+    "height": 2560,
+    "timeMs": 1799420400000
+   },
+   "opType": "0x1013",
+   "txId": "0x0404adaddec971eb1fd0407c357e57090e0da754e64a25c7695858670f716ad8",
+   "stage": "handler",
+   "code": "0x3022",
+   "detail": 262144,
+   "step9Bound": 227400,
+   "leastMaxWork": 242500,
+   "opWork": 125600,
+   "sigWork": 90000,
+   "envelopeStateBytes": 0,
+   "newStateBytes": 0,
+   "ruUsed": 215600,
+   "fee": {
+    "reserve": 4502400000000000,
+    "charge": 4072000000000000,
+    "refund": 430400000000000
+   },
+   "changes": [],
+   "queued": [],
+   "kind": "transaction"
+  },
+  {
+   "name": "CHANNEL_CLOSE_COOP accepted: the payer sends it, provider 1's wallet signs, finalPaid equal to paid",
+   "block": {
+    "height": 2563,
+    "timeMs": 1799420490000
+   },
+   "opType": "0x1013",
+   "txId": "0x126da1275bfed8793112ab8792ede53d1959a04a5b9bee90a6a4182c68dafc3e",
+   "stage": "handler",
+   "code": "0x0000",
+   "detail": 0,
+   "step9Bound": 227400,
+   "leastMaxWork": 242500,
+   "opWork": 125600,
+   "sigWork": 90000,
+   "envelopeStateBytes": 0,
+   "newStateBytes": 0,
+   "ruUsed": 215600,
+   "fee": {
+    "reserve": 4502400000000000,
+    "charge": 4072000000000000,
+    "refund": 430400000000000
+   },
+   "changes": [
+    {
+     "stateKey": "0x0901020000000000000000000000007e5f4552091a69125d5dfcb7b8c2659029395bdf805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+     "before": "0x090100010000000000000002f3952e80979fc000",
+     "after": "0x0901000100000000000000030866408e12b5c000"
+    },
+    {
+     "stateKey": "0x09010732f35a915b7641468df570eceaec14f5bbae025a44ab38ee32ee018441d202f0805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+     "before": "0x09010001000000000000000014d1120d7b160000",
+     "after": null
+    },
+    {
+     "stateKey": "0x120432f35a915b7641468df570eceaec14f5bbae025a44ab38ee32ee018441d202f0",
+     "before": "0x120400010000000000000000000000007e5f4552091a69125d5dfcb7b8c2659029395bdf000000000000000000000000cd2a3d9f938e13cd947ec05abc7fe734df8dd826805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e00000000000000001bc16d674ec80000000000000000000006f05b59d3b20000029a9be6f480fc2a05530f2ffca5be45b90276f69003c99b1dbedc0c89ef647aea000001a2f5b21b20000001a4c52e7320000001a4ca54cf20",
+     "after": null
+    }
+   ],
+   "queued": [],
+   "kind": "transaction"
+  },
+  {
+   "name": "AI_CHANNEL_SETTLE: the rest back to the payer, and the channel deleted, bucket 20827 seq 0",
+   "block": {
+    "height": 6520,
+    "timeMs": 1799539200000
+   },
+   "item": {
+    "bucket": 20827,
+    "seq": 0,
+    "kind": "0x0F38",
+    "dueTime": 1799508390000,
+    "objectRef": "0xaf500dcc702aa2484f73bb92f95ba4518b350b3772827bcbce4903324ac0f6a8"
+   },
+   "case": 2,
+   "price": 23500,
+   "changes": [
+    {
+     "stateKey": "0x090102000000000000000000000000f39fd6e51aad88f6f4ce6ab8827279cfffb92266805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+     "before": "0x0901000100000000000000000139df4f70e68000",
+     "after": "0x090100010000000000000000029d24c7ce708000"
+    },
+    {
+     "stateKey": "0x090107af500dcc702aa2484f73bb92f95ba4518b350b3772827bcbce4903324ac0f6a8805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+     "before": "0x090100010000000000000000016345785d8a0000",
+     "after": null
+    },
+    {
+     "stateKey": "0x1204af500dcc702aa2484f73bb92f95ba4518b350b3772827bcbce4903324ac0f6a8",
+     "before": "0x12040001000000000000000000000000f39fd6e51aad88f6f4ce6ab8827279cfffb92266000000000000000000000000cd2a3d9f938e13cd947ec05abc7fe734df8dd826805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e0000000000000000016345785d8a000000000000000000000000000000000000029a9be6f480fc2a05530f2ffca5be45b90276f69003c99b1dbedc0c89ef647aea000001a2f5b1a5f0000001a2f5e89470000001a2fb0ef070",
+     "after": null
+    }
+   ],
+   "kind": "item"
+  },
+  {
+   "name": "CHANNEL_CLAIM accepted: within CH_GRACE, after the channel's expiresAt",
+   "block": {
+    "height": 8324,
+    "timeMs": 1799593320000
+   },
+   "opType": "0x1012",
+   "txId": "0x2cb1feed4cf266dfd67071791e1df556a4602f12eb0a97480f55890ac61fbf6a",
+   "stage": "handler",
+   "code": "0x0000",
+   "detail": 0,
+   "step9Bound": 220000,
+   "leastMaxWork": 227550,
+   "opWork": 118200,
+   "sigWork": 90000,
+   "envelopeStateBytes": 0,
+   "newStateBytes": 0,
+   "ruUsed": 208200,
+   "fee": {
+    "reserve": 4346400000000000,
+    "charge": 4036800000000000,
+    "refund": 309600000000000
+   },
+   "changes": [
+    {
+     "stateKey": "0x090102000000000000000000000000cd2a3d9f938e13cd947ec05abc7fe734df8dd826805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+     "before": "0x0901000100000000000000004a26892504438000",
+     "after": "0x0901000100000000000000004e50598e1ce18000"
+    },
+    {
+     "stateKey": "0x090107ff5631ea7aa49ad6e293b6cdc24a8ed275bd19aa8dc79c1ed3534e6952d0dabb805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+     "before": "0x0901000100000000000000000853a0d2313c0000",
+     "after": "0x0901000100000000000000000429d069189e0000"
+    },
+    {
+     "stateKey": "0x1204ff5631ea7aa49ad6e293b6cdc24a8ed275bd19aa8dc79c1ed3534e6952d0dabb",
+     "before": "0x120400010000000000000000000000006813eb9362372eef6200f3b1dbc3f819671cba69000000000000000000000000cd2a3d9f938e13cd947ec05abc7fe734df8dd826805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e00000000000000000de0b6b3a76400000000000000000000058d15e176280000010000000000000000000000003c44cdddb6a900fa2b585dd299e03d12fa4293bc000001a2f5b130c0000001a2fffde8c0000001a3052444c0",
+     "after": "0x120400010000000000000000000000006813eb9362372eef6200f3b1dbc3f819671cba69000000000000000000000000cd2a3d9f938e13cd947ec05abc7fe734df8dd826805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e00000000000000000de0b6b3a7640000000000000000000009b6e64a8ec60000010000000000000000000000003c44cdddb6a900fa2b585dd299e03d12fa4293bc000001a2f5b130c0000001a2fffde8c0000001a3052444c0"
+    }
+   ],
+   "queued": [],
+   "kind": "transaction"
+  },
+  {
+   "name": "AI_CHANNEL_SETTLE: the rest back to the payer, and the channel deleted, bucket 20829 seq 0",
+   "block": {
+    "height": 12280,
+    "timeMs": 1799712000000
+   },
+   "item": {
+    "bucket": 20829,
+    "seq": 0,
+    "kind": "0x0F38",
+    "dueTime": 1799677560000,
+    "objectRef": "0xff5631ea7aa49ad6e293b6cdc24a8ed275bd19aa8dc79c1ed3534e6952d0dabb"
+   },
+   "case": 2,
+   "price": 23500,
+   "changes": [
+    {
+     "stateKey": "0x0901020000000000000000000000006813eb9362372eef6200f3b1dbc3f819671cba69805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+     "before": "0x0901000100000000000000018b4f5785b9bb4000",
+     "after": "0x0901000100000000000000018f7927eed2594000"
+    },
+    {
+     "stateKey": "0x090107ff5631ea7aa49ad6e293b6cdc24a8ed275bd19aa8dc79c1ed3534e6952d0dabb805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+     "before": "0x0901000100000000000000000429d069189e0000",
+     "after": null
+    },
+    {
+     "stateKey": "0x1204ff5631ea7aa49ad6e293b6cdc24a8ed275bd19aa8dc79c1ed3534e6952d0dabb",
+     "before": "0x120400010000000000000000000000006813eb9362372eef6200f3b1dbc3f819671cba69000000000000000000000000cd2a3d9f938e13cd947ec05abc7fe734df8dd826805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e00000000000000000de0b6b3a7640000000000000000000009b6e64a8ec60000010000000000000000000000003c44cdddb6a900fa2b585dd299e03d12fa4293bc000001a2f5b130c0000001a2fffde8c0000001a3052444c0",
+     "after": null
+    }
+   ],
+   "kind": "item"
+  },
+  {
+   "name": "AI_CHANNEL_SETTLE: the rest back to the payer, and the channel deleted, bucket 20830 seq 0",
+   "block": {
+    "height": 15160,
+    "timeMs": 1799798400000
+   },
+   "item": {
+    "bucket": 20830,
+    "seq": 0,
+    "kind": "0x0F38",
+    "dueTime": 1799764680000,
+    "objectRef": "0x117c7239329432dcf9e5ccaec1bc6151a88230899057aa4eee8b76a88b339193"
+   },
+   "case": 2,
+   "price": 23500,
+   "changes": [
+    {
+     "stateKey": "0x0901020000000000000000000000006813eb9362372eef6200f3b1dbc3f819671cba69805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+     "before": "0x0901000100000000000000018f7927eed2594000",
+     "after": "0x09010001000000000000000196698348a60b4000"
+    },
+    {
+     "stateKey": "0x090107117c7239329432dcf9e5ccaec1bc6151a88230899057aa4eee8b76a88b339193805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+     "before": "0x09010001000000000000000006f05b59d3b20000",
+     "after": null
+    },
+    {
+     "stateKey": "0x1204117c7239329432dcf9e5ccaec1bc6151a88230899057aa4eee8b76a88b339193",
+     "before": "0x120400010000000000000000000000006813eb9362372eef6200f3b1dbc3f819671cba69000000000000000000000000cd2a3d9f938e13cd947ec05abc7fe734df8dd826805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e000000000000000006f05b59d3b2000000000000000000000000000000000000020dcb6b40f441c9071414f631d9596221d13710f8fd6af90bc258d52fb5eebdcd000001a2f5bc2d40000001a3052f4140000001a30a559d40",
+     "after": null
+    }
+   ],
+   "kind": "item"
+  },
+  {
+   "name": "AI_CHANNEL_SETTLE: the channel is gone; nothing, bucket 20857 seq 0",
+   "block": {
+    "height": 92920,
+    "timeMs": 1802131200000
+   },
+   "item": {
+    "bucket": 20857,
+    "seq": 0,
+    "kind": "0x0F38",
+    "dueTime": 1802096730000,
+    "objectRef": "0xdabf31a8cd41a428fdf9de4c6f859a8e3869c1763b6532d6fa691cee5f1c1847"
+   },
+   "case": 1,
+   "price": 23500,
+   "changes": [],
+   "kind": "item"
+  },
+  {
+   "name": "AI_CHANNEL_SETTLE: the channel is gone; nothing, bucket 20917 seq 0",
+   "block": {
+    "height": 265720,
+    "timeMs": 1807315200000
+   },
+   "item": {
+    "bucket": 20917,
+    "seq": 0,
+    "kind": "0x0F38",
+    "dueTime": 1807280820000,
+    "objectRef": "0x32f35a915b7641468df570eceaec14f5bbae025a44ab38ee32ee018441d202f0"
+   },
+   "case": 1,
+   "price": 23500,
+   "changes": [],
+   "kind": "item"
+  }
+ ],
+ "crafted": [
+  {
+   "name": "CHANNEL_OPEN refused: rule version 14 in force, before the channels' row",
+   "block": {
+    "height": 2517,
+    "timeMs": 1799419110000
+   },
+   "opType": "0x1010",
+   "txId": null,
+   "stage": "step 1",
+   "code": "0x0107",
+   "detail": 0,
+   "kind": "crafted"
+  },
+  {
+   "name": "CHANNEL_OPEN refused: provider 1 PAUSED",
+   "block": {
+    "height": 2518,
+    "timeMs": 1799419140000
+   },
+   "opType": "0x1010",
+   "txId": "0x9d3c7746412726d294339a268c822f162458e1626df7d7e161df1a7a40f22239",
+   "stage": "handler",
+   "code": "0x100F",
+   "detail": 65536,
+   "step9Bound": 146200,
+   "leastMaxWork": 183850,
+   "opWork": 37000,
+   "sigWork": 90000,
+   "envelopeStateBytes": 0,
+   "newStateBytes": 0,
+   "ruUsed": 127000,
+   "fee": {
+    "reserve": 3500000000000000,
+    "charge": 2590400000000000,
+    "refund": 909600000000000
+   },
+   "changes": [],
+   "queued": [],
+   "kind": "crafted"
+  },
+  {
+   "name": "CHANNEL_OPEN refused: provider 1 with no serving key",
+   "block": {
+    "height": 2519,
+    "timeMs": 1799419170000
+   },
+   "opType": "0x1010",
+   "txId": "0x0cc8bf22763149a8abb9c885fa163262adc4f85095fe72309b321ab35f1ede09",
+   "stage": "handler",
+   "code": "0x3008",
+   "detail": 65536,
+   "step9Bound": 146200,
+   "leastMaxWork": 183850,
+   "opWork": 37000,
+   "sigWork": 90000,
+   "envelopeStateBytes": 0,
+   "newStateBytes": 0,
+   "ruUsed": 127000,
+   "fee": {
+    "reserve": 3500000000000000,
+    "charge": 2590400000000000,
+    "refund": 909600000000000
+   },
+   "changes": [],
+   "queued": [],
+   "kind": "crafted"
+  },
+  {
+   "name": "CHANNEL_OPEN refused: a balance one base unit short of the amount after the fee's reservation",
+   "block": {
+    "height": 2520,
+    "timeMs": 1799419200000
+   },
+   "opType": "0x1010",
+   "txId": "0xd8c020e01a1c09245c97bf2af169f4750f44ef8fb85e07a430bffda303aa9890",
+   "stage": "handler",
+   "code": "0x1007",
+   "detail": 131072,
+   "step9Bound": 146200,
+   "leastMaxWork": 183850,
+   "opWork": 37000,
+   "sigWork": 90000,
+   "envelopeStateBytes": 0,
+   "newStateBytes": 0,
+   "ruUsed": 127000,
+   "fee": {
+    "reserve": 3500000000000000,
+    "charge": 2590400000000000,
+    "refund": 909600000000000
+   },
+   "changes": [],
+   "queued": [],
+   "kind": "crafted"
+  },
+  {
+   "name": "CHANNEL_OPEN accepted: exactly CH_MAX_DEPOSIT",
+   "block": {
+    "height": 2521,
+    "timeMs": 1799419230000
+   },
+   "opType": "0x1010",
+   "txId": "0x1bf7bfab8508acd1588c29366fadaa7a531af11372051cd660bd58e70aba9e71",
+   "stage": "handler",
+   "code": "0x0000",
+   "detail": 0,
+   "step9Bound": 146200,
+   "leastMaxWork": 183850,
+   "opWork": 44400,
+   "sigWork": 90000,
+   "envelopeStateBytes": 0,
+   "newStateBytes": 658,
+   "ruUsed": 167300,
+   "fee": {
+    "reserve": 3500000000000000,
+    "charge": 3235200000000000,
+    "refund": 264800000000000
+   },
+   "changes": [
+    {
+     "stateKey": "0x0901020000000000000000000000007e5f4552091a69125d5dfcb7b8c2659029395bdf805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+     "before": "0x090100010000000000000002df2a747207830000",
+     "after": "0x0901000100000000000000025463516d7d9b0000"
+    },
+    {
+     "stateKey": "0x0901074fff7a70d0eede40e3a533210f5b379c9b769720d44fe48d9f4ba9d7fd9064b3805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+     "before": null,
+     "after": "0x0901000100000000000000008ac7230489e80000"
+    },
+    {
+     "stateKey": "0x12044fff7a70d0eede40e3a533210f5b379c9b769720d44fe48d9f4ba9d7fd9064b3",
+     "before": null,
+     "after": "0x120400010000000000000000000000007e5f4552091a69125d5dfcb7b8c2659029395bdf000000000000000000000000cd2a3d9f938e13cd947ec05abc7fe734df8dd826805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e00000000000000008ac7230489e8000000000000000000000000000000000000020dcb6b40f441c9071414f631d9596221d13710f8fd6af90bc258d52fb5eebdcd000001a2f5be7730000001a329322850000001a32e588450"
+    }
+   ],
+   "queued": [
+    {
+     "bucket": 20837,
+     "seq": 0,
+     "kind": "0x0F38",
+     "dueTime": 1800368850000,
+     "objectRef": "0x4fff7a70d0eede40e3a533210f5b379c9b769720d44fe48d9f4ba9d7fd9064b3"
+    }
+   ],
+   "kind": "crafted"
+  },
+  {
+   "name": "CHANNEL_OPEN accepted: a balance of exactly the amount after the fee's reservation",
+   "block": {
+    "height": 2522,
+    "timeMs": 1799419260000
+   },
+   "opType": "0x1010",
+   "txId": "0x64f06505fb2625334d5060ce191bed4ba205aa2d411e3170eecf69a3ee4f951e",
+   "stage": "handler",
+   "code": "0x0000",
+   "detail": 0,
+   "step9Bound": 146200,
+   "leastMaxWork": 183850,
+   "opWork": 44400,
+   "sigWork": 90000,
+   "envelopeStateBytes": 0,
+   "newStateBytes": 658,
+   "ruUsed": 167300,
+   "fee": {
+    "reserve": 3500000000000000,
+    "charge": 3235200000000000,
+    "refund": 264800000000000
+   },
+   "changes": [
+    {
+     "stateKey": "0x0901020000000000000000000000007e5f4552091a69125d5dfcb7b8c2659029395bdf805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+     "before": "0x0901000100000000000000000de0b6b3a7640000",
+     "after": null
+    },
+    {
+     "stateKey": "0x090107d8c2b3a2b4d661c50050004ddbdcd9d1ec04f473dd09cada4a6a00837e10f9d3805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+     "before": null,
+     "after": "0x0901000100000000000000000de0b6b3a7640000"
+    },
+    {
+     "stateKey": "0x1204d8c2b3a2b4d661c50050004ddbdcd9d1ec04f473dd09cada4a6a00837e10f9d3",
+     "before": null,
+     "after": "0x120400010000000000000000000000007e5f4552091a69125d5dfcb7b8c2659029395bdf000000000000000000000000cd2a3d9f938e13cd947ec05abc7fe734df8dd826805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e00000000000000000de0b6b3a764000000000000000000000000000000000000020dcb6b40f441c9071414f631d9596221d13710f8fd6af90bc258d52fb5eebdcd000001a2f5beec60000001a329322850000001a32e588450"
+    }
+   ],
+   "queued": [
+    {
+     "bucket": 20837,
+     "seq": 0,
+     "kind": "0x0F38",
+     "dueTime": 1800368850000,
+     "objectRef": "0xd8c2b3a2b4d661c50050004ddbdcd9d1ec04f473dd09cada4a6a00837e10f9d3"
+    }
+   ],
+   "kind": "crafted"
+  },
+  {
+   "name": "CHANNEL_OPEN refused: a wallet with a policy, signed by a member's key",
+   "block": {
+    "height": 2523,
+    "timeMs": 1799419290000
+   },
+   "opType": "0x1010",
+   "txId": "0x7691ffb86cf856f2440c8e264d29a8ea0e2fcc292a656b577a025a4eda04dfbf",
+   "stage": "step 9",
+   "code": "0x0212",
+   "detail": 33554432,
+   "part": "signers",
+   "step9Bound": 194440,
+   "leastMaxWork": 232090,
+   "p61": "P61 gives CHANNEL_OPEN a class, MONEY, where the page gives it none: the wallet's own key alone, a member that no rule names, doesn't meet MONEY's rule by the minimal set, so 0x0212 names the signature list; step 9's bound adds the wallet's record, 48,240",
+   "file": {
+    "stage": "step 9",
+    "code": "0x0212",
+    "detail": 0
+   },
+   "kind": "crafted"
+  },
+  {
+   "name": "CHANNEL_CLAIM refused: at exactly settleAt",
+   "block": {
+    "height": 2542,
+    "timeMs": 1799677560000
+   },
+   "opType": "0x1012",
+   "txId": "0x4583dc0ff727937673ca7b6bdb151af3583555187ce758aefc2713ad2f73c674",
+   "stage": "handler",
+   "code": "0x3021",
+   "detail": 65536,
+   "step9Bound": 220000,
+   "leastMaxWork": 227550,
+   "opWork": 118200,
+   "sigWork": 90000,
+   "envelopeStateBytes": 0,
+   "newStateBytes": 0,
+   "ruUsed": 208200,
+   "fee": {
+    "reserve": 4346400000000000,
+    "charge": 4036800000000000,
+    "refund": 309600000000000
+   },
+   "changes": [],
+   "queued": [],
+   "kind": "crafted"
+  },
+  {
+   "name": "CHANNEL_CLAIM accepted: one ms before settleAt",
+   "block": {
+    "height": 2543,
+    "timeMs": 1799677559999
+   },
+   "opType": "0x1012",
+   "txId": "0x10f23c33b1a5a1536a6658b21ca5b6dd18ce137302b39342a1bd5883a6d9bc66",
+   "stage": "handler",
+   "code": "0x0000",
+   "detail": 0,
+   "step9Bound": 220000,
+   "leastMaxWork": 227550,
+   "opWork": 118200,
+   "sigWork": 90000,
+   "envelopeStateBytes": 0,
+   "newStateBytes": 0,
+   "ruUsed": 208200,
+   "fee": {
+    "reserve": 4346400000000000,
+    "charge": 4036800000000000,
+    "refund": 309600000000000
+   },
+   "changes": [
+    {
+     "stateKey": "0x090102000000000000000000000000cd2a3d9f938e13cd947ec05abc7fe734df8dd826805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+     "before": "0x0901000100000000000000003c6920a32acb0000",
+     "after": "0x0901000100000000000000003dcc661b88550000"
+    },
+    {
+     "stateKey": "0x090107ff5631ea7aa49ad6e293b6cdc24a8ed275bd19aa8dc79c1ed3534e6952d0dabb805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+     "before": "0x0901000100000000000000000853a0d2313c0000",
+     "after": "0x09010001000000000000000006f05b59d3b20000"
+    },
+    {
+     "stateKey": "0x1204ff5631ea7aa49ad6e293b6cdc24a8ed275bd19aa8dc79c1ed3534e6952d0dabb",
+     "before": "0x120400010000000000000000000000006813eb9362372eef6200f3b1dbc3f819671cba69000000000000000000000000cd2a3d9f938e13cd947ec05abc7fe734df8dd826805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e00000000000000000de0b6b3a76400000000000000000000058d15e176280000010000000000000000000000003c44cdddb6a900fa2b585dd299e03d12fa4293bc000001a2f5b130c0000001a2fffde8c0000001a3052444c0",
+     "after": "0x120400010000000000000000000000006813eb9362372eef6200f3b1dbc3f819671cba69000000000000000000000000cd2a3d9f938e13cd947ec05abc7fe734df8dd826805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e00000000000000000de0b6b3a7640000000000000000000006f05b59d3b20000010000000000000000000000003c44cdddb6a900fa2b585dd299e03d12fa4293bc000001a2f5b130c0000001a2fffde8c0000001a3052444c0"
+    }
+   ],
+   "queued": [],
+   "kind": "crafted"
+  },
+  {
+   "name": "CHANNEL_CLAIM accepted: cumulative equal to deposited",
+   "block": {
+    "height": 2544,
+    "timeMs": 1799419920000
+   },
+   "opType": "0x1012",
+   "txId": "0xa13b64f8134be6eeb1783a6eeb17a130ba835e32e315744020873704b555b624",
+   "stage": "handler",
+   "code": "0x0000",
+   "detail": 0,
+   "step9Bound": 220000,
+   "leastMaxWork": 227550,
+   "opWork": 118200,
+   "sigWork": 90000,
+   "envelopeStateBytes": 0,
+   "newStateBytes": 0,
+   "ruUsed": 208200,
+   "fee": {
+    "reserve": 4346400000000000,
+    "charge": 4036800000000000,
+    "refund": 309600000000000
+   },
+   "changes": [
+    {
+     "stateKey": "0x090102000000000000000000000000cd2a3d9f938e13cd947ec05abc7fe734df8dd826805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+     "before": "0x0901000100000000000000003c6920a32acb0000",
+     "after": "0x09010001000000000000000044bcc1755c070000"
+    },
+    {
+     "stateKey": "0x090107ff5631ea7aa49ad6e293b6cdc24a8ed275bd19aa8dc79c1ed3534e6952d0dabb805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+     "before": "0x0901000100000000000000000853a0d2313c0000",
+     "after": null
+    },
+    {
+     "stateKey": "0x1204ff5631ea7aa49ad6e293b6cdc24a8ed275bd19aa8dc79c1ed3534e6952d0dabb",
+     "before": "0x120400010000000000000000000000006813eb9362372eef6200f3b1dbc3f819671cba69000000000000000000000000cd2a3d9f938e13cd947ec05abc7fe734df8dd826805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e00000000000000000de0b6b3a76400000000000000000000058d15e176280000010000000000000000000000003c44cdddb6a900fa2b585dd299e03d12fa4293bc000001a2f5b130c0000001a2fffde8c0000001a3052444c0",
+     "after": "0x120400010000000000000000000000006813eb9362372eef6200f3b1dbc3f819671cba69000000000000000000000000cd2a3d9f938e13cd947ec05abc7fe734df8dd826805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e00000000000000000de0b6b3a764000000000000000000000de0b6b3a7640000010000000000000000000000003c44cdddb6a900fa2b585dd299e03d12fa4293bc000001a2f5b130c0000001a2fffde8c0000001a3052444c0"
+    }
+   ],
+   "queued": [],
+   "kind": "crafted"
+  },
+  {
+   "name": "CHANNEL_CLOSE_COOP refused: at exactly settleAt",
+   "block": {
+    "height": 2561,
+    "timeMs": 1807280820000
+   },
+   "opType": "0x1013",
+   "txId": "0xc8bd562819486de4c8f8b34bcd32bcf92c4a6c3b6662758ad626939ce3d73892",
+   "stage": "handler",
+   "code": "0x3021",
+   "detail": 65536,
+   "step9Bound": 227400,
+   "leastMaxWork": 242500,
+   "opWork": 125600,
+   "sigWork": 90000,
+   "envelopeStateBytes": 0,
+   "newStateBytes": 0,
+   "ruUsed": 215600,
+   "fee": {
+    "reserve": 4502400000000000,
+    "charge": 4072000000000000,
+    "refund": 430400000000000
+   },
+   "changes": [],
+   "queued": [],
+   "kind": "crafted"
+  },
+  {
+   "name": "CHANNEL_CLOSE_COOP accepted: both signatures, sent by the payer",
+   "block": {
+    "height": 2562,
+    "timeMs": 1799420460000
+   },
+   "opType": "0x1013",
+   "txId": "0xeeb496f3fbe9cc0fc4350156f5db69317e3dc180157b40d2ca0efc15c10fdfa8",
+   "stage": "handler",
+   "code": "0x0000",
+   "detail": 0,
+   "step9Bound": 247400,
+   "leastMaxWork": 262500,
+   "opWork": 145600,
+   "sigWork": 90000,
+   "envelopeStateBytes": 0,
+   "newStateBytes": 0,
+   "ruUsed": 235600,
+   "fee": {
+    "reserve": 4924800000000000,
+    "charge": 4494400000000000,
+    "refund": 430400000000000
+   },
+   "changes": [
+    {
+     "stateKey": "0x0901020000000000000000000000007e5f4552091a69125d5dfcb7b8c2659029395bdf805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+     "before": "0x090100010000000000000002f393ae54edabc000",
+     "after": "0x09010001000000000000000301746508950fc000"
+    },
+    {
+     "stateKey": "0x090102000000000000000000000000cd2a3d9f938e13cd947ec05abc7fe734df8dd826805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+     "before": "0x0901000100000000000000004a35fa2c2050c000",
+     "after": "0x09010001000000000000000051265585f402c000"
+    },
+    {
+     "stateKey": "0x09010732f35a915b7641468df570eceaec14f5bbae025a44ab38ee32ee018441d202f0805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+     "before": "0x09010001000000000000000014d1120d7b160000",
+     "after": null
+    },
+    {
+     "stateKey": "0x120432f35a915b7641468df570eceaec14f5bbae025a44ab38ee32ee018441d202f0",
+     "before": "0x120400010000000000000000000000007e5f4552091a69125d5dfcb7b8c2659029395bdf000000000000000000000000cd2a3d9f938e13cd947ec05abc7fe734df8dd826805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e00000000000000001bc16d674ec80000000000000000000006f05b59d3b20000029a9be6f480fc2a05530f2ffca5be45b90276f69003c99b1dbedc0c89ef647aea000001a2f5b21b20000001a4c52e7320000001a4ca54cf20",
+     "after": null
+    }
+   ],
+   "queued": [],
+   "kind": "crafted"
+  }
+ ],
+ "outcomes": {
+  "handler 0x0000": 21,
+  "handler 0x1002": 3,
+  "handler 0x1003": 1,
+  "handler 0x1004": 3,
+  "handler 0x100C": 2,
+  "handler 0x100E": 1,
+  "handler 0x3016": 2,
+  "handler 0x3022": 7,
+  "handler 0x3023": 3,
+  "handler 0x3027": 1,
+  "handler 0x3028": 1,
+  "handler 0x3029": 2,
+  "item case 1": 2,
+  "item case 2": 3,
+  "step 1 0x0109": 2,
+  "step 4 0x0108": 2,
+  "step 5 0x010E": 1,
+  "step 5 0x0204": 1,
+  "step 5 0x020C": 1,
+  "step 5 0x0309": 1,
+  "step 6 0x0109": 5,
+  "step 6 0x010A": 1,
+  "step 6 0x010D": 9,
+  "step 9 0x0301": 1,
+  "step 9 0x1009": 1
+ },
+ "finalStateRecords": 24,
+ "estimatesChecked": 17,
+ "underRuleVersion14": 296,
+ "keyRules": [
+  {
+   "change": {},
+   "faults": []
+  },
+  {
+   "change": {
+    "CH_MIN_DEPOSIT": "10000000000000000000"
+   },
+   "faults": []
+  },
+  {
+   "change": {
+    "CH_MIN_DEPOSIT": "10000000000000000001"
+   },
+   "faults": [
+    "CH_MIN_DEPOSIT at most CH_MAX_DEPOSIT"
+   ]
+  },
+  {
+   "change": {
+    "CH_MIN_DEPOSIT": "0",
+    "CH_MAX_DEPOSIT": "1"
+   },
+   "faults": []
+  },
+  {
+   "change": {
+    "CH_MIN_DEPOSIT": "0",
+    "CH_MAX_DEPOSIT": "0"
+   },
+   "faults": [
+    "CH_MAX_DEPOSIT from 1 base unit to 21e27"
+   ]
+  },
+  {
+   "change": {
+    "CH_MAX_DEPOSIT": "21000000000000000000000000000"
+   },
+   "faults": []
+  },
+  {
+   "change": {
+    "CH_MAX_DEPOSIT": "21000000000000000000000000001"
+   },
+   "faults": [
+    "CH_MAX_DEPOSIT from 1 base unit to 21e27"
+   ]
+  },
+  {
+   "change": {
+    "CH_MIN_LIFETIME": "7776000000"
+   },
+   "faults": []
+  },
+  {
+   "change": {
+    "CH_MIN_LIFETIME": "7776000001"
+   },
+   "faults": [
+    "CH_MIN_LIFETIME at most CH_MAX_LIFETIME"
+   ]
+  },
+  {
+   "change": {
+    "CH_GRACE": "1"
+   },
+   "faults": []
+  },
+  {
+   "change": {
+    "CH_GRACE": "0"
+   },
+   "faults": [
+    "CH_GRACE above 0"
+   ]
+  },
+  {
+   "change": {
+    "CH_MAX_LIFETIME": "31449600000"
+   },
+   "faults": []
+  },
+  {
+   "change": {
+    "CH_MAX_LIFETIME": "31449600001"
+   },
+   "faults": [
+    "CH_MAX_LIFETIME + CH_GRACE at most 365 days"
+   ]
+  }
+ ],
+ "edges": [
+  {
+   "name": "CHANNEL_OPEN: keyType 5",
+   "signedTx": "0x4001000153929f81f84ac199d1155e0cff0ae25cc43ca45d7434abdabf675c583f1c02b50000000f0000000000000000000000000000000000000000000000000000000000000000050000000000000000000000007e5f4552091a69125d5dfcb7b8c2659029395bdf00000000000000000000000008000001a2f5b6af00000001a2f5ed9d800003000000000000000000016345785d8a0000000000000002ce2a0000000000000000000000000000000010100001000000000000000000000000cd2a3d9f938e13cd947ec05abc7fe734df8dd82600000000000000000de0b6b3a7640000000001a3293f6ec0020dcb6b40f441c9071414f631d9596221d13710f8fd6af90bc258d52fb5eebdcd00000001000500000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002500000000000000000000000000000000000000000000000000000000000000000000000000",
+   "stage": "step 5",
+   "code": "0x0204",
+   "detail": 16973824
+  },
+  {
+   "name": "CHANNEL_OPEN: keyType 6",
+   "signedTx": "0x4001000153929f81f84ac199d1155e0cff0ae25cc43ca45d7434abdabf675c583f1c02b50000000f0000000000000000000000000000000000000000000000000000000000000000060000000000000000000000007e5f4552091a69125d5dfcb7b8c2659029395bdf00000000000000000000000008000001a2f5b6af00000001a2f5ed9d800003000000000000000000016345785d8a0000000000000002ce2a0000000000000000000000000000000010100001000000000000000000000000cd2a3d9f938e13cd947ec05abc7fe734df8dd82600000000000000000de0b6b3a7640000000001a3293f6ec0020dcb6b40f441c9071414f631d9596221d13710f8fd6af90bc258d52fb5eebdcd00000001000600000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002500000000000000000000000000000000000000000000000000000000000000000000000000",
+   "stage": "step 5",
+   "code": "0x0204",
+   "detail": 16973824
+  },
+  {
+   "name": "CHANNEL_OPEN: a secp256k1 session key: keyType 1 with an authRef",
+   "signedTx": "0x4001000153929f81f84ac199d1155e0cff0ae25cc43ca45d7434abdabf675c583f1c02b50000000f0000000000000000000000000000000000000000000000000000000000000000010000000000000000000000007e5f4552091a69125d5dfcb7b8c2659029395bdf01a579ad57515860ecacc5d3e8a470a788a7f1a207c7e3c4a69bfaa26307a47c3b000000000000000000000008000001a2f5b6af00000001a2f5ed9d800003000000000000000000016345785d8a0000000000000002ce2a0000000000000000000000000000000010100001000000000000000000000000cd2a3d9f938e13cd947ec05abc7fe734df8dd82600000000000000000de0b6b3a7640000000001a3293f6ec0020dcb6b40f441c9071414f631d9596221d13710f8fd6af90bc258d52fb5eebdcd000000010001000000410b5d67ae384f541ffb986399ab97660912cb0f128d477185ac813496a2c81f64011675262bce2fec14bbc5f3310c977e88eb09f06f2735aa4f020013168b6cee1c00000000",
+   "stage": "step 5",
+   "code": "0x010E",
+   "detail": 17104896
+  },
+  {
+   "name": "CHANNEL_OPEN: fee mode 2, a sponsor's approval",
+   "signedTx": "0x4001000153929f81f84ac199d1155e0cff0ae25cc43ca45d7434abdabf675c583f1c02b50000000f0000000000000000000000000000000000000000000000000000000000000000010000000000000000000000007e5f4552091a69125d5dfcb7b8c2659029395bdf00000000000000000000000008000001a2f5b6af00000001a2f5ed9d800002010000000000000000000000006813eb9362372eef6200f3b1dbc3f819671cba690000000000000000016345785d8a0000000000000002ce2a0000000000000000000000000000000010100001000000000000000000000000cd2a3d9f938e13cd947ec05abc7fe734df8dd82600000000000000000de0b6b3a7640000000001a3293f6ec0020dcb6b40f441c9071414f631d9596221d13710f8fd6af90bc258d52fb5eebdcd000000020001000000418142c821d6f6fe5e9f9b0bbfda27889c0c2f010e1e33f8797ab82a6b69fe14c7762adb6fb1727484b72872073dd18faa2d470530dd18d7b921e15133000a3e991c00000000010100000041c46877af64bf862017cc1940901c1d6d1c25793b24f828b0633aa40800dc10f54582dc93a188cb49041464202f4126b1a37aa0cb636957c0afedc0a75914fd5b1b00000000",
+   "stage": "step 5",
+   "code": "0x0309",
+   "detail": 17498112
+  },
+  {
+   "name": "CHANNEL_OPEN: fee mode 4",
+   "signedTx": "0x4001000153929f81f84ac199d1155e0cff0ae25cc43ca45d7434abdabf675c583f1c02b50000000f0000000000000000000000000000000000000000000000000000000000000000010000000000000000000000007e5f4552091a69125d5dfcb7b8c2659029395bdf00000000000000000000000008000001a2f5b6af00000001a2f5ed9d800004000000000000000000016345785d8a0000000000000002ce2a0000000000000000000000000000000010100001000000000000000000000000cd2a3d9f938e13cd947ec05abc7fe734df8dd82600000000000000000de0b6b3a7640000000001a3293f6ec0020dcb6b40f441c9071414f631d9596221d13710f8fd6af90bc258d52fb5eebdcd00000001000100000041f28f44c9a37585d505905c51bba4413229e57986ff7ed64c606f188ab1ed25800eb2b0b6c392858ac448ceaaf16e5ad9a74f19b746c1d3cfa5f99158a2697aee1b00000000",
+   "stage": "step 5",
+   "code": "0x010A",
+   "detail": 17498112
+  },
+  {
+   "name": "CHANNEL_OPEN: a co-signer",
+   "signedTx": "0x4001000153929f81f84ac199d1155e0cff0ae25cc43ca45d7434abdabf675c583f1c02b50000000f0000000000000000000000000000000000000000000000000000000000000000010000000000000000000000007e5f4552091a69125d5dfcb7b8c2659029395bdf00000000000000000000000008000001a2f5b6af00000001a2f5ed9d800003000000000000000000016345785d8a0000000000000002ce2a0000000000000000000000000000000010100001000000000000000000000000cd2a3d9f938e13cd947ec05abc7fe734df8dd82600000000000000000de0b6b3a7640000000001a3293f6ec0020dcb6b40f441c9071414f631d9596221d13710f8fd6af90bc258d52fb5eebdcd0000000200010000004162722daa8ade8acfaa3e3bbbb0e6ab2938526289ab50565bf35a0e894ce5a45c7f1552f9334de9ec7e4af728d1cc8cf27c98c6236a904d0e16fce8dee1c45cd41c00000000020100000041f4b7413f3db7ccdf8126d3bff4f28decd08671c132ef9f861c737be3ae0d1cfa50a1807c51f12a210d4814fd96f46498026d6baff7506424b33f2b328071459e1c00000000",
+   "stage": "step 5",
+   "code": "0x010F",
+   "detail": 33554434
+  },
+  {
+   "name": "CHANNEL_OPEN: opVersion 2",
+   "signedTx": "0x4001000153929f81f84ac199d1155e0cff0ae25cc43ca45d7434abdabf675c583f1c02b50000000f0000000000000000000000000000000000000000000000000000000000000000010000000000000000000000007e5f4552091a69125d5dfcb7b8c2659029395bdf00000000000000000000000008000001a2f5b6af00000001a2f5ed9d800003000000000000000000016345785d8a0000000000000002ce2a0000000000000000000000000000000010100002000000000000000000000000cd2a3d9f938e13cd947ec05abc7fe734df8dd82600000000000000000de0b6b3a7640000000001a3293f6ec0020dcb6b40f441c9071414f631d9596221d13710f8fd6af90bc258d52fb5eebdcd0000000100010000004162722daa8ade8acfaa3e3bbbb0e6ab2938526289ab50565bf35a0e894ce5a45c7f1552f9334de9ec7e4af728d1cc8cf27c98c6236a904d0e16fce8dee1c45cd41c00000000",
+   "stage": "step 1",
+   "code": "0x0107",
+   "detail": 0
+  },
+  {
+   "name": "CHANNEL_OPEN: the same opening, admitted",
+   "signedTx": "0x4001000153929f81f84ac199d1155e0cff0ae25cc43ca45d7434abdabf675c583f1c02b50000000f0000000000000000000000000000000000000000000000000000000000000000010000000000000000000000007e5f4552091a69125d5dfcb7b8c2659029395bdf00000000000000000000000008000001a2f5b6af00000001a2f5ed9d800003000000000000000000016345785d8a0000000000000002ce2a0000000000000000000000000000000010100001000000000000000000000000cd2a3d9f938e13cd947ec05abc7fe734df8dd82600000000000000000de0b6b3a7640000000001a3293f6ec0020dcb6b40f441c9071414f631d9596221d13710f8fd6af90bc258d52fb5eebdcd0000000100010000004162722daa8ade8acfaa3e3bbbb0e6ab2938526289ab50565bf35a0e894ce5a45c7f1552f9334de9ec7e4af728d1cc8cf27c98c6236a904d0e16fce8dee1c45cd41c00000000",
+   "stage": "handler",
+   "code": "0x0000",
+   "detail": 0
+  },
+  {
+   "name": "a wallet with a policy: CHANNEL_OPEN, MONEY: the wallet's key alone, MONEY needing two",
+   "signedTx": "0x4001000153929f81f84ac199d1155e0cff0ae25cc43ca45d7434abdabf675c583f1c02b50000000f0000000000000000000000000000000000000000000000000000000000000000010000000000000000000000007e5f4552091a69125d5dfcb7b8c2659029395bdf00000000000000000000000008000001a2f5b6af00000001a2f5ed9d800003000000000000000000016345785d8a00000000000000038a9a0000000000000000000000000000000010100001000000000000000000000000cd2a3d9f938e13cd947ec05abc7fe734df8dd82600000000000000000de0b6b3a7640000000001a3293f6ec0020dcb6b40f441c9071414f631d9596221d13710f8fd6af90bc258d52fb5eebdcd0000000100010000004157dd2819112e88825a37ea35aa5be37c34f3dbb2b7984b8bd47e54c606689180253f1ab4ea61d391f9961e0a71274456ad6591eddbcce00f8d257fb69e2655661b00000000",
+   "stage": "step 9",
+   "code": "0x0212",
+   "detail": 33554432,
+   "step9Bound": 194440
+  },
+  {
+   "name": "a wallet with a policy: CHANNEL_OPEN, MONEY: the wallet's key meets MONEY alone",
+   "signedTx": "0x4001000153929f81f84ac199d1155e0cff0ae25cc43ca45d7434abdabf675c583f1c02b50000000f0000000000000000000000000000000000000000000000000000000000000000010000000000000000000000007e5f4552091a69125d5dfcb7b8c2659029395bdf00000000000000000000000008000001a2f5b6af00000001a2f5ed9d800003000000000000000000016345785d8a00000000000000038a9a0000000000000000000000000000000010100001000000000000000000000000cd2a3d9f938e13cd947ec05abc7fe734df8dd82600000000000000000de0b6b3a7640000000001a3293f6ec0020dcb6b40f441c9071414f631d9596221d13710f8fd6af90bc258d52fb5eebdcd0000000100010000004157dd2819112e88825a37ea35aa5be37c34f3dbb2b7984b8bd47e54c606689180253f1ab4ea61d391f9961e0a71274456ad6591eddbcce00f8d257fb69e2655661b00000000",
+   "stage": "handler",
+   "code": "0x0000",
+   "detail": 0,
+   "step9Bound": 194440,
+   "opWork": 46776,
+   "ruUsed": 169676,
+   "fee": {
+    "reserve": 4271840000000000,
+    "charge": 3273216000000000,
+    "refund": 998624000000000
+   }
+  },
+  {
+   "name": "a wallet with a policy: CHANNEL_CLAIM, EVERYDAY: EVERYDAY needing two",
+   "signedTx": "0x4001000153929f81f84ac199d1155e0cff0ae25cc43ca45d7434abdabf675c583f1c02b50000000f000000000000000000000000000000000000000000000000000000000000000001000000000000000000000000cd2a3d9f938e13cd947ec05abc7fe734df8dd82600000000000000000000000002000001a2f5b6af00000001a2f5ed9d800003000000000000000000016345785d8a000000000000000323de0000000000000000000000000000000010120001dabf31a8cd41a428fdf9de4c6f859a8e3869c1763b6532d6fa691cee5f1c1847000000000000000014d1120d7b160000000000000000000014d1120d7b16000000000000000000010000000000000000000000000000000000000000000000000000000000000000000001a2f5bfd6c0000000400b4f02245530d9f8ff93cd47b51376985ad5956bbcc11b1b63c743d6e0a0a3a9d8f1e3cc810a95a183d1de48ef9561e1d0044bf25e468479cd954024e0df780300000001000100000041de01c6441eec74310bf114dcd31f5a498a5ee7b6f41c3f7f0d8480b194674aa4651f2e289321eb02799b45bdf8e9758e78dda722bb2f53b919c9d6a2d10788e31c00000000",
+   "stage": "step 9",
+   "code": "0x0212",
+   "detail": 33554432,
+   "step9Bound": 198240
+  },
+  {
+   "name": "a wallet with a policy: CHANNEL_CLAIM, EVERYDAY: the wallet's key meets EVERYDAY alone",
+   "signedTx": "0x4001000153929f81f84ac199d1155e0cff0ae25cc43ca45d7434abdabf675c583f1c02b50000000f000000000000000000000000000000000000000000000000000000000000000001000000000000000000000000cd2a3d9f938e13cd947ec05abc7fe734df8dd82600000000000000000000000002000001a2f5b6af00000001a2f5ed9d800003000000000000000000016345785d8a000000000000000323de0000000000000000000000000000000010120001dabf31a8cd41a428fdf9de4c6f859a8e3869c1763b6532d6fa691cee5f1c1847000000000000000014d1120d7b160000000000000000000014d1120d7b16000000000000000000010000000000000000000000000000000000000000000000000000000000000000000001a2f5bfd6c0000000400b4f02245530d9f8ff93cd47b51376985ad5956bbcc11b1b63c743d6e0a0a3a9d8f1e3cc810a95a183d1de48ef9561e1d0044bf25e468479cd954024e0df780300000001000100000041de01c6441eec74310bf114dcd31f5a498a5ee7b6f41c3f7f0d8480b194674aa4651f2e289321eb02799b45bdf8e9758e78dda722bb2f53b919c9d6a2d10788e31c00000000",
+   "stage": "handler",
+   "code": "0x0000",
+   "detail": 0,
+   "step9Bound": 198240,
+   "opWork": 50852,
+   "ruUsed": 140852,
+   "fee": {
+    "reserve": 3996640000000000,
+    "charge": 2957632000000000,
+    "refund": 1039008000000000
+   }
+  },
+  {
+   "name": "a wallet with a policy: CHANNEL_CLAIM, EVERYDAY: the same while the wallet is locked, which doesn't hold a claim",
+   "signedTx": "0x4001000153929f81f84ac199d1155e0cff0ae25cc43ca45d7434abdabf675c583f1c02b50000000f000000000000000000000000000000000000000000000000000000000000000001000000000000000000000000cd2a3d9f938e13cd947ec05abc7fe734df8dd82600000000000000000000000002000001a2f5b6af00000001a2f5ed9d800003000000000000000000016345785d8a000000000000000323de0000000000000000000000000000000010120001dabf31a8cd41a428fdf9de4c6f859a8e3869c1763b6532d6fa691cee5f1c1847000000000000000014d1120d7b160000000000000000000014d1120d7b16000000000000000000010000000000000000000000000000000000000000000000000000000000000000000001a2f5bfd6c0000000400b4f02245530d9f8ff93cd47b51376985ad5956bbcc11b1b63c743d6e0a0a3a9d8f1e3cc810a95a183d1de48ef9561e1d0044bf25e468479cd954024e0df780300000001000100000041de01c6441eec74310bf114dcd31f5a498a5ee7b6f41c3f7f0d8480b194674aa4651f2e289321eb02799b45bdf8e9758e78dda722bb2f53b919c9d6a2d10788e31c00000000",
+   "stage": "handler",
+   "code": "0x0000",
+   "detail": 0,
+   "step9Bound": 198240,
+   "opWork": 51296,
+   "ruUsed": 141296,
+   "fee": {
+    "reserve": 3996640000000000,
+    "charge": 2964736000000000,
+    "refund": 1031904000000000
+   }
+  },
+  {
+   "name": "a wallet with a policy: CHANNEL_CLOSE_COOP sent by the provider, EVERYDAY: its key meets EVERYDAY alone",
+   "signedTx": "0x4001000153929f81f84ac199d1155e0cff0ae25cc43ca45d7434abdabf675c583f1c02b50000000f000000000000000000000000000000000000000000000000000000000000000001000000000000000000000000cd2a3d9f938e13cd947ec05abc7fe734df8dd82600000000000000000000000002000001a2f5b6af00000001a2f5ed9d800003000000000000000000016345785d8a00000000000000036cb80000000000000000000000000000000010130001dabf31a8cd41a428fdf9de4c6f859a8e3869c1763b6532d6fa691cee5f1c184700000000000000000de0b6b3a7640000000000405318786ee17249f8c143cad41ca1139449fc9dca02ef86c78500a3f6a59c2182162b0ef9db7b41e6491158fc6921099dee1f2cf39bc042e14a7887169979b70a00000000000001a2f5f6c540000000010001000000410b1c66197449455361de849ec8a53156bc8e19507e437449e9ddb00342f445901dd6fe3201ededdfc8ca765ee73c09092bca3fe6eb5ecee394256a75e59561071b00000000",
+   "stage": "handler",
+   "code": "0x0000",
+   "detail": 0,
+   "step9Bound": 209340,
+   "opWork": 61952,
+   "ruUsed": 151952,
+   "fee": {
+    "reserve": 4211840000000000,
+    "charge": 3052032000000000,
+    "refund": 1159808000000000
+   }
+  },
+  {
+   "name": "a wallet with a policy: CHANNEL_CLOSE_COOP sent by the provider, EVERYDAY: the same while it is locked",
+   "signedTx": "0x4001000153929f81f84ac199d1155e0cff0ae25cc43ca45d7434abdabf675c583f1c02b50000000f000000000000000000000000000000000000000000000000000000000000000001000000000000000000000000cd2a3d9f938e13cd947ec05abc7fe734df8dd82600000000000000000000000002000001a2f5b6af00000001a2f5ed9d800003000000000000000000016345785d8a00000000000000036cb80000000000000000000000000000000010130001dabf31a8cd41a428fdf9de4c6f859a8e3869c1763b6532d6fa691cee5f1c184700000000000000000de0b6b3a7640000000000405318786ee17249f8c143cad41ca1139449fc9dca02ef86c78500a3f6a59c2182162b0ef9db7b41e6491158fc6921099dee1f2cf39bc042e14a7887169979b70a00000000000001a2f5f6c540000000010001000000410b1c66197449455361de849ec8a53156bc8e19507e437449e9ddb00342f445901dd6fe3201ededdfc8ca765ee73c09092bca3fe6eb5ecee394256a75e59561071b00000000",
+   "stage": "step 9",
+   "code": "0x0216",
+   "detail": 0,
+   "step9Bound": 209340
+  },
+  {
+   "name": "a wallet with a policy: CHANNEL_CLOSE_COOP sent by the payer, MONEY: MONEY needing two",
+   "signedTx": "0x4001000153929f81f84ac199d1155e0cff0ae25cc43ca45d7434abdabf675c583f1c02b50000000f0000000000000000000000000000000000000000000000000000000000000000010000000000000000000000007e5f4552091a69125d5dfcb7b8c2659029395bdf00000000000000000000000008000001a2f5b6af00000001a2f5ed9d800003000000000000000000016345785d8a00000000000000047e280000000000000000000000000000000010130001dabf31a8cd41a428fdf9de4c6f859a8e3869c1763b6532d6fa691cee5f1c184700000000000000000de0b6b3a764000000000000000000417ca55166b042dcadd5d30b8dfe952b6f99d0565f42169f714019f6c82815e19279a670346d2b97c9091a45ec8daa7f29795b090d9b0056659e429a19ad8d90481b000001a2f5f6c54000000001000100000041b9466fc30bff7bf867b1566d998f106de87444742ad136f58b6fbee021a75aa54e75e776c43d0148220e54124ec039c5e0c91141bce382629d85736a9d5f61ea1c00000000",
+   "stage": "step 9",
+   "code": "0x0212",
+   "detail": 33554432,
+   "step9Bound": 279340
+  },
+  {
+   "name": "a wallet with a policy: CHANNEL_CLOSE_COOP sent by the payer, MONEY: the wallet's key meets MONEY alone",
+   "signedTx": "0x4001000153929f81f84ac199d1155e0cff0ae25cc43ca45d7434abdabf675c583f1c02b50000000f0000000000000000000000000000000000000000000000000000000000000000010000000000000000000000007e5f4552091a69125d5dfcb7b8c2659029395bdf00000000000000000000000008000001a2f5b6af00000001a2f5ed9d800003000000000000000000016345785d8a00000000000000047e280000000000000000000000000000000010130001dabf31a8cd41a428fdf9de4c6f859a8e3869c1763b6532d6fa691cee5f1c184700000000000000000de0b6b3a764000000000000000000417ca55166b042dcadd5d30b8dfe952b6f99d0565f42169f714019f6c82815e19279a670346d2b97c9091a45ec8daa7f29795b090d9b0056659e429a19ad8d90481b000001a2f5f6c54000000001000100000041b9466fc30bff7bf867b1566d998f106de87444742ad136f58b6fbee021a75aa54e75e776c43d0148220e54124ec039c5e0c91141bce382629d85736a9d5f61ea1c00000000",
+   "stage": "handler",
+   "code": "0x0000",
+   "detail": 0,
+   "step9Bound": 279340,
+   "opWork": 131676,
+   "ruUsed": 221676,
+   "fee": {
+    "reserve": 5333440000000000,
+    "charge": 4169216000000000,
+    "refund": 1164224000000000
+   }
+  },
+  {
+   "name": "a wallet with a policy: CHANNEL_CLAIM, EVERYDAY: the wallet's key meets EVERYDAY alone, with tipPerRU 1, refused by 1.9's tip rule",
+   "signedTx": "0x4001000153929f81f84ac199d1155e0cff0ae25cc43ca45d7434abdabf675c583f1c02b50000000f000000000000000000000000000000000000000000000000000000000000000001000000000000000000000000cd2a3d9f938e13cd947ec05abc7fe734df8dd82600000000000000000000000002000001a2f5b6af00000001a2f5ed9d800003000000000000000000016345785d8a000000000000000323de0000000000000000000000000000000110120001dabf31a8cd41a428fdf9de4c6f859a8e3869c1763b6532d6fa691cee5f1c1847000000000000000014d1120d7b160000000000000000000014d1120d7b16000000000000000000010000000000000000000000000000000000000000000000000000000000000000000001a2f5bfd6c0000000400b4f02245530d9f8ff93cd47b51376985ad5956bbcc11b1b63c743d6e0a0a3a9d8f1e3cc810a95a183d1de48ef9561e1d0044bf25e468479cd954024e0df7803000000010001000000411aed368194c56fb670459e420ea4e62cbafdc355e157b21f12fa29304ab0a92e51c6d307714d9600ede6268df456c482d1ffcaaa6d5854ecdb0535d8bbf50c4b1c00000000",
+   "stage": "step 9",
+   "code": "0x0213",
+   "detail": 17760256,
+   "step9Bound": 198240
+  },
+  {
+   "name": "FEE_SPONSOR_SET listing 0x1012",
+   "step6": {
+    "code": "0x010D",
+    "detail": 131073
+   }
+  },
+  {
+   "name": "FEE_SPONSOR_SET listing 0x1001",
+   "step6": null
+  }
+ ]
+}

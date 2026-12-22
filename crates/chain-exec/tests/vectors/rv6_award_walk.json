@@ -1,0 +1,4186 @@
+{
+ "source": "validator 0.31.18, rv6.awardWalk",
+ "about": "P61 7.5 with rule version 6's awardWalkDaysMax (0x090D, 7): a walk that starts with day N takes the due days up to N + 6 at most, and the next walk starts at the day after; the rule set in force at the walk's start decides, so a walk under way when the key activates keeps its range. Run in section 7's range-walk world (rule set L's values on 6-hour slots, vectors_settle.range_walk_log) with the key held, the one rule of rule version 6 that 7.5 reads: a 20-day gap walks 7, 7 and 6 days, each bucket's days once and each day's award once; and a 20-day walk started the day before the key activates, under way at the activation, ends with its 20 days.",
+ "gap": {
+  "schedule": [
+   {
+    "ruleVersion": 1,
+    "params": [
+     {
+      "key": "0x0101",
+      "value": "0x01499700"
+     },
+     {
+      "key": "0x0102",
+      "value": "0x0002"
+     },
+     {
+      "key": "0x0103",
+      "value": "0x000001f4"
+     },
+     {
+      "key": "0x0104",
+      "value": "0x00004268"
+     },
+     {
+      "key": "0x0201",
+      "value": "0x00004000"
+     },
+     {
+      "key": "0x0202",
+      "value": "0x00004000"
+     },
+     {
+      "key": "0x0203",
+      "value": "0x000001f2"
+     },
+     {
+      "key": "0x0204",
+      "value": "0x00001000"
+     },
+     {
+      "key": "0x0205",
+      "value": "0x00000800"
+     },
+     {
+      "key": "0x0211",
+      "value": "0x0001000000800000000000000000"
+     },
+     {
+      "key": "0x0212",
+      "value": "0x0010000008000000000000000000"
+     },
+     {
+      "key": "0x0213",
+      "value": "0x0010000018000000000000000000"
+     },
+     {
+      "key": "0x0214",
+      "value": "0x0008000018000000000000000000"
+     },
+     {
+      "key": "0x0215",
+      "value": "0x0004000010000000000000000000"
+     },
+     {
+      "key": "0x0216",
+      "value": "0x040000003d900000000001312d00"
+     },
+     {
+      "key": "0x0217",
+      "value": "0x0000000000000000000000000000"
+     },
+     {
+      "key": "0x0218",
+      "value": "0x0000000000000000000000000000"
+     },
+     {
+      "key": "0x0219",
+      "value": "0x0000000000000000000000000000"
+     },
+     {
+      "key": "0x021A",
+      "value": "0x0000000000000000000000000000"
+     },
+     {
+      "key": "0x021B",
+      "value": "0x0000000000000000000000000000"
+     },
+     {
+      "key": "0x021C",
+      "value": "0x0000000000000000000000000000"
+     },
+     {
+      "key": "0x0301",
+      "value": "0x00004e20"
+     },
+     {
+      "key": "0x0302",
+      "value": "0x0020"
+     },
+     {
+      "key": "0x0303",
+      "value": "0x0018"
+     },
+     {
+      "key": "0x0304",
+      "value": "0x0004"
+     },
+     {
+      "key": "0x0305",
+      "value": "0x0008"
+     },
+     {
+      "key": "0x0306",
+      "value": "0x0003"
+     },
+     {
+      "key": "0x0307",
+      "value": "0x0008"
+     },
+     {
+      "key": "0x0308",
+      "value": "0x0003"
+     },
+     {
+      "key": "0x0309",
+      "value": "0x0001"
+     },
+     {
+      "key": "0x030A",
+      "value": "0x00004e20"
+     },
+     {
+      "key": "0x030B",
+      "value": "0x0040"
+     },
+     {
+      "key": "0x030C",
+      "value": "0x00004000"
+     },
+     {
+      "key": "0x0401",
+      "value": "0x00c8"
+     },
+     {
+      "key": "0x0402",
+      "value": "0x0010"
+     },
+     {
+      "key": "0x0403",
+      "value": "0x0000000000000000"
+     },
+     {
+      "key": "0x0404",
+      "value": "0x0002"
+     },
+     {
+      "key": "0x0405",
+      "value": "0x0010"
+     },
+     {
+      "key": "0x0406",
+      "value": "0x0b54"
+     },
+     {
+      "key": "0x0407",
+      "value": "0x02932e00"
+     },
+     {
+      "key": "0x0408",
+      "value": "0x0005"
+     },
+     {
+      "key": "0x0409",
+      "value": "0x001e016d05b502da0007"
+     },
+     {
+      "key": "0x040A",
+      "value": "0x01"
+     },
+     {
+      "key": "0x040B",
+      "value": "0x01"
+     },
+     {
+      "key": "0x0501",
+      "value": "0x0001"
+     },
+     {
+      "key": "0x0502",
+      "value": "0x0028"
+     },
+     {
+      "key": "0x0503",
+      "value": "0x0002"
+     },
+     {
+      "key": "0x0504",
+      "value": "0x0003"
+     },
+     {
+      "key": "0x0505",
+      "value": "0x0001"
+     },
+     {
+      "key": "0x0506",
+      "value": "0x0002"
+     },
+     {
+      "key": "0x0507",
+      "value": "0x0000000005265c00"
+     },
+     {
+      "key": "0x0508",
+      "value": "0x00000000240c8400"
+     },
+     {
+      "key": "0x0509",
+      "value": "0x07cf"
+     },
+     {
+      "key": "0x050A",
+      "value": "0x0006"
+     },
+     {
+      "key": "0x050B",
+      "value": "0x2710"
+     },
+     {
+      "key": "0x0601",
+      "value": "0x00000001"
+     },
+     {
+      "key": "0x0602",
+      "value": "0x0000000005265c00"
+     },
+     {
+      "key": "0x0603",
+      "value": "0x00000000005b8d80"
+     },
+     {
+      "key": "0x0604",
+      "value": "0x0010"
+     },
+     {
+      "key": "0x0605",
+      "value": "0x0000000757b12c00"
+     },
+     {
+      "key": "0x0606",
+      "value": "0x0040"
+     },
+     {
+      "key": "0x0607",
+      "value": "0x0100"
+     },
+     {
+      "key": "0x0608",
+      "value": "0x00001000"
+     },
+     {
+      "key": "0x0609",
+      "value": "0x001fffffffffffff"
+     },
+     {
+      "key": "0x060A",
+      "value": "0x000000009a7ec800"
+     },
+     {
+      "key": "0x060B",
+      "value": "0x0000000757b12c00"
+     },
+     {
+      "key": "0x060C",
+      "value": "0x000000009a7ec800"
+     },
+     {
+      "key": "0x060D",
+      "value": "0x0040"
+     },
+     {
+      "key": "0x060E",
+      "value": "0x0040"
+     },
+     {
+      "key": "0x060F",
+      "value": "0x0020"
+     },
+     {
+      "key": "0x0610",
+      "value": "0x0400"
+     },
+     {
+      "key": "0x0611",
+      "value": "0x000000009a7ec800"
+     },
+     {
+      "key": "0x0612",
+      "value": "0x00000000000000000de0b6b3a7640000"
+     },
+     {
+      "key": "0x0613",
+      "value": "0x10"
+     },
+     {
+      "key": "0x0614",
+      "value": "0x10"
+     },
+     {
+      "key": "0x0615",
+      "value": "0x000000000a4cb800"
+     },
+     {
+      "key": "0x0616",
+      "value": "0x000000009a7ec800"
+     },
+     {
+      "key": "0x0617",
+      "value": "0x14"
+     },
+     {
+      "key": "0x0618",
+      "value": "0x02"
+     },
+     {
+      "key": "0x0619",
+      "value": "0x00000000240c8400"
+     },
+     {
+      "key": "0x061A",
+      "value": "0x08"
+     },
+     {
+      "key": "0x0640",
+      "value": "0x0100"
+     },
+     {
+      "key": "0x0650",
+      "value": "0x00000000000000008ac7230489e80000"
+     },
+     {
+      "key": "0x0701",
+      "value": "0x00000000"
+     },
+     {
+      "key": "0x0702",
+      "value": "0x00000032"
+     },
+     {
+      "key": "0x0711",
+      "value": "0x01000600000000000020000000000000003d90000000000000000000009184e72a00000008"
+     },
+     {
+      "key": "0x0712",
+      "value": "0x02000600000000009896800000000001312d00000000000000000000000174876e80000008"
+     },
+     {
+      "key": "0x0801",
+      "value": "0x00fa"
+     },
+     {
+      "key": "0x0802",
+      "value": "0x00000400"
+     },
+     {
+      "key": "0x0901",
+      "value": "0x0001"
+     },
+     {
+      "key": "0x0902",
+      "value": "0x00005121"
+     },
+     {
+      "key": "0x0903",
+      "value": "0x1388"
+     },
+     {
+      "key": "0x0904",
+      "value": "0x005b"
+     },
+     {
+      "key": "0x0905",
+      "value": "0x00000000000000000de0b6b3a7640000"
+     },
+     {
+      "key": "0x0906",
+      "value": "0x00"
+     },
+     {
+      "key": "0x0907",
+      "value": "0x0000000000000000000886c98b760000"
+     },
+     {
+      "key": "0x0908",
+      "value": "0x00004000"
+     },
+     {
+      "key": "0x0909",
+      "value": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e"
+     },
+     {
+      "key": "0x090A",
+      "value": "0x0007"
+     },
+     {
+      "key": "0x090B",
+      "value": "0x0546"
+     },
+     {
+      "key": "0x090D",
+      "value": "0x0007"
+     },
+     {
+      "key": "0x0A01",
+      "value": "0x006ddd00"
+     },
+     {
+      "key": "0x0A02",
+      "value": "0x00000000240c8400"
+     },
+     {
+      "key": "0x0A03",
+      "value": "0x001e"
+     }
+    ],
+    "activationSlot": 0,
+    "activationTimeMs": 1794441600000
+   }
+  ],
+  "accounts": {
+   "X": "0x0000000000000000000000007eac88fe14d3a88f4fc72dd41d535383da30f2dc",
+   "Y": "0x0000000000000000000000004e21eb09b070be2565a0c1d5e328286f768e92f7"
+  },
+  "walks": [
+   {
+    "firstDay": 20769,
+    "lastDay": 20769
+   },
+   {
+    "firstDay": 20770,
+    "lastDay": 20776
+   },
+   {
+    "firstDay": 20777,
+    "lastDay": 20783
+   },
+   {
+    "firstDay": 20784,
+    "lastDay": 20789
+   },
+   {
+    "firstDay": 20790,
+    "lastDay": 20790
+   }
+  ],
+  "log": [
+   {
+    "initialRecords": [
+     {
+      "stateKey": "0x0902805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+      "valueBytes": "0x0902000101120000000043dacaf91c1a84ff0800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000092466616b6536353239"
+     },
+     {
+      "stateKey": "0x09044e21eb09b070be2565a0c1d5e328286f768e92f7",
+      "valueBytes": "0x09040001"
+     },
+     {
+      "stateKey": "0x09047eac88fe14d3a88f4fc72dd41d535383da30f2dc",
+      "valueBytes": "0x09040001"
+     }
+    ],
+    "initialAppStateRoot": "0x75837022077655e25d697d1d61126ee2510d114cabdd86e275559482e7f2792d",
+    "initialAuthorization": [
+     {
+      "keyId": "0x19b340a1636fa8dbe968c07f3e04ad0fb7f79353eaedda3e2b3de201d5705536",
+      "account": "0x0000000000000000000000004e21eb09b070be2565a0c1d5e328286f768e92f7"
+     },
+     {
+      "keyId": "0xf3dd638c6b6dc1b00063f20aaccbe0b8f48bab6cea203e7a3d82efe7eca14778",
+      "account": "0x0000000000000000000000007eac88fe14d3a88f4fc72dd41d535383da30f2dc"
+     }
+    ]
+   },
+   {
+    "step": "slot 1: X proposes",
+    "slot": 1,
+    "height": 1,
+    "timeMs": 1794463200000,
+    "cycleDay": 20769,
+    "epoch": 0,
+    "proposer": {
+     "account": "0x0000000000000000000000007eac88fe14d3a88f4fc72dd41d535383da30f2dc",
+     "keyId": "0xf3dd638c6b6dc1b00063f20aaccbe0b8f48bab6cea203e7a3d82efe7eca14778"
+    },
+    "votes": [],
+    "ruleEntry": 0,
+    "settle": {
+     "work": 0,
+     "units": []
+    },
+    "txs": {},
+    "feeCredits": [],
+    "settleCursor": {
+     "finishedDay": 0,
+     "day": 0,
+     "accounts": 1,
+     "walkEnd": 0,
+     "prevDayEnd": 0,
+     "dayEnd": 0,
+     "next": 0,
+     "bucketsLeft": 0,
+     "creditsLeft": 0,
+     "dayCreditsLeft": 0,
+     "step": 0,
+     "proposerIssue": {
+      "amount": 0,
+      "total": 0,
+      "cutRemainder": 0,
+      "cutKey": "0x0000000000000000000000000000000000000000000000000000000000000000"
+     },
+     "voterIssue": {
+      "amount": 0,
+      "total": 0,
+      "cutRemainder": 0,
+      "cutKey": "0x0000000000000000000000000000000000000000000000000000000000000000"
+     },
+     "proposerReturn": {
+      "amount": 0,
+      "total": 0,
+      "cutRemainder": 0,
+      "cutKey": "0x0000000000000000000000000000000000000000000000000000000000000000"
+     },
+     "voterReturn": {
+      "amount": 0,
+      "total": 0,
+      "cutRemainder": 0,
+      "cutKey": "0x0000000000000000000000000000000000000000000000000000000000000000"
+     }
+    },
+    "feeShares": {
+     "oldestSlot": 1,
+     "newestSlot": 1,
+     "unassigned": 0
+    },
+    "liveFeeShares": [
+     {
+      "slot": 1,
+      "amount": 0,
+      "totalWeight": 100,
+      "paid": 0,
+      "nextSlot": 0
+     }
+    ],
+    "balances": {
+     "X": 0,
+     "Y": 0,
+     "FEE_POOL": 0,
+     "FORFEIT_POOL": 0
+    },
+    "issued": 0,
+    "appStateRoot": "0x1a6486393a2e8955e61024c3a80723213d9cb314c8f9ff3be8708ca9b1c66fb6",
+    "n": 13
+   },
+   {
+    "step": "slot 2: Y proposes; both keys vote for slot 1",
+    "slot": 2,
+    "height": 2,
+    "timeMs": 1794484800000,
+    "cycleDay": 20769,
+    "epoch": 1,
+    "proposer": {
+     "account": "0x0000000000000000000000004e21eb09b070be2565a0c1d5e328286f768e92f7",
+     "keyId": "0x19b340a1636fa8dbe968c07f3e04ad0fb7f79353eaedda3e2b3de201d5705536"
+    },
+    "votes": [
+     {
+      "slot": 1,
+      "keyId": "0xf3dd638c6b6dc1b00063f20aaccbe0b8f48bab6cea203e7a3d82efe7eca14778",
+      "account": "0x0000000000000000000000007eac88fe14d3a88f4fc72dd41d535383da30f2dc",
+      "w": 60
+     },
+     {
+      "slot": 1,
+      "keyId": "0x19b340a1636fa8dbe968c07f3e04ad0fb7f79353eaedda3e2b3de201d5705536",
+      "account": "0x0000000000000000000000004e21eb09b070be2565a0c1d5e328286f768e92f7",
+      "w": 40
+     }
+    ],
+    "ruleEntry": 0,
+    "settle": {
+     "work": 0,
+     "units": []
+    },
+    "txs": {},
+    "feeCredits": [
+     {
+      "slot": 1,
+      "keyId": "0xf3dd638c6b6dc1b00063f20aaccbe0b8f48bab6cea203e7a3d82efe7eca14778",
+      "amount": 0
+     },
+     {
+      "slot": 1,
+      "keyId": "0x19b340a1636fa8dbe968c07f3e04ad0fb7f79353eaedda3e2b3de201d5705536",
+      "amount": 0
+     }
+    ],
+    "settleCursor": {
+     "finishedDay": 0,
+     "day": 0,
+     "accounts": 2,
+     "walkEnd": 0,
+     "prevDayEnd": 0,
+     "dayEnd": 0,
+     "next": 0,
+     "bucketsLeft": 0,
+     "creditsLeft": 0,
+     "dayCreditsLeft": 0,
+     "step": 0,
+     "proposerIssue": {
+      "amount": 0,
+      "total": 0,
+      "cutRemainder": 0,
+      "cutKey": "0x0000000000000000000000000000000000000000000000000000000000000000"
+     },
+     "voterIssue": {
+      "amount": 0,
+      "total": 0,
+      "cutRemainder": 0,
+      "cutKey": "0x0000000000000000000000000000000000000000000000000000000000000000"
+     },
+     "proposerReturn": {
+      "amount": 0,
+      "total": 0,
+      "cutRemainder": 0,
+      "cutKey": "0x0000000000000000000000000000000000000000000000000000000000000000"
+     },
+     "voterReturn": {
+      "amount": 0,
+      "total": 0,
+      "cutRemainder": 0,
+      "cutKey": "0x0000000000000000000000000000000000000000000000000000000000000000"
+     }
+    },
+    "feeShares": {
+     "oldestSlot": 1,
+     "newestSlot": 2,
+     "unassigned": 0
+    },
+    "liveFeeShares": [
+     {
+      "slot": 1,
+      "amount": 0,
+      "totalWeight": 100,
+      "paid": 0,
+      "nextSlot": 2
+     },
+     {
+      "slot": 2,
+      "amount": 0,
+      "totalWeight": 100,
+      "paid": 0,
+      "nextSlot": 0
+     }
+    ],
+    "balances": {
+     "X": 0,
+     "Y": 0,
+     "FEE_POOL": 0,
+     "FORFEIT_POOL": 0
+    },
+    "issued": 0,
+    "appStateRoot": "0xf9cbd0a64c477f244c2f7bb18bc146427198a58185e17b21f2e47354663082da",
+    "n": 20
+   },
+   {
+    "step": "slot 6: day N0's walk; both keys vote for slot 5",
+    "slot": 6,
+    "height": 3,
+    "timeMs": 1794571200000,
+    "cycleDay": 20770,
+    "epoch": 3,
+    "proposer": {
+     "account": "0x0000000000000000000000007eac88fe14d3a88f4fc72dd41d535383da30f2dc",
+     "keyId": "0xf3dd638c6b6dc1b00063f20aaccbe0b8f48bab6cea203e7a3d82efe7eca14778"
+    },
+    "votes": [
+     {
+      "slot": 5,
+      "keyId": "0xf3dd638c6b6dc1b00063f20aaccbe0b8f48bab6cea203e7a3d82efe7eca14778",
+      "account": "0x0000000000000000000000007eac88fe14d3a88f4fc72dd41d535383da30f2dc",
+      "w": 60
+     },
+     {
+      "slot": 5,
+      "keyId": "0x19b340a1636fa8dbe968c07f3e04ad0fb7f79353eaedda3e2b3de201d5705536",
+      "account": "0x0000000000000000000000004e21eb09b070be2565a0c1d5e328286f768e92f7",
+      "w": 40
+     }
+    ],
+    "ruleEntry": 0,
+    "start": {
+     "day": 20769,
+     "issuance": 8975396000000000000000000,
+     "forfeitPool": 0,
+     "returned": 0,
+     "slots": 4,
+     "voteTotal": 300,
+     "keys": 2,
+     "work": 25200
+    },
+    "settle": {
+     "work": 138900,
+     "units": [
+      {
+       "account": "0x0000000000000000000000007eac88fe14d3a88f4fc72dd41d535383da30f2dc",
+       "keyId": "0xf3dd638c6b6dc1b00063f20aaccbe0b8f48bab6cea203e7a3d82efe7eca14778",
+       "index": 1,
+       "record": {
+        "cycle": 20769,
+        "award": 2019464100000000000000000,
+        "released": 0,
+        "fees": 0,
+        "forfeited": 0,
+        "charged": 0,
+        "unvested": 2019464100000000000000000,
+        "issued": 2019464100000000000000000,
+        "returned": 0,
+        "removed": false
+       },
+       "credits": [],
+       "work": 56000
+      },
+      {
+       "account": "0x0000000000000000000000007eac88fe14d3a88f4fc72dd41d535383da30f2dc",
+       "keyId": "0x0000000000000000000000000000000000000000000000000000000000000000",
+       "index": 0,
+       "record": {
+        "cycle": 20769,
+        "award": 0,
+        "released": 0,
+        "fees": 0,
+        "forfeited": 0,
+        "charged": 0,
+        "unvested": 0,
+        "issued": 0,
+        "returned": 0,
+        "removed": true
+       },
+       "credits": [],
+       "accountDone": true,
+       "work": 22700
+      },
+      {
+       "account": "0x0000000000000000000000004e21eb09b070be2565a0c1d5e328286f768e92f7",
+       "keyId": "0x19b340a1636fa8dbe968c07f3e04ad0fb7f79353eaedda3e2b3de201d5705536",
+       "index": 1,
+       "record": {
+        "cycle": 20769,
+        "award": 1720284233333333333333333,
+        "released": 0,
+        "fees": 0,
+        "forfeited": 0,
+        "charged": 0,
+        "unvested": 1720284233333333333333333,
+        "issued": 1720284233333333333333333,
+        "returned": 0,
+        "removed": false
+       },
+       "credits": [],
+       "work": 37500
+      },
+      {
+       "account": "0x0000000000000000000000004e21eb09b070be2565a0c1d5e328286f768e92f7",
+       "keyId": "0x0000000000000000000000000000000000000000000000000000000000000000",
+       "index": 0,
+       "record": {
+        "cycle": 20769,
+        "award": 0,
+        "released": 0,
+        "fees": 0,
+        "forfeited": 0,
+        "charged": 0,
+        "unvested": 0,
+        "issued": 0,
+        "returned": 0,
+        "removed": true
+       },
+       "credits": [],
+       "accountDone": true,
+       "work": 22700,
+       "settleDone": 20769
+      }
+     ]
+    },
+    "txs": {},
+    "feeCredits": [],
+    "settleCursor": {
+     "finishedDay": 20769,
+     "day": 0,
+     "accounts": 2,
+     "walkEnd": 0,
+     "prevDayEnd": 2,
+     "dayEnd": 2,
+     "next": 0,
+     "bucketsLeft": 0,
+     "creditsLeft": 0,
+     "dayCreditsLeft": 0,
+     "step": 0,
+     "proposerIssue": {
+      "amount": 0,
+      "total": 0,
+      "cutRemainder": 0,
+      "cutKey": "0x0000000000000000000000000000000000000000000000000000000000000000"
+     },
+     "voterIssue": {
+      "amount": 0,
+      "total": 0,
+      "cutRemainder": 0,
+      "cutKey": "0x0000000000000000000000000000000000000000000000000000000000000000"
+     },
+     "proposerReturn": {
+      "amount": 0,
+      "total": 0,
+      "cutRemainder": 0,
+      "cutKey": "0x0000000000000000000000000000000000000000000000000000000000000000"
+     },
+     "voterReturn": {
+      "amount": 0,
+      "total": 0,
+      "cutRemainder": 0,
+      "cutKey": "0x0000000000000000000000000000000000000000000000000000000000000000"
+     }
+    },
+    "feeShares": {
+     "oldestSlot": 6,
+     "newestSlot": 6,
+     "unassigned": 0
+    },
+    "liveFeeShares": [
+     {
+      "slot": 6,
+      "amount": 0,
+      "totalWeight": 100,
+      "paid": 0,
+      "nextSlot": 0
+     }
+    ],
+    "balances": {
+     "X": 0,
+     "Y": 0,
+     "FEE_POOL": 0,
+     "FORFEIT_POOL": 0
+    },
+    "issued": 3739748333333333333333333,
+    "appStateRoot": "0x3f4810f640dafaf52a29f11ae812f1532ee485127de5a1c2b9c7c8445ed25181",
+    "n": 21
+   },
+   {
+    "step": "slot 87, day N0 + 21",
+    "slot": 87,
+    "height": 4,
+    "timeMs": 1796320800000,
+    "cycleDay": 20790,
+    "epoch": 43,
+    "proposer": {
+     "account": "0x0000000000000000000000007eac88fe14d3a88f4fc72dd41d535383da30f2dc",
+     "keyId": "0xf3dd638c6b6dc1b00063f20aaccbe0b8f48bab6cea203e7a3d82efe7eca14778"
+    },
+    "votes": [],
+    "ruleEntry": 0,
+    "start": {
+     "day": 20770,
+     "issuance": 8971138782425760823705233,
+     "forfeitPool": 0,
+     "returned": 0,
+     "slots": 4,
+     "voteTotal": 400,
+     "keys": 2,
+     "work": 25200,
+     "lastDay": 20776,
+     "days": [
+      {
+       "day": 20770,
+       "issuance": 8971138782425760823705233,
+       "returned": 0,
+       "slots": 4,
+       "voteTotal": 400,
+       "keys": 2
+      },
+      {
+       "day": 20771,
+       "issuance": 8966883584138634373232984,
+       "returned": 0,
+       "slots": 4,
+       "voteTotal": 400,
+       "keys": 0
+      },
+      {
+       "day": 20772,
+       "issuance": 8962630404180830643136023,
+       "returned": 0,
+       "slots": 4,
+       "voteTotal": 400,
+       "keys": 0
+      },
+      {
+       "day": 20773,
+       "issuance": 8958379241595013927748834,
+       "returned": 0,
+       "slots": 4,
+       "voteTotal": 400,
+       "keys": 0
+      },
+      {
+       "day": 20774,
+       "issuance": 8954130095424302605703756,
+       "returned": 0,
+       "slots": 4,
+       "voteTotal": 400,
+       "keys": 0
+      },
+      {
+       "day": 20775,
+       "issuance": 8949882964712268924549322,
+       "returned": 0,
+       "slots": 4,
+       "voteTotal": 400,
+       "keys": 0
+      },
+      {
+       "day": 20776,
+       "issuance": 8945637848502938785470767,
+       "returned": 0,
+       "slots": 4,
+       "voteTotal": 400,
+       "keys": 0
+      }
+     ]
+    },
+    "settle": {
+     "work": 196700,
+     "units": [
+      {
+       "account": "0x0000000000000000000000007eac88fe14d3a88f4fc72dd41d535383da30f2dc",
+       "keyId": "0xf3dd638c6b6dc1b00063f20aaccbe0b8f48bab6cea203e7a3d82efe7eca14778",
+       "index": 1,
+       "record": {
+        "cycle": 20776,
+        "award": 1794227756485152164741046,
+        "released": 265412892402530682636973,
+        "fees": 0,
+        "forfeited": 0,
+        "charged": 0,
+        "unvested": 3548278964082621482104073,
+        "issued": 1794227756485152164741046,
+        "returned": 0,
+        "removed": false,
+        "firstDay": 20770
+       },
+       "credits": [
+        {
+         "to": "address",
+         "id": "0x7eac88fe14d3a88f4fc72dd41d535383da30f2dc",
+         "amount": 265412892402530682636973
+        }
+       ],
+       "work": 94500
+      },
+      {
+       "account": "0x0000000000000000000000007eac88fe14d3a88f4fc72dd41d535383da30f2dc",
+       "keyId": "0x0000000000000000000000000000000000000000000000000000000000000000",
+       "index": 0,
+       "record": {
+        "cycle": 20776,
+        "award": 0,
+        "released": 0,
+        "fees": 0,
+        "forfeited": 0,
+        "charged": 0,
+        "unvested": 0,
+        "issued": 0,
+        "returned": 0,
+        "removed": true,
+        "firstDay": 20770
+       },
+       "credits": [],
+       "accountDone": true,
+       "work": 24200
+      },
+      {
+       "account": "0x0000000000000000000000004e21eb09b070be2565a0c1d5e328286f768e92f7",
+       "keyId": "0x19b340a1636fa8dbe968c07f3e04ad0fb7f79353eaedda3e2b3de201d5705536",
+       "index": 1,
+       "record": {
+        "cycle": 20776,
+        "award": 448556939121288041185262,
+        "released": 156820555742176831700992,
+        "fees": 0,
+        "forfeited": 0,
+        "charged": 0,
+        "unvested": 2012020616712444542817603,
+        "issued": 448556939121288041185262,
+        "returned": 0,
+        "removed": false,
+        "firstDay": 20770
+       },
+       "credits": [
+        {
+         "to": "address",
+         "id": "0x4e21eb09b070be2565a0c1d5e328286f768e92f7",
+         "amount": 156820555742176831700992
+        }
+       ],
+       "work": 53800
+      },
+      {
+       "account": "0x0000000000000000000000004e21eb09b070be2565a0c1d5e328286f768e92f7",
+       "keyId": "0x0000000000000000000000000000000000000000000000000000000000000000",
+       "index": 0,
+       "record": {
+        "cycle": 20776,
+        "award": 0,
+        "released": 0,
+        "fees": 0,
+        "forfeited": 0,
+        "charged": 0,
+        "unvested": 0,
+        "issued": 0,
+        "returned": 0,
+        "removed": true,
+        "firstDay": 20770
+       },
+       "credits": [],
+       "accountDone": true,
+       "work": 24200,
+       "settleDone": 20770
+      }
+     ]
+    },
+    "txs": {},
+    "feeCredits": [],
+    "settleCursor": {
+     "finishedDay": 20776,
+     "day": 0,
+     "accounts": 2,
+     "walkEnd": 0,
+     "prevDayEnd": 2,
+     "dayEnd": 2,
+     "next": 0,
+     "bucketsLeft": 0,
+     "creditsLeft": 0,
+     "dayCreditsLeft": 0,
+     "step": 0,
+     "proposerIssue": {
+      "amount": 0,
+      "total": 0,
+      "cutRemainder": 0,
+      "cutKey": "0x0000000000000000000000000000000000000000000000000000000000000000"
+     },
+     "voterIssue": {
+      "amount": 0,
+      "total": 0,
+      "cutRemainder": 0,
+      "cutKey": "0x0000000000000000000000000000000000000000000000000000000000000000"
+     },
+     "proposerReturn": {
+      "amount": 0,
+      "total": 0,
+      "cutRemainder": 0,
+      "cutKey": "0x0000000000000000000000000000000000000000000000000000000000000000"
+     },
+     "voterReturn": {
+      "amount": 0,
+      "total": 0,
+      "cutRemainder": 0,
+      "cutKey": "0x0000000000000000000000000000000000000000000000000000000000000000"
+     }
+    },
+    "feeShares": {
+     "oldestSlot": 87,
+     "newestSlot": 87,
+     "unassigned": 0
+    },
+    "liveFeeShares": [
+     {
+      "slot": 87,
+      "amount": 0,
+      "totalWeight": 100,
+      "paid": 0,
+      "nextSlot": 0
+     }
+    ],
+    "balances": {
+     "X": 265412892402530682636973,
+     "Y": 156820555742176831700992,
+     "FEE_POOL": 0,
+     "FORFEIT_POOL": 0
+    },
+    "issued": 5982533028939773539259641,
+    "appStateRoot": "0x27b9ec28d33d81efa53259a238258c5abc4daf555078b3f305a74bbc5c3cef69",
+    "n": 39
+   },
+   {
+    "step": "slot 88, day N0 + 22",
+    "slot": 88,
+    "height": 5,
+    "timeMs": 1796342400000,
+    "cycleDay": 20791,
+    "epoch": 44,
+    "proposer": {
+     "account": "0x0000000000000000000000007eac88fe14d3a88f4fc72dd41d535383da30f2dc",
+     "keyId": "0xf3dd638c6b6dc1b00063f20aaccbe0b8f48bab6cea203e7a3d82efe7eca14778"
+    },
+    "votes": [],
+    "ruleEntry": 0,
+    "start": {
+     "day": 20777,
+     "issuance": 8941394745840791528112642,
+     "forfeitPool": 0,
+     "returned": 0,
+     "slots": 4,
+     "voteTotal": 400,
+     "keys": 0,
+     "work": 0,
+     "lastDay": 20783,
+     "days": [
+      {
+       "day": 20777,
+       "issuance": 8941394745840791528112642,
+       "returned": 0,
+       "slots": 4,
+       "voteTotal": 400,
+       "keys": 0
+      },
+      {
+       "day": 20778,
+       "issuance": 8937153655770759715503493,
+       "returned": 0,
+       "slots": 4,
+       "voteTotal": 400,
+       "keys": 0
+      },
+      {
+       "day": 20779,
+       "issuance": 8932914577338228919082553,
+       "returned": 0,
+       "slots": 4,
+       "voteTotal": 400,
+       "keys": 0
+      },
+      {
+       "day": 20780,
+       "issuance": 8928677509589037503828404,
+       "returned": 0,
+       "slots": 4,
+       "voteTotal": 400,
+       "keys": 0
+      },
+      {
+       "day": 20781,
+       "issuance": 8924442451569476413489554,
+       "returned": 0,
+       "slots": 4,
+       "voteTotal": 400,
+       "keys": 0
+      },
+      {
+       "day": 20782,
+       "issuance": 8920209402326288955916884,
+       "returned": 0,
+       "slots": 4,
+       "voteTotal": 400,
+       "keys": 0
+      },
+      {
+       "day": 20783,
+       "issuance": 8915978360906670588497917,
+       "returned": 0,
+       "slots": 4,
+       "voteTotal": 400,
+       "keys": 0
+      }
+     ]
+    },
+    "settle": {
+     "work": 198200,
+     "units": [
+      {
+       "account": "0x0000000000000000000000007eac88fe14d3a88f4fc72dd41d535383da30f2dc",
+       "keyId": "0xf3dd638c6b6dc1b00063f20aaccbe0b8f48bab6cea203e7a3d82efe7eca14778",
+       "index": 1,
+       "record": {
+        "cycle": 20783,
+        "award": 0,
+        "released": 264109366757668146288311,
+        "fees": 0,
+        "forfeited": 0,
+        "charged": 0,
+        "unvested": 3284169597324953335815762,
+        "issued": 0,
+        "returned": 0,
+        "removed": false,
+        "firstDay": 20777
+       },
+       "credits": [
+        {
+         "to": "address",
+         "id": "0x7eac88fe14d3a88f4fc72dd41d535383da30f2dc",
+         "amount": 264109366757668146288311
+        }
+       ],
+       "work": 96000
+      },
+      {
+       "account": "0x0000000000000000000000007eac88fe14d3a88f4fc72dd41d535383da30f2dc",
+       "keyId": "0x0000000000000000000000000000000000000000000000000000000000000000",
+       "index": 0,
+       "record": {
+        "cycle": 20783,
+        "award": 0,
+        "released": 0,
+        "fees": 0,
+        "forfeited": 0,
+        "charged": 0,
+        "unvested": 0,
+        "issued": 0,
+        "returned": 0,
+        "removed": true,
+        "firstDay": 20777
+       },
+       "credits": [],
+       "accountDone": true,
+       "work": 24200
+      },
+      {
+       "account": "0x0000000000000000000000004e21eb09b070be2565a0c1d5e328286f768e92f7",
+       "keyId": "0x19b340a1636fa8dbe968c07f3e04ad0fb7f79353eaedda3e2b3de201d5705536",
+       "index": 1,
+       "record": {
+        "cycle": 20783,
+        "award": 0,
+        "released": 149760911236775912928038,
+        "fees": 0,
+        "forfeited": 0,
+        "charged": 0,
+        "unvested": 1862259705475668629889565,
+        "issued": 0,
+        "returned": 0,
+        "removed": false,
+        "firstDay": 20777
+       },
+       "credits": [
+        {
+         "to": "address",
+         "id": "0x4e21eb09b070be2565a0c1d5e328286f768e92f7",
+         "amount": 149760911236775912928038
+        }
+       ],
+       "work": 53800
+      },
+      {
+       "account": "0x0000000000000000000000004e21eb09b070be2565a0c1d5e328286f768e92f7",
+       "keyId": "0x0000000000000000000000000000000000000000000000000000000000000000",
+       "index": 0,
+       "record": {
+        "cycle": 20783,
+        "award": 0,
+        "released": 0,
+        "fees": 0,
+        "forfeited": 0,
+        "charged": 0,
+        "unvested": 0,
+        "issued": 0,
+        "returned": 0,
+        "removed": true,
+        "firstDay": 20777
+       },
+       "credits": [],
+       "accountDone": true,
+       "work": 24200,
+       "settleDone": 20777
+      }
+     ]
+    },
+    "txs": {},
+    "feeCredits": [],
+    "settleCursor": {
+     "finishedDay": 20783,
+     "day": 0,
+     "accounts": 2,
+     "walkEnd": 0,
+     "prevDayEnd": 2,
+     "dayEnd": 2,
+     "next": 0,
+     "bucketsLeft": 0,
+     "creditsLeft": 0,
+     "dayCreditsLeft": 0,
+     "step": 0,
+     "proposerIssue": {
+      "amount": 0,
+      "total": 0,
+      "cutRemainder": 0,
+      "cutKey": "0x0000000000000000000000000000000000000000000000000000000000000000"
+     },
+     "voterIssue": {
+      "amount": 0,
+      "total": 0,
+      "cutRemainder": 0,
+      "cutKey": "0x0000000000000000000000000000000000000000000000000000000000000000"
+     },
+     "proposerReturn": {
+      "amount": 0,
+      "total": 0,
+      "cutRemainder": 0,
+      "cutKey": "0x0000000000000000000000000000000000000000000000000000000000000000"
+     },
+     "voterReturn": {
+      "amount": 0,
+      "total": 0,
+      "cutRemainder": 0,
+      "cutKey": "0x0000000000000000000000000000000000000000000000000000000000000000"
+     }
+    },
+    "feeShares": {
+     "oldestSlot": 87,
+     "newestSlot": 88,
+     "unassigned": 0
+    },
+    "liveFeeShares": [
+     {
+      "slot": 87,
+      "amount": 0,
+      "totalWeight": 100,
+      "paid": 0,
+      "nextSlot": 88
+     },
+     {
+      "slot": 88,
+      "amount": 0,
+      "totalWeight": 100,
+      "paid": 0,
+      "nextSlot": 0
+     }
+    ],
+    "balances": {
+     "X": 529522259160198828925284,
+     "Y": 306581466978952744629030,
+     "FEE_POOL": 0,
+     "FORFEIT_POOL": 0
+    },
+    "issued": 5982533028939773539259641,
+    "appStateRoot": "0x0dddc582333cdc658ba448d076c36e5d534433f43dcb5105499a98e3f9cba6e1",
+    "n": 36
+   },
+   {
+    "step": "slot 89, day N0 + 22",
+    "slot": 89,
+    "height": 6,
+    "timeMs": 1796364000000,
+    "cycleDay": 20791,
+    "epoch": 44,
+    "proposer": {
+     "account": "0x0000000000000000000000007eac88fe14d3a88f4fc72dd41d535383da30f2dc",
+     "keyId": "0xf3dd638c6b6dc1b00063f20aaccbe0b8f48bab6cea203e7a3d82efe7eca14778"
+    },
+    "votes": [],
+    "ruleEntry": 0,
+    "start": {
+     "day": 20784,
+     "issuance": 8911749326358268703692860,
+     "forfeitPool": 0,
+     "returned": 0,
+     "slots": 4,
+     "voteTotal": 400,
+     "keys": 0,
+     "work": 0,
+     "lastDay": 20789,
+     "days": [
+      {
+       "day": 20784,
+       "issuance": 8911749326358268703692860,
+       "returned": 0,
+       "slots": 4,
+       "voteTotal": 400,
+       "keys": 0
+      },
+      {
+       "day": 20785,
+       "issuance": 8907522297729182414672371,
+       "returned": 0,
+       "slots": 4,
+       "voteTotal": 400,
+       "keys": 0
+      },
+      {
+       "day": 20786,
+       "issuance": 8903297274067962341056999,
+       "returned": 0,
+       "slots": 4,
+       "voteTotal": 400,
+       "keys": 0
+      },
+      {
+       "day": 20787,
+       "issuance": 8899074254423610394758258,
+       "returned": 0,
+       "slots": 4,
+       "voteTotal": 400,
+       "keys": 0
+      },
+      {
+       "day": 20788,
+       "issuance": 8894853237845579565921277,
+       "returned": 0,
+       "slots": 4,
+       "voteTotal": 400,
+       "keys": 0
+      },
+      {
+       "day": 20789,
+       "issuance": 8890634223383773708968985,
+       "returned": 0,
+       "slots": 4,
+       "voteTotal": 400,
+       "keys": 0
+      }
+     ]
+    },
+    "settle": {
+     "work": 194000,
+     "units": [
+      {
+       "account": "0x0000000000000000000000007eac88fe14d3a88f4fc72dd41d535383da30f2dc",
+       "keyId": "0xf3dd638c6b6dc1b00063f20aaccbe0b8f48bab6cea203e7a3d82efe7eca14778",
+       "index": 1,
+       "record": {
+        "cycle": 20789,
+        "award": 0,
+        "released": 210676238248069740052576,
+        "fees": 0,
+        "forfeited": 0,
+        "charged": 0,
+        "unvested": 3073493359076883595763186,
+        "issued": 0,
+        "returned": 0,
+        "removed": false,
+        "firstDay": 20784
+       },
+       "credits": [
+        {
+         "to": "address",
+         "id": "0x7eac88fe14d3a88f4fc72dd41d535383da30f2dc",
+         "amount": 210676238248069740052576
+        }
+       ],
+       "work": 91800
+      },
+      {
+       "account": "0x0000000000000000000000007eac88fe14d3a88f4fc72dd41d535383da30f2dc",
+       "keyId": "0x0000000000000000000000000000000000000000000000000000000000000000",
+       "index": 0,
+       "record": {
+        "cycle": 20789,
+        "award": 0,
+        "released": 0,
+        "fees": 0,
+        "forfeited": 0,
+        "charged": 0,
+        "unvested": 0,
+        "issued": 0,
+        "returned": 0,
+        "removed": true,
+        "firstDay": 20784
+       },
+       "credits": [],
+       "accountDone": true,
+       "work": 24200
+      },
+      {
+       "account": "0x0000000000000000000000004e21eb09b070be2565a0c1d5e328286f768e92f7",
+       "keyId": "0x19b340a1636fa8dbe968c07f3e04ad0fb7f79353eaedda3e2b3de201d5705536",
+       "index": 1,
+       "record": {
+        "cycle": 20789,
+        "award": 0,
+        "released": 119462122087159840866047,
+        "fees": 0,
+        "forfeited": 0,
+        "charged": 0,
+        "unvested": 1742797583388508789023518,
+        "issued": 0,
+        "returned": 0,
+        "removed": false,
+        "firstDay": 20784
+       },
+       "credits": [
+        {
+         "to": "address",
+         "id": "0x4e21eb09b070be2565a0c1d5e328286f768e92f7",
+         "amount": 119462122087159840866047
+        }
+       ],
+       "work": 53800
+      },
+      {
+       "account": "0x0000000000000000000000004e21eb09b070be2565a0c1d5e328286f768e92f7",
+       "keyId": "0x0000000000000000000000000000000000000000000000000000000000000000",
+       "index": 0,
+       "record": {
+        "cycle": 20789,
+        "award": 0,
+        "released": 0,
+        "fees": 0,
+        "forfeited": 0,
+        "charged": 0,
+        "unvested": 0,
+        "issued": 0,
+        "returned": 0,
+        "removed": true,
+        "firstDay": 20784
+       },
+       "credits": [],
+       "accountDone": true,
+       "work": 24200,
+       "settleDone": 20784
+      }
+     ]
+    },
+    "txs": {},
+    "feeCredits": [],
+    "settleCursor": {
+     "finishedDay": 20789,
+     "day": 0,
+     "accounts": 2,
+     "walkEnd": 0,
+     "prevDayEnd": 2,
+     "dayEnd": 2,
+     "next": 0,
+     "bucketsLeft": 0,
+     "creditsLeft": 0,
+     "dayCreditsLeft": 0,
+     "step": 0,
+     "proposerIssue": {
+      "amount": 0,
+      "total": 0,
+      "cutRemainder": 0,
+      "cutKey": "0x0000000000000000000000000000000000000000000000000000000000000000"
+     },
+     "voterIssue": {
+      "amount": 0,
+      "total": 0,
+      "cutRemainder": 0,
+      "cutKey": "0x0000000000000000000000000000000000000000000000000000000000000000"
+     },
+     "proposerReturn": {
+      "amount": 0,
+      "total": 0,
+      "cutRemainder": 0,
+      "cutKey": "0x0000000000000000000000000000000000000000000000000000000000000000"
+     },
+     "voterReturn": {
+      "amount": 0,
+      "total": 0,
+      "cutRemainder": 0,
+      "cutKey": "0x0000000000000000000000000000000000000000000000000000000000000000"
+     }
+    },
+    "feeShares": {
+     "oldestSlot": 87,
+     "newestSlot": 89,
+     "unassigned": 0
+    },
+    "liveFeeShares": [
+     {
+      "slot": 87,
+      "amount": 0,
+      "totalWeight": 100,
+      "paid": 0,
+      "nextSlot": 88
+     },
+     {
+      "slot": 88,
+      "amount": 0,
+      "totalWeight": 100,
+      "paid": 0,
+      "nextSlot": 89
+     },
+     {
+      "slot": 89,
+      "amount": 0,
+      "totalWeight": 100,
+      "paid": 0,
+      "nextSlot": 0
+     }
+    ],
+    "balances": {
+     "X": 740198497408268568977860,
+     "Y": 426043589066112585495077,
+     "FEE_POOL": 0,
+     "FORFEIT_POOL": 0
+    },
+    "issued": 5982533028939773539259641,
+    "appStateRoot": "0x9ce292b7889aee9dfa9ea1872288cae894eef854d7b55eb3e83bd1ede7796d00",
+    "n": 31
+   },
+   {
+    "step": "slot 90, day N0 + 22",
+    "slot": 90,
+    "height": 7,
+    "timeMs": 1796385600000,
+    "cycleDay": 20791,
+    "epoch": 45,
+    "proposer": {
+     "account": "0x0000000000000000000000007eac88fe14d3a88f4fc72dd41d535383da30f2dc",
+     "keyId": "0xf3dd638c6b6dc1b00063f20aaccbe0b8f48bab6cea203e7a3d82efe7eca14778"
+    },
+    "votes": [],
+    "ruleEntry": 0,
+    "start": {
+     "day": 20790,
+     "issuance": 8886417210088547328747774,
+     "forfeitPool": 0,
+     "returned": 0,
+     "slots": 4,
+     "voteTotal": 400,
+     "keys": 1,
+     "work": 12600
+    },
+    "settle": {
+     "work": 168500,
+     "units": [
+      {
+       "account": "0x0000000000000000000000007eac88fe14d3a88f4fc72dd41d535383da30f2dc",
+       "keyId": "0xf3dd638c6b6dc1b00063f20aaccbe0b8f48bab6cea203e7a3d82efe7eca14778",
+       "index": 1,
+       "record": {
+        "cycle": 20790,
+        "award": 1110802151261068416093472,
+        "released": 33774652297548171382014,
+        "fees": 0,
+        "forfeited": 0,
+        "charged": 0,
+        "unvested": 4150520858040403840474644,
+        "issued": 1110802151261068416093472,
+        "returned": 0,
+        "removed": false
+       },
+       "credits": [
+        {
+         "to": "address",
+         "id": "0x7eac88fe14d3a88f4fc72dd41d535383da30f2dc",
+         "amount": 33774652297548171382014
+        }
+       ],
+       "work": 70800
+      },
+      {
+       "account": "0x0000000000000000000000007eac88fe14d3a88f4fc72dd41d535383da30f2dc",
+       "keyId": "0x0000000000000000000000000000000000000000000000000000000000000000",
+       "index": 0,
+       "record": {
+        "cycle": 20790,
+        "award": 0,
+        "released": 0,
+        "fees": 0,
+        "forfeited": 0,
+        "charged": 0,
+        "unvested": 0,
+        "issued": 0,
+        "returned": 0,
+        "removed": true
+       },
+       "credits": [],
+       "accountDone": true,
+       "work": 22700
+      },
+      {
+       "account": "0x0000000000000000000000004e21eb09b070be2565a0c1d5e328286f768e92f7",
+       "keyId": "0x19b340a1636fa8dbe968c07f3e04ad0fb7f79353eaedda3e2b3de201d5705536",
+       "index": 1,
+       "record": {
+        "cycle": 20790,
+        "award": 0,
+        "released": 19151621795478118560698,
+        "fees": 0,
+        "forfeited": 0,
+        "charged": 0,
+        "unvested": 1723645961593030670462820,
+        "issued": 0,
+        "returned": 0,
+        "removed": false
+       },
+       "credits": [
+        {
+         "to": "address",
+         "id": "0x4e21eb09b070be2565a0c1d5e328286f768e92f7",
+         "amount": 19151621795478118560698
+        }
+       ],
+       "work": 52300
+      },
+      {
+       "account": "0x0000000000000000000000004e21eb09b070be2565a0c1d5e328286f768e92f7",
+       "keyId": "0x0000000000000000000000000000000000000000000000000000000000000000",
+       "index": 0,
+       "record": {
+        "cycle": 20790,
+        "award": 0,
+        "released": 0,
+        "fees": 0,
+        "forfeited": 0,
+        "charged": 0,
+        "unvested": 0,
+        "issued": 0,
+        "returned": 0,
+        "removed": true
+       },
+       "credits": [],
+       "accountDone": true,
+       "work": 22700,
+       "settleDone": 20790
+      }
+     ]
+    },
+    "txs": {},
+    "feeCredits": [],
+    "settleCursor": {
+     "finishedDay": 20790,
+     "day": 0,
+     "accounts": 2,
+     "walkEnd": 0,
+     "prevDayEnd": 2,
+     "dayEnd": 2,
+     "next": 0,
+     "bucketsLeft": 0,
+     "creditsLeft": 0,
+     "dayCreditsLeft": 0,
+     "step": 0,
+     "proposerIssue": {
+      "amount": 0,
+      "total": 0,
+      "cutRemainder": 0,
+      "cutKey": "0x0000000000000000000000000000000000000000000000000000000000000000"
+     },
+     "voterIssue": {
+      "amount": 0,
+      "total": 0,
+      "cutRemainder": 0,
+      "cutKey": "0x0000000000000000000000000000000000000000000000000000000000000000"
+     },
+     "proposerReturn": {
+      "amount": 0,
+      "total": 0,
+      "cutRemainder": 0,
+      "cutKey": "0x0000000000000000000000000000000000000000000000000000000000000000"
+     },
+     "voterReturn": {
+      "amount": 0,
+      "total": 0,
+      "cutRemainder": 0,
+      "cutKey": "0x0000000000000000000000000000000000000000000000000000000000000000"
+     }
+    },
+    "feeShares": {
+     "oldestSlot": 88,
+     "newestSlot": 90,
+     "unassigned": 0
+    },
+    "liveFeeShares": [
+     {
+      "slot": 88,
+      "amount": 0,
+      "totalWeight": 100,
+      "paid": 0,
+      "nextSlot": 89
+     },
+     {
+      "slot": 89,
+      "amount": 0,
+      "totalWeight": 100,
+      "paid": 0,
+      "nextSlot": 90
+     },
+     {
+      "slot": 90,
+      "amount": 0,
+      "totalWeight": 100,
+      "paid": 0,
+      "nextSlot": 0
+     }
+    ],
+    "balances": {
+     "X": 773973149705816740359874,
+     "Y": 445195210861590704055775,
+     "FEE_POOL": 0,
+     "FORFEIT_POOL": 0
+    },
+    "issued": 7093335180200841955353113,
+    "appStateRoot": "0x89f49b07070e08f9d1064e00c966d8159e2d390f8a32613e048fe61c8236f83b",
+    "n": 28
+   },
+   {
+    "step": "slot 91, day N0 + 22",
+    "slot": 91,
+    "height": 8,
+    "timeMs": 1796407200000,
+    "cycleDay": 20791,
+    "epoch": 45,
+    "proposer": {
+     "account": "0x0000000000000000000000007eac88fe14d3a88f4fc72dd41d535383da30f2dc",
+     "keyId": "0xf3dd638c6b6dc1b00063f20aaccbe0b8f48bab6cea203e7a3d82efe7eca14778"
+    },
+    "votes": [],
+    "ruleEntry": 0,
+    "settle": {
+     "work": 0,
+     "units": []
+    },
+    "txs": {},
+    "feeCredits": [],
+    "settleCursor": {
+     "finishedDay": 20790,
+     "day": 0,
+     "accounts": 2,
+     "walkEnd": 0,
+     "prevDayEnd": 2,
+     "dayEnd": 2,
+     "next": 0,
+     "bucketsLeft": 0,
+     "creditsLeft": 0,
+     "dayCreditsLeft": 0,
+     "step": 0,
+     "proposerIssue": {
+      "amount": 0,
+      "total": 0,
+      "cutRemainder": 0,
+      "cutKey": "0x0000000000000000000000000000000000000000000000000000000000000000"
+     },
+     "voterIssue": {
+      "amount": 0,
+      "total": 0,
+      "cutRemainder": 0,
+      "cutKey": "0x0000000000000000000000000000000000000000000000000000000000000000"
+     },
+     "proposerReturn": {
+      "amount": 0,
+      "total": 0,
+      "cutRemainder": 0,
+      "cutKey": "0x0000000000000000000000000000000000000000000000000000000000000000"
+     },
+     "voterReturn": {
+      "amount": 0,
+      "total": 0,
+      "cutRemainder": 0,
+      "cutKey": "0x0000000000000000000000000000000000000000000000000000000000000000"
+     }
+    },
+    "feeShares": {
+     "oldestSlot": 88,
+     "newestSlot": 91,
+     "unassigned": 0
+    },
+    "liveFeeShares": [
+     {
+      "slot": 88,
+      "amount": 0,
+      "totalWeight": 100,
+      "paid": 0,
+      "nextSlot": 89
+     },
+     {
+      "slot": 89,
+      "amount": 0,
+      "totalWeight": 100,
+      "paid": 0,
+      "nextSlot": 90
+     },
+     {
+      "slot": 90,
+      "amount": 0,
+      "totalWeight": 100,
+      "paid": 0,
+      "nextSlot": 91
+     },
+     {
+      "slot": 91,
+      "amount": 0,
+      "totalWeight": 100,
+      "paid": 0,
+      "nextSlot": 0
+     }
+    ],
+    "balances": {
+     "X": 773973149705816740359874,
+     "Y": 445195210861590704055775,
+     "FEE_POOL": 0,
+     "FORFEIT_POOL": 0
+    },
+    "issued": 7093335180200841955353113,
+    "appStateRoot": "0x55ab3a6feb391f1632f6604de2f56869b2cf43fb94b7e6417022df07b2fee7ac",
+    "n": 29
+   },
+   {
+    "step": "slot 92, day N0 + 23",
+    "slot": 92,
+    "height": 9,
+    "timeMs": 1796428800000,
+    "cycleDay": 20792,
+    "epoch": 46,
+    "proposer": {
+     "account": "0x0000000000000000000000007eac88fe14d3a88f4fc72dd41d535383da30f2dc",
+     "keyId": "0xf3dd638c6b6dc1b00063f20aaccbe0b8f48bab6cea203e7a3d82efe7eca14778"
+    },
+    "votes": [],
+    "ruleEntry": 0,
+    "settle": {
+     "work": 0,
+     "units": []
+    },
+    "txs": {},
+    "feeCredits": [],
+    "settleCursor": {
+     "finishedDay": 20790,
+     "day": 0,
+     "accounts": 2,
+     "walkEnd": 0,
+     "prevDayEnd": 2,
+     "dayEnd": 2,
+     "next": 0,
+     "bucketsLeft": 0,
+     "creditsLeft": 0,
+     "dayCreditsLeft": 0,
+     "step": 0,
+     "proposerIssue": {
+      "amount": 0,
+      "total": 0,
+      "cutRemainder": 0,
+      "cutKey": "0x0000000000000000000000000000000000000000000000000000000000000000"
+     },
+     "voterIssue": {
+      "amount": 0,
+      "total": 0,
+      "cutRemainder": 0,
+      "cutKey": "0x0000000000000000000000000000000000000000000000000000000000000000"
+     },
+     "proposerReturn": {
+      "amount": 0,
+      "total": 0,
+      "cutRemainder": 0,
+      "cutKey": "0x0000000000000000000000000000000000000000000000000000000000000000"
+     },
+     "voterReturn": {
+      "amount": 0,
+      "total": 0,
+      "cutRemainder": 0,
+      "cutKey": "0x0000000000000000000000000000000000000000000000000000000000000000"
+     }
+    },
+    "feeShares": {
+     "oldestSlot": 90,
+     "newestSlot": 92,
+     "unassigned": 0
+    },
+    "liveFeeShares": [
+     {
+      "slot": 90,
+      "amount": 0,
+      "totalWeight": 100,
+      "paid": 0,
+      "nextSlot": 91
+     },
+     {
+      "slot": 91,
+      "amount": 0,
+      "totalWeight": 100,
+      "paid": 0,
+      "nextSlot": 92
+     },
+     {
+      "slot": 92,
+      "amount": 0,
+      "totalWeight": 100,
+      "paid": 0,
+      "nextSlot": 0
+     }
+    ],
+    "balances": {
+     "X": 773973149705816740359874,
+     "Y": 445195210861590704055775,
+     "FEE_POOL": 0,
+     "FORFEIT_POOL": 0
+    },
+    "issued": 7093335180200841955353113,
+    "appStateRoot": "0x6bba96aa0b6e74a54a064783f36cee33f4a6e0ff923849915b33f852dd2354be",
+    "n": 31
+   }
+  ]
+ },
+ "underWay": {
+  "schedule": [
+   {
+    "ruleVersion": 1,
+    "params": [
+     {
+      "key": "0x0101",
+      "value": "0x01499700"
+     },
+     {
+      "key": "0x0102",
+      "value": "0x0002"
+     },
+     {
+      "key": "0x0103",
+      "value": "0x000001f4"
+     },
+     {
+      "key": "0x0104",
+      "value": "0x00004268"
+     },
+     {
+      "key": "0x0201",
+      "value": "0x00004000"
+     },
+     {
+      "key": "0x0202",
+      "value": "0x00004000"
+     },
+     {
+      "key": "0x0203",
+      "value": "0x000001f2"
+     },
+     {
+      "key": "0x0204",
+      "value": "0x00001000"
+     },
+     {
+      "key": "0x0205",
+      "value": "0x00000800"
+     },
+     {
+      "key": "0x0211",
+      "value": "0x0001000000800000000000000000"
+     },
+     {
+      "key": "0x0212",
+      "value": "0x0010000008000000000000000000"
+     },
+     {
+      "key": "0x0213",
+      "value": "0x0010000018000000000000000000"
+     },
+     {
+      "key": "0x0214",
+      "value": "0x0008000018000000000000000000"
+     },
+     {
+      "key": "0x0215",
+      "value": "0x0004000010000000000000000000"
+     },
+     {
+      "key": "0x0216",
+      "value": "0x040000003d900000000001312d00"
+     },
+     {
+      "key": "0x0217",
+      "value": "0x0000000000000000000000000000"
+     },
+     {
+      "key": "0x0218",
+      "value": "0x0000000000000000000000000000"
+     },
+     {
+      "key": "0x0219",
+      "value": "0x0000000000000000000000000000"
+     },
+     {
+      "key": "0x021A",
+      "value": "0x0000000000000000000000000000"
+     },
+     {
+      "key": "0x021B",
+      "value": "0x0000000000000000000000000000"
+     },
+     {
+      "key": "0x021C",
+      "value": "0x0000000000000000000000000000"
+     },
+     {
+      "key": "0x0301",
+      "value": "0x00004e20"
+     },
+     {
+      "key": "0x0302",
+      "value": "0x0020"
+     },
+     {
+      "key": "0x0303",
+      "value": "0x0018"
+     },
+     {
+      "key": "0x0304",
+      "value": "0x0004"
+     },
+     {
+      "key": "0x0305",
+      "value": "0x0008"
+     },
+     {
+      "key": "0x0306",
+      "value": "0x0003"
+     },
+     {
+      "key": "0x0307",
+      "value": "0x0008"
+     },
+     {
+      "key": "0x0308",
+      "value": "0x0003"
+     },
+     {
+      "key": "0x0309",
+      "value": "0x0001"
+     },
+     {
+      "key": "0x030A",
+      "value": "0x00004e20"
+     },
+     {
+      "key": "0x030B",
+      "value": "0x0040"
+     },
+     {
+      "key": "0x030C",
+      "value": "0x00004000"
+     },
+     {
+      "key": "0x0401",
+      "value": "0x00c8"
+     },
+     {
+      "key": "0x0402",
+      "value": "0x0010"
+     },
+     {
+      "key": "0x0403",
+      "value": "0x0000000000000000"
+     },
+     {
+      "key": "0x0404",
+      "value": "0x0002"
+     },
+     {
+      "key": "0x0405",
+      "value": "0x0010"
+     },
+     {
+      "key": "0x0406",
+      "value": "0x0b54"
+     },
+     {
+      "key": "0x0407",
+      "value": "0x02932e00"
+     },
+     {
+      "key": "0x0408",
+      "value": "0x0005"
+     },
+     {
+      "key": "0x0409",
+      "value": "0x001e016d05b502da0007"
+     },
+     {
+      "key": "0x040A",
+      "value": "0x01"
+     },
+     {
+      "key": "0x040B",
+      "value": "0x01"
+     },
+     {
+      "key": "0x0501",
+      "value": "0x0001"
+     },
+     {
+      "key": "0x0502",
+      "value": "0x0028"
+     },
+     {
+      "key": "0x0503",
+      "value": "0x0002"
+     },
+     {
+      "key": "0x0504",
+      "value": "0x0003"
+     },
+     {
+      "key": "0x0505",
+      "value": "0x0001"
+     },
+     {
+      "key": "0x0506",
+      "value": "0x0002"
+     },
+     {
+      "key": "0x0507",
+      "value": "0x0000000005265c00"
+     },
+     {
+      "key": "0x0508",
+      "value": "0x00000000240c8400"
+     },
+     {
+      "key": "0x0509",
+      "value": "0x07cf"
+     },
+     {
+      "key": "0x050A",
+      "value": "0x0006"
+     },
+     {
+      "key": "0x050B",
+      "value": "0x2710"
+     },
+     {
+      "key": "0x0601",
+      "value": "0x00000001"
+     },
+     {
+      "key": "0x0602",
+      "value": "0x0000000005265c00"
+     },
+     {
+      "key": "0x0603",
+      "value": "0x00000000005b8d80"
+     },
+     {
+      "key": "0x0604",
+      "value": "0x0010"
+     },
+     {
+      "key": "0x0605",
+      "value": "0x0000000757b12c00"
+     },
+     {
+      "key": "0x0606",
+      "value": "0x0040"
+     },
+     {
+      "key": "0x0607",
+      "value": "0x0100"
+     },
+     {
+      "key": "0x0608",
+      "value": "0x00001000"
+     },
+     {
+      "key": "0x0609",
+      "value": "0x001fffffffffffff"
+     },
+     {
+      "key": "0x060A",
+      "value": "0x000000009a7ec800"
+     },
+     {
+      "key": "0x060B",
+      "value": "0x0000000757b12c00"
+     },
+     {
+      "key": "0x060C",
+      "value": "0x000000009a7ec800"
+     },
+     {
+      "key": "0x060D",
+      "value": "0x0040"
+     },
+     {
+      "key": "0x060E",
+      "value": "0x0040"
+     },
+     {
+      "key": "0x060F",
+      "value": "0x0020"
+     },
+     {
+      "key": "0x0610",
+      "value": "0x0400"
+     },
+     {
+      "key": "0x0611",
+      "value": "0x000000009a7ec800"
+     },
+     {
+      "key": "0x0612",
+      "value": "0x00000000000000000de0b6b3a7640000"
+     },
+     {
+      "key": "0x0613",
+      "value": "0x10"
+     },
+     {
+      "key": "0x0614",
+      "value": "0x10"
+     },
+     {
+      "key": "0x0615",
+      "value": "0x000000000a4cb800"
+     },
+     {
+      "key": "0x0616",
+      "value": "0x000000009a7ec800"
+     },
+     {
+      "key": "0x0617",
+      "value": "0x14"
+     },
+     {
+      "key": "0x0618",
+      "value": "0x02"
+     },
+     {
+      "key": "0x0619",
+      "value": "0x00000000240c8400"
+     },
+     {
+      "key": "0x061A",
+      "value": "0x08"
+     },
+     {
+      "key": "0x0640",
+      "value": "0x0100"
+     },
+     {
+      "key": "0x0650",
+      "value": "0x00000000000000008ac7230489e80000"
+     },
+     {
+      "key": "0x0701",
+      "value": "0x00000000"
+     },
+     {
+      "key": "0x0702",
+      "value": "0x00000032"
+     },
+     {
+      "key": "0x0711",
+      "value": "0x01000600000000000020000000000000003d90000000000000000000009184e72a00000008"
+     },
+     {
+      "key": "0x0712",
+      "value": "0x02000600000000009896800000000001312d00000000000000000000000174876e80000008"
+     },
+     {
+      "key": "0x0801",
+      "value": "0x00fa"
+     },
+     {
+      "key": "0x0802",
+      "value": "0x00000400"
+     },
+     {
+      "key": "0x0901",
+      "value": "0x0001"
+     },
+     {
+      "key": "0x0902",
+      "value": "0x00005121"
+     },
+     {
+      "key": "0x0903",
+      "value": "0x1388"
+     },
+     {
+      "key": "0x0904",
+      "value": "0x005b"
+     },
+     {
+      "key": "0x0905",
+      "value": "0x00000000000000000de0b6b3a7640000"
+     },
+     {
+      "key": "0x0906",
+      "value": "0x00"
+     },
+     {
+      "key": "0x0907",
+      "value": "0x0000000000000000000886c98b760000"
+     },
+     {
+      "key": "0x0908",
+      "value": "0x00004000"
+     },
+     {
+      "key": "0x0909",
+      "value": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e"
+     },
+     {
+      "key": "0x090A",
+      "value": "0x0007"
+     },
+     {
+      "key": "0x090B",
+      "value": "0x0546"
+     },
+     {
+      "key": "0x0A01",
+      "value": "0x006ddd00"
+     },
+     {
+      "key": "0x0A02",
+      "value": "0x00000000240c8400"
+     },
+     {
+      "key": "0x0A03",
+      "value": "0x001e"
+     }
+    ],
+    "activationSlot": 0,
+    "activationTimeMs": 1794441600000
+   },
+   {
+    "ruleVersion": 2,
+    "params": [
+     {
+      "key": "0x090D",
+      "value": "0x0007"
+     }
+    ],
+    "activationSlot": 88,
+    "activationTimeMs": 1796342400000
+   }
+  ],
+  "walks": [
+   {
+    "firstDay": 20769,
+    "lastDay": 20769
+   },
+   {
+    "firstDay": 20770,
+    "lastDay": 20789
+   },
+   {
+    "firstDay": 20790,
+    "lastDay": 20790
+   }
+  ],
+  "log": [
+   {
+    "initialRecords": [
+     {
+      "stateKey": "0x0902805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+      "valueBytes": "0x0902000101120000000043dacaf91c1a84ff0800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000092466616b6536353239"
+     },
+     {
+      "stateKey": "0x09044e21eb09b070be2565a0c1d5e328286f768e92f7",
+      "valueBytes": "0x09040001"
+     },
+     {
+      "stateKey": "0x09047eac88fe14d3a88f4fc72dd41d535383da30f2dc",
+      "valueBytes": "0x09040001"
+     }
+    ],
+    "initialAppStateRoot": "0x75837022077655e25d697d1d61126ee2510d114cabdd86e275559482e7f2792d",
+    "initialAuthorization": [
+     {
+      "keyId": "0x19b340a1636fa8dbe968c07f3e04ad0fb7f79353eaedda3e2b3de201d5705536",
+      "account": "0x0000000000000000000000004e21eb09b070be2565a0c1d5e328286f768e92f7"
+     },
+     {
+      "keyId": "0xf3dd638c6b6dc1b00063f20aaccbe0b8f48bab6cea203e7a3d82efe7eca14778",
+      "account": "0x0000000000000000000000007eac88fe14d3a88f4fc72dd41d535383da30f2dc"
+     }
+    ]
+   },
+   {
+    "step": "slot 1: X proposes",
+    "slot": 1,
+    "height": 1,
+    "timeMs": 1794463200000,
+    "cycleDay": 20769,
+    "epoch": 0,
+    "proposer": {
+     "account": "0x0000000000000000000000007eac88fe14d3a88f4fc72dd41d535383da30f2dc",
+     "keyId": "0xf3dd638c6b6dc1b00063f20aaccbe0b8f48bab6cea203e7a3d82efe7eca14778"
+    },
+    "votes": [],
+    "ruleEntry": 0,
+    "settle": {
+     "work": 0,
+     "units": []
+    },
+    "txs": {},
+    "feeCredits": [],
+    "settleCursor": {
+     "finishedDay": 0,
+     "day": 0,
+     "accounts": 1,
+     "walkEnd": 0,
+     "prevDayEnd": 0,
+     "dayEnd": 0,
+     "next": 0,
+     "bucketsLeft": 0,
+     "creditsLeft": 0,
+     "dayCreditsLeft": 0,
+     "step": 0,
+     "proposerIssue": {
+      "amount": 0,
+      "total": 0,
+      "cutRemainder": 0,
+      "cutKey": "0x0000000000000000000000000000000000000000000000000000000000000000"
+     },
+     "voterIssue": {
+      "amount": 0,
+      "total": 0,
+      "cutRemainder": 0,
+      "cutKey": "0x0000000000000000000000000000000000000000000000000000000000000000"
+     },
+     "proposerReturn": {
+      "amount": 0,
+      "total": 0,
+      "cutRemainder": 0,
+      "cutKey": "0x0000000000000000000000000000000000000000000000000000000000000000"
+     },
+     "voterReturn": {
+      "amount": 0,
+      "total": 0,
+      "cutRemainder": 0,
+      "cutKey": "0x0000000000000000000000000000000000000000000000000000000000000000"
+     }
+    },
+    "feeShares": {
+     "oldestSlot": 1,
+     "newestSlot": 1,
+     "unassigned": 0
+    },
+    "liveFeeShares": [
+     {
+      "slot": 1,
+      "amount": 0,
+      "totalWeight": 100,
+      "paid": 0,
+      "nextSlot": 0
+     }
+    ],
+    "balances": {
+     "X": 0,
+     "Y": 0,
+     "FEE_POOL": 0,
+     "FORFEIT_POOL": 0
+    },
+    "issued": 0,
+    "appStateRoot": "0x1a6486393a2e8955e61024c3a80723213d9cb314c8f9ff3be8708ca9b1c66fb6",
+    "n": 13
+   },
+   {
+    "step": "slot 2: Y proposes; both keys vote for slot 1",
+    "slot": 2,
+    "height": 2,
+    "timeMs": 1794484800000,
+    "cycleDay": 20769,
+    "epoch": 1,
+    "proposer": {
+     "account": "0x0000000000000000000000004e21eb09b070be2565a0c1d5e328286f768e92f7",
+     "keyId": "0x19b340a1636fa8dbe968c07f3e04ad0fb7f79353eaedda3e2b3de201d5705536"
+    },
+    "votes": [
+     {
+      "slot": 1,
+      "keyId": "0xf3dd638c6b6dc1b00063f20aaccbe0b8f48bab6cea203e7a3d82efe7eca14778",
+      "account": "0x0000000000000000000000007eac88fe14d3a88f4fc72dd41d535383da30f2dc",
+      "w": 60
+     },
+     {
+      "slot": 1,
+      "keyId": "0x19b340a1636fa8dbe968c07f3e04ad0fb7f79353eaedda3e2b3de201d5705536",
+      "account": "0x0000000000000000000000004e21eb09b070be2565a0c1d5e328286f768e92f7",
+      "w": 40
+     }
+    ],
+    "ruleEntry": 0,
+    "settle": {
+     "work": 0,
+     "units": []
+    },
+    "txs": {},
+    "feeCredits": [
+     {
+      "slot": 1,
+      "keyId": "0xf3dd638c6b6dc1b00063f20aaccbe0b8f48bab6cea203e7a3d82efe7eca14778",
+      "amount": 0
+     },
+     {
+      "slot": 1,
+      "keyId": "0x19b340a1636fa8dbe968c07f3e04ad0fb7f79353eaedda3e2b3de201d5705536",
+      "amount": 0
+     }
+    ],
+    "settleCursor": {
+     "finishedDay": 0,
+     "day": 0,
+     "accounts": 2,
+     "walkEnd": 0,
+     "prevDayEnd": 0,
+     "dayEnd": 0,
+     "next": 0,
+     "bucketsLeft": 0,
+     "creditsLeft": 0,
+     "dayCreditsLeft": 0,
+     "step": 0,
+     "proposerIssue": {
+      "amount": 0,
+      "total": 0,
+      "cutRemainder": 0,
+      "cutKey": "0x0000000000000000000000000000000000000000000000000000000000000000"
+     },
+     "voterIssue": {
+      "amount": 0,
+      "total": 0,
+      "cutRemainder": 0,
+      "cutKey": "0x0000000000000000000000000000000000000000000000000000000000000000"
+     },
+     "proposerReturn": {
+      "amount": 0,
+      "total": 0,
+      "cutRemainder": 0,
+      "cutKey": "0x0000000000000000000000000000000000000000000000000000000000000000"
+     },
+     "voterReturn": {
+      "amount": 0,
+      "total": 0,
+      "cutRemainder": 0,
+      "cutKey": "0x0000000000000000000000000000000000000000000000000000000000000000"
+     }
+    },
+    "feeShares": {
+     "oldestSlot": 1,
+     "newestSlot": 2,
+     "unassigned": 0
+    },
+    "liveFeeShares": [
+     {
+      "slot": 1,
+      "amount": 0,
+      "totalWeight": 100,
+      "paid": 0,
+      "nextSlot": 2
+     },
+     {
+      "slot": 2,
+      "amount": 0,
+      "totalWeight": 100,
+      "paid": 0,
+      "nextSlot": 0
+     }
+    ],
+    "balances": {
+     "X": 0,
+     "Y": 0,
+     "FEE_POOL": 0,
+     "FORFEIT_POOL": 0
+    },
+    "issued": 0,
+    "appStateRoot": "0xf9cbd0a64c477f244c2f7bb18bc146427198a58185e17b21f2e47354663082da",
+    "n": 20
+   },
+   {
+    "step": "slot 6: day N0's walk; both keys vote for slot 5",
+    "slot": 6,
+    "height": 3,
+    "timeMs": 1794571200000,
+    "cycleDay": 20770,
+    "epoch": 3,
+    "proposer": {
+     "account": "0x0000000000000000000000007eac88fe14d3a88f4fc72dd41d535383da30f2dc",
+     "keyId": "0xf3dd638c6b6dc1b00063f20aaccbe0b8f48bab6cea203e7a3d82efe7eca14778"
+    },
+    "votes": [
+     {
+      "slot": 5,
+      "keyId": "0xf3dd638c6b6dc1b00063f20aaccbe0b8f48bab6cea203e7a3d82efe7eca14778",
+      "account": "0x0000000000000000000000007eac88fe14d3a88f4fc72dd41d535383da30f2dc",
+      "w": 60
+     },
+     {
+      "slot": 5,
+      "keyId": "0x19b340a1636fa8dbe968c07f3e04ad0fb7f79353eaedda3e2b3de201d5705536",
+      "account": "0x0000000000000000000000004e21eb09b070be2565a0c1d5e328286f768e92f7",
+      "w": 40
+     }
+    ],
+    "ruleEntry": 0,
+    "start": {
+     "day": 20769,
+     "issuance": 8975396000000000000000000,
+     "forfeitPool": 0,
+     "returned": 0,
+     "slots": 4,
+     "voteTotal": 300,
+     "keys": 2,
+     "work": 25200
+    },
+    "settle": {
+     "work": 138900,
+     "units": [
+      {
+       "account": "0x0000000000000000000000007eac88fe14d3a88f4fc72dd41d535383da30f2dc",
+       "keyId": "0xf3dd638c6b6dc1b00063f20aaccbe0b8f48bab6cea203e7a3d82efe7eca14778",
+       "index": 1,
+       "record": {
+        "cycle": 20769,
+        "award": 2019464100000000000000000,
+        "released": 0,
+        "fees": 0,
+        "forfeited": 0,
+        "charged": 0,
+        "unvested": 2019464100000000000000000,
+        "issued": 2019464100000000000000000,
+        "returned": 0,
+        "removed": false
+       },
+       "credits": [],
+       "work": 56000
+      },
+      {
+       "account": "0x0000000000000000000000007eac88fe14d3a88f4fc72dd41d535383da30f2dc",
+       "keyId": "0x0000000000000000000000000000000000000000000000000000000000000000",
+       "index": 0,
+       "record": {
+        "cycle": 20769,
+        "award": 0,
+        "released": 0,
+        "fees": 0,
+        "forfeited": 0,
+        "charged": 0,
+        "unvested": 0,
+        "issued": 0,
+        "returned": 0,
+        "removed": true
+       },
+       "credits": [],
+       "accountDone": true,
+       "work": 22700
+      },
+      {
+       "account": "0x0000000000000000000000004e21eb09b070be2565a0c1d5e328286f768e92f7",
+       "keyId": "0x19b340a1636fa8dbe968c07f3e04ad0fb7f79353eaedda3e2b3de201d5705536",
+       "index": 1,
+       "record": {
+        "cycle": 20769,
+        "award": 1720284233333333333333333,
+        "released": 0,
+        "fees": 0,
+        "forfeited": 0,
+        "charged": 0,
+        "unvested": 1720284233333333333333333,
+        "issued": 1720284233333333333333333,
+        "returned": 0,
+        "removed": false
+       },
+       "credits": [],
+       "work": 37500
+      },
+      {
+       "account": "0x0000000000000000000000004e21eb09b070be2565a0c1d5e328286f768e92f7",
+       "keyId": "0x0000000000000000000000000000000000000000000000000000000000000000",
+       "index": 0,
+       "record": {
+        "cycle": 20769,
+        "award": 0,
+        "released": 0,
+        "fees": 0,
+        "forfeited": 0,
+        "charged": 0,
+        "unvested": 0,
+        "issued": 0,
+        "returned": 0,
+        "removed": true
+       },
+       "credits": [],
+       "accountDone": true,
+       "work": 22700,
+       "settleDone": 20769
+      }
+     ]
+    },
+    "txs": {},
+    "feeCredits": [],
+    "settleCursor": {
+     "finishedDay": 20769,
+     "day": 0,
+     "accounts": 2,
+     "walkEnd": 0,
+     "prevDayEnd": 2,
+     "dayEnd": 2,
+     "next": 0,
+     "bucketsLeft": 0,
+     "creditsLeft": 0,
+     "dayCreditsLeft": 0,
+     "step": 0,
+     "proposerIssue": {
+      "amount": 0,
+      "total": 0,
+      "cutRemainder": 0,
+      "cutKey": "0x0000000000000000000000000000000000000000000000000000000000000000"
+     },
+     "voterIssue": {
+      "amount": 0,
+      "total": 0,
+      "cutRemainder": 0,
+      "cutKey": "0x0000000000000000000000000000000000000000000000000000000000000000"
+     },
+     "proposerReturn": {
+      "amount": 0,
+      "total": 0,
+      "cutRemainder": 0,
+      "cutKey": "0x0000000000000000000000000000000000000000000000000000000000000000"
+     },
+     "voterReturn": {
+      "amount": 0,
+      "total": 0,
+      "cutRemainder": 0,
+      "cutKey": "0x0000000000000000000000000000000000000000000000000000000000000000"
+     }
+    },
+    "feeShares": {
+     "oldestSlot": 6,
+     "newestSlot": 6,
+     "unassigned": 0
+    },
+    "liveFeeShares": [
+     {
+      "slot": 6,
+      "amount": 0,
+      "totalWeight": 100,
+      "paid": 0,
+      "nextSlot": 0
+     }
+    ],
+    "balances": {
+     "X": 0,
+     "Y": 0,
+     "FEE_POOL": 0,
+     "FORFEIT_POOL": 0
+    },
+    "issued": 3739748333333333333333333,
+    "appStateRoot": "0x3f4810f640dafaf52a29f11ae812f1532ee485127de5a1c2b9c7c8445ed25181",
+    "n": 21
+   },
+   {
+    "step": "slot 87, day N0 + 21, a budget of 1 RU",
+    "slot": 87,
+    "height": 4,
+    "timeMs": 1796320800000,
+    "cycleDay": 20790,
+    "epoch": 43,
+    "proposer": {
+     "account": "0x0000000000000000000000007eac88fe14d3a88f4fc72dd41d535383da30f2dc",
+     "keyId": "0xf3dd638c6b6dc1b00063f20aaccbe0b8f48bab6cea203e7a3d82efe7eca14778"
+    },
+    "votes": [],
+    "ruleEntry": 0,
+    "start": {
+     "day": 20770,
+     "issuance": 8971138782425760823705233,
+     "forfeitPool": 0,
+     "returned": 0,
+     "slots": 4,
+     "voteTotal": 400,
+     "keys": 2,
+     "work": 25200,
+     "lastDay": 20789,
+     "days": [
+      {
+       "day": 20770,
+       "issuance": 8971138782425760823705233,
+       "returned": 0,
+       "slots": 4,
+       "voteTotal": 400,
+       "keys": 2
+      },
+      {
+       "day": 20771,
+       "issuance": 8966883584138634373232984,
+       "returned": 0,
+       "slots": 4,
+       "voteTotal": 400,
+       "keys": 0
+      },
+      {
+       "day": 20772,
+       "issuance": 8962630404180830643136023,
+       "returned": 0,
+       "slots": 4,
+       "voteTotal": 400,
+       "keys": 0
+      },
+      {
+       "day": 20773,
+       "issuance": 8958379241595013927748834,
+       "returned": 0,
+       "slots": 4,
+       "voteTotal": 400,
+       "keys": 0
+      },
+      {
+       "day": 20774,
+       "issuance": 8954130095424302605703756,
+       "returned": 0,
+       "slots": 4,
+       "voteTotal": 400,
+       "keys": 0
+      },
+      {
+       "day": 20775,
+       "issuance": 8949882964712268924549322,
+       "returned": 0,
+       "slots": 4,
+       "voteTotal": 400,
+       "keys": 0
+      },
+      {
+       "day": 20776,
+       "issuance": 8945637848502938785470767,
+       "returned": 0,
+       "slots": 4,
+       "voteTotal": 400,
+       "keys": 0
+      },
+      {
+       "day": 20777,
+       "issuance": 8941394745840791528112642,
+       "returned": 0,
+       "slots": 4,
+       "voteTotal": 400,
+       "keys": 0
+      },
+      {
+       "day": 20778,
+       "issuance": 8937153655770759715503493,
+       "returned": 0,
+       "slots": 4,
+       "voteTotal": 400,
+       "keys": 0
+      },
+      {
+       "day": 20779,
+       "issuance": 8932914577338228919082553,
+       "returned": 0,
+       "slots": 4,
+       "voteTotal": 400,
+       "keys": 0
+      },
+      {
+       "day": 20780,
+       "issuance": 8928677509589037503828404,
+       "returned": 0,
+       "slots": 4,
+       "voteTotal": 400,
+       "keys": 0
+      },
+      {
+       "day": 20781,
+       "issuance": 8924442451569476413489554,
+       "returned": 0,
+       "slots": 4,
+       "voteTotal": 400,
+       "keys": 0
+      },
+      {
+       "day": 20782,
+       "issuance": 8920209402326288955916884,
+       "returned": 0,
+       "slots": 4,
+       "voteTotal": 400,
+       "keys": 0
+      },
+      {
+       "day": 20783,
+       "issuance": 8915978360906670588497917,
+       "returned": 0,
+       "slots": 4,
+       "voteTotal": 400,
+       "keys": 0
+      },
+      {
+       "day": 20784,
+       "issuance": 8911749326358268703692860,
+       "returned": 0,
+       "slots": 4,
+       "voteTotal": 400,
+       "keys": 0
+      },
+      {
+       "day": 20785,
+       "issuance": 8907522297729182414672371,
+       "returned": 0,
+       "slots": 4,
+       "voteTotal": 400,
+       "keys": 0
+      },
+      {
+       "day": 20786,
+       "issuance": 8903297274067962341056999,
+       "returned": 0,
+       "slots": 4,
+       "voteTotal": 400,
+       "keys": 0
+      },
+      {
+       "day": 20787,
+       "issuance": 8899074254423610394758258,
+       "returned": 0,
+       "slots": 4,
+       "voteTotal": 400,
+       "keys": 0
+      },
+      {
+       "day": 20788,
+       "issuance": 8894853237845579565921277,
+       "returned": 0,
+       "slots": 4,
+       "voteTotal": 400,
+       "keys": 0
+      },
+      {
+       "day": 20789,
+       "issuance": 8890634223383773708968985,
+       "returned": 0,
+       "slots": 4,
+       "voteTotal": 400,
+       "keys": 0
+      }
+     ]
+    },
+    "settle": {
+     "work": 142600,
+     "units": [
+      {
+       "account": "0x0000000000000000000000007eac88fe14d3a88f4fc72dd41d535383da30f2dc",
+       "keyId": "0xf3dd638c6b6dc1b00063f20aaccbe0b8f48bab6cea203e7a3d82efe7eca14778",
+       "index": 1,
+       "record": {
+        "cycle": 20789,
+        "award": 1794227756485152164741046,
+        "released": 740198497408268568977854,
+        "fees": 0,
+        "forfeited": 0,
+        "charged": 0,
+        "unvested": 3073493359076883595763192,
+        "issued": 1794227756485152164741046,
+        "returned": 0,
+        "removed": false,
+        "firstDay": 20770
+       },
+       "credits": [
+        {
+         "to": "address",
+         "id": "0x7eac88fe14d3a88f4fc72dd41d535383da30f2dc",
+         "amount": 740198497408268568977854
+        }
+       ],
+       "work": 142600
+      }
+     ]
+    },
+    "txs": {},
+    "feeCredits": [],
+    "settleCursor": {
+     "finishedDay": 20769,
+     "day": 20770,
+     "accounts": 2,
+     "walkEnd": 2,
+     "prevDayEnd": 2,
+     "dayEnd": 2,
+     "next": 0,
+     "bucketsLeft": 1,
+     "creditsLeft": 1024,
+     "dayCreditsLeft": 327680,
+     "step": 0,
+     "proposerIssue": {
+      "amount": 4485569391212880411852616,
+      "total": 4,
+      "cutRemainder": 4,
+      "cutKey": "0x0000000000000000000000000000000000000000000000000000000000000000"
+     },
+     "voterIssue": {
+      "amount": 4485569391212880411852617,
+      "total": 400,
+      "cutRemainder": 280,
+      "cutKey": "0x19b340a1636fa8dbe968c07f3e04ad0fb7f79353eaedda3e2b3de201d5705536"
+     },
+     "proposerReturn": {
+      "amount": 0,
+      "total": 4,
+      "cutRemainder": 4,
+      "cutKey": "0x0000000000000000000000000000000000000000000000000000000000000000"
+     },
+     "voterReturn": {
+      "amount": 0,
+      "total": 400,
+      "cutRemainder": 400,
+      "cutKey": "0x0000000000000000000000000000000000000000000000000000000000000000"
+     }
+    },
+    "feeShares": {
+     "oldestSlot": 87,
+     "newestSlot": 87,
+     "unassigned": 0
+    },
+    "liveFeeShares": [
+     {
+      "slot": 87,
+      "amount": 0,
+      "totalWeight": 100,
+      "paid": 0,
+      "nextSlot": 0
+     }
+    ],
+    "balances": {
+     "X": 740198497408268568977854,
+     "Y": 0,
+     "FEE_POOL": 0,
+     "FORFEIT_POOL": 0
+    },
+    "issued": 5533976089818485498074379,
+    "appStateRoot": "0x4a988d2a18133d464208ff9a80d54a676ee87ef6a6ed498dc10413d72170f4a2",
+    "n": 65
+   },
+   {
+    "step": "slot 88, day N0 + 22",
+    "slot": 88,
+    "height": 5,
+    "timeMs": 1796342400000,
+    "cycleDay": 20791,
+    "epoch": 44,
+    "proposer": {
+     "account": "0x0000000000000000000000007eac88fe14d3a88f4fc72dd41d535383da30f2dc",
+     "keyId": "0xf3dd638c6b6dc1b00063f20aaccbe0b8f48bab6cea203e7a3d82efe7eca14778"
+    },
+    "votes": [],
+    "ruleEntry": 1,
+    "settle": {
+     "work": 205800,
+     "units": [
+      {
+       "account": "0x0000000000000000000000007eac88fe14d3a88f4fc72dd41d535383da30f2dc",
+       "keyId": "0x0000000000000000000000000000000000000000000000000000000000000000",
+       "index": 0,
+       "record": {
+        "cycle": 20789,
+        "award": 0,
+        "released": 0,
+        "fees": 0,
+        "forfeited": 0,
+        "charged": 0,
+        "unvested": 0,
+        "issued": 0,
+        "returned": 0,
+        "removed": true,
+        "firstDay": 20770
+       },
+       "credits": [],
+       "accountDone": true,
+       "work": 127800
+      },
+      {
+       "account": "0x0000000000000000000000004e21eb09b070be2565a0c1d5e328286f768e92f7",
+       "keyId": "0x19b340a1636fa8dbe968c07f3e04ad0fb7f79353eaedda3e2b3de201d5705536",
+       "index": 1,
+       "record": {
+        "cycle": 20789,
+        "award": 448556939121288041185262,
+        "released": 426043589066112585495076,
+        "fees": 0,
+        "forfeited": 0,
+        "charged": 0,
+        "unvested": 1742797583388508789023519,
+        "issued": 448556939121288041185262,
+        "returned": 0,
+        "removed": false,
+        "firstDay": 20770
+       },
+       "credits": [
+        {
+         "to": "address",
+         "id": "0x4e21eb09b070be2565a0c1d5e328286f768e92f7",
+         "amount": 426043589066112585495076
+        }
+       ],
+       "work": 53800
+      },
+      {
+       "account": "0x0000000000000000000000004e21eb09b070be2565a0c1d5e328286f768e92f7",
+       "keyId": "0x0000000000000000000000000000000000000000000000000000000000000000",
+       "index": 0,
+       "record": {
+        "cycle": 20789,
+        "award": 0,
+        "released": 0,
+        "fees": 0,
+        "forfeited": 0,
+        "charged": 0,
+        "unvested": 0,
+        "issued": 0,
+        "returned": 0,
+        "removed": true,
+        "firstDay": 20770
+       },
+       "credits": [],
+       "accountDone": true,
+       "work": 24200,
+       "settleDone": 20770
+      }
+     ]
+    },
+    "txs": {},
+    "feeCredits": [],
+    "settleCursor": {
+     "finishedDay": 20789,
+     "day": 0,
+     "accounts": 2,
+     "walkEnd": 0,
+     "prevDayEnd": 2,
+     "dayEnd": 2,
+     "next": 0,
+     "bucketsLeft": 0,
+     "creditsLeft": 0,
+     "dayCreditsLeft": 0,
+     "step": 0,
+     "proposerIssue": {
+      "amount": 0,
+      "total": 0,
+      "cutRemainder": 0,
+      "cutKey": "0x0000000000000000000000000000000000000000000000000000000000000000"
+     },
+     "voterIssue": {
+      "amount": 0,
+      "total": 0,
+      "cutRemainder": 0,
+      "cutKey": "0x0000000000000000000000000000000000000000000000000000000000000000"
+     },
+     "proposerReturn": {
+      "amount": 0,
+      "total": 0,
+      "cutRemainder": 0,
+      "cutKey": "0x0000000000000000000000000000000000000000000000000000000000000000"
+     },
+     "voterReturn": {
+      "amount": 0,
+      "total": 0,
+      "cutRemainder": 0,
+      "cutKey": "0x0000000000000000000000000000000000000000000000000000000000000000"
+     }
+    },
+    "feeShares": {
+     "oldestSlot": 87,
+     "newestSlot": 88,
+     "unassigned": 0
+    },
+    "liveFeeShares": [
+     {
+      "slot": 87,
+      "amount": 0,
+      "totalWeight": 100,
+      "paid": 0,
+      "nextSlot": 88
+     },
+     {
+      "slot": 88,
+      "amount": 0,
+      "totalWeight": 100,
+      "paid": 0,
+      "nextSlot": 0
+     }
+    ],
+    "balances": {
+     "X": 740198497408268568977854,
+     "Y": 426043589066112585495076,
+     "FEE_POOL": 0,
+     "FORFEIT_POOL": 0
+    },
+    "issued": 5982533028939773539259641,
+    "appStateRoot": "0xa8006a546223eea75b778bc3486a22246e2b7545e79d507bbaaaf6e795c83347",
+    "n": 30
+   },
+   {
+    "step": "slot 89, day N0 + 22",
+    "slot": 89,
+    "height": 6,
+    "timeMs": 1796364000000,
+    "cycleDay": 20791,
+    "epoch": 44,
+    "proposer": {
+     "account": "0x0000000000000000000000007eac88fe14d3a88f4fc72dd41d535383da30f2dc",
+     "keyId": "0xf3dd638c6b6dc1b00063f20aaccbe0b8f48bab6cea203e7a3d82efe7eca14778"
+    },
+    "votes": [],
+    "ruleEntry": 1,
+    "settle": {
+     "work": 0,
+     "units": []
+    },
+    "txs": {},
+    "feeCredits": [],
+    "settleCursor": {
+     "finishedDay": 20789,
+     "day": 0,
+     "accounts": 2,
+     "walkEnd": 0,
+     "prevDayEnd": 2,
+     "dayEnd": 2,
+     "next": 0,
+     "bucketsLeft": 0,
+     "creditsLeft": 0,
+     "dayCreditsLeft": 0,
+     "step": 0,
+     "proposerIssue": {
+      "amount": 0,
+      "total": 0,
+      "cutRemainder": 0,
+      "cutKey": "0x0000000000000000000000000000000000000000000000000000000000000000"
+     },
+     "voterIssue": {
+      "amount": 0,
+      "total": 0,
+      "cutRemainder": 0,
+      "cutKey": "0x0000000000000000000000000000000000000000000000000000000000000000"
+     },
+     "proposerReturn": {
+      "amount": 0,
+      "total": 0,
+      "cutRemainder": 0,
+      "cutKey": "0x0000000000000000000000000000000000000000000000000000000000000000"
+     },
+     "voterReturn": {
+      "amount": 0,
+      "total": 0,
+      "cutRemainder": 0,
+      "cutKey": "0x0000000000000000000000000000000000000000000000000000000000000000"
+     }
+    },
+    "feeShares": {
+     "oldestSlot": 87,
+     "newestSlot": 89,
+     "unassigned": 0
+    },
+    "liveFeeShares": [
+     {
+      "slot": 87,
+      "amount": 0,
+      "totalWeight": 100,
+      "paid": 0,
+      "nextSlot": 88
+     },
+     {
+      "slot": 88,
+      "amount": 0,
+      "totalWeight": 100,
+      "paid": 0,
+      "nextSlot": 89
+     },
+     {
+      "slot": 89,
+      "amount": 0,
+      "totalWeight": 100,
+      "paid": 0,
+      "nextSlot": 0
+     }
+    ],
+    "balances": {
+     "X": 740198497408268568977854,
+     "Y": 426043589066112585495076,
+     "FEE_POOL": 0,
+     "FORFEIT_POOL": 0
+    },
+    "issued": 5982533028939773539259641,
+    "appStateRoot": "0x4796a67efd98ea1f47f255f5190959871acbab325d5d236cc81cf148cb78aafa",
+    "n": 31
+   },
+   {
+    "step": "slot 90, day N0 + 22",
+    "slot": 90,
+    "height": 7,
+    "timeMs": 1796385600000,
+    "cycleDay": 20791,
+    "epoch": 45,
+    "proposer": {
+     "account": "0x0000000000000000000000007eac88fe14d3a88f4fc72dd41d535383da30f2dc",
+     "keyId": "0xf3dd638c6b6dc1b00063f20aaccbe0b8f48bab6cea203e7a3d82efe7eca14778"
+    },
+    "votes": [],
+    "ruleEntry": 1,
+    "start": {
+     "day": 20790,
+     "issuance": 8886417210088547328747774,
+     "forfeitPool": 0,
+     "returned": 0,
+     "slots": 4,
+     "voteTotal": 400,
+     "keys": 1,
+     "work": 12600
+    },
+    "settle": {
+     "work": 168500,
+     "units": [
+      {
+       "account": "0x0000000000000000000000007eac88fe14d3a88f4fc72dd41d535383da30f2dc",
+       "keyId": "0xf3dd638c6b6dc1b00063f20aaccbe0b8f48bab6cea203e7a3d82efe7eca14778",
+       "index": 1,
+       "record": {
+        "cycle": 20790,
+        "award": 1110802151261068416093472,
+        "released": 33774652297548171382014,
+        "fees": 0,
+        "forfeited": 0,
+        "charged": 0,
+        "unvested": 4150520858040403840474650,
+        "issued": 1110802151261068416093472,
+        "returned": 0,
+        "removed": false
+       },
+       "credits": [
+        {
+         "to": "address",
+         "id": "0x7eac88fe14d3a88f4fc72dd41d535383da30f2dc",
+         "amount": 33774652297548171382014
+        }
+       ],
+       "work": 70800
+      },
+      {
+       "account": "0x0000000000000000000000007eac88fe14d3a88f4fc72dd41d535383da30f2dc",
+       "keyId": "0x0000000000000000000000000000000000000000000000000000000000000000",
+       "index": 0,
+       "record": {
+        "cycle": 20790,
+        "award": 0,
+        "released": 0,
+        "fees": 0,
+        "forfeited": 0,
+        "charged": 0,
+        "unvested": 0,
+        "issued": 0,
+        "returned": 0,
+        "removed": true
+       },
+       "credits": [],
+       "accountDone": true,
+       "work": 22700
+      },
+      {
+       "account": "0x0000000000000000000000004e21eb09b070be2565a0c1d5e328286f768e92f7",
+       "keyId": "0x19b340a1636fa8dbe968c07f3e04ad0fb7f79353eaedda3e2b3de201d5705536",
+       "index": 1,
+       "record": {
+        "cycle": 20790,
+        "award": 0,
+        "released": 19151621795478118560699,
+        "fees": 0,
+        "forfeited": 0,
+        "charged": 0,
+        "unvested": 1723645961593030670462820,
+        "issued": 0,
+        "returned": 0,
+        "removed": false
+       },
+       "credits": [
+        {
+         "to": "address",
+         "id": "0x4e21eb09b070be2565a0c1d5e328286f768e92f7",
+         "amount": 19151621795478118560699
+        }
+       ],
+       "work": 52300
+      },
+      {
+       "account": "0x0000000000000000000000004e21eb09b070be2565a0c1d5e328286f768e92f7",
+       "keyId": "0x0000000000000000000000000000000000000000000000000000000000000000",
+       "index": 0,
+       "record": {
+        "cycle": 20790,
+        "award": 0,
+        "released": 0,
+        "fees": 0,
+        "forfeited": 0,
+        "charged": 0,
+        "unvested": 0,
+        "issued": 0,
+        "returned": 0,
+        "removed": true
+       },
+       "credits": [],
+       "accountDone": true,
+       "work": 22700,
+       "settleDone": 20790
+      }
+     ]
+    },
+    "txs": {},
+    "feeCredits": [],
+    "settleCursor": {
+     "finishedDay": 20790,
+     "day": 0,
+     "accounts": 2,
+     "walkEnd": 0,
+     "prevDayEnd": 2,
+     "dayEnd": 2,
+     "next": 0,
+     "bucketsLeft": 0,
+     "creditsLeft": 0,
+     "dayCreditsLeft": 0,
+     "step": 0,
+     "proposerIssue": {
+      "amount": 0,
+      "total": 0,
+      "cutRemainder": 0,
+      "cutKey": "0x0000000000000000000000000000000000000000000000000000000000000000"
+     },
+     "voterIssue": {
+      "amount": 0,
+      "total": 0,
+      "cutRemainder": 0,
+      "cutKey": "0x0000000000000000000000000000000000000000000000000000000000000000"
+     },
+     "proposerReturn": {
+      "amount": 0,
+      "total": 0,
+      "cutRemainder": 0,
+      "cutKey": "0x0000000000000000000000000000000000000000000000000000000000000000"
+     },
+     "voterReturn": {
+      "amount": 0,
+      "total": 0,
+      "cutRemainder": 0,
+      "cutKey": "0x0000000000000000000000000000000000000000000000000000000000000000"
+     }
+    },
+    "feeShares": {
+     "oldestSlot": 88,
+     "newestSlot": 90,
+     "unassigned": 0
+    },
+    "liveFeeShares": [
+     {
+      "slot": 88,
+      "amount": 0,
+      "totalWeight": 100,
+      "paid": 0,
+      "nextSlot": 89
+     },
+     {
+      "slot": 89,
+      "amount": 0,
+      "totalWeight": 100,
+      "paid": 0,
+      "nextSlot": 90
+     },
+     {
+      "slot": 90,
+      "amount": 0,
+      "totalWeight": 100,
+      "paid": 0,
+      "nextSlot": 0
+     }
+    ],
+    "balances": {
+     "X": 773973149705816740359868,
+     "Y": 445195210861590704055775,
+     "FEE_POOL": 0,
+     "FORFEIT_POOL": 0
+    },
+    "issued": 7093335180200841955353113,
+    "appStateRoot": "0xc19560002829470c2f69067a7bf90cd08f688c0dbe660d21e5e636b61e816825",
+    "n": 28
+   },
+   {
+    "step": "slot 91, day N0 + 22",
+    "slot": 91,
+    "height": 8,
+    "timeMs": 1796407200000,
+    "cycleDay": 20791,
+    "epoch": 45,
+    "proposer": {
+     "account": "0x0000000000000000000000007eac88fe14d3a88f4fc72dd41d535383da30f2dc",
+     "keyId": "0xf3dd638c6b6dc1b00063f20aaccbe0b8f48bab6cea203e7a3d82efe7eca14778"
+    },
+    "votes": [],
+    "ruleEntry": 1,
+    "settle": {
+     "work": 0,
+     "units": []
+    },
+    "txs": {},
+    "feeCredits": [],
+    "settleCursor": {
+     "finishedDay": 20790,
+     "day": 0,
+     "accounts": 2,
+     "walkEnd": 0,
+     "prevDayEnd": 2,
+     "dayEnd": 2,
+     "next": 0,
+     "bucketsLeft": 0,
+     "creditsLeft": 0,
+     "dayCreditsLeft": 0,
+     "step": 0,
+     "proposerIssue": {
+      "amount": 0,
+      "total": 0,
+      "cutRemainder": 0,
+      "cutKey": "0x0000000000000000000000000000000000000000000000000000000000000000"
+     },
+     "voterIssue": {
+      "amount": 0,
+      "total": 0,
+      "cutRemainder": 0,
+      "cutKey": "0x0000000000000000000000000000000000000000000000000000000000000000"
+     },
+     "proposerReturn": {
+      "amount": 0,
+      "total": 0,
+      "cutRemainder": 0,
+      "cutKey": "0x0000000000000000000000000000000000000000000000000000000000000000"
+     },
+     "voterReturn": {
+      "amount": 0,
+      "total": 0,
+      "cutRemainder": 0,
+      "cutKey": "0x0000000000000000000000000000000000000000000000000000000000000000"
+     }
+    },
+    "feeShares": {
+     "oldestSlot": 88,
+     "newestSlot": 91,
+     "unassigned": 0
+    },
+    "liveFeeShares": [
+     {
+      "slot": 88,
+      "amount": 0,
+      "totalWeight": 100,
+      "paid": 0,
+      "nextSlot": 89
+     },
+     {
+      "slot": 89,
+      "amount": 0,
+      "totalWeight": 100,
+      "paid": 0,
+      "nextSlot": 90
+     },
+     {
+      "slot": 90,
+      "amount": 0,
+      "totalWeight": 100,
+      "paid": 0,
+      "nextSlot": 91
+     },
+     {
+      "slot": 91,
+      "amount": 0,
+      "totalWeight": 100,
+      "paid": 0,
+      "nextSlot": 0
+     }
+    ],
+    "balances": {
+     "X": 773973149705816740359868,
+     "Y": 445195210861590704055775,
+     "FEE_POOL": 0,
+     "FORFEIT_POOL": 0
+    },
+    "issued": 7093335180200841955353113,
+    "appStateRoot": "0x1dcdb2e00d995fb169aecb8cbb0ba83068119ee9b039a8a9d263b05b9aca07b1",
+    "n": 29
+   },
+   {
+    "step": "slot 92, day N0 + 23",
+    "slot": 92,
+    "height": 9,
+    "timeMs": 1796428800000,
+    "cycleDay": 20792,
+    "epoch": 46,
+    "proposer": {
+     "account": "0x0000000000000000000000007eac88fe14d3a88f4fc72dd41d535383da30f2dc",
+     "keyId": "0xf3dd638c6b6dc1b00063f20aaccbe0b8f48bab6cea203e7a3d82efe7eca14778"
+    },
+    "votes": [],
+    "ruleEntry": 1,
+    "settle": {
+     "work": 0,
+     "units": []
+    },
+    "txs": {},
+    "feeCredits": [],
+    "settleCursor": {
+     "finishedDay": 20790,
+     "day": 0,
+     "accounts": 2,
+     "walkEnd": 0,
+     "prevDayEnd": 2,
+     "dayEnd": 2,
+     "next": 0,
+     "bucketsLeft": 0,
+     "creditsLeft": 0,
+     "dayCreditsLeft": 0,
+     "step": 0,
+     "proposerIssue": {
+      "amount": 0,
+      "total": 0,
+      "cutRemainder": 0,
+      "cutKey": "0x0000000000000000000000000000000000000000000000000000000000000000"
+     },
+     "voterIssue": {
+      "amount": 0,
+      "total": 0,
+      "cutRemainder": 0,
+      "cutKey": "0x0000000000000000000000000000000000000000000000000000000000000000"
+     },
+     "proposerReturn": {
+      "amount": 0,
+      "total": 0,
+      "cutRemainder": 0,
+      "cutKey": "0x0000000000000000000000000000000000000000000000000000000000000000"
+     },
+     "voterReturn": {
+      "amount": 0,
+      "total": 0,
+      "cutRemainder": 0,
+      "cutKey": "0x0000000000000000000000000000000000000000000000000000000000000000"
+     }
+    },
+    "feeShares": {
+     "oldestSlot": 90,
+     "newestSlot": 92,
+     "unassigned": 0
+    },
+    "liveFeeShares": [
+     {
+      "slot": 90,
+      "amount": 0,
+      "totalWeight": 100,
+      "paid": 0,
+      "nextSlot": 91
+     },
+     {
+      "slot": 91,
+      "amount": 0,
+      "totalWeight": 100,
+      "paid": 0,
+      "nextSlot": 92
+     },
+     {
+      "slot": 92,
+      "amount": 0,
+      "totalWeight": 100,
+      "paid": 0,
+      "nextSlot": 0
+     }
+    ],
+    "balances": {
+     "X": 773973149705816740359868,
+     "Y": 445195210861590704055775,
+     "FEE_POOL": 0,
+     "FORFEIT_POOL": 0
+    },
+    "issued": 7093335180200841955353113,
+    "appStateRoot": "0xd2dad0bf288e7e4aea8bd190e7ddb392a872339a0a71a532578559972262ac64",
+    "n": 31
+   }
+  ]
+ },
+ "catchUp": {
+  "2": {
+   "ruleVersion6": {
+    "gapDays": 2,
+    "walks": [
+     {
+      "days": 2,
+      "afterDays": 1,
+      "startsAfter": 0.0,
+      "endsAfter": 0.93
+     },
+     {
+      "days": 1,
+      "afterDays": 2,
+      "startsAfter": 1.0,
+      "endsAfter": 1.77
+     },
+     {
+      "days": 1,
+      "afterDays": 1,
+      "startsAfter": 2.0,
+      "endsAfter": 2.56
+     }
+    ],
+    "gapDayOnePaidAfter": 2.93,
+    "latestAfterResume": 1.77,
+    "boundBackFromDay": 1,
+    "lagDays": 2,
+    "latestGapDay": 2.93
+   },
+   "ruleVersion5": {
+    "gapDays": 2,
+    "walks": [
+     {
+      "days": 2,
+      "afterDays": 1,
+      "startsAfter": 0.0,
+      "endsAfter": 0.93
+     },
+     {
+      "days": 1,
+      "afterDays": 2,
+      "startsAfter": 1.0,
+      "endsAfter": 1.77
+     },
+     {
+      "days": 1,
+      "afterDays": 1,
+      "startsAfter": 2.0,
+      "endsAfter": 2.56
+     }
+    ],
+    "gapDayOnePaidAfter": 2.93,
+    "latestAfterResume": 1.77,
+    "boundBackFromDay": 1,
+    "lagDays": 2,
+    "latestGapDay": 2.93
+   }
+  },
+  "5": {
+   "ruleVersion6": {
+    "gapDays": 5,
+    "walks": [
+     {
+      "days": 5,
+      "afterDays": 1,
+      "startsAfter": 0.0,
+      "endsAfter": 2.06
+     },
+     {
+      "days": 2,
+      "afterDays": 5,
+      "startsAfter": 2.06,
+      "endsAfter": 3.82
+     },
+     {
+      "days": 1,
+      "afterDays": 2,
+      "startsAfter": 3.82,
+      "endsAfter": 4.59
+     },
+     {
+      "days": 1,
+      "afterDays": 1,
+      "startsAfter": 4.59,
+      "endsAfter": 5.15
+     },
+     {
+      "days": 1,
+      "afterDays": 1,
+      "startsAfter": 5.15,
+      "endsAfter": 5.71
+     },
+     {
+      "days": 1,
+      "afterDays": 1,
+      "startsAfter": 6.0,
+      "endsAfter": 6.56
+     }
+    ],
+    "gapDayOnePaidAfter": 7.06,
+    "latestAfterResume": 3.82,
+    "boundBackFromDay": 5,
+    "lagDays": 2,
+    "latestGapDay": 7.06
+   },
+   "ruleVersion5": {
+    "gapDays": 5,
+    "walks": [
+     {
+      "days": 5,
+      "afterDays": 1,
+      "startsAfter": 0.0,
+      "endsAfter": 2.06
+     },
+     {
+      "days": 2,
+      "afterDays": 5,
+      "startsAfter": 2.06,
+      "endsAfter": 3.82
+     },
+     {
+      "days": 1,
+      "afterDays": 2,
+      "startsAfter": 3.82,
+      "endsAfter": 4.59
+     },
+     {
+      "days": 1,
+      "afterDays": 1,
+      "startsAfter": 4.59,
+      "endsAfter": 5.15
+     },
+     {
+      "days": 1,
+      "afterDays": 1,
+      "startsAfter": 5.15,
+      "endsAfter": 5.71
+     },
+     {
+      "days": 1,
+      "afterDays": 1,
+      "startsAfter": 6.0,
+      "endsAfter": 6.56
+     }
+    ],
+    "gapDayOnePaidAfter": 7.06,
+    "latestAfterResume": 3.82,
+    "boundBackFromDay": 5,
+    "lagDays": 2,
+    "latestGapDay": 7.06
+   }
+  },
+  "7": {
+   "ruleVersion6": {
+    "gapDays": 7,
+    "walks": [
+     {
+      "days": 7,
+      "afterDays": 1,
+      "startsAfter": 0.0,
+      "endsAfter": 2.84
+     },
+     {
+      "days": 2,
+      "afterDays": 7,
+      "startsAfter": 2.84,
+      "endsAfter": 5.01
+     },
+     {
+      "days": 3,
+      "afterDays": 2,
+      "startsAfter": 5.01,
+      "endsAfter": 6.52
+     },
+     {
+      "days": 1,
+      "afterDays": 3,
+      "startsAfter": 6.52,
+      "endsAfter": 7.49
+     },
+     {
+      "days": 1,
+      "afterDays": 1,
+      "startsAfter": 7.49,
+      "endsAfter": 8.05
+     },
+     {
+      "days": 1,
+      "afterDays": 1,
+      "startsAfter": 8.05,
+      "endsAfter": 8.62
+     },
+     {
+      "days": 1,
+      "afterDays": 1,
+      "startsAfter": 9.0,
+      "endsAfter": 9.56
+     }
+    ],
+    "gapDayOnePaidAfter": 9.84,
+    "latestAfterResume": 5.01,
+    "boundBackFromDay": 8,
+    "lagDays": 2,
+    "latestGapDay": 9.84
+   },
+   "ruleVersion5": {
+    "gapDays": 7,
+    "walks": [
+     {
+      "days": 7,
+      "afterDays": 1,
+      "startsAfter": 0.0,
+      "endsAfter": 2.84
+     },
+     {
+      "days": 2,
+      "afterDays": 7,
+      "startsAfter": 2.84,
+      "endsAfter": 5.01
+     },
+     {
+      "days": 3,
+      "afterDays": 2,
+      "startsAfter": 5.01,
+      "endsAfter": 6.52
+     },
+     {
+      "days": 1,
+      "afterDays": 3,
+      "startsAfter": 6.52,
+      "endsAfter": 7.49
+     },
+     {
+      "days": 1,
+      "afterDays": 1,
+      "startsAfter": 7.49,
+      "endsAfter": 8.05
+     },
+     {
+      "days": 1,
+      "afterDays": 1,
+      "startsAfter": 8.05,
+      "endsAfter": 8.62
+     },
+     {
+      "days": 1,
+      "afterDays": 1,
+      "startsAfter": 9.0,
+      "endsAfter": 9.56
+     }
+    ],
+    "gapDayOnePaidAfter": 9.84,
+    "latestAfterResume": 5.01,
+    "boundBackFromDay": 8,
+    "lagDays": 2,
+    "latestGapDay": 9.84
+   }
+  },
+  "20": {
+   "ruleVersion6": {
+    "gapDays": 20,
+    "walks": [
+     {
+      "days": 7,
+      "afterDays": 1,
+      "startsAfter": 0.0,
+      "endsAfter": 2.84
+     },
+     {
+      "days": 7,
+      "afterDays": 7,
+      "startsAfter": 2.84,
+      "endsAfter": 6.92
+     },
+     {
+      "days": 7,
+      "afterDays": 7,
+      "startsAfter": 6.92,
+      "endsAfter": 10.99
+     },
+     {
+      "days": 7,
+      "afterDays": 7,
+      "startsAfter": 10.99,
+      "endsAfter": 15.06
+     },
+     {
+      "days": 7,
+      "afterDays": 7,
+      "startsAfter": 15.06,
+      "endsAfter": 19.14
+     },
+     {
+      "days": 4,
+      "afterDays": 7,
+      "startsAfter": 19.14,
+      "endsAfter": 22.05
+     },
+     {
+      "days": 3,
+      "afterDays": 4,
+      "startsAfter": 22.05,
+      "endsAfter": 23.97
+     },
+     {
+      "days": 1,
+      "afterDays": 3,
+      "startsAfter": 23.97,
+      "endsAfter": 24.95
+     },
+     {
+      "days": 1,
+      "afterDays": 1,
+      "startsAfter": 24.95,
+      "endsAfter": 25.51
+     },
+     {
+      "days": 1,
+      "afterDays": 1,
+      "startsAfter": 25.51,
+      "endsAfter": 26.07
+     },
+     {
+      "days": 1,
+      "afterDays": 1,
+      "startsAfter": 26.07,
+      "endsAfter": 26.63
+     },
+     {
+      "days": 1,
+      "afterDays": 1,
+      "startsAfter": 27.0,
+      "endsAfter": 27.56
+     }
+    ],
+    "gapDayOnePaidAfter": 22.84,
+    "latestAfterResume": 14.06,
+    "boundBackFromDay": 26,
+    "lagDays": 2,
+    "latestGapDay": 22.84
+   },
+   "ruleVersion5": {
+    "gapDays": 20,
+    "walks": [
+     {
+      "days": 20,
+      "afterDays": 1,
+      "startsAfter": 0.0,
+      "endsAfter": 8.39
+     },
+     {
+      "days": 8,
+      "afterDays": 20,
+      "startsAfter": 8.39,
+      "endsAfter": 15.53
+     },
+     {
+      "days": 7,
+      "afterDays": 8,
+      "startsAfter": 15.53,
+      "endsAfter": 19.81
+     },
+     {
+      "days": 4,
+      "afterDays": 7,
+      "startsAfter": 19.81,
+      "endsAfter": 22.73
+     },
+     {
+      "days": 3,
+      "afterDays": 4,
+      "startsAfter": 22.73,
+      "endsAfter": 24.65
+     },
+     {
+      "days": 2,
+      "afterDays": 3,
+      "startsAfter": 24.65,
+      "endsAfter": 25.99
+     },
+     {
+      "days": 1,
+      "afterDays": 2,
+      "startsAfter": 25.99,
+      "endsAfter": 26.76
+     },
+     {
+      "days": 1,
+      "afterDays": 1,
+      "startsAfter": 26.76,
+      "endsAfter": 27.32
+     },
+     {
+      "days": 1,
+      "afterDays": 1,
+      "startsAfter": 27.32,
+      "endsAfter": 27.88
+     },
+     {
+      "days": 1,
+      "afterDays": 1,
+      "startsAfter": 28.0,
+      "endsAfter": 28.56
+     }
+    ],
+    "gapDayOnePaidAfter": 28.39,
+    "latestAfterResume": 15.53,
+    "boundBackFromDay": 27,
+    "lagDays": 2,
+    "latestGapDay": 28.39
+   }
+  }
+ }
+}

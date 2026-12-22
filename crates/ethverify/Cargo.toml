@@ -1,0 +1,36 @@
+[package]
+name = "ethverify"
+version = "0.31.18"
+description = "Checked reads of Ethereum execution data for validator v1 and P52's program A: per-fork header schemas, hash chains, receipt and transaction tries, bloom absence, EIP-1186 proofs and the P26 cutoff. No I/O"
+edition.workspace = true
+# Not the workspace's 1.85: the pinned alloy-consensus and alloy-eips 2.5.0
+# require Rust 1.94.1, the highest rust-version among this crate's
+# dependencies. tests/msrv.rs keeps the two in step with the pins below.
+rust-version = "1.94.1"
+license.workspace = true
+publish.workspace = true
+
+[features]
+default = ["json"]
+# Strict conversion of Ethereum JSON-RPC objects (headers, receipts,
+# transactions, eth_getProof) into the consensus types the verifiers take.
+# Pure: it parses values handed to it and never fetches anything.
+json = ["dep:serde_json"]
+# The fixture-fetch example only. Never needed to build or test the
+# library: the tests run offline from tests/fixtures.
+fetch = ["json"]
+
+[dependencies]
+alloy-consensus = { version = "=2.5.0", default-features = false, features = ["std"] }
+alloy-eips = { version = "=2.5.0", default-features = false, features = ["std"] }
+alloy-primitives = { version = "=1.7.3", default-features = false, features = ["std", "rlp"] }
+alloy-rlp = { version = "=0.3.16", default-features = false, features = ["std"] }
+alloy-trie = { version = "=0.9.8", default-features = false, features = ["std", "ethereum"] }
+serde_json = { version = "=1.0.157", optional = true }
+
+[dev-dependencies]
+serde_json = "=1.0.157"
+
+[[example]]
+name = "fetch_fixtures"
+required-features = ["fetch"]

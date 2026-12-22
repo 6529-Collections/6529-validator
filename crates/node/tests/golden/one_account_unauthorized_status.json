@@ -1,0 +1,515 @@
+{
+  "_source": "54fd4a9d1: release/0.31.5 (b786abe15) and the family pack recorders, written with ONE_ACCOUNT_WRITE=1",
+  "account": null,
+  "alerts": [
+    {
+      "acknowledged": false,
+      "code": "NOT_GRANTED",
+      "cycle_day": 20741,
+      "id": "NOT_GRANTED:20741",
+      "level": "AL4",
+      "message": "Key 0362d72c isn't in your authorization for the day.",
+      "needs_you": false,
+      "raised_unix": 1792023300
+    },
+    {
+      "acknowledged": false,
+      "code": "NOT_GRANTED",
+      "cycle_day": 20740,
+      "id": "NOT_GRANTED:20740",
+      "level": "AL4",
+      "message": "Key 0362d72c isn't in your authorization for the day.",
+      "needs_you": false,
+      "raised_unix": 1791936900
+    }
+  ],
+  "cli_data_dir": null,
+  "clock": {
+    "health": "SYNCHRONIZED",
+    "offset_secs": 0,
+    "scale": 1
+  },
+  "cycles": [
+    {
+      "certificate": {
+        "cycle_day": 20741,
+        "cycle_root": "0x30b703a9d245998514ae138ff29d81d7c4290a3ff8ce137023072ba0a791846c",
+        "excluded_accounts": 0,
+        "flags": [
+          "CAP_INACTIVE",
+          "FINAL"
+        ],
+        "key_count": 3,
+        "level": "STRONG",
+        "network_tdh": 4000,
+        "ours": true,
+        "own_signed": 0,
+        "own_weight": null,
+        "raw_registered_tdh": 3000,
+        "raw_signed_tdh": 3000,
+        "reported_by": 0,
+        "roster_accounts": 3,
+        "roster_count": 3,
+        "roster_root": "0x9ab75e17eaff2770fee323b116c158d31927c60706c26234a8f1596633ee13b4",
+        "signed_keys": 3,
+        "signed_weight": 3000,
+        "signer_weights": [
+          1000,
+          1000,
+          1000
+        ],
+        "signing_accounts": 3,
+        "strong_unix": 1792024200,
+        "unsigned_weights": [],
+        "verified_here": true,
+        "w": 3000,
+        "weight_basis": "0x5852b4f1fe4a8257f061870255d066b578c1ca70916ad23cea6e43f610372352",
+        "weight_own_node": 0,
+        "weight_verified": 3000
+      },
+      "compare": null,
+      "compute_millis": 7,
+      "computed_unix": 1792023300,
+      "cycle_root": "0x30b703a9d245998514ae138ff29d81d7c4290a3ff8ce137023072ba0a791846c",
+      "day": 20741,
+      "dual_run": {
+        "differences": [],
+        "implementations": 3,
+        "millis": [
+          3,
+          4,
+          0
+        ],
+        "outcome": "AGREED"
+      },
+      "finalized_unix": 1792023300,
+      "format": 1,
+      "header": {
+        "boundary": 1792022400,
+        "cutoff_hash": "0xf5273a9c8be12d75c7df8906bd6cc8e43a7cfe8e1927f20dedf6d29ee0fd61ce",
+        "cutoff_number": 150335200,
+        "cutoff_timestamp": 1792022399,
+        "cycle_day": 20741,
+        "identity_count": 10,
+        "tdh_rule_id": "0xbacb06e56439604af07a74bea5343a1e7f347f8806da7fc1d1b606f2dfc41a2c",
+        "token_count": 5,
+        "token_root": "0xa9b0f717577e18c3fbb5aeef637a47a80875d6584345dbfb5108c23b3e01115b",
+        "total_tdh": 4000,
+        "wallet_count": 10,
+        "wallet_root": "0xfee0d6d5121fcffaf6db9195b478c0ff4cc0859a6b75c6e6cc535146d5423b75"
+      },
+      "history_count": 21741,
+      "history_kind": "REPLAY",
+      "history_root": "0x2979f6ea17a1aa6b7d33b85ec2f8948ffc699f5437e77383602900b80c3f2619",
+      "keys": [
+        {
+          "grant_hash": null,
+          "in_certificate": false,
+          "key_id": "0xf5964b3a84fbd8802e3ae32416a84420486cd49695693e5b5649b502550159c2",
+          "outcome": "NOT_SIGNED",
+          "published_unix": null,
+          "reason": "NOT_GRANTED",
+          "signed_unix": null
+        }
+      ],
+      "not_signed": null,
+      "other_roots": [],
+      "source": {
+        "anchor_number": 150335264,
+        "class": "VERIFIED",
+        "servers": [
+          "sim"
+        ],
+        "source_text": "replay"
+      },
+      "state": "CERTIFIED",
+      "updated_unix": 1792092600,
+      "waiting": null,
+      "window": {
+        "closes": 1792090800,
+        "final_at": 1792092600,
+        "frozen_at": 1792627200,
+        "late": false,
+        "opens": 1792022400
+      }
+    },
+    {
+      "certificate": {
+        "cycle_day": 20740,
+        "cycle_root": "0x5852b4f1fe4a8257f061870255d066b578c1ca70916ad23cea6e43f610372352",
+        "excluded_accounts": 0,
+        "flags": [
+          "CAP_INACTIVE",
+          "FINAL"
+        ],
+        "key_count": 3,
+        "level": "STRONG",
+        "network_tdh": 4000,
+        "ours": true,
+        "own_signed": 0,
+        "own_weight": null,
+        "raw_registered_tdh": 3000,
+        "raw_signed_tdh": 3000,
+        "reported_by": 0,
+        "roster_accounts": 3,
+        "roster_count": 3,
+        "roster_root": "0x9ab75e17eaff2770fee323b116c158d31927c60706c26234a8f1596633ee13b4",
+        "signed_keys": 3,
+        "signed_weight": 3000,
+        "signer_weights": [
+          1000,
+          1000,
+          1000
+        ],
+        "signing_accounts": 3,
+        "strong_unix": 1791937800,
+        "unsigned_weights": [],
+        "verified_here": true,
+        "w": 3000,
+        "weight_basis": "0x3b18f29fdb3322d1a88dcd794b5f911b1b12a593115115707a84a684cd4184ca",
+        "weight_own_node": 0,
+        "weight_verified": 3000
+      },
+      "compare": null,
+      "compute_millis": 7,
+      "computed_unix": 1791936900,
+      "cycle_root": "0x5852b4f1fe4a8257f061870255d066b578c1ca70916ad23cea6e43f610372352",
+      "day": 20740,
+      "dual_run": {
+        "differences": [],
+        "implementations": 3,
+        "millis": [
+          3,
+          4,
+          0
+        ],
+        "outcome": "AGREED"
+      },
+      "finalized_unix": 1791936900,
+      "format": 1,
+      "header": {
+        "boundary": 1791936000,
+        "cutoff_hash": "0xaebf891a765bfe507c0cc519432e2d9aaa0d02f13e30cf58f256aaf1eb9e144e",
+        "cutoff_number": 150328000,
+        "cutoff_timestamp": 1791935999,
+        "cycle_day": 20740,
+        "identity_count": 10,
+        "tdh_rule_id": "0xbacb06e56439604af07a74bea5343a1e7f347f8806da7fc1d1b606f2dfc41a2c",
+        "token_count": 5,
+        "token_root": "0x3759b923b0b396ea7706edd672e38f51cf4fad6cfa618d3aae8c1c89e410188e",
+        "total_tdh": 4000,
+        "wallet_count": 10,
+        "wallet_root": "0x52716fbd25dfea1ba51788d88ae1f8c2d348537cf5680b7f28f746bf1d133a19"
+      },
+      "history_count": 21740,
+      "history_kind": "REPLAY",
+      "history_root": "0x191946e240cbe57288c4ebd295cb895287c056b40a7294a78c904c7eb343181a",
+      "keys": [
+        {
+          "grant_hash": null,
+          "in_certificate": false,
+          "key_id": "0xf5964b3a84fbd8802e3ae32416a84420486cd49695693e5b5649b502550159c2",
+          "outcome": "NOT_SIGNED",
+          "published_unix": null,
+          "reason": "NOT_GRANTED",
+          "signed_unix": null
+        }
+      ],
+      "not_signed": null,
+      "other_roots": [],
+      "source": {
+        "anchor_number": 150328064,
+        "class": "VERIFIED",
+        "servers": [
+          "sim"
+        ],
+        "source_text": "replay"
+      },
+      "state": "CERTIFIED",
+      "updated_unix": 1792006200,
+      "waiting": null,
+      "window": {
+        "closes": 1792004400,
+        "final_at": 1792006200,
+        "frozen_at": 1792540800,
+        "late": false,
+        "opens": 1791936000
+      }
+    },
+    {
+      "certificate": null,
+      "compare": null,
+      "compute_millis": 7,
+      "computed_unix": 1791933300,
+      "cycle_root": "0x3b18f29fdb3322d1a88dcd794b5f911b1b12a593115115707a84a684cd4184ca",
+      "day": 20739,
+      "dual_run": {
+        "differences": [],
+        "implementations": 3,
+        "millis": [
+          3,
+          4,
+          0
+        ],
+        "outcome": "AGREED"
+      },
+      "finalized_unix": 1791850500,
+      "format": 1,
+      "header": {
+        "boundary": 1791849600,
+        "cutoff_hash": "0x926316ac48f8dcf8588bc9d78bf203d8b136c6c06820f68297b654e582ab110b",
+        "cutoff_number": 150320800,
+        "cutoff_timestamp": 1791849599,
+        "cycle_day": 20739,
+        "identity_count": 10,
+        "tdh_rule_id": "0xbacb06e56439604af07a74bea5343a1e7f347f8806da7fc1d1b606f2dfc41a2c",
+        "token_count": 5,
+        "token_root": "0xd0fd617cf495659e7ba9e45150fac866ddd0a3fc1abbf3cf5b802709b7efb1a9",
+        "total_tdh": 4000,
+        "wallet_count": 10,
+        "wallet_root": "0xbf32040d0df23f27499bf47fedba05074ed479e4a7ae6c287842e948ce8d2a89"
+      },
+      "history_count": 21739,
+      "history_kind": "REPLAY",
+      "history_root": "0xe425cb23d0169475d26953e2d8cfb71c4b1621b305b3eba8b2a3bd2bd2c6d6ab",
+      "keys": [
+        {
+          "grant_hash": null,
+          "in_certificate": false,
+          "key_id": "0xf5964b3a84fbd8802e3ae32416a84420486cd49695693e5b5649b502550159c2",
+          "outcome": "NOT_SIGNED",
+          "published_unix": null,
+          "reason": "BEFORE_START",
+          "signed_unix": null
+        }
+      ],
+      "not_signed": "BEFORE_START",
+      "other_roots": [],
+      "source": {
+        "anchor_number": 150320864,
+        "class": "VERIFIED",
+        "servers": [
+          "sim"
+        ],
+        "source_text": "replay"
+      },
+      "state": "NOT_SIGNED",
+      "updated_unix": 1791933300,
+      "waiting": null,
+      "window": {
+        "closes": 1791918000,
+        "final_at": 1791919800,
+        "frozen_at": 1792454400,
+        "late": false,
+        "opens": 1791849600
+      }
+    },
+    {
+      "certificate": null,
+      "compare": null,
+      "compute_millis": 7,
+      "computed_unix": 1791933300,
+      "cycle_root": "0x9356508fbab1c92d8155ab7ebeece0c01379b1e5f62ac59900964d60d872a654",
+      "day": 20738,
+      "dual_run": {
+        "differences": [],
+        "implementations": 3,
+        "millis": [
+          3,
+          4,
+          0
+        ],
+        "outcome": "AGREED"
+      },
+      "finalized_unix": 1791764100,
+      "format": 1,
+      "header": {
+        "boundary": 1791763200,
+        "cutoff_hash": "0xeb2bf6eef60d1ce7c925e986a51209bd412066b4a8ac71ae1b8527957f03a51c",
+        "cutoff_number": 150313600,
+        "cutoff_timestamp": 1791763199,
+        "cycle_day": 20738,
+        "identity_count": 10,
+        "tdh_rule_id": "0xbacb06e56439604af07a74bea5343a1e7f347f8806da7fc1d1b606f2dfc41a2c",
+        "token_count": 5,
+        "token_root": "0x989f8ab374248da0ed09959e9a2cfdb0ac4235b5607d2cfc74e77509dd85a91b",
+        "total_tdh": 4000,
+        "wallet_count": 10,
+        "wallet_root": "0x66c72e81e487a66356c83a8d962dec2c490690a70e81574805a75b37c9f137e1"
+      },
+      "history_count": 21738,
+      "history_kind": "REPLAY",
+      "history_root": "0xddcbf3624f80cf39f88a80f1e99ae5a32848061380eb03189db3b5bfe7435db9",
+      "keys": [
+        {
+          "grant_hash": null,
+          "in_certificate": false,
+          "key_id": "0xf5964b3a84fbd8802e3ae32416a84420486cd49695693e5b5649b502550159c2",
+          "outcome": "NOT_SIGNED",
+          "published_unix": null,
+          "reason": "BEFORE_START",
+          "signed_unix": null
+        }
+      ],
+      "not_signed": "BEFORE_START",
+      "other_roots": [],
+      "source": {
+        "anchor_number": 150313664,
+        "class": "VERIFIED",
+        "servers": [
+          "sim"
+        ],
+        "source_text": "replay"
+      },
+      "state": "NOT_SIGNED",
+      "updated_unix": 1791933300,
+      "waiting": null,
+      "window": {
+        "closes": 1791831600,
+        "final_at": 1791833400,
+        "frozen_at": 1792368000,
+        "late": false,
+        "opens": 1791763200
+      }
+    }
+  ],
+  "data": {
+    "anchor_age_secs": 900,
+    "anchor_block_unix": 1792092060,
+    "anchor_number": 150335200,
+    "class": "VERIFIED",
+    "history": "REPLAY",
+    "history_held": true,
+    "history_note": "held through block 0",
+    "history_progress_permille": 1000,
+    "history_sources": [],
+    "history_sources_note": null,
+    "servers": [
+      {
+        "healthy": true,
+        "last_error": null,
+        "name": "sim",
+        "role": "execution",
+        "state": "OK",
+        "via_tor": false
+      }
+    ]
+  },
+  "day": {
+    "signed": false,
+    "state": "NOT_AUTHORIZED"
+  },
+  "format": 1,
+  "keys": [
+    {
+      "auth_version": null,
+      "authorized_by": null,
+      "certificates": 0,
+      "counted_lately": false,
+      "counts_from_day": null,
+      "counts_from_settled": null,
+      "excluded_until": null,
+      "first_signed_day": null,
+      "first_signed_sure": false,
+      "granted_for": null,
+      "key": {
+        "account": null,
+        "created_unix": 0,
+        "key_id": "0xf5964b3a84fbd8802e3ae32416a84420486cd49695693e5b5649b502550159c2",
+        "label": null,
+        "pubkey": "0xae131ba121cd054e775b02e92b8d55d19f2e93c03a83e9619e3e5935ae1b2f632ed5401d36cce56aa641f58c0362d72c"
+      },
+      "last_signed_day": null,
+      "listed_since_day": null,
+      "listed_since_settled": null,
+      "share": null,
+      "standing": "NONE",
+      "streak_days": 0,
+      "weight": null
+    }
+  ],
+  "location": {
+    "continent": null,
+    "continent_published": true,
+    "country": null,
+    "country_published": false,
+    "country_source": null,
+    "hosting": null,
+    "infrastructure": "rack",
+    "ip_data": false,
+    "metro": null,
+    "not_found": null,
+    "state": null
+  },
+  "mode": "rack",
+  "name": null,
+  "net": {
+    "announced": [],
+    "closes": {
+      "by_peer": 0,
+      "here": 0,
+      "idle": 0,
+      "io_error": 0,
+      "last_unix": null
+    },
+    "gossip": {
+      "decode_limit_errors": 0,
+      "disabled_inbound": 0,
+      "disabled_outbound": 0,
+      "last_decode_limit_error_unix": null,
+      "last_disabled_unix": null,
+      "last_not_supported_unix": null,
+      "last_other_read_error_unix": null,
+      "last_queue_full_unix": null,
+      "last_refusal_close_unix": null,
+      "not_supported": 0,
+      "other_read_errors": 0,
+      "queue_full_drops": 0,
+      "refusal_closes": 0
+    },
+    "mesh_peers": 0,
+    "mode": "rack",
+    "onion_host_peers": 0,
+    "peer_id": "peer-0",
+    "peer_records": 0,
+    "peers": 3,
+    "turns_shown": 0,
+    "turns_shown_last_unix": 0,
+    "warnings": []
+  },
+  "network": {
+    "chain_id": "6529-validator-devnet-sim",
+    "kind": "devnet",
+    "network_id": "0x08765dce6afc26e50c535f67550a6f58d9b1bad3e905096504f873ac664dc746",
+    "topic_tag": "08765dce"
+  },
+  "now_unix": 1792093260,
+  "paused_unix": null,
+  "record": {
+    "certificates": 0,
+    "first_day": null,
+    "last_day": null,
+    "network_first_day": false,
+    "signed_not_final": []
+  },
+  "release": "0.31.5",
+  "restart_gap": "Safe",
+  "role": "WATCHER",
+  "rule_version": "tdh-v1.4",
+  "setup_pending": [
+    "GRANT"
+  ],
+  "signing_paused": false,
+  "today": 20741,
+  "tor": {
+    "bridges": 0,
+    "enabled": false,
+    "ethereum": false,
+    "fetches": false,
+    "progress": null,
+    "state": "OFF",
+    "use": "OFF"
+  },
+  "update": null,
+  "update_by_unix": null
+}

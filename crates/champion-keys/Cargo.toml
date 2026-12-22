@@ -1,0 +1,67 @@
+[package]
+name = "champion-keys"
+version = "0.31.6"
+description = "Threshold Ed25519 keys for released AI champions, held by a committee of validators: FROST(Ed25519, SHA-512) key creation and signing (RFC 9591), the seat draw, signed and encrypted messages, piece files and the refusal checks. A prototype: no chain rule reads it"
+edition.workspace = true
+# Not the workspace's 1.85: frost-core 2.2.0's serialization feature
+# brings postcard 1.2.0, which requires Rust 1.88, the highest
+# rust-version among this crate's locked dependencies. CI's geo-msrv job
+# checks the crate with this version on every platform.
+rust-version = "1.88"
+license.workspace = true
+publish.workspace = true
+
+# Every version is pinned exactly. The crate is pure apart from OS randomness
+# (secrets, nonces, keys) and the piece files (store.rs): the node gives it a
+# view of chain state and carries its messages.
+[dependencies]
+# The chain's hashes, its canonical encoding reader and its ZIP-215 Ed25519
+# check (keyType 2), which every signature made here must pass.
+chain-tx = { path = "../chain-tx" }
+# FROST(Ed25519, SHA-512) of RFC 9591, by the Zcash Foundation, MIT OR
+# Apache-2.0. Its signatures are ordinary Ed25519 signatures. frost-core is
+# named to pin it: frost-ed25519 2.2.0 takes any frost-core 2.x at or
+# above 2.2.0, and brings frost-rerandomized on the same terms. 2.0.0 and
+# 2.1.0 are yanked; 2.2.0 also checks min_signers in keys::refresh, which
+# this crate doesn't call.
+frost-ed25519 = "=2.2.0"
+# The internals feature makes public the library's check of a round 1's
+# proof of knowledge, the one its own part 2 runs, which dkg::check_round1
+# calls. It lists no dependency and no other feature, and
+# frost-rerandomized 2.2.0 already turns it on, so naming it here adds
+# nothing to the build. What it makes public is outside the library's
+# semver promise, so the pin stays exact: that function can change only
+# with a new version named here, and a changed signature then fails to
+# compile.
+frost-core = { version = "=2.2.0", features = ["internals"] }
+# The curve library and version of chain-tx's Ed25519 checks: the message
+# keys (RFC 8032 Ed25519), and the Ristretto255 keys pieces are sealed to
+# and complaints are proved over. Its zeroize feature is off here, so its
+# scalars (a key's x, a round 2's e, a proof's k) aren't wiped; the byte
+# copies the crate makes of them are.
+curve25519-dalek = { version = "=4.1.3", default-features = false, features = ["alloc", "precomputed-tables"] }
+sha2 = { version = "=0.10.9", default-features = false }
+# Pieces in transit and at rest; the same pins as elsewhere in the workspace.
+chacha20poly1305 = "=0.10.1"
+scrypt = { version = "=0.11.0", default-features = false }
+rand_core = { version = "=0.6.4", features = ["getrandom"] }
+zeroize = "=1.9.1"
+# The stream a seat's round 1 is drawn from, keyed by a seed the seat
+# keeps in memory until it deals, so that it can make its round-1 secret
+# again for the participants the first list fixes (dkg::round1_from). Its
+# state isn't wiped on drop; the seed is. The tests seed it too, so that a
+# failing test can be run again exactly. The version the lock already
+# holds.
+rand_chacha = "=0.3.1"
+
+[dev-dependencies]
+
+[features]
+# Builds tests/repair.rs, which calls the library's repair module with the
+# signatures written there. Off by default, so a different signature in
+# 2.2.0 fails that check alone and no other build.
+repair-check = []
+# Tests only: service::Service::for_tests, a service for other crates'
+# tests that signs no record and takes none. Only dev-dependencies enable
+# it; the workspace's resolver 2 keeps it out of every other build.
+test-support = []

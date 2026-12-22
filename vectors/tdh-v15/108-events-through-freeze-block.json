@@ -1,0 +1,167 @@
+{
+ "description": "P26 S6.0, tdh-v1.5: EVENTS_THROUGH(F) groups by the kept events in blocks <= F only. A link confirmed at or before F groups and a revocation after F is ignored; a link confirmed after F does not group. The cycle is a tdh-v1.5 cycle.",
+ "cycle": {
+  "block": 26215721,
+  "timestamp": 1792281599
+ },
+ "consolidation": {
+  "through": 26215000
+ },
+ "consolidation_events": [
+  {
+   "block": 101,
+   "tx_index": 0,
+   "log_index": 0,
+   "kind": "REGISTER",
+   "from": "0x00000000000000000000000000000000000000a1",
+   "to": "0x00000000000000000000000000000000000000b2",
+   "collection": "memes",
+   "timestamp": 1477694159
+  },
+  {
+   "block": 102,
+   "tx_index": 0,
+   "log_index": 0,
+   "kind": "REGISTER",
+   "from": "0x00000000000000000000000000000000000000b2",
+   "to": "0x00000000000000000000000000000000000000a1",
+   "collection": "memes",
+   "timestamp": 1477694171
+  },
+  {
+   "block": 201,
+   "tx_index": 0,
+   "log_index": 0,
+   "kind": "REGISTER",
+   "from": "0x00000000000000000000000000000000000000c3",
+   "to": "0x00000000000000000000000000000000000000d4",
+   "collection": "memes",
+   "timestamp": 1477695359
+  },
+  {
+   "block": 26215710,
+   "tx_index": 0,
+   "log_index": 0,
+   "kind": "REGISTER",
+   "from": "0x00000000000000000000000000000000000000d4",
+   "to": "0x00000000000000000000000000000000000000c3",
+   "collection": "memes",
+   "timestamp": 1792281467
+  },
+  {
+   "block": 26215711,
+   "tx_index": 0,
+   "log_index": 0,
+   "kind": "REVOKE",
+   "from": "0x00000000000000000000000000000000000000a1",
+   "to": "0x00000000000000000000000000000000000000b2",
+   "collection": "memes",
+   "timestamp": 1792281479
+  }
+ ],
+ "transfers": [
+  {
+   "block": 5000,
+   "tx_index": 0,
+   "log_index": 0,
+   "batch_pos": 0,
+   "timestamp": 1783641599,
+   "tx": "0x0000000000000000000000000000000000000000000000000000000000108001",
+   "contract": "gradients",
+   "token": 1,
+   "from": "0x0000000000000000000000000000000000000000",
+   "to": "0x00000000000000000000000000000000000000a1",
+   "amount": 1
+  },
+  {
+   "block": 5000,
+   "tx_index": 1,
+   "log_index": 1,
+   "batch_pos": 0,
+   "timestamp": 1783641599,
+   "tx": "0x0000000000000000000000000000000000000000000000000000000000108002",
+   "contract": "gradients",
+   "token": 2,
+   "from": "0x0000000000000000000000000000000000000000",
+   "to": "0x00000000000000000000000000000000000000c3",
+   "amount": 1
+  },
+  {
+   "block": 6000,
+   "tx_index": 0,
+   "log_index": 0,
+   "batch_pos": 0,
+   "timestamp": 1791417599,
+   "tx": "0x0000000000000000000000000000000000000000000000000000000000108003",
+   "contract": "gradients",
+   "token": 1,
+   "from": "0x00000000000000000000000000000000000000a1",
+   "to": "0x00000000000000000000000000000000000000b2",
+   "amount": 1
+  },
+  {
+   "block": 6000,
+   "tx_index": 1,
+   "log_index": 1,
+   "batch_pos": 0,
+   "timestamp": 1791417599,
+   "tx": "0x0000000000000000000000000000000000000000000000000000000000108004",
+   "contract": "gradients",
+   "token": 2,
+   "from": "0x00000000000000000000000000000000000000c3",
+   "to": "0x00000000000000000000000000000000000000d4",
+   "amount": 1
+  }
+ ],
+ "expected": {
+  "rule_version": "tdh-v1.5",
+  "identities": {
+   "0x00000000000000000000000000000000000000a1-0x00000000000000000000000000000000000000b2": {
+    "balance": 1,
+    "raw": 100,
+    "base": 100,
+    "boost_c": 102,
+    "final": 102
+   },
+   "0x00000000000000000000000000000000000000d4": {
+    "balance": 1,
+    "raw": 10,
+    "base": 10,
+    "boost_c": 102,
+    "final": 10
+   }
+  },
+  "wallets": {
+   "0x00000000000000000000000000000000000000a1": {
+    "balance": 0,
+    "raw": 0,
+    "final": 0
+   },
+   "0x00000000000000000000000000000000000000b2": {
+    "balance": 1,
+    "raw": 100,
+    "base": 100,
+    "boost_c": 102,
+    "final": 102
+   }
+  },
+  "absent": [
+   "0x00000000000000000000000000000000000000c3",
+   "0x00000000000000000000000000000000000000c3-0x00000000000000000000000000000000000000d4"
+  ],
+  "totals": {
+   "final": 112
+  },
+  "clusters": [
+   [
+    "0x00000000000000000000000000000000000000a1",
+    "0x00000000000000000000000000000000000000b2"
+   ]
+  ],
+  "unclustered": [
+   "0x00000000000000000000000000000000000000c3",
+   "0x00000000000000000000000000000000000000d4"
+  ]
+ },
+ "derivation": "F = 26,215,000, before B = 26,215,721. A1 and B2 register both ways in blocks 101 and 102, so the pair is confirmed by F; A1's revocation in block 26,215,711 is after F and does not count. C3 registers towards D4 in block 201, and D4 answers in block 26,215,710, after F, so up to F the pair is one direction and not confirmed: C3 and D4 are in no pair. Gradients 1 and 2 are minted to A1 and C3 100 days before T (G = 2, no Meme, so H = 0 and the Gradient rate is the 1.00 minimum). 10 days before T, A1 sends Gradient 1 to B2 and C3 sends Gradient 2 to D4. B2 is in A1's identity, so the copy keeps its 100 days (S7.1): identity A1-B2 has raw 100, base 100, one Gradient, beta 1.02, final 102. D4 is not in C3's identity, so its copy is 10 days old: raw 10, final FINAL(10, 102) = 10. C3 holds nothing and is in no cluster: no record. Total 112. The same input without consolidation (EVENTS) counts the events after F: A1-B2 is revoked and C3-D4 confirmed, so B2's copy is 10 days old and D4's 100 (vector 109)."
+}

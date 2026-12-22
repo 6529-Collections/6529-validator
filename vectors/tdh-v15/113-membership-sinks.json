@@ -1,0 +1,134 @@
+{
+ "description": "P26 S6.6, tdh-v1.5: a sink is never consolidated. A sink in an identity of the membership is alone and the identity's other wallets group without it; a wallet whose identity's only other wallet is a sink is alone.",
+ "cycle": {
+  "block": 26215721,
+  "timestamp": 1792281599
+ },
+ "consolidation": {
+  "membership": [
+   [
+    "0x0000000000000000000000000000000000000000",
+    "0x00000000000000000000000000000000000000c3"
+   ],
+   [
+    "0x00000000000000000000000000000000000000a1",
+    "0x00000000000000000000000000000000000000b2",
+    "0x000000000000000000000000000000000000dead"
+   ]
+  ]
+ },
+ "transfers": [
+  {
+   "block": 5000,
+   "tx_index": 0,
+   "log_index": 0,
+   "batch_pos": 0,
+   "timestamp": 1783641599,
+   "tx": "0x0000000000000000000000000000000000000000000000000000000000113001",
+   "contract": "gradients",
+   "token": 1,
+   "from": "0x0000000000000000000000000000000000000000",
+   "to": "0x00000000000000000000000000000000000000a1",
+   "amount": 1
+  },
+  {
+   "block": 5000,
+   "tx_index": 1,
+   "log_index": 1,
+   "batch_pos": 0,
+   "timestamp": 1783641599,
+   "tx": "0x0000000000000000000000000000000000000000000000000000000000113002",
+   "contract": "gradients",
+   "token": 2,
+   "from": "0x0000000000000000000000000000000000000000",
+   "to": "0x00000000000000000000000000000000000000b2",
+   "amount": 1
+  },
+  {
+   "block": 5000,
+   "tx_index": 2,
+   "log_index": 2,
+   "batch_pos": 0,
+   "timestamp": 1783641599,
+   "tx": "0x0000000000000000000000000000000000000000000000000000000000113003",
+   "contract": "gradients",
+   "token": 3,
+   "from": "0x0000000000000000000000000000000000000000",
+   "to": "0x00000000000000000000000000000000000000c3",
+   "amount": 1
+  },
+  {
+   "block": 6000,
+   "tx_index": 0,
+   "log_index": 0,
+   "batch_pos": 0,
+   "timestamp": 1791417599,
+   "tx": "0x0000000000000000000000000000000000000000000000000000000000113004",
+   "contract": "gradients",
+   "token": 1,
+   "from": "0x00000000000000000000000000000000000000a1",
+   "to": "0x000000000000000000000000000000000000dead",
+   "amount": 1
+  }
+ ],
+ "expected": {
+  "rule_version": "tdh-v1.5",
+  "identities": {
+   "0x00000000000000000000000000000000000000a1-0x00000000000000000000000000000000000000b2": {
+    "balance": 1,
+    "raw": 100,
+    "base": 100,
+    "boost_c": 102,
+    "final": 102
+   },
+   "0x000000000000000000000000000000000000dead": {
+    "balance": 1,
+    "raw": 10,
+    "base": 10,
+    "boost_c": 102,
+    "final": 10
+   },
+   "0x00000000000000000000000000000000000000c3": {
+    "balance": 1,
+    "raw": 100,
+    "base": 100,
+    "boost_c": 102,
+    "final": 102
+   }
+  },
+  "wallets": {
+   "0x00000000000000000000000000000000000000a1": {
+    "balance": 0,
+    "raw": 0,
+    "final": 0
+   },
+   "0x00000000000000000000000000000000000000b2": {
+    "balance": 1,
+    "raw": 100,
+    "base": 100,
+    "boost_c": 102,
+    "final": 102
+   }
+  },
+  "absent": [
+   "0x0000000000000000000000000000000000000000",
+   "0x00000000000000000000000000000000000000a1-0x00000000000000000000000000000000000000b2-0x000000000000000000000000000000000000dead",
+   "0x0000000000000000000000000000000000000000-0x00000000000000000000000000000000000000c3"
+  ],
+  "totals": {
+   "final": 214
+  },
+  "clusters": [
+   [
+    "0x00000000000000000000000000000000000000a1",
+    "0x00000000000000000000000000000000000000b2"
+   ]
+  ],
+  "unclustered": [
+   "0x0000000000000000000000000000000000000000",
+   "0x00000000000000000000000000000000000000c3",
+   "0x000000000000000000000000000000000000dead"
+  ]
+ },
+ "derivation": "The membership's identities are [ZERO, C3] and [A1, B2, DEAD], each ascending, in order of their first wallets. The sinks ZERO and DEAD leave their identities and are alone (S6.1), so the clusters are {A1, B2}, and C3 is alone. Gradients 1, 2 and 3 are minted to A1, B2 and C3 100 days before T (G = 3, H = 0, rate 1.00), and A1 burns Gradient 1 to DEAD 10 days before T. A sink receives fresh time (S7.1), and DEAD's identity is its own: one Gradient, raw 10, beta 1.02, final 10; consolidated, its copy would count in A1's identity. Identity A1-B2 holds B2's Gradient 2: raw 100, final 102; A1 has a record of zero, being in a cluster of two. C3: raw 100, final 102. ZERO holds nothing. Total 214."
+}

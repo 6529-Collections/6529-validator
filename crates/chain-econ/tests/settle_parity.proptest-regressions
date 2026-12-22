@@ -1,0 +1,9 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc cbd9576e5d5ca4f4e94530b15f87fc2ba5f99cce3fc522441e6db83d17e4b133 # shrinks to accounts = [([], 0, 0, 0)], d = 1, issued = 0, pool = 0, extra_slots = 0, extra_votes = 0, bps = 5000
+cc 8372c9b4f52dce8034315ce6e6995837db8af6716b9fb3cc267667a96402ab24 # shrinks to days = [[]], issued = 20999000000000000000000000000000, pool = 0, bps = 0, small = false
+cc bcada9e1002c91dba9b35c4921da805dc4a54faa3f0e697cddcbb563ae422718 # shrinks to days = [[], [(0, 1, 0)], []], a_off = 7, held = [], extra = 16, bps = 0, small = false

@@ -1,0 +1,1097 @@
+{
+ "about": "P61, 6529 NFT market: rule version 14 (1.23): the class of each operation for a wallet with a policy (1.29's class step), on the default policy (a limit of 100), with the currency in `context`. Each case is step 9's class judgement alone. Rule version 14's step 6 shuts a BUY, a marketplace fee, a fill that delivers a unit and an order signed off the chain (0x010A), so their cases are the class a row that opens them reads. No rule version reaches the two BUYs past an amount's bound (2^128 - 1): step 6 refuses a `unitPrice`, and a BUY's total with twice its fee, above 2.1e28 first (0x0109, field 6), so those cases are the class alone, as the bound reads it. A body names its type's fields; a fill's `signed` \"0x\" is no order. A detail is P40's uint32: (field << 16) | item, the signature list field 0x200.",
+ "context": {
+  "policy": "vectors-passkeys.json policy.default: P (WALLET) the everyday key, B (WALLET), R (HELPER); EVERYDAY P alone, MONEY ALL [P, B], POLICY ANY [ALL [P, B], ALL [P, R]], RECOVERY ANY [B, R], STOP ANY [B, ALL [P, R]]; dailyLimit 100, recoveryDelayDays 7",
+  "dailyLimit": "100000000000000000000",
+  "everydayReserve": "1000000000000000000",
+  "walletBalance": "1000000000000000000000",
+  "headerFee": "0",
+  "maxFee": "0",
+  "timeMs": 1764720000000,
+  "bucketAtMs": 1764720000000,
+  "currencyAsset": "0xcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+ },
+ "marketClasses": [
+  {
+   "id": "ORDER_CREATE of a SELL: MONEY, P alone refused",
+   "ruleVersion": 14,
+   "opType": "0x140C",
+   "policy": true,
+   "signers": [
+    "P"
+   ],
+   "locked": false,
+   "body": {
+    "side": "1",
+    "workId": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+    "classIndex": "1",
+    "serial": "0",
+    "quantity": "2",
+    "unitPrice": "10000000000000000000",
+    "endUnitPrice": "10000000000000000000",
+    "payAsset": "0xcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "startMs": "0",
+    "expiresMs": "0",
+    "taker": "0x0000000000000000000000000000000000000000000000000000000000000000",
+    "makerFee": {
+     "recipient": "0x0000000000000000000000000000000000000000000000000000000000000000",
+     "bps": "0",
+     "flat": "0"
+    },
+    "bind": "0x0000000000000000000000000000000000000000000000000000000000000000",
+    "minKeep": "0"
+   },
+   "class": "MONEY",
+   "detail": 33554432,
+   "expect": "0x0212"
+  },
+  {
+   "id": "ORDER_CREATE of a SELL: MONEY, B alone refused",
+   "ruleVersion": 14,
+   "opType": "0x140C",
+   "policy": true,
+   "signers": [
+    "B"
+   ],
+   "locked": false,
+   "body": {
+    "side": "1",
+    "workId": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+    "classIndex": "1",
+    "serial": "0",
+    "quantity": "2",
+    "unitPrice": "10000000000000000000",
+    "endUnitPrice": "10000000000000000000",
+    "payAsset": "0xcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "startMs": "0",
+    "expiresMs": "0",
+    "taker": "0x0000000000000000000000000000000000000000000000000000000000000000",
+    "makerFee": {
+     "recipient": "0x0000000000000000000000000000000000000000000000000000000000000000",
+     "bps": "0",
+     "flat": "0"
+    },
+    "bind": "0x0000000000000000000000000000000000000000000000000000000000000000",
+    "minKeep": "0"
+   },
+   "class": "MONEY",
+   "detail": 33554432,
+   "expect": "0x0212"
+  },
+  {
+   "id": "ORDER_CREATE of a SELL: MONEY, P and B",
+   "ruleVersion": 14,
+   "opType": "0x140C",
+   "policy": true,
+   "signers": [
+    "P",
+    "B"
+   ],
+   "locked": false,
+   "body": {
+    "side": "1",
+    "workId": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+    "classIndex": "1",
+    "serial": "0",
+    "quantity": "2",
+    "unitPrice": "10000000000000000000",
+    "endUnitPrice": "10000000000000000000",
+    "payAsset": "0xcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "startMs": "0",
+    "expiresMs": "0",
+    "taker": "0x0000000000000000000000000000000000000000000000000000000000000000",
+    "makerFee": {
+     "recipient": "0x0000000000000000000000000000000000000000000000000000000000000000",
+     "bps": "0",
+     "flat": "0"
+    },
+    "bind": "0x0000000000000000000000000000000000000000000000000000000000000000",
+    "minKeep": "0"
+   },
+   "class": "MONEY",
+   "expect": "passesClassStep"
+  },
+  {
+   "id": "ORDER_CREATE of a SELL: MONEY, P and B while W is locked: the lock holds no MONEY operation",
+   "ruleVersion": 14,
+   "opType": "0x140C",
+   "policy": true,
+   "signers": [
+    "P",
+    "B"
+   ],
+   "locked": true,
+   "body": {
+    "side": "1",
+    "workId": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+    "classIndex": "1",
+    "serial": "0",
+    "quantity": "2",
+    "unitPrice": "10000000000000000000",
+    "endUnitPrice": "10000000000000000000",
+    "payAsset": "0xcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "startMs": "0",
+    "expiresMs": "0",
+    "taker": "0x0000000000000000000000000000000000000000000000000000000000000000",
+    "makerFee": {
+     "recipient": "0x0000000000000000000000000000000000000000000000000000000000000000",
+     "bps": "0",
+     "flat": "0"
+    },
+    "bind": "0x0000000000000000000000000000000000000000000000000000000000000000",
+    "minKeep": "0"
+   },
+   "class": "MONEY",
+   "expect": "passesClassStep"
+  },
+  {
+   "id": "ORDER_CREATE of a SELL: P, B and R: a helper signs none of them (0x0205 naming its entry)",
+   "ruleVersion": 14,
+   "opType": "0x140C",
+   "policy": true,
+   "signers": [
+    "P",
+    "B",
+    "R"
+   ],
+   "locked": false,
+   "body": {
+    "side": "1",
+    "workId": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+    "classIndex": "1",
+    "serial": "0",
+    "quantity": "2",
+    "unitPrice": "10000000000000000000",
+    "endUnitPrice": "10000000000000000000",
+    "payAsset": "0xcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "startMs": "0",
+    "expiresMs": "0",
+    "taker": "0x0000000000000000000000000000000000000000000000000000000000000000",
+    "makerFee": {
+     "recipient": "0x0000000000000000000000000000000000000000000000000000000000000000",
+     "bps": "0",
+     "flat": "0"
+    },
+    "bind": "0x0000000000000000000000000000000000000000000000000000000000000000",
+    "minKeep": "0"
+   },
+   "class": "MONEY",
+   "detail": 33554435,
+   "expect": "0x0205"
+  },
+  {
+   "id": "ORDER_CREATE of a BUY in the currency locking 22.4: an EVERYDAY payment, P alone",
+   "ruleVersion": 14,
+   "opType": "0x140C",
+   "policy": true,
+   "signers": [
+    "P"
+   ],
+   "locked": false,
+   "body": {
+    "side": "2",
+    "workId": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+    "classIndex": "1",
+    "serial": "0",
+    "quantity": "2",
+    "unitPrice": "10000000000000000000",
+    "endUnitPrice": "10000000000000000000",
+    "payAsset": "0xcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "startMs": "0",
+    "expiresMs": "0",
+    "taker": "0x0000000000000000000000000000000000000000000000000000000000000000",
+    "makerFee": {
+     "recipient": "0xfefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefe",
+     "bps": "100",
+     "flat": "500000000000000000"
+    },
+    "bind": "0x0000000000000000000000000000000000000000000000000000000000000000",
+    "minKeep": "0"
+   },
+   "class": "EVERYDAY",
+   "expect": "passesClassStep"
+  },
+  {
+   "id": "ORDER_CREATE of a BUY, W locked: P alone 0x0216",
+   "ruleVersion": 14,
+   "opType": "0x140C",
+   "policy": true,
+   "signers": [
+    "P"
+   ],
+   "locked": true,
+   "body": {
+    "side": "2",
+    "workId": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+    "classIndex": "1",
+    "serial": "0",
+    "quantity": "2",
+    "unitPrice": "10000000000000000000",
+    "endUnitPrice": "10000000000000000000",
+    "payAsset": "0xcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "startMs": "0",
+    "expiresMs": "0",
+    "taker": "0x0000000000000000000000000000000000000000000000000000000000000000",
+    "makerFee": {
+     "recipient": "0xfefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefe",
+     "bps": "100",
+     "flat": "500000000000000000"
+    },
+    "bind": "0x0000000000000000000000000000000000000000000000000000000000000000",
+    "minKeep": "0"
+   },
+   "class": "EVERYDAY",
+   "detail": 0,
+   "expect": "0x0216"
+  },
+  {
+   "id": "ORDER_CREATE of a BUY, W locked: P and B meet MONEY",
+   "ruleVersion": 14,
+   "opType": "0x140C",
+   "policy": true,
+   "signers": [
+    "P",
+    "B"
+   ],
+   "locked": true,
+   "body": {
+    "side": "2",
+    "workId": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+    "classIndex": "1",
+    "serial": "0",
+    "quantity": "2",
+    "unitPrice": "10000000000000000000",
+    "endUnitPrice": "10000000000000000000",
+    "payAsset": "0xcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "startMs": "0",
+    "expiresMs": "0",
+    "taker": "0x0000000000000000000000000000000000000000000000000000000000000000",
+    "makerFee": {
+     "recipient": "0xfefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefe",
+     "bps": "100",
+     "flat": "500000000000000000"
+    },
+    "bind": "0x0000000000000000000000000000000000000000000000000000000000000000",
+    "minKeep": "0"
+   },
+   "class": "EVERYDAY",
+   "expect": "passesClassStep"
+  },
+  {
+   "id": "ORDER_CREATE of a BUY locking 104: over the bucket, 0x0217 naming unitPrice, body field 6",
+   "ruleVersion": 14,
+   "opType": "0x140C",
+   "policy": true,
+   "signers": [
+    "P"
+   ],
+   "locked": false,
+   "body": {
+    "side": "2",
+    "workId": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+    "classIndex": "1",
+    "serial": "0",
+    "quantity": "2",
+    "unitPrice": "50000000000000000000",
+    "endUnitPrice": "50000000000000000000",
+    "payAsset": "0xcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "startMs": "0",
+    "expiresMs": "0",
+    "taker": "0x0000000000000000000000000000000000000000000000000000000000000000",
+    "makerFee": {
+     "recipient": "0xfefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefe",
+     "bps": "100",
+     "flat": "500000000000000000"
+    },
+    "bind": "0x0000000000000000000000000000000000000000000000000000000000000000",
+    "minKeep": "0"
+   },
+   "class": "EVERYDAY",
+   "detail": 393216,
+   "expect": "0x0217"
+  },
+  {
+   "id": "ORDER_CREATE of a BUY locking 104: P and B meet MONEY, any amount",
+   "ruleVersion": 14,
+   "opType": "0x140C",
+   "policy": true,
+   "signers": [
+    "P",
+    "B"
+   ],
+   "locked": false,
+   "body": {
+    "side": "2",
+    "workId": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+    "classIndex": "1",
+    "serial": "0",
+    "quantity": "2",
+    "unitPrice": "50000000000000000000",
+    "endUnitPrice": "50000000000000000000",
+    "payAsset": "0xcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "startMs": "0",
+    "expiresMs": "0",
+    "taker": "0x0000000000000000000000000000000000000000000000000000000000000000",
+    "makerFee": {
+     "recipient": "0xfefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefe",
+     "bps": "100",
+     "flat": "500000000000000000"
+    },
+    "bind": "0x0000000000000000000000000000000000000000000000000000000000000000",
+    "minKeep": "0"
+   },
+   "class": "EVERYDAY",
+   "expect": "passesClassStep"
+  },
+  {
+   "id": "ORDER_CREATE of a BUY locking 22.4, W holding 20 above everydayReserve: past the reserve, 0x0217 naming unitPrice",
+   "ruleVersion": 14,
+   "opType": "0x140C",
+   "policy": true,
+   "signers": [
+    "P"
+   ],
+   "locked": false,
+   "body": {
+    "side": "2",
+    "workId": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+    "classIndex": "1",
+    "serial": "0",
+    "quantity": "2",
+    "unitPrice": "10000000000000000000",
+    "endUnitPrice": "10000000000000000000",
+    "payAsset": "0xcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "startMs": "0",
+    "expiresMs": "0",
+    "taker": "0x0000000000000000000000000000000000000000000000000000000000000000",
+    "makerFee": {
+     "recipient": "0xfefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefe",
+     "bps": "100",
+     "flat": "500000000000000000"
+    },
+    "bind": "0x0000000000000000000000000000000000000000000000000000000000000000",
+    "minKeep": "0"
+   },
+   "class": "EVERYDAY",
+   "walletBalance": "21000000000000000000",
+   "detail": 393216,
+   "expect": "0x0217"
+  },
+  {
+   "id": "ORDER_CREATE of a BUY locking 32.100000000000000062, its bps part floored over the total, with exactly that left in the bucket: P alone",
+   "ruleVersion": 14,
+   "opType": "0x140C",
+   "policy": true,
+   "signers": [
+    "P"
+   ],
+   "locked": false,
+   "body": {
+    "side": "2",
+    "workId": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+    "classIndex": "1",
+    "serial": "0",
+    "quantity": "3",
+    "unitPrice": "10000000000000000020",
+    "endUnitPrice": "10000000000000000020",
+    "payAsset": "0xcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "startMs": "0",
+    "expiresMs": "0",
+    "taker": "0x0000000000000000000000000000000000000000000000000000000000000000",
+    "makerFee": {
+     "recipient": "0xfefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefe",
+     "bps": "250",
+     "flat": "100000000000000000"
+    },
+    "bind": "0x0000000000000000000000000000000000000000000000000000000000000000",
+    "minKeep": "0"
+   },
+   "class": "EVERYDAY",
+   "bucketUsed": "67899999999999999938",
+   "expect": "passesClassStep"
+  },
+  {
+   "id": "ORDER_CREATE of a BUY locking 32.100000000000000062 with one less left in the bucket: 0x0217 naming unitPrice",
+   "ruleVersion": 14,
+   "opType": "0x140C",
+   "policy": true,
+   "signers": [
+    "P"
+   ],
+   "locked": false,
+   "body": {
+    "side": "2",
+    "workId": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+    "classIndex": "1",
+    "serial": "0",
+    "quantity": "3",
+    "unitPrice": "10000000000000000020",
+    "endUnitPrice": "10000000000000000020",
+    "payAsset": "0xcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "startMs": "0",
+    "expiresMs": "0",
+    "taker": "0x0000000000000000000000000000000000000000000000000000000000000000",
+    "makerFee": {
+     "recipient": "0xfefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefe",
+     "bps": "250",
+     "flat": "100000000000000000"
+    },
+    "bind": "0x0000000000000000000000000000000000000000000000000000000000000000",
+    "minKeep": "0"
+   },
+   "class": "EVERYDAY",
+   "bucketUsed": "67899999999999999939",
+   "detail": 393216,
+   "expect": "0x0217"
+  },
+  {
+   "id": "ORDER_CREATE of a BUY in another asset: MONEY, P alone refused",
+   "ruleVersion": 14,
+   "opType": "0x140C",
+   "policy": true,
+   "signers": [
+    "P"
+   ],
+   "locked": false,
+   "body": {
+    "side": "2",
+    "workId": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+    "classIndex": "1",
+    "serial": "0",
+    "quantity": "2",
+    "unitPrice": "10000000000000000000",
+    "endUnitPrice": "10000000000000000000",
+    "payAsset": "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+    "startMs": "0",
+    "expiresMs": "0",
+    "taker": "0x0000000000000000000000000000000000000000000000000000000000000000",
+    "makerFee": {
+     "recipient": "0x0000000000000000000000000000000000000000000000000000000000000000",
+     "bps": "0",
+     "flat": "0"
+    },
+    "bind": "0x0000000000000000000000000000000000000000000000000000000000000000",
+    "minKeep": "0"
+   },
+   "class": "MONEY",
+   "detail": 33554432,
+   "expect": "0x0212"
+  },
+  {
+   "id": "ORDER_CREATE of a BUY in another asset: MONEY, P and B",
+   "ruleVersion": 14,
+   "opType": "0x140C",
+   "policy": true,
+   "signers": [
+    "P",
+    "B"
+   ],
+   "locked": false,
+   "body": {
+    "side": "2",
+    "workId": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+    "classIndex": "1",
+    "serial": "0",
+    "quantity": "2",
+    "unitPrice": "10000000000000000000",
+    "endUnitPrice": "10000000000000000000",
+    "payAsset": "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+    "startMs": "0",
+    "expiresMs": "0",
+    "taker": "0x0000000000000000000000000000000000000000000000000000000000000000",
+    "makerFee": {
+     "recipient": "0x0000000000000000000000000000000000000000000000000000000000000000",
+     "bps": "0",
+     "flat": "0"
+    },
+    "bind": "0x0000000000000000000000000000000000000000000000000000000000000000",
+    "minKeep": "0"
+   },
+   "class": "MONEY",
+   "expect": "passesClassStep"
+  },
+  {
+   "id": "ORDER_CREATE of a BUY whose total passes an amount's bound: MONEY, P alone refused",
+   "ruleVersion": 14,
+   "opType": "0x140C",
+   "policy": true,
+   "signers": [
+    "P"
+   ],
+   "locked": false,
+   "body": {
+    "side": "2",
+    "workId": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+    "classIndex": "1",
+    "serial": "0",
+    "quantity": "4",
+    "unitPrice": "170141183460469231731687303715884105728",
+    "endUnitPrice": "170141183460469231731687303715884105728",
+    "payAsset": "0xcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "startMs": "0",
+    "expiresMs": "0",
+    "taker": "0x0000000000000000000000000000000000000000000000000000000000000000",
+    "makerFee": {
+     "recipient": "0x0000000000000000000000000000000000000000000000000000000000000000",
+     "bps": "0",
+     "flat": "0"
+    },
+    "bind": "0x0000000000000000000000000000000000000000000000000000000000000000",
+    "minKeep": "0"
+   },
+   "class": "MONEY",
+   "detail": 33554432,
+   "expect": "0x0212"
+  },
+  {
+   "id": "ORDER_CREATE of a BUY whose total passes an amount's bound: MONEY, P and B",
+   "ruleVersion": 14,
+   "opType": "0x140C",
+   "policy": true,
+   "signers": [
+    "P",
+    "B"
+   ],
+   "locked": false,
+   "body": {
+    "side": "2",
+    "workId": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+    "classIndex": "1",
+    "serial": "0",
+    "quantity": "4",
+    "unitPrice": "170141183460469231731687303715884105728",
+    "endUnitPrice": "170141183460469231731687303715884105728",
+    "payAsset": "0xcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "startMs": "0",
+    "expiresMs": "0",
+    "taker": "0x0000000000000000000000000000000000000000000000000000000000000000",
+    "makerFee": {
+     "recipient": "0x0000000000000000000000000000000000000000000000000000000000000000",
+     "bps": "0",
+     "flat": "0"
+    },
+    "bind": "0x0000000000000000000000000000000000000000000000000000000000000000",
+    "minKeep": "0"
+   },
+   "class": "MONEY",
+   "expect": "passesClassStep"
+  },
+  {
+   "id": "ORDER_CREATE of a BUY whose total and fee fit and whose total with twice its fee passes an amount's bound: MONEY, P alone refused",
+   "ruleVersion": 14,
+   "opType": "0x140C",
+   "policy": true,
+   "signers": [
+    "P"
+   ],
+   "locked": false,
+   "body": {
+    "side": "2",
+    "workId": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+    "classIndex": "1",
+    "serial": "0",
+    "quantity": "1",
+    "unitPrice": "170141183460469231731687303715884105728",
+    "endUnitPrice": "170141183460469231731687303715884105728",
+    "payAsset": "0xcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "startMs": "0",
+    "expiresMs": "0",
+    "taker": "0x0000000000000000000000000000000000000000000000000000000000000000",
+    "makerFee": {
+     "recipient": "0xfefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefe",
+     "bps": "0",
+     "flat": "85070591730234615865843651857942052864"
+    },
+    "bind": "0x0000000000000000000000000000000000000000000000000000000000000000",
+    "minKeep": "0"
+   },
+   "class": "MONEY",
+   "detail": 33554432,
+   "expect": "0x0212"
+  },
+  {
+   "id": "ORDER_CREATE of a BUY whose total and fee fit and whose total with twice its fee passes an amount's bound: MONEY, P and B",
+   "ruleVersion": 14,
+   "opType": "0x140C",
+   "policy": true,
+   "signers": [
+    "P",
+    "B"
+   ],
+   "locked": false,
+   "body": {
+    "side": "2",
+    "workId": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+    "classIndex": "1",
+    "serial": "0",
+    "quantity": "1",
+    "unitPrice": "170141183460469231731687303715884105728",
+    "endUnitPrice": "170141183460469231731687303715884105728",
+    "payAsset": "0xcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "startMs": "0",
+    "expiresMs": "0",
+    "taker": "0x0000000000000000000000000000000000000000000000000000000000000000",
+    "makerFee": {
+     "recipient": "0xfefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefe",
+     "bps": "0",
+     "flat": "85070591730234615865843651857942052864"
+    },
+    "bind": "0x0000000000000000000000000000000000000000000000000000000000000000",
+    "minKeep": "0"
+   },
+   "class": "MONEY",
+   "expect": "passesClassStep"
+  },
+  {
+   "id": "ORDER_FILL of a stored order with a limit of 30: an EVERYDAY payment, P alone",
+   "ruleVersion": 14,
+   "opType": "0x140E",
+   "policy": true,
+   "signers": [
+    "P"
+   ],
+   "locked": false,
+   "body": {
+    "orderRef": "0x0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d",
+    "quantity": "1",
+    "serial": "0",
+    "limit": "30000000000000000000",
+    "takerFee": {
+     "recipient": "0x0000000000000000000000000000000000000000000000000000000000000000",
+     "bps": "0",
+     "flat": "0"
+    },
+    "signed": "0x",
+    "coSigs": []
+   },
+   "class": "EVERYDAY",
+   "expect": "passesClassStep"
+  },
+  {
+   "id": "ORDER_FILL with a limit of 30, W locked: P alone 0x0216",
+   "ruleVersion": 14,
+   "opType": "0x140E",
+   "policy": true,
+   "signers": [
+    "P"
+   ],
+   "locked": true,
+   "body": {
+    "orderRef": "0x0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d",
+    "quantity": "1",
+    "serial": "0",
+    "limit": "30000000000000000000",
+    "takerFee": {
+     "recipient": "0x0000000000000000000000000000000000000000000000000000000000000000",
+     "bps": "0",
+     "flat": "0"
+    },
+    "signed": "0x",
+    "coSigs": []
+   },
+   "class": "EVERYDAY",
+   "detail": 0,
+   "expect": "0x0216"
+  },
+  {
+   "id": "ORDER_FILL with a limit of 30, W locked: P and B meet MONEY",
+   "ruleVersion": 14,
+   "opType": "0x140E",
+   "policy": true,
+   "signers": [
+    "P",
+    "B"
+   ],
+   "locked": true,
+   "body": {
+    "orderRef": "0x0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d",
+    "quantity": "1",
+    "serial": "0",
+    "limit": "30000000000000000000",
+    "takerFee": {
+     "recipient": "0x0000000000000000000000000000000000000000000000000000000000000000",
+     "bps": "0",
+     "flat": "0"
+    },
+    "signed": "0x",
+    "coSigs": []
+   },
+   "class": "EVERYDAY",
+   "expect": "passesClassStep"
+  },
+  {
+   "id": "ORDER_FILL with a limit of 101: over the bucket, 0x0217 naming limit, body field 4",
+   "ruleVersion": 14,
+   "opType": "0x140E",
+   "policy": true,
+   "signers": [
+    "P"
+   ],
+   "locked": false,
+   "body": {
+    "orderRef": "0x0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d",
+    "quantity": "1",
+    "serial": "0",
+    "limit": "101000000000000000000",
+    "takerFee": {
+     "recipient": "0x0000000000000000000000000000000000000000000000000000000000000000",
+     "bps": "0",
+     "flat": "0"
+    },
+    "signed": "0x",
+    "coSigs": []
+   },
+   "class": "EVERYDAY",
+   "detail": 262144,
+   "expect": "0x0217"
+  },
+  {
+   "id": "ORDER_FILL with a limit of 30 when 80 of the bucket is used: 0x0217 naming limit",
+   "ruleVersion": 14,
+   "opType": "0x140E",
+   "policy": true,
+   "signers": [
+    "P"
+   ],
+   "locked": false,
+   "body": {
+    "orderRef": "0x0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d",
+    "quantity": "1",
+    "serial": "0",
+    "limit": "30000000000000000000",
+    "takerFee": {
+     "recipient": "0x0000000000000000000000000000000000000000000000000000000000000000",
+     "bps": "0",
+     "flat": "0"
+    },
+    "signed": "0x",
+    "coSigs": []
+   },
+   "class": "EVERYDAY",
+   "bucketUsed": "80000000000000000000",
+   "detail": 262144,
+   "expect": "0x0217"
+  },
+  {
+   "id": "ORDER_FILL with a limit of 30, W holding 29 above everydayReserve: past the reserve, 0x0217 naming limit",
+   "ruleVersion": 14,
+   "opType": "0x140E",
+   "policy": true,
+   "signers": [
+    "P"
+   ],
+   "locked": false,
+   "body": {
+    "orderRef": "0x0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d",
+    "quantity": "1",
+    "serial": "0",
+    "limit": "30000000000000000000",
+    "takerFee": {
+     "recipient": "0x0000000000000000000000000000000000000000000000000000000000000000",
+     "bps": "0",
+     "flat": "0"
+    },
+    "signed": "0x",
+    "coSigs": []
+   },
+   "class": "EVERYDAY",
+   "walletBalance": "30000000000000000000",
+   "detail": 262144,
+   "expect": "0x0217"
+  },
+  {
+   "id": "ORDER_FILL with a limit of 101: P and B meet MONEY, any amount",
+   "ruleVersion": 14,
+   "opType": "0x140E",
+   "policy": true,
+   "signers": [
+    "P",
+    "B"
+   ],
+   "locked": false,
+   "body": {
+    "orderRef": "0x0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d",
+    "quantity": "1",
+    "serial": "0",
+    "limit": "101000000000000000000",
+    "takerFee": {
+     "recipient": "0x0000000000000000000000000000000000000000000000000000000000000000",
+     "bps": "0",
+     "flat": "0"
+    },
+    "signed": "0x",
+    "coSigs": []
+   },
+   "class": "EVERYDAY",
+   "expect": "passesClassStep"
+  },
+  {
+   "id": "ORDER_FILL with a limit of 30: B alone does not meet EVERYDAY",
+   "ruleVersion": 14,
+   "opType": "0x140E",
+   "policy": true,
+   "signers": [
+    "B"
+   ],
+   "locked": false,
+   "body": {
+    "orderRef": "0x0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d",
+    "quantity": "1",
+    "serial": "0",
+    "limit": "30000000000000000000",
+    "takerFee": {
+     "recipient": "0x0000000000000000000000000000000000000000000000000000000000000000",
+     "bps": "0",
+     "flat": "0"
+    },
+    "signed": "0x",
+    "coSigs": []
+   },
+   "class": "EVERYDAY",
+   "detail": 33554432,
+   "expect": "0x0212"
+  },
+  {
+   "id": "ORDER_FILL: R signs none of them (0x0205 naming its entry)",
+   "ruleVersion": 14,
+   "opType": "0x140E",
+   "policy": true,
+   "signers": [
+    "R"
+   ],
+   "locked": false,
+   "body": {
+    "orderRef": "0x0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d",
+    "quantity": "1",
+    "serial": "0",
+    "limit": "30000000000000000000",
+    "takerFee": {
+     "recipient": "0x0000000000000000000000000000000000000000000000000000000000000000",
+     "bps": "0",
+     "flat": "0"
+    },
+    "signed": "0x",
+    "coSigs": []
+   },
+   "class": "EVERYDAY",
+   "detail": 33554433,
+   "expect": "0x0205"
+  },
+  {
+   "id": "ORDER_FILL delivering unit 7: MONEY, P alone refused",
+   "ruleVersion": 14,
+   "opType": "0x140E",
+   "policy": true,
+   "signers": [
+    "P"
+   ],
+   "locked": false,
+   "body": {
+    "orderRef": "0x0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d",
+    "quantity": "1",
+    "serial": "7",
+    "limit": "30000000000000000000",
+    "takerFee": {
+     "recipient": "0x0000000000000000000000000000000000000000000000000000000000000000",
+     "bps": "0",
+     "flat": "0"
+    },
+    "signed": "0x",
+    "coSigs": []
+   },
+   "class": "MONEY",
+   "detail": 33554432,
+   "expect": "0x0212"
+  },
+  {
+   "id": "ORDER_FILL delivering unit 7: MONEY, P and B",
+   "ruleVersion": 14,
+   "opType": "0x140E",
+   "policy": true,
+   "signers": [
+    "P",
+    "B"
+   ],
+   "locked": false,
+   "body": {
+    "orderRef": "0x0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d",
+    "quantity": "1",
+    "serial": "7",
+    "limit": "30000000000000000000",
+    "takerFee": {
+     "recipient": "0x0000000000000000000000000000000000000000000000000000000000000000",
+     "bps": "0",
+     "flat": "0"
+    },
+    "signed": "0x",
+    "coSigs": []
+   },
+   "class": "MONEY",
+   "expect": "passesClassStep"
+  },
+  {
+   "id": "ORDER_FILL naming a signed order: MONEY, P alone refused",
+   "ruleVersion": 14,
+   "opType": "0x140E",
+   "policy": true,
+   "signers": [
+    "P"
+   ],
+   "locked": false,
+   "body": {
+    "orderRef": "0x0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d",
+    "quantity": "1",
+    "serial": "0",
+    "limit": "30000000000000000000",
+    "takerFee": {
+     "recipient": "0x0000000000000000000000000000000000000000000000000000000000000000",
+     "bps": "0",
+     "flat": "0"
+    },
+    "signed": "0x5e5e5e5e5e5e5e5e",
+    "coSigs": []
+   },
+   "class": "MONEY",
+   "detail": 33554432,
+   "expect": "0x0212"
+  },
+  {
+   "id": "ORDER_FILL naming a signed order: MONEY, P and B",
+   "ruleVersion": 14,
+   "opType": "0x140E",
+   "policy": true,
+   "signers": [
+    "P",
+    "B"
+   ],
+   "locked": false,
+   "body": {
+    "orderRef": "0x0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d",
+    "quantity": "1",
+    "serial": "0",
+    "limit": "30000000000000000000",
+    "takerFee": {
+     "recipient": "0x0000000000000000000000000000000000000000000000000000000000000000",
+     "bps": "0",
+     "flat": "0"
+    },
+    "signed": "0x5e5e5e5e5e5e5e5e",
+    "coSigs": []
+   },
+   "class": "MONEY",
+   "expect": "passesClassStep"
+  },
+  {
+   "id": "ORDER_CANCEL: a revoke, P alone",
+   "ruleVersion": 14,
+   "opType": "0x140D",
+   "policy": true,
+   "signers": [
+    "P"
+   ],
+   "locked": false,
+   "body": {
+    "orders": [
+     {
+      "form": "1",
+      "ref": "0x0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d",
+      "startMs": "0",
+      "expiresMs": "0"
+     }
+    ]
+   },
+   "class": "revoke",
+   "expect": "passesClassStep"
+  },
+  {
+   "id": "ORDER_CANCEL: a revoke, B alone",
+   "ruleVersion": 14,
+   "opType": "0x140D",
+   "policy": true,
+   "signers": [
+    "B"
+   ],
+   "locked": false,
+   "body": {
+    "orders": [
+     {
+      "form": "1",
+      "ref": "0x0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d",
+      "startMs": "0",
+      "expiresMs": "0"
+     }
+    ]
+   },
+   "class": "revoke",
+   "expect": "passesClassStep"
+  },
+  {
+   "id": "ORDER_CANCEL, W locked: P alone, the lock holds no revoke",
+   "ruleVersion": 14,
+   "opType": "0x140D",
+   "policy": true,
+   "signers": [
+    "P"
+   ],
+   "locked": true,
+   "body": {
+    "orders": [
+     {
+      "form": "1",
+      "ref": "0x0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d",
+      "startMs": "0",
+      "expiresMs": "0"
+     }
+    ]
+   },
+   "class": "revoke",
+   "expect": "passesClassStep"
+  },
+  {
+   "id": "ORDER_CANCEL: P and B meet MONEY",
+   "ruleVersion": 14,
+   "opType": "0x140D",
+   "policy": true,
+   "signers": [
+    "P",
+    "B"
+   ],
+   "locked": false,
+   "body": {
+    "orders": [
+     {
+      "form": "1",
+      "ref": "0x0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d",
+      "startMs": "0",
+      "expiresMs": "0"
+     }
+    ]
+   },
+   "class": "revoke",
+   "expect": "passesClassStep"
+  },
+  {
+   "id": "ORDER_CANCEL: R signs none of them (0x0205 naming its entry)",
+   "ruleVersion": 14,
+   "opType": "0x140D",
+   "policy": true,
+   "signers": [
+    "R"
+   ],
+   "locked": false,
+   "body": {
+    "orders": [
+     {
+      "form": "1",
+      "ref": "0x0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d",
+      "startMs": "0",
+      "expiresMs": "0"
+     }
+    ]
+   },
+   "class": "revoke",
+   "detail": 33554433,
+   "expect": "0x0205"
+  }
+ ]
+}

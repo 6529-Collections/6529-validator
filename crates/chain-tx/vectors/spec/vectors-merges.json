@@ -1,0 +1,897 @@
+{
+ "entry0KeyAgain": [
+  {
+   "case": "K signs entry 0 for W, and again as role 2",
+   "key": "0x50bd88a17791d5602ba4dbdcb6bc714ea2f72d6d",
+   "roles": [
+    0,
+    2,
+    5
+   ],
+   "ruleVersion10": {
+    "code": "0x0000",
+    "detail": 0
+   },
+   "ruleVersion11": {
+    "code": "0x010F",
+    "detail": 33554434
+   },
+   "signatures": [
+    {
+     "keyType": 1,
+     "proof": "0x",
+     "role": 0,
+     "sig": "0x4be4b33a67eb9b234609462e30bcf9f54b43237aee6c0b86d7e568e3d491ef4c7f8d9a05853b643a83be9c6c11bc561e01a4647a6898b48029b73d897b8e8ec81b"
+    },
+    {
+     "keyType": 1,
+     "proof": "0x",
+     "role": 2,
+     "sig": "0x4be4b33a67eb9b234609462e30bcf9f54b43237aee6c0b86d7e568e3d491ef4c7f8d9a05853b643a83be9c6c11bc561e01a4647a6898b48029b73d897b8e8ec81b"
+    },
+    {
+     "keyType": 1,
+     "proof": "0x",
+     "role": 5,
+     "sig": "0x9a743ad894076fbe3f440aa138aabca86ae8ca32d10c166336f82748a13facdc66d0ba2fa0a2f6e7b268696038b6399f5f4c7b35c5d08951820b4e5902fbdacb1c"
+    }
+   ],
+   "txId": "0x49b74d38b245c381064fcf562544a7098a6a774f4c6e080183b12f34b140e184",
+   "wallet": "0x0733910ae8d80f4e54576a4b6802cf2dce151b58"
+  },
+  {
+   "case": "K signs entry 0 for W, and again as role 5",
+   "key": "0x50bd88a17791d5602ba4dbdcb6bc714ea2f72d6d",
+   "roles": [
+    0,
+    5
+   ],
+   "ruleVersion10": {
+    "code": "0x0000",
+    "detail": 0
+   },
+   "ruleVersion11": {
+    "code": "0x010F",
+    "detail": 33554434
+   },
+   "signatures": [
+    {
+     "keyType": 1,
+     "proof": "0x",
+     "role": 0,
+     "sig": "0x4be4b33a67eb9b234609462e30bcf9f54b43237aee6c0b86d7e568e3d491ef4c7f8d9a05853b643a83be9c6c11bc561e01a4647a6898b48029b73d897b8e8ec81b"
+    },
+    {
+     "keyType": 1,
+     "proof": "0x",
+     "role": 5,
+     "sig": "0x4be4b33a67eb9b234609462e30bcf9f54b43237aee6c0b86d7e568e3d491ef4c7f8d9a05853b643a83be9c6c11bc561e01a4647a6898b48029b73d897b8e8ec81b"
+    }
+   ],
+   "txId": "0x49b74d38b245c381064fcf562544a7098a6a774f4c6e080183b12f34b140e184",
+   "wallet": "0x0733910ae8d80f4e54576a4b6802cf2dce151b58"
+  },
+  {
+   "case": "a keyType 5 entry 0 for W, and its Q again as role 2: pass 1 refuses it under both",
+   "keyTypes": [
+    5,
+    5
+   ],
+   "ruleVersion10": {
+    "code": "0x010F",
+    "detail": 33554434
+   },
+   "ruleVersion11": {
+    "code": "0x010F",
+    "detail": 33554434
+   }
+  }
+ ],
+ "identityMerge": {
+  "body": {
+   "from": "0xb6b200a4dfc66173ffd281caf011bc0ecf8cf36b0709da2121b835519507e9bd",
+   "keepHandle": 1,
+   "maxUnits": 8
+  },
+  "bodyEncodeType": "IdentityMergeBody(bytes32 from,uint8 keepHandle,uint16 maxUnits)",
+  "bodyTypeHash": "0x40ffd300716485c7eb5c6dd8d279da70b3a5565bc0d5acf1e7054632c464eea6",
+  "ceBody": "0xb6b200a4dfc66173ffd281caf011bc0ecf8cf36b0709da2121b835519507e9bd010008",
+  "domainSeparator": "0x7d0912933b0d8ad66b9ede38b52bc112310be369ef7e90b154a32105e1e9031b",
+  "encodeType": "IdentityMerge(TxHeader header,IdentityMergeBody body)IdentityMergeBody(bytes32 from,uint8 keepHandle,uint16 maxUnits)TxHeader(uint32 ruleVersion,bytes32 principal,uint8 keyType,bytes32 keyId,bytes32 authRef,uint32 nonceLane,uint64 nonce,uint64 notBefore,uint64 expiresAt,uint64 ethRefNumber,bytes32 ethRefHash,uint8 feeMode,bytes32 sponsorRef,uint128 maxFee,uint64 maxWork,uint128 tipPerRU)",
+  "header": {
+   "authRef": "0x0000000000000000000000000000000000000000000000000000000000000000",
+   "ethRefHash": "0x0000000000000000000000000000000000000000000000000000000000000000",
+   "ethRefNumber": 0,
+   "expiresAt": 1796349600000,
+   "feeMode": 3,
+   "keyId": "0x000000000000000000000000ea5018718ed0683dfc9ad5df514dcf83dbaf3cba",
+   "keyType": 1,
+   "maxFee": 1000000000000000000,
+   "maxWork": 1500000,
+   "nonce": 0,
+   "nonceLane": 0,
+   "notBefore": 1796346000000,
+   "principal": "0xb08dfdd232d736ac9494ed2f83b87f6727ef555d871ae67f82f4d73607f9e251",
+   "ruleVersion": 10,
+   "sponsorRef": "0x0000000000000000000000000000000000000000000000000000000000000000",
+   "tipPerRU": 0
+  },
+  "headerHash": "0xe708d24af78e5508891ce7a1a72c6686e3bab4f27a008c6e7ea9610f93be5679",
+  "mergeId": "0x5f9dc9a74f48c2525cdd6c52370c0193ca4a2849cb864929e703ad8a737b286e",
+  "op": "0x0113 IDENTITY_MERGE",
+  "p": "0xb08dfdd232d736ac9494ed2f83b87f6727ef555d871ae67f82f4d73607f9e251",
+  "payloadHash": "0x70951742eeb5f68d3102fd79785802ecba5edfe17440ea5d89059ffa5a6b0e72",
+  "q": "0xb6b200a4dfc66173ffd281caf011bc0ecf8cf36b0709da2121b835519507e9bd",
+  "sides": [
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ]
+  ],
+  "signatures": [
+   {
+    "keyType": 1,
+    "proof": "0x",
+    "role": 0,
+    "sig": "0x0e50b46fcb8a20ccdf93bbc7f35d6f36f54193bcb2c882eacdfb05c6b05435806d01fc8ba93dccd278aee0f8be943bb12f5150b81e3283b183e3f634a6415b671b"
+   },
+   {
+    "keyType": 1,
+    "proof": "0x",
+    "role": 2,
+    "sig": "0xfc761ad8331da58c0c19770eecefc451c842bd91522a5c48119e1e4af45c73fb1ee6cd9a188f2b6ccb04a5d22d303a0e1e739d78019594f0cc0f6b1a73ffa3b21c"
+   },
+   {
+    "keyType": 1,
+    "proof": "0x",
+    "role": 5,
+    "sig": "0x170cee923364667c68ba860b6673d712b8eadd9bd5d0b51e91c57d5c151b41325d6c8ecb989c4041849cf2a8d5042eb3b01809e874ec068faa0de312c1faf2241b"
+   },
+   {
+    "keyType": 1,
+    "proof": "0x",
+    "role": 5,
+    "sig": "0x51e9bd1bc39b7b45c10cf923d99d8fe1b136fa0823108e22c1665c983b230f053ace7bb131e1cee17fdd1fc13fcc97af0e988ec466b8164a4c22c337de1a56a41c"
+   },
+   {
+    "keyType": 1,
+    "proof": "0x",
+    "role": 5,
+    "sig": "0x6911b70a517ebc1c98b22712e45f7414b8168d44f9fcd5c880fe502f87cd39967bdb294f7781e8725137dd9f009abe552a54f2afcf7bfd390ea20e9cfe5be5221c"
+   }
+  ],
+  "signedTx": "0x4001000125e6b17a932ef0ac9ee3d4931c7fa43f6a90758493f8939617d28dbfe043a0700000000ab08dfdd232d736ac9494ed2f83b87f6727ef555d871ae67f82f4d73607f9e25101000000000000000000000000ea5018718ed0683dfc9ad5df514dcf83dbaf3cba00000000000000000000000000000001a23e90b280000001a23ec7a10000030000000000000000000de0b6b3a7640000000000000016e3600000000000000000000000000000000001130001b6b200a4dfc66173ffd281caf011bc0ecf8cf36b0709da2121b835519507e9bd010008000000050001000000410e50b46fcb8a20ccdf93bbc7f35d6f36f54193bcb2c882eacdfb05c6b05435806d01fc8ba93dccd278aee0f8be943bb12f5150b81e3283b183e3f634a6415b671b00000000020100000041fc761ad8331da58c0c19770eecefc451c842bd91522a5c48119e1e4af45c73fb1ee6cd9a188f2b6ccb04a5d22d303a0e1e739d78019594f0cc0f6b1a73ffa3b21c00000000050100000041170cee923364667c68ba860b6673d712b8eadd9bd5d0b51e91c57d5c151b41325d6c8ecb989c4041849cf2a8d5042eb3b01809e874ec068faa0de312c1faf2241b0000000005010000004151e9bd1bc39b7b45c10cf923d99d8fe1b136fa0823108e22c1665c983b230f053ace7bb131e1cee17fdd1fc13fcc97af0e988ec466b8164a4c22c337de1a56a41c000000000501000000416911b70a517ebc1c98b22712e45f7414b8168d44f9fcd5c880fe502f87cd39967bdb294f7781e8725137dd9f009abe552a54f2afcf7bfd390ea20e9cfe5be5221c00000000",
+  "signers": [
+   {
+    "address": "0xea5018718ed0683dfc9ad5df514dcf83dbaf3cba",
+    "role": 0
+   },
+   {
+    "address": "0x0809cc18af3b739664788e4b7b16bc3d36a5d779",
+    "role": 2
+   },
+   {
+    "address": "0x599d0b6eda78c3cb0bb126a32604bc12193432d8",
+    "role": 5
+   },
+   {
+    "address": "0xd9fde8d8b61d8f9ca1fdae8974c87d739ac6bff2",
+    "role": 5
+   },
+   {
+    "address": "0xf93fc5beebf202dc9d920a44cf612701b6b772ff",
+    "role": 5
+   }
+  ],
+  "sigsHash": "0x010dcc6d9a66d03c8fddc229b12290b83a680dabb7ac51bc1eb4796665343ab4",
+  "size": 595,
+  "txId": "0xb2a03056b06d44fa1f5d5c84b008677127b5597c44aa195cfd4860950eb0c1f5",
+  "typeHash": "0x29204b527b9087f84a559da8eafee3e6e9f9eb89a965d61e58d2ccd5695c315c",
+  "walletsOfP": [
+   "0x0809cc18af3b739664788e4b7b16bc3d36a5d779",
+   "0xea5018718ed0683dfc9ad5df514dcf83dbaf3cba"
+  ],
+  "walletsOfQ": [
+   "0x599d0b6eda78c3cb0bb126a32604bc12193432d8",
+   "0xd9fde8d8b61d8f9ca1fdae8974c87d739ac6bff2",
+   "0xf93fc5beebf202dc9d920a44cf612701b6b772ff"
+  ]
+ },
+ "identityMergeStep": {
+  "body": {
+   "into": "0xb08dfdd232d736ac9494ed2f83b87f6727ef555d871ae67f82f4d73607f9e251",
+   "maxUnits": 4
+  },
+  "bodyEncodeType": "IdentityMergeStepBody(bytes32 into,uint16 maxUnits)",
+  "bodyTypeHash": "0x661c429bf02d91ca311e1f80047a132a86fd55bcf38e5f6579d22f5d222cd8d6",
+  "ceBody": "0xb08dfdd232d736ac9494ed2f83b87f6727ef555d871ae67f82f4d73607f9e2510004",
+  "domainSeparator": "0x7d0912933b0d8ad66b9ede38b52bc112310be369ef7e90b154a32105e1e9031b",
+  "encodeType": "IdentityMergeStep(TxHeader header,IdentityMergeStepBody body)IdentityMergeStepBody(bytes32 into,uint16 maxUnits)TxHeader(uint32 ruleVersion,bytes32 principal,uint8 keyType,bytes32 keyId,bytes32 authRef,uint32 nonceLane,uint64 nonce,uint64 notBefore,uint64 expiresAt,uint64 ethRefNumber,bytes32 ethRefHash,uint8 feeMode,bytes32 sponsorRef,uint128 maxFee,uint64 maxWork,uint128 tipPerRU)",
+  "header": {
+   "authRef": "0x0000000000000000000000000000000000000000000000000000000000000000",
+   "ethRefHash": "0x0000000000000000000000000000000000000000000000000000000000000000",
+   "ethRefNumber": 0,
+   "expiresAt": 1796349600000,
+   "feeMode": 3,
+   "keyId": "0x000000000000000000000000c990d4c0032fa9cdc029b161ba2d96b6cbcbeb07",
+   "keyType": 1,
+   "maxFee": 1000000000000000000,
+   "maxWork": 402950,
+   "nonce": 0,
+   "nonceLane": 0,
+   "notBefore": 1796346000000,
+   "principal": "0x0000000000000000000000000000000000000000000000000000000000000000",
+   "ruleVersion": 10,
+   "sponsorRef": "0x0000000000000000000000000000000000000000000000000000000000000000",
+   "tipPerRU": 0
+  },
+  "headerHash": "0xe4b07d7f36f782f27833e73483e64eb58855a15cbaed2f72a68693aae68c4119",
+  "op": "0x0114 IDENTITY_MERGE_STEP",
+  "payloadHash": "0xc86eace91baaab314c4222b9df84d515add08f6e56ccebc7dd94529f72afd475",
+  "signatures": [
+   {
+    "keyType": 1,
+    "proof": "0x",
+    "role": 0,
+    "sig": "0x3c7816bc5926f964408b91e6af7a423da52098d03d36265506fe5171f384e39b71093886c97679026296af1947059cf6268258a84a70b251df1673d036c1fded1c"
+   }
+  ],
+  "signedTx": "0x4001000125e6b17a932ef0ac9ee3d4931c7fa43f6a90758493f8939617d28dbfe043a0700000000a000000000000000000000000000000000000000000000000000000000000000001000000000000000000000000c990d4c0032fa9cdc029b161ba2d96b6cbcbeb0700000000000000000000000000000001a23e90b280000001a23ec7a10000030000000000000000000de0b6b3a764000000000000000626060000000000000000000000000000000001140001b08dfdd232d736ac9494ed2f83b87f6727ef555d871ae67f82f4d73607f9e2510004000000010001000000413c7816bc5926f964408b91e6af7a423da52098d03d36265506fe5171f384e39b71093886c97679026296af1947059cf6268258a84a70b251df1673d036c1fded1c00000000",
+  "signers": [
+   {
+    "address": "0xc990d4c0032fa9cdc029b161ba2d96b6cbcbeb07",
+    "role": 0
+   }
+  ],
+  "sigsHash": "0x65a494ceae7b5267be0429e78d8d49744e75479ba0399d6307e4496e6284c731",
+  "size": 294,
+  "txId": "0x362011eda5a644b2d2de44a799a3d6cd0a37e5ad2b24e57067f046bf539d7deb",
+  "typeHash": "0xa263c8b5e17c979ffb3ca73b5f1ffeea451a1e492d3812ce36b7364796c6f083"
+ },
+ "networkId": "0x25e6b17a932ef0ac9ee3d4931c7fa43f6a90758493f8939617d28dbfe043a070",
+ "oneKeyOnce": [
+  {
+   "case": "a keyType 5 entry, then keyType 6 with the same Q",
+   "code": "0x010F",
+   "detail": 33554435,
+   "goodSignatures": [
+    1,
+    1,
+    1
+   ],
+   "keyTypes": [
+    1,
+    5,
+    6
+   ]
+  },
+  {
+   "case": "two keyType 6 entries with the same Q, req 0 and req 1",
+   "code": "0x010F",
+   "detail": 33554434,
+   "goodSignatures": [
+    1,
+    1
+   ],
+   "keyTypes": [
+    6,
+    6
+   ]
+  },
+  {
+   "case": "a role-5 entry with the Q of entry 0",
+   "code": "0x010F",
+   "detail": 33554436,
+   "goodSignatures": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "keyTypes": [
+    5,
+    1,
+    5,
+    6
+   ]
+  },
+  {
+   "case": "distinct keys",
+   "code": "0x0000",
+   "detail": 0,
+   "goodSignatures": [
+    1,
+    1,
+    1
+   ],
+   "keyTypes": [
+    5,
+    6,
+    1
+   ]
+  },
+  {
+   "case": "a bad signature at entry 1, then entry 2 repeats entry 0's Q: the bad signature first",
+   "code": "0x0201",
+   "detail": 33554434,
+   "goodSignatures": [
+    1,
+    0,
+    1
+   ],
+   "keyTypes": [
+    5,
+    6,
+    6
+   ]
+  }
+ ],
+ "prices": {
+  "admission2": 367300,
+  "admissionL2": 91300,
+  "leastMaxWork16at0": 1904500,
+  "leastMaxWork16at48": 5024500,
+  "leastMaxWork2at0": 559100,
+  "leastMaxWork2at48": 3679100,
+  "mergeWorkBytes": 296,
+  "p65Admission": 131900,
+  "p65UnitRu": 319000,
+  "p65UnitWeight": 13,
+  "startStateBytes": 10049,
+  "stepLeastMaxWork1": 217750,
+  "stepLeastMaxWork48": 3272750,
+  "uWithP65": 129,
+  "walletRules": {
+   "leastMaxWork16at48": 5080000,
+   "leastMaxWork2at0": 562800,
+   "passkeys16MostUnits": 43,
+   "perEntry": 9800
+  }
+ },
+ "reserve": {
+  "U": 103,
+  "reserve": 41200000000000000,
+  "unitFee": 400000000000000
+ },
+ "sides": [
+  {
+   "bound": [
+    "0xb0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0",
+    "0xb1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1"
+   ],
+   "case": "no policy, every wallet signs",
+   "code": "0x0000",
+   "detail": 0,
+   "entries": [
+    [
+     0,
+     "0xb0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0"
+    ],
+    [
+     1,
+     "0xb1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1"
+    ]
+   ],
+   "policy": false
+  },
+  {
+   "bound": [
+    "0xb0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0",
+    "0xb1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1"
+   ],
+   "case": "no policy, one of two wallets",
+   "code": "0x2115",
+   "detail": 33554432,
+   "entries": [
+    [
+     0,
+     "0xb0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0"
+    ]
+   ],
+   "policy": false
+  },
+  {
+   "bound": [
+    "0xb0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0"
+   ],
+   "case": "no policy, one wallet of one",
+   "code": "0x0000",
+   "detail": 0,
+   "entries": [
+    [
+     0,
+     "0xb0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0"
+    ]
+   ],
+   "policy": false
+  },
+  {
+   "bound": [
+    "0xb0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0",
+    "0xb1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1",
+    "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2"
+   ],
+   "case": "no policy, an entry not bound to the side",
+   "code": "0x0205",
+   "detail": 33554434,
+   "entries": [
+    [
+     0,
+     "0xb0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0"
+    ],
+    [
+     1,
+     "0xb3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3"
+    ]
+   ],
+   "policy": false
+  },
+  {
+   "bound": [
+    "0x599d0b6eda78c3cb0bb126a32604bc12193432d8",
+    "0xd9fde8d8b61d8f9ca1fdae8974c87d739ac6bff2",
+    "0xf93fc5beebf202dc9d920a44cf612701b6b772ff"
+   ],
+   "case": "q's two lowest of three, no policy",
+   "code": "0x2115",
+   "detail": 33554432,
+   "entries": [
+    [
+     2,
+     "0x599d0b6eda78c3cb0bb126a32604bc12193432d8"
+    ],
+    [
+     3,
+     "0xd9fde8d8b61d8f9ca1fdae8974c87d739ac6bff2"
+    ]
+   ],
+   "policy": false
+  },
+  {
+   "bound": [
+    "0xb0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0",
+    "0xb1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1",
+    "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+    "0xb3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3"
+   ],
+   "case": "a 2-of-3 POLICY rule, two members sign",
+   "code": "0x0000",
+   "detail": 0,
+   "entries": [
+    [
+     0,
+     "0xb0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0"
+    ],
+    [
+     1,
+     "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2"
+    ]
+   ],
+   "policy": true
+  },
+  {
+   "bound": [
+    "0xb0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0",
+    "0xb1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1",
+    "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+    "0xb3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3"
+   ],
+   "case": "a 2-of-3 POLICY rule, three members sign: not minimal",
+   "code": "0x0212",
+   "detail": 33554432,
+   "entries": [
+    [
+     0,
+     "0xb0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0"
+    ],
+    [
+     1,
+     "0xb1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1"
+    ],
+    [
+     2,
+     "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2"
+    ]
+   ],
+   "policy": true
+  },
+  {
+   "bound": [
+    "0xb0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0",
+    "0xb1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1",
+    "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+    "0xb3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3"
+   ],
+   "case": "a 2-of-3 POLICY rule, one member signs",
+   "code": "0x0212",
+   "detail": 33554432,
+   "entries": [
+    [
+     0,
+     "0xb0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0"
+    ]
+   ],
+   "policy": true
+  },
+  {
+   "bound": [
+    "0xb0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0",
+    "0xb1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1",
+    "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+    "0xb3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3"
+   ],
+   "case": "a 2-of-3 POLICY rule, a bound non-member signs",
+   "code": "0x0205",
+   "detail": 33554434,
+   "entries": [
+    [
+     0,
+     "0xb0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0"
+    ],
+    [
+     1,
+     "0xb3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3"
+    ]
+   ],
+   "policy": true
+  }
+ ],
+ "signatureList": [
+  {
+   "case": "entry 0 alone",
+   "code": "0x010F",
+   "detail": 33554432,
+   "roles": [
+    0
+   ]
+  },
+  {
+   "case": "entry 0 of role 2, alone: entry 0's fault first",
+   "code": "0x010F",
+   "detail": 33554433,
+   "roles": [
+    2
+   ]
+  },
+  {
+   "case": "no MERGE_SOURCE entry",
+   "code": "0x010F",
+   "detail": 33554434,
+   "roles": [
+    0,
+    2
+   ]
+  },
+  {
+   "case": "role 2 after role 5",
+   "code": "0x010F",
+   "detail": 33554435,
+   "roles": [
+    0,
+    5,
+    2
+   ]
+  },
+  {
+   "case": "a role 3 entry",
+   "code": "0x010F",
+   "detail": 33554434,
+   "roles": [
+    0,
+    3,
+    5
+   ]
+  },
+  {
+   "case": "a 64-byte sig",
+   "code": "0x010F",
+   "detail": 33554435,
+   "roles": [
+    0,
+    2,
+    5
+   ]
+  },
+  {
+   "case": "a MERGE_SOURCE entry on IDENTITY_JOIN",
+   "code": "0x010F",
+   "detail": 33554434,
+   "roles": [
+    0,
+    5
+   ]
+  },
+  {
+   "case": "roles 0, 2, 5 on RATING_SET: the role-5 entry, a role RATING_SET does not take, at its own item 3",
+   "code": "0x010F",
+   "detail": 33554435,
+   "roles": [
+    0,
+    2,
+    5
+   ]
+  },
+  {
+   "case": "a co-signer on IDENTITY_KEEP, which takes none: item 2",
+   "code": "0x010F",
+   "detail": 33554434,
+   "roles": [
+    0,
+    2
+   ]
+  },
+  {
+   "case": "a co-signed IDENTITY_MERGE_STEP: entry 0 and a role 2 co-signer, admitted at step 5",
+   "code": "0x0000",
+   "detail": 0,
+   "roles": [
+    0,
+    2
+   ]
+  },
+  {
+   "case": "role 5 entries in descending order",
+   "code": "0x010F",
+   "detail": 33554436,
+   "roles": [
+    0,
+    2,
+    5,
+    5
+   ]
+  },
+  {
+   "case": "one wallet twice as role 5",
+   "code": "0x010F",
+   "detail": 33554436,
+   "roles": [
+    0,
+    2,
+    5,
+    5
+   ]
+  },
+  {
+   "case": "entry 0's wallet again as role 5",
+   "code": "0x010F",
+   "detail": 33554435,
+   "roles": [
+    0,
+    2,
+    5
+   ]
+  },
+  {
+   "case": "the list as signed",
+   "code": "0x0000",
+   "detail": 0,
+   "roles": [
+    0,
+    2,
+    5,
+    5,
+    5
+   ]
+  },
+  {
+   "case": "q's two lowest wallets only: step 5 and step 8 pass, step 9's side test refuses (below)",
+   "code": "0x0000",
+   "detail": 0,
+   "roles": [
+    0,
+    2,
+    5,
+    5
+   ]
+  }
+ ],
+ "tdhLent": [
+  {
+   "case": "p has no PtdhHolder",
+   "code": "0x0000",
+   "detail": 0,
+   "p65": true,
+   "ptdhHolder": null,
+   "ptdhReadsCharged": 7400,
+   "reserveCovered": true
+  },
+  {
+   "case": "p lent TDH and none of it is in use",
+   "code": "0x0000",
+   "detail": 0,
+   "p65": true,
+   "ptdhHolder": {
+    "outNic": 0,
+    "outRep": 100,
+    "outWaveRep": 0,
+    "usedNic": 0,
+    "usedRep": 0,
+    "usedWaveRep": 0
+   },
+   "ptdhReadsCharged": 7400,
+   "reserveCovered": true
+  },
+  {
+   "case": "x rated T for p under p's grant, usedRep 10",
+   "code": "0x2118",
+   "detail": 0,
+   "p65": true,
+   "ptdhHolder": {
+    "outNic": 0,
+    "outRep": 100,
+    "outWaveRep": 0,
+    "usedNic": 0,
+    "usedRep": 10,
+    "usedWaveRep": 0
+   },
+   "ptdhReadsCharged": 7400,
+   "reserveCovered": true
+  },
+  {
+   "case": "usedNic 1",
+   "code": "0x2118",
+   "detail": 0,
+   "p65": true,
+   "ptdhHolder": {
+    "outNic": 100,
+    "outRep": 0,
+    "outWaveRep": 0,
+    "usedNic": 1,
+    "usedRep": 0,
+    "usedWaveRep": 0
+   },
+   "ptdhReadsCharged": 7400,
+   "reserveCovered": true
+  },
+  {
+   "case": "usedWaveRep 5",
+   "code": "0x2118",
+   "detail": 0,
+   "p65": true,
+   "ptdhHolder": {
+    "outNic": 0,
+    "outRep": 0,
+    "outWaveRep": 100,
+    "usedNic": 0,
+    "usedRep": 0,
+    "usedWaveRep": 5
+   },
+   "ptdhReadsCharged": 7400,
+   "reserveCovered": true
+  },
+  {
+   "case": "usedRep 10 under a rule set without P65's row: no check",
+   "code": "0x0000",
+   "detail": 0,
+   "p65": false,
+   "ptdhHolder": {
+    "outNic": 0,
+    "outRep": 100,
+    "outWaveRep": 0,
+    "usedNic": 0,
+    "usedRep": 10,
+    "usedWaveRep": 0
+   },
+   "ptdhReadsCharged": 0,
+   "reserveCovered": true
+  },
+  {
+   "case": "usedNic 1 under a rule set without P65's row: no check",
+   "code": "0x0000",
+   "detail": 0,
+   "p65": false,
+   "ptdhHolder": {
+    "outNic": 100,
+    "outRep": 0,
+    "outWaveRep": 0,
+    "usedNic": 1,
+    "usedRep": 0,
+    "usedWaveRep": 0
+   },
+   "ptdhReadsCharged": 0,
+   "reserveCovered": true
+  },
+  {
+   "case": "usedWaveRep 5 under a rule set without P65's row: no check",
+   "code": "0x0000",
+   "detail": 0,
+   "p65": false,
+   "ptdhHolder": {
+    "outNic": 0,
+    "outRep": 0,
+    "outWaveRep": 100,
+    "usedNic": 0,
+    "usedRep": 0,
+    "usedWaveRep": 5
+   },
+   "ptdhReadsCharged": 0,
+   "reserveCovered": true
+  },
+  {
+   "case": "the reserve not covered and usedRep 10: check 7 first, charged q's read alone",
+   "code": "0x1007",
+   "detail": 0,
+   "p65": true,
+   "ptdhHolder": {
+    "outNic": 0,
+    "outRep": 100,
+    "outWaveRep": 0,
+    "usedNic": 0,
+    "usedRep": 10,
+    "usedWaveRep": 0
+   },
+   "ptdhReadsCharged": 3700,
+   "reserveCovered": false
+  }
+ ],
+ "walletRules": [
+  {
+   "case": "a helper key at entry 0",
+   "code": "0x0205",
+   "detail": 33554433,
+   "entry": 0,
+   "lane": 0,
+   "tip": 0
+  },
+  {
+   "case": "a helper key at a later entry",
+   "code": "0x0205",
+   "detail": 33554436,
+   "entry": 3,
+   "lane": 0,
+   "tip": 0
+  },
+  {
+   "case": "a key that is no member, at entry 0",
+   "code": "0x0205",
+   "detail": 33554433,
+   "entry": 0,
+   "lane": 0,
+   "tip": 0
+  },
+  {
+   "case": "a tip by a key meeting POLICY but not MONEY",
+   "code": "0x0213",
+   "detail": 17760256,
+   "entry": 0,
+   "lane": 0,
+   "tip": 1
+  },
+  {
+   "case": "the same key with no tip",
+   "code": "0x0000",
+   "detail": 0,
+   "entry": 0,
+   "lane": 0,
+   "tip": 0
+  },
+  {
+   "case": "the same key on safety lane 8: it meets POLICY",
+   "code": "0x0000",
+   "detail": 0,
+   "entry": 0,
+   "lane": 8,
+   "tip": 0
+  },
+  {
+   "case": "a 2-of-3 POLICY rule that one key cannot meet",
+   "code": "0x2212",
+   "detail": 33554433,
+   "entry": 0,
+   "lane": 0,
+   "tip": 0
+  },
+  {
+   "case": "the same at a later entry",
+   "code": "0x2212",
+   "detail": 33554435,
+   "entry": 2,
+   "lane": 0,
+   "tip": 0
+  }
+ ]
+}

@@ -1,0 +1,1064 @@
+{
+  "drafts": [
+    {
+      "draft": {
+        "envelope": {
+          "header": {
+            "authRef": "0x0000000000000000000000000000000000000000000000000000000000000000",
+            "ethRefHash": "0x0000000000000000000000000000000000000000000000000000000000000000",
+            "ethRefNumber": "0",
+            "expiresAt": "1800003960000",
+            "feeMode": 3,
+            "keyId": "0x0000000000000000000000000101010101010101010101010101010101010101",
+            "keyType": 1,
+            "maxFee": "2861460000000000000",
+            "maxWork": "742850",
+            "nonce": "0",
+            "nonceLane": 0,
+            "notBefore": "1800000300000",
+            "principal": "0x0000000000000000000000000000000000000000000000000000000000000000",
+            "ruleVersion": 10,
+            "sponsorRef": "0x0000000000000000000000000000000000000000000000000000000000000000",
+            "tipPerRu": "0"
+          },
+          "networkId": "0x4242424242424242424242424242424242424242424242424242424242424242"
+        },
+        "fee": {
+          "maxFee": "2861460000000000000",
+          "maxWork": "742850",
+          "sizeBytes": 520,
+          "worst": "1271760000000000000"
+        },
+        "feePayer": {
+          "account": "0x0101010101010101010101010101010101010101",
+          "kind": "wallet"
+        },
+        "handleClaimTdh": null,
+        "opName": "ORDER_CREATE",
+        "opType": 5132,
+        "opVersion": 1,
+        "readAt": 12,
+        "signatures": [
+          {
+            "keyType": 1,
+            "role": 0,
+            "signer": "0x0101010101010101010101010101010101010101"
+          }
+        ],
+        "sponsorApproval": null,
+        "txId": "0x15e931ee9263e983ab267a6fd31a5191be0e32731d6096c68a935706b2f993be",
+        "typedData": {
+          "domain": {
+            "name": "6529 Network",
+            "salt": "0x4242424242424242424242424242424242424242424242424242424242424242",
+            "version": "1"
+          },
+          "message": {
+            "body": {
+              "bind": "0xb1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1",
+              "classIndex": 2,
+              "endUnitPrice": "3000000000000000000",
+              "expiresMs": "1802592000000",
+              "makerFee": {
+                "bps": 0,
+                "flat": "0",
+                "recipient": "0x0000000000000000000000000000000000000000000000000000000000000000"
+              },
+              "minKeep": "0",
+              "payAsset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+              "quantity": "1",
+              "serial": "7",
+              "side": 1,
+              "startMs": "0",
+              "taker": "0x0000000000000000000000000000000000000000000000000000000000000000",
+              "unitPrice": "3000000000000000000",
+              "workId": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3"
+            },
+            "header": {
+              "authRef": "0x0000000000000000000000000000000000000000000000000000000000000000",
+              "ethRefHash": "0x0000000000000000000000000000000000000000000000000000000000000000",
+              "ethRefNumber": "0",
+              "expiresAt": "1800003960000",
+              "feeMode": 3,
+              "keyId": "0x0000000000000000000000000101010101010101010101010101010101010101",
+              "keyType": 1,
+              "maxFee": "2861460000000000000",
+              "maxWork": "742850",
+              "nonce": "0",
+              "nonceLane": 0,
+              "notBefore": "1800000300000",
+              "principal": "0x0000000000000000000000000000000000000000000000000000000000000000",
+              "ruleVersion": 10,
+              "sponsorRef": "0x0000000000000000000000000000000000000000000000000000000000000000",
+              "tipPerRU": "0"
+            }
+          },
+          "primaryType": "OrderCreate",
+          "types": {
+            "EIP712Domain": [
+              {
+                "name": "name",
+                "type": "string"
+              },
+              {
+                "name": "version",
+                "type": "string"
+              },
+              {
+                "name": "salt",
+                "type": "bytes32"
+              }
+            ],
+            "Fee": [
+              {
+                "name": "recipient",
+                "type": "bytes32"
+              },
+              {
+                "name": "bps",
+                "type": "uint16"
+              },
+              {
+                "name": "flat",
+                "type": "uint128"
+              }
+            ],
+            "OrderCreate": [
+              {
+                "name": "header",
+                "type": "TxHeader"
+              },
+              {
+                "name": "body",
+                "type": "OrderCreateBody"
+              }
+            ],
+            "OrderCreateBody": [
+              {
+                "name": "side",
+                "type": "uint8"
+              },
+              {
+                "name": "workId",
+                "type": "bytes32"
+              },
+              {
+                "name": "classIndex",
+                "type": "uint8"
+              },
+              {
+                "name": "serial",
+                "type": "uint64"
+              },
+              {
+                "name": "quantity",
+                "type": "uint64"
+              },
+              {
+                "name": "unitPrice",
+                "type": "uint128"
+              },
+              {
+                "name": "endUnitPrice",
+                "type": "uint128"
+              },
+              {
+                "name": "payAsset",
+                "type": "bytes32"
+              },
+              {
+                "name": "startMs",
+                "type": "uint64"
+              },
+              {
+                "name": "expiresMs",
+                "type": "uint64"
+              },
+              {
+                "name": "taker",
+                "type": "bytes32"
+              },
+              {
+                "name": "makerFee",
+                "type": "Fee"
+              },
+              {
+                "name": "bind",
+                "type": "bytes32"
+              },
+              {
+                "name": "minKeep",
+                "type": "uint128"
+              }
+            ],
+            "TxHeader": [
+              {
+                "name": "ruleVersion",
+                "type": "uint32"
+              },
+              {
+                "name": "principal",
+                "type": "bytes32"
+              },
+              {
+                "name": "keyType",
+                "type": "uint8"
+              },
+              {
+                "name": "keyId",
+                "type": "bytes32"
+              },
+              {
+                "name": "authRef",
+                "type": "bytes32"
+              },
+              {
+                "name": "nonceLane",
+                "type": "uint32"
+              },
+              {
+                "name": "nonce",
+                "type": "uint64"
+              },
+              {
+                "name": "notBefore",
+                "type": "uint64"
+              },
+              {
+                "name": "expiresAt",
+                "type": "uint64"
+              },
+              {
+                "name": "ethRefNumber",
+                "type": "uint64"
+              },
+              {
+                "name": "ethRefHash",
+                "type": "bytes32"
+              },
+              {
+                "name": "feeMode",
+                "type": "uint8"
+              },
+              {
+                "name": "sponsorRef",
+                "type": "bytes32"
+              },
+              {
+                "name": "maxFee",
+                "type": "uint128"
+              },
+              {
+                "name": "maxWork",
+                "type": "uint64"
+              },
+              {
+                "name": "tipPerRU",
+                "type": "uint128"
+              }
+            ]
+          }
+        },
+        "unsigned": "0x4001000142424242424242424242424242424242424242424242424242424242424242420000000a000000000000000000000000000000000000000000000000000000000000000001000000000000000000000000010101010101010101010101010101010101010100000000000000000000000000000001a31860e3e0000001a31898bcc0000300000000000000000027b5f2b596fd400000000000000b55c200000000000000000000000000000000140c000101c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c30200000000000000070000000000000001000000000000000029a2241af62c0000000000000000000029a2241af62c0000805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e0000000000000000000001a3b2db180000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b100000000000000000000000000000000",
+        "walletPolicy": null
+      },
+      "request": {
+        "body": {
+          "bind": "0xb1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1",
+          "classIndex": 2,
+          "endUnitPrice": "3000000000000000000",
+          "expiresMs": "1802592000000",
+          "makerFee": {
+            "bps": 0,
+            "flat": "0",
+            "recipient": "0x0000000000000000000000000000000000000000000000000000000000000000"
+          },
+          "minKeep": "0",
+          "payAsset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+          "quantity": "1",
+          "serial": "7",
+          "side": 1,
+          "startMs": "0",
+          "taker": "0x0000000000000000000000000000000000000000000000000000000000000000",
+          "unitPrice": "3000000000000000000",
+          "workId": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3"
+        },
+        "opType": "ORDER_CREATE",
+        "principal": null,
+        "signer": "0x0101010101010101010101010101010101010101",
+        "validForMs": 3600000
+      }
+    },
+    {
+      "draft": {
+        "envelope": {
+          "header": {
+            "authRef": "0x0000000000000000000000000000000000000000000000000000000000000000",
+            "ethRefHash": "0x0000000000000000000000000000000000000000000000000000000000000000",
+            "ethRefNumber": "0",
+            "expiresAt": "1800003960000",
+            "feeMode": 3,
+            "keyId": "0x0000000000000000000000000101010101010101010101010101010101010101",
+            "keyType": 1,
+            "maxFee": "2868300000000000000",
+            "maxWork": "744750",
+            "nonce": "0",
+            "nonceLane": 0,
+            "notBefore": "1800000300000",
+            "principal": "0x0000000000000000000000000000000000000000000000000000000000000000",
+            "ruleVersion": 10,
+            "sponsorRef": "0x0000000000000000000000000000000000000000000000000000000000000000",
+            "tipPerRu": "0"
+          },
+          "networkId": "0x4242424242424242424242424242424242424242424242424242424242424242"
+        },
+        "fee": {
+          "maxFee": "2868300000000000000",
+          "maxWork": "744750",
+          "sizeBytes": 520,
+          "worst": "1274800000000000000"
+        },
+        "feePayer": {
+          "account": "0x0101010101010101010101010101010101010101",
+          "kind": "wallet"
+        },
+        "handleClaimTdh": null,
+        "opName": "ORDER_CREATE",
+        "opType": 5132,
+        "opVersion": 1,
+        "readAt": 12,
+        "signatures": [
+          {
+            "keyType": 1,
+            "role": 0,
+            "signer": "0x0101010101010101010101010101010101010101"
+          }
+        ],
+        "sponsorApproval": null,
+        "txId": "0xcc0f39fcca1ba7a894157e71251795f47ca956223a0d69c05b1d511f9690d11b",
+        "typedData": {
+          "domain": {
+            "name": "6529 Network",
+            "salt": "0x4242424242424242424242424242424242424242424242424242424242424242",
+            "version": "1"
+          },
+          "message": {
+            "body": {
+              "bind": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+              "classIndex": 1,
+              "endUnitPrice": "1000000000000000000",
+              "expiresMs": "1802592000000",
+              "makerFee": {
+                "bps": 0,
+                "flat": "0",
+                "recipient": "0x0000000000000000000000000000000000000000000000000000000000000000"
+              },
+              "minKeep": "0",
+              "payAsset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+              "quantity": "3",
+              "serial": "0",
+              "side": 1,
+              "startMs": "0",
+              "taker": "0x0000000000000000000000000202020202020202020202020202020202020202",
+              "unitPrice": "2000000000000000000",
+              "workId": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3"
+            },
+            "header": {
+              "authRef": "0x0000000000000000000000000000000000000000000000000000000000000000",
+              "ethRefHash": "0x0000000000000000000000000000000000000000000000000000000000000000",
+              "ethRefNumber": "0",
+              "expiresAt": "1800003960000",
+              "feeMode": 3,
+              "keyId": "0x0000000000000000000000000101010101010101010101010101010101010101",
+              "keyType": 1,
+              "maxFee": "2868300000000000000",
+              "maxWork": "744750",
+              "nonce": "0",
+              "nonceLane": 0,
+              "notBefore": "1800000300000",
+              "principal": "0x0000000000000000000000000000000000000000000000000000000000000000",
+              "ruleVersion": 10,
+              "sponsorRef": "0x0000000000000000000000000000000000000000000000000000000000000000",
+              "tipPerRU": "0"
+            }
+          },
+          "primaryType": "OrderCreate",
+          "types": {
+            "EIP712Domain": [
+              {
+                "name": "name",
+                "type": "string"
+              },
+              {
+                "name": "version",
+                "type": "string"
+              },
+              {
+                "name": "salt",
+                "type": "bytes32"
+              }
+            ],
+            "Fee": [
+              {
+                "name": "recipient",
+                "type": "bytes32"
+              },
+              {
+                "name": "bps",
+                "type": "uint16"
+              },
+              {
+                "name": "flat",
+                "type": "uint128"
+              }
+            ],
+            "OrderCreate": [
+              {
+                "name": "header",
+                "type": "TxHeader"
+              },
+              {
+                "name": "body",
+                "type": "OrderCreateBody"
+              }
+            ],
+            "OrderCreateBody": [
+              {
+                "name": "side",
+                "type": "uint8"
+              },
+              {
+                "name": "workId",
+                "type": "bytes32"
+              },
+              {
+                "name": "classIndex",
+                "type": "uint8"
+              },
+              {
+                "name": "serial",
+                "type": "uint64"
+              },
+              {
+                "name": "quantity",
+                "type": "uint64"
+              },
+              {
+                "name": "unitPrice",
+                "type": "uint128"
+              },
+              {
+                "name": "endUnitPrice",
+                "type": "uint128"
+              },
+              {
+                "name": "payAsset",
+                "type": "bytes32"
+              },
+              {
+                "name": "startMs",
+                "type": "uint64"
+              },
+              {
+                "name": "expiresMs",
+                "type": "uint64"
+              },
+              {
+                "name": "taker",
+                "type": "bytes32"
+              },
+              {
+                "name": "makerFee",
+                "type": "Fee"
+              },
+              {
+                "name": "bind",
+                "type": "bytes32"
+              },
+              {
+                "name": "minKeep",
+                "type": "uint128"
+              }
+            ],
+            "TxHeader": [
+              {
+                "name": "ruleVersion",
+                "type": "uint32"
+              },
+              {
+                "name": "principal",
+                "type": "bytes32"
+              },
+              {
+                "name": "keyType",
+                "type": "uint8"
+              },
+              {
+                "name": "keyId",
+                "type": "bytes32"
+              },
+              {
+                "name": "authRef",
+                "type": "bytes32"
+              },
+              {
+                "name": "nonceLane",
+                "type": "uint32"
+              },
+              {
+                "name": "nonce",
+                "type": "uint64"
+              },
+              {
+                "name": "notBefore",
+                "type": "uint64"
+              },
+              {
+                "name": "expiresAt",
+                "type": "uint64"
+              },
+              {
+                "name": "ethRefNumber",
+                "type": "uint64"
+              },
+              {
+                "name": "ethRefHash",
+                "type": "bytes32"
+              },
+              {
+                "name": "feeMode",
+                "type": "uint8"
+              },
+              {
+                "name": "sponsorRef",
+                "type": "bytes32"
+              },
+              {
+                "name": "maxFee",
+                "type": "uint128"
+              },
+              {
+                "name": "maxWork",
+                "type": "uint64"
+              },
+              {
+                "name": "tipPerRU",
+                "type": "uint128"
+              }
+            ]
+          }
+        },
+        "unsigned": "0x4001000142424242424242424242424242424242424242424242424242424242424242420000000a000000000000000000000000000000000000000000000000000000000000000001000000000000000000000000010101010101010101010101010101010101010100000000000000000000000000000001a31860e3e0000001a31898bcc0000300000000000000000027ce3fa73140c00000000000000b5d2e00000000000000000000000000000000140c000101c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3010000000000000000000000000000000300000000000000001bc16d674ec8000000000000000000000de0b6b3a7640000805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e0000000000000000000001a3b2db180000000000000000000000000002020202020202020202020202020202020202020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b200000000000000000000000000000000",
+        "walletPolicy": null
+      },
+      "request": {
+        "body": {
+          "bind": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+          "classIndex": 1,
+          "endUnitPrice": "1000000000000000000",
+          "expiresMs": "1802592000000",
+          "makerFee": {
+            "bps": 0,
+            "flat": "0",
+            "recipient": "0x0000000000000000000000000000000000000000000000000000000000000000"
+          },
+          "minKeep": "0",
+          "payAsset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+          "quantity": "3",
+          "serial": "0",
+          "side": 1,
+          "startMs": "0",
+          "taker": "0x0000000000000000000000000202020202020202020202020202020202020202",
+          "unitPrice": "2000000000000000000",
+          "workId": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3"
+        },
+        "opType": "ORDER_CREATE",
+        "principal": null,
+        "signer": "0x0101010101010101010101010101010101010101",
+        "validForMs": 3600000
+      }
+    },
+    {
+      "draft": {
+        "envelope": {
+          "header": {
+            "authRef": "0x0000000000000000000000000000000000000000000000000000000000000000",
+            "ethRefHash": "0x0000000000000000000000000000000000000000000000000000000000000000",
+            "ethRefNumber": "0",
+            "expiresAt": "1800003960000",
+            "feeMode": 3,
+            "keyId": "0x0000000000000000000000000101010101010101010101010101010101010101",
+            "keyType": 1,
+            "maxFee": "4106520000000000000",
+            "maxWork": "1102800",
+            "nonce": "0",
+            "nonceLane": 0,
+            "notBefore": "1800000300000",
+            "principal": "0x0000000000000000000000000000000000000000000000000000000000000000",
+            "ruleVersion": 10,
+            "sponsorRef": "0x0000000000000000000000000000000000000000000000000000000000000000",
+            "tipPerRu": "0"
+          },
+          "networkId": "0x4242424242424242424242424242424242424242424242424242424242424242"
+        },
+        "fee": {
+          "maxFee": "4106520000000000000",
+          "maxWork": "1102800",
+          "sizeBytes": 379,
+          "worst": "1825120000000000000"
+        },
+        "feePayer": {
+          "account": "0x0101010101010101010101010101010101010101",
+          "kind": "wallet"
+        },
+        "handleClaimTdh": null,
+        "opName": "ORDER_FILL",
+        "opType": 5134,
+        "opVersion": 1,
+        "readAt": 12,
+        "signatures": [
+          {
+            "keyType": 1,
+            "role": 0,
+            "signer": "0x0101010101010101010101010101010101010101"
+          }
+        ],
+        "sponsorApproval": null,
+        "txId": "0x4c923c12b1fcd14a258413b37bbaf627b9d0e906c65fb7d23099d1c240bbfb2a",
+        "typedData": {
+          "domain": {
+            "name": "6529 Network",
+            "salt": "0x4242424242424242424242424242424242424242424242424242424242424242",
+            "version": "1"
+          },
+          "message": {
+            "body": {
+              "coSigs": [],
+              "limit": "5000000000000000000",
+              "orderRef": "0x9393939393939393939393939393939393939393939393939393939393939393",
+              "quantity": "2",
+              "serial": "0",
+              "signed": "0x",
+              "takerFee": {
+                "bps": 0,
+                "flat": "0",
+                "recipient": "0x0000000000000000000000000000000000000000000000000000000000000000"
+              }
+            },
+            "header": {
+              "authRef": "0x0000000000000000000000000000000000000000000000000000000000000000",
+              "ethRefHash": "0x0000000000000000000000000000000000000000000000000000000000000000",
+              "ethRefNumber": "0",
+              "expiresAt": "1800003960000",
+              "feeMode": 3,
+              "keyId": "0x0000000000000000000000000101010101010101010101010101010101010101",
+              "keyType": 1,
+              "maxFee": "4106520000000000000",
+              "maxWork": "1102800",
+              "nonce": "0",
+              "nonceLane": 0,
+              "notBefore": "1800000300000",
+              "principal": "0x0000000000000000000000000000000000000000000000000000000000000000",
+              "ruleVersion": 10,
+              "sponsorRef": "0x0000000000000000000000000000000000000000000000000000000000000000",
+              "tipPerRU": "0"
+            }
+          },
+          "primaryType": "OrderFill",
+          "types": {
+            "EIP712Domain": [
+              {
+                "name": "name",
+                "type": "string"
+              },
+              {
+                "name": "version",
+                "type": "string"
+              },
+              {
+                "name": "salt",
+                "type": "bytes32"
+              }
+            ],
+            "Fee": [
+              {
+                "name": "recipient",
+                "type": "bytes32"
+              },
+              {
+                "name": "bps",
+                "type": "uint16"
+              },
+              {
+                "name": "flat",
+                "type": "uint128"
+              }
+            ],
+            "OrderFill": [
+              {
+                "name": "header",
+                "type": "TxHeader"
+              },
+              {
+                "name": "body",
+                "type": "OrderFillBody"
+              }
+            ],
+            "OrderFillBody": [
+              {
+                "name": "orderRef",
+                "type": "bytes32"
+              },
+              {
+                "name": "quantity",
+                "type": "uint64"
+              },
+              {
+                "name": "serial",
+                "type": "uint64"
+              },
+              {
+                "name": "limit",
+                "type": "uint128"
+              },
+              {
+                "name": "takerFee",
+                "type": "Fee"
+              },
+              {
+                "name": "signed",
+                "type": "bytes"
+              },
+              {
+                "name": "coSigs",
+                "type": "bytes[]"
+              }
+            ],
+            "TxHeader": [
+              {
+                "name": "ruleVersion",
+                "type": "uint32"
+              },
+              {
+                "name": "principal",
+                "type": "bytes32"
+              },
+              {
+                "name": "keyType",
+                "type": "uint8"
+              },
+              {
+                "name": "keyId",
+                "type": "bytes32"
+              },
+              {
+                "name": "authRef",
+                "type": "bytes32"
+              },
+              {
+                "name": "nonceLane",
+                "type": "uint32"
+              },
+              {
+                "name": "nonce",
+                "type": "uint64"
+              },
+              {
+                "name": "notBefore",
+                "type": "uint64"
+              },
+              {
+                "name": "expiresAt",
+                "type": "uint64"
+              },
+              {
+                "name": "ethRefNumber",
+                "type": "uint64"
+              },
+              {
+                "name": "ethRefHash",
+                "type": "bytes32"
+              },
+              {
+                "name": "feeMode",
+                "type": "uint8"
+              },
+              {
+                "name": "sponsorRef",
+                "type": "bytes32"
+              },
+              {
+                "name": "maxFee",
+                "type": "uint128"
+              },
+              {
+                "name": "maxWork",
+                "type": "uint64"
+              },
+              {
+                "name": "tipPerRU",
+                "type": "uint128"
+              }
+            ]
+          }
+        },
+        "unsigned": "0x4001000142424242424242424242424242424242424242424242424242424242424242420000000a000000000000000000000000000000000000000000000000000000000000000001000000000000000000000000010101010101010101010101010101010101010100000000000000000000000000000001a31860e3e0000001a31898bcc0000300000000000000000038fd4a2ec7098000000000000010d3d000000000000000000000000000000000140e000193939393939393939393939393939393939393939393939393939393939393930000000000000002000000000000000000000000000000004563918244f4000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+        "walletPolicy": null
+      },
+      "request": {
+        "body": {
+          "coSigs": [],
+          "limit": "5000000000000000000",
+          "orderRef": "0x9393939393939393939393939393939393939393939393939393939393939393",
+          "quantity": "2",
+          "serial": "0",
+          "signed": "0x",
+          "takerFee": {
+            "bps": 0,
+            "flat": "0",
+            "recipient": "0x0000000000000000000000000000000000000000000000000000000000000000"
+          }
+        },
+        "opType": "ORDER_FILL",
+        "principal": null,
+        "signer": "0x0101010101010101010101010101010101010101",
+        "validForMs": 3600000
+      }
+    },
+    {
+      "draft": {
+        "envelope": {
+          "header": {
+            "authRef": "0x0000000000000000000000000000000000000000000000000000000000000000",
+            "ethRefHash": "0x0000000000000000000000000000000000000000000000000000000000000000",
+            "ethRefNumber": "0",
+            "expiresAt": "1800003960000",
+            "feeMode": 3,
+            "keyId": "0x0000000000000000000000000101010101010101010101010101010101010101",
+            "keyType": 1,
+            "maxFee": "1249560000000000000",
+            "maxWork": "310900",
+            "nonce": "0",
+            "nonceLane": 0,
+            "notBefore": "1800000300000",
+            "principal": "0x0000000000000000000000000000000000000000000000000000000000000000",
+            "ruleVersion": 10,
+            "sponsorRef": "0x0000000000000000000000000000000000000000000000000000000000000000",
+            "tipPerRu": "0"
+          },
+          "networkId": "0x4242424242424242424242424242424242424242424242424242424242424242"
+        },
+        "fee": {
+          "maxFee": "1249560000000000000",
+          "maxWork": "310900",
+          "sizeBytes": 362,
+          "worst": "555360000000000000"
+        },
+        "feePayer": {
+          "account": "0x0101010101010101010101010101010101010101",
+          "kind": "wallet"
+        },
+        "handleClaimTdh": null,
+        "opName": "ORDER_CANCEL",
+        "opType": 5133,
+        "opVersion": 1,
+        "readAt": 12,
+        "signatures": [
+          {
+            "keyType": 1,
+            "role": 0,
+            "signer": "0x0101010101010101010101010101010101010101"
+          }
+        ],
+        "sponsorApproval": null,
+        "txId": "0x27bc33346e9648290d90aa5816c11584e25cfb4b265e564dad195a420f96ffc4",
+        "typedData": {
+          "domain": {
+            "name": "6529 Network",
+            "salt": "0x4242424242424242424242424242424242424242424242424242424242424242",
+            "version": "1"
+          },
+          "message": {
+            "body": {
+              "orders": [
+                {
+                  "expiresMs": "0",
+                  "form": 1,
+                  "ref": "0x9393939393939393939393939393939393939393939393939393939393939393",
+                  "startMs": "0"
+                },
+                {
+                  "expiresMs": "0",
+                  "form": 1,
+                  "ref": "0x9696969696969696969696969696969696969696969696969696969696969696",
+                  "startMs": "0"
+                }
+              ]
+            },
+            "header": {
+              "authRef": "0x0000000000000000000000000000000000000000000000000000000000000000",
+              "ethRefHash": "0x0000000000000000000000000000000000000000000000000000000000000000",
+              "ethRefNumber": "0",
+              "expiresAt": "1800003960000",
+              "feeMode": 3,
+              "keyId": "0x0000000000000000000000000101010101010101010101010101010101010101",
+              "keyType": 1,
+              "maxFee": "1249560000000000000",
+              "maxWork": "310900",
+              "nonce": "0",
+              "nonceLane": 0,
+              "notBefore": "1800000300000",
+              "principal": "0x0000000000000000000000000000000000000000000000000000000000000000",
+              "ruleVersion": 10,
+              "sponsorRef": "0x0000000000000000000000000000000000000000000000000000000000000000",
+              "tipPerRU": "0"
+            }
+          },
+          "primaryType": "OrderCancel",
+          "types": {
+            "EIP712Domain": [
+              {
+                "name": "name",
+                "type": "string"
+              },
+              {
+                "name": "version",
+                "type": "string"
+              },
+              {
+                "name": "salt",
+                "type": "bytes32"
+              }
+            ],
+            "OrderCancel": [
+              {
+                "name": "header",
+                "type": "TxHeader"
+              },
+              {
+                "name": "body",
+                "type": "OrderCancelBody"
+              }
+            ],
+            "OrderCancelBody": [
+              {
+                "name": "orders",
+                "type": "OrderCancelEntry[]"
+              }
+            ],
+            "OrderCancelEntry": [
+              {
+                "name": "form",
+                "type": "uint8"
+              },
+              {
+                "name": "ref",
+                "type": "bytes32"
+              },
+              {
+                "name": "startMs",
+                "type": "uint64"
+              },
+              {
+                "name": "expiresMs",
+                "type": "uint64"
+              }
+            ],
+            "TxHeader": [
+              {
+                "name": "ruleVersion",
+                "type": "uint32"
+              },
+              {
+                "name": "principal",
+                "type": "bytes32"
+              },
+              {
+                "name": "keyType",
+                "type": "uint8"
+              },
+              {
+                "name": "keyId",
+                "type": "bytes32"
+              },
+              {
+                "name": "authRef",
+                "type": "bytes32"
+              },
+              {
+                "name": "nonceLane",
+                "type": "uint32"
+              },
+              {
+                "name": "nonce",
+                "type": "uint64"
+              },
+              {
+                "name": "notBefore",
+                "type": "uint64"
+              },
+              {
+                "name": "expiresAt",
+                "type": "uint64"
+              },
+              {
+                "name": "ethRefNumber",
+                "type": "uint64"
+              },
+              {
+                "name": "ethRefHash",
+                "type": "bytes32"
+              },
+              {
+                "name": "feeMode",
+                "type": "uint8"
+              },
+              {
+                "name": "sponsorRef",
+                "type": "bytes32"
+              },
+              {
+                "name": "maxFee",
+                "type": "uint128"
+              },
+              {
+                "name": "maxWork",
+                "type": "uint64"
+              },
+              {
+                "name": "tipPerRU",
+                "type": "uint128"
+              }
+            ]
+          }
+        },
+        "unsigned": "0x4001000142424242424242424242424242424242424242424242424242424242424242420000000a000000000000000000000000000000000000000000000000000000000000000001000000000000000000000000010101010101010101010101010101010101010100000000000000000000000000000001a31860e3e0000001a31898bcc000030000000000000000001157543315898000000000000004be7400000000000000000000000000000000140d0001000000020193939393939393939393939393939393939393939393939393939393939393930000000000000000000000000000000001969696969696969696969696969696969696969696969696969696969696969600000000000000000000000000000000",
+        "walletPolicy": null
+      },
+      "request": {
+        "body": {
+          "orders": [
+            {
+              "expiresMs": "0",
+              "form": 1,
+              "ref": "0x9393939393939393939393939393939393939393939393939393939393939393",
+              "startMs": "0"
+            },
+            {
+              "expiresMs": "0",
+              "form": 1,
+              "ref": "0x9696969696969696969696969696969696969696969696969696969696969696",
+              "startMs": "0"
+            }
+          ]
+        },
+        "opType": "ORDER_CANCEL",
+        "principal": null,
+        "signer": "0x0101010101010101010101010101010101010101",
+        "validForMs": 3600000
+      }
+    }
+  ],
+  "networkId": "0x4242424242424242424242424242424242424242424242424242424242424242",
+  "now": 1800000360000
+}

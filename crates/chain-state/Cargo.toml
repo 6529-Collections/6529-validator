@@ -1,0 +1,24 @@
+[package]
+name = "chain-state"
+version = "0.31.18"
+description = "The 6529 chain's state (CHAIN-SPEC section 4): the keccak sparse Merkle trees, the records of rule version 1, presence and absence proofs and StateProofs, the StateCommitment, the expiry queue, RANDAO records, the anchor state, overlays and witnesses for execution, and a file store. Deterministic; the file store is the only I/O, behind the fs feature"
+edition.workspace = true
+# std::fs::File::try_lock for the store's lock (stable since 1.89); the
+# toolchain is pinned at 1.96 (rust-toolchain.toml).
+rust-version = "1.89"
+license.workspace = true
+publish.workspace = true
+
+# Exact pins; no node crates, so the executor that reads this state can
+# build for a zkVM with default features off (docs/dependencies.md).
+[dependencies]
+chain-tx = { path = "../chain-tx" }
+
+[features]
+default = ["fs"]
+# The file-backed store (store.rs): the only I/O in the crate.
+fs = []
+
+[dev-dependencies]
+serde_json = "=1.0.157"
+proptest = { version = "=1.12.0", default-features = false, features = ["std"] }

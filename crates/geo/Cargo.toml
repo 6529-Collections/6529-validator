@@ -1,0 +1,51 @@
+[package]
+name = "geo"
+version = "0.31.18"
+description = "Validator v1's own country, state and provider class: public-IP discovery outside Tor, local lookup in bundled open databases and the providers' published lists. The IP never leaves the crate"
+edition.workspace = true
+# The oldest Rust that builds the crate with these exact dependencies on
+# every CI platform, checked on 2026-10-15. On macOS the `system` feature's
+# netdev 0.46.3 depends on time 0.3.55 and plist 1.10.1, which declare 1.88
+# (time uses let chains, stable since 1.88): 1.88.0 checks them for
+# aarch64-apple-darwin and 1.87.0 fails to compile time. Elsewhere the
+# floor is lower: on Windows the whole crate, tests included, checks with
+# 1.87.0, and without `system` the library's dependencies declare at most
+# 1.77. CI's geo-msrv job builds the crate with this version.
+rust-version = "1.88"
+license.workspace = true
+publish.workspace = true
+
+[features]
+default = ["system"]
+# The network sources that need more than the standard library: the default
+# gateway for NAT-PMP (netdev) and the HTTPS echo (rustls with ring and the
+# Mozilla roots from webpki-roots). Without it, UPnP IGD, STUN, DNS whoami,
+# NAT-PMP at a given gateway and every lookup remain.
+system = ["dep:netdev", "dep:rustls", "dep:webpki-roots"]
+
+[dependencies]
+getrandom = "=0.3.4"
+maxminddb = { version = "=0.32.0", default-features = false }
+serde = { version = "=1.0.230", features = ["derive"] }
+serde_json = "=1.0.157"
+sha2 = "=0.10.9"
+netdev = { version = "=0.46.3", optional = true, default-features = false, features = ["gateway"] }
+# No "logging" feature: rustls itself never logs here. The tests turn it on
+# (below) to check that its handshake logs never carry the address.
+rustls = { version = "=0.23.46", optional = true, default-features = false, features = ["ring", "std", "tls12"] }
+webpki-roots = { version = "=1.0.11", optional = true }
+
+[dev-dependencies]
+log = "=0.4.34"
+rustls = { version = "=0.23.46", default-features = false, features = ["ring", "std", "tls12", "logging"] }
+
+# Talks to the real router and echo services, and needs a data directory:
+# run only with GEO_LIVE=1 (see tests/live.rs).
+[[test]]
+name = "live"
+required-features = ["system"]
+
+# Sets proxy environment variables for the whole test process, so it runs
+# as its own binary.
+[[test]]
+name = "upnp"

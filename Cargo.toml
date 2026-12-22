@@ -1,0 +1,165 @@
+[workspace]
+resolver = "2"
+members = ["crates/*", "tools/chain-schedule"]
+# Patched third-party crates (see [patch.crates-io]); not workspace members.
+exclude = ["vendor"]
+
+[workspace.package]
+edition = "2021"
+rust-version = "1.85"
+license = "Apache-2.0"
+publish = false
+
+[profile.release]
+# Integer overflow is a bug in exact-arithmetic consensus code: panic
+# instead of wrapping, in release builds too (as tdh-reference-rs does).
+overflow-checks = true
+
+[patch.crates-io]
+# saturating-time is no longer patched. Arti's tor-netdoc (0.48 on) and
+# tor-guardmgr (0.49 on) use saturating-time 0.6.0, which has the Windows fix
+# this workspace carried for 0.5.0 (a step under 100 ns that does not move the
+# clock now ends the search for the earliest SystemTime).
+# crates/p2p/tests/platform.rs still checks it.
+# libp2p-gossipsub 0.50.0 (MIT, Sigma Prime and Parity), the gossipsub of
+# libp2p 0.57.0, with three fixes marked "6529validator patch" (security
+# review C1, 2026-10-31): a PRUNE for a topic with no mesh is ignored instead
+# of storing its backoff for up to an hour (any peer could grow a node's
+# memory with made-up topic names), stored backoffs are bounded per peer and
+# together (src/backoff.rs), and an IDONTWANT looks its IDs up in a set
+# instead of scanning them per queued message (src/queue.rs); it also exports
+# ControlAction, so the p2p crate's gossip gate can screen control messages.
+# One addition, marked the same way: a send pace (config.rs `SendPace`,
+# handler.rs) that each connection's handler asks before it writes a
+# published or forwarded message, and asks again after each wait, so the
+# p2p crate's chain gossip stays within its send budget and counts only
+# what it sends (crates/p2p/src/chain/budget.rs). With a pace, published
+# messages wait in lanes by `SendClass` (queue.rs): the node's own, on a
+# topic the pace puts first and the rest, then forwards on such a topic,
+# then IWANT replies on such a topic, then the other forwards and replies;
+# a message that waits steps back for one ahead of it. An own publish is
+# never dropped for its wait; a forward or IWANT reply on a topic the pace
+# puts first waits at most its own time (`first_forward_duration`), at
+# most so many of each at once (`first_forward_queue_len`), and is logged
+# when dropped; another forward is dropped when its time in the queue is
+# up. IHAVE and IWANT go with the control messages from a lane of their
+# own, bounded as the others are, and a paced mesh refuses grafts past its
+# top from outbound peers too. An IDONTWANT reaches a copy waiting for the
+# pace in a handler too (handler.rs `HandlerIn::Unwanted`): it is dropped
+# before it asks the pace again, and counted unsent. A custom protocol can
+# speak 1.2 (config.rs `Version::V1_2`), so the chain's gossip sends
+# IDONTWANTs. On a rack (`Behaviour::set_racks`, P53 8.7), on a topic the
+# pace puts first, the other racks are direct peers: rack copies first
+# (`SendClass::RackFirst`), IDONTWANT to them on a first copy, none in the
+# mesh, and IHAVE to every other peer, not a sample. The pace
+# hands out the timers its handlers wait on (`SendPace::delay`; the p2p
+# crate's are tokio's). A gossipsub given none, the daily one, is unchanged.
+# Since 2026-11-11 also: traffic on a stream open 60 s forgives earlier
+# stream opens, and the stream-attempt cap closes its connection; IHAVE and
+# IWANT go in RPCs a 0.50 peer takes (16 KiB of control); a read error
+# resets the stream; the decoder checks each frame's declared length, not
+# the read buffer's (crates/p2p/README.md has why). Since 2026-11-23 also:
+# the codec tells an `RpcBytes` the bytes of each part of every RPC it writes
+# and reads, by topic and control part (config.rs, protocol.rs), for the
+# node's hourly traffic line (crates/p2p/src/traffic.rs). Since 2026-11-25
+# also (P61 3.5, for 6.5's hold clock): on the topic
+# `Behaviour::set_chosen_copies` names, the chain's chain-tx, a message's
+# first copy from a peer this node did not dial brings no IDONTWANT to the
+# peers it dialed, and, with its `forward_to_dialers` (off on every host
+# of a home), a forward goes to each mesh peer that dialed
+# this node though that peer sent a copy; explicit peers keep upstream's
+# rule (src/behaviour.rs; crates/p2p/tests/gossipsub_patch.rs and
+# chain_hold_copy.rs fail without it).
+# crates/p2p/tests/gossipsub_patch.rs and tests/gossip_attempts.rs fail if
+# the patch is not in effect, and the p2p crate does not build without the
+# send pace. Drop each change once upstream has it.
+libp2p-gossipsub = { path = "vendor/libp2p-gossipsub" }
+# libp2p-websocket 0.46.0 (MIT, Parity), the WebSocket transport of libp2p
+# 0.57.0, with one addition marked "6529validator patch": tls::Config::
+# with_client_config, so that the p2p crate's client can accept the
+# self-signed certificate of a Bootstrap's port-443 listener (B119; the
+# peer is checked by Noise inside, crates/p2p/src/wss.rs). Upstream's client
+# checks certificates against the web's roots only. Drop it once upstream
+# takes a client configuration.
+libp2p-websocket = { path = "vendor/libp2p-websocket" }
+# yamux 0.14.1 (Apache-2.0 OR MIT, Parity) and libp2p-yamux 0.48.0 (MIT,
+# Parity), the multiplexer of libp2p 0.57.0, with one change marked
+# "6529validator patch": the round-trip ping's interval, upstream's fixed
+# 10 s (yamux src/connection/rtt.rs `PING_INTERVAL`), is a setting
+# (`Config::set_ping_interval`, `None` for no ping), which libp2p-yamux's
+# Config passes on. The pings only measure the round trip that the streams'
+# receive-window auto-tuning reads; they never test or close a connection.
+# Over Tor each ping and each pong is a whole 514-byte cell, about 600 cells
+# an hour each way on every connection, so a Tor transport sets a long
+# interval (crates/p2p/src/transport.rs, `provisional::TOR_YAMUX_PING_INTERVAL`);
+# clearnet keeps 10 s. crates/p2p/tests/yamux_pings.rs pins the patch: it
+# counts the pings on the wire, and fails or doesn't build without it. Drop
+# it once upstream makes the interval configurable.
+yamux = { path = "vendor/yamux" }
+libp2p-yamux = { path = "vendor/libp2p-yamux" }
+# tor-guardmgr and tor-circmgr 0.49.0 (MIT OR Apache-2.0, The Tor Project),
+# Arti's guard and circuit managers, with two changes marked "6529validator
+# patch". Both are about a client without the state lock: a client made
+# while another client or process holds the lock has none until it takes it
+# over (a Tor restart's new client, a proxy change's, the speed test's, a
+# command run beside the running validator, a new process while the old one
+# runs).
+#
+# Vanguards: in full-vanguard mode such a client failed to write the
+# vanguard file, and that error ended its vanguard maintenance for good,
+# never undone when it took the lock. It now leaves the file to the lock
+# holder and follows it every minute with the guards, then takes it over
+# with the lock (vendor/tor-guardmgr/src/vanguards.rs and vanguards/set.rs,
+# vendor/tor-circmgr/src/build.rs). crates/p2p/tests/vanguards_patch.rs
+# checks it offline, crates/p2p/tests/tor_vanguards.rs live across two
+# processes. Drop it when an Arti release has an equivalent fix (a client
+# without the state lock keeps its full vanguards maintained and takes the
+# file over with the lock).
+#
+# Bridges: upstream (arti#612) refused bridges to such a client, at setup and
+# on a reconfigure. For a holder who reaches Tor only through bridges each of
+# those clients failed at once ("another instance of Arti has the lock:
+# bridges configured"). Such a client now uses its bridges, keeps the bridge
+# guards it sampled across the reloads of the holder's state file, and
+# stores them once it takes the lock (vendor/tor-guardmgr/src/lib.rs:
+# replace_bridge_config, keep_own_bridge_set).
+# crates/p2p/tests/tor_bridge_lock.rs fails without it. Drop each part on
+# its own: the change in replace_bridge_config when an Arti release has no
+# `(_, true) if !self.storage.can_store()` arm returning NoLock there;
+# keep_own_bridge_set when upstream's reload and lock takeover
+# (reload_persistent_state, upgrade_to_owned_persistent_state) also keep the
+# bridge set of a client without the lock.
+#
+# An Arti upgrade re-vendors both crates: carry each change forward only
+# while upstream still lacks it, and run its tests.
+tor-guardmgr = { path = "vendor/tor-guardmgr" }
+tor-circmgr = { path = "vendor/tor-circmgr" }
+
+# EIP-2335's scrypt and PBKDF2 vectors run 2^18 rounds; unoptimized they take
+# about a minute each. Optimize the hash and KDF crates in dev and test builds.
+[profile.dev.package.scrypt]
+opt-level = 3
+[profile.dev.package.salsa20]
+opt-level = 3
+[profile.dev.package.pbkdf2]
+opt-level = 3
+[profile.dev.package.hmac]
+opt-level = 3
+[profile.dev.package.sha2]
+opt-level = 3
+# keccak-256 (chain-tx): the release list's bound test hashes a
+# maximum list, 1,024 entries of every value key, within a second.
+[profile.dev.package.tiny-keccak]
+opt-level = 3
+# BLS12-381 (keys, protocol): the tests generate and check thousands of keys
+# and signatures, e.g. a full-size Roster object.
+[profile.dev.package.blst]
+opt-level = 3
+# Ed25519 and FROST (champion-keys): a 128-seat key creation checks about a
+# million curve multiplications.
+[profile.dev.package.curve25519-dalek]
+opt-level = 3
+[profile.dev.package.frost-core]
+opt-level = 3
+[profile.dev.package.frost-ed25519]
+opt-level = 3

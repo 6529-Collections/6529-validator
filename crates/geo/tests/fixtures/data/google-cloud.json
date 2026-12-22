@@ -1,0 +1,7 @@
+{
+  "syncToken": "1790812800",
+  "creationTime": "2026-10-01T00:00:00.000000",
+  "prefixes": [
+    {"ipv4Prefix": "198.51.100.64/26", "service": "Google Cloud", "scope": "example1"}
+  ]
+}

@@ -1,0 +1,168 @@
+{
+ "description": "P26 S6.0 and S6.6, tdh-v1.5: under MEMBERSHIP the delegation events do not group. A pair confirmed in the events that the membership does not bind stays apart, and a pair the membership binds groups with no event.",
+ "cycle": {
+  "block": 26215721,
+  "timestamp": 1792281599
+ },
+ "consolidation": {
+  "membership": [
+   [
+    "0x00000000000000000000000000000000000000a1",
+    "0x00000000000000000000000000000000000000b2"
+   ]
+  ]
+ },
+ "consolidation_events": [
+  {
+   "block": 101,
+   "tx_index": 0,
+   "log_index": 0,
+   "kind": "REGISTER",
+   "from": "0x00000000000000000000000000000000000000c3",
+   "to": "0x00000000000000000000000000000000000000d4",
+   "collection": "memes",
+   "timestamp": 1477694159
+  },
+  {
+   "block": 102,
+   "tx_index": 0,
+   "log_index": 0,
+   "kind": "REGISTER",
+   "from": "0x00000000000000000000000000000000000000d4",
+   "to": "0x00000000000000000000000000000000000000c3",
+   "collection": "memes",
+   "timestamp": 1477694171
+  },
+  {
+   "block": 103,
+   "tx_index": 0,
+   "log_index": 0,
+   "kind": "REGISTER",
+   "from": "0x00000000000000000000000000000000000000a1",
+   "to": "0x00000000000000000000000000000000000000c3",
+   "collection": "memes",
+   "timestamp": 1477694183
+  },
+  {
+   "block": 104,
+   "tx_index": 0,
+   "log_index": 0,
+   "kind": "REGISTER",
+   "from": "0x00000000000000000000000000000000000000c3",
+   "to": "0x00000000000000000000000000000000000000a1",
+   "collection": "memes",
+   "timestamp": 1477694195
+  }
+ ],
+ "transfers": [
+  {
+   "block": 5000,
+   "tx_index": 0,
+   "log_index": 0,
+   "batch_pos": 0,
+   "timestamp": 1783641599,
+   "tx": "0x0000000000000000000000000000000000000000000000000000000000112001",
+   "contract": "gradients",
+   "token": 1,
+   "from": "0x0000000000000000000000000000000000000000",
+   "to": "0x00000000000000000000000000000000000000c3",
+   "amount": 1
+  },
+  {
+   "block": 5000,
+   "tx_index": 1,
+   "log_index": 1,
+   "batch_pos": 0,
+   "timestamp": 1783641599,
+   "tx": "0x0000000000000000000000000000000000000000000000000000000000112002",
+   "contract": "gradients",
+   "token": 2,
+   "from": "0x0000000000000000000000000000000000000000",
+   "to": "0x00000000000000000000000000000000000000a1",
+   "amount": 1
+  },
+  {
+   "block": 5000,
+   "tx_index": 2,
+   "log_index": 2,
+   "batch_pos": 0,
+   "timestamp": 1783641599,
+   "tx": "0x0000000000000000000000000000000000000000000000000000000000112003",
+   "contract": "gradients",
+   "token": 3,
+   "from": "0x0000000000000000000000000000000000000000",
+   "to": "0x00000000000000000000000000000000000000c3",
+   "amount": 1
+  },
+  {
+   "block": 6000,
+   "tx_index": 0,
+   "log_index": 0,
+   "batch_pos": 0,
+   "timestamp": 1791417599,
+   "tx": "0x0000000000000000000000000000000000000000000000000000000000112004",
+   "contract": "gradients",
+   "token": 1,
+   "from": "0x00000000000000000000000000000000000000c3",
+   "to": "0x00000000000000000000000000000000000000d4",
+   "amount": 1
+  },
+  {
+   "block": 6000,
+   "tx_index": 1,
+   "log_index": 1,
+   "batch_pos": 0,
+   "timestamp": 1791417599,
+   "tx": "0x0000000000000000000000000000000000000000000000000000000000112005",
+   "contract": "gradients",
+   "token": 2,
+   "from": "0x00000000000000000000000000000000000000a1",
+   "to": "0x00000000000000000000000000000000000000b2",
+   "amount": 1
+  }
+ ],
+ "expected": {
+  "rule_version": "tdh-v1.5",
+  "identities": {
+   "0x00000000000000000000000000000000000000a1-0x00000000000000000000000000000000000000b2": {
+    "balance": 1,
+    "raw": 100,
+    "base": 100,
+    "boost_c": 102,
+    "final": 102
+   },
+   "0x00000000000000000000000000000000000000c3": {
+    "balance": 1,
+    "raw": 100,
+    "base": 100,
+    "boost_c": 102,
+    "final": 102
+   },
+   "0x00000000000000000000000000000000000000d4": {
+    "balance": 1,
+    "raw": 10,
+    "base": 10,
+    "boost_c": 102,
+    "final": 10
+   }
+  },
+  "absent": [
+   "0x00000000000000000000000000000000000000c3-0x00000000000000000000000000000000000000d4",
+   "0x00000000000000000000000000000000000000a1-0x00000000000000000000000000000000000000c3"
+  ],
+  "totals": {
+   "final": 214
+  },
+  "clusters": [
+   [
+    "0x00000000000000000000000000000000000000a1",
+    "0x00000000000000000000000000000000000000b2"
+   ]
+  ],
+  "unclustered": [
+   "0x00000000000000000000000000000000000000c3",
+   "0x00000000000000000000000000000000000000d4"
+  ]
+ },
+ "derivation": "The events confirm C3-D4 (blocks 101-102) and A1-C3 (103-104), and none links A1 and B2. Under EVENTS A1-C3 would seed {A1, C3}, and D4, with no link to A1, would stay alone. Under MEMBERSHIP the events are checked but do not group: the clusters are the membership's, {A1, B2}, and C3 and D4 are alone. Gradients 1 and 3 are minted to C3 and Gradient 2 to A1, 100 days before T (G = 3, H = 0, rate 1.00). 10 days before T, C3 sends Gradient 1 to D4, outside its identity, so D4's copy is 10 days old (raw 10, final 10); A1 sends Gradient 2 to B2, in its identity, so it keeps 100 days (identity A1-B2 raw 100, final 102). C3 keeps Gradient 3 (raw 100, final 102). Total 214."
+}

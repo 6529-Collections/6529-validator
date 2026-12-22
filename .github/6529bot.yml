@@ -1,0 +1,63 @@
+# 6529bot reads the pull request's base commit.
+# Match the Writer release and Markdown voices in .6529-writer.json.
+# The writing job also checks the selected fields in audit.json.
+version: 1
+enabled: false
+
+reviewKinds:
+  allowed:
+    - general
+    - followup
+    - security
+    - media-external
+    - glm-swarm
+    - language
+    - wcag
+    - i18n
+    - release-deploy
+    - auth-api
+    - privacy-evidence
+  initial: [general, security, media-external, glm-swarm, language]
+  followup: [followup, language]
+
+commands:
+  enabled: false
+
+limits:
+  maxJobsPerDelivery: 10
+
+admission:
+  publicRepoMode: trusted
+  privateRepoMode: "off"
+  draftPrMode: skip
+  trustedPermission: write
+  trustedUsers: []
+  trustedTeams: []
+  trustedOrganizations: []
+  denyUsers: []
+
+budget:
+  mode: enforce
+  defaultEstimatedCostUsd: 2
+  caps:
+    repo:
+      dailyUsd: 150
+      monthlyUsd: 3000
+    pr:
+      dailyUsd: 40
+
+language:
+  writer: v0.10.2
+  voice: technical
+  voices:
+    "tools/tdhpage/calculation.md": technical
+    "vectors/**/*.md": developer
+    "AGENTS.md": developer
+    "CONTRIBUTING.md": developer
+    ".github/**/*.md": developer
+    "crates/**/*.md": developer
+    "tools/**/*.md": developer
+    "scripts/**/*.md": developer
+    "docs/development.md": developer
+  include: ["**/*.md"]
+  uncalibrated: warn

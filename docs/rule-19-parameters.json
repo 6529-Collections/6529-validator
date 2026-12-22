@@ -1,0 +1,3081 @@
+{
+  "scheduleSha256": "fffa65545fd4f3a94d1870739c4e0df32b800f4b60ec2e8dedcc39ffed14a769",
+  "ruleVersion": 19,
+  "activationSlot": 110880,
+  "activationTimeMs": 1797897600000,
+  "parameters": [
+    {
+      "key": "0x0101",
+      "name": "slotMs",
+      "type": "uint32",
+      "bytes": 4,
+      "firstRule": 1,
+      "lastSetByRule": 1,
+      "value": "30000"
+    },
+    {
+      "key": "0x0102",
+      "name": "slotsPerEpoch",
+      "type": "uint16",
+      "bytes": 2,
+      "firstRule": 1,
+      "lastSetByRule": 1,
+      "value": "8"
+    },
+    {
+      "key": "0x0103",
+      "name": "blockSendMs",
+      "type": "uint32",
+      "bytes": 4,
+      "firstRule": 1,
+      "lastSetByRule": 1,
+      "value": "500"
+    },
+    {
+      "key": "0x0104",
+      "name": "voteDeadlineMs",
+      "type": "uint32",
+      "bytes": 4,
+      "firstRule": 1,
+      "lastSetByRule": 1,
+      "value": "17000"
+    },
+    {
+      "key": "0x0105",
+      "name": "backupDelayMs",
+      "type": "uint32",
+      "bytes": 4,
+      "firstRule": 4,
+      "lastSetByRule": 4,
+      "value": "15000"
+    },
+    {
+      "key": "0x0201",
+      "name": "blockMaxBytes",
+      "type": "uint32",
+      "bytes": 4,
+      "firstRule": 1,
+      "lastSetByRule": 1,
+      "value": "16384"
+    },
+    {
+      "key": "0x0202",
+      "name": "blockMaxHomeBytes",
+      "type": "uint32",
+      "bytes": 4,
+      "firstRule": 1,
+      "lastSetByRule": 1,
+      "value": "16384"
+    },
+    {
+      "key": "0x0203",
+      "name": "paddedVoteBytes",
+      "type": "uint32",
+      "bytes": 4,
+      "firstRule": 1,
+      "lastSetByRule": 1,
+      "value": "466"
+    },
+    {
+      "key": "0x0204",
+      "name": "maxTxBytes",
+      "type": "uint32",
+      "bytes": 4,
+      "firstRule": 1,
+      "lastSetByRule": 1,
+      "value": "4096"
+    },
+    {
+      "key": "0x0205",
+      "name": "consensusReserveBytes",
+      "type": "uint32",
+      "bytes": 4,
+      "firstRule": 1,
+      "lastSetByRule": 1,
+      "value": "2048"
+    },
+    {
+      "key": "0x0211",
+      "name": "sectionCap.1",
+      "type": "SectionCap",
+      "bytes": 14,
+      "firstRule": 1,
+      "lastSetByRule": 1,
+      "value": {
+        "maxItems": "1",
+        "maxBytes": "128",
+        "maxRu": "0"
+      }
+    },
+    {
+      "key": "0x0212",
+      "name": "sectionCap.2",
+      "type": "SectionCap",
+      "bytes": 14,
+      "firstRule": 1,
+      "lastSetByRule": 1,
+      "value": {
+        "maxItems": "16",
+        "maxBytes": "2048",
+        "maxRu": "0"
+      }
+    },
+    {
+      "key": "0x0213",
+      "name": "sectionCap.3",
+      "type": "SectionCap",
+      "bytes": 14,
+      "firstRule": 1,
+      "lastSetByRule": 1,
+      "value": {
+        "maxItems": "16",
+        "maxBytes": "6144",
+        "maxRu": "0"
+      }
+    },
+    {
+      "key": "0x0214",
+      "name": "sectionCap.4",
+      "type": "SectionCap",
+      "bytes": 14,
+      "firstRule": 1,
+      "lastSetByRule": 1,
+      "value": {
+        "maxItems": "8",
+        "maxBytes": "6144",
+        "maxRu": "0"
+      }
+    },
+    {
+      "key": "0x0215",
+      "name": "sectionCap.5",
+      "type": "SectionCap",
+      "bytes": 14,
+      "firstRule": 1,
+      "lastSetByRule": 1,
+      "value": {
+        "maxItems": "4",
+        "maxBytes": "4096",
+        "maxRu": "0"
+      }
+    },
+    {
+      "key": "0x0216",
+      "name": "sectionCap.6",
+      "type": "SectionCap",
+      "bytes": 14,
+      "firstRule": 1,
+      "lastSetByRule": 1,
+      "value": {
+        "maxItems": "1024",
+        "maxBytes": "15760",
+        "maxRu": "20000000"
+      }
+    },
+    {
+      "key": "0x0217",
+      "name": "sectionCap.7",
+      "type": "SectionCap",
+      "bytes": 14,
+      "firstRule": 1,
+      "lastSetByRule": 1,
+      "value": {
+        "maxItems": "0",
+        "maxBytes": "0",
+        "maxRu": "0"
+      }
+    },
+    {
+      "key": "0x0218",
+      "name": "sectionCap.8",
+      "type": "SectionCap",
+      "bytes": 14,
+      "firstRule": 1,
+      "lastSetByRule": 1,
+      "value": {
+        "maxItems": "0",
+        "maxBytes": "0",
+        "maxRu": "0"
+      }
+    },
+    {
+      "key": "0x0219",
+      "name": "sectionCap.9",
+      "type": "SectionCap",
+      "bytes": 14,
+      "firstRule": 1,
+      "lastSetByRule": 1,
+      "value": {
+        "maxItems": "0",
+        "maxBytes": "0",
+        "maxRu": "0"
+      }
+    },
+    {
+      "key": "0x021a",
+      "name": "sectionCap.10",
+      "type": "SectionCap",
+      "bytes": 14,
+      "firstRule": 1,
+      "lastSetByRule": 1,
+      "value": {
+        "maxItems": "0",
+        "maxBytes": "0",
+        "maxRu": "0"
+      }
+    },
+    {
+      "key": "0x021b",
+      "name": "sectionCap.11",
+      "type": "SectionCap",
+      "bytes": 14,
+      "firstRule": 1,
+      "lastSetByRule": 1,
+      "value": {
+        "maxItems": "0",
+        "maxBytes": "0",
+        "maxRu": "0"
+      }
+    },
+    {
+      "key": "0x021c",
+      "name": "sectionCap.12",
+      "type": "SectionCap",
+      "bytes": 14,
+      "firstRule": 1,
+      "lastSetByRule": 1,
+      "value": {
+        "maxItems": "0",
+        "maxBytes": "0",
+        "maxRu": "0"
+      }
+    },
+    {
+      "key": "0x0301",
+      "name": "holdMs",
+      "type": "uint32",
+      "bytes": 4,
+      "firstRule": 1,
+      "lastSetByRule": 1,
+      "value": "20000"
+    },
+    {
+      "key": "0x0302",
+      "name": "aggregateForwardBound",
+      "type": "uint16",
+      "bytes": 2,
+      "firstRule": 1,
+      "lastSetByRule": 1,
+      "value": "32"
+    },
+    {
+      "key": "0x0303",
+      "name": "voteMsgsPerVoteMessage",
+      "type": "uint16",
+      "bytes": 2,
+      "firstRule": 1,
+      "lastSetByRule": 1,
+      "value": "24"
+    },
+    {
+      "key": "0x0304",
+      "name": "voteMessagesPerCommittee",
+      "type": "uint16",
+      "bytes": 2,
+      "firstRule": 1,
+      "lastSetByRule": 1,
+      "value": "4"
+    },
+    {
+      "key": "0x0305",
+      "name": "blockTopicDegree",
+      "type": "uint16",
+      "bytes": 2,
+      "firstRule": 1,
+      "lastSetByRule": 1,
+      "value": "8"
+    },
+    {
+      "key": "0x0306",
+      "name": "txTopicDegree",
+      "type": "uint16",
+      "bytes": 2,
+      "firstRule": 1,
+      "lastSetByRule": 1,
+      "value": "3"
+    },
+    {
+      "key": "0x0307",
+      "name": "blockPushCount",
+      "type": "uint16",
+      "bytes": 2,
+      "firstRule": 1,
+      "lastSetByRule": 1,
+      "value": "8"
+    },
+    {
+      "key": "0x0308",
+      "name": "sessionClientsPerHome",
+      "type": "uint16",
+      "bytes": 2,
+      "firstRule": 1,
+      "lastSetByRule": 1,
+      "value": "3"
+    },
+    {
+      "key": "0x0309",
+      "name": "voteSubnets",
+      "type": "uint16",
+      "bytes": 2,
+      "firstRule": 1,
+      "lastSetByRule": 1,
+      "value": "1"
+    },
+    {
+      "key": "0x030a",
+      "name": "holdRandomWaitMs",
+      "type": "uint32",
+      "bytes": 4,
+      "firstRule": 1,
+      "lastSetByRule": 1,
+      "value": "20000"
+    },
+    {
+      "key": "0x030b",
+      "name": "txTopicMaxItems",
+      "type": "uint16",
+      "bytes": 2,
+      "firstRule": 1,
+      "lastSetByRule": 1,
+      "value": "64"
+    },
+    {
+      "key": "0x030c",
+      "name": "txTopicMaxBytes",
+      "type": "uint32",
+      "bytes": 4,
+      "firstRule": 1,
+      "lastSetByRule": 1,
+      "value": "16384"
+    },
+    {
+      "key": "0x0401",
+      "name": "committeeCap",
+      "type": "uint16",
+      "bytes": 2,
+      "firstRule": 1,
+      "lastSetByRule": 1,
+      "value": "200"
+    },
+    {
+      "key": "0x0402",
+      "name": "maxCommitteesPerSlot",
+      "type": "uint16",
+      "bytes": 2,
+      "firstRule": 1,
+      "lastSetByRule": 1,
+      "value": "16"
+    },
+    {
+      "key": "0x0403",
+      "name": "minVoteWeight",
+      "type": "uint64",
+      "bytes": 8,
+      "firstRule": 1,
+      "lastSetByRule": 1,
+      "value": "0"
+    },
+    {
+      "key": "0x0404",
+      "name": "voteInclusionEpochs",
+      "type": "uint16",
+      "bytes": 2,
+      "firstRule": 1,
+      "lastSetByRule": 1,
+      "value": "2"
+    },
+    {
+      "key": "0x0405",
+      "name": "maxValidatorKeysPerAccount",
+      "type": "uint16",
+      "bytes": 2,
+      "firstRule": 1,
+      "lastSetByRule": 1,
+      "value": "16"
+    },
+    {
+      "key": "0x0406",
+      "name": "maxRosterKeys",
+      "type": "uint16",
+      "bytes": 2,
+      "firstRule": 1,
+      "lastSetByRule": 1,
+      "value": "13796"
+    },
+    {
+      "key": "0x0407",
+      "name": "rosterFixMs",
+      "type": "uint32",
+      "bytes": 4,
+      "firstRule": 1,
+      "lastSetByRule": 1,
+      "value": "79200000"
+    },
+    {
+      "key": "0x0408",
+      "name": "faultWindowDays",
+      "type": "uint16",
+      "bytes": 2,
+      "firstRule": 1,
+      "lastSetByRule": 1,
+      "value": "5"
+    },
+    {
+      "key": "0x0409",
+      "name": "incidentLadder",
+      "type": "IncidentLadder",
+      "bytes": 10,
+      "firstRule": 1,
+      "lastSetByRule": 1,
+      "value": {
+        "first": "30",
+        "second": "365",
+        "third": "1461",
+        "lookbackDays": "730",
+        "marginDays": "7"
+      }
+    },
+    {
+      "key": "0x040a",
+      "name": "faultExclusionFrom",
+      "type": "uint8",
+      "bytes": 1,
+      "firstRule": 1,
+      "lastSetByRule": 1,
+      "value": "0"
+    },
+    {
+      "key": "0x040b",
+      "name": "safetyExclusion",
+      "type": "uint8",
+      "bytes": 1,
+      "firstRule": 1,
+      "lastSetByRule": 1,
+      "value": "0"
+    },
+    {
+      "key": "0x040c",
+      "name": "proposerWindowEpochs",
+      "type": "uint16",
+      "bytes": 2,
+      "firstRule": 3,
+      "lastSetByRule": 3,
+      "value": "4"
+    },
+    {
+      "key": "0x0501",
+      "name": "forkChoiceVersion",
+      "type": "uint16",
+      "bytes": 2,
+      "firstRule": 1,
+      "lastSetByRule": 1,
+      "value": "1"
+    },
+    {
+      "key": "0x0502",
+      "name": "proposerBoostPct",
+      "type": "uint16",
+      "bytes": 2,
+      "firstRule": 1,
+      "lastSetByRule": 1,
+      "value": "40"
+    },
+    {
+      "key": "0x0503",
+      "name": "finalityNum",
+      "type": "uint16",
+      "bytes": 2,
+      "firstRule": 1,
+      "lastSetByRule": 1,
+      "value": "2"
+    },
+    {
+      "key": "0x0504",
+      "name": "finalityDen",
+      "type": "uint16",
+      "bytes": 2,
+      "firstRule": 1,
+      "lastSetByRule": 1,
+      "value": "3"
+    },
+    {
+      "key": "0x0505",
+      "name": "floorNum",
+      "type": "uint16",
+      "bytes": 2,
+      "firstRule": 1,
+      "lastSetByRule": 1,
+      "value": "1"
+    },
+    {
+      "key": "0x0506",
+      "name": "floorDen",
+      "type": "uint16",
+      "bytes": 2,
+      "firstRule": 1,
+      "lastSetByRule": 1,
+      "value": "2"
+    },
+    {
+      "key": "0x0507",
+      "name": "activeWindowMs",
+      "type": "uint64",
+      "bytes": 8,
+      "firstRule": 1,
+      "lastSetByRule": 1,
+      "value": "86400000"
+    },
+    {
+      "key": "0x0508",
+      "name": "leaseMs",
+      "type": "uint64",
+      "bytes": 8,
+      "firstRule": 1,
+      "lastSetByRule": 1,
+      "value": "604800000"
+    },
+    {
+      "key": "0x0509",
+      "name": "capBps",
+      "type": "uint16",
+      "bytes": 2,
+      "firstRule": 1,
+      "lastSetByRule": 1,
+      "value": "1999"
+    },
+    {
+      "key": "0x050a",
+      "name": "capMinParties",
+      "type": "uint16",
+      "bytes": 2,
+      "firstRule": 1,
+      "lastSetByRule": 1,
+      "value": "6"
+    },
+    {
+      "key": "0x050b",
+      "name": "proposerBoostWindowBps",
+      "type": "uint16",
+      "bytes": 2,
+      "firstRule": 1,
+      "lastSetByRule": 1,
+      "value": "10000"
+    },
+    {
+      "key": "0x0601",
+      "name": "minTxRuleVersion",
+      "type": "uint32",
+      "bytes": 4,
+      "firstRule": 1,
+      "lastSetByRule": 1,
+      "value": "1"
+    },
+    {
+      "key": "0x0602",
+      "name": "maxValidityMs",
+      "type": "uint64",
+      "bytes": 8,
+      "firstRule": 1,
+      "lastSetByRule": 1,
+      "value": "86400000"
+    },
+    {
+      "key": "0x0603",
+      "name": "maxTxWork",
+      "type": "uint64",
+      "bytes": 8,
+      "firstRule": 1,
+      "lastSetByRule": 18,
+      "value": "6150000"
+    },
+    {
+      "key": "0x0604",
+      "name": "nonceWindow",
+      "type": "uint16",
+      "bytes": 2,
+      "firstRule": 1,
+      "lastSetByRule": 1,
+      "value": "16"
+    },
+    {
+      "key": "0x0605",
+      "name": "maxSessionLifetimeMs",
+      "type": "uint64",
+      "bytes": 8,
+      "firstRule": 6,
+      "lastSetByRule": 6,
+      "value": "31536000000"
+    },
+    {
+      "key": "0x0606",
+      "name": "maxSessionKeys",
+      "type": "uint16",
+      "bytes": 2,
+      "firstRule": 6,
+      "lastSetByRule": 6,
+      "value": "64"
+    },
+    {
+      "key": "0x0607",
+      "name": "maxGrants",
+      "type": "uint16",
+      "bytes": 2,
+      "firstRule": 6,
+      "lastSetByRule": 6,
+      "value": "256"
+    },
+    {
+      "key": "0x0608",
+      "name": "maxRatingsPerRater",
+      "type": "uint32",
+      "bytes": 4,
+      "firstRule": 6,
+      "lastSetByRule": 6,
+      "value": "4096"
+    },
+    {
+      "key": "0x0609",
+      "name": "maxVoteAbs",
+      "type": "uint64",
+      "bytes": 8,
+      "firstRule": 6,
+      "lastSetByRule": 6,
+      "value": "9007199254740991"
+    },
+    {
+      "key": "0x060a",
+      "name": "handleCooldownMs",
+      "type": "uint64",
+      "bytes": 8,
+      "firstRule": 6,
+      "lastSetByRule": 6,
+      "value": "2592000000"
+    },
+    {
+      "key": "0x060c",
+      "name": "pendingExpiryMs",
+      "type": "uint64",
+      "bytes": 8,
+      "firstRule": 11,
+      "lastSetByRule": 11,
+      "value": "2592000000"
+    },
+    {
+      "key": "0x060d",
+      "name": "maxPendingPerSender",
+      "type": "uint16",
+      "bytes": 2,
+      "firstRule": 11,
+      "lastSetByRule": 11,
+      "value": "64"
+    },
+    {
+      "key": "0x060e",
+      "name": "maxPendingPerRecipient",
+      "type": "uint16",
+      "bytes": 2,
+      "firstRule": 11,
+      "lastSetByRule": 11,
+      "value": "64"
+    },
+    {
+      "key": "0x060f",
+      "name": "maxPayoutRecipients",
+      "type": "uint16",
+      "bytes": 2,
+      "firstRule": 1,
+      "lastSetByRule": 1,
+      "value": "32"
+    },
+    {
+      "key": "0x0610",
+      "name": "maxPayoutCredits",
+      "type": "uint16",
+      "bytes": 2,
+      "firstRule": 1,
+      "lastSetByRule": 1,
+      "value": "1024"
+    },
+    {
+      "key": "0x0611",
+      "name": "recoveryDelayMs",
+      "type": "uint64",
+      "bytes": 8,
+      "firstRule": 9,
+      "lastSetByRule": 9,
+      "value": "2592000000"
+    },
+    {
+      "key": "0x0612",
+      "name": "minPendingAmount",
+      "type": "uint128",
+      "bytes": 16,
+      "firstRule": 11,
+      "lastSetByRule": 11,
+      "value": "1000000000000000000"
+    },
+    {
+      "key": "0x0613",
+      "name": "maxWalletsPerIdentity",
+      "type": "uint8",
+      "bytes": 1,
+      "firstRule": 6,
+      "lastSetByRule": 6,
+      "value": "16"
+    },
+    {
+      "key": "0x0614",
+      "name": "maxSharedMembers",
+      "type": "uint8",
+      "bytes": 1,
+      "firstRule": 9,
+      "lastSetByRule": 9,
+      "value": "16"
+    },
+    {
+      "key": "0x0615",
+      "name": "policyDelayMs",
+      "type": "uint64",
+      "bytes": 8,
+      "firstRule": 9,
+      "lastSetByRule": 9,
+      "value": "172800000"
+    },
+    {
+      "key": "0x0616",
+      "name": "maxProposalMs",
+      "type": "uint64",
+      "bytes": 8,
+      "firstRule": 10,
+      "lastSetByRule": 10,
+      "value": "2592000000"
+    },
+    {
+      "key": "0x0617",
+      "name": "maxOpenProposals",
+      "type": "uint8",
+      "bytes": 1,
+      "firstRule": 10,
+      "lastSetByRule": 10,
+      "value": "20"
+    },
+    {
+      "key": "0x0618",
+      "name": "seniorDays",
+      "type": "uint8",
+      "bytes": 1,
+      "firstRule": 11,
+      "lastSetByRule": 11,
+      "value": "2"
+    },
+    {
+      "key": "0x061a",
+      "name": "maxMergedAliases",
+      "type": "uint8",
+      "bytes": 1,
+      "firstRule": 10,
+      "lastSetByRule": 10,
+      "value": "8"
+    },
+    {
+      "key": "0x061b",
+      "name": "importFileHash",
+      "type": "bytes32",
+      "bytes": 32,
+      "firstRule": 6,
+      "lastSetByRule": 6,
+      "value": "9ec9a51bcda418a265dc421ffd4452f56105b8d72c3f60a5dba713a5b5c3f0a5"
+    },
+    {
+      "key": "0x061c",
+      "name": "rejoinWaitMs",
+      "type": "uint64",
+      "bytes": 8,
+      "firstRule": 6,
+      "lastSetByRule": 6,
+      "value": "86400000"
+    },
+    {
+      "key": "0x061d",
+      "name": "importRecordsPerBlock",
+      "type": "uint32",
+      "bytes": 4,
+      "firstRule": 6,
+      "lastSetByRule": 12,
+      "value": "6293"
+    },
+    {
+      "key": "0x061e",
+      "name": "memberChangeDelayMs",
+      "type": "uint64",
+      "bytes": 8,
+      "firstRule": 11,
+      "lastSetByRule": 11,
+      "value": "604800000"
+    },
+    {
+      "key": "0x0639",
+      "name": "ethApprovalLifetimeMs",
+      "type": "uint64",
+      "bytes": 8,
+      "firstRule": 18,
+      "lastSetByRule": 18,
+      "value": "604800000"
+    },
+    {
+      "key": "0x063a",
+      "name": "approvalsContract",
+      "type": "address",
+      "bytes": 20,
+      "firstRule": 18,
+      "lastSetByRule": 18,
+      "value": "0000000000000000000000000000000000000000"
+    },
+    {
+      "key": "0x063b",
+      "name": "approvalFactsUntil",
+      "type": "uint64",
+      "bytes": 8,
+      "firstRule": 18,
+      "lastSetByRule": 18,
+      "value": "1799971200"
+    },
+    {
+      "key": "0x0640",
+      "name": "maxRepReads",
+      "type": "uint16",
+      "bytes": 2,
+      "firstRule": 10,
+      "lastSetByRule": 10,
+      "value": "256"
+    },
+    {
+      "key": "0x0643",
+      "name": "networkSlowNum",
+      "type": "uint16",
+      "bytes": 2,
+      "firstRule": 19,
+      "lastSetByRule": 19,
+      "value": "1"
+    },
+    {
+      "key": "0x0644",
+      "name": "networkSlowDen",
+      "type": "uint16",
+      "bytes": 2,
+      "firstRule": 19,
+      "lastSetByRule": 19,
+      "value": "2"
+    },
+    {
+      "key": "0x0645",
+      "name": "networkDelayMs",
+      "type": "uint64",
+      "bytes": 8,
+      "firstRule": 19,
+      "lastSetByRule": 19,
+      "value": "604800000"
+    },
+    {
+      "key": "0x0646",
+      "name": "networkProposeBps",
+      "type": "uint16",
+      "bytes": 2,
+      "firstRule": 19,
+      "lastSetByRule": 19,
+      "value": "1"
+    },
+    {
+      "key": "0x0649",
+      "name": "proposalFormsFromRuleVersion",
+      "type": "uint32",
+      "bytes": 4,
+      "firstRule": 15,
+      "lastSetByRule": 15,
+      "value": "15"
+    },
+    {
+      "key": "0x0650",
+      "name": "policyFeePerDay",
+      "type": "uint128",
+      "bytes": 16,
+      "firstRule": 9,
+      "lastSetByRule": 9,
+      "value": "10000000000000000000"
+    },
+    {
+      "key": "0x0651",
+      "name": "maxSponsorMs",
+      "type": "uint64",
+      "bytes": 8,
+      "firstRule": 11,
+      "lastSetByRule": 11,
+      "value": "31536000000"
+    },
+    {
+      "key": "0x0652",
+      "name": "sponsorFailStrikes",
+      "type": "uint8",
+      "bytes": 1,
+      "firstRule": 11,
+      "lastSetByRule": 11,
+      "value": "3"
+    },
+    {
+      "key": "0x0653",
+      "name": "maxEscrowMs",
+      "type": "uint64",
+      "bytes": 8,
+      "firstRule": 11,
+      "lastSetByRule": 11,
+      "value": "30240000000"
+    },
+    {
+      "key": "0x0654",
+      "name": "maxAllowanceMs",
+      "type": "uint64",
+      "bytes": 8,
+      "firstRule": 19,
+      "lastSetByRule": 19,
+      "value": "31536000000"
+    },
+    {
+      "key": "0x0655",
+      "name": "escrowSettleMarginMs",
+      "type": "uint64",
+      "bytes": 8,
+      "firstRule": 11,
+      "lastSetByRule": 11,
+      "value": "604800000"
+    },
+    {
+      "key": "0x0656",
+      "name": "escrowEndRetries",
+      "type": "uint8",
+      "bytes": 1,
+      "firstRule": 11,
+      "lastSetByRule": 11,
+      "value": "7"
+    },
+    {
+      "key": "0x065c",
+      "name": "heldFromRuleVersion",
+      "type": "uint32",
+      "bytes": 4,
+      "firstRule": 11,
+      "lastSetByRule": 11,
+      "value": "11"
+    },
+    {
+      "key": "0x065d",
+      "name": "handleMinTdh",
+      "type": "uint64",
+      "bytes": 8,
+      "firstRule": 8,
+      "lastSetByRule": 8,
+      "value": "1000"
+    },
+    {
+      "key": "0x065e",
+      "name": "handleClaimWaitMs",
+      "type": "uint64",
+      "bytes": 8,
+      "firstRule": 8,
+      "lastSetByRule": 8,
+      "value": "2592000000"
+    },
+    {
+      "key": "0x065f",
+      "name": "handleSeasonDays",
+      "type": "uint16",
+      "bytes": 2,
+      "firstRule": 8,
+      "lastSetByRule": 8,
+      "value": "30"
+    },
+    {
+      "key": "0x0660",
+      "name": "wavesImportFileHash",
+      "type": "bytes32",
+      "bytes": 32,
+      "firstRule": 7,
+      "lastSetByRule": 7,
+      "value": "b25f07ff61a19b407da6fa7a02587d06dd15438a6dd867ce58d4435e198cd1c9"
+    },
+    {
+      "key": "0x0661",
+      "name": "maxDecisionsPerWave",
+      "type": "uint16",
+      "bytes": 2,
+      "firstRule": 7,
+      "lastSetByRule": 7,
+      "value": "64"
+    },
+    {
+      "key": "0x0662",
+      "name": "maxEntriesPerAuthor",
+      "type": "uint8",
+      "bytes": 1,
+      "firstRule": 7,
+      "lastSetByRule": 7,
+      "value": "255"
+    },
+    {
+      "key": "0x0663",
+      "name": "minGapMs",
+      "type": "uint64",
+      "bytes": 8,
+      "firstRule": 7,
+      "lastSetByRule": 7,
+      "value": "3600000"
+    },
+    {
+      "key": "0x0664",
+      "name": "maxGapMs",
+      "type": "uint64",
+      "bytes": 8,
+      "firstRule": 7,
+      "lastSetByRule": 7,
+      "value": "6307200000000"
+    },
+    {
+      "key": "0x0665",
+      "name": "maxTimeLockMs",
+      "type": "uint64",
+      "bytes": 8,
+      "firstRule": 7,
+      "lastSetByRule": 7,
+      "value": "2592000000"
+    },
+    {
+      "key": "0x0666",
+      "name": "maxLivePauses",
+      "type": "uint16",
+      "bytes": 2,
+      "firstRule": 7,
+      "lastSetByRule": 7,
+      "value": "16"
+    },
+    {
+      "key": "0x0667",
+      "name": "maxActiveEntries",
+      "type": "uint16",
+      "bytes": 2,
+      "firstRule": 7,
+      "lastSetByRule": 7,
+      "value": "1024"
+    },
+    {
+      "key": "0x0668",
+      "name": "maxVotesPerVoter",
+      "type": "uint16",
+      "bytes": 2,
+      "firstRule": 7,
+      "lastSetByRule": 10,
+      "value": "248"
+    },
+    {
+      "key": "0x0680",
+      "name": "maxGranteesPerTx",
+      "type": "uint16",
+      "bytes": 2,
+      "firstRule": 10,
+      "lastSetByRule": 10,
+      "value": "20"
+    },
+    {
+      "key": "0x0681",
+      "name": "maxGrantsPerGrantor",
+      "type": "uint32",
+      "bytes": 4,
+      "firstRule": 10,
+      "lastSetByRule": 10,
+      "value": "4096"
+    },
+    {
+      "key": "0x0682",
+      "name": "maxScopeItems",
+      "type": "uint8",
+      "bytes": 1,
+      "firstRule": 10,
+      "lastSetByRule": 10,
+      "value": "8"
+    },
+    {
+      "key": "0x0683",
+      "name": "maxNarrowScopes",
+      "type": "uint16",
+      "bytes": 2,
+      "firstRule": 10,
+      "lastSetByRule": 10,
+      "value": "64"
+    },
+    {
+      "key": "0x0684",
+      "name": "maxRevokesPerTx",
+      "type": "uint8",
+      "bytes": 1,
+      "firstRule": 10,
+      "lastSetByRule": 10,
+      "value": "16"
+    },
+    {
+      "key": "0x0685",
+      "name": "minGrantAmount",
+      "type": "uint64",
+      "bytes": 8,
+      "firstRule": 10,
+      "lastSetByRule": 10,
+      "value": "1"
+    },
+    {
+      "key": "0x0686",
+      "name": "grantScanWaitMs",
+      "type": "uint64",
+      "bytes": 8,
+      "firstRule": 10,
+      "lastSetByRule": 10,
+      "value": "7200000"
+    },
+    {
+      "key": "0x0690",
+      "name": "everydayReserve",
+      "type": "uint128",
+      "bytes": 16,
+      "firstRule": 9,
+      "lastSetByRule": 9,
+      "value": "1000000000000000000"
+    },
+    {
+      "key": "0x0691",
+      "name": "holdWindowFactor",
+      "type": "uint16",
+      "bytes": 2,
+      "firstRule": 17,
+      "lastSetByRule": 17,
+      "value": "10"
+    },
+    {
+      "key": "0x0692",
+      "name": "holdDelayMs",
+      "type": "uint64",
+      "bytes": 8,
+      "firstRule": 17,
+      "lastSetByRule": 17,
+      "value": "172800000"
+    },
+    {
+      "key": "0x0693",
+      "name": "holdLifeMs",
+      "type": "uint64",
+      "bytes": 8,
+      "firstRule": 17,
+      "lastSetByRule": 17,
+      "value": "604800000"
+    },
+    {
+      "key": "0x0694",
+      "name": "walletCosignFromRuleVersion",
+      "type": "uint32",
+      "bytes": 4,
+      "firstRule": 17,
+      "lastSetByRule": 17,
+      "value": "17"
+    },
+    {
+      "key": "0x0695",
+      "name": "handleFixFileHash",
+      "type": "bytes32",
+      "bytes": 32,
+      "firstRule": 13,
+      "lastSetByRule": 13,
+      "value": "9c1ab6f08df09b9337fefe5f5df421f533caac703e9261d2b1059c47bf196d4e"
+    },
+    {
+      "key": "0x0701",
+      "name": "byteRu",
+      "type": "uint32",
+      "bytes": 4,
+      "firstRule": 1,
+      "lastSetByRule": 1,
+      "value": "0"
+    },
+    {
+      "key": "0x0702",
+      "name": "stateRuPerByte",
+      "type": "uint32",
+      "bytes": 4,
+      "firstRule": 1,
+      "lastSetByRule": 1,
+      "value": "50"
+    },
+    {
+      "key": "0x0711",
+      "name": "feeResource.1",
+      "type": "FeeResource",
+      "bytes": 37,
+      "firstRule": 1,
+      "lastSetByRule": 5,
+      "value": {
+        "kind": "1",
+        "sectionId": "6",
+        "targetPerSlot": "8192",
+        "maxPerBlock": "15760",
+        "minBaseFee": "1600000000000",
+        "changeDenominator": "8"
+      }
+    },
+    {
+      "key": "0x0712",
+      "name": "feeResource.2",
+      "type": "FeeResource",
+      "bytes": 37,
+      "firstRule": 1,
+      "lastSetByRule": 5,
+      "value": {
+        "kind": "2",
+        "sectionId": "6",
+        "targetPerSlot": "10000000",
+        "maxPerBlock": "20000000",
+        "minBaseFee": "16000000000",
+        "changeDenominator": "8"
+      }
+    },
+    {
+      "key": "0x0801",
+      "name": "systemWorkBps",
+      "type": "uint16",
+      "bytes": 2,
+      "firstRule": 1,
+      "lastSetByRule": 1,
+      "value": "1000"
+    },
+    {
+      "key": "0x0802",
+      "name": "systemChunkItems",
+      "type": "uint32",
+      "bytes": 4,
+      "firstRule": 1,
+      "lastSetByRule": 1,
+      "value": "1024"
+    },
+    {
+      "key": "0x0803",
+      "name": "deadlineWorkBps",
+      "type": "uint16",
+      "bytes": 2,
+      "firstRule": 19,
+      "lastSetByRule": 19,
+      "value": "3000"
+    },
+    {
+      "key": "0x0804",
+      "name": "reclaimItemsMax",
+      "type": "uint16",
+      "bytes": 2,
+      "firstRule": 19,
+      "lastSetByRule": 19,
+      "value": "41"
+    },
+    {
+      "key": "0x0901",
+      "name": "issuanceRule",
+      "type": "uint16",
+      "bytes": 2,
+      "firstRule": 1,
+      "lastSetByRule": 1,
+      "value": "1"
+    },
+    {
+      "key": "0x0902",
+      "name": "issuanceStartDay",
+      "type": "uint32",
+      "bytes": 4,
+      "firstRule": 1,
+      "lastSetByRule": 1,
+      "value": "20770"
+    },
+    {
+      "key": "0x0903",
+      "name": "proposerShareBps",
+      "type": "uint16",
+      "bytes": 2,
+      "firstRule": 1,
+      "lastSetByRule": 1,
+      "value": "5000"
+    },
+    {
+      "key": "0x0904",
+      "name": "vestDivisor",
+      "type": "uint16",
+      "bytes": 2,
+      "firstRule": 1,
+      "lastSetByRule": 3,
+      "value": "90"
+    },
+    {
+      "key": "0x0905",
+      "name": "vestDust",
+      "type": "uint128",
+      "bytes": 16,
+      "firstRule": 1,
+      "lastSetByRule": 1,
+      "value": "1000000000000000000"
+    },
+    {
+      "key": "0x0906",
+      "name": "feesVest",
+      "type": "bool",
+      "bytes": 1,
+      "firstRule": 1,
+      "lastSetByRule": 1,
+      "value": false
+    },
+    {
+      "key": "0x0907",
+      "name": "payoutCreditFee",
+      "type": "uint128",
+      "bytes": 16,
+      "firstRule": 1,
+      "lastSetByRule": 1,
+      "value": "2400000000000000"
+    },
+    {
+      "key": "0x0908",
+      "name": "maxSettleCredits",
+      "type": "uint32",
+      "bytes": 4,
+      "firstRule": 1,
+      "lastSetByRule": 1,
+      "value": "16384"
+    },
+    {
+      "key": "0x0909",
+      "name": "currencyAsset",
+      "type": "bytes32",
+      "bytes": 32,
+      "firstRule": 1,
+      "lastSetByRule": 1,
+      "value": "805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e"
+    },
+    {
+      "key": "0x090a",
+      "name": "offRosterSettleDays",
+      "type": "uint16",
+      "bytes": 2,
+      "firstRule": 1,
+      "lastSetByRule": 1,
+      "value": "7"
+    },
+    {
+      "key": "0x090b",
+      "name": "offRosterWorkBps",
+      "type": "uint16",
+      "bytes": 2,
+      "firstRule": 1,
+      "lastSetByRule": 3,
+      "value": "2000"
+    },
+    {
+      "key": "0x090c",
+      "name": "vestRule",
+      "type": "uint16",
+      "bytes": 2,
+      "firstRule": 3,
+      "lastSetByRule": 3,
+      "value": "2"
+    },
+    {
+      "key": "0x090d",
+      "name": "awardWalkDaysMax",
+      "type": "uint16",
+      "bytes": 2,
+      "firstRule": 6,
+      "lastSetByRule": 12,
+      "value": "1"
+    },
+    {
+      "key": "0x0a01",
+      "name": "tdhApplyFromMs",
+      "type": "uint32",
+      "bytes": 4,
+      "firstRule": 1,
+      "lastSetByRule": 5,
+      "value": "0"
+    },
+    {
+      "key": "0x0a02",
+      "name": "randaoKeepMs",
+      "type": "uint64",
+      "bytes": 8,
+      "firstRule": 1,
+      "lastSetByRule": 1,
+      "value": "604800000"
+    },
+    {
+      "key": "0x0a03",
+      "name": "bodyRetentionFloorDays",
+      "type": "uint16",
+      "bytes": 2,
+      "firstRule": 1,
+      "lastSetByRule": 1,
+      "value": "30"
+    },
+    {
+      "key": "0x0a04",
+      "name": "tdhAgreeMode",
+      "type": "uint8",
+      "bytes": 1,
+      "firstRule": 5,
+      "lastSetByRule": 5,
+      "value": "1"
+    },
+    {
+      "key": "0x0a05",
+      "name": "tdhPendingDays",
+      "type": "uint16",
+      "bytes": 2,
+      "firstRule": 5,
+      "lastSetByRule": 5,
+      "value": "7"
+    },
+    {
+      "key": "0x0a06",
+      "name": "tdhAttestItemsMax",
+      "type": "uint16",
+      "bytes": 2,
+      "firstRule": 5,
+      "lastSetByRule": 5,
+      "value": "2"
+    },
+    {
+      "key": "0x0a07",
+      "name": "tdhAttestKeysMax",
+      "type": "uint16",
+      "bytes": 2,
+      "firstRule": 5,
+      "lastSetByRule": 5,
+      "value": "4096"
+    },
+    {
+      "key": "0x0a08",
+      "name": "tdhFloorNum",
+      "type": "uint16",
+      "bytes": 2,
+      "firstRule": 5,
+      "lastSetByRule": 5,
+      "value": "3"
+    },
+    {
+      "key": "0x0a09",
+      "name": "tdhFloorDen",
+      "type": "uint16",
+      "bytes": 2,
+      "firstRule": 5,
+      "lastSetByRule": 5,
+      "value": "4"
+    },
+    {
+      "key": "0x0b60",
+      "name": "chMinDeposit",
+      "type": "uint128",
+      "bytes": 16,
+      "firstRule": 15,
+      "lastSetByRule": 15,
+      "value": "100000000000000000"
+    },
+    {
+      "key": "0x0b61",
+      "name": "chMaxDeposit",
+      "type": "uint128",
+      "bytes": 16,
+      "firstRule": 15,
+      "lastSetByRule": 15,
+      "value": "10000000000000000000"
+    },
+    {
+      "key": "0x0b63",
+      "name": "chMinLifetime",
+      "type": "uint64",
+      "bytes": 8,
+      "firstRule": 15,
+      "lastSetByRule": 15,
+      "value": "3600000"
+    },
+    {
+      "key": "0x0b64",
+      "name": "chMaxLifetime",
+      "type": "uint64",
+      "bytes": 8,
+      "firstRule": 15,
+      "lastSetByRule": 15,
+      "value": "7776000000"
+    },
+    {
+      "key": "0x0b65",
+      "name": "chGrace",
+      "type": "uint64",
+      "bytes": 8,
+      "firstRule": 15,
+      "lastSetByRule": 15,
+      "value": "86400000"
+    },
+    {
+      "key": "0x0b6f",
+      "name": "gapMinMs",
+      "type": "uint64",
+      "bytes": 8,
+      "firstRule": 19,
+      "lastSetByRule": 19,
+      "value": "300000"
+    },
+    {
+      "key": "0x0d01",
+      "name": "standingMaxSeats",
+      "type": "uint16",
+      "bytes": 2,
+      "firstRule": 19,
+      "lastSetByRule": 19,
+      "value": "64"
+    },
+    {
+      "key": "0x0d02",
+      "name": "standingMinDays",
+      "type": "uint16",
+      "bytes": 2,
+      "firstRule": 19,
+      "lastSetByRule": 19,
+      "value": "7"
+    },
+    {
+      "key": "0x0d03",
+      "name": "standingNoticeDays",
+      "type": "uint16",
+      "bytes": 2,
+      "firstRule": 19,
+      "lastSetByRule": 19,
+      "value": "1"
+    },
+    {
+      "key": "0x0d04",
+      "name": "standingNoticeMaxDays",
+      "type": "uint16",
+      "bytes": 2,
+      "firstRule": 19,
+      "lastSetByRule": 19,
+      "value": "7"
+    },
+    {
+      "key": "0x0d05",
+      "name": "standingNoticeBytesPerDay",
+      "type": "uint64",
+      "bytes": 8,
+      "firstRule": 19,
+      "lastSetByRule": 19,
+      "value": "68719476736"
+    },
+    {
+      "key": "0x0d06",
+      "name": "standingClaimWindowDays",
+      "type": "uint16",
+      "bytes": 2,
+      "firstRule": 19,
+      "lastSetByRule": 19,
+      "value": "30"
+    },
+    {
+      "key": "0x0d09",
+      "name": "standingMaxNodes",
+      "type": "uint8",
+      "bytes": 1,
+      "firstRule": 19,
+      "lastSetByRule": 19,
+      "value": "16"
+    },
+    {
+      "key": "0x0d0a",
+      "name": "standingWindowDays",
+      "type": "uint8",
+      "bytes": 1,
+      "firstRule": 19,
+      "lastSetByRule": 19,
+      "value": "1"
+    },
+    {
+      "key": "0x0d0b",
+      "name": "standingSwapDays",
+      "type": "uint8",
+      "bytes": 1,
+      "firstRule": 19,
+      "lastSetByRule": 19,
+      "value": "2"
+    },
+    {
+      "key": "0x0d0c",
+      "name": "maxParticipants",
+      "type": "uint16",
+      "bytes": 2,
+      "firstRule": 19,
+      "lastSetByRule": 19,
+      "value": "4096"
+    },
+    {
+      "key": "0x0d0d",
+      "name": "storeAuditDays",
+      "type": "uint8",
+      "bytes": 1,
+      "firstRule": 19,
+      "lastSetByRule": 19,
+      "value": "14"
+    },
+    {
+      "key": "0x0d0e",
+      "name": "storeJoinOpenings",
+      "type": "uint8",
+      "bytes": 1,
+      "firstRule": 19,
+      "lastSetByRule": 19,
+      "value": "2"
+    },
+    {
+      "key": "0x0d0f",
+      "name": "storeAuditOpenings",
+      "type": "uint8",
+      "bytes": 1,
+      "firstRule": 19,
+      "lastSetByRule": 19,
+      "value": "1"
+    },
+    {
+      "key": "0x0d11",
+      "name": "storeSeedKeepDays",
+      "type": "uint16",
+      "bytes": 2,
+      "firstRule": 19,
+      "lastSetByRule": 19,
+      "value": "64"
+    },
+    {
+      "key": "0x0d12",
+      "name": "storeMinBytes",
+      "type": "uint64",
+      "bytes": 8,
+      "firstRule": 19,
+      "lastSetByRule": 19,
+      "value": "1048576"
+    },
+    {
+      "key": "0x0d13",
+      "name": "storeMaxBytes",
+      "type": "uint64",
+      "bytes": 8,
+      "firstRule": 19,
+      "lastSetByRule": 19,
+      "value": "2199023255552"
+    },
+    {
+      "key": "0x0d14",
+      "name": "storeMoveMinDays",
+      "type": "uint8",
+      "bytes": 1,
+      "firstRule": 19,
+      "lastSetByRule": 19,
+      "value": "1"
+    },
+    {
+      "key": "0x0d16",
+      "name": "maxAttesters",
+      "type": "uint8",
+      "bytes": 1,
+      "firstRule": 19,
+      "lastSetByRule": 19,
+      "value": "16"
+    },
+    {
+      "key": "0x0d17",
+      "name": "storeRevealShareBps",
+      "type": "uint16",
+      "bytes": 2,
+      "firstRule": 19,
+      "lastSetByRule": 19,
+      "value": "1000"
+    },
+    {
+      "key": "0x0d18",
+      "name": "standingSeedLeadMs",
+      "type": "uint64",
+      "bytes": 8,
+      "firstRule": 19,
+      "lastSetByRule": 19,
+      "value": "7200000"
+    },
+    {
+      "key": "0x0f20",
+      "name": "bridgeWindowSec",
+      "type": "uint64",
+      "bytes": 8,
+      "firstRule": 18,
+      "lastSetByRule": 18,
+      "value": "604800"
+    },
+    {
+      "key": "0x0f21",
+      "name": "maxBridgeLines",
+      "type": "uint16",
+      "bytes": 2,
+      "firstRule": 18,
+      "lastSetByRule": 18,
+      "value": "3"
+    },
+    {
+      "key": "0x0f22",
+      "name": "maxLineContracts",
+      "type": "uint8",
+      "bytes": 1,
+      "firstRule": 18,
+      "lastSetByRule": 18,
+      "value": "1"
+    },
+    {
+      "key": "0x0f26",
+      "name": "bridgeMinDivisor",
+      "type": "uint32",
+      "bytes": 4,
+      "firstRule": 18,
+      "lastSetByRule": 18,
+      "value": "1000"
+    },
+    {
+      "key": "0x0f40",
+      "name": "outboxWindowMinSec",
+      "type": "uint32",
+      "bytes": 4,
+      "firstRule": 18,
+      "lastSetByRule": 18,
+      "value": "86400"
+    },
+    {
+      "key": "0x0f41",
+      "name": "outboxWindowMaxSec",
+      "type": "uint32",
+      "bytes": 4,
+      "firstRule": 18,
+      "lastSetByRule": 18,
+      "value": "7776000"
+    },
+    {
+      "key": "0x0f42",
+      "name": "outboxNoticeMaxSec",
+      "type": "uint32",
+      "bytes": 4,
+      "firstRule": 18,
+      "lastSetByRule": 18,
+      "value": "7776000"
+    },
+    {
+      "key": "0x0f45",
+      "name": "outboxValueRegister",
+      "type": "uint16",
+      "bytes": 2,
+      "firstRule": 18,
+      "lastSetByRule": 18,
+      "value": "0"
+    },
+    {
+      "key": "0x0f46",
+      "name": "outboxOpenRegister",
+      "type": "uint16",
+      "bytes": 2,
+      "firstRule": 18,
+      "lastSetByRule": 18,
+      "value": "0"
+    },
+    {
+      "key": "0x0f48",
+      "name": "outboxEndTries",
+      "type": "uint8",
+      "bytes": 1,
+      "firstRule": 18,
+      "lastSetByRule": 18,
+      "value": "1"
+    },
+    {
+      "key": "0x0f49",
+      "name": "exportClaimWindowMs",
+      "type": "uint64",
+      "bytes": 8,
+      "firstRule": 18,
+      "lastSetByRule": 18,
+      "value": "2592000000"
+    },
+    {
+      "key": "0x0f4a",
+      "name": "deliveryOpen",
+      "type": "uint8",
+      "bytes": 1,
+      "firstRule": 18,
+      "lastSetByRule": 18,
+      "value": "1"
+    },
+    {
+      "key": "0x0f4b",
+      "name": "exportNoticeMinSec",
+      "type": "uint32",
+      "bytes": 4,
+      "firstRule": 18,
+      "lastSetByRule": 18,
+      "value": "86400"
+    },
+    {
+      "key": "0x0f61",
+      "name": "bridgeLine.1",
+      "type": "BridgeLineKey",
+      "bytes": 63,
+      "firstRule": 18,
+      "lastSetByRule": 18,
+      "value": {
+        "kind": "0",
+        "status": "0",
+        "decimals": "0",
+        "remoteToken": "0000000000000000000000000000000000000000",
+        "symbolLength": "0",
+        "symbol": "0000000000000000000000",
+        "cap": "0",
+        "minAmount": "0"
+      }
+    },
+    {
+      "key": "0x0f62",
+      "name": "bridgeLine.2",
+      "type": "BridgeLineKey",
+      "bytes": 63,
+      "firstRule": 18,
+      "lastSetByRule": 18,
+      "value": {
+        "kind": "0",
+        "status": "0",
+        "decimals": "0",
+        "remoteToken": "0000000000000000000000000000000000000000",
+        "symbolLength": "0",
+        "symbol": "0000000000000000000000",
+        "cap": "0",
+        "minAmount": "0"
+      }
+    },
+    {
+      "key": "0x0f63",
+      "name": "bridgeLine.3",
+      "type": "BridgeLineKey",
+      "bytes": 63,
+      "firstRule": 18,
+      "lastSetByRule": 18,
+      "value": {
+        "kind": "0",
+        "status": "0",
+        "decimals": "0",
+        "remoteToken": "0000000000000000000000000000000000000000",
+        "symbolLength": "0",
+        "symbol": "0000000000000000000000",
+        "cap": "0",
+        "minAmount": "0"
+      }
+    },
+    {
+      "key": "0x0f64",
+      "name": "bridgeLine.4",
+      "type": "BridgeLineKey",
+      "bytes": 63,
+      "firstRule": 18,
+      "lastSetByRule": 18,
+      "value": {
+        "kind": "0",
+        "status": "0",
+        "decimals": "0",
+        "remoteToken": "0000000000000000000000000000000000000000",
+        "symbolLength": "0",
+        "symbol": "0000000000000000000000",
+        "cap": "0",
+        "minAmount": "0"
+      }
+    },
+    {
+      "key": "0x0f65",
+      "name": "bridgeLine.5",
+      "type": "BridgeLineKey",
+      "bytes": 63,
+      "firstRule": 18,
+      "lastSetByRule": 18,
+      "value": {
+        "kind": "0",
+        "status": "0",
+        "decimals": "0",
+        "remoteToken": "0000000000000000000000000000000000000000",
+        "symbolLength": "0",
+        "symbol": "0000000000000000000000",
+        "cap": "0",
+        "minAmount": "0"
+      }
+    },
+    {
+      "key": "0x0f66",
+      "name": "bridgeLine.6",
+      "type": "BridgeLineKey",
+      "bytes": 63,
+      "firstRule": 18,
+      "lastSetByRule": 18,
+      "value": {
+        "kind": "0",
+        "status": "0",
+        "decimals": "0",
+        "remoteToken": "0000000000000000000000000000000000000000",
+        "symbolLength": "0",
+        "symbol": "0000000000000000000000",
+        "cap": "0",
+        "minAmount": "0"
+      }
+    },
+    {
+      "key": "0x0f67",
+      "name": "bridgeLine.7",
+      "type": "BridgeLineKey",
+      "bytes": 63,
+      "firstRule": 18,
+      "lastSetByRule": 18,
+      "value": {
+        "kind": "0",
+        "status": "0",
+        "decimals": "0",
+        "remoteToken": "0000000000000000000000000000000000000000",
+        "symbolLength": "0",
+        "symbol": "0000000000000000000000",
+        "cap": "0",
+        "minAmount": "0"
+      }
+    },
+    {
+      "key": "0x0f68",
+      "name": "bridgeLine.8",
+      "type": "BridgeLineKey",
+      "bytes": 63,
+      "firstRule": 18,
+      "lastSetByRule": 18,
+      "value": {
+        "kind": "0",
+        "status": "0",
+        "decimals": "0",
+        "remoteToken": "0000000000000000000000000000000000000000",
+        "symbolLength": "0",
+        "symbol": "0000000000000000000000",
+        "cap": "0",
+        "minAmount": "0"
+      }
+    },
+    {
+      "key": "0x0f71",
+      "name": "bridgeLineContracts.1",
+      "type": "BridgeContractsKey",
+      "bytes": 60,
+      "firstRule": 18,
+      "lastSetByRule": 18,
+      "value": {
+        "contract1": "0000000000000000000000000000000000000000",
+        "contract2": "0000000000000000000000000000000000000000",
+        "contract3": "0000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "key": "0x0f72",
+      "name": "bridgeLineContracts.2",
+      "type": "BridgeContractsKey",
+      "bytes": 60,
+      "firstRule": 18,
+      "lastSetByRule": 18,
+      "value": {
+        "contract1": "0000000000000000000000000000000000000000",
+        "contract2": "0000000000000000000000000000000000000000",
+        "contract3": "0000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "key": "0x0f73",
+      "name": "bridgeLineContracts.3",
+      "type": "BridgeContractsKey",
+      "bytes": 60,
+      "firstRule": 18,
+      "lastSetByRule": 18,
+      "value": {
+        "contract1": "0000000000000000000000000000000000000000",
+        "contract2": "0000000000000000000000000000000000000000",
+        "contract3": "0000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "key": "0x0f74",
+      "name": "bridgeLineContracts.4",
+      "type": "BridgeContractsKey",
+      "bytes": 60,
+      "firstRule": 18,
+      "lastSetByRule": 18,
+      "value": {
+        "contract1": "0000000000000000000000000000000000000000",
+        "contract2": "0000000000000000000000000000000000000000",
+        "contract3": "0000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "key": "0x0f75",
+      "name": "bridgeLineContracts.5",
+      "type": "BridgeContractsKey",
+      "bytes": 60,
+      "firstRule": 18,
+      "lastSetByRule": 18,
+      "value": {
+        "contract1": "0000000000000000000000000000000000000000",
+        "contract2": "0000000000000000000000000000000000000000",
+        "contract3": "0000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "key": "0x0f76",
+      "name": "bridgeLineContracts.6",
+      "type": "BridgeContractsKey",
+      "bytes": 60,
+      "firstRule": 18,
+      "lastSetByRule": 18,
+      "value": {
+        "contract1": "0000000000000000000000000000000000000000",
+        "contract2": "0000000000000000000000000000000000000000",
+        "contract3": "0000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "key": "0x0f77",
+      "name": "bridgeLineContracts.7",
+      "type": "BridgeContractsKey",
+      "bytes": 60,
+      "firstRule": 18,
+      "lastSetByRule": 18,
+      "value": {
+        "contract1": "0000000000000000000000000000000000000000",
+        "contract2": "0000000000000000000000000000000000000000",
+        "contract3": "0000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "key": "0x0f78",
+      "name": "bridgeLineContracts.8",
+      "type": "BridgeContractsKey",
+      "bytes": 60,
+      "firstRule": 18,
+      "lastSetByRule": 18,
+      "value": {
+        "contract1": "0000000000000000000000000000000000000000",
+        "contract2": "0000000000000000000000000000000000000000",
+        "contract3": "0000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "key": "0x1001",
+      "name": "maxMintRecipients",
+      "type": "uint16",
+      "bytes": 2,
+      "firstRule": 12,
+      "lastSetByRule": 12,
+      "value": "16"
+    },
+    {
+      "key": "0x1002",
+      "name": "maxRoyaltyBps",
+      "type": "uint16",
+      "bytes": 2,
+      "firstRule": 12,
+      "lastSetByRule": 12,
+      "value": "10000"
+    },
+    {
+      "key": "0x1003",
+      "name": "maxOpenOrdersPerMaker",
+      "type": "uint16",
+      "bytes": 2,
+      "firstRule": 14,
+      "lastSetByRule": 14,
+      "value": "1000"
+    },
+    {
+      "key": "0x1004",
+      "name": "maxOrderMs",
+      "type": "uint64",
+      "bytes": 8,
+      "firstRule": 14,
+      "lastSetByRule": 14,
+      "value": "31536000000"
+    },
+    {
+      "key": "0x1005",
+      "name": "assetCreateFee",
+      "type": "uint128",
+      "bytes": 16,
+      "firstRule": 12,
+      "lastSetByRule": 12,
+      "value": "0"
+    },
+    {
+      "key": "0x1006",
+      "name": "collectionCreateFee",
+      "type": "uint128",
+      "bytes": 16,
+      "firstRule": 12,
+      "lastSetByRule": 12,
+      "value": "0"
+    },
+    {
+      "key": "0x1007",
+      "name": "poolCreateFee",
+      "type": "uint128",
+      "bytes": 16,
+      "firstRule": 19,
+      "lastSetByRule": 19,
+      "value": "0"
+    },
+    {
+      "key": "0x1009",
+      "name": "minLiquidity",
+      "type": "uint64",
+      "bytes": 8,
+      "firstRule": 19,
+      "lastSetByRule": 19,
+      "value": "1000"
+    },
+    {
+      "key": "0x1010",
+      "name": "maxWorkCreators",
+      "type": "uint8",
+      "bytes": 1,
+      "firstRule": 12,
+      "lastSetByRule": 12,
+      "value": "16"
+    },
+    {
+      "key": "0x1011",
+      "name": "maxWorkClasses",
+      "type": "uint8",
+      "bytes": 1,
+      "firstRule": 12,
+      "lastSetByRule": 12,
+      "value": "16"
+    },
+    {
+      "key": "0x1012",
+      "name": "maxSplitRecipients",
+      "type": "uint8",
+      "bytes": 1,
+      "firstRule": 12,
+      "lastSetByRule": 12,
+      "value": "16"
+    },
+    {
+      "key": "0x1013",
+      "name": "maxMintUnits",
+      "type": "uint16",
+      "bytes": 2,
+      "firstRule": 12,
+      "lastSetByRule": 12,
+      "value": "16"
+    },
+    {
+      "key": "0x1014",
+      "name": "maxReceiptsPerRecipient",
+      "type": "uint32",
+      "bytes": 4,
+      "firstRule": 12,
+      "lastSetByRule": 12,
+      "value": "64"
+    },
+    {
+      "key": "0x1015",
+      "name": "maxReceiptsPerSender",
+      "type": "uint32",
+      "bytes": 4,
+      "firstRule": 12,
+      "lastSetByRule": 12,
+      "value": "64"
+    },
+    {
+      "key": "0x1016",
+      "name": "receiptExpiryMs",
+      "type": "uint64",
+      "bytes": 8,
+      "firstRule": 12,
+      "lastSetByRule": 12,
+      "value": "2592000000"
+    },
+    {
+      "key": "0x1017",
+      "name": "draftLifeMs",
+      "type": "uint64",
+      "bytes": 8,
+      "firstRule": 12,
+      "lastSetByRule": 12,
+      "value": "2592000000"
+    },
+    {
+      "key": "0x1018",
+      "name": "workCreateFee",
+      "type": "uint128",
+      "bytes": 16,
+      "firstRule": 12,
+      "lastSetByRule": 12,
+      "value": "0"
+    },
+    {
+      "key": "0x1019",
+      "name": "maxWindowMs",
+      "type": "uint64",
+      "bytes": 8,
+      "firstRule": 12,
+      "lastSetByRule": 12,
+      "value": "31536000000"
+    },
+    {
+      "key": "0x1027",
+      "name": "maxBatchFills",
+      "type": "uint8",
+      "bytes": 1,
+      "firstRule": 19,
+      "lastSetByRule": 19,
+      "value": "16"
+    },
+    {
+      "key": "0x1030",
+      "name": "maxMachineStates",
+      "type": "uint8",
+      "bytes": 1,
+      "firstRule": 19,
+      "lastSetByRule": 19,
+      "value": "16"
+    },
+    {
+      "key": "0x1031",
+      "name": "maxMachineTransitions",
+      "type": "uint8",
+      "bytes": 1,
+      "firstRule": 19,
+      "lastSetByRule": 19,
+      "value": "32"
+    },
+    {
+      "key": "0x1032",
+      "name": "maxScriptBytes",
+      "type": "uint32",
+      "bytes": 4,
+      "firstRule": 19,
+      "lastSetByRule": 19,
+      "value": "24576"
+    },
+    {
+      "key": "0x1033",
+      "name": "maxLibraryBytes",
+      "type": "uint32",
+      "bytes": 4,
+      "firstRule": 19,
+      "lastSetByRule": 19,
+      "value": "2097152"
+    },
+    {
+      "key": "0x1034",
+      "name": "maxScriptDeps",
+      "type": "uint8",
+      "bytes": 1,
+      "firstRule": 19,
+      "lastSetByRule": 19,
+      "value": "8"
+    },
+    {
+      "key": "0x1035",
+      "name": "maxAttestBodyBytes",
+      "type": "uint16",
+      "bytes": 2,
+      "firstRule": 19,
+      "lastSetByRule": 19,
+      "value": "1024"
+    },
+    {
+      "key": "0x1036",
+      "name": "maxAttestSlots",
+      "type": "uint8",
+      "bytes": 1,
+      "firstRule": 19,
+      "lastSetByRule": 19,
+      "value": "16"
+    },
+    {
+      "key": "0x1039",
+      "name": "maxMirrors",
+      "type": "uint8",
+      "bytes": 1,
+      "firstRule": 19,
+      "lastSetByRule": 19,
+      "value": "8"
+    },
+    {
+      "key": "0x103b",
+      "name": "endowDrawBps",
+      "type": "uint16",
+      "bytes": 2,
+      "firstRule": 19,
+      "lastSetByRule": 19,
+      "value": "1000"
+    },
+    {
+      "key": "0x103c",
+      "name": "endowDrawGapMs",
+      "type": "uint64",
+      "bytes": 8,
+      "firstRule": 19,
+      "lastSetByRule": 19,
+      "value": "2592000000"
+    },
+    {
+      "key": "0x103d",
+      "name": "endowHolderAgeMs",
+      "type": "uint64",
+      "bytes": 8,
+      "firstRule": 19,
+      "lastSetByRule": 19,
+      "value": "7776000000"
+    },
+    {
+      "key": "0x1040",
+      "name": "maxGrantsPerUnit",
+      "type": "uint8",
+      "bytes": 1,
+      "firstRule": 19,
+      "lastSetByRule": 19,
+      "value": "8"
+    },
+    {
+      "key": "0x1041",
+      "name": "maxGrantMs",
+      "type": "uint64",
+      "bytes": 8,
+      "firstRule": 19,
+      "lastSetByRule": 19,
+      "value": "157680000000"
+    },
+    {
+      "key": "0x1042",
+      "name": "maxLockMs",
+      "type": "uint64",
+      "bytes": 8,
+      "firstRule": 19,
+      "lastSetByRule": 19,
+      "value": "126230400000"
+    },
+    {
+      "key": "0x1048",
+      "name": "maxSlotsPerWork",
+      "type": "uint8",
+      "bytes": 1,
+      "firstRule": 19,
+      "lastSetByRule": 19,
+      "value": "8"
+    },
+    {
+      "key": "0x1049",
+      "name": "maxRecipesPerWork",
+      "type": "uint8",
+      "bytes": 1,
+      "firstRule": 19,
+      "lastSetByRule": 19,
+      "value": "16"
+    },
+    {
+      "key": "0x104a",
+      "name": "maxRecipeInputs",
+      "type": "uint8",
+      "bytes": 1,
+      "firstRule": 19,
+      "lastSetByRule": 19,
+      "value": "8"
+    },
+    {
+      "key": "0x104b",
+      "name": "maxRecipeOutputs",
+      "type": "uint8",
+      "bytes": 1,
+      "firstRule": 19,
+      "lastSetByRule": 19,
+      "value": "4"
+    },
+    {
+      "key": "0x104d",
+      "name": "maxCitations",
+      "type": "uint8",
+      "bytes": 1,
+      "firstRule": 19,
+      "lastSetByRule": 19,
+      "value": "8"
+    },
+    {
+      "key": "0x1068",
+      "name": "maxSetMembers",
+      "type": "uint8",
+      "bytes": 1,
+      "firstRule": 19,
+      "lastSetByRule": 19,
+      "value": "16"
+    },
+    {
+      "key": "0x1069",
+      "name": "custodyMaxMs",
+      "type": "uint64",
+      "bytes": 8,
+      "firstRule": 19,
+      "lastSetByRule": 19,
+      "value": "34560000000"
+    },
+    {
+      "key": "0x1201",
+      "name": "ethStart",
+      "type": "EthStart",
+      "bytes": 48,
+      "firstRule": 13,
+      "lastSetByRule": 13,
+      "value": {
+        "number": "26574595",
+        "hash": "d10fcdde13d4ecaf3902d7b626426703d2b6559ddf3a1f19b3989a94f41af40a",
+        "timestamp": "1796601431"
+      }
+    },
+    {
+      "key": "0x1202",
+      "name": "ethMinAgeMs",
+      "type": "uint32",
+      "bytes": 4,
+      "firstRule": 13,
+      "lastSetByRule": 13,
+      "value": "720000"
+    },
+    {
+      "key": "0x1203",
+      "name": "ethKnownUntil",
+      "type": "uint64",
+      "bytes": 8,
+      "firstRule": 13,
+      "lastSetByRule": 13,
+      "value": "1799971200"
+    },
+    {
+      "key": "0x1206",
+      "name": "ethHeaderKeepMs",
+      "type": "uint64",
+      "bytes": 8,
+      "firstRule": 13,
+      "lastSetByRule": 13,
+      "value": "604800000"
+    },
+    {
+      "key": "0x1207",
+      "name": "ethProofKeepMs",
+      "type": "uint64",
+      "bytes": 8,
+      "firstRule": 13,
+      "lastSetByRule": 13,
+      "value": "604800000"
+    },
+    {
+      "key": "0x1208",
+      "name": "maxEthStepBytes",
+      "type": "uint32",
+      "bytes": 4,
+      "firstRule": 13,
+      "lastSetByRule": 13,
+      "value": "3600"
+    },
+    {
+      "key": "0x1209",
+      "name": "ethInputFrozen",
+      "type": "uint8",
+      "bytes": 1,
+      "firstRule": 13,
+      "lastSetByRule": 13,
+      "value": "0"
+    },
+    {
+      "key": "0x120a",
+      "name": "maxEthLines",
+      "type": "uint16",
+      "bytes": 2,
+      "firstRule": 18,
+      "lastSetByRule": 18,
+      "value": "32"
+    },
+    {
+      "key": "0x120b",
+      "name": "ethLineProofMs",
+      "type": "uint64",
+      "bytes": 8,
+      "firstRule": 18,
+      "lastSetByRule": 18,
+      "value": "3600000"
+    },
+    {
+      "key": "0x120e",
+      "name": "ethChainId",
+      "type": "uint64",
+      "bytes": 8,
+      "firstRule": 13,
+      "lastSetByRule": 13,
+      "value": "1"
+    },
+    {
+      "key": "0x120f",
+      "name": "ethGridBlocks",
+      "type": "uint32",
+      "bytes": 4,
+      "firstRule": 13,
+      "lastSetByRule": 13,
+      "value": "32"
+    },
+    {
+      "key": "0x1210",
+      "name": "ethAttestWindow",
+      "type": "uint16",
+      "bytes": 2,
+      "firstRule": 13,
+      "lastSetByRule": 18,
+      "value": "1"
+    },
+    {
+      "key": "0x1211",
+      "name": "ethAttestItemsMax",
+      "type": "uint16",
+      "bytes": 2,
+      "firstRule": 13,
+      "lastSetByRule": 13,
+      "value": "2"
+    },
+    {
+      "key": "0x1221",
+      "name": "ethLine.1",
+      "type": "EthLineParam",
+      "bytes": 63,
+      "firstRule": 18,
+      "lastSetByRule": 18,
+      "value": {
+        "account": "0000000000000000000000000000000000000000",
+        "codeHash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "role": "0",
+        "rank": "0",
+        "share": "0",
+        "lastBlock": "0"
+      }
+    },
+    {
+      "key": "0x1222",
+      "name": "ethLine.2",
+      "type": "EthLineParam",
+      "bytes": 63,
+      "firstRule": 18,
+      "lastSetByRule": 18,
+      "value": {
+        "account": "0000000000000000000000000000000000000000",
+        "codeHash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "role": "0",
+        "rank": "0",
+        "share": "0",
+        "lastBlock": "0"
+      }
+    },
+    {
+      "key": "0x1223",
+      "name": "ethLine.3",
+      "type": "EthLineParam",
+      "bytes": 63,
+      "firstRule": 18,
+      "lastSetByRule": 18,
+      "value": {
+        "account": "0000000000000000000000000000000000000000",
+        "codeHash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "role": "0",
+        "rank": "0",
+        "share": "0",
+        "lastBlock": "0"
+      }
+    },
+    {
+      "key": "0x1224",
+      "name": "ethLine.4",
+      "type": "EthLineParam",
+      "bytes": 63,
+      "firstRule": 18,
+      "lastSetByRule": 18,
+      "value": {
+        "account": "0000000000000000000000000000000000000000",
+        "codeHash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "role": "0",
+        "rank": "0",
+        "share": "0",
+        "lastBlock": "0"
+      }
+    },
+    {
+      "key": "0x1225",
+      "name": "ethLine.5",
+      "type": "EthLineParam",
+      "bytes": 63,
+      "firstRule": 18,
+      "lastSetByRule": 18,
+      "value": {
+        "account": "0000000000000000000000000000000000000000",
+        "codeHash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "role": "0",
+        "rank": "0",
+        "share": "0",
+        "lastBlock": "0"
+      }
+    },
+    {
+      "key": "0x1226",
+      "name": "ethLine.6",
+      "type": "EthLineParam",
+      "bytes": 63,
+      "firstRule": 18,
+      "lastSetByRule": 18,
+      "value": {
+        "account": "0000000000000000000000000000000000000000",
+        "codeHash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "role": "0",
+        "rank": "0",
+        "share": "0",
+        "lastBlock": "0"
+      }
+    },
+    {
+      "key": "0x1227",
+      "name": "ethLine.7",
+      "type": "EthLineParam",
+      "bytes": 63,
+      "firstRule": 18,
+      "lastSetByRule": 18,
+      "value": {
+        "account": "0000000000000000000000000000000000000000",
+        "codeHash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "role": "0",
+        "rank": "0",
+        "share": "0",
+        "lastBlock": "0"
+      }
+    },
+    {
+      "key": "0x1228",
+      "name": "ethLine.8",
+      "type": "EthLineParam",
+      "bytes": 63,
+      "firstRule": 18,
+      "lastSetByRule": 18,
+      "value": {
+        "account": "0000000000000000000000000000000000000000",
+        "codeHash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "role": "0",
+        "rank": "0",
+        "share": "0",
+        "lastBlock": "0"
+      }
+    },
+    {
+      "key": "0x1229",
+      "name": "ethLine.9",
+      "type": "EthLineParam",
+      "bytes": 63,
+      "firstRule": 18,
+      "lastSetByRule": 18,
+      "value": {
+        "account": "0000000000000000000000000000000000000000",
+        "codeHash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "role": "0",
+        "rank": "0",
+        "share": "0",
+        "lastBlock": "0"
+      }
+    },
+    {
+      "key": "0x122a",
+      "name": "ethLine.10",
+      "type": "EthLineParam",
+      "bytes": 63,
+      "firstRule": 18,
+      "lastSetByRule": 18,
+      "value": {
+        "account": "0000000000000000000000000000000000000000",
+        "codeHash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "role": "0",
+        "rank": "0",
+        "share": "0",
+        "lastBlock": "0"
+      }
+    },
+    {
+      "key": "0x122b",
+      "name": "ethLine.11",
+      "type": "EthLineParam",
+      "bytes": 63,
+      "firstRule": 18,
+      "lastSetByRule": 18,
+      "value": {
+        "account": "0000000000000000000000000000000000000000",
+        "codeHash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "role": "0",
+        "rank": "0",
+        "share": "0",
+        "lastBlock": "0"
+      }
+    },
+    {
+      "key": "0x122c",
+      "name": "ethLine.12",
+      "type": "EthLineParam",
+      "bytes": 63,
+      "firstRule": 18,
+      "lastSetByRule": 18,
+      "value": {
+        "account": "0000000000000000000000000000000000000000",
+        "codeHash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "role": "0",
+        "rank": "0",
+        "share": "0",
+        "lastBlock": "0"
+      }
+    },
+    {
+      "key": "0x122d",
+      "name": "ethLine.13",
+      "type": "EthLineParam",
+      "bytes": 63,
+      "firstRule": 18,
+      "lastSetByRule": 18,
+      "value": {
+        "account": "0000000000000000000000000000000000000000",
+        "codeHash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "role": "0",
+        "rank": "0",
+        "share": "0",
+        "lastBlock": "0"
+      }
+    },
+    {
+      "key": "0x122e",
+      "name": "ethLine.14",
+      "type": "EthLineParam",
+      "bytes": 63,
+      "firstRule": 18,
+      "lastSetByRule": 18,
+      "value": {
+        "account": "0000000000000000000000000000000000000000",
+        "codeHash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "role": "0",
+        "rank": "0",
+        "share": "0",
+        "lastBlock": "0"
+      }
+    },
+    {
+      "key": "0x122f",
+      "name": "ethLine.15",
+      "type": "EthLineParam",
+      "bytes": 63,
+      "firstRule": 18,
+      "lastSetByRule": 18,
+      "value": {
+        "account": "0000000000000000000000000000000000000000",
+        "codeHash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "role": "0",
+        "rank": "0",
+        "share": "0",
+        "lastBlock": "0"
+      }
+    },
+    {
+      "key": "0x1230",
+      "name": "ethLine.16",
+      "type": "EthLineParam",
+      "bytes": 63,
+      "firstRule": 18,
+      "lastSetByRule": 18,
+      "value": {
+        "account": "0000000000000000000000000000000000000000",
+        "codeHash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "role": "0",
+        "rank": "0",
+        "share": "0",
+        "lastBlock": "0"
+      }
+    },
+    {
+      "key": "0x1231",
+      "name": "ethLine.17",
+      "type": "EthLineParam",
+      "bytes": 63,
+      "firstRule": 18,
+      "lastSetByRule": 18,
+      "value": {
+        "account": "0000000000000000000000000000000000000000",
+        "codeHash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "role": "0",
+        "rank": "0",
+        "share": "0",
+        "lastBlock": "0"
+      }
+    },
+    {
+      "key": "0x1232",
+      "name": "ethLine.18",
+      "type": "EthLineParam",
+      "bytes": 63,
+      "firstRule": 18,
+      "lastSetByRule": 18,
+      "value": {
+        "account": "0000000000000000000000000000000000000000",
+        "codeHash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "role": "0",
+        "rank": "0",
+        "share": "0",
+        "lastBlock": "0"
+      }
+    },
+    {
+      "key": "0x1233",
+      "name": "ethLine.19",
+      "type": "EthLineParam",
+      "bytes": 63,
+      "firstRule": 18,
+      "lastSetByRule": 18,
+      "value": {
+        "account": "0000000000000000000000000000000000000000",
+        "codeHash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "role": "0",
+        "rank": "0",
+        "share": "0",
+        "lastBlock": "0"
+      }
+    },
+    {
+      "key": "0x1234",
+      "name": "ethLine.20",
+      "type": "EthLineParam",
+      "bytes": 63,
+      "firstRule": 18,
+      "lastSetByRule": 18,
+      "value": {
+        "account": "0000000000000000000000000000000000000000",
+        "codeHash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "role": "0",
+        "rank": "0",
+        "share": "0",
+        "lastBlock": "0"
+      }
+    },
+    {
+      "key": "0x1235",
+      "name": "ethLine.21",
+      "type": "EthLineParam",
+      "bytes": 63,
+      "firstRule": 18,
+      "lastSetByRule": 18,
+      "value": {
+        "account": "0000000000000000000000000000000000000000",
+        "codeHash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "role": "0",
+        "rank": "0",
+        "share": "0",
+        "lastBlock": "0"
+      }
+    },
+    {
+      "key": "0x1236",
+      "name": "ethLine.22",
+      "type": "EthLineParam",
+      "bytes": 63,
+      "firstRule": 18,
+      "lastSetByRule": 18,
+      "value": {
+        "account": "0000000000000000000000000000000000000000",
+        "codeHash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "role": "0",
+        "rank": "0",
+        "share": "0",
+        "lastBlock": "0"
+      }
+    },
+    {
+      "key": "0x1237",
+      "name": "ethLine.23",
+      "type": "EthLineParam",
+      "bytes": 63,
+      "firstRule": 18,
+      "lastSetByRule": 18,
+      "value": {
+        "account": "0000000000000000000000000000000000000000",
+        "codeHash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "role": "0",
+        "rank": "0",
+        "share": "0",
+        "lastBlock": "0"
+      }
+    },
+    {
+      "key": "0x1238",
+      "name": "ethLine.24",
+      "type": "EthLineParam",
+      "bytes": 63,
+      "firstRule": 18,
+      "lastSetByRule": 18,
+      "value": {
+        "account": "0000000000000000000000000000000000000000",
+        "codeHash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "role": "0",
+        "rank": "0",
+        "share": "0",
+        "lastBlock": "0"
+      }
+    },
+    {
+      "key": "0x1239",
+      "name": "ethLine.25",
+      "type": "EthLineParam",
+      "bytes": 63,
+      "firstRule": 18,
+      "lastSetByRule": 18,
+      "value": {
+        "account": "0000000000000000000000000000000000000000",
+        "codeHash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "role": "0",
+        "rank": "0",
+        "share": "0",
+        "lastBlock": "0"
+      }
+    },
+    {
+      "key": "0x123a",
+      "name": "ethLine.26",
+      "type": "EthLineParam",
+      "bytes": 63,
+      "firstRule": 18,
+      "lastSetByRule": 18,
+      "value": {
+        "account": "0000000000000000000000000000000000000000",
+        "codeHash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "role": "0",
+        "rank": "0",
+        "share": "0",
+        "lastBlock": "0"
+      }
+    },
+    {
+      "key": "0x123b",
+      "name": "ethLine.27",
+      "type": "EthLineParam",
+      "bytes": 63,
+      "firstRule": 18,
+      "lastSetByRule": 18,
+      "value": {
+        "account": "0000000000000000000000000000000000000000",
+        "codeHash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "role": "0",
+        "rank": "0",
+        "share": "0",
+        "lastBlock": "0"
+      }
+    },
+    {
+      "key": "0x123c",
+      "name": "ethLine.28",
+      "type": "EthLineParam",
+      "bytes": 63,
+      "firstRule": 18,
+      "lastSetByRule": 18,
+      "value": {
+        "account": "0000000000000000000000000000000000000000",
+        "codeHash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "role": "0",
+        "rank": "0",
+        "share": "0",
+        "lastBlock": "0"
+      }
+    },
+    {
+      "key": "0x123d",
+      "name": "ethLine.29",
+      "type": "EthLineParam",
+      "bytes": 63,
+      "firstRule": 18,
+      "lastSetByRule": 18,
+      "value": {
+        "account": "0000000000000000000000000000000000000000",
+        "codeHash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "role": "0",
+        "rank": "0",
+        "share": "0",
+        "lastBlock": "0"
+      }
+    },
+    {
+      "key": "0x123e",
+      "name": "ethLine.30",
+      "type": "EthLineParam",
+      "bytes": 63,
+      "firstRule": 18,
+      "lastSetByRule": 18,
+      "value": {
+        "account": "0000000000000000000000000000000000000000",
+        "codeHash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "role": "0",
+        "rank": "0",
+        "share": "0",
+        "lastBlock": "0"
+      }
+    },
+    {
+      "key": "0x123f",
+      "name": "ethLine.31",
+      "type": "EthLineParam",
+      "bytes": 63,
+      "firstRule": 18,
+      "lastSetByRule": 18,
+      "value": {
+        "account": "0000000000000000000000000000000000000000",
+        "codeHash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "role": "0",
+        "rank": "0",
+        "share": "0",
+        "lastBlock": "0"
+      }
+    },
+    {
+      "key": "0x1240",
+      "name": "ethLine.32",
+      "type": "EthLineParam",
+      "bytes": 63,
+      "firstRule": 18,
+      "lastSetByRule": 18,
+      "value": {
+        "account": "0000000000000000000000000000000000000000",
+        "codeHash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "role": "0",
+        "rank": "0",
+        "share": "0",
+        "lastBlock": "0"
+      }
+    }
+  ]
+}

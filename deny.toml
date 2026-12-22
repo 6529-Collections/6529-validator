@@ -1,0 +1,205 @@
+# cargo-deny configuration: the advisory gate of the network P53 section 8.1
+# ("pinned by exact version and gated by cargo-deny"). CI runs
+#
+#   cargo deny --locked check advisories bans
+#
+# with a pinned cargo-deny (see .github/workflows/ci.yml) against the RustSec
+# advisory database as it is at run time: a new advisory against any crate
+# in Cargo.lock fails the build until it is fixed or listed below with a
+# reason. The licence gate below runs in the same job as its own step:
+#
+#   cargo deny --locked check licenses
+#
+# Every crate of the node's lanes (node-api, node, node-net, node-compute,
+# node-outbound, node-ui) is a workspace member, so the advisory, ban and
+# licence gates cover each crate a lane adds as soon as it is in Cargo.lock.
+
+[graph]
+# Every feature of every workspace crate, so the Tor tree (p2p's default
+# feature) and opt-in test features are checked too.
+all-features = true
+
+[advisories]
+# Vulnerabilities, unsound and unmaintained crates, anywhere in the graph,
+# fail the check; so do yanked versions.
+unmaintained = "all"
+unsound = "all"
+yanked = "deny"
+ignore = [
+    # rsa 0.9.10, through Arti's ssh-key-fork-arti (tor-key-forge): the
+    # Marvin timing attack needs an attacker to time RSA private-key
+    # operations. A Tor client and onion service built by this workspace
+    # holds no RSA private key (relay RSA keys are only verified; onion
+    # service keys are ed25519). No fixed release exists.
+    { id = "RUSTSEC-2023-0071", reason = "no RSA private-key operation in this workspace; no fixed rsa release" },
+    # paste 1.0.15 (unmaintained, archived), a compile-time macro crate used
+    # by alloy-primitives, netlink-packet-core and pwd-grp. No maintained
+    # release to move to; it runs only at build time.
+    { id = "RUSTSEC-2024-0436", reason = "build-time macro only; no maintained release; used by alloy, if-watch and Arti" },
+    # crypto-bigint 0.5.5, only through k256 0.13.4 (elliptic-curve 0.13,
+    # ecdsa 0.16) in crates/keys: some arithmetic meant to be constant time
+    # can branch on its operands, which leaks a secret operand by timing.
+    # The fix is in 0.7.6 and later only; the 0.5 line that k256 0.13 needs
+    # has none, and k256 0.14 is a new API across the keys crate. Exposure,
+    # checked on 2026-10-31: the release's secp256k1 work on real data is
+    # recovery (`keys::eip712::recover`) of wallet signatures on grants:
+    # public digest, public signature, no secret operand. Validator keys are
+    # BLS12-381 (blst), not secp256k1. The one signing path outside tests is
+    # `validator devnet`, which signs its own throwaway test wallets' grants
+    # on the operator's machine. wave-events (6529 Core's device grants and
+    # revocations, used by wave-relay) only recovers wallets from public
+    # signatures too; its tests sign with throwaway keys. chain-tx's P-256
+    # (p256 0.13.2, the same elliptic-curve 0.13 line, already in the tree
+    # through Arti) verifies keyType 5 and 6 wallet signatures (passkeys,
+    # rule version 9): public key, public digest, public signature, no
+    # secret operand; it signs only in tests (the test-utils feature).
+    # Revisit with the move to k256 0.14.
+    { id = "RUSTSEC-2026-0387", reason = "secp256k1 here only recovers public signatures; signing only devnet test wallets; no fixed 0.5 release" },
+    # The app (crates/app) is built for Windows and macOS only: its window
+    # libraries are dependencies under cfg(any(windows, target_os = "macos")).
+    # Cargo.lock still lists their Linux branch, the GTK3 stack of tao 0.37
+    # and wry 0.57 (gtk, webkit2gtk, glib 0.18), and these gates read every
+    # target's dependencies, so two advisories on that stack show up although
+    # no release build compiles or links it (the Linux builds have no app:
+    # packaging/README.md, "The app").
+    # glib 0.18.5: VariantStrIter is unsound; the fix is in glib 0.20, which
+    # tao's and wry's GTK3 branch does not use.
+    { id = "RUSTSEC-2024-0429", reason = "glib only in tao's and wry's Linux GTK3 branch, which no release build links (the app is Windows and macOS only)" },
+    # proc-macro-error 1.0.4 (unmaintained), a build-time macro crate under
+    # glib-macros and gtk3-macros, the same Linux-only branch.
+    { id = "RUSTSEC-2024-0370", reason = "build-time macro under glib-macros and gtk3-macros, the Linux GTK3 branch no release build links" },
+    # The wave relays (wave-relay, and the sweep's wave-inbox in it) keep their own stores with the same rusqlite:
+    # one libsqlite3-sys per graph, so they move with Arti's (0.40.2 now). Their files are in the relay's own data
+    # folder, which only its operator writes; a relay never opens a database file it was sent. tor-dirmgr 0.49
+    # (Arti 2.9.0) allows rusqlite below 0.43, so the fixed 0.41 (libsqlite3-sys 0.39, SQLite 3.54) now fits; that
+    # move, with wave-relay's pin, is a change of its own.
+    { id = "RUSTSEC-2026-0459", reason = "only Arti's directory cache in the validator's own data folder and the wave relays' stores in theirs; exploiting it needs write access there; rusqlite 0.40.2 here; tor-dirmgr 0.49 allows the fixed 0.41, which moves on its own with wave-relay's pin; drop with that move" },
+    # Two "unmaintained" notices (17 Nov 2026; rc.22 and rc.23 shipped them under the coordinator's named exception).
+    # chrono's, RUSTSEC-2026-0543, needs no entry from rc.24: the validator uses jiff, and nothing else builds chrono
+    # (no crate turns on serde_with 3.24's chrono feature; Cargo.lock still lists chrono under it, but no build compiles it).
+    # humantime 2.4.0, through arti-client 0.49 and its tor-* crates (duration parsing in Arti's config and directory
+    # code); no Arti release drops it yet (0.49 still uses it): recheck at each release's Arti check.
+    { id = "RUSTSEC-2026-0542", reason = "humantime only through Arti 0.49 (tor-* duration parsing); no Arti release without it yet; recheck at each release's Arti check" },
+    # curve25519-dalek's AVX-512 backend, in both versions Cargo.lock holds. 4.1.3 (through chain-tx, ed25519-zebra
+    # and snow) compiles that backend in any nightly build for x86_64, whatever the build machine's CPU, and picks it
+    # at run time on a CPU with avx512ifma and avx512vl. 5.0.0 (through ed25519-dalek, x25519-dalek and Arti's
+    # tor-llcrypto) compiles it only with `--cfg curve25519_dalek_backend="avx512"`, the avx512ifma and avx512vl target
+    # features, or a target-cpu that has them (native on such a CPU, or one named). No CI or release build does any
+    # of this. They use stable toolchains only (rust-toolchain.toml's 1.96.0, and 1.88 for the geo-msrv check, which
+    # ships nothing). No workflow, script or .cargo/config.toml sets that cfg, those target features or target-cpu.
+    # The release build drops any RUSTFLAGS it inherits (packaging/scripts/build_release.py). A source build
+    # (docs/BUILDING.md) is outside CI and the release: on the builder's own nightly toolchain (cargo +nightly or a
+    # rustup override) it compiles 4.1.3's backend, which chain-tx's Ed25519 checks then pick on an AVX-512 CPU; with
+    # -C target-cpu=native on such a CPU it compiles 5.0.0's. cargo-deny 0.20.2 has no expiry for an ignore, so
+    # nothing enforces a date: recheck at each release and by 2027-01-15. Added 2026-11-29.
+    # 5.0.0, and chain-tx's 4.1.3, move to 5.1.0 on the next train. Two holders of 4.1.3 stay: snow 0.10.0 (through
+    # libp2p-noise; it uses only X25519, which the advisory says is unaffected, and it pulls curve25519-dalek only on
+    # wasm32) and ed25519-zebra 4.0.3 (chain-tx's test signing; its 5.0.0 needs a curve25519-dalek below 5.1), so
+    # this entry stays until both move.
+    { id = "RUSTSEC-2026-0620", reason = "stable toolchains only, and no CI or release build sets curve25519_dalek_backend, avx512 target features or target-cpu, so the AVX-512 backend is never compiled there; cargo-deny 0.20.2 has no expiry: recheck at each release and by 2027-01-15" },
+    # snow 0.10.0, through libp2p-noise 0.47.0 (libp2p 0.57.0: p2p, node-net, node-outbound, wave-net, wave-relay,
+    # validator): HandshakeState's error rollback does not restore its CipherState. libp2p-noise never reuses a
+    # HandshakeState after an error: any snow error ends the upgrade and drops the connection, so a remote peer
+    # gets nothing beyond opening and closing a connection (read in source 1 Dec 2026, and again 8 Dec at
+    # libp2p-noise 0.47.0 src/io/framed.rs:126-129, src/io/handshake.rs:191-198 and src/lib.rs:187-221). The fixed
+    # snow (0.10.2 and later) needs Rust 1.87, which no longer holds it back: the toolchain is 1.96.0, libp2p-noise
+    # 0.47.0 itself declares 1.88, and every crate here that pulls libp2p declares 1.92 or later. It still moves its
+    # crypto dependencies a generation (aes-gcm, blake2, chacha20poly1305 and sha2 0.11, p256 0.14, getrandom 0.4,
+    # curve25519-dalek 5.1, which would also lift the 5.0.0 that ed25519-dalek, x25519-dalek and Arti use). That
+    # upgrade goes in its own commit with a full gate on 0.32.0's line (ruled 1 Dec). Added 2026-12-01, rechecked
+    # 2026-12-08: recheck by Tue 2026-12-22.
+    { id = "RUSTSEC-2026-0626", reason = "libp2p-noise never reuses a HandshakeState after an error; read in source 1 and 8 Dec; the fixed snow (0.10.2 and later) moves a crypto generation, upgraded on 0.32.0's line: recheck by 2026-12-22" },
+    # heapless 0.7.17 (nine unsound notices) and atomic-polyfill 1.0.3 (unmaintained), only through postcard
+    # 1.2.0, the encoding frost-core 2.2.0 (champion-keys' FROST, Zcash Foundation) uses for its serialization
+    # feature. champion-keys needs that feature: it encodes FROST's round-1 packages, key packages, public key
+    # packages, commitments, signing packages and signature shares with it, so turning it off would change the
+    # wire encoding. frost-core leaves postcard's default features on, and postcard's default heapless-cas turns
+    # on heapless with its cas feature, which brings in atomic-polyfill. frost-core calls postcard only through
+    # to_allocvec (the AllocVec flavour, into an alloc Vec) and from_bytes (the Slice flavour, from a byte
+    # slice). postcard uses heapless only in its HVec flavour, its heapless to_vec functions, its accumulator's
+    # heapless items and its MaxSize impls, none of them called, and neither frost's sources nor this
+    # workspace's crates name heapless. So nothing in the build makes, fills or iterates a heapless collection.
+    # heapless builds atomic-polyfill only for avr, riscv32i, riscv32imc, thumbv6m and xtensa-esp32s2 targets,
+    # none built here. postcard 1.2.0 requires heapless ^0.7.0 and the fixed heapless is 0.9.4, so nothing on
+    # this path can be updated. Evidence: the build machine's evidence log of 2026-12-08, sha256
+    # 5147002428da53a5d7e76b87f96ea7cc84b0d8ba9d041a1562c854a66cad9d31. Its path lines, cited in every entry:
+    # frost-core's postcard calls and dependency 2-5 and 364-367, no heapless in frost's sources or this
+    # workspace 6-14, postcard's default heapless-cas 134-139, to_allocvec 148-152, from_bytes 196-198 and
+    # 212-216; each entry also cites its advisory's lines. Added 2026-12-08.
+    { id = "RUSTSEC-2023-0089", reason = "atomic-polyfill, unmaintained, brought in by heapless/cas from postcard's default heapless-cas and built only for avr, riscv32i, riscv32imc, thumbv6m and xtensa-esp32s2 targets, none built here; reached only through postcard 1.2.0 default features via frost-core 2.2.0 serialization; not called by postcard's alloc path or our code; evidence lines 995-1013, 665-690, path lines 2-5, 6-14, 134-139, 148-152, 196-198, 212-216, 364-367; recheck by 2027-01-08 or at frost-core's next release" },
+    { id = "RUSTSEC-2026-0574", reason = "heapless sorted_linked_list::FindMutView::pop; reached only through postcard 1.2.0 default features via frost-core 2.2.0 serialization; not called by postcard's alloc path or our code; evidence lines 741-751, path lines 2-5, 6-14, 134-139, 148-152, 196-198, 212-216, 364-367; recheck by 2027-01-08 or at frost-core's next release" },
+    { id = "RUSTSEC-2026-0575", reason = "heapless spsc::Spsc::peek; reached only through postcard 1.2.0 default features via frost-core 2.2.0 serialization; not called by postcard's alloc path or our code; evidence lines 763-777, path lines 2-5, 6-14, 134-139, 148-152, 196-198, 212-216, 364-367; recheck by 2027-01-08 or at frost-core's next release" },
+    { id = "RUSTSEC-2026-0576", reason = "heapless index_map::IndexMap::truncate; reached only through postcard 1.2.0 default features via frost-core 2.2.0 serialization; not called by postcard's alloc path or our code; evidence lines 792-804, path lines 2-5, 6-14, 134-139, 148-152, 196-198, 212-216, 364-367; recheck by 2027-01-08 or at frost-core's next release" },
+    { id = "RUSTSEC-2026-0577", reason = "heapless Deque::clear, HistoryBuf::clear and ::write, IndexMap::clear, ::retain and ::truncate, and vec::IntoIter::drop; nothing in the build makes or iterates a heapless::Vec, as frost-core's two postcard calls write to an alloc Vec and read from a byte slice; reached only through postcard 1.2.0 default features via frost-core 2.2.0 serialization; not called by postcard's alloc path or our code; evidence lines 818-840, path lines 2-5, 6-14, 134-139, 148-152, 196-198, 212-216, 364-367; recheck by 2027-01-08 or at frost-core's next release" },
+    { id = "RUSTSEC-2026-0578", reason = "heapless sorted_linked_list::SortedLinkedList::zeroize; reached only through postcard 1.2.0 default features via frost-core 2.2.0 serialization; not called by postcard's alloc path or our code; evidence lines 855-869, path lines 2-5, 6-14, 134-139, 148-152, 196-198, 212-216, 364-367; recheck by 2027-01-08 or at frost-core's next release" },
+    { id = "RUSTSEC-2026-0579", reason = "heapless Deque::try_from; reached only through postcard 1.2.0 default features via frost-core 2.2.0 serialization; not called by postcard's alloc path or our code; evidence lines 883-895, path lines 2-5, 6-14, 134-139, 148-152, 196-198, 212-216, 364-367; recheck by 2027-01-08 or at frost-core's next release" },
+    { id = "RUSTSEC-2026-0580", reason = "heapless arc_pool, box_pool, object_pool and pool, the Treiber stack; reached only through postcard 1.2.0 default features via frost-core 2.2.0 serialization; not called by postcard's alloc path or our code; evidence lines 907-921, path lines 2-5, 6-14, 134-139, 148-152, 196-198, 212-216, 364-367; recheck by 2027-01-08 or at frost-core's next release" },
+    { id = "RUSTSEC-2026-0581", reason = "heapless deque::Deque::make_contiguous; reached only through postcard 1.2.0 default features via frost-core 2.2.0 serialization; not called by postcard's alloc path or our code; evidence lines 936-952, path lines 2-5, 6-14, 134-139, 148-152, 196-198, 212-216, 364-367; recheck by 2027-01-08 or at frost-core's next release" },
+    { id = "RUSTSEC-2026-0582", reason = "heapless index_map::IndexMap::insert; reached only through postcard 1.2.0 default features via frost-core 2.2.0 serialization; not called by postcard's alloc path or our code; evidence lines 968-980, path lines 2-5, 6-14, 134-139, 148-152, 196-198, 212-216, 364-367; recheck by 2027-01-08 or at frost-core's next release" },
+]
+
+[licenses]
+# The licence gate, since release 0.1.0: every crate in the graph must be
+# under a licence below, or offer one in an OR expression. All are
+# permissive, or file-level copyleft (MPL-2.0: option-ext), and all allow
+# shipping in an Apache-2.0 binary. Release archives carry each crate's
+# licence text (docs/THIRD-PARTY.md). Checked with cargo-deny 0.20.2 on 2026-10-31:
+#
+#   cargo deny --locked check licenses
+#
+# A new licence fails the check until it is reviewed and added here.
+confidence-threshold = 0.93
+allow = [
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "MIT",
+    "MIT-0",
+    "BSD-1-Clause",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "0BSD",
+    "BSL-1.0",
+    "CC0-1.0",
+    "CDLA-Permissive-2.0", # webpki-roots: Mozilla's root certificates
+    "MPL-2.0",
+    "Unicode-3.0",
+    "Unlicense",
+    "Zlib",
+]
+
+[licenses.private]
+# The workspace's own crates are not published (publish = false) and are
+# Apache-2.0 (LICENSE, D116).
+ignore = true
+
+[bans]
+# Only the bans listed below fail the check: duplicate versions and wildcard
+# paths are left to review.
+multiple-versions = "allow"
+wildcards = "allow"
+deny = [
+    # The 2026 gossipsub advisories that P53 section 8.4 relies on this gate
+    # for are published on GitHub only, not in the RustSec database that
+    # `check advisories` reads, so they are banned here by version:
+    # GHSA-gc42-3jg7-rxr2 (fixed in 0.49.3), GHSA-xqmp-fxgv-xvq5 (0.49.4) and
+    # GHSA-g3g5-x568-qvqx (0.49.5, and 0.50.0).
+    { crate = "libp2p-gossipsub:<0.49.5", reason = "GHSA-gc42-3jg7-rxr2, GHSA-xqmp-fxgv-xvq5, GHSA-g3g5-x568-qvqx: fixed in 0.49.3, 0.49.4 and 0.49.5" },
+    # TROVE-2026-073 (arti#2690), the Tor Project's, not in the RustSec database either: tor-dirmgr before 0.49.0
+    # stores a downloaded consensus before its signature check, and a valid-until near the year 9999 then panics
+    # in its SQLite store, which ends the directory task. crates/p2p/tests/platform.rs checks Cargo.lock too.
+    { crate = "tor-dirmgr:<0.49.0", reason = "TROVE-2026-073: a forged consensus ends the directory task before its signature check; fixed in 0.49.0" },
+]
+
+[sources]
+# Where crates may come from (the security review's supply-chain note):
+# crates.io only. A crate from another registry or from a git repository
+# fails the check until it is reviewed and listed here. Path dependencies
+# (the workspace's crates, and patched copies under vendor/ through
+# [patch.crates-io]) are not sources and are always allowed. CI runs
+#
+#   cargo deny --locked check sources
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []

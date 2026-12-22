@@ -1,0 +1,12 @@
+[package]
+name = "tdh-core"
+version = "0.31.18"
+description = "TDH v1.4 core: integer-only, no I/O, standard library only"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+# Standard library only, so the core builds offline and has nothing to audit
+# beyond itself.
+[dependencies]

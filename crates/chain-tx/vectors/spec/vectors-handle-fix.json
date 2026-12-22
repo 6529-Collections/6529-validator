@@ -1,0 +1,1033 @@
+{
+ "family": "0x013C",
+ "file": {
+  "bytes": "0x411e0001000000029510d47864ef7598b3d86aeb5c90d43d3342e275b7aa4fe5e686c2c05706a7d6000000076669785f6f6e65c6f243b22945e52a5bc95341a4ef90d32964a1914289d246294d2db45c444749000000076669785f74776f",
+  "entries": [
+   [
+    "0x9510d47864ef7598b3d86aeb5c90d43d3342e275b7aa4fe5e686c2c05706a7d6",
+    "fix_one"
+   ],
+   [
+    "0xc6f243b22945e52a5bc95341a4ef90d32964a1914289d246294d2db45c444749",
+    "fix_two"
+   ]
+  ],
+  "handleFixFileHash": "0xa858f168953186432e84e63d29f171794ac870a82c3328698e345d3b3de17e8e",
+  "size": 94
+ },
+ "filesNeeded": [
+  {
+   "carried": [
+    "handleFixes-0d1d50e6930583b832db61a3dd1aa923eed9cc8fd70b79ea5aaad95cf42b7eb0",
+    "handleFixes-a858f168953186432e84e63d29f171794ac870a82c3328698e345d3b3de17e8e"
+   ],
+   "case": "H1's run open, H2 later: both files",
+   "code": "0x0000",
+   "detail": 0,
+   "needed": [
+    "0xa858f168953186432e84e63d29f171794ac870a82c3328698e345d3b3de17e8e",
+    "0x0d1d50e6930583b832db61a3dd1aa923eed9cc8fd70b79ea5aaad95cf42b7eb0"
+   ]
+  },
+  {
+   "carried": [
+    "handleFixes-0d1d50e6930583b832db61a3dd1aa923eed9cc8fd70b79ea5aaad95cf42b7eb0"
+   ],
+   "case": "H1's run open, H2 later, H1's file missing",
+   "code": "0x2C27",
+   "detail": 524288,
+   "needed": [
+    "0xa858f168953186432e84e63d29f171794ac870a82c3328698e345d3b3de17e8e",
+    "0x0d1d50e6930583b832db61a3dd1aa923eed9cc8fd70b79ea5aaad95cf42b7eb0"
+   ]
+  },
+  {
+   "carried": [
+    "handleFixes-0d1d50e6930583b832db61a3dd1aa923eed9cc8fd70b79ea5aaad95cf42b7eb0"
+   ],
+   "case": "H1's run completed, H2 later: H2's file alone",
+   "code": "0x0000",
+   "detail": 0,
+   "needed": [
+    "0x0d1d50e6930583b832db61a3dd1aa923eed9cc8fd70b79ea5aaad95cf42b7eb0"
+   ]
+  },
+  {
+   "carried": [
+    "handleFixes-a858f168953186432e84e63d29f171794ac870a82c3328698e345d3b3de17e8e"
+   ],
+   "case": "H1's run completed, then 0 and H1 again: H1's file",
+   "code": "0x0000",
+   "detail": 0,
+   "needed": [
+    "0xa858f168953186432e84e63d29f171794ac870a82c3328698e345d3b3de17e8e"
+   ]
+  },
+  {
+   "carried": [],
+   "case": "H1's run completed, then 0 and H1 again, no file",
+   "code": "0x2C27",
+   "detail": 524288,
+   "needed": [
+    "0xa858f168953186432e84e63d29f171794ac870a82c3328698e345d3b3de17e8e"
+   ]
+  },
+  {
+   "carried": [
+    "handleFixes-0d1d50e6930583b832db61a3dd1aa923eed9cc8fd70b79ea5aaad95cf42b7eb0",
+    "handleFixes-a858f168953186432e84e63d29f171794ac870a82c3328698e345d3b3de17e8e"
+   ],
+   "case": "starting from the anchor, H1 then H2: both files",
+   "code": "0x0000",
+   "detail": 0,
+   "needed": [
+    "0xa858f168953186432e84e63d29f171794ac870a82c3328698e345d3b3de17e8e",
+    "0x0d1d50e6930583b832db61a3dd1aa923eed9cc8fd70b79ea5aaad95cf42b7eb0"
+   ]
+  }
+ ],
+ "handleFixImport": {
+  "sizeBytes": 134,
+  "stateKey": "0x013c",
+  "value": "0x013c0001a858f168953186432e84e63d29f171794ac870a82c3328698e345d3b3de17e8e00000000000000020000000000000002000001a262655da00000000000000064"
+ },
+ "handleFixImportBytes": 134,
+ "key": "0x0695",
+ "onceRecords": 1,
+ "run": [
+  {
+   "budgetRu": 2000000,
+   "case": "both units in one block",
+   "earlierImportRanAUnit": false,
+   "handleFixImport": {
+    "count": 2,
+    "doneHeight": 100,
+    "fileHash": "0xa858f168953186432e84e63d29f171794ac870a82c3328698e345d3b3de17e8e",
+    "next": 2,
+    "startMs": 1796947140000
+   },
+   "recordsCounted": 5,
+   "recordsLeft": 6400,
+   "ru": 16800,
+   "skipped": 0,
+   "unitsRun": 2,
+   "written": [
+    [
+     "Handle",
+     "fix_one"
+    ],
+    [
+     "Principal",
+     "0x9510d47864ef7598b3d86aeb5c90d43d3342e275b7aa4fe5e686c2c05706a7d6"
+    ],
+    [
+     "Handle",
+     "fix_two"
+    ],
+    [
+     "Principal",
+     "0xc6f243b22945e52a5bc95341a4ef90d32964a1914289d246294d2db45c444749"
+    ]
+   ]
+  },
+  {
+   "budgetRu": 2000000,
+   "case": "a cap of 3 records: the first unit only",
+   "earlierImportRanAUnit": false,
+   "handleFixImport": {
+    "count": 2,
+    "doneHeight": 0,
+    "fileHash": "0xa858f168953186432e84e63d29f171794ac870a82c3328698e345d3b3de17e8e",
+    "next": 1,
+    "startMs": 1796947140000
+   },
+   "recordsCounted": 3,
+   "recordsLeft": 3,
+   "ru": 8400,
+   "skipped": 0,
+   "unitsRun": 1,
+   "written": [
+    [
+     "Handle",
+     "fix_one"
+    ],
+    [
+     "Principal",
+     "0x9510d47864ef7598b3d86aeb5c90d43d3342e275b7aa4fe5e686c2c05706a7d6"
+    ]
+   ]
+  },
+  {
+   "budgetRu": 2000000,
+   "case": "a cap of 2 records: the first unit still runs",
+   "earlierImportRanAUnit": false,
+   "handleFixImport": {
+    "count": 2,
+    "doneHeight": 0,
+    "fileHash": "0xa858f168953186432e84e63d29f171794ac870a82c3328698e345d3b3de17e8e",
+    "next": 1,
+    "startMs": 1796947140000
+   },
+   "recordsCounted": 3,
+   "recordsLeft": 2,
+   "ru": 8400,
+   "skipped": 0,
+   "unitsRun": 1,
+   "written": [
+    [
+     "Handle",
+     "fix_one"
+    ],
+    [
+     "Principal",
+     "0x9510d47864ef7598b3d86aeb5c90d43d3342e275b7aa4fe5e686c2c05706a7d6"
+    ]
+   ]
+  },
+  {
+   "budgetRu": 2000000,
+   "case": "an earlier import ran a unit and left 3 records: one unit",
+   "earlierImportRanAUnit": true,
+   "handleFixImport": {
+    "count": 2,
+    "doneHeight": 0,
+    "fileHash": "0xa858f168953186432e84e63d29f171794ac870a82c3328698e345d3b3de17e8e",
+    "next": 1,
+    "startMs": 1796947140000
+   },
+   "recordsCounted": 3,
+   "recordsLeft": 3,
+   "ru": 8400,
+   "skipped": 0,
+   "unitsRun": 1,
+   "written": [
+    [
+     "Handle",
+     "fix_one"
+    ],
+    [
+     "Principal",
+     "0x9510d47864ef7598b3d86aeb5c90d43d3342e275b7aa4fe5e686c2c05706a7d6"
+    ]
+   ]
+  },
+  {
+   "budgetRu": 2000000,
+   "case": "an earlier import ran a unit and left 2 records: none",
+   "earlierImportRanAUnit": true,
+   "handleFixImport": {
+    "count": 2,
+    "doneHeight": 0,
+    "fileHash": "0xa858f168953186432e84e63d29f171794ac870a82c3328698e345d3b3de17e8e",
+    "next": 0,
+    "startMs": 1796947140000
+   },
+   "recordsCounted": 0,
+   "recordsLeft": 2,
+   "ru": 0,
+   "skipped": 0,
+   "unitsRun": 0,
+   "written": []
+  },
+  {
+   "budgetRu": 10000,
+   "case": "a budget of 10,000 RU: the first unit only",
+   "earlierImportRanAUnit": false,
+   "handleFixImport": {
+    "count": 2,
+    "doneHeight": 0,
+    "fileHash": "0xa858f168953186432e84e63d29f171794ac870a82c3328698e345d3b3de17e8e",
+    "next": 1,
+    "startMs": 1796947140000
+   },
+   "recordsCounted": 3,
+   "recordsLeft": 6400,
+   "ru": 8400,
+   "skipped": 0,
+   "unitsRun": 1,
+   "written": [
+    [
+     "Handle",
+     "fix_one"
+    ],
+    [
+     "Principal",
+     "0x9510d47864ef7598b3d86aeb5c90d43d3342e275b7aa4fe5e686c2c05706a7d6"
+    ]
+   ]
+  }
+ ],
+ "schedule": [
+  {
+   "case": "H1 at the entry that raises the rule version to 13",
+   "entries": [
+    {
+     "importFileHash": "0xc1849c730cff67384ebc344a4ae06d34c649b6bdc72fc4a6a786cda432b4e510",
+     "ruleVersion": 12
+    },
+    {
+     "handleFixFileHash": "0xa858f168953186432e84e63d29f171794ac870a82c3328698e345d3b3de17e8e",
+     "importFileHash": "0xc1849c730cff67384ebc344a4ae06d34c649b6bdc72fc4a6a786cda432b4e510",
+     "ruleVersion": 13
+    }
+   ],
+   "firstBroken": null
+  },
+  {
+   "case": "H1 kept by a later entry at the same rule version",
+   "entries": [
+    {
+     "handleFixFileHash": "0xa858f168953186432e84e63d29f171794ac870a82c3328698e345d3b3de17e8e",
+     "importFileHash": "0xc1849c730cff67384ebc344a4ae06d34c649b6bdc72fc4a6a786cda432b4e510",
+     "ruleVersion": 13
+    },
+    {
+     "handleFixFileHash": "0xa858f168953186432e84e63d29f171794ac870a82c3328698e345d3b3de17e8e",
+     "importFileHash": "0xc1849c730cff67384ebc344a4ae06d34c649b6bdc72fc4a6a786cda432b4e510",
+     "ruleVersion": 13
+    }
+   ],
+   "firstBroken": null
+  },
+  {
+   "case": "H2 at an entry that keeps the rule version",
+   "entries": [
+    {
+     "handleFixFileHash": "0xa858f168953186432e84e63d29f171794ac870a82c3328698e345d3b3de17e8e",
+     "importFileHash": "0xc1849c730cff67384ebc344a4ae06d34c649b6bdc72fc4a6a786cda432b4e510",
+     "ruleVersion": 13
+    },
+    {
+     "handleFixFileHash": "0x0d1d50e6930583b832db61a3dd1aa923eed9cc8fd70b79ea5aaad95cf42b7eb0",
+     "importFileHash": "0xc1849c730cff67384ebc344a4ae06d34c649b6bdc72fc4a6a786cda432b4e510",
+     "ruleVersion": 13
+    }
+   ],
+   "firstBroken": 1
+  },
+  {
+   "case": "H1 with no identities file",
+   "entries": [
+    {
+     "handleFixFileHash": "0xa858f168953186432e84e63d29f171794ac870a82c3328698e345d3b3de17e8e",
+     "ruleVersion": 13
+    }
+   ],
+   "firstBroken": 0
+  },
+  {
+   "case": "0 after H1 at the same rule version",
+   "entries": [
+    {
+     "handleFixFileHash": "0xa858f168953186432e84e63d29f171794ac870a82c3328698e345d3b3de17e8e",
+     "importFileHash": "0xc1849c730cff67384ebc344a4ae06d34c649b6bdc72fc4a6a786cda432b4e510",
+     "ruleVersion": 13
+    },
+    {
+     "importFileHash": "0xc1849c730cff67384ebc344a4ae06d34c649b6bdc72fc4a6a786cda432b4e510",
+     "ruleVersion": 13
+    }
+   ],
+   "firstBroken": null
+  },
+  {
+   "case": "H1, 0, H1 at the same rule version: H1 again is new",
+   "entries": [
+    {
+     "handleFixFileHash": "0xa858f168953186432e84e63d29f171794ac870a82c3328698e345d3b3de17e8e",
+     "importFileHash": "0xc1849c730cff67384ebc344a4ae06d34c649b6bdc72fc4a6a786cda432b4e510",
+     "ruleVersion": 13
+    },
+    {
+     "importFileHash": "0xc1849c730cff67384ebc344a4ae06d34c649b6bdc72fc4a6a786cda432b4e510",
+     "ruleVersion": 13
+    },
+    {
+     "handleFixFileHash": "0xa858f168953186432e84e63d29f171794ac870a82c3328698e345d3b3de17e8e",
+     "importFileHash": "0xc1849c730cff67384ebc344a4ae06d34c649b6bdc72fc4a6a786cda432b4e510",
+     "ruleVersion": 13
+    }
+   ],
+   "firstBroken": 2
+  },
+  {
+   "case": "H1 at entry 0, which counts as raising the rule version",
+   "entries": [
+    {
+     "handleFixFileHash": "0xa858f168953186432e84e63d29f171794ac870a82c3328698e345d3b3de17e8e",
+     "importFileHash": "0xc1849c730cff67384ebc344a4ae06d34c649b6bdc72fc4a6a786cda432b4e510",
+     "ruleVersion": 13
+    }
+   ],
+   "firstBroken": null
+  }
+ ],
+ "scheduleCheck": {
+  "cases": [
+   {
+    "case": "H2 at entry 1, which keeps rule version 1",
+    "entry1": {
+     "activationSlot": 2880,
+     "activationTimeMs": 1794528000000,
+     "params": [
+      {
+       "key": "0x0695",
+       "value": "0x0d1d50e6930583b832db61a3dd1aa923eed9cc8fd70b79ea5aaad95cf42b7eb0"
+      }
+     ],
+     "paramsHash": "0xef55322b355b0c3b05d2eaccc0914faa649a3b012612783da78ff5dff59ac310",
+     "ruleVersion": 1
+    },
+    "failures": [
+     "entry 1: handleFixFileHash is non-zero only beside a non-zero importFileHash, and new only where the rule version rises (3.2 [13])"
+    ]
+   },
+   {
+    "case": "H2 at entry 1, which raises the rule version to 2",
+    "entry1": {
+     "activationSlot": 2880,
+     "activationTimeMs": 1794528000000,
+     "params": [
+      {
+       "key": "0x0695",
+       "value": "0x0d1d50e6930583b832db61a3dd1aa923eed9cc8fd70b79ea5aaad95cf42b7eb0"
+      }
+     ],
+     "paramsHash": "0xef55322b355b0c3b05d2eaccc0914faa649a3b012612783da78ff5dff59ac310",
+     "ruleVersion": 2
+    },
+    "failures": []
+   }
+  ],
+  "entry0": {
+   "activationSlot": 0,
+   "activationTimeMs": 1794441600000,
+   "params": [
+    {
+     "key": "0x0101",
+     "value": "0x00007530"
+    },
+    {
+     "key": "0x0102",
+     "value": "0x0008"
+    },
+    {
+     "key": "0x0103",
+     "value": "0x000001f4"
+    },
+    {
+     "key": "0x0104",
+     "value": "0x00004268"
+    },
+    {
+     "key": "0x0201",
+     "value": "0x00004000"
+    },
+    {
+     "key": "0x0202",
+     "value": "0x00004000"
+    },
+    {
+     "key": "0x0203",
+     "value": "0x000001d2"
+    },
+    {
+     "key": "0x0204",
+     "value": "0x00001000"
+    },
+    {
+     "key": "0x0205",
+     "value": "0x00000800"
+    },
+    {
+     "key": "0x0211",
+     "value": "0x0001000000800000000000000000"
+    },
+    {
+     "key": "0x0212",
+     "value": "0x0010000008000000000000000000"
+    },
+    {
+     "key": "0x0213",
+     "value": "0x0010000018000000000000000000"
+    },
+    {
+     "key": "0x0214",
+     "value": "0x0008000018000000000000000000"
+    },
+    {
+     "key": "0x0215",
+     "value": "0x0004000010000000000000000000"
+    },
+    {
+     "key": "0x0216",
+     "value": "0x040000003d900000000001312d00"
+    },
+    {
+     "key": "0x0217",
+     "value": "0x0000000000000000000000000000"
+    },
+    {
+     "key": "0x0218",
+     "value": "0x0000000000000000000000000000"
+    },
+    {
+     "key": "0x0219",
+     "value": "0x0000000000000000000000000000"
+    },
+    {
+     "key": "0x021A",
+     "value": "0x0000000000000000000000000000"
+    },
+    {
+     "key": "0x021B",
+     "value": "0x0000000000000000000000000000"
+    },
+    {
+     "key": "0x021C",
+     "value": "0x0000000000000000000000000000"
+    },
+    {
+     "key": "0x0301",
+     "value": "0x00004e20"
+    },
+    {
+     "key": "0x0302",
+     "value": "0x0020"
+    },
+    {
+     "key": "0x0303",
+     "value": "0x0018"
+    },
+    {
+     "key": "0x0304",
+     "value": "0x0004"
+    },
+    {
+     "key": "0x0305",
+     "value": "0x0008"
+    },
+    {
+     "key": "0x0306",
+     "value": "0x0003"
+    },
+    {
+     "key": "0x0307",
+     "value": "0x0008"
+    },
+    {
+     "key": "0x0308",
+     "value": "0x0003"
+    },
+    {
+     "key": "0x0309",
+     "value": "0x0001"
+    },
+    {
+     "key": "0x030A",
+     "value": "0x00004e20"
+    },
+    {
+     "key": "0x030B",
+     "value": "0x0040"
+    },
+    {
+     "key": "0x030C",
+     "value": "0x00004000"
+    },
+    {
+     "key": "0x0401",
+     "value": "0x00c8"
+    },
+    {
+     "key": "0x0402",
+     "value": "0x0010"
+    },
+    {
+     "key": "0x0403",
+     "value": "0x0000000000000000"
+    },
+    {
+     "key": "0x0404",
+     "value": "0x0002"
+    },
+    {
+     "key": "0x0405",
+     "value": "0x0010"
+    },
+    {
+     "key": "0x0406",
+     "value": "0x35e4"
+    },
+    {
+     "key": "0x0407",
+     "value": "0x04b87f00"
+    },
+    {
+     "key": "0x0408",
+     "value": "0x0005"
+    },
+    {
+     "key": "0x0409",
+     "value": "0x001e016d05b502da0007"
+    },
+    {
+     "key": "0x040A",
+     "value": "0x00"
+    },
+    {
+     "key": "0x040B",
+     "value": "0x00"
+    },
+    {
+     "key": "0x0501",
+     "value": "0x0001"
+    },
+    {
+     "key": "0x0502",
+     "value": "0x0028"
+    },
+    {
+     "key": "0x0503",
+     "value": "0x0002"
+    },
+    {
+     "key": "0x0504",
+     "value": "0x0003"
+    },
+    {
+     "key": "0x0505",
+     "value": "0x0001"
+    },
+    {
+     "key": "0x0506",
+     "value": "0x0002"
+    },
+    {
+     "key": "0x0507",
+     "value": "0x0000000005265c00"
+    },
+    {
+     "key": "0x0508",
+     "value": "0x00000000240c8400"
+    },
+    {
+     "key": "0x0509",
+     "value": "0x07cf"
+    },
+    {
+     "key": "0x050A",
+     "value": "0x0006"
+    },
+    {
+     "key": "0x050B",
+     "value": "0x2710"
+    },
+    {
+     "key": "0x0601",
+     "value": "0x00000001"
+    },
+    {
+     "key": "0x0602",
+     "value": "0x0000000005265c00"
+    },
+    {
+     "key": "0x0603",
+     "value": "0x00000000005b8d80"
+    },
+    {
+     "key": "0x0604",
+     "value": "0x0010"
+    },
+    {
+     "key": "0x060F",
+     "value": "0x0020"
+    },
+    {
+     "key": "0x0610",
+     "value": "0x0400"
+    },
+    {
+     "key": "0x061B",
+     "value": "0xc1849c730cff67384ebc344a4ae06d34c649b6bdc72fc4a6a786cda432b4e510"
+    },
+    {
+     "key": "0x0695",
+     "value": "0xa858f168953186432e84e63d29f171794ac870a82c3328698e345d3b3de17e8e"
+    },
+    {
+     "key": "0x0701",
+     "value": "0x00000000"
+    },
+    {
+     "key": "0x0702",
+     "value": "0x00000032"
+    },
+    {
+     "key": "0x0711",
+     "value": "0x01000600000000000020000000000000003d90000000000000000000009184e72a00000008"
+    },
+    {
+     "key": "0x0712",
+     "value": "0x02000600000000009896800000000001312d00000000000000000000000174876e80000008"
+    },
+    {
+     "key": "0x0801",
+     "value": "0x03e8"
+    },
+    {
+     "key": "0x0802",
+     "value": "0x00000400"
+    },
+    {
+     "key": "0x0901",
+     "value": "0x0001"
+    },
+    {
+     "key": "0x0902",
+     "value": "0x00005121"
+    },
+    {
+     "key": "0x0903",
+     "value": "0x1388"
+    },
+    {
+     "key": "0x0904",
+     "value": "0x005b"
+    },
+    {
+     "key": "0x0905",
+     "value": "0x00000000000000000de0b6b3a7640000"
+    },
+    {
+     "key": "0x0906",
+     "value": "0x00"
+    },
+    {
+     "key": "0x0907",
+     "value": "0x0000000000000000000886c98b760000"
+    },
+    {
+     "key": "0x0908",
+     "value": "0x00004000"
+    },
+    {
+     "key": "0x0909",
+     "value": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e"
+    },
+    {
+     "key": "0x090A",
+     "value": "0x0007"
+    },
+    {
+     "key": "0x090B",
+     "value": "0x0546"
+    },
+    {
+     "key": "0x0A01",
+     "value": "0x006ddd00"
+    },
+    {
+     "key": "0x0A02",
+     "value": "0x00000000240c8400"
+    },
+    {
+     "key": "0x0A03",
+     "value": "0x001e"
+    }
+   ],
+   "paramsHash": "0x403c1fe4001ad5be9c9a01b1a9d5676e98cd976b20db06f7aa5f3622a689e7db",
+   "ruleVersion": 1
+  },
+  "registeredAdded": [
+   "0x061B",
+   "0x0695"
+  ]
+ },
+ "schemaTag": "0x411E",
+ "startCheck": [
+  {
+   "bytes": "0x411e0001000000029510d47864ef7598b3d86aeb5c90d43d3342e275b7aa4fe5e686c2c05706a7d6000000076669785f6f6e65c6f243b22945e52a5bc95341a4ef90d32964a1914289d246294d2db45c444749000000076669785f74776f",
+   "case": "the file as named",
+   "code": "0x0000",
+   "detail": 0
+  },
+  {
+   "bytes": null,
+   "case": "no file in the release",
+   "code": "0x2C27",
+   "detail": 524288
+  },
+  {
+   "bytes": "0x411e0001000000029510d47864ef7598b3d86aeb5c90d43d3342e275b7aa4fe5e686c2c05706a7d6000000076669785f6f6e65c6f243b22945e52a5bc95341a4ef90d32964a1914289d246294d2db45c444749000000076669785f74776f",
+   "case": "a file with another hash",
+   "code": "0x2C27",
+   "detail": 524288
+  },
+  {
+   "bytes": "0x411e000100000000",
+   "case": "no entry",
+   "code": "0x2C27",
+   "detail": 589824
+  },
+  {
+   "bytes": "0x411e000100000002c6f243b22945e52a5bc95341a4ef90d32964a1914289d246294d2db45c444749000000076669785f6f6e659510d47864ef7598b3d86aeb5c90d43d3342e275b7aa4fe5e686c2c05706a7d6000000076669785f74776f",
+   "case": "principals out of order",
+   "code": "0x2C27",
+   "detail": 589824
+  },
+  {
+   "bytes": "0x411e0001000000029510d47864ef7598b3d86aeb5c90d43d3342e275b7aa4fe5e686c2c05706a7d6000000076669785f6f6e659510d47864ef7598b3d86aeb5c90d43d3342e275b7aa4fe5e686c2c05706a7d6000000076669785f74776f",
+   "case": "one principal twice",
+   "code": "0x2C27",
+   "detail": 589824
+  },
+  {
+   "bytes": "0x411e0001000000029510d47864ef7598b3d86aeb5c90d43d3342e275b7aa4fe5e686c2c05706a7d6000000076669785f6f6e65c6f243b22945e52a5bc95341a4ef90d32964a1914289d246294d2db45c444749000000076669785f6f6e65",
+   "case": "one handle twice",
+   "code": "0x2C27",
+   "detail": 589824
+  },
+  {
+   "bytes": "0x411e0001000000019510d47864ef7598b3d86aeb5c90d43d3342e275b7aa4fe5e686c2c05706a7d6000000074669785f6f6e65",
+   "case": "a handle with a capital letter",
+   "code": "0x2C27",
+   "detail": 589824
+  },
+  {
+   "bytes": "0x411e0001000000019510d47864ef7598b3d86aeb5c90d43d3342e275b7aa4fe5e686c2c05706a7d6000000026678",
+   "case": "a handle of 2 bytes",
+   "code": "0x2C27",
+   "detail": 589824
+  },
+  {
+   "bytes": "0x411e0001000000019510d47864ef7598b3d86aeb5c90d43d3342e275b7aa4fe5e686c2c05706a7d6000000106669785f6f6e655f6661725f6c6f6e67",
+   "case": "a handle of 16 bytes",
+   "code": "0x2C27",
+   "detail": 589824
+  },
+  {
+   "bytes": "0x411e0001000000029510d47864ef7598b3d86aeb5c90d43d3342e275b7aa4fe5e686c2c05706a7d6000000076669785f6f6e65c6f243b22945e52a5bc95341a4ef90d32964a1914289d246294d2db45c444749000000076669785f74776f00",
+   "case": "a byte after the list",
+   "code": "0x2C27",
+   "detail": 589824
+  },
+  {
+   "bytes": "0x411d0001000000029510d47864ef7598b3d86aeb5c90d43d3342e275b7aa4fe5e686c2c05706a7d6000000076669785f6f6e65c6f243b22945e52a5bc95341a4ef90d32964a1914289d246294d2db45c444749000000076669785f74776f",
+   "case": "another schema tag",
+   "code": "0x2C27",
+   "detail": 589824
+  }
+ ],
+ "unitRecords": 2,
+ "unitRu": 8400,
+ "units": [
+  {
+   "case": "the handle free: written",
+   "handleAfter": {
+    "holder": "0x9510d47864ef7598b3d86aeb5c90d43d3342e275b7aa4fe5e686c2c05706a7d6",
+    "reservedUntil": 0,
+    "since": 1796947200000,
+    "status": 1
+   },
+   "handleBefore": null,
+   "handleText": "fix_one",
+   "principal": "0x9510d47864ef7598b3d86aeb5c90d43d3342e275b7aa4fe5e686c2c05706a7d6",
+   "principalAfter": {
+    "handle": "fix_one",
+    "status": 1
+   },
+   "principalBefore": {
+    "handle": "",
+    "status": 1
+   },
+   "skipped": null,
+   "tau": 1796947200000,
+   "written": [
+    "Handle",
+    "Principal"
+   ]
+  },
+  {
+   "case": "the handle CLAIMED by another: skipped",
+   "handleAfter": {
+    "holder": "0xce3d893a37bb673203716a5dacb344d054d38c07a1658b572df62c631f6384a2",
+    "reservedUntil": 0,
+    "since": 1,
+    "status": 1
+   },
+   "handleBefore": {
+    "holder": "0xce3d893a37bb673203716a5dacb344d054d38c07a1658b572df62c631f6384a2",
+    "reservedUntil": 0,
+    "since": 1,
+    "status": 1
+   },
+   "handleText": "fix_one",
+   "principal": "0x9510d47864ef7598b3d86aeb5c90d43d3342e275b7aa4fe5e686c2c05706a7d6",
+   "principalAfter": {
+    "handle": "",
+    "status": 1
+   },
+   "principalBefore": {
+    "handle": "",
+    "status": 1
+   },
+   "skipped": "the handle CLAIMED",
+   "tau": 1796947200000,
+   "written": []
+  },
+  {
+   "case": "the handle RESERVED until after the block: skipped",
+   "handleAfter": {
+    "holder": "0x0000000000000000000000000000000000000000000000000000000000000000",
+    "reservedUntil": 1796947200001,
+    "since": 1,
+    "status": 2
+   },
+   "handleBefore": {
+    "holder": "0x0000000000000000000000000000000000000000000000000000000000000000",
+    "reservedUntil": 1796947200001,
+    "since": 1,
+    "status": 2
+   },
+   "handleText": "fix_one",
+   "principal": "0x9510d47864ef7598b3d86aeb5c90d43d3342e275b7aa4fe5e686c2c05706a7d6",
+   "principalAfter": {
+    "handle": "",
+    "status": 1
+   },
+   "principalBefore": {
+    "handle": "",
+    "status": 1
+   },
+   "skipped": "the handle RESERVED",
+   "tau": 1796947200000,
+   "written": []
+  },
+  {
+   "case": "the identity's own take-back reservation, live: skipped",
+   "handleAfter": {
+    "holder": "0x9510d47864ef7598b3d86aeb5c90d43d3342e275b7aa4fe5e686c2c05706a7d6",
+    "reservedUntil": 1796947200001,
+    "since": 1,
+    "status": 2
+   },
+   "handleBefore": {
+    "holder": "0x9510d47864ef7598b3d86aeb5c90d43d3342e275b7aa4fe5e686c2c05706a7d6",
+    "reservedUntil": 1796947200001,
+    "since": 1,
+    "status": 2
+   },
+   "handleText": "fix_one",
+   "principal": "0x9510d47864ef7598b3d86aeb5c90d43d3342e275b7aa4fe5e686c2c05706a7d6",
+   "principalAfter": {
+    "handle": "",
+    "status": 1
+   },
+   "principalBefore": {
+    "handle": "",
+    "status": 1
+   },
+   "skipped": "the handle RESERVED",
+   "tau": 1796947200000,
+   "written": []
+  },
+  {
+   "case": "the handle RESERVED until the block's time: written",
+   "handleAfter": {
+    "holder": "0x9510d47864ef7598b3d86aeb5c90d43d3342e275b7aa4fe5e686c2c05706a7d6",
+    "reservedUntil": 0,
+    "since": 1796947200000,
+    "status": 1
+   },
+   "handleBefore": {
+    "holder": "0x0000000000000000000000000000000000000000000000000000000000000000",
+    "reservedUntil": 1796947200000,
+    "since": 1,
+    "status": 2
+   },
+   "handleText": "fix_one",
+   "principal": "0x9510d47864ef7598b3d86aeb5c90d43d3342e275b7aa4fe5e686c2c05706a7d6",
+   "principalAfter": {
+    "handle": "fix_one",
+    "status": 1
+   },
+   "principalBefore": {
+    "handle": "",
+    "status": 1
+   },
+   "skipped": null,
+   "tau": 1796947200000,
+   "written": [
+    "Handle",
+    "Principal"
+   ]
+  },
+  {
+   "case": "the identity has a handle already: skipped",
+   "handleAfter": null,
+   "handleBefore": null,
+   "handleText": "fix_one",
+   "principal": "0x9510d47864ef7598b3d86aeb5c90d43d3342e275b7aa4fe5e686c2c05706a7d6",
+   "principalAfter": {
+    "handle": "fix_kept",
+    "status": 1
+   },
+   "principalBefore": {
+    "handle": "fix_kept",
+    "status": 1
+   },
+   "skipped": "a handle already",
+   "tau": 1796947200000,
+   "written": []
+  },
+  {
+   "case": "no such identity: skipped",
+   "handleAfter": null,
+   "handleBefore": null,
+   "handleText": "fix_one",
+   "principal": "0x9510d47864ef7598b3d86aeb5c90d43d3342e275b7aa4fe5e686c2c05706a7d6",
+   "principalAfter": null,
+   "principalBefore": null,
+   "skipped": "no identity",
+   "tau": 1796947200000,
+   "written": []
+  },
+  {
+   "case": "the identity MERGED, not ACTIVE: skipped",
+   "handleAfter": null,
+   "handleBefore": null,
+   "handleText": "fix_one",
+   "principal": "0x9510d47864ef7598b3d86aeb5c90d43d3342e275b7aa4fe5e686c2c05706a7d6",
+   "principalAfter": {
+    "handle": "",
+    "status": 4
+   },
+   "principalBefore": {
+    "handle": "",
+    "status": 4
+   },
+   "skipped": "not ACTIVE",
+   "tau": 1796947200000,
+   "written": []
+  },
+  {
+   "case": "the identity MERGING, not ACTIVE: skipped",
+   "handleAfter": null,
+   "handleBefore": null,
+   "handleText": "fix_one",
+   "principal": "0x9510d47864ef7598b3d86aeb5c90d43d3342e275b7aa4fe5e686c2c05706a7d6",
+   "principalAfter": {
+    "handle": "",
+    "status": 3
+   },
+   "principalBefore": {
+    "handle": "",
+    "status": 3
+   },
+   "skipped": "not ACTIVE",
+   "tau": 1796947200000,
+   "written": []
+  }
+ ]
+}

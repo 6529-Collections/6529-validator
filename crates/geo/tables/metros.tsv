@@ -1,0 +1,517 @@
+# Large metro areas an operator may choose (the network D127: "a large metro
+# area (about 1 million people or more) from a list; smaller places round
+# up to the state"). A city is never derived from the IP; the operator
+# picks one of these, or nothing, in which case the location rounds up to
+# the state (in the nine D127 countries) or the country. 426 rows.
+#
+# Columns, tab-separated:
+#   id       stable identifier: ISO 3166-1 alpha-2 in lower case, a hyphen,
+#            then the principal city in lower-case ASCII
+#   country  ISO 3166-1 alpha-2
+#   states   in the nine D127 countries (US, CA, AU, BR, IN, MX, RU, CN,
+#            AR), every state or province (ISO 3166-2) the metro area lies
+#            in, the principal city's first, comma-separated; "-"
+#            elsewhere. A metro area implies a state only when it lies in
+#            exactly one. A chosen or detected state in its list is never
+#            replaced, and only a chosen state outside it is refused
+#   source   where the states come from (below); "-" outside the nine
+#            countries
+#   check    "size" for an entry near the 1 million threshold whose size
+#            has not been checked against WUP2018-F12 (below); "-"
+#            otherwise
+#   name     the name shown to people
+#
+# The list: the urban agglomerations of United Nations, Department of
+# Economic and Social Affairs, Population Division (2018), World
+# Urbanization Prospects: The 2018 Revision, Online Edition, file
+# WUP2018-F12-Cities_Over_300K, made available under a Creative Commons
+# licence, CC BY 3.0 IGO (https://creativecommons.org/licenses/by/3.0/igo/).
+# Only the agglomeration names and their countries are used; no population
+# figure is reproduced.
+#
+# Selection: D127's rule, agglomerations of about 1 million people or more
+# in 2018. The list was compiled by hand and has not been compared row by
+# row with the WUP2018-F12 file, which the UN's site no longer serves (it
+# shows the 2025 Revision); agglomerations of about 1 million may be
+# missing. Five entries are near the threshold and are marked "size":
+# ar-mendoza, in-tiruchirappalli, in-guwahati, in-chandigarh and
+# us-providence. Their sizes are unverified; check them against
+# WUP2018-F12 before a release (see DATA-LICENSES.md).
+#
+# States, by source key. Checked on 2026-10-15 where the entry says so;
+# the rest were not checked separately.
+#   omb-2023      US: the metropolitan statistical area of the Office of
+#                 Management and Budget's Bulletin No. 23-01 (21 July 2023),
+#                 whose title names every state the area extends into
+#                 ("Washington-Arlington-Alexandria, DC-VA-MD-WV"). All 38
+#                 checked in the Census Bureau's Vintage 2023 estimates file
+#                 cbsa-est2023-alldata.csv, which uses those delineations
+#   statcan-2021  CA: Statistics Canada's census metropolitan areas, 2021
+#                 Census. Ottawa - Gatineau (505) has an Ontario part and a
+#                 Quebec part; checked in the Institut de la statistique du
+#                 Québec's list of 2021 CMAs, where it is the only one marked
+#                 as a Québec part (so Montréal lies wholly in Quebec).
+#                 Toronto, Vancouver, Calgary and Edmonton were not checked
+#                 separately; none borders another province
+#   abs-gccsa     AU: the Australian Bureau of Statistics' Greater Capital
+#                 City Statistical Areas (ASGS Edition 3, 2021), each within
+#                 its state
+#   br-rm         BR: the metropolitan region, which a state institutes by
+#                 its own complementary law (Constitution of Brazil, art. 25
+#                 para. 3), so it lies in that state
+#   br-ride-df    BR, Brasília: the Integrated Development Region of the
+#                 Federal District and Surroundings (RIDE-DF), Lei
+#                 Complementar 94/1998 as amended by Lei Complementar
+#                 163/2018: the Federal District, 29 municipalities of Goiás
+#                 and 4 of Minas Gerais (checked in a secondary summary)
+#   ncr-cncr      IN, Delhi: the Central National Capital Region of the
+#                 National Capital Region Planning Board's Regional Plan
+#                 2021 (2005): Delhi with Gurugram, Faridabad, Bahadurgarh
+#                 and Sonipat-Kundli in Haryana and Ghaziabad and Noida in
+#                 Uttar Pradesh (checked in a secondary summary). WUP's
+#                 Delhi is larger than the census urban agglomeration of
+#                 Delhi alone
+#   conapo-2015   MX: SEDATU, CONAPO and INEGI, Delimitación de las zonas
+#                 metropolitanas de México 2015. All 12 checked in a
+#                 secondary copy of its table: Valle de México (CMX, MEX,
+#                 HID), Puebla-Tlaxcala, La Laguna and Querétaro (with
+#                 Apaseo el Alto, Guanajuato) span states
+#   indec         AR: INDEC's agglomerations. Gran Buenos Aires is the City
+#                 of Buenos Aires and the 24 surrounding partidos of Buenos
+#                 Aires Province (checked in secondary summaries of INDEC's
+#                 definition); Gran Córdoba, Gran Rosario and Gran Mendoza
+#                 lie in their provinces
+#   wup-unit      IN (but Delhi), RU, CN: one state, the principal city's.
+#                 The 2018 Revision's unit there is the city proper (Russia,
+#                 China) or the census urban agglomeration (India). Wider
+#                 areas are not included, since no delineation of them was
+#                 checked: Moscow into Moscow Oblast, Saint Petersburg into
+#                 Leningrad Oblast, Chandigarh into Punjab (Mohali) and
+#                 Haryana (Panchkula)
+id	country	states	source	check	name
+us-new-york	US	US-NY,US-NJ	omb-2023	-	New York
+us-los-angeles	US	US-CA	omb-2023	-	Los Angeles
+us-chicago	US	US-IL,US-IN	omb-2023	-	Chicago
+us-houston	US	US-TX	omb-2023	-	Houston
+us-dallas	US	US-TX	omb-2023	-	Dallas–Fort Worth
+us-miami	US	US-FL	omb-2023	-	Miami
+us-philadelphia	US	US-PA,US-NJ,US-DE,US-MD	omb-2023	-	Philadelphia
+us-atlanta	US	US-GA	omb-2023	-	Atlanta
+us-washington	US	US-DC,US-VA,US-MD,US-WV	omb-2023	-	Washington, D.C.
+us-boston	US	US-MA,US-NH	omb-2023	-	Boston
+us-phoenix	US	US-AZ	omb-2023	-	Phoenix
+us-detroit	US	US-MI	omb-2023	-	Detroit
+us-seattle	US	US-WA	omb-2023	-	Seattle
+us-san-francisco	US	US-CA	omb-2023	-	San Francisco–Oakland
+us-san-diego	US	US-CA	omb-2023	-	San Diego
+us-minneapolis	US	US-MN,US-WI	omb-2023	-	Minneapolis–Saint Paul
+us-tampa	US	US-FL	omb-2023	-	Tampa–St. Petersburg
+us-denver	US	US-CO	omb-2023	-	Denver
+us-baltimore	US	US-MD	omb-2023	-	Baltimore
+us-st-louis	US	US-MO,US-IL	omb-2023	-	St. Louis
+us-riverside	US	US-CA	omb-2023	-	Riverside–San Bernardino
+us-las-vegas	US	US-NV	omb-2023	-	Las Vegas
+us-portland	US	US-OR,US-WA	omb-2023	-	Portland
+us-cleveland	US	US-OH	omb-2023	-	Cleveland
+us-san-antonio	US	US-TX	omb-2023	-	San Antonio
+us-pittsburgh	US	US-PA	omb-2023	-	Pittsburgh
+us-sacramento	US	US-CA	omb-2023	-	Sacramento
+us-san-jose	US	US-CA	omb-2023	-	San Jose
+us-cincinnati	US	US-OH,US-KY,US-IN	omb-2023	-	Cincinnati
+us-kansas-city	US	US-MO,US-KS	omb-2023	-	Kansas City
+us-orlando	US	US-FL	omb-2023	-	Orlando
+us-indianapolis	US	US-IN	omb-2023	-	Indianapolis
+us-virginia-beach	US	US-VA,US-NC	omb-2023	-	Virginia Beach
+us-milwaukee	US	US-WI	omb-2023	-	Milwaukee
+us-columbus	US	US-OH	omb-2023	-	Columbus
+us-austin	US	US-TX	omb-2023	-	Austin
+us-charlotte	US	US-NC,US-SC	omb-2023	-	Charlotte
+us-providence	US	US-RI,US-MA	omb-2023	size	Providence
+ca-toronto	CA	CA-ON	statcan-2021	-	Toronto
+ca-montreal	CA	CA-QC	statcan-2021	-	Montreal
+ca-vancouver	CA	CA-BC	statcan-2021	-	Vancouver
+ca-calgary	CA	CA-AB	statcan-2021	-	Calgary
+ca-edmonton	CA	CA-AB	statcan-2021	-	Edmonton
+ca-ottawa	CA	CA-ON,CA-QC	statcan-2021	-	Ottawa–Gatineau
+au-sydney	AU	AU-NSW	abs-gccsa	-	Sydney
+au-melbourne	AU	AU-VIC	abs-gccsa	-	Melbourne
+au-brisbane	AU	AU-QLD	abs-gccsa	-	Brisbane
+au-perth	AU	AU-WA	abs-gccsa	-	Perth
+au-adelaide	AU	AU-SA	abs-gccsa	-	Adelaide
+br-sao-paulo	BR	BR-SP	br-rm	-	São Paulo
+br-rio-de-janeiro	BR	BR-RJ	br-rm	-	Rio de Janeiro
+br-belo-horizonte	BR	BR-MG	br-rm	-	Belo Horizonte
+br-brasilia	BR	BR-DF,BR-GO,BR-MG	br-ride-df	-	Brasília
+br-porto-alegre	BR	BR-RS	br-rm	-	Porto Alegre
+br-recife	BR	BR-PE	br-rm	-	Recife
+br-fortaleza	BR	BR-CE	br-rm	-	Fortaleza
+br-salvador	BR	BR-BA	br-rm	-	Salvador
+br-curitiba	BR	BR-PR	br-rm	-	Curitiba
+br-campinas	BR	BR-SP	br-rm	-	Campinas
+br-goiania	BR	BR-GO	br-rm	-	Goiânia
+br-belem	BR	BR-PA	br-rm	-	Belém
+br-manaus	BR	BR-AM	br-rm	-	Manaus
+br-vitoria	BR	BR-ES	br-rm	-	Vitória
+br-santos	BR	BR-SP	br-rm	-	Santos (Baixada Santista)
+br-sao-luis	BR	BR-MA	br-rm	-	São Luís
+br-natal	BR	BR-RN	br-rm	-	Natal
+br-maceio	BR	BR-AL	br-rm	-	Maceió
+in-delhi	IN	IN-DL,IN-HR,IN-UP	ncr-cncr	-	Delhi
+in-mumbai	IN	IN-MH	wup-unit	-	Mumbai
+in-kolkata	IN	IN-WB	wup-unit	-	Kolkata
+in-bengaluru	IN	IN-KA	wup-unit	-	Bengaluru
+in-chennai	IN	IN-TN	wup-unit	-	Chennai
+in-hyderabad	IN	IN-TS	wup-unit	-	Hyderabad
+in-ahmedabad	IN	IN-GJ	wup-unit	-	Ahmedabad
+in-pune	IN	IN-MH	wup-unit	-	Pune
+in-surat	IN	IN-GJ	wup-unit	-	Surat
+in-jaipur	IN	IN-RJ	wup-unit	-	Jaipur
+in-lucknow	IN	IN-UP	wup-unit	-	Lucknow
+in-kanpur	IN	IN-UP	wup-unit	-	Kanpur
+in-nagpur	IN	IN-MH	wup-unit	-	Nagpur
+in-indore	IN	IN-MP	wup-unit	-	Indore
+in-kochi	IN	IN-KL	wup-unit	-	Kochi
+in-coimbatore	IN	IN-TN	wup-unit	-	Coimbatore
+in-patna	IN	IN-BR	wup-unit	-	Patna
+in-bhopal	IN	IN-MP	wup-unit	-	Bhopal
+in-vadodara	IN	IN-GJ	wup-unit	-	Vadodara
+in-agra	IN	IN-UP	wup-unit	-	Agra
+in-ludhiana	IN	IN-PB	wup-unit	-	Ludhiana
+in-nashik	IN	IN-MH	wup-unit	-	Nashik
+in-visakhapatnam	IN	IN-AP	wup-unit	-	Visakhapatnam
+in-kozhikode	IN	IN-KL	wup-unit	-	Kozhikode
+in-malappuram	IN	IN-KL	wup-unit	-	Malappuram
+in-thrissur	IN	IN-KL	wup-unit	-	Thrissur
+in-thiruvananthapuram	IN	IN-KL	wup-unit	-	Thiruvananthapuram
+in-madurai	IN	IN-TN	wup-unit	-	Madurai
+in-varanasi	IN	IN-UP	wup-unit	-	Varanasi
+in-meerut	IN	IN-UP	wup-unit	-	Meerut
+in-rajkot	IN	IN-GJ	wup-unit	-	Rajkot
+in-jamshedpur	IN	IN-JH	wup-unit	-	Jamshedpur
+in-srinagar	IN	IN-JK	wup-unit	-	Srinagar
+in-jabalpur	IN	IN-MP	wup-unit	-	Jabalpur
+in-asansol	IN	IN-WB	wup-unit	-	Asansol
+in-prayagraj	IN	IN-UP	wup-unit	-	Prayagraj (Allahabad)
+in-dhanbad	IN	IN-JH	wup-unit	-	Dhanbad
+in-aurangabad	IN	IN-MH	wup-unit	-	Chhatrapati Sambhajinagar (Aurangabad)
+in-amritsar	IN	IN-PB	wup-unit	-	Amritsar
+in-jodhpur	IN	IN-RJ	wup-unit	-	Jodhpur
+in-raipur	IN	IN-CG	wup-unit	-	Raipur
+in-ranchi	IN	IN-JH	wup-unit	-	Ranchi
+in-vijayawada	IN	IN-AP	wup-unit	-	Vijayawada
+in-gwalior	IN	IN-MP	wup-unit	-	Gwalior
+in-chandigarh	IN	IN-CH	wup-unit	size	Chandigarh
+in-tiruchirappalli	IN	IN-TN	wup-unit	size	Tiruchirappalli
+in-guwahati	IN	IN-AS	wup-unit	size	Guwahati
+mx-mexico-city	MX	MX-CMX,MX-MEX,MX-HID	conapo-2015	-	Mexico City
+mx-guadalajara	MX	MX-JAL	conapo-2015	-	Guadalajara
+mx-monterrey	MX	MX-NLE	conapo-2015	-	Monterrey
+mx-puebla	MX	MX-PUE,MX-TLA	conapo-2015	-	Puebla
+mx-toluca	MX	MX-MEX	conapo-2015	-	Toluca
+mx-tijuana	MX	MX-BCN	conapo-2015	-	Tijuana
+mx-leon	MX	MX-GUA	conapo-2015	-	León
+mx-ciudad-juarez	MX	MX-CHH	conapo-2015	-	Ciudad Juárez
+mx-torreon	MX	MX-COA,MX-DUR	conapo-2015	-	Torreón (La Laguna)
+mx-queretaro	MX	MX-QUE,MX-GUA	conapo-2015	-	Querétaro
+mx-san-luis-potosi	MX	MX-SLP	conapo-2015	-	San Luis Potosí
+mx-merida	MX	MX-YUC	conapo-2015	-	Mérida
+ru-moscow	RU	RU-MOW	wup-unit	-	Moscow
+ru-saint-petersburg	RU	RU-SPE	wup-unit	-	Saint Petersburg
+ru-novosibirsk	RU	RU-NVS	wup-unit	-	Novosibirsk
+ru-yekaterinburg	RU	RU-SVE	wup-unit	-	Yekaterinburg
+ru-nizhny-novgorod	RU	RU-NIZ	wup-unit	-	Nizhny Novgorod
+ru-kazan	RU	RU-TA	wup-unit	-	Kazan
+ru-chelyabinsk	RU	RU-CHE	wup-unit	-	Chelyabinsk
+ru-omsk	RU	RU-OMS	wup-unit	-	Omsk
+ru-samara	RU	RU-SAM	wup-unit	-	Samara
+ru-rostov-on-don	RU	RU-ROS	wup-unit	-	Rostov-on-Don
+ru-ufa	RU	RU-BA	wup-unit	-	Ufa
+ru-krasnoyarsk	RU	RU-KYA	wup-unit	-	Krasnoyarsk
+ru-perm	RU	RU-PER	wup-unit	-	Perm
+ru-voronezh	RU	RU-VOR	wup-unit	-	Voronezh
+ru-volgograd	RU	RU-VGG	wup-unit	-	Volgograd
+cn-shanghai	CN	CN-SH	wup-unit	-	Shanghai
+cn-beijing	CN	CN-BJ	wup-unit	-	Beijing
+cn-chongqing	CN	CN-CQ	wup-unit	-	Chongqing
+cn-tianjin	CN	CN-TJ	wup-unit	-	Tianjin
+cn-guangzhou	CN	CN-GD	wup-unit	-	Guangzhou
+cn-shenzhen	CN	CN-GD	wup-unit	-	Shenzhen
+cn-chengdu	CN	CN-SC	wup-unit	-	Chengdu
+cn-nanjing	CN	CN-JS	wup-unit	-	Nanjing
+cn-wuhan	CN	CN-HB	wup-unit	-	Wuhan
+cn-xian	CN	CN-SN	wup-unit	-	Xi'an
+cn-hangzhou	CN	CN-ZJ	wup-unit	-	Hangzhou
+cn-dongguan	CN	CN-GD	wup-unit	-	Dongguan
+cn-foshan	CN	CN-GD	wup-unit	-	Foshan
+cn-shenyang	CN	CN-LN	wup-unit	-	Shenyang
+cn-suzhou	CN	CN-JS	wup-unit	-	Suzhou
+cn-harbin	CN	CN-HL	wup-unit	-	Harbin
+cn-qingdao	CN	CN-SD	wup-unit	-	Qingdao
+cn-dalian	CN	CN-LN	wup-unit	-	Dalian
+cn-jinan	CN	CN-SD	wup-unit	-	Jinan
+cn-zhengzhou	CN	CN-HA	wup-unit	-	Zhengzhou
+cn-changsha	CN	CN-HN	wup-unit	-	Changsha
+cn-kunming	CN	CN-YN	wup-unit	-	Kunming
+cn-changchun	CN	CN-JL	wup-unit	-	Changchun
+cn-urumqi	CN	CN-XJ	wup-unit	-	Ürümqi
+cn-shantou	CN	CN-GD	wup-unit	-	Shantou
+cn-hefei	CN	CN-AH	wup-unit	-	Hefei
+cn-shijiazhuang	CN	CN-HE	wup-unit	-	Shijiazhuang
+cn-ningbo	CN	CN-ZJ	wup-unit	-	Ningbo
+cn-taiyuan	CN	CN-SX	wup-unit	-	Taiyuan
+cn-nanning	CN	CN-GX	wup-unit	-	Nanning
+cn-xiamen	CN	CN-FJ	wup-unit	-	Xiamen
+cn-fuzhou	CN	CN-FJ	wup-unit	-	Fuzhou
+cn-wenzhou	CN	CN-ZJ	wup-unit	-	Wenzhou
+cn-changzhou	CN	CN-JS	wup-unit	-	Changzhou
+cn-nanchang	CN	CN-JX	wup-unit	-	Nanchang
+cn-tangshan	CN	CN-HE	wup-unit	-	Tangshan
+cn-guiyang	CN	CN-GZ	wup-unit	-	Guiyang
+cn-wuxi	CN	CN-JS	wup-unit	-	Wuxi
+cn-lanzhou	CN	CN-GS	wup-unit	-	Lanzhou
+cn-zhongshan	CN	CN-GD	wup-unit	-	Zhongshan
+cn-handan	CN	CN-HE	wup-unit	-	Handan
+cn-huizhou	CN	CN-GD	wup-unit	-	Huizhou
+cn-weifang	CN	CN-SD	wup-unit	-	Weifang
+cn-zibo	CN	CN-SD	wup-unit	-	Zibo
+cn-xuzhou	CN	CN-JS	wup-unit	-	Xuzhou
+cn-hohhot	CN	CN-NM	wup-unit	-	Hohhot
+cn-baotou	CN	CN-NM	wup-unit	-	Baotou
+cn-haikou	CN	CN-HI	wup-unit	-	Haikou
+cn-yantai	CN	CN-SD	wup-unit	-	Yantai
+cn-luoyang	CN	CN-HA	wup-unit	-	Luoyang
+cn-quanzhou	CN	CN-FJ	wup-unit	-	Quanzhou
+cn-nantong	CN	CN-JS	wup-unit	-	Nantong
+cn-jiangmen	CN	CN-GD	wup-unit	-	Jiangmen
+cn-liuzhou	CN	CN-GX	wup-unit	-	Liuzhou
+cn-datong	CN	CN-SX	wup-unit	-	Datong
+cn-xining	CN	CN-QH	wup-unit	-	Xining
+cn-yinchuan	CN	CN-NX	wup-unit	-	Yinchuan
+cn-jilin	CN	CN-JL	wup-unit	-	Jilin City
+cn-anshan	CN	CN-LN	wup-unit	-	Anshan
+cn-fushun	CN	CN-LN	wup-unit	-	Fushun
+cn-daqing	CN	CN-HL	wup-unit	-	Daqing
+cn-huaian	CN	CN-JS	wup-unit	-	Huai'an
+cn-yangzhou	CN	CN-JS	wup-unit	-	Yangzhou
+cn-zhuhai	CN	CN-GD	wup-unit	-	Zhuhai
+cn-xiangyang	CN	CN-HB	wup-unit	-	Xiangyang
+cn-yichang	CN	CN-HB	wup-unit	-	Yichang
+cn-wuhu	CN	CN-AH	wup-unit	-	Wuhu
+cn-huainan	CN	CN-AH	wup-unit	-	Huainan
+cn-baoding	CN	CN-HE	wup-unit	-	Baoding
+cn-linyi	CN	CN-SD	wup-unit	-	Linyi
+cn-jining	CN	CN-SD	wup-unit	-	Jining
+cn-nanyang	CN	CN-HA	wup-unit	-	Nanyang
+cn-shaoxing	CN	CN-ZJ	wup-unit	-	Shaoxing
+ar-buenos-aires	AR	AR-C,AR-B	indec	-	Buenos Aires
+ar-cordoba	AR	AR-X	indec	-	Córdoba
+ar-rosario	AR	AR-S	indec	-	Rosario
+ar-mendoza	AR	AR-M	indec	size	Mendoza
+jp-tokyo	JP	-	-	-	Tokyo
+jp-osaka	JP	-	-	-	Osaka
+jp-nagoya	JP	-	-	-	Nagoya
+jp-fukuoka	JP	-	-	-	Fukuoka–Kitakyushu
+jp-sapporo	JP	-	-	-	Sapporo
+jp-sendai	JP	-	-	-	Sendai
+jp-hiroshima	JP	-	-	-	Hiroshima
+kr-seoul	KR	-	-	-	Seoul
+kr-busan	KR	-	-	-	Busan
+kr-incheon	KR	-	-	-	Incheon
+kr-daegu	KR	-	-	-	Daegu
+kr-daejeon	KR	-	-	-	Daejeon
+kr-gwangju	KR	-	-	-	Gwangju
+kr-ulsan	KR	-	-	-	Ulsan
+kp-pyongyang	KP	-	-	-	Pyongyang
+tw-taipei	TW	-	-	-	Taipei
+tw-kaohsiung	TW	-	-	-	Kaohsiung
+tw-taichung	TW	-	-	-	Taichung
+tw-tainan	TW	-	-	-	Tainan
+hk-hong-kong	HK	-	-	-	Hong Kong
+mn-ulaanbaatar	MN	-	-	-	Ulaanbaatar
+sg-singapore	SG	-	-	-	Singapore
+id-jakarta	ID	-	-	-	Jakarta
+id-surabaya	ID	-	-	-	Surabaya
+id-bandung	ID	-	-	-	Bandung
+id-medan	ID	-	-	-	Medan
+id-semarang	ID	-	-	-	Semarang
+id-palembang	ID	-	-	-	Palembang
+id-makassar	ID	-	-	-	Makassar
+ph-manila	PH	-	-	-	Manila
+ph-davao	PH	-	-	-	Davao
+vn-ho-chi-minh-city	VN	-	-	-	Ho Chi Minh City
+vn-hanoi	VN	-	-	-	Hanoi
+vn-haiphong	VN	-	-	-	Haiphong
+th-bangkok	TH	-	-	-	Bangkok
+my-kuala-lumpur	MY	-	-	-	Kuala Lumpur
+mm-yangon	MM	-	-	-	Yangon
+mm-mandalay	MM	-	-	-	Mandalay
+kh-phnom-penh	KH	-	-	-	Phnom Penh
+bd-dhaka	BD	-	-	-	Dhaka
+bd-chittagong	BD	-	-	-	Chattogram (Chittagong)
+np-kathmandu	NP	-	-	-	Kathmandu
+pk-karachi	PK	-	-	-	Karachi
+pk-lahore	PK	-	-	-	Lahore
+pk-faisalabad	PK	-	-	-	Faisalabad
+pk-rawalpindi	PK	-	-	-	Rawalpindi
+pk-gujranwala	PK	-	-	-	Gujranwala
+pk-multan	PK	-	-	-	Multan
+pk-hyderabad	PK	-	-	-	Hyderabad
+pk-peshawar	PK	-	-	-	Peshawar
+pk-islamabad	PK	-	-	-	Islamabad
+pk-quetta	PK	-	-	-	Quetta
+af-kabul	AF	-	-	-	Kabul
+ir-tehran	IR	-	-	-	Tehran
+ir-mashhad	IR	-	-	-	Mashhad
+ir-isfahan	IR	-	-	-	Isfahan
+ir-karaj	IR	-	-	-	Karaj
+ir-shiraz	IR	-	-	-	Shiraz
+ir-tabriz	IR	-	-	-	Tabriz
+ir-qom	IR	-	-	-	Qom
+ir-ahvaz	IR	-	-	-	Ahvaz
+iq-baghdad	IQ	-	-	-	Baghdad
+iq-mosul	IQ	-	-	-	Mosul
+iq-basra	IQ	-	-	-	Basra
+sa-riyadh	SA	-	-	-	Riyadh
+sa-jeddah	SA	-	-	-	Jeddah
+sa-mecca	SA	-	-	-	Mecca
+sa-medina	SA	-	-	-	Medina
+sa-dammam	SA	-	-	-	Dammam
+ae-dubai	AE	-	-	-	Dubai
+ae-sharjah	AE	-	-	-	Sharjah
+ae-abu-dhabi	AE	-	-	-	Abu Dhabi
+kw-kuwait-city	KW	-	-	-	Kuwait City
+om-muscat	OM	-	-	-	Muscat
+ye-sanaa	YE	-	-	-	Sanaa
+jo-amman	JO	-	-	-	Amman
+sy-damascus	SY	-	-	-	Damascus
+sy-aleppo	SY	-	-	-	Aleppo
+lb-beirut	LB	-	-	-	Beirut
+il-tel-aviv	IL	-	-	-	Tel Aviv
+tr-istanbul	TR	-	-	-	Istanbul
+tr-ankara	TR	-	-	-	Ankara
+tr-izmir	TR	-	-	-	İzmir
+tr-bursa	TR	-	-	-	Bursa
+tr-adana	TR	-	-	-	Adana
+tr-gaziantep	TR	-	-	-	Gaziantep
+tr-konya	TR	-	-	-	Konya
+tr-antalya	TR	-	-	-	Antalya
+uz-tashkent	UZ	-	-	-	Tashkent
+kz-almaty	KZ	-	-	-	Almaty
+az-baku	AZ	-	-	-	Baku
+ge-tbilisi	GE	-	-	-	Tbilisi
+am-yerevan	AM	-	-	-	Yerevan
+eg-cairo	EG	-	-	-	Cairo
+eg-alexandria	EG	-	-	-	Alexandria
+ly-tripoli	LY	-	-	-	Tripoli
+tn-tunis	TN	-	-	-	Tunis
+dz-algiers	DZ	-	-	-	Algiers
+ma-casablanca	MA	-	-	-	Casablanca
+ma-rabat	MA	-	-	-	Rabat
+sd-khartoum	SD	-	-	-	Khartoum
+et-addis-ababa	ET	-	-	-	Addis Ababa
+so-mogadishu	SO	-	-	-	Mogadishu
+ke-nairobi	KE	-	-	-	Nairobi
+ke-mombasa	KE	-	-	-	Mombasa
+ug-kampala	UG	-	-	-	Kampala
+rw-kigali	RW	-	-	-	Kigali
+tz-dar-es-salaam	TZ	-	-	-	Dar es Salaam
+ng-lagos	NG	-	-	-	Lagos
+ng-kano	NG	-	-	-	Kano
+ng-ibadan	NG	-	-	-	Ibadan
+ng-abuja	NG	-	-	-	Abuja
+ng-port-harcourt	NG	-	-	-	Port Harcourt
+ng-benin-city	NG	-	-	-	Benin City
+gh-accra	GH	-	-	-	Accra
+gh-kumasi	GH	-	-	-	Kumasi
+ci-abidjan	CI	-	-	-	Abidjan
+sn-dakar	SN	-	-	-	Dakar
+ml-bamako	ML	-	-	-	Bamako
+bf-ouagadougou	BF	-	-	-	Ouagadougou
+ne-niamey	NE	-	-	-	Niamey
+gn-conakry	GN	-	-	-	Conakry
+sl-freetown	SL	-	-	-	Freetown
+lr-monrovia	LR	-	-	-	Monrovia
+tg-lome	TG	-	-	-	Lomé
+td-ndjamena	TD	-	-	-	N'Djamena
+cm-douala	CM	-	-	-	Douala
+cm-yaounde	CM	-	-	-	Yaoundé
+cg-brazzaville	CG	-	-	-	Brazzaville
+cd-kinshasa	CD	-	-	-	Kinshasa
+cd-lubumbashi	CD	-	-	-	Lubumbashi
+cd-mbuji-mayi	CD	-	-	-	Mbuji-Mayi
+ao-luanda	AO	-	-	-	Luanda
+zm-lusaka	ZM	-	-	-	Lusaka
+zw-harare	ZW	-	-	-	Harare
+mz-maputo	MZ	-	-	-	Maputo
+mg-antananarivo	MG	-	-	-	Antananarivo
+za-johannesburg	ZA	-	-	-	Johannesburg
+za-cape-town	ZA	-	-	-	Cape Town
+za-durban	ZA	-	-	-	Durban
+za-pretoria	ZA	-	-	-	Pretoria
+gb-london	GB	-	-	-	London
+gb-manchester	GB	-	-	-	Manchester
+gb-birmingham	GB	-	-	-	Birmingham
+gb-leeds	GB	-	-	-	Leeds–Bradford (West Yorkshire)
+gb-glasgow	GB	-	-	-	Glasgow
+ie-dublin	IE	-	-	-	Dublin
+fr-paris	FR	-	-	-	Paris
+fr-lyon	FR	-	-	-	Lyon
+fr-marseille	FR	-	-	-	Marseille–Aix-en-Provence
+be-brussels	BE	-	-	-	Brussels
+nl-amsterdam	NL	-	-	-	Amsterdam
+de-berlin	DE	-	-	-	Berlin
+de-hamburg	DE	-	-	-	Hamburg
+de-munich	DE	-	-	-	Munich
+de-cologne	DE	-	-	-	Cologne
+ch-zurich	CH	-	-	-	Zurich
+at-vienna	AT	-	-	-	Vienna
+it-rome	IT	-	-	-	Rome
+it-milan	IT	-	-	-	Milan
+it-naples	IT	-	-	-	Naples
+it-turin	IT	-	-	-	Turin
+es-madrid	ES	-	-	-	Madrid
+es-barcelona	ES	-	-	-	Barcelona
+pt-lisbon	PT	-	-	-	Lisbon
+pt-porto	PT	-	-	-	Porto
+dk-copenhagen	DK	-	-	-	Copenhagen
+se-stockholm	SE	-	-	-	Stockholm
+fi-helsinki	FI	-	-	-	Helsinki
+pl-warsaw	PL	-	-	-	Warsaw
+cz-prague	CZ	-	-	-	Prague
+hu-budapest	HU	-	-	-	Budapest
+ro-bucharest	RO	-	-	-	Bucharest
+bg-sofia	BG	-	-	-	Sofia
+rs-belgrade	RS	-	-	-	Belgrade
+gr-athens	GR	-	-	-	Athens
+ua-kyiv	UA	-	-	-	Kyiv
+ua-kharkiv	UA	-	-	-	Kharkiv
+by-minsk	BY	-	-	-	Minsk
+co-bogota	CO	-	-	-	Bogotá
+co-medellin	CO	-	-	-	Medellín
+co-cali	CO	-	-	-	Cali
+co-barranquilla	CO	-	-	-	Barranquilla
+co-bucaramanga	CO	-	-	-	Bucaramanga
+ve-caracas	VE	-	-	-	Caracas
+ve-maracaibo	VE	-	-	-	Maracaibo
+ve-valencia	VE	-	-	-	Valencia
+ve-barquisimeto	VE	-	-	-	Barquisimeto
+ve-maracay	VE	-	-	-	Maracay
+ec-guayaquil	EC	-	-	-	Guayaquil
+ec-quito	EC	-	-	-	Quito
+pe-lima	PE	-	-	-	Lima
+bo-la-paz	BO	-	-	-	La Paz
+bo-santa-cruz	BO	-	-	-	Santa Cruz de la Sierra
+bo-cochabamba	BO	-	-	-	Cochabamba
+cl-santiago	CL	-	-	-	Santiago
+py-asuncion	PY	-	-	-	Asunción
+uy-montevideo	UY	-	-	-	Montevideo
+gt-guatemala-city	GT	-	-	-	Guatemala City
+hn-tegucigalpa	HN	-	-	-	Tegucigalpa
+sv-san-salvador	SV	-	-	-	San Salvador
+cr-san-jose	CR	-	-	-	San José
+pa-panama-city	PA	-	-	-	Panama City
+cu-havana	CU	-	-	-	Havana
+do-santo-domingo	DO	-	-	-	Santo Domingo
+ht-port-au-prince	HT	-	-	-	Port-au-Prince
+pr-san-juan	PR	-	-	-	San Juan
+nz-auckland	NZ	-	-	-	Auckland

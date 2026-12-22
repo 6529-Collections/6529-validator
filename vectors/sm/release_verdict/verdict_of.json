@@ -1,0 +1,10 @@
+{"format":"6529-sm-vectors/1","machine":"release_verdict","version":1,"cases":[
+{"id":"verdict/0","kind":"fn","fn":"verdict_of","input":{"unsafe_listed":false,"urgent":false,"newer":false},"expect":"CURRENT"},
+{"id":"verdict/1","kind":"fn","fn":"verdict_of","input":{"unsafe_listed":false,"urgent":false,"newer":true},"expect":"AVAILABLE"},
+{"id":"verdict/2","kind":"fn","fn":"verdict_of","input":{"unsafe_listed":false,"urgent":true,"newer":false},"expect":"URGENT"},
+{"id":"verdict/3","kind":"fn","fn":"verdict_of","input":{"unsafe_listed":false,"urgent":true,"newer":true},"expect":"URGENT"},
+{"id":"verdict/4","kind":"fn","fn":"verdict_of","input":{"unsafe_listed":true,"urgent":false,"newer":false},"expect":"URGENT"},
+{"id":"verdict/5","kind":"fn","fn":"verdict_of","input":{"unsafe_listed":true,"urgent":false,"newer":true},"expect":"URGENT"},
+{"id":"verdict/6","kind":"fn","fn":"verdict_of","input":{"unsafe_listed":true,"urgent":true,"newer":false},"expect":"URGENT"},
+{"id":"verdict/7","kind":"fn","fn":"verdict_of","input":{"unsafe_listed":true,"urgent":true,"newer":true},"expect":"URGENT"}
+]}

@@ -1,0 +1,20 @@
+{
+  "about": "tor.use's groups (node_api::display CARRIES, STUCK, HOLDER_CAN_ACT), which the page (views.js TOR_STUCK), the tray (crates/app state.rs) and the CLI read. Rust (crates/node-api/src/display/tests.rs) and the page's tests (display-vectors.test.mjs) both check them.",
+  "CARRIES": [
+    "READY"
+  ],
+  "STUCK": [
+    "BLOCKED",
+    "FAILED",
+    "LOST",
+    "OFFLINE",
+    "PORTAL",
+    "PROXY_DOWN"
+  ],
+  "HOLDER_CAN_ACT": [
+    "FAILED",
+    "OFFLINE",
+    "PORTAL",
+    "PROXY_DOWN"
+  ]
+}

@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  The 6529 validator as a launchd daemon (macOS).
+
+  `sudo validator service install` writes this file, with the placeholders
+  filled in, to /Library/LaunchDaemons/io.6529.validator.plist. Its dry
+  run (the install command with the dry-run flag) shows exactly what it
+  would write on your machine.
+
+  It runs `validator run` as the hidden account _validator6529 at boot, and
+  starts it again if it stops with an error (docs/install/macos.md).
+-->
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>io.6529.validator</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>{{BINARY}}</string>
+		<string>run</string>
+		<string>--data-dir</string>
+		<string>{{DATA_DIR}}</string>
+		<string>--no-browser</string>
+	</array>
+	<key>UserName</key>
+	<string>{{USER}}</string>
+	<key>WorkingDirectory</key>
+	<string>{{DATA_DIR}}</string>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>KeepAlive</key>
+	<dict>
+		<key>SuccessfulExit</key>
+		<false/>
+	</dict>
+	<key>ThrottleInterval</key>
+	<integer>30</integer>
+	<key>ExitTimeOut</key>
+	<integer>60</integer>
+	<key>ProcessType</key>
+	<string>Standard</string>
+	<!-- Umask 077 (63): what the node creates is its own account's only. -->
+	<key>Umask</key>
+	<integer>63</integer>
+	<key>SoftResourceLimits</key>
+	<dict>
+		<key>NumberOfFiles</key>
+		<integer>8192</integer>
+	</dict>
+	<key>StandardOutPath</key>
+	<string>{{DATA_DIR}}/logs/launchd-stdout.log</string>
+	<key>StandardErrorPath</key>
+	<string>{{DATA_DIR}}/logs/launchd-stderr.log</string>
+</dict>
+</plist>

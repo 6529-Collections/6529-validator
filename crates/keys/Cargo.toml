@@ -1,0 +1,58 @@
+[package]
+name = "keys"
+version = "0.31.18"
+description = "Validator v1 keys: BLS12-381 validator keys, possession proofs, keyId, the vote and report digests, the EIP-712 grant with secp256k1 recovery, EIP-2335 keystores, the per-key signer state and the chain signer records (P61 §8.6)"
+edition.workspace = true
+# std::fs::File::lock (flock, LockFileEx) for the signer state, stable since
+# 1.89; the toolchain is pinned at 1.96 (rust-toolchain.toml).
+rust-version = "1.89"
+license.workspace = true
+publish.workspace = true
+
+# Every version is pinned exactly. The only I/O in this crate is key custody:
+# OS randomness for key generation and keystore encryption, and the signer
+# state files and their locks (P53 §5.6). Everything else is pure.
+[dependencies]
+commit = { path = "../commit" }
+tdh-core = { path = "../tdh-core" }
+# BLS12-381, the library Ethereum's consensus clients use (P53 §3.2). The same
+# pin as the workspace's light client. `portable`: both x86_64 code paths,
+# chosen at run time; without it blst's build script compiles only the
+# ADX/BMI2 path when the build machine has ADX (as GitHub's runners do), and
+# the program dies with an illegal instruction on CPUs without it (Haswell
+# and older, Celeron and Pentium before the N100, AMD before Zen). Every
+# declaration of blst in the workspace names it.
+blst = { version = "=0.3.17", features = ["portable"] }
+# secp256k1 recovery for the wallet-signed grant (P53 §5.2, P28 §7.8 keyType 1).
+k256 = { version = "=0.13.4", default-features = false, features = ["ecdsa", "std"] }
+# EIP-2335 keystores: scrypt or PBKDF2-HMAC-SHA256, AES-128-CTR, SHA-256.
+sha2 = "=0.10.9"
+scrypt = { version = "=0.11.0", default-features = false }
+pbkdf2 = { version = "=0.12.2", default-features = false, features = ["hmac"] }
+aes = "=0.8.4"
+ctr = "=0.9.2"
+unicode-normalization = "=0.1.24"
+serde_json = "=1.0.157"
+getrandom = "=0.2.17"
+zeroize = "=1.9.1"
+
+[dev-dependencies]
+# tests/kept_points.rs: CHAIN-SPEC's section 8 vectors (chain-tx's copy),
+# their votes, evidence and bundles decoded by chain-tx, to check the kept
+# points against keys decoded every time.
+chain-tx = { path = "../chain-tx" }
+
+[features]
+# Tests only: keys::test_utils::secret_bytes reads a secret key's scalar, so
+# test code can sign votes outside the signer state (protocol's tests play
+# equivocating validators). Only dev-dependencies enable it; without it no
+# public function of this crate returns a key's scalar (P53 §5.6).
+test-utils = []
+
+# Windows only: MoveFileExW with MOVEFILE_WRITE_THROUGH, so the signer state's
+# rename is on disk before a signature leaves the process (P53 §5.6). The
+# standard library's rename does not write through. This is the crate's only
+# unsafe code (one FFI call, in durable.rs, the daily and chain signer
+# records' shared write).
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "=0.61.2", features = ["Win32_Storage_FileSystem"] }

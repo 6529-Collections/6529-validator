@@ -1,0 +1,2365 @@
+# source: 54fd4a9d1: release/0.31.5 (b786abe15) and the family pack recorders, written with ONE_ACCOUNT_WRITE=1
+=== replacing /
+<main class="anim" id="main" tabindex="-1">
+  <div class="wrap">
+    <section class="hero act-first">
+      <div class="htext">
+        <div class="eyebrow rise" data-answer="">
+          <span class="label">
+            "Today"
+          <span class="tag final">
+            "Final"
+        <h1 class="display rise d1" data-answer="">
+          "Sat 21 Nov is agreed."
+        <p class="lede rise d2" data-answer="">
+          "Of the 4 identities your validator sees, 4 signed it."
+        <p class="signedline yourpart rise d2" data-answer="">
+          <svg aria-hidden="true" class="g" focusable="false" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" fill="currentColor" opacity=".16" r="10">
+            <circle cx="12" cy="12" fill="none" r="10" stroke="currentColor" stroke-width="1.8">
+            <path d="M7.4 12.4l3.1 3.1 6.1-6.3" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2">
+          <span>
+            "This computer signed it for your identity."
+        <div class="rise d3 hbody">
+          <div data-answer="">
+            <p class="nothing">
+              <svg aria-hidden="true" class="g" focusable="false" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" fill="currentColor" opacity=".16" r="10">
+                <circle cx="12" cy="12" fill="none" r="10" stroke="currentColor" stroke-width="1.8">
+                <path d="M7.4 12.4l3.1 3.1 6.1-6.3" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2">
+              <span>
+                "Nothing to do."
+            <div class="btns mt16">
+              <a class="btn btn-ghost" data-nav="" href="/certificate/20778">
+                <span>
+                  "See the certificate"
+                <svg aria-hidden="true" class="gi" focusable="false" viewBox="0 0 24 24">
+                  <path d="M5 12h13M13 6.5l5.5 5.5-5.5 5.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">
+      <figure class="figure hfig">
+        <svg aria-label="Sat 21 Nov: 80.0% of the TDH signed, more than 2/3, so agreed; as your validator sees it." class="shield meter" role="img" viewBox="0 0 500 455">
+          <defs>
+            <pattern height="6" id="mt#1h" patternTransform="rotate(45)" patternUnits="userSpaceOnUse" width="6">
+              <rect fill="var(--ink-3)" height="6" width="2.2">
+            <pattern height="5" id="mt#1o" patternTransform="rotate(-45)" patternUnits="userSpaceOnUse" width="5">
+              <rect fill="var(--line-2)" height="5" width="5">
+              <rect fill="var(--ink-2)" height="5" width="2.6">
+          <path class="m-track" d="M250 57.5A192.5 192.5 0 0 1 250 442.5L250 414.5A164.5 164.5 0 0 0 250 85.5Z" fill="var(--raised)">
+          <path class="m-track" d="M250 442.5A192.5 192.5 0 0 1 249.98 57.5L249.98 85.5A164.5 164.5 0 0 0 250 414.5Z" fill="var(--raised)">
+          <path class="m-lead" d="M250 57.5A192.5 192.5 0 1 1 66.92 190.51L93.55 199.17A164.5 164.5 0 1 0 250 85.5Z" fill="var(--holds)">
+          <line class="m-mark" stroke="var(--ink-1)" stroke-linecap="round" stroke-width="2" x1="79.83" x2="72.03" y1="348.25" y2="352.75">
+          <text class="mv-mark" text-anchor="end" x="67.03" y="357.75">
+            "2/3"
+          <text class="mv-sub" text-anchor="end" x="67.03" y="373.75">
+            "needed"
+          <text class="mv-big word holds" text-anchor="middle" x="250" y="243.35">
+            "Agreed"
+          <text class="mv-tdh" text-anchor="middle" x="250" y="266.85">
+            "80.0% of TDH"
+          <text class="mv-sub" text-anchor="middle" x="250" y="284.65">
+            "your validator sees"
+          <line stroke="var(--you)" stroke-width="1.6" x1="250" x2="250" y1="52.5" y2="41.5">
+          <circle class="m-you" cx="250" cy="55.5" fill="var(--you)" r="4.5">
+          <text class="sv-you" text-anchor="middle" x="250" y="18.5">
+            "Mac mini"
+          <text class="sv-lab" text-anchor="middle" x="250" y="35.5">
+            "signed"
+        <p class="youline">
+          <span class="yl">
+            <i>
+            <span class="part yname">
+              "Mac mini"
+            " · "
+            <span class="part">
+              "signed"
+        <figcaption class="figcap meterline ringcap">
+          <span class="rcdraw">
+            "The filled part is the TDH that signed, of the TDH your validator sees. Without that day's list of identities, this computer can't split it. The mark is 2/3 of that TDH."
+          " "
+          <details class="how" data-key="how:certificate:strong:What agreed means:Agreed means identities holding ">
+            <summary>
+              "What agreed means"
+            <p class="small dim">
+              "Agreed means identities holding more than 2/3 of the TDH signed one result. An identity's TDH from the day before counts if it signed that day or the week before."
+              " "
+              <a class="howmore" data-nav="" href="/help/day#agreed">
+                "When is a day agreed?"
+                " "
+                <svg aria-hidden="true" class="gi" focusable="false" viewBox="0 0 24 24">
+                  <path d="M5 12h13M13 6.5l5.5 5.5-5.5 5.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">
+        <p class="ringlinks">
+          <a class="tovalidators" data-nav="" href="/network#who">
+            "See the validators"
+            " "
+            <svg aria-hidden="true" class="gi" focusable="false" viewBox="0 0 24 24">
+              <path d="M5 12h13M13 6.5l5.5 5.5-5.5 5.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">
+    <section aria-label="At a glance" class="glance two">
+      <div class="card">
+        <span class="label">
+          "Your validator"
+        <div class="big">
+          <a data-nav="" href="/history">
+            "2 of 2 days signed"
+        <p class="cap">
+          "Since Fri 20 Nov"
+        <div class="qlab">
+          <span class="cap">
+            "Last 7 days"
+          <div class="quilt">
+            <span aria-label="Sun 15 Nov: before this key counted" class="d pre" title="Sun 15 Nov: before this key counted">
+            <span aria-label="Mon 16 Nov: before this key counted" class="d pre" title="Mon 16 Nov: before this key counted">
+            <span aria-label="Tue 17 Nov: before this key counted" class="d pre" title="Tue 17 Nov: before this key counted">
+            <span aria-label="Wed 18 Nov: before this key counted" class="d pre" title="Wed 18 Nov: before this key counted">
+            <span aria-label="Thu 19 Nov: before this key counted" class="d pre" title="Thu 19 Nov: before this key counted">
+            <span aria-label="Fri 20 Nov: signed, counted for your identity, Quiet Orchard" class="d" title="Fri 20 Nov: signed, counted for your identity">
+              <svg aria-hidden="true" viewBox="-13 -13 26 26">
+                <g class="pic">
+                  <circle class="pic-disk" r="13.0">
+                  <circle fill="oklch(60% 0.05 300)" opacity=".10" r="13.0">
+                  <g class="pic-bars">
+                    <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="0.00" x2="0.00" y1="-6.76" y2="-7.80">
+                    <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="0.66" x2="0.76" y1="-6.73" y2="-7.76">
+                    <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="1.32" x2="1.52" y1="-6.63" y2="-7.65">
+                    <line opacity="0.92" stroke="oklch(71.0% 0.085 291.2)" stroke-linecap="round" stroke-width="1.00" x1="1.96" x2="2.40" y1="-6.47" y2="-7.90">
+                    <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="2.59" x2="2.98" y1="-6.25" y2="-7.21">
+                    <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="3.19" x2="4.42" y1="-5.96" y2="-8.27">
+                    <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="3.76" x2="5.21" y1="-5.62" y2="-7.80">
+                    <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="4.29" x2="5.95" y1="-5.23" y2="-7.25">
+                    <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="4.78" x2="5.52" y1="-4.78" y2="-5.52">
+                    <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="5.23" x2="6.03" y1="-4.29" y2="-4.95">
+                    <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="5.62" x2="6.49" y1="-3.76" y2="-4.33">
+                    <line opacity="0.92" stroke="oklch(71.0% 0.085 291.2)" stroke-linecap="round" stroke-width="1.00" x1="5.96" x2="7.28" y1="-3.19" y2="-3.89">
+                    <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="6.25" x2="7.21" y1="-2.59" y2="-2.98">
+                    <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="6.47" x2="8.97" y1="-1.96" y2="-2.72">
+                    <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="6.63" x2="9.20" y1="-1.32" y2="-1.83">
+                    <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="6.73" x2="9.33" y1="-0.66" y2="-0.92">
+                    <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="6.76" x2="7.80" y1="0.00" y2="0.00">
+                    <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="6.73" x2="7.76" y1="0.66" y2="0.76">
+                    <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="6.63" x2="7.65" y1="1.32" y2="1.52">
+                    <line opacity="0.92" stroke="oklch(71.0% 0.085 291.2)" stroke-linecap="round" stroke-width="1.00" x1="6.47" x2="7.90" y1="1.96" y2="2.40">
+                    <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="6.25" x2="7.21" y1="2.59" y2="2.98">
+                    <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="5.96" x2="8.27" y1="3.19" y2="4.42">
+                    <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="5.62" x2="7.80" y1="3.76" y2="5.21">
+                    <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="5.23" x2="7.25" y1="4.29" y2="5.95">
+                    <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="4.78" x2="5.52" y1="4.78" y2="5.52">
+                    <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="4.29" x2="4.95" y1="5.23" y2="6.03">
+                    <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="3.76" x2="4.33" y1="5.62" y2="6.49">
+                    <line opacity="0.92" stroke="oklch(71.0% 0.085 291.2)" stroke-linecap="round" stroke-width="1.00" x1="3.19" x2="3.89" y1="5.96" y2="7.28">
+                    <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="2.59" x2="2.98" y1="6.25" y2="7.21">
+                    <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="1.96" x2="2.72" y1="6.47" y2="8.97">
+                    <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="1.32" x2="1.83" y1="6.63" y2="9.20">
+                    <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="0.66" x2="0.92" y1="6.73" y2="9.33">
+                    <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="0.00" x2="0.00" y1="6.76" y2="7.80">
+                    <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="-0.66" x2="-0.76" y1="6.73" y2="7.76">
+                    <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="-1.32" x2="-1.52" y1="6.63" y2="7.65">
+                    <line opacity="0.92" stroke="oklch(71.0% 0.085 291.2)" stroke-linecap="round" stroke-width="1.00" x1="-1.96" x2="-2.40" y1="6.47" y2="7.90">
+                    <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="-2.59" x2="-2.98" y1="6.25" y2="7.21">
+                    <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="-3.19" x2="-4.42" y1="5.96" y2="8.27">
+                    <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="-3.76" x2="-5.21" y1="5.62" y2="7.80">
+                    <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="-4.29" x2="-5.95" y1="5.23" y2="7.25">
+                    <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="-4.78" x2="-5.52" y1="4.78" y2="5.52">
+                    <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="-5.23" x2="-6.03" y1="4.29" y2="4.95">
+                    <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="-5.62" x2="-6.49" y1="3.76" y2="4.33">
+                    <line opacity="0.92" stroke="oklch(71.0% 0.085 291.2)" stroke-linecap="round" stroke-width="1.00" x1="-5.96" x2="-7.28" y1="3.19" y2="3.89">
+                    <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="-6.25" x2="-7.21" y1="2.59" y2="2.98">
+                    <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="-6.47" x2="-8.97" y1="1.96" y2="2.72">
+                    <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="-6.63" x2="-9.20" y1="1.32" y2="1.83">
+                    <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="-6.73" x2="-9.33" y1="0.66" y2="0.92">
+                    <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="-6.76" x2="-7.80" y1="0.00" y2="0.00">
+                    <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="-6.73" x2="-7.76" y1="-0.66" y2="-0.76">
+                    <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="-6.63" x2="-7.65" y1="-1.32" y2="-1.52">
+                    <line opacity="0.92" stroke="oklch(71.0% 0.085 291.2)" stroke-linecap="round" stroke-width="1.00" x1="-6.47" x2="-7.90" y1="-1.96" y2="-2.40">
+                    <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="-6.25" x2="-7.21" y1="-2.59" y2="-2.98">
+                    <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="-5.96" x2="-8.27" y1="-3.19" y2="-4.42">
+                    <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="-5.62" x2="-7.80" y1="-3.76" y2="-5.21">
+                    <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="-5.23" x2="-7.25" y1="-4.29" y2="-5.95">
+                    <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="-4.78" x2="-5.52" y1="-4.78" y2="-5.52">
+                    <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="-4.29" x2="-4.95" y1="-5.23" y2="-6.03">
+                    <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="-3.76" x2="-4.33" y1="-5.62" y2="-6.49">
+                    <line opacity="0.92" stroke="oklch(71.0% 0.085 291.2)" stroke-linecap="round" stroke-width="1.00" x1="-3.19" x2="-3.89" y1="-5.96" y2="-7.28">
+                    <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="-2.59" x2="-2.98" y1="-6.25" y2="-7.21">
+                    <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="-1.96" x2="-2.72" y1="-6.47" y2="-8.97">
+                    <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="-1.32" x2="-1.83" y1="-6.63" y2="-9.20">
+                    <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="-0.66" x2="-0.92" y1="-6.73" y2="-9.33">
+                    <line opacity="0.9" stroke="oklch(82% 0.06 80.0)" stroke-linecap="round" stroke-width="1.00" x1="0.25" x2="0.34" y1="-2.59" y2="-3.49">
+                    <line opacity="0.9" stroke="oklch(82% 0.06 80.2)" stroke-linecap="round" stroke-width="1.00" x1="0.75" x2="1.02" y1="-2.49" y2="-3.37">
+                    <line opacity="0.9" stroke="oklch(82% 0.06 80.5)" stroke-linecap="round" stroke-width="1.00" x1="1.23" x2="1.68" y1="-2.29" y2="-3.15">
+                    <line opacity="0.9" stroke="oklch(82% 0.06 89.3)" stroke-linecap="round" stroke-width="1.00" x1="1.65" x2="2.84" y1="-2.01" y2="-3.46">
+                    <line opacity="0.9" stroke="oklch(82% 0.06 80.0)" stroke-linecap="round" stroke-width="1.00" x1="2.01" x2="2.71" y1="-1.65" y2="-2.23">
+                    <line opacity="0.9" stroke="oklch(82% 0.06 80.2)" stroke-linecap="round" stroke-width="1.00" x1="2.29" x2="3.11" y1="-1.23" y2="-1.66">
+                    <line opacity="0.9" stroke="oklch(82% 0.06 80.5)" stroke-linecap="round" stroke-width="1.00" x1="2.49" x2="3.41" y1="-0.75" y2="-1.04">
+                    <line opacity="0.9" stroke="oklch(82% 0.06 89.3)" stroke-linecap="round" stroke-width="1.00" x1="2.59" x2="4.46" y1="-0.25" y2="-0.44">
+                    <line opacity="0.9" stroke="oklch(82% 0.06 80.0)" stroke-linecap="round" stroke-width="1.00" x1="2.59" x2="3.49" y1="0.25" y2="0.34">
+                    <line opacity="0.9" stroke="oklch(82% 0.06 80.2)" stroke-linecap="round" stroke-width="1.00" x1="2.49" x2="3.37" y1="0.75" y2="1.02">
+                    <line opacity="0.9" stroke="oklch(82% 0.06 80.5)" stroke-linecap="round" stroke-width="1.00" x1="2.29" x2="3.15" y1="1.23" y2="1.68">
+                    <line opacity="0.9" stroke="oklch(82% 0.06 89.3)" stroke-linecap="round" stroke-width="1.00" x1="2.01" x2="3.46" y1="1.65" y2="2.84">
+                    <line opacity="0.9" stroke="oklch(82% 0.06 80.0)" stroke-linecap="round" stroke-width="1.00" x1="1.65" x2="2.23" y1="2.01" y2="2.71">
+                    <line opacity="0.9" stroke="oklch(82% 0.06 80.2)" stroke-linecap="round" stroke-width="1.00" x1="1.23" x2="1.66" y1="2.29" y2="3.11">
+                    <line opacity="0.9" stroke="oklch(82% 0.06 80.5)" stroke-linecap="round" stroke-width="1.00" x1="0.75" x2="1.04" y1="2.49" y2="3.41">
+                    <line opacity="0.9" stroke="oklch(82% 0.06 89.3)" stroke-linecap="round" stroke-width="1.00" x1="0.25" x2="0.44" y1="2.59" y2="4.46">
+                    <line opacity="0.9" stroke="oklch(82% 0.06 80.0)" stroke-linecap="round" stroke-width="1.00" x1="-0.25" x2="-0.34" y1="2.59" y2="3.49">
+                    <line opacity="0.9" stroke="oklch(82% 0.06 80.2)" stroke-linecap="round" stroke-width="1.00" x1="-0.75" x2="-1.02" y1="2.49" y2="3.37">
+                    <line opacity="0.9" stroke="oklch(82% 0.06 80.5)" stroke-linecap="round" stroke-width="1.00" x1="-1.23" x2="-1.68" y1="2.29" y2="3.15">
+                    <line opacity="0.9" stroke="oklch(82% 0.06 89.3)" stroke-linecap="round" stroke-width="1.00" x1="-1.65" x2="-2.84" y1="2.01" y2="3.46">
+                    <line opacity="0.9" stroke="oklch(82% 0.06 80.0)" stroke-linecap="round" stroke-width="1.00" x1="-2.01" x2="-2.71" y1="1.65" y2="2.23">
+                    <line opacity="0.9" stroke="oklch(82% 0.06 80.2)" stroke-linecap="round" stroke-width="1.00" x1="-2.29" x2="-3.11" y1="1.23" y2="1.66">
+                    <line opacity="0.9" stroke="oklch(82% 0.06 80.5)" stroke-linecap="round" stroke-width="1.00" x1="-2.49" x2="-3.41" y1="0.75" y2="1.04">
+                    <line opacity="0.9" stroke="oklch(82% 0.06 89.3)" stroke-linecap="round" stroke-width="1.00" x1="-2.59" x2="-4.46" y1="0.25" y2="0.44">
+                    <line opacity="0.9" stroke="oklch(82% 0.06 80.0)" stroke-linecap="round" stroke-width="1.00" x1="-2.59" x2="-3.49" y1="-0.25" y2="-0.34">
+                    <line opacity="0.9" stroke="oklch(82% 0.06 80.2)" stroke-linecap="round" stroke-width="1.00" x1="-2.49" x2="-3.37" y1="-0.75" y2="-1.02">
+                    <line opacity="0.9" stroke="oklch(82% 0.06 80.5)" stroke-linecap="round" stroke-width="1.00" x1="-2.29" x2="-3.15" y1="-1.23" y2="-1.68">
+                    <line opacity="0.9" stroke="oklch(82% 0.06 89.3)" stroke-linecap="round" stroke-width="1.00" x1="-2.01" x2="-3.46" y1="-1.65" y2="-2.84">
+                    <line opacity="0.9" stroke="oklch(82% 0.06 80.0)" stroke-linecap="round" stroke-width="1.00" x1="-1.65" x2="-2.23" y1="-2.01" y2="-2.71">
+                    <line opacity="0.9" stroke="oklch(82% 0.06 80.2)" stroke-linecap="round" stroke-width="1.00" x1="-1.23" x2="-1.66" y1="-2.29" y2="-3.11">
+                    <line opacity="0.9" stroke="oklch(82% 0.06 80.5)" stroke-linecap="round" stroke-width="1.00" x1="-0.75" x2="-1.04" y1="-2.49" y2="-3.41">
+                    <line opacity="0.9" stroke="oklch(82% 0.06 89.3)" stroke-linecap="round" stroke-width="1.00" x1="-0.25" x2="-0.44" y1="-2.59" y2="-4.46">
+                    <circle fill="oklch(84% 0.06 90)" opacity=".92" r="1.6">
+                    <circle fill="none" opacity=".3" r="12.6" stroke="oklch(72% 0.08 300)" stroke-width="0.80">
+            <span aria-label="Sat 21 Nov: signed, counted for your identity, Quiet Orchard" class="d today" title="Sat 21 Nov: signed, counted for your identity">
+              <svg aria-hidden="true" viewBox="-13 -13 26 26">
+                <g class="pic">
+                  <circle class="pic-disk" r="13.0">
+                  <circle fill="oklch(60% 0.05 300)" opacity=".10" r="13.0">
+                  <g class="pic-bars">
+                    <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="0.00" x2="0.00" y1="-6.76" y2="-7.80">
+                    <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="0.66" x2="0.76" y1="-6.73" y2="-7.76">
+                    <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="1.32" x2="1.52" y1="-6.63" y2="-7.65">
+                    <line opacity="0.92" stroke="oklch(71.0% 0.085 291.2)" stroke-linecap="round" stroke-width="1.00" x1="1.96" x2="2.40" y1="-6.47" y2="-7.90">
+                    <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="2.59" x2="2.98" y1="-6.25" y2="-7.21">
+                    <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="3.19" x2="4.42" y1="-5.96" y2="-8.27">
+                    <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="3.76" x2="5.21" y1="-5.62" y2="-7.80">
+                    <line opacity="0.92" stroke="oklch(74.0% 0.085 300.8)" stroke-linecap="round" stroke-width="1.00" x1="4.29" x2="6.09" y1="-5.23" y2="-7.42">
+                    <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="4.78" x2="5.52" y1="-4.78" y2="-5.52">
+                    <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="5.23" x2="6.03" y1="-4.29" y2="-4.95">
+                    <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="5.62" x2="6.49" y1="-3.76" y2="-4.33">
+                    <line opacity="0.92" stroke="oklch(71.0% 0.085 291.2)" stroke-linecap="round" stroke-width="1.00" x1="5.96" x2="7.28" y1="-3.19" y2="-3.89">
+                    <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="6.25" x2="7.21" y1="-2.59" y2="-2.98">
+                    <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="6.47" x2="8.97" y1="-1.96" y2="-2.72">
+                    <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="6.63" x2="9.20" y1="-1.32" y2="-1.83">
+                    <line opacity="0.92" stroke="oklch(74.0% 0.085 300.8)" stroke-linecap="round" stroke-width="1.00" x1="6.73" x2="9.56" y1="-0.66" y2="-0.94">
+                    <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="6.76" x2="7.80" y1="0.00" y2="0.00">
+                    <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="6.73" x2="7.76" y1="0.66" y2="0.76">
+                    <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="6.63" x2="7.65" y1="1.32" y2="1.52">
+                    <line opacity="0.92" stroke="oklch(71.0% 0.085 291.2)" stroke-linecap="round" stroke-width="1.00" x1="6.47" x2="7.90" y1="1.96" y2="2.40">
+                    <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="6.25" x2="7.21" y1="2.59" y2="2.98">
+                    <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="5.96" x2="8.27" y1="3.19" y2="4.42">
+                    <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="5.62" x2="7.80" y1="3.76" y2="5.21">
+                    <line opacity="0.92" stroke="oklch(74.0% 0.085 300.8)" stroke-linecap="round" stroke-width="1.00" x1="5.23" x2="7.42" y1="4.29" y2="6.09">
+                    <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="4.78" x2="5.52" y1="4.78" y2="5.52">
+                    <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="4.29" x2="4.95" y1="5.23" y2="6.03">
+                    <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="3.76" x2="4.33" y1="5.62" y2="6.49">
+                    <line opacity="0.92" stroke="oklch(71.0% 0.085 291.2)" stroke-linecap="round" stroke-width="1.00" x1="3.19" x2="3.89" y1="5.96" y2="7.28">
+                    <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="2.59" x2="2.98" y1="6.25" y2="7.21">
+                    <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="1.96" x2="2.72" y1="6.47" y2="8.97">
+                    <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="1.32" x2="1.83" y1="6.63" y2="9.20">
+                    <line opacity="0.92" stroke="oklch(74.0% 0.085 300.8)" stroke-linecap="round" stroke-width="1.00" x1="0.66" x2="0.94" y1="6.73" y2="9.56">
+                    <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="0.00" x2="0.00" y1="6.76" y2="7.80">
+                    <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="-0.66" x2="-0.76" y1="6.73" y2="7.76">
+                    <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="-1.32" x2="-1.52" y1="6.63" y2="7.65">
+                    <line opacity="0.92" stroke="oklch(71.0% 0.085 291.2)" stroke-linecap="round" stroke-width="1.00" x1="-1.96" x2="-2.40" y1="6.47" y2="7.90">
+                    <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="-2.59" x2="-2.98" y1="6.25" y2="7.21">
+                    <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="-3.19" x2="-4.42" y1="5.96" y2="8.27">
+                    <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="-3.76" x2="-5.21" y1="5.62" y2="7.80">
+                    <line opacity="0.92" stroke="oklch(74.0% 0.085 300.8)" stroke-linecap="round" stroke-width="1.00" x1="-4.29" x2="-6.09" y1="5.23" y2="7.42">
+                    <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="-4.78" x2="-5.52" y1="4.78" y2="5.52">
+                    <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="-5.23" x2="-6.03" y1="4.29" y2="4.95">
+                    <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="-5.62" x2="-6.49" y1="3.76" y2="4.33">
+                    <line opacity="0.92" stroke="oklch(71.0% 0.085 291.2)" stroke-linecap="round" stroke-width="1.00" x1="-5.96" x2="-7.28" y1="3.19" y2="3.89">
+                    <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="-6.25" x2="-7.21" y1="2.59" y2="2.98">
+                    <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="-6.47" x2="-8.97" y1="1.96" y2="2.72">
+                    <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="-6.63" x2="-9.20" y1="1.32" y2="1.83">
+                    <line opacity="0.92" stroke="oklch(74.0% 0.085 300.8)" stroke-linecap="round" stroke-width="1.00" x1="-6.73" x2="-9.56" y1="0.66" y2="0.94">
+                    <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="-6.76" x2="-7.80" y1="0.00" y2="0.00">
+                    <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="-6.73" x2="-7.76" y1="-0.66" y2="-0.76">
+                    <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="-6.63" x2="-7.65" y1="-1.32" y2="-1.52">
+                    <line opacity="0.92" stroke="oklch(71.0% 0.085 291.2)" stroke-linecap="round" stroke-width="1.00" x1="-6.47" x2="-7.90" y1="-1.96" y2="-2.40">
+                    <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="-6.25" x2="-7.21" y1="-2.59" y2="-2.98">
+                    <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="-5.96" x2="-8.27" y1="-3.19" y2="-4.42">
+                    <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="-5.62" x2="-7.80" y1="-3.76" y2="-5.21">
+                    <line opacity="0.92" stroke="oklch(74.0% 0.085 300.8)" stroke-linecap="round" stroke-width="1.00" x1="-5.23" x2="-7.42" y1="-4.29" y2="-6.09">
+                    <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="-4.78" x2="-5.52" y1="-4.78" y2="-5.52">
+                    <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="-4.29" x2="-4.95" y1="-5.23" y2="-6.03">
+                    <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="-3.76" x2="-4.33" y1="-5.62" y2="-6.49">
+                    <line opacity="0.92" stroke="oklch(71.0% 0.085 291.2)" stroke-linecap="round" stroke-width="1.00" x1="-3.19" x2="-3.89" y1="-5.96" y2="-7.28">
+                    <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="-2.59" x2="-2.98" y1="-6.25" y2="-7.21">
+                    <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="-1.96" x2="-2.72" y1="-6.47" y2="-8.97">
+                    <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="-1.32" x2="-1.83" y1="-6.63" y2="-9.20">
+                    <line opacity="0.92" stroke="oklch(74.0% 0.085 300.8)" stroke-linecap="round" stroke-width="1.00" x1="-0.66" x2="-0.94" y1="-6.73" y2="-9.56">
+                    <line opacity="0.9" stroke="oklch(82% 0.06 80.0)" stroke-linecap="round" stroke-width="1.00" x1="0.25" x2="0.34" y1="-2.59" y2="-3.49">
+                    <line opacity="0.9" stroke="oklch(82% 0.06 80.2)" stroke-linecap="round" stroke-width="1.00" x1="0.75" x2="1.02" y1="-2.49" y2="-3.37">
+                    <line opacity="0.9" stroke="oklch(82% 0.06 80.5)" stroke-linecap="round" stroke-width="1.00" x1="1.23" x2="1.68" y1="-2.29" y2="-3.15">
+                    <line opacity="0.9" stroke="oklch(82% 0.06 89.4)" stroke-linecap="round" stroke-width="1.00" x1="1.65" x2="2.85" y1="-2.01" y2="-3.47">
+                    <line opacity="0.9" stroke="oklch(82% 0.06 80.0)" stroke-linecap="round" stroke-width="1.00" x1="2.01" x2="2.71" y1="-1.65" y2="-2.23">
+                    <line opacity="0.9" stroke="oklch(82% 0.06 80.2)" stroke-linecap="round" stroke-width="1.00" x1="2.29" x2="3.11" y1="-1.23" y2="-1.66">
+                    <line opacity="0.9" stroke="oklch(82% 0.06 80.5)" stroke-linecap="round" stroke-width="1.00" x1="2.49" x2="3.41" y1="-0.75" y2="-1.04">
+                    <line opacity="0.9" stroke="oklch(82% 0.06 89.4)" stroke-linecap="round" stroke-width="1.00" x1="2.59" x2="4.47" y1="-0.25" y2="-0.44">
+                    <line opacity="0.9" stroke="oklch(82% 0.06 80.0)" stroke-linecap="round" stroke-width="1.00" x1="2.59" x2="3.49" y1="0.25" y2="0.34">
+                    <line opacity="0.9" stroke="oklch(82% 0.06 80.2)" stroke-linecap="round" stroke-width="1.00" x1="2.49" x2="3.37" y1="0.75" y2="1.02">
+                    <line opacity="0.9" stroke="oklch(82% 0.06 80.5)" stroke-linecap="round" stroke-width="1.00" x1="2.29" x2="3.15" y1="1.23" y2="1.68">
+                    <line opacity="0.9" stroke="oklch(82% 0.06 89.4)" stroke-linecap="round" stroke-width="1.00" x1="2.01" x2="3.47" y1="1.65" y2="2.85">
+                    <line opacity="0.9" stroke="oklch(82% 0.06 80.0)" stroke-linecap="round" stroke-width="1.00" x1="1.65" x2="2.23" y1="2.01" y2="2.71">
+                    <line opacity="0.9" stroke="oklch(82% 0.06 80.2)" stroke-linecap="round" stroke-width="1.00" x1="1.23" x2="1.66" y1="2.29" y2="3.11">
+                    <line opacity="0.9" stroke="oklch(82% 0.06 80.5)" stroke-linecap="round" stroke-width="1.00" x1="0.75" x2="1.04" y1="2.49" y2="3.41">
+                    <line opacity="0.9" stroke="oklch(82% 0.06 89.4)" stroke-linecap="round" stroke-width="1.00" x1="0.25" x2="0.44" y1="2.59" y2="4.47">
+                    <line opacity="0.9" stroke="oklch(82% 0.06 80.0)" stroke-linecap="round" stroke-width="1.00" x1="-0.25" x2="-0.34" y1="2.59" y2="3.49">
+                    <line opacity="0.9" stroke="oklch(82% 0.06 80.2)" stroke-linecap="round" stroke-width="1.00" x1="-0.75" x2="-1.02" y1="2.49" y2="3.37">
+                    <line opacity="0.9" stroke="oklch(82% 0.06 80.5)" stroke-linecap="round" stroke-width="1.00" x1="-1.23" x2="-1.68" y1="2.29" y2="3.15">
+                    <line opacity="0.9" stroke="oklch(82% 0.06 89.4)" stroke-linecap="round" stroke-width="1.00" x1="-1.65" x2="-2.85" y1="2.01" y2="3.47">
+                    <line opacity="0.9" stroke="oklch(82% 0.06 80.0)" stroke-linecap="round" stroke-width="1.00" x1="-2.01" x2="-2.71" y1="1.65" y2="2.23">
+                    <line opacity="0.9" stroke="oklch(82% 0.06 80.2)" stroke-linecap="round" stroke-width="1.00" x1="-2.29" x2="-3.11" y1="1.23" y2="1.66">
+                    <line opacity="0.9" stroke="oklch(82% 0.06 80.5)" stroke-linecap="round" stroke-width="1.00" x1="-2.49" x2="-3.41" y1="0.75" y2="1.04">
+                    <line opacity="0.9" stroke="oklch(82% 0.06 89.4)" stroke-linecap="round" stroke-width="1.00" x1="-2.59" x2="-4.47" y1="0.25" y2="0.44">
+                    <line opacity="0.9" stroke="oklch(82% 0.06 80.0)" stroke-linecap="round" stroke-width="1.00" x1="-2.59" x2="-3.49" y1="-0.25" y2="-0.34">
+                    <line opacity="0.9" stroke="oklch(82% 0.06 80.2)" stroke-linecap="round" stroke-width="1.00" x1="-2.49" x2="-3.37" y1="-0.75" y2="-1.02">
+                    <line opacity="0.9" stroke="oklch(82% 0.06 80.5)" stroke-linecap="round" stroke-width="1.00" x1="-2.29" x2="-3.15" y1="-1.23" y2="-1.68">
+                    <line opacity="0.9" stroke="oklch(82% 0.06 89.4)" stroke-linecap="round" stroke-width="1.00" x1="-2.01" x2="-3.47" y1="-1.65" y2="-2.85">
+                    <line opacity="0.9" stroke="oklch(82% 0.06 80.0)" stroke-linecap="round" stroke-width="1.00" x1="-1.65" x2="-2.23" y1="-2.01" y2="-2.71">
+                    <line opacity="0.9" stroke="oklch(82% 0.06 80.2)" stroke-linecap="round" stroke-width="1.00" x1="-1.23" x2="-1.66" y1="-2.29" y2="-3.11">
+                    <line opacity="0.9" stroke="oklch(82% 0.06 80.5)" stroke-linecap="round" stroke-width="1.00" x1="-0.75" x2="-1.04" y1="-2.49" y2="-3.41">
+                    <line opacity="0.9" stroke="oklch(82% 0.06 89.4)" stroke-linecap="round" stroke-width="1.00" x1="-0.25" x2="-0.44" y1="-2.59" y2="-4.47">
+                    <circle fill="oklch(84% 0.06 90)" opacity=".92" r="1.6">
+                    <circle fill="none" opacity=".3" r="12.6" stroke="oklch(72% 0.08 300)" stroke-width="0.80">
+        <p class="kline">
+          <span class="cap">
+            "Key"
+          <span class="keycode">
+            <svg aria-hidden="true" class="stripes" preserveAspectRatio="none" viewBox="0 0 64 26">
+              <rect fill="oklch(66% 0.08 223.6)" height="26" rx="4.7" width="13.12" x="0.00" y="0">
+              <rect fill="oklch(66% 0.08 81.6)" height="26" rx="4.7" width="13.12" x="16.96" y="0">
+              <rect fill="oklch(66% 0.08 61.9)" height="26" rx="4.7" width="13.12" x="33.92" y="0">
+              <rect fill="oklch(66% 0.08 158.9)" height="26" rx="4.7" width="13.12" x="50.88" y="0">
+            <span>
+              "9f3a2c71"
+        <p class="cap nextsig">
+          "Next signature: Sun 22 Nov, about 00:15 UTC"
+        <a class="more" data-nav="" href="/history">
+          <span>
+            "Your days"
+          <svg aria-hidden="true" class="gi" focusable="false" viewBox="0 0 24 24">
+            <path d="M5 12h13M13 6.5l5.5 5.5-5.5 5.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">
+      <div class="card">
+        <span class="label">
+          "Today's result"
+        <div class="row">
+          <svg aria-hidden="true" class="ros" viewBox="-26 -26 52 52">
+            <g class="pic">
+              <circle class="pic-disk" r="26.0">
+              <circle fill="oklch(60% 0.05 300)" opacity=".10" r="26.0">
+              <g class="pic-bars">
+                <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="0.00" x2="0.00" y1="-13.52" y2="-15.60">
+                <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="1.33" x2="1.53" y1="-13.45" y2="-15.52">
+                <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="2.64" x2="3.04" y1="-13.26" y2="-15.30">
+                <line opacity="0.92" stroke="oklch(71.0% 0.085 291.2)" stroke-linecap="round" stroke-width="1.00" x1="3.92" x2="4.79" y1="-12.94" y2="-15.79">
+                <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="5.17" x2="5.97" y1="-12.49" y2="-14.41">
+                <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="6.37" x2="8.84" y1="-11.92" y2="-16.54">
+                <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="7.51" x2="10.42" y1="-11.24" y2="-15.59">
+                <line opacity="0.92" stroke="oklch(74.0% 0.085 300.8)" stroke-linecap="round" stroke-width="1.00" x1="8.58" x2="12.18" y1="-10.45" y2="-14.85">
+                <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="9.56" x2="11.03" y1="-9.56" y2="-11.03">
+                <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="10.45" x2="12.06" y1="-8.58" y2="-9.90">
+                <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="11.24" x2="12.97" y1="-7.51" y2="-8.67">
+                <line opacity="0.92" stroke="oklch(71.0% 0.085 291.2)" stroke-linecap="round" stroke-width="1.00" x1="11.92" x2="14.55" y1="-6.37" y2="-7.78">
+                <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="12.49" x2="14.41" y1="-5.17" y2="-5.97">
+                <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="12.94" x2="17.95" y1="-3.92" y2="-5.44">
+                <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="13.26" x2="18.39" y1="-2.64" y2="-3.66">
+                <line opacity="0.92" stroke="oklch(74.0% 0.085 300.8)" stroke-linecap="round" stroke-width="1.00" x1="13.45" x2="19.11" y1="-1.33" y2="-1.88">
+                <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="13.52" x2="15.60" y1="0.00" y2="0.00">
+                <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="13.45" x2="15.52" y1="1.33" y2="1.53">
+                <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="13.26" x2="15.30" y1="2.64" y2="3.04">
+                <line opacity="0.92" stroke="oklch(71.0% 0.085 291.2)" stroke-linecap="round" stroke-width="1.00" x1="12.94" x2="15.79" y1="3.92" y2="4.79">
+                <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="12.49" x2="14.41" y1="5.17" y2="5.97">
+                <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="11.92" x2="16.54" y1="6.37" y2="8.84">
+                <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="11.24" x2="15.59" y1="7.51" y2="10.42">
+                <line opacity="0.92" stroke="oklch(74.0% 0.085 300.8)" stroke-linecap="round" stroke-width="1.00" x1="10.45" x2="14.85" y1="8.58" y2="12.18">
+                <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="9.56" x2="11.03" y1="9.56" y2="11.03">
+                <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="8.58" x2="9.90" y1="10.45" y2="12.06">
+                <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="7.51" x2="8.67" y1="11.24" y2="12.97">
+                <line opacity="0.92" stroke="oklch(71.0% 0.085 291.2)" stroke-linecap="round" stroke-width="1.00" x1="6.37" x2="7.78" y1="11.92" y2="14.55">
+                <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="5.17" x2="5.97" y1="12.49" y2="14.41">
+                <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="3.92" x2="5.44" y1="12.94" y2="17.95">
+                <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="2.64" x2="3.66" y1="13.26" y2="18.39">
+                <line opacity="0.92" stroke="oklch(74.0% 0.085 300.8)" stroke-linecap="round" stroke-width="1.00" x1="1.33" x2="1.88" y1="13.45" y2="19.11">
+                <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="0.00" x2="0.00" y1="13.52" y2="15.60">
+                <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="-1.33" x2="-1.53" y1="13.45" y2="15.52">
+                <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="-2.64" x2="-3.04" y1="13.26" y2="15.30">
+                <line opacity="0.92" stroke="oklch(71.0% 0.085 291.2)" stroke-linecap="round" stroke-width="1.00" x1="-3.92" x2="-4.79" y1="12.94" y2="15.79">
+                <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="-5.17" x2="-5.97" y1="12.49" y2="14.41">
+                <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="-6.37" x2="-8.84" y1="11.92" y2="16.54">
+                <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="-7.51" x2="-10.42" y1="11.24" y2="15.59">
+                <line opacity="0.92" stroke="oklch(74.0% 0.085 300.8)" stroke-linecap="round" stroke-width="1.00" x1="-8.58" x2="-12.18" y1="10.45" y2="14.85">
+                <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="-9.56" x2="-11.03" y1="9.56" y2="11.03">
+                <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="-10.45" x2="-12.06" y1="8.58" y2="9.90">
+                <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="-11.24" x2="-12.97" y1="7.51" y2="8.67">
+                <line opacity="0.92" stroke="oklch(71.0% 0.085 291.2)" stroke-linecap="round" stroke-width="1.00" x1="-11.92" x2="-14.55" y1="6.37" y2="7.78">
+                <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="-12.49" x2="-14.41" y1="5.17" y2="5.97">
+                <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="-12.94" x2="-17.95" y1="3.92" y2="5.44">
+                <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="-13.26" x2="-18.39" y1="2.64" y2="3.66">
+                <line opacity="0.92" stroke="oklch(74.0% 0.085 300.8)" stroke-linecap="round" stroke-width="1.00" x1="-13.45" x2="-19.11" y1="1.33" y2="1.88">
+                <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="-13.52" x2="-15.60" y1="0.00" y2="0.00">
+                <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="-13.45" x2="-15.52" y1="-1.33" y2="-1.53">
+                <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="-13.26" x2="-15.30" y1="-2.64" y2="-3.04">
+                <line opacity="0.92" stroke="oklch(71.0% 0.085 291.2)" stroke-linecap="round" stroke-width="1.00" x1="-12.94" x2="-15.79" y1="-3.92" y2="-4.79">
+                <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="-12.49" x2="-14.41" y1="-5.17" y2="-5.97">
+                <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="-11.92" x2="-16.54" y1="-6.37" y2="-8.84">
+                <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="-11.24" x2="-15.59" y1="-7.51" y2="-10.42">
+                <line opacity="0.92" stroke="oklch(74.0% 0.085 300.8)" stroke-linecap="round" stroke-width="1.00" x1="-10.45" x2="-14.85" y1="-8.58" y2="-12.18">
+                <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="-9.56" x2="-11.03" y1="-9.56" y2="-11.03">
+                <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="-8.58" x2="-9.90" y1="-10.45" y2="-12.06">
+                <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="-7.51" x2="-8.67" y1="-11.24" y2="-12.97">
+                <line opacity="0.92" stroke="oklch(71.0% 0.085 291.2)" stroke-linecap="round" stroke-width="1.00" x1="-6.37" x2="-7.78" y1="-11.92" y2="-14.55">
+                <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="-5.17" x2="-5.97" y1="-12.49" y2="-14.41">
+                <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="-3.92" x2="-5.44" y1="-12.94" y2="-17.95">
+                <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="-2.64" x2="-3.66" y1="-13.26" y2="-18.39">
+                <line opacity="0.92" stroke="oklch(74.0% 0.085 300.8)" stroke-linecap="round" stroke-width="1.00" x1="-1.33" x2="-1.88" y1="-13.45" y2="-19.11">
+                <line opacity="0.9" stroke="oklch(82% 0.06 80.0)" stroke-linecap="round" stroke-width="1.00" x1="0.51" x2="0.69" y1="-5.17" y2="-6.99">
+                <line opacity="0.9" stroke="oklch(82% 0.06 80.2)" stroke-linecap="round" stroke-width="1.00" x1="1.51" x2="2.05" y1="-4.98" y2="-6.75">
+                <line opacity="0.9" stroke="oklch(82% 0.06 80.5)" stroke-linecap="round" stroke-width="1.00" x1="2.45" x2="3.36" y1="-4.59" y2="-6.29">
+                <line opacity="0.9" stroke="oklch(82% 0.06 89.4)" stroke-linecap="round" stroke-width="1.00" x1="3.30" x2="5.70" y1="-4.02" y2="-6.94">
+                <line opacity="0.9" stroke="oklch(82% 0.06 80.0)" stroke-linecap="round" stroke-width="1.00" x1="4.02" x2="5.43" y1="-3.30" y2="-4.45">
+                <line opacity="0.9" stroke="oklch(82% 0.06 80.2)" stroke-linecap="round" stroke-width="1.00" x1="4.59" x2="6.22" y1="-2.45" y2="-3.32">
+                <line opacity="0.9" stroke="oklch(82% 0.06 80.5)" stroke-linecap="round" stroke-width="1.00" x1="4.98" x2="6.83" y1="-1.51" y2="-2.07">
+                <line opacity="0.9" stroke="oklch(82% 0.06 89.4)" stroke-linecap="round" stroke-width="1.00" x1="5.17" x2="8.93" y1="-0.51" y2="-0.88">
+                <line opacity="0.9" stroke="oklch(82% 0.06 80.0)" stroke-linecap="round" stroke-width="1.00" x1="5.17" x2="6.99" y1="0.51" y2="0.69">
+                <line opacity="0.9" stroke="oklch(82% 0.06 80.2)" stroke-linecap="round" stroke-width="1.00" x1="4.98" x2="6.75" y1="1.51" y2="2.05">
+                <line opacity="0.9" stroke="oklch(82% 0.06 80.5)" stroke-linecap="round" stroke-width="1.00" x1="4.59" x2="6.29" y1="2.45" y2="3.36">
+                <line opacity="0.9" stroke="oklch(82% 0.06 89.4)" stroke-linecap="round" stroke-width="1.00" x1="4.02" x2="6.94" y1="3.30" y2="5.70">
+                <line opacity="0.9" stroke="oklch(82% 0.06 80.0)" stroke-linecap="round" stroke-width="1.00" x1="3.30" x2="4.45" y1="4.02" y2="5.43">
+                <line opacity="0.9" stroke="oklch(82% 0.06 80.2)" stroke-linecap="round" stroke-width="1.00" x1="2.45" x2="3.32" y1="4.59" y2="6.22">
+                <line opacity="0.9" stroke="oklch(82% 0.06 80.5)" stroke-linecap="round" stroke-width="1.00" x1="1.51" x2="2.07" y1="4.98" y2="6.83">
+                <line opacity="0.9" stroke="oklch(82% 0.06 89.4)" stroke-linecap="round" stroke-width="1.00" x1="0.51" x2="0.88" y1="5.17" y2="8.93">
+                <line opacity="0.9" stroke="oklch(82% 0.06 80.0)" stroke-linecap="round" stroke-width="1.00" x1="-0.51" x2="-0.69" y1="5.17" y2="6.99">
+                <line opacity="0.9" stroke="oklch(82% 0.06 80.2)" stroke-linecap="round" stroke-width="1.00" x1="-1.51" x2="-2.05" y1="4.98" y2="6.75">
+                <line opacity="0.9" stroke="oklch(82% 0.06 80.5)" stroke-linecap="round" stroke-width="1.00" x1="-2.45" x2="-3.36" y1="4.59" y2="6.29">
+                <line opacity="0.9" stroke="oklch(82% 0.06 89.4)" stroke-linecap="round" stroke-width="1.00" x1="-3.30" x2="-5.70" y1="4.02" y2="6.94">
+                <line opacity="0.9" stroke="oklch(82% 0.06 80.0)" stroke-linecap="round" stroke-width="1.00" x1="-4.02" x2="-5.43" y1="3.30" y2="4.45">
+                <line opacity="0.9" stroke="oklch(82% 0.06 80.2)" stroke-linecap="round" stroke-width="1.00" x1="-4.59" x2="-6.22" y1="2.45" y2="3.32">
+                <line opacity="0.9" stroke="oklch(82% 0.06 80.5)" stroke-linecap="round" stroke-width="1.00" x1="-4.98" x2="-6.83" y1="1.51" y2="2.07">
+                <line opacity="0.9" stroke="oklch(82% 0.06 89.4)" stroke-linecap="round" stroke-width="1.00" x1="-5.17" x2="-8.93" y1="0.51" y2="0.88">
+                <line opacity="0.9" stroke="oklch(82% 0.06 80.0)" stroke-linecap="round" stroke-width="1.00" x1="-5.17" x2="-6.99" y1="-0.51" y2="-0.69">
+                <line opacity="0.9" stroke="oklch(82% 0.06 80.2)" stroke-linecap="round" stroke-width="1.00" x1="-4.98" x2="-6.75" y1="-1.51" y2="-2.05">
+                <line opacity="0.9" stroke="oklch(82% 0.06 80.5)" stroke-linecap="round" stroke-width="1.00" x1="-4.59" x2="-6.29" y1="-2.45" y2="-3.36">
+                <line opacity="0.9" stroke="oklch(82% 0.06 89.4)" stroke-linecap="round" stroke-width="1.00" x1="-4.02" x2="-6.94" y1="-3.30" y2="-5.70">
+                <line opacity="0.9" stroke="oklch(82% 0.06 80.0)" stroke-linecap="round" stroke-width="1.00" x1="-3.30" x2="-4.45" y1="-4.02" y2="-5.43">
+                <line opacity="0.9" stroke="oklch(82% 0.06 80.2)" stroke-linecap="round" stroke-width="1.00" x1="-2.45" x2="-3.32" y1="-4.59" y2="-6.22">
+                <line opacity="0.9" stroke="oklch(82% 0.06 80.5)" stroke-linecap="round" stroke-width="1.00" x1="-1.51" x2="-2.07" y1="-4.98" y2="-6.83">
+                <line opacity="0.9" stroke="oklch(82% 0.06 89.4)" stroke-linecap="round" stroke-width="1.00" x1="-0.51" x2="-0.88" y1="-5.17" y2="-8.93">
+                <circle fill="oklch(84% 0.06 90)" opacity=".92" r="3.1">
+                <circle fill="none" opacity=".3" r="25.2" stroke="oklch(72% 0.08 300)" stroke-width="0.80">
+          <div>
+            <div class="big">
+              "Quiet Orchard"
+            <details class="how" data-key="how:certificate:final:Why a name:A name made from the result's co">
+              <summary>
+                "Why a name"
+              <p class="small dim">
+                "A name made from the result's code, so results are easy to tell apart. It isn't a card, and its words mean nothing."
+                " "
+                <a class="howmore" data-nav="" href="/help/glossary#tdh-result">
+                  "TDH result"
+                  " "
+                  <svg aria-hidden="true" class="gi" focusable="false" viewBox="0 0 24 24">
+                    <path d="M5 12h13M13 6.5l5.5 5.5-5.5 5.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">
+        <div>
+          <ul aria-label="This computer, its second program and the network have the same result" class="seal3" role="group">
+            <li>
+              <svg aria-hidden="true" class="g ok" focusable="false" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" fill="currentColor" opacity=".16" r="10">
+                <circle cx="12" cy="12" fill="none" r="10" stroke="currentColor" stroke-width="1.8">
+                <path d="M7.4 12.4l3.1 3.1 6.1-6.3" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2">
+              <span>
+                "This computer"
+              <span class="cap">
+                "computed it"
+            <li>
+              <svg aria-hidden="true" class="g ok" focusable="false" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" fill="currentColor" opacity=".16" r="10">
+                <circle cx="12" cy="12" fill="none" r="10" stroke="currentColor" stroke-width="1.8">
+                <path d="M7.4 12.4l3.1 3.1 6.1-6.3" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2">
+              <span>
+                "Second check on this computer"
+              <span class="cap">
+                "same result"
+            <li>
+              <svg aria-hidden="true" class="g ok" focusable="false" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" fill="currentColor" opacity=".16" r="10">
+                <circle cx="12" cy="12" fill="none" r="10" stroke="currentColor" stroke-width="1.8">
+                <path d="M7.4 12.4l3.1 3.1 6.1-6.3" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2">
+              <span>
+                "The network"
+              <span class="cap">
+                "same result"
+        <p>
+          "It matches the result the other 3 identities signed."
+        <details class="how" data-key="how:day:twice:Why two programs:Two programs, written separately">
+          <summary>
+            "Why two programs"
+          <p class="small dim">
+            "Two programs, written separately, compute each day on this computer. If they disagree, it doesn't sign."
+            " "
+            <a class="howmore" data-nav="" href="/help/day#signing">
+              "When does it sign?"
+              " "
+              <svg aria-hidden="true" class="gi" focusable="false" viewBox="0 0 24 24">
+                <path d="M5 12h13M13 6.5l5.5 5.5-5.5 5.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">
+--- top {"on":"home","status":"ok"}
+
+=== replacing /keys
+<main class="anim" id="main" tabindex="-1">
+  <div class="wrap">
+    <div class="pagehead">
+      <div data-answer="">
+        <div class="eyebrow1">
+          <span class="label">
+            "Keys"
+        <h1 class="display mt12">
+          "Your keys."
+    <section class="split keyssplit">
+      <div>
+        <div class="card keyscard">
+          <div class="spread wrapgap">
+            <span class="label m0">
+              "Your identity's keys"
+          <div class="keylist">
+            <div class="keyitem">
+              <span class="face">
+                <svg aria-hidden="true" class="gi" focusable="false" viewBox="0 0 24 24">
+                  <rect fill="none" height="12" rx="2" stroke="currentColor" stroke-width="1.8" width="18" x="3" y="4.5">
+                  <path d="M8.5 20h7M12 16.5V20" stroke="currentColor" stroke-linecap="round" stroke-width="1.8">
+              <div class="kid">
+                <div class="kname">
+                  <span>
+                    "Mac mini"
+                  <span class="tag">
+                    "This computer"
+                  <span class="rolechip">
+                    "Watcher"
+                <div class="kfp">
+                  <span class="keycode">
+                    <svg aria-hidden="true" class="stripes" preserveAspectRatio="none" viewBox="0 0 64 26">
+                      <rect fill="oklch(66% 0.08 223.6)" height="26" rx="4.7" width="13.12" x="0.00" y="0">
+                      <rect fill="oklch(66% 0.08 81.6)" height="26" rx="4.7" width="13.12" x="16.96" y="0">
+                      <rect fill="oklch(66% 0.08 61.9)" height="26" rx="4.7" width="13.12" x="33.92" y="0">
+                      <rect fill="oklch(66% 0.08 158.9)" height="26" rx="4.7" width="13.12" x="50.88" y="0">
+                    <span>
+                      "9f3a2c71"
+                  <span class="cap">
+                    "Signing since Fri 20 Nov"
+              <div class="kact">
+                <button class="btn btn-sm btn-ghost" type="button">
+                  <span>
+                    "Rename"
+              <div class="kdays">
+                <p class="cap daysline">
+                  "No signing days yet. The first is the day after your wallet authorizes it."
+              <p class="small kwt">
+                "No longer in your authorization"
+            <div class="keyitem">
+              <span class="face">
+                <svg aria-hidden="true" class="gi" focusable="false" viewBox="0 0 24 24">
+                  <rect fill="none" height="12" rx="2" stroke="currentColor" stroke-width="1.8" width="18" x="3" y="4.5">
+                  <path d="M8.5 20h7M12 16.5V20" stroke="currentColor" stroke-linecap="round" stroke-width="1.8">
+              <div class="kid">
+                <div class="kname">
+                  <span>
+                    "Mac mini"
+                  <span class="tag">
+                    "This computer"
+                  <span class="rolechip">
+                    "Watcher until Sun 22 Nov"
+                <div class="kfp">
+                  <span class="keycode">
+                    <svg aria-hidden="true" class="stripes" preserveAspectRatio="none" viewBox="0 0 64 26">
+                      <rect fill="oklch(66% 0.08 109.7)" height="26" rx="4.7" width="13.12" x="0.00" y="0">
+                      <rect fill="oklch(66% 0.08 171.6)" height="26" rx="4.7" width="13.12" x="16.96" y="0">
+                      <rect fill="oklch(66% 0.08 113.9)" height="26" rx="4.7" width="13.12" x="33.92" y="0">
+                      <rect fill="oklch(66% 0.08 274.2)" height="26" rx="4.7" width="13.12" x="50.88" y="0">
+                    <span>
+                      "4e7a51c3"
+              <div class="kact">
+                <button class="btn btn-sm btn-ghost" type="button">
+                  <span>
+                    "Rename"
+              <div class="kdays">
+                <p class="cap daysline">
+                  "No signing days yet. The first is Sun 22 Nov."
+              <p class="small kwt" data-words="data">
+                <b>
+                  "100%"
+                " share of your identity"
+          <div class="keysfoot">
+          <div class="btns">
+            <button class="btn btn-sm btn-ghost" type="button">
+              <span>
+                "Change shares"
+            <a class="btn btn-sm btn-ghost" data-nav="" href="/keys/add">
+              <svg aria-hidden="true" class="gi" focusable="false" viewBox="0 0 24 24">
+                <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-linecap="round" stroke-width="2">
+              <span>
+                "Add a computer"
+          <div class="howrow mt8">
+            <details class="how" data-key="how:keys::What these buttons do:Replace makes a new key here and">
+              <summary>
+                "What these buttons do"
+              <p class="small dim">
+                "Replace makes a new key here and needs one wallet signature. So does Stop. Change shares sets each computer's part. Up to 16 computers can share your identity; one that's off leaves its share uncounted."
+                " "
+                <a class="howmore" data-nav="" href="/help/keys">
+                  "Keys and wallets"
+                  " "
+                  <svg aria-hidden="true" class="gi" focusable="false" viewBox="0 0 24 24">
+                    <path d="M5 12h13M13 6.5l5.5 5.5-5.5 5.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">
+            <a class="small" data-nav="" href="/keys/how">
+              "How keys work"
+      <aside>
+        <div class="card">
+          <span class="label">
+            "Your identity"
+          <div class="num num-m">
+            "0x7a3f…c91e"
+          <hr class="rule">
+          <dl class="kv" data-words="data">
+            <dt>
+              "Authorization"
+            <dd>
+              "#3, valid from Sun 22 Nov"
+            <dt>
+              "Keys authorized"
+            <dd>
+              "1"
+            <dt>
+              "TDH"
+            <dd>
+              "once this computer has computed it"
+        <div class="card mt16">
+          <span class="label">
+            "If a computer is lost"
+          <p class="small">
+            "Its key can't move your NFTs or funds."
+          <a class="small" data-nav="" href="/keys/stop">
+            "Stop a lost computer's key "
+            <svg aria-hidden="true" class="g" focusable="false" viewBox="0 0 24 24">
+              <path d="M5 12h13M13 6.5l5.5 5.5-5.5 5.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">
+--- top {"on":"keys"}
+
+=== replacing /keys/replace
+<main class="anim" id="main" tabindex="-1">
+  <div class="wrap">
+    <div class="pagehead">
+      <div data-answer="">
+        <div class="eyebrow1">
+          <span class="label">
+            "Keys"
+        <h1 class="display mt12">
+          "Replace this computer's key."
+        <p class="lede">
+          "Make a new key here and sign once with your wallet. From tomorrow it signs instead of the old key."
+    <section class="split keyssplit">
+      <div>
+        <div class="card you">
+          <ol class="checks">
+            <li class="now">
+              <svg aria-hidden="true" class="g" focusable="false" viewBox="0 0 24 24">
+                <circle cx="8" cy="12" fill="none" r="4.2" stroke="currentColor" stroke-width="1.8">
+                <path d="M12.2 12H21M17.5 12v3.2M20.3 12v2.4" stroke="currentColor" stroke-linecap="round" stroke-width="1.8">
+              <div>
+                "New key made on this computer"
+                <span class="sub">
+                  "The validator makes it here, on this computer."
+              <span class="r">
+                "first"
+            <li class="wait">
+              <svg aria-hidden="true" class="g" focusable="false" viewBox="0 0 24 24">
+                <path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3" fill="none" stroke="currentColor" stroke-width="1.8">
+                <rect fill="none" height="12" rx="2.2" stroke="currentColor" stroke-width="1.8" width="16.5" x="4" y="7.5">
+                <circle cx="16.3" cy="13.5" fill="currentColor" r="1.3">
+              <div>
+                "Your wallet signs authorization #4"
+                <span class="sub">
+                  "Your wallet shows the same sentence as before. Signing costs no gas."
+              <span class="r">
+                ""
+            <li class="wait">
+              <svg aria-hidden="true" class="g" focusable="false" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" fill="none" r="9.5" stroke="currentColor" stroke-dasharray="3 3" stroke-width="1.8">
+              <div>
+                "From tomorrow the new key signs. The old one stops."
+                <span class="sub">
+                  "Its past signatures stay in the record."
+              <span class="r">
+                ""
+          <div class="btns mt16">
+            <button class="btn btn-primary" type="button">
+              <svg aria-hidden="true" class="gi" focusable="false" viewBox="0 0 24 24">
+                <circle cx="8" cy="12" fill="none" r="4.2" stroke="currentColor" stroke-width="1.8">
+                <path d="M12.2 12H21M17.5 12v3.2M20.3 12v2.4" stroke="currentColor" stroke-linecap="round" stroke-width="1.8">
+              <span>
+                "Make the new key"
+            <a class="btn btn-quiet" data-nav="" href="/keys">
+              "Cancel"
+      <aside>
+        <div class="card">
+          <span class="label">
+            "Your identity"
+          <div class="num num-m">
+            "0x7a3f…c91e"
+          <hr class="rule">
+          <dl class="kv" data-words="data">
+            <dt>
+              "Authorization"
+            <dd>
+              "#3, valid from Sun 22 Nov"
+            <dt>
+              "Keys authorized"
+            <dd>
+              "1"
+            <dt>
+              "TDH"
+            <dd>
+              "once this computer has computed it"
+          <p class="cap howkeys mt12">
+            <a data-nav="" href="/help/keys">
+              "How keys work "
+              <svg aria-hidden="true" class="g" focusable="false" viewBox="0 0 24 24">
+                <path d="M5 12h13M13 6.5l5.5 5.5-5.5 5.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">
+--- top {"on":"keys"}
+
+=== replacing /keys/add
+<main class="anim" id="main" tabindex="-1">
+  <div class="wrap">
+    <div class="pagehead">
+      <div data-answer="">
+        <div class="eyebrow1">
+          <span class="label">
+            "Keys"
+        <h1 class="display mt12">
+          "Add a computer."
+        <p class="lede">
+          "This computer made its own key. One wallet signature adds it to your identity, next to your other computer's key."
+    <section class="split keyssplit">
+      <div>
+        <div class="card you">
+          <span class="label">
+            "On the new computer: Mac mini"
+          <ul class="checks">
+            <li class="done">
+              <svg aria-hidden="true" class="g" focusable="false" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" fill="currentColor" opacity=".16" r="10">
+                <circle cx="12" cy="12" fill="none" r="10" stroke="currentColor" stroke-width="1.8">
+                <path d="M7.4 12.4l3.1 3.1 6.1-6.3" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2">
+              <div>
+                "Mac mini made its key"
+                <span class="sub">
+                  <span class="keycode">
+                    <svg aria-hidden="true" class="stripes" preserveAspectRatio="none" viewBox="0 0 64 26">
+                      <rect fill="oklch(66% 0.08 223.6)" height="26" rx="4.7" width="13.12" x="0.00" y="0">
+                      <rect fill="oklch(66% 0.08 81.6)" height="26" rx="4.7" width="13.12" x="16.96" y="0">
+                      <rect fill="oklch(66% 0.08 61.9)" height="26" rx="4.7" width="13.12" x="33.92" y="0">
+                      <rect fill="oklch(66% 0.08 158.9)" height="26" rx="4.7" width="13.12" x="50.88" y="0">
+                    <span>
+                      "9f3a2c71"
+              <span class="r">
+                "done"
+            <li class="done">
+              <svg aria-hidden="true" class="g" focusable="false" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" fill="currentColor" opacity=".16" r="10">
+                <circle cx="12" cy="12" fill="none" r="10" stroke="currentColor" stroke-width="1.8">
+                <path d="M7.4 12.4l3.1 3.1 6.1-6.3" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2">
+              <div>
+                "Read your current authorization from the network"
+                <span class="sub">
+                  "#3 lists 1 key. You copy nothing from the other computer."
+              <span class="r">
+                "done"
+            <li class="now">
+              <svg aria-hidden="true" class="g" focusable="false" viewBox="0 0 24 24">
+                <path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3" fill="none" stroke="currentColor" stroke-width="1.8">
+                <rect fill="none" height="12" rx="2.2" stroke="currentColor" stroke-width="1.8" width="16.5" x="4" y="7.5">
+                <circle cx="16.3" cy="13.5" fill="currentColor" r="1.3">
+              <div>
+                "Sign authorization #4 with both keys"
+                <span class="sub">
+                  "Your other computer keeps signing its share, and Mac mini signs its share from tomorrow. You choose the split in the next step."
+              <span class="r">
+                "next"
+          <div class="btns mt16">
+            <button class="btn btn-primary" type="button">
+              <svg aria-hidden="true" class="gi" focusable="false" viewBox="0 0 24 24">
+                <path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3" fill="none" stroke="currentColor" stroke-width="1.8">
+                <rect fill="none" height="12" rx="2.2" stroke="currentColor" stroke-width="1.8" width="16.5" x="4" y="7.5">
+                <circle cx="16.3" cy="13.5" fill="currentColor" r="1.3">
+              <span>
+                "Continue to your wallet"
+      <aside>
+        <div class="card">
+          <span class="label">
+            "Your identity"
+          <div class="num num-m">
+            "0x7a3f…c91e"
+          <hr class="rule">
+          <dl class="kv" data-words="data">
+            <dt>
+              "Authorization"
+            <dd>
+              "#3, valid from Sun 22 Nov"
+            <dt>
+              "Keys authorized"
+            <dd>
+              "1"
+            <dt>
+              "TDH"
+            <dd>
+              "once this computer has computed it"
+          <p class="cap howkeys mt12">
+            <a data-nav="" href="/help/keys">
+              "How keys work "
+              <svg aria-hidden="true" class="g" focusable="false" viewBox="0 0 24 24">
+                <path d="M5 12h13M13 6.5l5.5 5.5-5.5 5.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">
+--- top {"on":"keys"}
+
+=== replacing /history
+<main class="anim" id="main" tabindex="-1">
+  <div class="wrap">
+    <div class="pagehead">
+      <div data-answer="">
+        <div class="eyebrow1">
+          <span class="label">
+            "History"
+        <h1 class="display mt12">
+          "What your validator did each day."
+      <p class="cap mt8">
+        "What your wallets and your identity sent and signed on the 6529 chain is in "
+        <a data-nav="" href="/transactions/history">
+          "All your transactions"
+        "."
+    <section class="split">
+      <div>
+        <div class="card">
+          <div class="spread">
+            <span class="label m0">
+              "What happened"
+          <div class="dstrip">
+            <div aria-label="2 days, oldest first: 2 signed and counted." class="dbars" role="img">
+              <span class="dmark counted" title="Fri 20 Nov: signed and counted">
+              <span class="dmark counted today" title="Sat 21 Nov: signed and counted">
+            <div aria-hidden="true" class="dticks">
+              <span>
+                "Since Fri 20 Nov"
+          <p class="dlegend">
+            <span>
+              <span aria-hidden="true" class="dmark counted">
+              <b>
+                "2"
+              " "
+              "signed and counted"
+          <div aria-hidden="true" class="dhead">
+            <span class="ddate">
+              "Day"
+            <span class="dme">
+              "This computer"
+            <span class="dnet">
+              "Network"
+          <ul aria-label="What this computer and the network did, newest first" class="daylist" id="evdays">
+            <li data-words="data">
+              <a class="drow" data-nav="" href="/certificate/20778">
+                <span class="ddate">
+                  "Sat 21 Nov"
+                <span class="dme">
+                  <span aria-hidden="true" class="dmark counted">
+                  <span>
+                    <span class="dyou">
+                      "Signed and counted"
+                <span class="dnet">
+                  <span class="vh">
+                    "Network: "
+                  "Agreed, 4 identities"
+                <svg aria-hidden="true" class="g chev" focusable="false" viewBox="0 0 24 24">
+                  <path d="M5 12h13M13 6.5l5.5 5.5-5.5 5.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">
+            <li data-words="data">
+              <a class="drow" data-nav="" href="/card/20777">
+                <span class="ddate">
+                  "Fri 20 Nov"
+                <span class="dme">
+                  <span aria-hidden="true" class="dmark counted">
+                  <span>
+                    <span class="dyou">
+                      "Signed and counted"
+                    <span class="dsub">
+                      "Your first certificate."
+                <span class="dnet">
+                  <span class="vh">
+                    "Network: "
+                  "Agreed, 4 identities"
+                <svg aria-hidden="true" class="g chev" focusable="false" viewBox="0 0 24 24">
+                  <path d="M5 12h13M13 6.5l5.5 5.5-5.5 5.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">
+        <div class="mt20">
+          <details class="card foldcard" data-key="daypics">
+            <summary>
+              <span class="label m0">
+                "Each day's picture"
+            <p class="cap mt8">
+              "Each signed day has a small picture of that day's result. It isn't an NFT."
+            <div class="spread mt16">
+              <span class="label m0">
+                "November 2026"
+              <span class="cap">
+                "2 signed"
+            <div class="mt16">
+              <div class="monthgrid" data-words="data">
+                <span class="mg-wd">
+                  "Mon"
+                <span class="mg-wd">
+                  "Tue"
+                <span class="mg-wd">
+                  "Wed"
+                <span class="mg-wd">
+                  "Thu"
+                <span class="mg-wd">
+                  "Fri"
+                <span class="mg-wd">
+                  "Sat"
+                <span class="mg-wd">
+                  "Sun"
+                <span aria-hidden="true" class="mg-blank">
+                <span aria-hidden="true" class="mg-blank">
+                <span aria-hidden="true" class="mg-blank">
+                <span aria-hidden="true" class="mg-blank">
+                <span aria-hidden="true" class="mg-blank">
+                <span aria-hidden="true" class="mg-blank">
+                <div class="mg-day dayone marked">
+                  <span class="mg-n">
+                    "1"
+                  <span aria-hidden="true" class="mg-plain">
+                  <span class="mg-mark two">
+                    <span>
+                      "Network"
+                    <span>
+                      "began"
+                <div class="mg-day">
+                  <span class="mg-n">
+                    "2"
+                  <span aria-hidden="true" class="mg-plain">
+                <div class="mg-day">
+                  <span class="mg-n">
+                    "3"
+                  <span aria-hidden="true" class="mg-plain">
+                <div class="mg-day">
+                  <span class="mg-n">
+                    "4"
+                  <span aria-hidden="true" class="mg-plain">
+                <div class="mg-day">
+                  <span class="mg-n">
+                    "5"
+                  <span aria-hidden="true" class="mg-plain">
+                <div class="mg-day">
+                  <span class="mg-n">
+                    "6"
+                  <span aria-hidden="true" class="mg-plain">
+                <div class="mg-day">
+                  <span class="mg-n">
+                    "7"
+                  <span aria-hidden="true" class="mg-plain">
+                <div class="mg-day">
+                  <span class="mg-n">
+                    "8"
+                  <span aria-hidden="true" class="mg-plain">
+                <div class="mg-day">
+                  <span class="mg-n">
+                    "9"
+                  <span aria-hidden="true" class="mg-plain">
+                <div class="mg-day">
+                  <span class="mg-n">
+                    "10"
+                  <span aria-hidden="true" class="mg-plain">
+                <div class="mg-day">
+                  <span class="mg-n">
+                    "11"
+                  <span aria-hidden="true" class="mg-plain">
+                <div class="mg-day">
+                  <span class="mg-n">
+                    "12"
+                  <span aria-hidden="true" class="mg-plain">
+                <div class="mg-day">
+                  <span class="mg-n">
+                    "13"
+                  <span aria-hidden="true" class="mg-plain">
+                <div class="mg-day">
+                  <span class="mg-n">
+                    "14"
+                  <span aria-hidden="true" class="mg-plain">
+                <div class="mg-day">
+                  <span class="mg-n">
+                    "15"
+                  <span aria-hidden="true" class="mg-plain">
+                <div class="mg-day">
+                  <span class="mg-n">
+                    "16"
+                  <span aria-hidden="true" class="mg-plain">
+                <div class="mg-day">
+                  <span class="mg-n">
+                    "17"
+                  <span aria-hidden="true" class="mg-plain">
+                <div class="mg-day">
+                  <span class="mg-n">
+                    "18"
+                  <span aria-hidden="true" class="mg-plain">
+                <div class="mg-day">
+                  <span class="mg-n">
+                    "19"
+                  <span aria-hidden="true" class="mg-plain">
+                <div class="mg-day marked">
+                  <span class="mg-n">
+                    "20"
+                  <div class="quilt big">
+                    <span aria-label="Fri 20 Nov: signed, counted for your identity, Quiet Orchard" class="d" title="Fri 20 Nov: signed, counted for your identity">
+                      <svg aria-hidden="true" viewBox="-20 -20 40 40">
+                        <g class="pic">
+                          <circle class="pic-disk" r="20.0">
+                          <circle fill="oklch(60% 0.05 300)" opacity=".10" r="20.0">
+                          <g class="pic-bars">
+                            <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="0.00" x2="0.00" y1="-10.40" y2="-12.00">
+                            <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="1.02" x2="1.18" y1="-10.35" y2="-11.94">
+                            <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="2.03" x2="2.34" y1="-10.20" y2="-11.77">
+                            <line opacity="0.92" stroke="oklch(71.0% 0.085 291.2)" stroke-linecap="round" stroke-width="1.00" x1="3.02" x2="3.68" y1="-9.95" y2="-12.15">
+                            <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="3.98" x2="4.59" y1="-9.61" y2="-11.09">
+                            <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="4.90" x2="6.80" y1="-9.17" y2="-12.72">
+                            <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="5.78" x2="8.02" y1="-8.65" y2="-12.00">
+                            <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="6.60" x2="9.15" y1="-8.04" y2="-11.15">
+                            <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="7.35" x2="8.49" y1="-7.35" y2="-8.49">
+                            <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="8.04" x2="9.28" y1="-6.60" y2="-7.61">
+                            <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="8.65" x2="9.98" y1="-5.78" y2="-6.67">
+                            <line opacity="0.92" stroke="oklch(71.0% 0.085 291.2)" stroke-linecap="round" stroke-width="1.00" x1="9.17" x2="11.19" y1="-4.90" y2="-5.98">
+                            <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="9.61" x2="11.09" y1="-3.98" y2="-4.59">
+                            <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="9.95" x2="13.81" y1="-3.02" y2="-4.19">
+                            <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="10.20" x2="14.15" y1="-2.03" y2="-2.81">
+                            <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="10.35" x2="14.36" y1="-1.02" y2="-1.41">
+                            <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="10.40" x2="12.00" y1="0.00" y2="0.00">
+                            <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="10.35" x2="11.94" y1="1.02" y2="1.18">
+                            <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="10.20" x2="11.77" y1="2.03" y2="2.34">
+                            <line opacity="0.92" stroke="oklch(71.0% 0.085 291.2)" stroke-linecap="round" stroke-width="1.00" x1="9.95" x2="12.15" y1="3.02" y2="3.68">
+                            <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="9.61" x2="11.09" y1="3.98" y2="4.59">
+                            <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="9.17" x2="12.72" y1="4.90" y2="6.80">
+                            <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="8.65" x2="12.00" y1="5.78" y2="8.02">
+                            <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="8.04" x2="11.15" y1="6.60" y2="9.15">
+                            <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="7.35" x2="8.49" y1="7.35" y2="8.49">
+                            <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="6.60" x2="7.61" y1="8.04" y2="9.28">
+                            <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="5.78" x2="6.67" y1="8.65" y2="9.98">
+                            <line opacity="0.92" stroke="oklch(71.0% 0.085 291.2)" stroke-linecap="round" stroke-width="1.00" x1="4.90" x2="5.98" y1="9.17" y2="11.19">
+                            <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="3.98" x2="4.59" y1="9.61" y2="11.09">
+                            <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="3.02" x2="4.19" y1="9.95" y2="13.81">
+                            <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="2.03" x2="2.81" y1="10.20" y2="14.15">
+                            <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="1.02" x2="1.41" y1="10.35" y2="14.36">
+                            <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="0.00" x2="0.00" y1="10.40" y2="12.00">
+                            <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="-1.02" x2="-1.18" y1="10.35" y2="11.94">
+                            <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="-2.03" x2="-2.34" y1="10.20" y2="11.77">
+                            <line opacity="0.92" stroke="oklch(71.0% 0.085 291.2)" stroke-linecap="round" stroke-width="1.00" x1="-3.02" x2="-3.68" y1="9.95" y2="12.15">
+                            <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="-3.98" x2="-4.59" y1="9.61" y2="11.09">
+                            <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="-4.90" x2="-6.80" y1="9.17" y2="12.72">
+                            <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="-5.78" x2="-8.02" y1="8.65" y2="12.00">
+                            <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="-6.60" x2="-9.15" y1="8.04" y2="11.15">
+                            <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="-7.35" x2="-8.49" y1="7.35" y2="8.49">
+                            <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="-8.04" x2="-9.28" y1="6.60" y2="7.61">
+                            <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="-8.65" x2="-9.98" y1="5.78" y2="6.67">
+                            <line opacity="0.92" stroke="oklch(71.0% 0.085 291.2)" stroke-linecap="round" stroke-width="1.00" x1="-9.17" x2="-11.19" y1="4.90" y2="5.98">
+                            <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="-9.61" x2="-11.09" y1="3.98" y2="4.59">
+                            <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="-9.95" x2="-13.81" y1="3.02" y2="4.19">
+                            <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="-10.20" x2="-14.15" y1="2.03" y2="2.81">
+                            <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="-10.35" x2="-14.36" y1="1.02" y2="1.41">
+                            <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="-10.40" x2="-12.00" y1="0.00" y2="0.00">
+                            <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="-10.35" x2="-11.94" y1="-1.02" y2="-1.18">
+                            <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="-10.20" x2="-11.77" y1="-2.03" y2="-2.34">
+                            <line opacity="0.92" stroke="oklch(71.0% 0.085 291.2)" stroke-linecap="round" stroke-width="1.00" x1="-9.95" x2="-12.15" y1="-3.02" y2="-3.68">
+                            <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="-9.61" x2="-11.09" y1="-3.98" y2="-4.59">
+                            <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="-9.17" x2="-12.72" y1="-4.90" y2="-6.80">
+                            <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="-8.65" x2="-12.00" y1="-5.78" y2="-8.02">
+                            <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="-8.04" x2="-11.15" y1="-6.60" y2="-9.15">
+                            <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="-7.35" x2="-8.49" y1="-7.35" y2="-8.49">
+                            <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="-6.60" x2="-7.61" y1="-8.04" y2="-9.28">
+                            <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="-5.78" x2="-6.67" y1="-8.65" y2="-9.98">
+                            <line opacity="0.92" stroke="oklch(71.0% 0.085 291.2)" stroke-linecap="round" stroke-width="1.00" x1="-4.90" x2="-5.98" y1="-9.17" y2="-11.19">
+                            <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="-3.98" x2="-4.59" y1="-9.61" y2="-11.09">
+                            <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="-3.02" x2="-4.19" y1="-9.95" y2="-13.81">
+                            <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="-2.03" x2="-2.81" y1="-10.20" y2="-14.15">
+                            <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="-1.02" x2="-1.41" y1="-10.35" y2="-14.36">
+                            <line opacity="0.9" stroke="oklch(82% 0.06 80.0)" stroke-linecap="round" stroke-width="1.00" x1="0.39" x2="0.53" y1="-3.98" y2="-5.37">
+                            <line opacity="0.9" stroke="oklch(82% 0.06 80.2)" stroke-linecap="round" stroke-width="1.00" x1="1.16" x2="1.57" y1="-3.83" y2="-5.19">
+                            <line opacity="0.9" stroke="oklch(82% 0.06 80.5)" stroke-linecap="round" stroke-width="1.00" x1="1.89" x2="2.59" y1="-3.53" y2="-4.84">
+                            <line opacity="0.9" stroke="oklch(82% 0.06 89.3)" stroke-linecap="round" stroke-width="1.00" x1="2.54" x2="4.37" y1="-3.09" y2="-5.33">
+                            <line opacity="0.9" stroke="oklch(82% 0.06 80.0)" stroke-linecap="round" stroke-width="1.00" x1="3.09" x2="4.17" y1="-2.54" y2="-3.43">
+                            <line opacity="0.9" stroke="oklch(82% 0.06 80.2)" stroke-linecap="round" stroke-width="1.00" x1="3.53" x2="4.78" y1="-1.89" y2="-2.56">
+                            <line opacity="0.9" stroke="oklch(82% 0.06 80.5)" stroke-linecap="round" stroke-width="1.00" x1="3.83" x2="5.25" y1="-1.16" y2="-1.59">
+                            <line opacity="0.9" stroke="oklch(82% 0.06 89.3)" stroke-linecap="round" stroke-width="1.00" x1="3.98" x2="6.86" y1="-0.39" y2="-0.68">
+                            <line opacity="0.9" stroke="oklch(82% 0.06 80.0)" stroke-linecap="round" stroke-width="1.00" x1="3.98" x2="5.37" y1="0.39" y2="0.53">
+                            <line opacity="0.9" stroke="oklch(82% 0.06 80.2)" stroke-linecap="round" stroke-width="1.00" x1="3.83" x2="5.19" y1="1.16" y2="1.57">
+                            <line opacity="0.9" stroke="oklch(82% 0.06 80.5)" stroke-linecap="round" stroke-width="1.00" x1="3.53" x2="4.84" y1="1.89" y2="2.59">
+                            <line opacity="0.9" stroke="oklch(82% 0.06 89.3)" stroke-linecap="round" stroke-width="1.00" x1="3.09" x2="5.33" y1="2.54" y2="4.37">
+                            <line opacity="0.9" stroke="oklch(82% 0.06 80.0)" stroke-linecap="round" stroke-width="1.00" x1="2.54" x2="3.43" y1="3.09" y2="4.17">
+                            <line opacity="0.9" stroke="oklch(82% 0.06 80.2)" stroke-linecap="round" stroke-width="1.00" x1="1.89" x2="2.56" y1="3.53" y2="4.78">
+                            <line opacity="0.9" stroke="oklch(82% 0.06 80.5)" stroke-linecap="round" stroke-width="1.00" x1="1.16" x2="1.59" y1="3.83" y2="5.25">
+                            <line opacity="0.9" stroke="oklch(82% 0.06 89.3)" stroke-linecap="round" stroke-width="1.00" x1="0.39" x2="0.68" y1="3.98" y2="6.86">
+                            <line opacity="0.9" stroke="oklch(82% 0.06 80.0)" stroke-linecap="round" stroke-width="1.00" x1="-0.39" x2="-0.53" y1="3.98" y2="5.37">
+                            <line opacity="0.9" stroke="oklch(82% 0.06 80.2)" stroke-linecap="round" stroke-width="1.00" x1="-1.16" x2="-1.57" y1="3.83" y2="5.19">
+                            <line opacity="0.9" stroke="oklch(82% 0.06 80.5)" stroke-linecap="round" stroke-width="1.00" x1="-1.89" x2="-2.59" y1="3.53" y2="4.84">
+                            <line opacity="0.9" stroke="oklch(82% 0.06 89.3)" stroke-linecap="round" stroke-width="1.00" x1="-2.54" x2="-4.37" y1="3.09" y2="5.33">
+                            <line opacity="0.9" stroke="oklch(82% 0.06 80.0)" stroke-linecap="round" stroke-width="1.00" x1="-3.09" x2="-4.17" y1="2.54" y2="3.43">
+                            <line opacity="0.9" stroke="oklch(82% 0.06 80.2)" stroke-linecap="round" stroke-width="1.00" x1="-3.53" x2="-4.78" y1="1.89" y2="2.56">
+                            <line opacity="0.9" stroke="oklch(82% 0.06 80.5)" stroke-linecap="round" stroke-width="1.00" x1="-3.83" x2="-5.25" y1="1.16" y2="1.59">
+                            <line opacity="0.9" stroke="oklch(82% 0.06 89.3)" stroke-linecap="round" stroke-width="1.00" x1="-3.98" x2="-6.86" y1="0.39" y2="0.68">
+                            <line opacity="0.9" stroke="oklch(82% 0.06 80.0)" stroke-linecap="round" stroke-width="1.00" x1="-3.98" x2="-5.37" y1="-0.39" y2="-0.53">
+                            <line opacity="0.9" stroke="oklch(82% 0.06 80.2)" stroke-linecap="round" stroke-width="1.00" x1="-3.83" x2="-5.19" y1="-1.16" y2="-1.57">
+                            <line opacity="0.9" stroke="oklch(82% 0.06 80.5)" stroke-linecap="round" stroke-width="1.00" x1="-3.53" x2="-4.84" y1="-1.89" y2="-2.59">
+                            <line opacity="0.9" stroke="oklch(82% 0.06 89.3)" stroke-linecap="round" stroke-width="1.00" x1="-3.09" x2="-5.33" y1="-2.54" y2="-4.37">
+                            <line opacity="0.9" stroke="oklch(82% 0.06 80.0)" stroke-linecap="round" stroke-width="1.00" x1="-2.54" x2="-3.43" y1="-3.09" y2="-4.17">
+                            <line opacity="0.9" stroke="oklch(82% 0.06 80.2)" stroke-linecap="round" stroke-width="1.00" x1="-1.89" x2="-2.56" y1="-3.53" y2="-4.78">
+                            <line opacity="0.9" stroke="oklch(82% 0.06 80.5)" stroke-linecap="round" stroke-width="1.00" x1="-1.16" x2="-1.59" y1="-3.83" y2="-5.25">
+                            <line opacity="0.9" stroke="oklch(82% 0.06 89.3)" stroke-linecap="round" stroke-width="1.00" x1="-0.39" x2="-0.68" y1="-3.98" y2="-6.86">
+                            <circle fill="oklch(84% 0.06 90)" opacity=".92" r="2.4">
+                            <circle fill="none" opacity=".3" r="19.4" stroke="oklch(72% 0.08 300)" stroke-width="0.80">
+                  <span class="mg-mark">
+                    <svg aria-hidden="true" class="g" focusable="false" viewBox="0 0 24 24">
+                      <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" fill="currentColor">
+                    " first"
+                <div class="mg-day">
+                  <span class="mg-n">
+                    "21"
+                  <div class="quilt big">
+                    <span aria-label="Sat 21 Nov: signed, counted for your identity, Quiet Orchard" class="d today" title="Sat 21 Nov: signed, counted for your identity">
+                      <svg aria-hidden="true" viewBox="-20 -20 40 40">
+                        <g class="pic">
+                          <circle class="pic-disk" r="20.0">
+                          <circle fill="oklch(60% 0.05 300)" opacity=".10" r="20.0">
+                          <g class="pic-bars">
+                            <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="0.00" x2="0.00" y1="-10.40" y2="-12.00">
+                            <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="1.02" x2="1.18" y1="-10.35" y2="-11.94">
+                            <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="2.03" x2="2.34" y1="-10.20" y2="-11.77">
+                            <line opacity="0.92" stroke="oklch(71.0% 0.085 291.2)" stroke-linecap="round" stroke-width="1.00" x1="3.02" x2="3.68" y1="-9.95" y2="-12.15">
+                            <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="3.98" x2="4.59" y1="-9.61" y2="-11.09">
+                            <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="4.90" x2="6.80" y1="-9.17" y2="-12.72">
+                            <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="5.78" x2="8.02" y1="-8.65" y2="-12.00">
+                            <line opacity="0.92" stroke="oklch(74.0% 0.085 300.8)" stroke-linecap="round" stroke-width="1.00" x1="6.60" x2="9.37" y1="-8.04" y2="-11.42">
+                            <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="7.35" x2="8.49" y1="-7.35" y2="-8.49">
+                            <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="8.04" x2="9.28" y1="-6.60" y2="-7.61">
+                            <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="8.65" x2="9.98" y1="-5.78" y2="-6.67">
+                            <line opacity="0.92" stroke="oklch(71.0% 0.085 291.2)" stroke-linecap="round" stroke-width="1.00" x1="9.17" x2="11.19" y1="-4.90" y2="-5.98">
+                            <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="9.61" x2="11.09" y1="-3.98" y2="-4.59">
+                            <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="9.95" x2="13.81" y1="-3.02" y2="-4.19">
+                            <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="10.20" x2="14.15" y1="-2.03" y2="-2.81">
+                            <line opacity="0.92" stroke="oklch(74.0% 0.085 300.8)" stroke-linecap="round" stroke-width="1.00" x1="10.35" x2="14.70" y1="-1.02" y2="-1.45">
+                            <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="10.40" x2="12.00" y1="0.00" y2="0.00">
+                            <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="10.35" x2="11.94" y1="1.02" y2="1.18">
+                            <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="10.20" x2="11.77" y1="2.03" y2="2.34">
+                            <line opacity="0.92" stroke="oklch(71.0% 0.085 291.2)" stroke-linecap="round" stroke-width="1.00" x1="9.95" x2="12.15" y1="3.02" y2="3.68">
+                            <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="9.61" x2="11.09" y1="3.98" y2="4.59">
+                            <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="9.17" x2="12.72" y1="4.90" y2="6.80">
+                            <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="8.65" x2="12.00" y1="5.78" y2="8.02">
+                            <line opacity="0.92" stroke="oklch(74.0% 0.085 300.8)" stroke-linecap="round" stroke-width="1.00" x1="8.04" x2="11.42" y1="6.60" y2="9.37">
+                            <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="7.35" x2="8.49" y1="7.35" y2="8.49">
+                            <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="6.60" x2="7.61" y1="8.04" y2="9.28">
+                            <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="5.78" x2="6.67" y1="8.65" y2="9.98">
+                            <line opacity="0.92" stroke="oklch(71.0% 0.085 291.2)" stroke-linecap="round" stroke-width="1.00" x1="4.90" x2="5.98" y1="9.17" y2="11.19">
+                            <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="3.98" x2="4.59" y1="9.61" y2="11.09">
+                            <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="3.02" x2="4.19" y1="9.95" y2="13.81">
+                            <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="2.03" x2="2.81" y1="10.20" y2="14.15">
+                            <line opacity="0.92" stroke="oklch(74.0% 0.085 300.8)" stroke-linecap="round" stroke-width="1.00" x1="1.02" x2="1.45" y1="10.35" y2="14.70">
+                            <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="0.00" x2="0.00" y1="10.40" y2="12.00">
+                            <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="-1.02" x2="-1.18" y1="10.35" y2="11.94">
+                            <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="-2.03" x2="-2.34" y1="10.20" y2="11.77">
+                            <line opacity="0.92" stroke="oklch(71.0% 0.085 291.2)" stroke-linecap="round" stroke-width="1.00" x1="-3.02" x2="-3.68" y1="9.95" y2="12.15">
+                            <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="-3.98" x2="-4.59" y1="9.61" y2="11.09">
+                            <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="-4.90" x2="-6.80" y1="9.17" y2="12.72">
+                            <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="-5.78" x2="-8.02" y1="8.65" y2="12.00">
+                            <line opacity="0.92" stroke="oklch(74.0% 0.085 300.8)" stroke-linecap="round" stroke-width="1.00" x1="-6.60" x2="-9.37" y1="8.04" y2="11.42">
+                            <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="-7.35" x2="-8.49" y1="7.35" y2="8.49">
+                            <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="-8.04" x2="-9.28" y1="6.60" y2="7.61">
+                            <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="-8.65" x2="-9.98" y1="5.78" y2="6.67">
+                            <line opacity="0.92" stroke="oklch(71.0% 0.085 291.2)" stroke-linecap="round" stroke-width="1.00" x1="-9.17" x2="-11.19" y1="4.90" y2="5.98">
+                            <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="-9.61" x2="-11.09" y1="3.98" y2="4.59">
+                            <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="-9.95" x2="-13.81" y1="3.02" y2="4.19">
+                            <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="-10.20" x2="-14.15" y1="2.03" y2="2.81">
+                            <line opacity="0.92" stroke="oklch(74.0% 0.085 300.8)" stroke-linecap="round" stroke-width="1.00" x1="-10.35" x2="-14.70" y1="1.02" y2="1.45">
+                            <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="-10.40" x2="-12.00" y1="0.00" y2="0.00">
+                            <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="-10.35" x2="-11.94" y1="-1.02" y2="-1.18">
+                            <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="-10.20" x2="-11.77" y1="-2.03" y2="-2.34">
+                            <line opacity="0.92" stroke="oklch(71.0% 0.085 291.2)" stroke-linecap="round" stroke-width="1.00" x1="-9.95" x2="-12.15" y1="-3.02" y2="-3.68">
+                            <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="-9.61" x2="-11.09" y1="-3.98" y2="-4.59">
+                            <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="-9.17" x2="-12.72" y1="-4.90" y2="-6.80">
+                            <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="-8.65" x2="-12.00" y1="-5.78" y2="-8.02">
+                            <line opacity="0.92" stroke="oklch(74.0% 0.085 300.8)" stroke-linecap="round" stroke-width="1.00" x1="-8.04" x2="-11.42" y1="-6.60" y2="-9.37">
+                            <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="-7.35" x2="-8.49" y1="-7.35" y2="-8.49">
+                            <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="-6.60" x2="-7.61" y1="-8.04" y2="-9.28">
+                            <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="-5.78" x2="-6.67" y1="-8.65" y2="-9.98">
+                            <line opacity="0.92" stroke="oklch(71.0% 0.085 291.2)" stroke-linecap="round" stroke-width="1.00" x1="-4.90" x2="-5.98" y1="-9.17" y2="-11.19">
+                            <line opacity="0.92" stroke="oklch(70.0% 0.085 288.0)" stroke-linecap="round" stroke-width="1.00" x1="-3.98" x2="-4.59" y1="-9.61" y2="-11.09">
+                            <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="-3.02" x2="-4.19" y1="-9.95" y2="-13.81">
+                            <line opacity="0.92" stroke="oklch(73.5% 0.085 299.2)" stroke-linecap="round" stroke-width="1.00" x1="-2.03" x2="-2.81" y1="-10.20" y2="-14.15">
+                            <line opacity="0.92" stroke="oklch(74.0% 0.085 300.8)" stroke-linecap="round" stroke-width="1.00" x1="-1.02" x2="-1.45" y1="-10.35" y2="-14.70">
+                            <line opacity="0.9" stroke="oklch(82% 0.06 80.0)" stroke-linecap="round" stroke-width="1.00" x1="0.39" x2="0.53" y1="-3.98" y2="-5.37">
+                            <line opacity="0.9" stroke="oklch(82% 0.06 80.2)" stroke-linecap="round" stroke-width="1.00" x1="1.16" x2="1.57" y1="-3.83" y2="-5.19">
+                            <line opacity="0.9" stroke="oklch(82% 0.06 80.5)" stroke-linecap="round" stroke-width="1.00" x1="1.89" x2="2.59" y1="-3.53" y2="-4.84">
+                            <line opacity="0.9" stroke="oklch(82% 0.06 89.4)" stroke-linecap="round" stroke-width="1.00" x1="2.54" x2="4.38" y1="-3.09" y2="-5.34">
+                            <line opacity="0.9" stroke="oklch(82% 0.06 80.0)" stroke-linecap="round" stroke-width="1.00" x1="3.09" x2="4.17" y1="-2.54" y2="-3.43">
+                            <line opacity="0.9" stroke="oklch(82% 0.06 80.2)" stroke-linecap="round" stroke-width="1.00" x1="3.53" x2="4.78" y1="-1.89" y2="-2.56">
+                            <line opacity="0.9" stroke="oklch(82% 0.06 80.5)" stroke-linecap="round" stroke-width="1.00" x1="3.83" x2="5.25" y1="-1.16" y2="-1.59">
+                            <line opacity="0.9" stroke="oklch(82% 0.06 89.4)" stroke-linecap="round" stroke-width="1.00" x1="3.98" x2="6.87" y1="-0.39" y2="-0.68">
+                            <line opacity="0.9" stroke="oklch(82% 0.06 80.0)" stroke-linecap="round" stroke-width="1.00" x1="3.98" x2="5.37" y1="0.39" y2="0.53">
+                            <line opacity="0.9" stroke="oklch(82% 0.06 80.2)" stroke-linecap="round" stroke-width="1.00" x1="3.83" x2="5.19" y1="1.16" y2="1.57">
+                            <line opacity="0.9" stroke="oklch(82% 0.06 80.5)" stroke-linecap="round" stroke-width="1.00" x1="3.53" x2="4.84" y1="1.89" y2="2.59">
+                            <line opacity="0.9" stroke="oklch(82% 0.06 89.4)" stroke-linecap="round" stroke-width="1.00" x1="3.09" x2="5.34" y1="2.54" y2="4.38">
+                            <line opacity="0.9" stroke="oklch(82% 0.06 80.0)" stroke-linecap="round" stroke-width="1.00" x1="2.54" x2="3.43" y1="3.09" y2="4.17">
+                            <line opacity="0.9" stroke="oklch(82% 0.06 80.2)" stroke-linecap="round" stroke-width="1.00" x1="1.89" x2="2.56" y1="3.53" y2="4.78">
+                            <line opacity="0.9" stroke="oklch(82% 0.06 80.5)" stroke-linecap="round" stroke-width="1.00" x1="1.16" x2="1.59" y1="3.83" y2="5.25">
+                            <line opacity="0.9" stroke="oklch(82% 0.06 89.4)" stroke-linecap="round" stroke-width="1.00" x1="0.39" x2="0.68" y1="3.98" y2="6.87">
+                            <line opacity="0.9" stroke="oklch(82% 0.06 80.0)" stroke-linecap="round" stroke-width="1.00" x1="-0.39" x2="-0.53" y1="3.98" y2="5.37">
+                            <line opacity="0.9" stroke="oklch(82% 0.06 80.2)" stroke-linecap="round" stroke-width="1.00" x1="-1.16" x2="-1.57" y1="3.83" y2="5.19">
+                            <line opacity="0.9" stroke="oklch(82% 0.06 80.5)" stroke-linecap="round" stroke-width="1.00" x1="-1.89" x2="-2.59" y1="3.53" y2="4.84">
+                            <line opacity="0.9" stroke="oklch(82% 0.06 89.4)" stroke-linecap="round" stroke-width="1.00" x1="-2.54" x2="-4.38" y1="3.09" y2="5.34">
+                            <line opacity="0.9" stroke="oklch(82% 0.06 80.0)" stroke-linecap="round" stroke-width="1.00" x1="-3.09" x2="-4.17" y1="2.54" y2="3.43">
+                            <line opacity="0.9" stroke="oklch(82% 0.06 80.2)" stroke-linecap="round" stroke-width="1.00" x1="-3.53" x2="-4.78" y1="1.89" y2="2.56">
+                            <line opacity="0.9" stroke="oklch(82% 0.06 80.5)" stroke-linecap="round" stroke-width="1.00" x1="-3.83" x2="-5.25" y1="1.16" y2="1.59">
+                            <line opacity="0.9" stroke="oklch(82% 0.06 89.4)" stroke-linecap="round" stroke-width="1.00" x1="-3.98" x2="-6.87" y1="0.39" y2="0.68">
+                            <line opacity="0.9" stroke="oklch(82% 0.06 80.0)" stroke-linecap="round" stroke-width="1.00" x1="-3.98" x2="-5.37" y1="-0.39" y2="-0.53">
+                            <line opacity="0.9" stroke="oklch(82% 0.06 80.2)" stroke-linecap="round" stroke-width="1.00" x1="-3.83" x2="-5.19" y1="-1.16" y2="-1.57">
+                            <line opacity="0.9" stroke="oklch(82% 0.06 80.5)" stroke-linecap="round" stroke-width="1.00" x1="-3.53" x2="-4.84" y1="-1.89" y2="-2.59">
+                            <line opacity="0.9" stroke="oklch(82% 0.06 89.4)" stroke-linecap="round" stroke-width="1.00" x1="-3.09" x2="-5.34" y1="-2.54" y2="-4.38">
+                            <line opacity="0.9" stroke="oklch(82% 0.06 80.0)" stroke-linecap="round" stroke-width="1.00" x1="-2.54" x2="-3.43" y1="-3.09" y2="-4.17">
+                            <line opacity="0.9" stroke="oklch(82% 0.06 80.2)" stroke-linecap="round" stroke-width="1.00" x1="-1.89" x2="-2.56" y1="-3.53" y2="-4.78">
+                            <line opacity="0.9" stroke="oklch(82% 0.06 80.5)" stroke-linecap="round" stroke-width="1.00" x1="-1.16" x2="-1.59" y1="-3.83" y2="-5.25">
+                            <line opacity="0.9" stroke="oklch(82% 0.06 89.4)" stroke-linecap="round" stroke-width="1.00" x1="-0.39" x2="-0.68" y1="-3.98" y2="-6.87">
+                            <circle fill="oklch(84% 0.06 90)" opacity=".92" r="2.4">
+                            <circle fill="none" opacity=".3" r="19.4" stroke="oklch(72% 0.08 300)" stroke-width="0.80">
+                <div class="mg-day">
+                  <span class="mg-n">
+                    "22"
+                  <div class="quilt big">
+                    <span aria-hidden="true" class="d ahead">
+              <p class="cap mt8">
+                "This computer first signed on Fri 20 Nov, once it had the network's history."
+            <p class="cap evlegend mt16">
+              <svg aria-hidden="true" class="g ok" focusable="false" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" fill="currentColor" opacity=".16" r="10">
+                <circle cx="12" cy="12" fill="none" r="10" stroke="currentColor" stroke-width="1.8">
+                <path d="M7.4 12.4l3.1 3.1 6.1-6.3" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2">
+              " signed "
+              <svg aria-hidden="true" class="g ok" focusable="false" viewBox="0 0 24 24">
+                <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" fill="currentColor">
+              " first signature "
+              <span class="legdot miss">
+              " not signed "
+              <span class="legdot ahead dot">
+              " not yet"
+            <div class="howrow mt8">
+              <details class="how" data-key="how:certificate:final:Where the pictures come from:Each picture is drawn from the d">
+                <summary>
+                  "Where the pictures come from"
+                <p class="small dim">
+                  "Each picture is drawn from the day's result, so everyone who signed the same result sees the same picture."
+                  " "
+                  <a class="howmore" data-nav="" href="/help/glossary#tdh-result">
+                    "TDH result"
+                    " "
+                    <svg aria-hidden="true" class="gi" focusable="false" viewBox="0 0 24 24">
+                      <path d="M5 12h13M13 6.5l5.5 5.5-5.5 5.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">
+      <aside class="sticky">
+        <div class="card">
+          <span class="label">
+            "Your record"
+          <dl class="kv stack">
+            <dt>
+              "Certificates with your signature"
+            <dd>
+              "2"
+            <dt>
+              "First signature"
+            <dd>
+              "Fri 20 Nov"
+        <details class="card mt16 foldcard" data-key="alertsfold">
+          <summary>
+            <span class="label m0">
+              "How alerts reach you"
+          <ul class="list tight mt12">
+            <li>
+              <svg aria-hidden="true" class="g dim" focusable="false" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" fill="none" r="10" stroke="currentColor" stroke-width="1.8">
+                <path d="M12 11v5.5" stroke="currentColor" stroke-linecap="round" stroke-width="2.1">
+                <circle cx="12" cy="7.6" fill="currentColor" r="1.25">
+              <span>
+                "This release sends no notifications, so look here or at Today about once a week. A day it doesn't sign is never a fault. When something needs you, every page's top bar says “Needs you” in red."
+            <li>
+              <svg aria-hidden="true" class="g dim" focusable="false" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" fill="none" r="10" stroke="currentColor" stroke-width="1.8">
+                <path d="M12 11v5.5" stroke="currentColor" stroke-linecap="round" stroke-width="2.1">
+                <circle cx="12" cy="7.6" fill="currentColor" r="1.25">
+              <span>
+                "If no key of yours signs for 7 days in a row, your identity stops counting toward agreement. It counts again from the day it next signs. The validator never changes your TDH. A missed or held-back day needs nothing from you."
+            <li>
+              <svg aria-hidden="true" class="g dim" focusable="false" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" fill="none" r="10" stroke="currentColor" stroke-width="1.8">
+                <path d="M12 11v5.5" stroke="currentColor" stroke-linecap="round" stroke-width="2.1">
+                <circle cx="12" cy="7.6" fill="currentColor" r="1.25">
+              <span>
+                "The validator service starts again by itself when you log in after a restart. To see this page again, open 6529 Validator from Applications."
+--- top {"on":"history","alerts":0}
+
+=== replacing /grant
+<main class="anim" id="main" tabindex="-1">
+  <div class="wrap">
+    <section class="setup wide">
+      <div>
+        <span class="label rise" data-answer="">
+          "Authorize keys"
+        <h1 class="display rise d1 mt14" data-answer="">
+          "Authorize this key."
+        <p class="lede rise d2 mb24" data-answer="">
+          "Your wallet signs one message. It lets this validator key sign your identity's daily TDH result. It costs no gas."
+        <div class="promise">
+          <span class="label mb8">
+            "Your wallet will show this sentence"
+          <q>
+            "These keys may sign daily TDH roots for this account and nothing else. They cannot move NFTs or funds."
+          <div class="howrow">
+            <details class="how" data-key="how:keys:authorize:What it means:“These keys” are the keys listed">
+              <summary>
+                "What it means"
+              <p class="small dim">
+                "“These keys” are the keys listed under it in your wallet, here only this computer's. “TDH roots” are the daily results, each packed into one short code. “This account” is your identity, or this wallet alone if it's in no identity. Signing allows nothing beyond the sentence."
+                " "
+                <a class="howmore" data-nav="" href="/help/keys#authorize">
+                  "What does my wallet sign?"
+                  " "
+                  <svg aria-hidden="true" class="gi" focusable="false" viewBox="0 0 24 24">
+                    <path d="M5 12h13M13 6.5l5.5 5.5-5.5 5.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">
+            <details class="how" data-key="how:keys:authorize:Who sees it:The authorization is public, lik">
+              <summary>
+                "Who sees it"
+              <p class="small dim">
+                "The authorization is public, like everything your wallet does on Ethereum. It shows this wallet and its keys, never where you are, and it can't move anything."
+                " "
+                <a class="howmore" data-nav="" href="/help/keys#authorize">
+                  "What does my wallet sign?"
+                  " "
+                  <svg aria-hidden="true" class="gi" focusable="false" viewBox="0 0 24 24">
+                    <path d="M5 12h13M13 6.5l5.5 5.5-5.5 5.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">
+            <details class="why prevwrap" data-key="preview">
+              <summary>
+                "The whole request"
+              <div aria-label="Preview of the request your wallet will show" class="wwin preview mt8">
+                <div class="wbar">
+                  <span class="wl none">
+                    <svg aria-hidden="true" class="gi" focusable="false" viewBox="0 0 24 24">
+                      <path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3" fill="none" stroke="currentColor" stroke-width="1.8">
+                      <rect fill="none" height="12" rx="2.2" stroke="currentColor" stroke-width="1.8" width="16.5" x="4" y="7.5">
+                      <circle cx="16.3" cy="13.5" fill="currentColor" r="1.3">
+                  "Your wallet · Signature request"
+                  <span class="tag push">
+                    "Preview"
+                <div class="wbody">
+                  <div class="wf">
+                    <span>
+                      "Request from"
+                    <div>
+                      "127.0.0.1:27183"
+                      <em>
+                        "this computer"
+                  <div class="wf">
+                    <span>
+                      "What it allows"
+                    <div>
+                      "These keys may sign daily TDH roots for this account and nothing else. They cannot move NFTs or funds."
+                  <div class="wf">
+                    <span>
+                      "Key ending 9f3a2c71"
+                    <div class="mono">
+                      "0xb8b8b8…b8b8"
+                      <span class="hl">
+                        "9f3a2c71"
+                      <em>
+                        "Share · 10,000 (100%)"
+                  <details class="why wfold" data-key="prevfold">
+                    <summary>
+                      "Everything your wallet shows"
+                    <p class="cap mt8">
+                      "Your wallet also shows a technical name in grey beside each line. You don't need to check them. Your wallet counts shares out of 10,000."
+                    <div class="wf">
+                      <span>
+                        "Message"
+                      <div>
+                        "6529 Validator · version 1"
+                    <div class="wf">
+                      <span>
+                        "Network"
+                        <code class="fld">
+                          "salt"
+                      <div class="mono">
+                        "0xa4d41ae1…12e52bf0"
+                        <em>
+                          "the 6529 validator network"
+                    <div class="wf">
+                      <span>
+                        "Wallet"
+                        <code class="fld">
+                          "account"
+                      <div class="ph">
+                        "the wallet you connect"
+                    <div class="wf">
+                      <span>
+                        "Authorization"
+                        <code class="fld">
+                          "authVersion"
+                      <div class="ph">
+                        "set when you connect"
+                <p class="wnote">
+                  "You press Sign in your wallet itself."
+        <p class="cap mt12">
+          "With this signature your identity joins the 4 identities that have authorized keys so far."
+        <div class="card tight mt24 mb16" data-answer="">
+          <span class="label">
+            "No wallet in this browser"
+          <p class="small">
+            "Open this step where your wallet is, with a "
+            <span class="nw">
+              "one-time"
+            " link."
+          <div>
+            <div class="row wrapgap mt8 signrow">
+              <span class="linkrow">
+                <button class="btn btn-sm btn-primary" type="button">
+                  <svg aria-hidden="true" class="gi" focusable="false" viewBox="0 0 24 24">
+                    <rect fill="none" height="11.5" rx="2" stroke="currentColor" stroke-width="1.8" width="11.5" x="8" y="8">
+                    <path d="M15.5 8V6a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <span>
+                    "Link for this computer"
+              <span class="linkrow">
+                <button class="btn btn-sm btn-ghost" type="button">
+                  <svg aria-hidden="true" class="gi" focusable="false" viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" fill="none" r="9" stroke="currentColor" stroke-width="1.8">
+                    <path d="M3 12h18M12 3c2.6 2.6 3.6 5.6 3.6 9s-1 6.4-3.6 9c-2.6-2.6-3.6-5.6-3.6-9S9.4 5.6 12 3z" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <span>
+                    "Link for another device"
+            <p class="cap mt4">
+              "Each link is private and works once, within 5 minutes."
+          <div class="btns mt12">
+            <button class="btn btn-sm btn-ghost" type="button">
+              <svg aria-hidden="true" class="gi" focusable="false" viewBox="0 0 24 24">
+                <rect fill="none" height="18.4" rx="2.2" stroke="currentColor" stroke-width="1.8" width="10" x="7" y="2.8">
+                <path d="M10.5 18h3" stroke="currentColor" stroke-linecap="round" stroke-width="1.8">
+              <span>
+                "Sign with your phone's wallet"
+          <p class="cap mt12">
+            "Use any of the wallets in the identity that holds your TDH. No identity? Use the wallet with the most TDH."
+      <aside class="side rise d3">
+        <div class="card tight mb16 wayscard">
+          <span class="label">
+            "Other ways to sign"
+          <ul class="list ways4">
+            <li>
+              <svg aria-hidden="true" class="g" focusable="false" viewBox="0 0 24 24">
+                <circle cx="8" cy="12" fill="none" r="4.2" stroke="currentColor" stroke-width="1.8">
+                <path d="M12.2 12H21M17.5 12v3.2M20.3 12v2.4" stroke="currentColor" stroke-linecap="round" stroke-width="1.8">
+              <span>
+                <b>
+                  "A hardware wallet."
+                " Through MetaMask or Rabby."
+                <details class="how" data-key="how:keys:authorize:How?:Most hardware wallets show the w">
+                  <summary>
+                    "How?"
+                  <p class="small dim">
+                    "Most hardware wallets show the words. If yours shows only a long code, check it against the code the page shows after you connect."
+                    " "
+                    <a class="howmore" data-nav="" href="/help/keys#authorize">
+                      "What does my wallet sign?"
+                      " "
+                      <svg aria-hidden="true" class="gi" focusable="false" viewBox="0 0 24 24">
+                        <path d="M5 12h13M13 6.5l5.5 5.5-5.5 5.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">
+            <li>
+              <svg aria-hidden="true" class="g" focusable="false" viewBox="0 0 24 24">
+                <rect fill="none" height="12" rx="2" stroke="currentColor" stroke-width="1.8" width="18" x="3" y="4.5">
+                <path d="M8.5 20h7M12 16.5V20" stroke="currentColor" stroke-linecap="round" stroke-width="1.8">
+              <details class="ways grow" data-key="elsewhere">
+                <summary>
+                  <b>
+                    "Sign somewhere else and paste the signature"
+                <div class="mt12">
+                  <div class="card tight mb16 offline">
+                    <p class="small mb12">
+                      "Skip this unless you already use a signing tool."
+                    <label class="field" for="offaddr">
+                      <span>
+                        "1. Type your wallet's address and press Save the message. That saves grant.json."
+                      <input aria-label="Your wallet's address" class="input" id="offaddr" placeholder="0x… your wallet's address" spellcheck="false" type="text" value="">
+                    <div class="btns eq2 mt8">
+                      <button class="btn btn-sm btn-ghost" type="button">
+                        <svg aria-hidden="true" class="gi" focusable="false" viewBox="0 0 24 24">
+                          <path d="M12 4v11M7 10.5l5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">
+                        <span>
+                          "Save the message"
+                    <p class="small mt16">
+                      "2. Sign grant.json with your signing tool and your wallet."
+                    <label class="field mt16" for="offsig">
+                      <span>
+                        "3. Paste the signature here and press Send the signature."
+                      <input aria-label="The signature" class="input" id="offsig" placeholder="0x… the signature (130 characters after 0x)" spellcheck="false" type="text" value="">
+                    <div class="btns eq2 mt8">
+                      <button class="btn btn-sm btn-ghost" disabled="" type="button">
+                        <svg aria-hidden="true" class="gi" focusable="false" viewBox="0 0 24 24">
+                          <path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4">
+                        <span>
+                          "Send the signature"
+            <li>
+              <svg aria-hidden="true" class="g" focusable="false" viewBox="0 0 24 24">
+                <rect fill="none" height="15" rx="2" stroke="currentColor" stroke-width="1.8" width="18" x="3" y="4.5">
+                <path d="M7 9.5l3 2.5-3 2.5M12.5 15h4.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8">
+              <details class="ways grow" data-key="terminal">
+                <summary>
+                  <b>
+                    "A terminal"
+                <div class="mt8">
+                  <p class="small">
+                    "The terminal commands are in "
+                    <a data-nav="" href="/settings#advanced">
+                      "Settings, under Advanced"
+                    "."
+            <li>
+              <svg aria-hidden="true" class="g" focusable="false" viewBox="0 0 24 24">
+                <circle cx="8" cy="12" fill="none" r="4.2" stroke="currentColor" stroke-width="1.8">
+                <path d="M12.2 12H21M17.5 12v3.2M20.3 12v2.4" stroke="currentColor" stroke-linecap="round" stroke-width="1.8">
+              <details class="ways grow" data-key="fromother">
+                <summary>
+                  <b>
+                    "Another computer that runs the validator"
+                <div class="mt12">
+                  <p class="small">
+                    "Paste the address of a wallet in your identity below. This page then shows this computer's join code. On the other computer, open Keys › Add a computer and paste it there. Your wallet signs once there, and this computer signs its share from the next day."
+                  <label class="field mt12" for="other-account">
+                    <span>
+                      "A wallet in your identity"
+                    <input aria-label="A wallet in your identity" class="input" id="other-account" placeholder="0x… a wallet in your identity" spellcheck="false" type="text" value="">
+                  <div class="btns mt8">
+                    <button class="btn btn-sm btn-ghost" type="button">
+                      <span>
+                        "Show this computer's join code"
+--- top {"on":"keys"}
+
+=== unauthorized /
+<main class="anim" id="main" tabindex="-1">
+  <div class="wrap">
+    <section class="hero act-first">
+      <div class="htext">
+        <div class="eyebrow rise" data-answer="">
+          <span class="label">
+            "Today"
+        <h1 class="display rise d1" data-answer="">
+          "Waiting for Ethereum."
+        <p class="lede rise d2" data-answer="">
+          "This computer computes the day's TDH once Ethereum confirms the day's last block, usually by 00:20 UTC."
+        <div class="rise d3 hbody">
+          <div data-answer="">
+            <p class="nothing">
+              <svg aria-hidden="true" class="g" focusable="false" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" fill="currentColor" opacity=".16" r="10">
+                <circle cx="12" cy="12" fill="none" r="10" stroke="currentColor" stroke-width="1.8">
+                <path d="M7.4 12.4l3.1 3.1 6.1-6.3" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2">
+              <span>
+                "Nothing to do."
+            <div class="btns mt16">
+              <a class="btn btn-ghost" data-nav="" href="/certificate/20777">
+                <span>
+                  "See yesterday's certificate"
+                <svg aria-hidden="true" class="gi" focusable="false" viewBox="0 0 24 24">
+                  <path d="M5 12h13M13 6.5l5.5 5.5-5.5 5.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">
+      <figure class="figure hfig">
+        <svg aria-label="Fri 20 Nov: 80.0% of the TDH signed, more than 2/3, so agreed; as your validator sees it." class="shield meter" role="img" viewBox="0 0 500 455">
+          <defs>
+            <pattern height="6" id="mt#1h" patternTransform="rotate(45)" patternUnits="userSpaceOnUse" width="6">
+              <rect fill="var(--ink-3)" height="6" width="2.2">
+            <pattern height="5" id="mt#1o" patternTransform="rotate(-45)" patternUnits="userSpaceOnUse" width="5">
+              <rect fill="var(--line-2)" height="5" width="5">
+              <rect fill="var(--ink-2)" height="5" width="2.6">
+          <path class="m-track" d="M250 57.5A192.5 192.5 0 0 1 250 442.5L250 414.5A164.5 164.5 0 0 0 250 85.5Z" fill="var(--raised)">
+          <path class="m-track" d="M250 442.5A192.5 192.5 0 0 1 249.98 57.5L249.98 85.5A164.5 164.5 0 0 0 250 414.5Z" fill="var(--raised)">
+          <path class="m-lead" d="M250 57.5A192.5 192.5 0 1 1 66.92 190.51L93.55 199.17A164.5 164.5 0 1 0 250 85.5Z" fill="var(--holds)">
+          <line class="m-mark" stroke="var(--ink-1)" stroke-linecap="round" stroke-width="2" x1="79.83" x2="72.03" y1="348.25" y2="352.75">
+          <text class="mv-mark" text-anchor="end" x="67.03" y="357.75">
+            "2/3"
+          <text class="mv-sub" text-anchor="end" x="67.03" y="373.75">
+            "needed"
+          <text class="mv-big word holds" text-anchor="middle" x="250" y="243.35">
+            "Agreed"
+          <text class="mv-tdh" text-anchor="middle" x="250" y="266.85">
+            "80.0% of TDH"
+          <text class="mv-sub" text-anchor="middle" x="250" y="284.65">
+            "your validator sees"
+        <figcaption class="figcap meterline ringcap">
+          <span class="rcdraw">
+            "The filled part is the TDH that signed, of the TDH your validator sees. Without that day's list of identities, this computer can't split it. The mark is 2/3 of that TDH."
+          " "
+          <details class="how" data-key="how:certificate:strong:What agreed means:Agreed means identities holding ">
+            <summary>
+              "What agreed means"
+            <p class="small dim">
+              "Agreed means identities holding more than 2/3 of the TDH signed one result. An identity's TDH from the day before counts if it signed that day or the week before."
+              " "
+              <a class="howmore" data-nav="" href="/help/day#agreed">
+                "When is a day agreed?"
+                " "
+                <svg aria-hidden="true" class="gi" focusable="false" viewBox="0 0 24 24">
+                  <path d="M5 12h13M13 6.5l5.5 5.5-5.5 5.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">
+        <p class="ringlinks">
+          <a class="tovalidators" data-nav="" href="/network#who">
+            "See the validators"
+            " "
+            <svg aria-hidden="true" class="gi" focusable="false" viewBox="0 0 24 24">
+              <path d="M5 12h13M13 6.5l5.5 5.5-5.5 5.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">
+    <section aria-label="At a glance" class="glance two">
+      <div class="card">
+        <span class="label">
+          "Your validator"
+        <div class="big">
+          "Not signing yet"
+        <p class="kline">
+          <span class="cap">
+            "Key"
+          <span class="keycode">
+            <svg aria-hidden="true" class="stripes" preserveAspectRatio="none" viewBox="0 0 64 26">
+              <rect fill="oklch(66% 0.08 223.6)" height="26" rx="4.7" width="13.12" x="0.00" y="0">
+              <rect fill="oklch(66% 0.08 81.6)" height="26" rx="4.7" width="13.12" x="16.96" y="0">
+              <rect fill="oklch(66% 0.08 61.9)" height="26" rx="4.7" width="13.12" x="33.92" y="0">
+              <rect fill="oklch(66% 0.08 158.9)" height="26" rx="4.7" width="13.12" x="50.88" y="0">
+            <span>
+              "9f3a2c71"
+      <div class="card">
+        <span class="label">
+          "Today's result"
+        <div class="big">
+          "Not computed yet"
+        <details class="how" data-key="how:day:finality:How?:The day's TDH is counted at Ethe">
+          <summary>
+            "How?"
+          <p class="small dim">
+            "The day's TDH is counted at Ethereum's last block before 00:00 UTC. Ethereum confirms it about 13 to 20 minutes later."
+            " "
+            <a class="howmore" data-nav="" href="/help/day#signing">
+              "When does it sign?"
+              " "
+              <svg aria-hidden="true" class="gi" focusable="false" viewBox="0 0 24 24">
+                <path d="M5 12h13M13 6.5l5.5 5.5-5.5 5.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">
+--- top {"on":"home","status":"ok"}
+
+=== unauthorized /keys
+<main class="anim" id="main" tabindex="-1">
+  <div class="wrap">
+    <div class="pagehead">
+      <div data-answer="">
+        <div class="eyebrow1">
+          <span class="label">
+            "Keys"
+        <h1 class="display mt12">
+          "Your keys."
+    <section class="split keyssplit">
+      <div>
+        <div class="card keyscard">
+          <div class="spread wrapgap">
+            <span class="label m0">
+              "Your identity's keys"
+          <div class="keylist">
+            <div class="keyitem">
+              <span class="face">
+                <svg aria-hidden="true" class="gi" focusable="false" viewBox="0 0 24 24">
+                  <rect fill="none" height="12" rx="2" stroke="currentColor" stroke-width="1.8" width="18" x="3" y="4.5">
+                  <path d="M8.5 20h7M12 16.5V20" stroke="currentColor" stroke-linecap="round" stroke-width="1.8">
+              <div class="kid">
+                <div class="kname">
+                  <span>
+                    "Mac mini"
+                  <span class="tag">
+                    "This computer"
+                  <span class="rolechip">
+                    "Watcher"
+                <div class="kfp">
+                  <span class="keycode">
+                    <svg aria-hidden="true" class="stripes" preserveAspectRatio="none" viewBox="0 0 64 26">
+                      <rect fill="oklch(66% 0.08 223.6)" height="26" rx="4.7" width="13.12" x="0.00" y="0">
+                      <rect fill="oklch(66% 0.08 81.6)" height="26" rx="4.7" width="13.12" x="16.96" y="0">
+                      <rect fill="oklch(66% 0.08 61.9)" height="26" rx="4.7" width="13.12" x="33.92" y="0">
+                      <rect fill="oklch(66% 0.08 158.9)" height="26" rx="4.7" width="13.12" x="50.88" y="0">
+                    <span>
+                      "9f3a2c71"
+                  <span class="cap">
+                    "Not authorized yet"
+              <div class="kact">
+                <button class="btn btn-sm btn-ghost" type="button">
+                  <span>
+                    "Rename"
+                <a class="btn btn-sm btn-ghost" data-nav="" href="/keys/replace">
+                  <svg aria-hidden="true" class="gi" focusable="false" viewBox="0 0 24 24">
+                    <path d="M5 8.5h12.5L14 5M19 15.5H6.5L10 19" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9">
+                  <span>
+                    "Replace"
+                <a class="btn btn-sm btn-danger kstop" data-nav="" href="/keys/stop">
+                  <span>
+                    "Stop"
+              <div class="kdays">
+                <p class="cap daysline">
+                  "No signing days yet. The first is the day after your wallet authorizes it."
+              <p class="small kwt">
+                "Not in your authorization yet"
+          <div class="keysfoot">
+          <div class="btns">
+            <a class="btn btn-sm btn-ghost" data-nav="" href="/keys/add">
+              <svg aria-hidden="true" class="gi" focusable="false" viewBox="0 0 24 24">
+                <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-linecap="round" stroke-width="2">
+              <span>
+                "Add a computer"
+          <div class="howrow mt8">
+            <details class="how" data-key="how:keys::What these buttons do:Replace makes a new key here and">
+              <summary>
+                "What these buttons do"
+              <p class="small dim">
+                "Replace makes a new key here and needs one wallet signature. So does Stop. Up to 16 computers can share your identity; one that's off leaves its share uncounted."
+                " "
+                <a class="howmore" data-nav="" href="/help/keys">
+                  "Keys and wallets"
+                  " "
+                  <svg aria-hidden="true" class="gi" focusable="false" viewBox="0 0 24 24">
+                    <path d="M5 12h13M13 6.5l5.5 5.5-5.5 5.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">
+            <a class="small" data-nav="" href="/keys/how">
+              "How keys work"
+      <aside>
+        <div class="card">
+          <span class="label">
+            "Your identity"
+          <div class="num num-m">
+            "Not authorized yet"
+          <p class="cap mt4">
+            "Your wallet authorizes this computer's key in setup."
+          <hr class="rule">
+          <dl class="kv" data-words="data">
+            <dt>
+              "Keys authorized"
+            <dd>
+              "0"
+            <dt>
+              "TDH"
+            <dd>
+              "once this computer has computed it"
+        <div class="card mt16">
+          <span class="label">
+            "If a computer is lost"
+          <p class="small">
+            "Its key can't move your NFTs or funds."
+          <a class="small" data-nav="" href="/keys/stop">
+            "Stop a lost computer's key "
+            <svg aria-hidden="true" class="g" focusable="false" viewBox="0 0 24 24">
+              <path d="M5 12h13M13 6.5l5.5 5.5-5.5 5.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">
+--- top {"on":"keys"}
+
+=== unauthorized /keys/replace
+<main class="anim" id="main" tabindex="-1">
+  <div class="wrap">
+    <div class="pagehead">
+      <div data-answer="">
+        <div class="eyebrow1">
+          <span class="label">
+            "Keys"
+        <h1 class="display mt12">
+          "Replace this computer's key."
+        <p class="lede">
+          "Make a new key here and sign once with your wallet. From tomorrow it signs instead of the old key."
+    <section class="split keyssplit">
+      <div>
+        <div class="card you">
+          <ol class="checks">
+            <li class="now">
+              <svg aria-hidden="true" class="g" focusable="false" viewBox="0 0 24 24">
+                <circle cx="8" cy="12" fill="none" r="4.2" stroke="currentColor" stroke-width="1.8">
+                <path d="M12.2 12H21M17.5 12v3.2M20.3 12v2.4" stroke="currentColor" stroke-linecap="round" stroke-width="1.8">
+              <div>
+                "New key made on this computer"
+                <span class="sub">
+                  "The validator makes it here, on this computer."
+              <span class="r">
+                "first"
+            <li class="wait">
+              <svg aria-hidden="true" class="g" focusable="false" viewBox="0 0 24 24">
+                <path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3" fill="none" stroke="currentColor" stroke-width="1.8">
+                <rect fill="none" height="12" rx="2.2" stroke="currentColor" stroke-width="1.8" width="16.5" x="4" y="7.5">
+                <circle cx="16.3" cy="13.5" fill="currentColor" r="1.3">
+              <div>
+                "Your wallet signs authorization #1"
+                <span class="sub">
+                  "Your wallet shows the same sentence as before. Signing costs no gas."
+              <span class="r">
+                ""
+            <li class="wait">
+              <svg aria-hidden="true" class="g" focusable="false" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" fill="none" r="9.5" stroke="currentColor" stroke-dasharray="3 3" stroke-width="1.8">
+              <div>
+                "From tomorrow the new key signs. The old one stops."
+                <span class="sub">
+                  "Its past signatures stay in the record."
+              <span class="r">
+                ""
+          <div class="btns mt16">
+            <button class="btn btn-primary" type="button">
+              <svg aria-hidden="true" class="gi" focusable="false" viewBox="0 0 24 24">
+                <circle cx="8" cy="12" fill="none" r="4.2" stroke="currentColor" stroke-width="1.8">
+                <path d="M12.2 12H21M17.5 12v3.2M20.3 12v2.4" stroke="currentColor" stroke-linecap="round" stroke-width="1.8">
+              <span>
+                "Make the new key"
+            <a class="btn btn-quiet" data-nav="" href="/keys">
+              "Cancel"
+      <aside>
+        <div class="card">
+          <span class="label">
+            "Your identity"
+          <div class="num num-m">
+            "Not authorized yet"
+          <p class="cap mt4">
+            "Your wallet authorizes this computer's key in setup."
+          <hr class="rule">
+          <dl class="kv" data-words="data">
+            <dt>
+              "Keys authorized"
+            <dd>
+              "0"
+            <dt>
+              "TDH"
+            <dd>
+              "once this computer has computed it"
+          <p class="cap howkeys mt12">
+            <a data-nav="" href="/help/keys">
+              "How keys work "
+              <svg aria-hidden="true" class="g" focusable="false" viewBox="0 0 24 24">
+                <path d="M5 12h13M13 6.5l5.5 5.5-5.5 5.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">
+--- top {"on":"keys"}
+
+=== unauthorized /keys/add
+<main class="anim" id="main" tabindex="-1">
+  <div class="wrap">
+    <div class="pagehead">
+      <div data-answer="">
+        <div class="eyebrow1">
+          <span class="label">
+            "Keys"
+        <h1 class="display mt12">
+          "Add a computer."
+        <p class="lede">
+          "This computer made its own key. One wallet signature adds it to your identity, next to your other computer's key."
+    <section class="split keyssplit">
+      <div>
+        <div class="card you">
+          <span class="label">
+            "On the new computer: Mac mini"
+          <ul class="checks">
+            <li class="done">
+              <svg aria-hidden="true" class="g" focusable="false" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" fill="currentColor" opacity=".16" r="10">
+                <circle cx="12" cy="12" fill="none" r="10" stroke="currentColor" stroke-width="1.8">
+                <path d="M7.4 12.4l3.1 3.1 6.1-6.3" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2">
+              <div>
+                "Mac mini made its key"
+                <span class="sub">
+                  <span class="keycode">
+                    <svg aria-hidden="true" class="stripes" preserveAspectRatio="none" viewBox="0 0 64 26">
+                      <rect fill="oklch(66% 0.08 223.6)" height="26" rx="4.7" width="13.12" x="0.00" y="0">
+                      <rect fill="oklch(66% 0.08 81.6)" height="26" rx="4.7" width="13.12" x="16.96" y="0">
+                      <rect fill="oklch(66% 0.08 61.9)" height="26" rx="4.7" width="13.12" x="33.92" y="0">
+                      <rect fill="oklch(66% 0.08 158.9)" height="26" rx="4.7" width="13.12" x="50.88" y="0">
+                    <span>
+                      "9f3a2c71"
+              <span class="r">
+                "done"
+            <li class="now">
+              <svg aria-hidden="true" class="g" focusable="false" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" fill="none" r="9.5" stroke="currentColor" stroke-dasharray="3 3" stroke-width="1.8">
+              <div>
+                "Read your current authorization from the network"
+                <span class="sub">
+                  "Connect your wallet, and the validator reads the network's copy for your identity."
+              <span class="r">
+                ""
+            <li class="now">
+              <svg aria-hidden="true" class="g" focusable="false" viewBox="0 0 24 24">
+                <path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3" fill="none" stroke="currentColor" stroke-width="1.8">
+                <rect fill="none" height="12" rx="2.2" stroke="currentColor" stroke-width="1.8" width="16.5" x="4" y="7.5">
+                <circle cx="16.3" cy="13.5" fill="currentColor" r="1.3">
+              <div>
+                "Sign authorization #2 with both keys"
+                <span class="sub">
+                  "Your other computer keeps signing its share, and Mac mini signs its share from tomorrow. You choose the split in the next step."
+              <span class="r">
+                "next"
+          <div class="btns mt16">
+            <button class="btn btn-primary" type="button">
+              <svg aria-hidden="true" class="gi" focusable="false" viewBox="0 0 24 24">
+                <path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3" fill="none" stroke="currentColor" stroke-width="1.8">
+                <rect fill="none" height="12" rx="2.2" stroke="currentColor" stroke-width="1.8" width="16.5" x="4" y="7.5">
+                <circle cx="16.3" cy="13.5" fill="currentColor" r="1.3">
+              <span>
+                "Continue to your wallet"
+      <aside>
+        <div class="card">
+          <span class="label">
+            "Your identity"
+          <div class="num num-m">
+            "Not authorized yet"
+          <p class="cap mt4">
+            "Your wallet authorizes this computer's key in setup."
+          <hr class="rule">
+          <dl class="kv" data-words="data">
+            <dt>
+              "Keys authorized"
+            <dd>
+              "0"
+            <dt>
+              "TDH"
+            <dd>
+              "once this computer has computed it"
+          <p class="cap howkeys mt12">
+            <a data-nav="" href="/help/keys">
+              "How keys work "
+              <svg aria-hidden="true" class="g" focusable="false" viewBox="0 0 24 24">
+                <path d="M5 12h13M13 6.5l5.5 5.5-5.5 5.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">
+--- top {"on":"keys"}
+
+=== unauthorized /history
+<main class="anim" id="main" tabindex="-1">
+  <div class="wrap">
+    <div class="pagehead">
+      <div data-answer="">
+        <div class="eyebrow1">
+          <span class="label">
+            "History"
+        <h1 class="display mt12">
+          "What your validator did each day."
+      <p class="cap mt8">
+        "What your wallets and your identity sent and signed on the 6529 chain is in "
+        <a data-nav="" href="/transactions/history">
+          "All your transactions"
+        "."
+    <section class="split">
+      <div>
+        <div class="card">
+          <div class="spread">
+            <span class="label m0">
+              "What happened"
+          <p class="small dim mt12">
+            "Nothing yet. Each day's result appears here."
+        <div class="mt20">
+          <details class="card foldcard" data-key="daypics">
+            <summary>
+              <span class="label m0">
+                "Each day's picture"
+            <p class="cap mt8">
+              "Each signed day has a small picture of that day's result. It isn't an NFT."
+            <div class="spread mt16">
+              <span class="label m0">
+                "November 2026"
+              <span class="cap">
+                "none signed yet"
+            <div class="mt16">
+              <div class="monthgrid" data-words="data">
+                <span class="mg-wd">
+                  "Mon"
+                <span class="mg-wd">
+                  "Tue"
+                <span class="mg-wd">
+                  "Wed"
+                <span class="mg-wd">
+                  "Thu"
+                <span class="mg-wd">
+                  "Fri"
+                <span class="mg-wd">
+                  "Sat"
+                <span class="mg-wd">
+                  "Sun"
+                <span aria-hidden="true" class="mg-blank">
+                <span aria-hidden="true" class="mg-blank">
+                <span aria-hidden="true" class="mg-blank">
+                <span aria-hidden="true" class="mg-blank">
+                <span aria-hidden="true" class="mg-blank">
+                <span aria-hidden="true" class="mg-blank">
+                <div class="mg-day dayone marked">
+                  <span class="mg-n">
+                    "1"
+                  <span aria-hidden="true" class="mg-plain">
+                  <span class="mg-mark two">
+                    <span>
+                      "Network"
+                    <span>
+                      "began"
+                <div class="mg-day">
+                  <span class="mg-n">
+                    "2"
+                  <span aria-hidden="true" class="mg-plain">
+                <div class="mg-day">
+                  <span class="mg-n">
+                    "3"
+                  <span aria-hidden="true" class="mg-plain">
+                <div class="mg-day">
+                  <span class="mg-n">
+                    "4"
+                  <span aria-hidden="true" class="mg-plain">
+                <div class="mg-day">
+                  <span class="mg-n">
+                    "5"
+                  <span aria-hidden="true" class="mg-plain">
+                <div class="mg-day">
+                  <span class="mg-n">
+                    "6"
+                  <span aria-hidden="true" class="mg-plain">
+                <div class="mg-day">
+                  <span class="mg-n">
+                    "7"
+                  <span aria-hidden="true" class="mg-plain">
+                <div class="mg-day">
+                  <span class="mg-n">
+                    "8"
+                  <span aria-hidden="true" class="mg-plain">
+                <div class="mg-day">
+                  <span class="mg-n">
+                    "9"
+                  <span aria-hidden="true" class="mg-plain">
+                <div class="mg-day">
+                  <span class="mg-n">
+                    "10"
+                  <span aria-hidden="true" class="mg-plain">
+                <div class="mg-day">
+                  <span class="mg-n">
+                    "11"
+                  <span aria-hidden="true" class="mg-plain">
+                <div class="mg-day">
+                  <span class="mg-n">
+                    "12"
+                  <span aria-hidden="true" class="mg-plain">
+                <div class="mg-day">
+                  <span class="mg-n">
+                    "13"
+                  <span aria-hidden="true" class="mg-plain">
+                <div class="mg-day">
+                  <span class="mg-n">
+                    "14"
+                  <span aria-hidden="true" class="mg-plain">
+                <div class="mg-day">
+                  <span class="mg-n">
+                    "15"
+                  <span aria-hidden="true" class="mg-plain">
+                <div class="mg-day">
+                  <span class="mg-n">
+                    "16"
+                  <span aria-hidden="true" class="mg-plain">
+                <div class="mg-day">
+                  <span class="mg-n">
+                    "17"
+                  <span aria-hidden="true" class="mg-plain">
+                <div class="mg-day">
+                  <span class="mg-n">
+                    "18"
+                  <span aria-hidden="true" class="mg-plain">
+                <div class="mg-day">
+                  <span class="mg-n">
+                    "19"
+                  <span aria-hidden="true" class="mg-plain">
+                <div class="mg-day">
+                  <span class="mg-n">
+                    "20"
+                  <span aria-hidden="true" class="mg-plain">
+                <div class="mg-day">
+                  <span class="mg-n">
+                    "21"
+                  <div class="quilt big">
+                    <span aria-label="Sat 21 Nov: not signed yet" class="d none today" title="Sat 21 Nov: not signed yet">
+                <div class="mg-day">
+                  <span class="mg-n">
+                    "22"
+                  <div class="quilt big">
+                    <span aria-hidden="true" class="d ahead">
+            <p class="cap evlegend mt16">
+              <svg aria-hidden="true" class="g ok" focusable="false" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" fill="currentColor" opacity=".16" r="10">
+                <circle cx="12" cy="12" fill="none" r="10" stroke="currentColor" stroke-width="1.8">
+                <path d="M7.4 12.4l3.1 3.1 6.1-6.3" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2">
+              " signed "
+              <svg aria-hidden="true" class="g ok" focusable="false" viewBox="0 0 24 24">
+                <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" fill="currentColor">
+              " first signature "
+              <span class="legdot miss">
+              " not signed "
+              <span class="legdot ahead dot">
+              " not yet"
+            <div class="howrow mt8">
+      <aside class="sticky">
+        <div class="card">
+          <span class="label">
+            "Your record"
+          <dl class="kv stack">
+            <dt>
+              "Certificates with your signature"
+            <dd>
+              "0"
+            <dt>
+              "First signature"
+            <dd>
+              "not yet"
+        <details class="card mt16 foldcard" data-key="alertsfold">
+          <summary>
+            <span class="label m0">
+              "How alerts reach you"
+          <ul class="list tight mt12">
+            <li>
+              <svg aria-hidden="true" class="g dim" focusable="false" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" fill="none" r="10" stroke="currentColor" stroke-width="1.8">
+                <path d="M12 11v5.5" stroke="currentColor" stroke-linecap="round" stroke-width="2.1">
+                <circle cx="12" cy="7.6" fill="currentColor" r="1.25">
+              <span>
+                "This release sends no notifications, so look here or at Today about once a week. A day it doesn't sign is never a fault. When something needs you, every page's top bar says “Needs you” in red."
+            <li>
+              <svg aria-hidden="true" class="g dim" focusable="false" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" fill="none" r="10" stroke="currentColor" stroke-width="1.8">
+                <path d="M12 11v5.5" stroke="currentColor" stroke-linecap="round" stroke-width="2.1">
+                <circle cx="12" cy="7.6" fill="currentColor" r="1.25">
+              <span>
+                "If no key of yours signs for 7 days in a row, your identity stops counting toward agreement. It counts again from the day it next signs. The validator never changes your TDH. A missed or held-back day needs nothing from you."
+            <li>
+              <svg aria-hidden="true" class="g dim" focusable="false" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" fill="none" r="10" stroke="currentColor" stroke-width="1.8">
+                <path d="M12 11v5.5" stroke="currentColor" stroke-linecap="round" stroke-width="2.1">
+                <circle cx="12" cy="7.6" fill="currentColor" r="1.25">
+              <span>
+                "The validator service starts again by itself when you log in after a restart. To see this page again, open 6529 Validator from Applications."
+--- top {"on":"history","alerts":0}
+
+=== unauthorized /grant
+<main class="anim" id="main" tabindex="-1">
+  <div class="wrap">
+    <section class="setup wide">
+      <div>
+        <span class="label rise" data-answer="">
+          "Authorize keys"
+        <h1 class="display rise d1 mt14" data-answer="">
+          "Authorize this key."
+        <p class="lede rise d2 mb24" data-answer="">
+          "Your wallet signs one message. It lets this validator key sign your identity's daily TDH result. It costs no gas."
+        <div class="promise">
+          <span class="label mb8">
+            "Your wallet will show this sentence"
+          <q>
+            "These keys may sign daily TDH roots for this account and nothing else. They cannot move NFTs or funds."
+          <div class="howrow">
+            <details class="how" data-key="how:keys:authorize:What it means:“These keys” are the keys listed">
+              <summary>
+                "What it means"
+              <p class="small dim">
+                "“These keys” are the keys listed under it in your wallet, here only this computer's. “TDH roots” are the daily results, each packed into one short code. “This account” is your identity, or this wallet alone if it's in no identity. Signing allows nothing beyond the sentence."
+                " "
+                <a class="howmore" data-nav="" href="/help/keys#authorize">
+                  "What does my wallet sign?"
+                  " "
+                  <svg aria-hidden="true" class="gi" focusable="false" viewBox="0 0 24 24">
+                    <path d="M5 12h13M13 6.5l5.5 5.5-5.5 5.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">
+            <details class="how" data-key="how:keys:authorize:Who sees it:The authorization is public, lik">
+              <summary>
+                "Who sees it"
+              <p class="small dim">
+                "The authorization is public, like everything your wallet does on Ethereum. It shows this wallet and its keys, never where you are, and it can't move anything."
+                " "
+                <a class="howmore" data-nav="" href="/help/keys#authorize">
+                  "What does my wallet sign?"
+                  " "
+                  <svg aria-hidden="true" class="gi" focusable="false" viewBox="0 0 24 24">
+                    <path d="M5 12h13M13 6.5l5.5 5.5-5.5 5.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">
+            <details class="why prevwrap" data-key="preview">
+              <summary>
+                "The whole request"
+              <div aria-label="Preview of the request your wallet will show" class="wwin preview mt8">
+                <div class="wbar">
+                  <span class="wl none">
+                    <svg aria-hidden="true" class="gi" focusable="false" viewBox="0 0 24 24">
+                      <path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3" fill="none" stroke="currentColor" stroke-width="1.8">
+                      <rect fill="none" height="12" rx="2.2" stroke="currentColor" stroke-width="1.8" width="16.5" x="4" y="7.5">
+                      <circle cx="16.3" cy="13.5" fill="currentColor" r="1.3">
+                  "Your wallet · Signature request"
+                  <span class="tag push">
+                    "Preview"
+                <div class="wbody">
+                  <div class="wf">
+                    <span>
+                      "Request from"
+                    <div>
+                      "127.0.0.1:27183"
+                      <em>
+                        "this computer"
+                  <div class="wf">
+                    <span>
+                      "What it allows"
+                    <div>
+                      "These keys may sign daily TDH roots for this account and nothing else. They cannot move NFTs or funds."
+                  <div class="wf">
+                    <span>
+                      "Key ending 9f3a2c71"
+                    <div class="mono">
+                      "0xb8b8b8…b8b8"
+                      <span class="hl">
+                        "9f3a2c71"
+                      <em>
+                        "Share · 10,000 (100%)"
+                  <details class="why wfold" data-key="prevfold">
+                    <summary>
+                      "Everything your wallet shows"
+                    <p class="cap mt8">
+                      "Your wallet also shows a technical name in grey beside each line. You don't need to check them. Your wallet counts shares out of 10,000."
+                    <div class="wf">
+                      <span>
+                        "Message"
+                      <div>
+                        "6529 Validator · version 1"
+                    <div class="wf">
+                      <span>
+                        "Network"
+                        <code class="fld">
+                          "salt"
+                      <div class="mono">
+                        "0xa4d41ae1…12e52bf0"
+                        <em>
+                          "the 6529 validator network"
+                    <div class="wf">
+                      <span>
+                        "Wallet"
+                        <code class="fld">
+                          "account"
+                      <div class="ph">
+                        "the wallet you connect"
+                    <div class="wf">
+                      <span>
+                        "Authorization"
+                        <code class="fld">
+                          "authVersion"
+                      <div class="ph">
+                        "set when you connect"
+                <p class="wnote">
+                  "You press Sign in your wallet itself."
+        <p class="cap mt12">
+          "With this signature your identity joins the 4 identities that have authorized keys so far."
+        <div class="card tight mt24 mb16" data-answer="">
+          <span class="label">
+            "No wallet in this browser"
+          <p class="small">
+            "Open this step where your wallet is, with a "
+            <span class="nw">
+              "one-time"
+            " link."
+          <div>
+            <div class="row wrapgap mt8 signrow">
+              <span class="linkrow">
+                <button class="btn btn-sm btn-primary" type="button">
+                  <svg aria-hidden="true" class="gi" focusable="false" viewBox="0 0 24 24">
+                    <rect fill="none" height="11.5" rx="2" stroke="currentColor" stroke-width="1.8" width="11.5" x="8" y="8">
+                    <path d="M15.5 8V6a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <span>
+                    "Link for this computer"
+              <span class="linkrow">
+                <button class="btn btn-sm btn-ghost" type="button">
+                  <svg aria-hidden="true" class="gi" focusable="false" viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" fill="none" r="9" stroke="currentColor" stroke-width="1.8">
+                    <path d="M3 12h18M12 3c2.6 2.6 3.6 5.6 3.6 9s-1 6.4-3.6 9c-2.6-2.6-3.6-5.6-3.6-9S9.4 5.6 12 3z" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <span>
+                    "Link for another device"
+            <p class="cap mt4">
+              "Each link is private and works once, within 5 minutes."
+          <div class="btns mt12">
+            <button class="btn btn-sm btn-ghost" type="button">
+              <svg aria-hidden="true" class="gi" focusable="false" viewBox="0 0 24 24">
+                <rect fill="none" height="18.4" rx="2.2" stroke="currentColor" stroke-width="1.8" width="10" x="7" y="2.8">
+                <path d="M10.5 18h3" stroke="currentColor" stroke-linecap="round" stroke-width="1.8">
+              <span>
+                "Sign with your phone's wallet"
+          <p class="cap mt12">
+            "Use any of the wallets in the identity that holds your TDH. No identity? Use the wallet with the most TDH."
+      <aside class="side rise d3">
+        <div class="card tight mb16 wayscard">
+          <span class="label">
+            "Other ways to sign"
+          <ul class="list ways4">
+            <li>
+              <svg aria-hidden="true" class="g" focusable="false" viewBox="0 0 24 24">
+                <circle cx="8" cy="12" fill="none" r="4.2" stroke="currentColor" stroke-width="1.8">
+                <path d="M12.2 12H21M17.5 12v3.2M20.3 12v2.4" stroke="currentColor" stroke-linecap="round" stroke-width="1.8">
+              <span>
+                <b>
+                  "A hardware wallet."
+                " Through MetaMask or Rabby."
+                <details class="how" data-key="how:keys:authorize:How?:Most hardware wallets show the w">
+                  <summary>
+                    "How?"
+                  <p class="small dim">
+                    "Most hardware wallets show the words. If yours shows only a long code, check it against the code the page shows after you connect."
+                    " "
+                    <a class="howmore" data-nav="" href="/help/keys#authorize">
+                      "What does my wallet sign?"
+                      " "
+                      <svg aria-hidden="true" class="gi" focusable="false" viewBox="0 0 24 24">
+                        <path d="M5 12h13M13 6.5l5.5 5.5-5.5 5.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">
+            <li>
+              <svg aria-hidden="true" class="g" focusable="false" viewBox="0 0 24 24">
+                <rect fill="none" height="12" rx="2" stroke="currentColor" stroke-width="1.8" width="18" x="3" y="4.5">
+                <path d="M8.5 20h7M12 16.5V20" stroke="currentColor" stroke-linecap="round" stroke-width="1.8">
+              <details class="ways grow" data-key="elsewhere">
+                <summary>
+                  <b>
+                    "Sign somewhere else and paste the signature"
+                <div class="mt12">
+                  <div class="card tight mb16 offline">
+                    <p class="small mb12">
+                      "Skip this unless you already use a signing tool."
+                    <label class="field" for="offaddr">
+                      <span>
+                        "1. Type your wallet's address and press Save the message. That saves grant.json."
+                      <input aria-label="Your wallet's address" class="input" id="offaddr" placeholder="0x… your wallet's address" spellcheck="false" type="text" value="">
+                    <div class="btns eq2 mt8">
+                      <button class="btn btn-sm btn-ghost" type="button">
+                        <svg aria-hidden="true" class="gi" focusable="false" viewBox="0 0 24 24">
+                          <path d="M12 4v11M7 10.5l5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">
+                        <span>
+                          "Save the message"
+                    <p class="small mt16">
+                      "2. Sign grant.json with your signing tool and your wallet."
+                    <label class="field mt16" for="offsig">
+                      <span>
+                        "3. Paste the signature here and press Send the signature."
+                      <input aria-label="The signature" class="input" id="offsig" placeholder="0x… the signature (130 characters after 0x)" spellcheck="false" type="text" value="">
+                    <div class="btns eq2 mt8">
+                      <button class="btn btn-sm btn-ghost" disabled="" type="button">
+                        <svg aria-hidden="true" class="gi" focusable="false" viewBox="0 0 24 24">
+                          <path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4">
+                        <span>
+                          "Send the signature"
+            <li>
+              <svg aria-hidden="true" class="g" focusable="false" viewBox="0 0 24 24">
+                <rect fill="none" height="15" rx="2" stroke="currentColor" stroke-width="1.8" width="18" x="3" y="4.5">
+                <path d="M7 9.5l3 2.5-3 2.5M12.5 15h4.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8">
+              <details class="ways grow" data-key="terminal">
+                <summary>
+                  <b>
+                    "A terminal"
+                <div class="mt8">
+                  <p class="small">
+                    "The terminal commands are in "
+                    <a data-nav="" href="/settings#advanced">
+                      "Settings, under Advanced"
+                    "."
+            <li>
+              <svg aria-hidden="true" class="g" focusable="false" viewBox="0 0 24 24">
+                <circle cx="8" cy="12" fill="none" r="4.2" stroke="currentColor" stroke-width="1.8">
+                <path d="M12.2 12H21M17.5 12v3.2M20.3 12v2.4" stroke="currentColor" stroke-linecap="round" stroke-width="1.8">
+              <details class="ways grow" data-key="fromother">
+                <summary>
+                  <b>
+                    "Another computer that runs the validator"
+                <div class="mt12">
+                  <p class="small">
+                    "Paste the address of a wallet in your identity below. This page then shows this computer's join code. On the other computer, open Keys › Add a computer and paste it there. Your wallet signs once there, and this computer signs its share from the next day."
+                  <label class="field mt12" for="other-account">
+                    <span>
+                      "A wallet in your identity"
+                    <input aria-label="A wallet in your identity" class="input" id="other-account" placeholder="0x… a wallet in your identity" spellcheck="false" type="text" value="">
+                  <div class="btns mt8">
+                    <button class="btn btn-sm btn-ghost" type="button">
+                      <span>
+                        "Show this computer's join code"
+--- top {"on":"keys"}

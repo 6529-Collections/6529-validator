@@ -1,0 +1,21 @@
+[package]
+name = "ethverify-b"
+version = "0.31.18"
+description = "Program B's Ethereum execution-data verification, written clean-room from public standards: its own keccak, strict RLP, fork-scheduled headers, header chains, receipt and transaction tries, blooms, EIP-1186 proofs and the P26 cutoff"
+license.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+# Program B depends on no other crate (P52 §3.7); a test enforces it.
+[dependencies]
+
+[features]
+# Gates only the fixture-fetch example, which calls the network through the
+# system's curl. The library itself never performs I/O.
+fetch = []
+
+[[example]]
+name = "fetch-fixtures"
+path = "examples/fetch_fixtures.rs"
+required-features = ["fetch"]

@@ -1,0 +1,341 @@
+# First-level subdivisions (ISO 3166-2) of the nine countries where the network
+# D127 counts by state: US, CA, AU, BR, IN, MX, RU, CN, AR.
+#
+# Columns, tab-separated:
+#   code      ISO 3166-2 code
+#   iso_name  the subdivision name as ISO 3166-2 publishes it
+#   name      an English name for people
+#   aliases   other names for the same subdivision, separated by "|": every
+#             GeoNames admin1 name (download.geonames.org/export/dump/
+#             admin1CodesASCII.txt, CC BY 4.0, read 2026-10-15), which is
+#             the naming DB-IP's City Lite follows, plus common variants
+#
+# Sources and checks:
+# - Codes and ISO names: ISO 3166-2 (ISO Online Browsing Platform), as the
+#   Wikipedia pages "ISO 3166-2:US" ... "ISO 3166-2:AR" reproduced them on
+#   2026-10-15, including the 2023-11-23 changes for India (IN-OD, IN-CG,
+#   IN-TS, IN-UK). Counts: US 51, CA 13, AU 8, BR 27, IN 36, MX 32, RU 83,
+#   CN 31, AR 24 (src/state.rs checks them).
+# - US: the 50 states and the District of Columbia. ISO 3166-2:US also lists
+#   six outlying areas (AS, GU, MP, PR, UM, VI); each has its own ISO 3166-1
+#   code, which is what the IP databases and the country label use.
+# - CN: the 31 provinces, autonomous regions and municipalities. ISO
+#   3166-2:CN also lists CN-HK, CN-MO and CN-TW; each has its own ISO 3166-1
+#   code (HK, MO, TW), which is what the IP databases and the country label
+#   use.
+# - A row whose code is a bare country code lists names that DB-IP may give
+#   under that country but for which ISO 3166-2 has no code in that
+#   country: such ranges get the country only. ISO 3166-2:RU has no codes
+#   for the areas in the RU row (ISO 3166-2:UA lists them).
+#
+# Names are matched after normalization: Unicode NFKD, combining marks
+# removed, lower case, "&" read as "and", every other non-alphanumeric
+# character a space, spaces collapsed. Within a country no two codes may
+# share a normalized name.
+code	iso_name	name	aliases
+US-AL	Alabama	Alabama
+US-AK	Alaska	Alaska
+US-AZ	Arizona	Arizona
+US-AR	Arkansas	Arkansas
+US-CA	California	California
+US-CO	Colorado	Colorado
+US-CT	Connecticut	Connecticut
+US-DE	Delaware	Delaware
+US-DC	District of Columbia	District of Columbia	Washington, D.C.|Washington DC
+US-FL	Florida	Florida
+US-GA	Georgia	Georgia
+US-HI	Hawaii	Hawaii
+US-ID	Idaho	Idaho
+US-IL	Illinois	Illinois
+US-IN	Indiana	Indiana
+US-IA	Iowa	Iowa
+US-KS	Kansas	Kansas
+US-KY	Kentucky	Kentucky
+US-LA	Louisiana	Louisiana
+US-ME	Maine	Maine
+US-MD	Maryland	Maryland
+US-MA	Massachusetts	Massachusetts
+US-MI	Michigan	Michigan
+US-MN	Minnesota	Minnesota
+US-MS	Mississippi	Mississippi
+US-MO	Missouri	Missouri
+US-MT	Montana	Montana
+US-NE	Nebraska	Nebraska
+US-NV	Nevada	Nevada
+US-NH	New Hampshire	New Hampshire
+US-NJ	New Jersey	New Jersey
+US-NM	New Mexico	New Mexico
+US-NY	New York	New York
+US-NC	North Carolina	North Carolina
+US-ND	North Dakota	North Dakota
+US-OH	Ohio	Ohio
+US-OK	Oklahoma	Oklahoma
+US-OR	Oregon	Oregon
+US-PA	Pennsylvania	Pennsylvania
+US-RI	Rhode Island	Rhode Island
+US-SC	South Carolina	South Carolina
+US-SD	South Dakota	South Dakota
+US-TN	Tennessee	Tennessee
+US-TX	Texas	Texas
+US-UT	Utah	Utah
+US-VT	Vermont	Vermont
+US-VA	Virginia	Virginia
+US-WA	Washington	Washington
+US-WV	West Virginia	West Virginia
+US-WI	Wisconsin	Wisconsin
+US-WY	Wyoming	Wyoming
+CA-AB	Alberta	Alberta
+CA-BC	British Columbia	British Columbia	Colombie-Britannique
+CA-MB	Manitoba	Manitoba
+CA-NB	New Brunswick	New Brunswick	Nouveau-Brunswick
+CA-NL	Newfoundland and Labrador	Newfoundland and Labrador	Terre-Neuve-et-Labrador|Newfoundland
+CA-NT	Northwest Territories	Northwest Territories	Territoires du Nord-Ouest
+CA-NS	Nova Scotia	Nova Scotia	Nouvelle-Écosse
+CA-NU	Nunavut	Nunavut
+CA-ON	Ontario	Ontario
+CA-PE	Prince Edward Island	Prince Edward Island	Île-du-Prince-Édouard
+CA-QC	Quebec	Quebec	Québec
+CA-SK	Saskatchewan	Saskatchewan
+CA-YT	Yukon	Yukon	Yukon Territory
+AU-ACT	Australian Capital Territory	Australian Capital Territory
+AU-NSW	New South Wales	New South Wales
+AU-NT	Northern Territory	Northern Territory
+AU-QLD	Queensland	Queensland
+AU-SA	South Australia	South Australia
+AU-TAS	Tasmania	Tasmania
+AU-VIC	Victoria	Victoria
+AU-WA	Western Australia	Western Australia
+BR-AC	Acre	Acre
+BR-AL	Alagoas	Alagoas
+BR-AP	Amapá	Amapá
+BR-AM	Amazonas	Amazonas
+BR-BA	Bahia	Bahia
+BR-CE	Ceará	Ceará
+BR-DF	Distrito Federal	Federal District	Federal District
+BR-ES	Espírito Santo	Espírito Santo
+BR-GO	Goiás	Goiás
+BR-MA	Maranhão	Maranhão
+BR-MT	Mato Grosso	Mato Grosso
+BR-MS	Mato Grosso do Sul	Mato Grosso do Sul
+BR-MG	Minas Gerais	Minas Gerais
+BR-PA	Pará	Pará
+BR-PB	Paraíba	Paraíba
+BR-PR	Paraná	Paraná
+BR-PE	Pernambuco	Pernambuco
+BR-PI	Piauí	Piauí
+BR-RJ	Rio de Janeiro	Rio de Janeiro
+BR-RN	Rio Grande do Norte	Rio Grande do Norte
+BR-RS	Rio Grande do Sul	Rio Grande do Sul
+BR-RO	Rondônia	Rondônia
+BR-RR	Roraima	Roraima
+BR-SC	Santa Catarina	Santa Catarina
+BR-SP	São Paulo	São Paulo
+BR-SE	Sergipe	Sergipe
+BR-TO	Tocantins	Tocantins
+IN-AN	Andaman and Nicobar Islands	Andaman and Nicobar Islands	Andaman and Nicobar
+IN-AP	Andhra Pradesh	Andhra Pradesh
+IN-AR	Arunāchal Pradesh	Arunachal Pradesh
+IN-AS	Assam	Assam
+IN-BR	Bihār	Bihar
+IN-CH	Chandigarh	Chandigarh
+IN-CG	Chhattīsgarh	Chhattisgarh
+IN-DH	Dādra and Nagar Haveli and Damān and Diu	Dadra and Nagar Haveli and Daman and Diu	Dadra and Nagar Haveli|Daman and Diu
+IN-DL	Delhi	Delhi	National Capital Territory of Delhi|NCT of Delhi
+IN-GA	Goa	Goa
+IN-GJ	Gujarāt	Gujarat
+IN-HR	Haryāna	Haryana
+IN-HP	Himāchal Pradesh	Himachal Pradesh
+IN-JK	Jammu and Kashmīr	Jammu and Kashmir
+IN-JH	Jhārkhand	Jharkhand
+IN-KA	Karnātaka	Karnataka
+IN-KL	Kerala	Kerala
+IN-LA	Ladākh	Ladakh
+IN-LD	Lakshadweep	Lakshadweep
+IN-MP	Madhya Pradesh	Madhya Pradesh
+IN-MH	Mahārāshtra	Maharashtra
+IN-MN	Manipur	Manipur
+IN-ML	Meghālaya	Meghalaya
+IN-MZ	Mizoram	Mizoram
+IN-NL	Nāgāland	Nagaland
+IN-OD	Odisha	Odisha	Orissa
+IN-PY	Puducherry	Puducherry	Pondicherry
+IN-PB	Punjab	Punjab
+IN-RJ	Rājasthān	Rajasthan
+IN-SK	Sikkim	Sikkim
+IN-TN	Tamil Nādu	Tamil Nadu
+IN-TS	Telangāna	Telangana
+IN-TR	Tripura	Tripura
+IN-UP	Uttar Pradesh	Uttar Pradesh
+IN-UK	Uttarākhand	Uttarakhand	Uttaranchal
+IN-WB	West Bengal	West Bengal
+MX-AGU	Aguascalientes	Aguascalientes
+MX-BCN	Baja California	Baja California
+MX-BCS	Baja California Sur	Baja California Sur
+MX-CAM	Campeche	Campeche
+MX-CHP	Chiapas	Chiapas
+MX-CHH	Chihuahua	Chihuahua
+MX-CMX	Ciudad de México	Mexico City	Mexico City|Distrito Federal
+MX-COA	Coahuila de Zaragoza	Coahuila	Coahuila
+MX-COL	Colima	Colima
+MX-DUR	Durango	Durango
+MX-GUA	Guanajuato	Guanajuato
+MX-GRO	Guerrero	Guerrero
+MX-HID	Hidalgo	Hidalgo
+MX-JAL	Jalisco	Jalisco
+MX-MEX	México	State of Mexico	State of Mexico|Estado de México
+MX-MIC	Michoacán de Ocampo	Michoacán	Michoacán
+MX-MOR	Morelos	Morelos
+MX-NAY	Nayarit	Nayarit
+MX-NLE	Nuevo León	Nuevo León
+MX-OAX	Oaxaca	Oaxaca
+MX-PUE	Puebla	Puebla
+MX-QUE	Querétaro	Querétaro	Querétaro de Arteaga
+MX-ROO	Quintana Roo	Quintana Roo
+MX-SLP	San Luis Potosí	San Luis Potosí
+MX-SIN	Sinaloa	Sinaloa
+MX-SON	Sonora	Sonora
+MX-TAB	Tabasco	Tabasco
+MX-TAM	Tamaulipas	Tamaulipas
+MX-TLA	Tlaxcala	Tlaxcala
+MX-VER	Veracruz de Ignacio de la Llave	Veracruz	Veracruz
+MX-YUC	Yucatán	Yucatán
+MX-ZAC	Zacatecas	Zacatecas
+RU-AD	Adygeya, Respublika	Adygea	Adygeya Republic|Republic of Adygeya|Adygea Republic
+RU-AL	Altay, Respublika	Altai Republic	Altai|Altay Republic|Gorno-Altai
+RU-ALT	Altayskiy kray	Altai Krai	Altai Krai|Altay Krai
+RU-AMU	Amurskaya oblast'	Amur Oblast	Amur Oblast
+RU-ARK	Arkhangel'skaya oblast'	Arkhangelsk Oblast	Arkhangelskaya|Arkhangelsk Oblast
+RU-AST	Astrakhanskaya oblast'	Astrakhan Oblast	Astrakhan Oblast
+RU-BA	Bashkortostan, Respublika	Bashkortostan	Bashkortostan Republic|Republic of Bashkortostan
+RU-BEL	Belgorodskaya oblast'	Belgorod Oblast	Belgorod Oblast
+RU-BRY	Bryanskaya oblast'	Bryansk Oblast	Bryansk Oblast
+RU-BU	Buryatiya, Respublika	Buryatia	Buryatiya Republic|Republic of Buryatia
+RU-CE	Chechenskaya Respublika	Chechnya	Chechnya|Chechen Republic
+RU-CHE	Chelyabinskaya oblast'	Chelyabinsk Oblast	Chelyabinsk|Chelyabinsk Oblast
+RU-CHU	Chukotskiy avtonomnyy okrug	Chukotka	Chukotka|Chukotka Autonomous Okrug
+RU-CU	Chuvashskaya Respublika	Chuvashia	Chuvash Republic|Chuvashia
+RU-DA	Dagestan, Respublika	Dagestan	Dagestan|Republic of Dagestan
+RU-IN	Ingushetiya, Respublika	Ingushetia	Ingushetiya Republic|Republic of Ingushetia
+RU-IRK	Irkutskaya oblast'	Irkutsk Oblast	Irkutsk Oblast
+RU-IVA	Ivanovskaya oblast'	Ivanovo Oblast	Ivanovo Oblast
+RU-KB	Kabardino-Balkarskaya Respublika	Kabardino-Balkaria	Kabardino-Balkariya Republic|Kabardino-Balkar Republic
+RU-KGD	Kaliningradskaya oblast'	Kaliningrad Oblast	Kaliningrad Oblast
+RU-KL	Kalmykiya, Respublika	Kalmykia	Kalmykiya Republic|Republic of Kalmykia
+RU-KLU	Kaluzhskaya oblast'	Kaluga Oblast	Kaluga Oblast
+RU-KAM	Kamchatskiy kray	Kamchatka Krai	Kamchatka|Kamchatka Krai
+RU-KC	Karachayevo-Cherkesskaya Respublika	Karachay-Cherkessia	Karachayevo-Cherkesiya Republic|Karachay-Cherkess Republic
+RU-KR	Kareliya, Respublika	Karelia	Karelia|Republic of Karelia
+RU-KEM	Kemerovskaya oblast'	Kemerovo Oblast	Kuzbass|Kemerovo Oblast
+RU-KHA	Khabarovskiy kray	Khabarovsk Krai	Khabarovsk|Khabarovsk Krai
+RU-KK	Khakasiya, Respublika	Khakassia	Khakasiya Republic|Republic of Khakassia
+RU-KHM	Khanty-Mansiyskiy avtonomnyy okrug	Khanty-Mansi Autonomous Okrug	Khanty-Mansia|Khanty-Mansiyskiy Avtonomnyy Okrug-Yugra|Yugra
+RU-KIR	Kirovskaya oblast'	Kirov Oblast	Kirov Oblast
+RU-KO	Komi, Respublika	Komi	Komi|Komi Republic
+RU-KOS	Kostromskaya oblast'	Kostroma Oblast	Kostroma Oblast
+RU-KDA	Krasnodarskiy kray	Krasnodar Krai	Krasnodar Krai
+RU-KYA	Krasnoyarskiy kray	Krasnoyarsk Krai	Krasnoyarsk Krai
+RU-KGN	Kurganskaya oblast'	Kurgan Oblast	Kurgan Oblast
+RU-KRS	Kurskaya oblast'	Kursk Oblast	Kursk Oblast
+RU-LEN	Leningradskaya oblast'	Leningrad Oblast	Leningradskaya Oblast'|Leningrad Oblast
+RU-LIP	Lipetskaya oblast'	Lipetsk Oblast	Lipetsk Oblast
+RU-MAG	Magadanskaya oblast'	Magadan Oblast	Magadan Oblast
+RU-ME	Mariy El, Respublika	Mari El	Mariy-El Republic|Mari El Republic
+RU-MO	Mordoviya, Respublika	Mordovia	Mordoviya Republic|Republic of Mordovia
+RU-MOS	Moskovskaya oblast'	Moscow Oblast	Moscow Oblast
+RU-MOW	Moskva	Moscow	Moscow
+RU-MUR	Murmanskaya oblast'	Murmansk Oblast	Murmansk|Murmansk Oblast
+RU-NEN	Nenetskiy avtonomnyy okrug	Nenets Autonomous Okrug	Nenets|Nenets Autonomous Okrug
+RU-NIZ	Nizhegorodskaya oblast'	Nizhny Novgorod Oblast	Nizhny Novgorod Oblast
+RU-NGR	Novgorodskaya oblast'	Novgorod Oblast	Novgorod Oblast
+RU-NVS	Novosibirskaya oblast'	Novosibirsk Oblast	Novosibirsk Oblast
+RU-OMS	Omskaya oblast'	Omsk Oblast	Omsk Oblast
+RU-ORE	Orenburgskaya oblast'	Orenburg Oblast	Orenburg Oblast
+RU-ORL	Orlovskaya oblast'	Oryol Oblast	Oryol oblast|Orel Oblast
+RU-PNZ	Penzenskaya oblast'	Penza Oblast	Penza Oblast
+RU-PER	Permskiy kray	Perm Krai	Perm Krai
+RU-PRI	Primorskiy kray	Primorsky Krai	Primorye|Primorskiy (Maritime) Kray|Primorsky Krai
+RU-PSK	Pskovskaya oblast'	Pskov Oblast	Pskov Oblast
+RU-ROS	Rostovskaya oblast'	Rostov Oblast	Rostov|Rostov Oblast
+RU-RYA	Ryazanskaya oblast'	Ryazan Oblast	Ryazan Oblast
+RU-SA	Saha, Respublika	Sakha (Yakutia)	Sakha|Yakutia|Republic of Sakha (Yakutia)
+RU-SAK	Sakhalinskaya oblast'	Sakhalin Oblast	Sakhalin Oblast
+RU-SAM	Samarskaya oblast'	Samara Oblast	Samara Oblast
+RU-SPE	Sankt-Peterburg	Saint Petersburg	St.-Petersburg|Saint Petersburg
+RU-SAR	Saratovskaya oblast'	Saratov Oblast	Saratov Oblast
+RU-SE	Severnaya Osetiya, Respublika	North Ossetia-Alania	North Ossetia–Alania|North Ossetia|Republic of North Ossetia-Alania
+RU-SMO	Smolenskaya oblast'	Smolensk Oblast	Smolensk Oblast
+RU-STA	Stavropol'skiy kray	Stavropol Krai	Stavropol Kray|Stavropol Krai
+RU-SVE	Sverdlovskaya oblast'	Sverdlovsk Oblast	Sverdlovsk Oblast
+RU-TAM	Tambovskaya oblast'	Tambov Oblast	Tambov Oblast
+RU-TA	Tatarstan, Respublika	Tatarstan	Tatarstan Republic|Republic of Tatarstan
+RU-TOM	Tomskaya oblast'	Tomsk Oblast	Tomsk Oblast
+RU-TUL	Tul'skaya oblast'	Tula Oblast	Tula Oblast
+RU-TVE	Tverskaya oblast'	Tver Oblast	Tver Oblast
+RU-TYU	Tyumenskaya oblast'	Tyumen Oblast	Tyumen Oblast
+RU-TY	Tyva, Respublika	Tuva	Republic of Tyva|Tyva Republic|Tuva
+RU-UD	Udmurtskaya Respublika	Udmurtia	Udmurtiya Republic|Udmurt Republic
+RU-ULY	Ul'yanovskaya oblast'	Ulyanovsk Oblast	Ulyanovsk|Ulyanovsk Oblast
+RU-VLA	Vladimirskaya oblast'	Vladimir Oblast	Vladimir Oblast
+RU-VGG	Volgogradskaya oblast'	Volgograd Oblast	Volgograd Oblast
+RU-VLG	Vologodskaya oblast'	Vologda Oblast	Vologda Oblast
+RU-VOR	Voronezhskaya oblast'	Voronezh Oblast	Voronezh Oblast
+RU-YAN	Yamalo-Nenetskiy avtonomnyy okrug	Yamalo-Nenets Autonomous Okrug	Yamalo-Nenets|Yamalo-Nenets Autonomous Okrug
+RU-YAR	Yaroslavskaya oblast'	Yaroslavl Oblast	Yaroslavl Oblast
+RU-YEV	Yevreyskaya avtonomnaya oblast'	Jewish Autonomous Oblast	Jewish Autonomous Oblast
+RU-ZAB	Zabaykal'skiy kray	Zabaykalsky Krai	Zabaykalskiy (Transbaikal) Kray|Zabaykalsky Krai
+RU	-	-	Crimea|Republic of Crimea|Sevastopol|Donetsk|Kherson|Luhansk|Zaporizhzhia
+CN-AH	Anhui Sheng	Anhui	Anhui
+CN-BJ	Beijing Shi	Beijing	Beijing
+CN-CQ	Chongqing Shi	Chongqing	Chongqing
+CN-FJ	Fujian Sheng	Fujian	Fujian
+CN-GS	Gansu Sheng	Gansu	Gansu
+CN-GD	Guangdong Sheng	Guangdong	Guangdong
+CN-GX	Guangxi Zhuangzu Zizhiqu	Guangxi	Guangxi|Guangxi Zhuang Autonomous Region
+CN-GZ	Guizhou Sheng	Guizhou	Guizhou
+CN-HI	Hainan Sheng	Hainan	Hainan
+CN-HE	Hebei Sheng	Hebei	Hebei
+CN-HL	Heilongjiang Sheng	Heilongjiang	Heilongjiang
+CN-HA	Henan Sheng	Henan	Henan
+CN-HB	Hubei Sheng	Hubei	Hubei
+CN-HN	Hunan Sheng	Hunan	Hunan
+CN-JS	Jiangsu Sheng	Jiangsu	Jiangsu
+CN-JX	Jiangxi Sheng	Jiangxi	Jiangxi
+CN-JL	Jilin Sheng	Jilin	Jilin
+CN-LN	Liaoning Sheng	Liaoning	Liaoning
+CN-NM	Nei Mongol Zizhiqu	Inner Mongolia	Inner Mongolia|Nei Mongol|Inner Mongolia Autonomous Region
+CN-NX	Ningxia Huizu Zizhiqu	Ningxia	Ningxia|Ningxia Hui Autonomous Region
+CN-QH	Qinghai Sheng	Qinghai	Qinghai
+CN-SN	Shaanxi Sheng	Shaanxi	Shaanxi
+CN-SD	Shandong Sheng	Shandong	Shandong
+CN-SH	Shanghai Shi	Shanghai	Shanghai
+CN-SX	Shanxi Sheng	Shanxi	Shanxi
+CN-SC	Sichuan Sheng	Sichuan	Sichuan
+CN-TJ	Tianjin Shi	Tianjin	Tianjin
+CN-XJ	Xinjiang Uygur Zizhiqu	Xinjiang	Xinjiang|Xinjiang Uyghur Autonomous Region
+CN-XZ	Xizang Zizhiqu	Tibet	Tibet|Xizang|Tibet Autonomous Region
+CN-YN	Yunnan Sheng	Yunnan	Yunnan
+CN-ZJ	Zhejiang Sheng	Zhejiang	Zhejiang
+AR-B	Buenos Aires	Buenos Aires Province
+AR-K	Catamarca	Catamarca
+AR-H	Chaco	Chaco
+AR-U	Chubut	Chubut
+AR-C	Ciudad Autónoma de Buenos Aires	Buenos Aires City	Buenos Aires F.D.|Ciudad de Buenos Aires|Autonomous City of Buenos Aires|Capital Federal
+AR-X	Córdoba	Córdoba
+AR-W	Corrientes	Corrientes
+AR-E	Entre Ríos	Entre Ríos
+AR-P	Formosa	Formosa
+AR-Y	Jujuy	Jujuy
+AR-L	La Pampa	La Pampa
+AR-F	La Rioja	La Rioja
+AR-M	Mendoza	Mendoza
+AR-N	Misiones	Misiones
+AR-Q	Neuquén	Neuquén
+AR-R	Río Negro	Río Negro
+AR-A	Salta	Salta
+AR-J	San Juan	San Juan
+AR-D	San Luis	San Luis
+AR-Z	Santa Cruz	Santa Cruz
+AR-S	Santa Fe	Santa Fe
+AR-G	Santiago del Estero	Santiago del Estero
+AR-V	Tierra del Fuego	Tierra del Fuego	Tierra del Fuego, Antártida e Islas del Atlántico Sur
+AR-T	Tucumán	Tucumán

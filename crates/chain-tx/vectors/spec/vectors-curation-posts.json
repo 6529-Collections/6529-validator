@@ -1,0 +1,104 @@
+{
+  "opType": 1289,
+  "opVersion": 1,
+  "family": 1294,
+  "types": {
+    "CurationPostSetBody": {
+      "encodeType": "CurationPostSetBody(bytes32 curationId,uint32 expectedCurationVersion,bytes32 postId,uint8 act,uint32 expectedVersion,bytes16 orderKey)",
+      "typeHash": "0x6601b059d19cbd145c95c6e9eb8bf73e81db70b113f20880fa38fd93f2028856"
+    },
+    "CurationPostSet": {
+      "encodeType": "CurationPostSet(TxHeader header,CurationPostSetBody body)CurationPostSetBody(bytes32 curationId,uint32 expectedCurationVersion,bytes32 postId,uint8 act,uint32 expectedVersion,bytes16 orderKey)TxHeader(uint32 ruleVersion,bytes32 principal,uint8 keyType,bytes32 keyId,bytes32 authRef,uint32 nonceLane,uint64 nonce,uint64 notBefore,uint64 expiresAt,uint64 ethRefNumber,bytes32 ethRefHash,uint8 feeMode,bytes32 sponsorRef,uint128 maxFee,uint64 maxWork,uint128 tipPerRU)",
+      "typeHash": "0xa72f9baa2d6043fd8d1aa9c749d747e91f4fa8670de4ad056a895d0df2ca6541"
+    }
+  },
+  "bodies": {
+    "add": {
+      "fields": {
+        "curationId": "0x2222222222222222222222222222222222222222222222222222222222222222",
+        "expectedCurationVersion": 1,
+        "postId": "0x25ad7825cdfdb38f6e28a761c4f9306996233b4445eeb0003eebd40acc5f39bf",
+        "act": 1,
+        "expectedVersion": 0,
+        "orderKey": "0x7fffffffffffffffffffffffffffffff"
+      },
+      "ce": "0x22222222222222222222222222222222222222222222222222222222222222220000000125ad7825cdfdb38f6e28a761c4f9306996233b4445eeb0003eebd40acc5f39bf01000000007fffffffffffffffffffffffffffffff",
+      "hashStruct": "0x54298b26ef2dc14fe40529e8a4441b340106814cd674e1a1d5162e87b74bba76"
+    },
+    "move": {
+      "fields": {
+        "curationId": "0x2222222222222222222222222222222222222222222222222222222222222222",
+        "expectedCurationVersion": 1,
+        "postId": "0x25ad7825cdfdb38f6e28a761c4f9306996233b4445eeb0003eebd40acc5f39bf",
+        "act": 1,
+        "expectedVersion": 1,
+        "orderKey": "0x00000000000000000000000000000011"
+      },
+      "ce": "0x22222222222222222222222222222222222222222222222222222222222222220000000125ad7825cdfdb38f6e28a761c4f9306996233b4445eeb0003eebd40acc5f39bf010000000100000000000000000000000000000011",
+      "hashStruct": "0x114005717cab09d930f9c4c2ef67c76e4eb7fe5512ee11df7f6e5bb9d3016575"
+    },
+    "remove": {
+      "fields": {
+        "curationId": "0x2222222222222222222222222222222222222222222222222222222222222222",
+        "expectedCurationVersion": 1,
+        "postId": "0x25ad7825cdfdb38f6e28a761c4f9306996233b4445eeb0003eebd40acc5f39bf",
+        "act": 2,
+        "expectedVersion": 2,
+        "orderKey": "0x00000000000000000000000000000000"
+      },
+      "ce": "0x22222222222222222222222222222222222222222222222222222222222222220000000125ad7825cdfdb38f6e28a761c4f9306996233b4445eeb0003eebd40acc5f39bf020000000200000000000000000000000000000000",
+      "hashStruct": "0xf2af67be28818f9f34ba0043a9a528d87855cfb49c6ffada505c12662454d75d"
+    }
+  },
+  "rows": [
+    [
+      "post",
+      "0x7fffffffffffffffffffffffffffffff",
+      "0x25ad7825cdfdb38f6e28a761c4f9306996233b4445eeb0003eebd40acc5f39bf"
+    ],
+    [
+      "entry",
+      "0x7fffffffffffffffffffffffffffffff",
+      "0x25ad7825cdfdb38f6e28a761c4f9306996233b4445eeb0003eebd40acc5f39bf"
+    ],
+    [
+      "entry",
+      "0x7fffffffffffffffffffffffffffffff",
+      "0x6363636363636363636363636363636363636363636363636363636363636363"
+    ],
+    [
+      "post",
+      "0x00000000000000000000000000000011",
+      "0x4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d"
+    ]
+  ],
+  "ordered": [
+    [
+      "post",
+      "0x00000000000000000000000000000011",
+      "0x4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d"
+    ],
+    [
+      "entry",
+      "0x7fffffffffffffffffffffffffffffff",
+      "0x25ad7825cdfdb38f6e28a761c4f9306996233b4445eeb0003eebd40acc5f39bf"
+    ],
+    [
+      "post",
+      "0x7fffffffffffffffffffffffffffffff",
+      "0x25ad7825cdfdb38f6e28a761c4f9306996233b4445eeb0003eebd40acc5f39bf"
+    ],
+    [
+      "entry",
+      "0x7fffffffffffffffffffffffffffffff",
+      "0x6363636363636363636363636363636363636363636363636363636363636363"
+    ]
+  ],
+  "fixture": {
+    "bytes": 2071,
+    "postId": "0x25ad7825cdfdb38f6e28a761c4f9306996233b4445eeb0003eebd40acc5f39bf",
+    "wave": "0x1111111111111111111111111111111111111111111111111111111111111111",
+    "network": "0x1919191919191919191919191919191919191919191919191919191919191919",
+    "cid": "0x0155122025ad7825cdfdb38f6e28a761c4f9306996233b4445eeb0003eebd40acc5f39bf"
+  }
+}

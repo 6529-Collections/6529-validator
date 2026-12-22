@@ -1,0 +1,528 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  6529-Validator-<version>-x64.msi (WiX Toolset 5 and its util extension;
+  packaging/README.md, "Installers"). Built by packaging/scripts/installers.py
+  msi:
+
+    wix build -arch x64 -ext WixToolset.Util.wixext/5.0.2 -d Version=0.1.0 -d Binary=validator.exe
+      -d App=validator-app.exe -d Docs=DIR -d Icon=6529.ico -d Geo=1 -d Notice=1 -d Licenses=1
+      -d Transports=1 -d RestoreService=... -o out.msi validator.wxs
+
+  Per machine, one UAC prompt, no pages to click through:
+  - C:\Program Files\6529 Validator\validator.exe, the release's binary,
+    unchanged, with geo\ beside it (DB-IP's IP data, CC BY 4.0) when
+    Geo=1, as every release has it;
+  - validator-setup.exe beside it, the same file, which only this
+    package's steps run;
+  - beside it LICENSE.txt, NOTICE.txt (Notice=1) and
+    THIRD-PARTY-LICENSES.txt (Licenses=1: the licence texts of every crate,
+    font and data set in the program), as every release has them;
+  - validator-app.exe beside them, the release's app (its window and tray
+    icon, crates/app);
+  - lyrebird.exe beside validator.exe (Transports=1, as every release has
+    it): Tor's bridge program, which the validator starts when a network
+    blocks Tor (packaging/scripts/transports.py);
+  - the Windows service 6529-validator, through `validator service
+    install` (the same code as the install guide's path): the account
+    NT SERVICE\6529-validator, the data in %ProgramData%\6529-validator,
+    which only SYSTEM, Administrators and the service may read;
+  - `validator init` in home mode the first time (Tor on), then the service
+    started, delayed automatic;
+  - the installing user may read %ProgramData%\6529-validator\run (the
+    running validator's address and token), so the Start-menu entry
+    "6529 Validator", the app, shows the page for that user without
+    Administrator rights, and its logs folder, so the app can show the
+    validator's log; nobody else may;
+  - after an interactive install the app opens, as the user (through
+    Explorer, so not elevated); it turns its own Start at login on, once;
+  - an app still open from the previous version is closed first, so its
+    file is replaced at once; uninstalling also removes the installing
+    user's Start at login value;
+  - 6529's logo (packaging/icons/6529.ico) in Installed apps
+    (ARPPRODUCTICON) and on the Start-menu entry;
+  - C:\Program Files\6529 Validator on the system PATH, so `validator
+    status` works in a new terminal; without a data directory named, the
+    commands that read a validator find the service's
+    (crates/validator/src/common.rs).
+  An upgrade (the next .msi) keeps the data, the keys, the signer state and
+  the grants. Uninstalling removes the program and the service and keeps
+  the data (revoke first; delete the folder by hand to remove the keys).
+
+  Upgrades (packaging/README.md, "Windows upgrades"): this package replaces
+  every installed package of its UpgradeCode up to and including its own
+  version (AllowSameVersionUpgrades): an earlier release, and the extra
+  entries that rc.6 and earlier left when one was installed over another.
+  Every candidate up to rc.26 says version 0.1.0, so one replaced another
+  either way; from rc.27 each release says its own number (0.27.0), above
+  every candidate. The old ones are removed first (afterInstallInitialize),
+  so every file is this package's, whatever its version resource says. A
+  lower version (0.1.0 over 0.27.0) is refused: going back to one is
+  uninstall first (GOING_BACK below).
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="6529 Validator" Manufacturer="6529 Collection LLC" Version="$(var.Version)"
+           UpgradeCode="DD3E16A3-8D46-455E-AFBD-F7CA11160C2F" Scope="perMachine" Compressed="yes"
+           InstallerVersion="500" Language="1033">
+    <SummaryInformation Description="6529 Validator $(var.Version): checks everyone's TDH on 6529 once a day. 6529 never starts a DM with you or asks for a seed phrase." />
+    <MajorUpgrade Schedule="afterInstallInitialize" AllowSameVersionUpgrades="yes"
+                  DowngradeErrorMessage="A newer 6529 Validator is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <Property Id="ARPURLINFOABOUT" Value="https://6529.io/validator" />
+    <Property Id="ARPHELPLINK" Value="https://6529.io/validator" />
+    <Property Id="ARPCOMMENTS" Value="Checks everyone's TDH on 6529 once a day and signs the result with a key made on this computer. The key can't move NFTs or funds. 6529 never starts a DM with you or asks for a seed phrase." />
+    <Property Id="ARPNOMODIFY" Value="1" />
+    <Property Id="ARPNOREPAIR" Value="1" />
+    <!-- Every file is written, also over one of the same version: Windows
+         Installer's default (omus) keeps a file whose version equals the
+         new one, and up to rc.9 every 0.1.0 candidate's validator.exe said
+         0.1.0.0. rc.6 over a leftover rc.3 product kept rc.5's validator.exe
+         beside rc.6's release.json (B103, the owner's laptop). The major
+         upgrade above removes the old products first, so this is the second
+         guard. Every candidate's programs keep the numeric version
+         0.1.0.0 (crates/validator/windows_version.rs): an older release's
+         installer must find them no newer than its own. -->
+    <Property Id="REINSTALLMODE" Value="emus" />
+    <!-- Setup.exe's Burn passes REINSTALLMODE=muso on the command line
+         whatever the package says, and WiX refuses to pass another
+         (WIX0365). So the package sets emus again in its execute
+         sequence, before file costing. Under muso, a validator.exe the old
+         release's removal couldn't delete (held open with no delete
+         share, so deleted at the next restart) counted as the same
+         version and was never replaced: the restart left no validator.exe
+         (rc.15, box case 12). -->
+    <SetProperty Id="REINSTALLMODE" Value="emus" Before="CostInitialize" Sequence="execute" />
+    <!-- No system restore point: Windows Installer makes one before every
+         install or removal unless MSIFASTINSTALL has its bit 1, and the
+         owner was surprised to find one (rc.8). Only that bit: the others
+         skip costing and progress messages. Setup.exe turns Burn's own off
+         (setup.wxs). -->
+    <Property Id="MSIFASTINSTALL" Value="1" />
+    <!-- No Restart Manager: over a running validator it found `validator
+         run` and lyrebird holding files (the service's own process it
+         leaves to ServiceControl, but not its children) and told
+         Setup.exe, whose window then asked the holder Retry, Ignore or Exit
+         before anything was installed (Update now's window too). Nothing
+         needs it: CloseApp closes the app first, and stopping the service
+         (ServiceControl, Wait) ends `validator run` and every program it
+         started through the service's job object before StopServices
+         returns. Disable, not DisableShutdown: DisableShutdown still asks
+         Restart Manager which programs hold files and still sends Setup.exe
+         the list. Without it, a file still in use at InstallFiles is
+         replaced at the next restart and the installer ends with 3010,
+         restart required, which Setup.exe and the updater both say. -->
+    <Property Id="MSIRESTARTMANAGERCONTROL" Value="Disable" />
+    <!-- B136: the Windows user who launched Setup.exe (setup.wxs); Secure so
+         it reaches the elevated part of the installation. -->
+    <Property Id="INSTALLING_USER" Secure="yes" />
+    <!-- rc.26: GOING_BACK=1 on an uninstall makes it the first half of going
+         back to a release of a lower version number, which Windows Installer
+         never installs over a higher one. The automatic updater does it
+         (crates/validator/src/updater/windows.rs, back_across_drop): it
+         uninstalls this release quietly, then installs the older one. Its
+         task, its folders and the run doing it stay (RemoveUpdater would end
+         that run and delete its kept installers), and so does the app's
+         Start at login (ForgetLogin). Like every uninstall, it keeps the
+         validator's data. Secure, so it reaches the elevated part.
+         The name and its value 1 are a contract: an older release's
+         updater uninstalls a newer release with them, so a later package
+         never renames or removes this property, nor what it keeps. -->
+    <Property Id="GOING_BACK" Secure="yes" />
+    <Icon Id="ProductIcon.ico" SourceFile="$(var.Icon)" />
+    <Property Id="ARPPRODUCTICON" Value="ProductIcon.ico" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="6529 Validator">
+        <Component Id="Program" Bitness="always64">
+          <File Id="ValidatorExe" Source="$(var.Binary)" Name="validator.exe" KeyPath="yes" />
+          <!-- Stops the service before the program is replaced or removed;
+               deletes it on uninstall. Creating it is `validator service
+               install` (below), which also locks the data directory down. -->
+          <ServiceControl Id="ValidatorService" Name="6529-validator" Stop="both" Remove="uninstall" Wait="yes" />
+          <!-- This folder at the end of the system PATH, so `validator` works
+               in any new terminal; uninstalling takes it off again. -->
+          <Environment Id="PathEntry" Name="PATH" Value="[INSTALLFOLDER]" Part="last" Action="set" System="yes"
+                       Permanent="no" />
+        </Component>
+        <!-- The same program again, which only the steps below run. A
+             program that holds validator.exe open through an update (a
+             scanner) keeps the old file there until Windows restarts. The
+             steps would then run the old release, and its `service install`
+             would copy it as the updater's program, beside the new
+             release.json. Nothing runs or holds validator-setup.exe
+             between installs, so it is this release's. -->
+        <Component Id="Setup" Bitness="always64">
+          <File Id="SetupExe" Source="$(var.Binary)" Name="validator-setup.exe" KeyPath="yes" />
+        </Component>
+        <Component Id="App" Bitness="always64">
+          <File Id="AppExe" Source="$(var.App)" Name="validator-app.exe" KeyPath="yes" />
+        </Component>
+        <?if $(var.Transports) = 1 ?>
+        <!-- Tor's bridge program, beside validator.exe, where the node looks
+             for it. A Go program has no version resource, so it is its own
+             component (one unversioned file to a component, WIX0367). -->
+        <Component Id="Lyrebird" Bitness="always64">
+          <File Id="LyrebirdExe" Source="$(var.Docs)\lyrebird.exe" Name="lyrebird.exe" KeyPath="yes" />
+        </Component>
+        <?endif?>
+        <Component Id="Readme" Bitness="always64">
+          <File Id="ReadmeTxt" Source="$(var.Docs)\README.txt" Name="README.txt" KeyPath="yes" />
+        </Component>
+        <Component Id="License" Bitness="always64">
+          <File Id="LicenseTxt" Source="$(var.Docs)\LICENSE" Name="LICENSE.txt" KeyPath="yes" />
+        </Component>
+        <?if $(var.Notice) = 1 ?>
+        <Component Id="Notice" Bitness="always64">
+          <File Id="NoticeTxt" Source="$(var.Docs)\NOTICE" Name="NOTICE.txt" KeyPath="yes" />
+        </Component>
+        <?endif?>
+        <?if $(var.Licenses) = 1 ?>
+        <!-- The full licence texts of the work of others in the program
+             (packaging/scripts/third_party.py). -->
+        <Component Id="ThirdPartyLicenses" Bitness="always64">
+          <File Id="ThirdPartyLicensesTxt" Source="$(var.Docs)\THIRD-PARTY-LICENSES" Name="THIRD-PARTY-LICENSES.txt"
+                KeyPath="yes" />
+        </Component>
+        <?endif?>
+        <Component Id="Manifest" Bitness="always64">
+          <!-- Beside the binary, as in the archive: the node's softwareId. -->
+          <File Id="ReleaseJson" Source="$(var.Docs)\release.json" Name="release.json" KeyPath="yes" />
+        </Component>
+        <?if $(var.Geo) = 1 ?>
+        <!-- The IP location data (DB-IP Lite, CC BY 4.0), beside the binary,
+             where the node finds it to work out this machine's country. -->
+        <!-- One file to a component: WiX makes a component's GUID itself
+             only when its key file is its only unversioned file. -->
+        <Directory Id="GeoFolder" Name="geo">
+          <Component Id="GeoManifest" Bitness="always64">
+            <File Id="GeoManifestJson" Source="$(var.Docs)\geo\manifest.json" Name="manifest.json" KeyPath="yes" />
+          </Component>
+          <Component Id="GeoCountry" Bitness="always64">
+            <File Id="GeoCountryMmdb" Source="$(var.Docs)\geo\dbip-country-lite.mmdb" Name="dbip-country-lite.mmdb" KeyPath="yes" />
+          </Component>
+          <Component Id="GeoAsn" Bitness="always64">
+            <File Id="GeoAsnMmdb" Source="$(var.Docs)\geo\dbip-asn-lite.mmdb" Name="dbip-asn-lite.mmdb" KeyPath="yes" />
+          </Component>
+          <Component Id="GeoLicenses" Bitness="always64">
+            <File Id="GeoLicensesMd" Source="$(var.Docs)\geo\DATA-LICENSES.md" Name="DATA-LICENSES.md" KeyPath="yes" />
+          </Component>
+        </Directory>
+        <?endif?>
+      </Directory>
+    </StandardDirectory>
+
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Component Id="StartMenu" Bitness="always64">
+        <Shortcut Id="OpenApp" Name="6529 Validator" Description="Open this computer's 6529 validator"
+                  Target="[#AppExe]" WorkingDirectory="INSTALLFOLDER" Icon="ProductIcon.ico" IconIndex="0" />
+        <RegistryValue Root="HKLM" Key="Software\6529\Validator" Name="StartMenu" Type="integer" Value="1" KeyPath="yes" />
+        <!-- B136: the Windows user this install is for, which every user may
+             read (the validator's folder they may not), so the app can name
+             them to another user. -->
+        <RegistryValue Root="HKLM" Key="Software\6529\Validator" Name="InstalledFor" Type="string" Value="[INSTALLED_FOR]" />
+      </Component>
+    </StandardDirectory>
+
+    <Feature Id="Validator" Title="6529 Validator" Level="1">
+      <ComponentRef Id="Program" />
+      <ComponentRef Id="Setup" />
+      <ComponentRef Id="App" />
+      <?if $(var.Transports) = 1 ?>
+      <ComponentRef Id="Lyrebird" />
+      <?endif?>
+      <ComponentRef Id="Readme" />
+      <ComponentRef Id="License" />
+      <?if $(var.Notice) = 1 ?>
+      <ComponentRef Id="Notice" />
+      <?endif?>
+      <?if $(var.Licenses) = 1 ?>
+      <ComponentRef Id="ThirdPartyLicenses" />
+      <?endif?>
+      <ComponentRef Id="Manifest" />
+      <?if $(var.Geo) = 1 ?>
+      <ComponentRef Id="GeoManifest" />
+      <ComponentRef Id="GeoCountry" />
+      <ComponentRef Id="GeoAsn" />
+      <ComponentRef Id="GeoLicenses" />
+      <?endif?>
+      <ComponentRef Id="StartMenu" />
+    </Feature>
+
+    <!-- The steps below that run a console program (validator-setup.exe,
+         PowerShell, icacls, cmd.exe, reg.exe, taskkill.exe) run it through
+         WiX's quiet exec (WixQuietExec, in the util extension's 64-bit
+         custom action DLL, Wix4UtilCA_X64): Windows opens no console window
+         over Setup's progress, and quiet exec writes the command line and
+         everything the program prints into the install log. A step with
+         Return="check" still fails the install when its program exits with
+         anything but 0. Quiet exec reads the program's output to its end
+         before it waits for the program, so a long run (a service that is
+         slow to stop) is waited for, not cut off.
+         A deferred, rollback or commit step's command line is the property
+         of the step's own name, set just before it (SetProperty) and
+         formatted then, once, as the script is written. An immediate step's
+         is WixQuietExecCmdLine, set just before it and formatted then; quiet
+         exec formats it again and then clears it. So an immediate step's
+         command, once formatted, holds no square brackets: the second
+         formatting leaves it as it is (RememberStop's braces, [\{] and [\}],
+         hold none by then, and Windows Installer keeps such braces).
+         Two steps run their program directly: OpenAppNow, Explorer, a
+         program with its own window; and ServiceBack (below). -->
+    <!-- B143: a validator the holder stopped stays stopped through an
+         upgrade. rc.7 and earlier kept the holder's Stop only in the
+         service's start type (manual), and removing the old package (the
+         major upgrade, before anything of this one is installed) deletes
+         the service with it. So first, before InstallInitialize (nothing
+         may run between it and RemoveExistingProducts: error 2613), with
+         the rights of the installation (Setup.exe's elevated engine, or an
+         elevated msiexec): a service set to start manually, stopped, over a
+         data directory that holds config.toml and is no first install
+         waiting for init (service-new), is put on file (service-stopped),
+         which `validator service install` below then keeps. From rc.8 on,
+         `validator service stop` writes that file itself. Only while the
+         installed program is there: a failed first install leaves the
+         service made and the program rolled back, which nobody stopped.
+         The service's start type and state come from PowerShell's
+         Get-Service (Windows' typed values, Manual, Disabled, Stopped),
+         never sc.exe's words, which Windows translates. -->
+    <SetProperty Id="WixQuietExecCmdLine" Action="SetRememberStopCommand" Before="RememberStop" Sequence="execute"
+                 Value="&quot;[System64Folder]WindowsPowerShell\v1.0\powershell.exe&quot; -NoProfile -NonInteractive -InputFormat None -Command &quot;$s = Get-Service -Name '6529-validator' -ErrorAction SilentlyContinue; $d = '[CommonAppDataFolder]6529-validator'; if ($s -and ($s.StartType -eq 'Manual' -or $s.StartType -eq 'Disabled') -and $s.Status -eq 'Stopped' -and (Test-Path -LiteralPath '[INSTALLFOLDER]validator.exe') -and (Test-Path -LiteralPath ($d + '\config.toml')) -and -not (Test-Path -LiteralPath ($d + '\service-new')) -and -not (Test-Path -LiteralPath ($d + '\service-stopped'))) [\{] Set-Content -LiteralPath ($d + '\service-stopped') -Value 'The holder stopped this validator; it stays stopped until Start.' -Encoding Ascii; &amp; '[System64Folder]icacls.exe' ($d + '\service-stopped') /setowner '*S-1-5-32-544' /L /Q | Out-Null [\}]&quot;" />
+    <CustomAction Id="RememberStop" BinaryRef="Wix4UtilCA_X64" DllEntry="WixQuietExec"
+                  Execute="immediate" Return="ignore" />
+    <!-- A failed first install of rc.3 to rc.7 (a Windows in Spanish, before
+         rc.11; rc.8 on leave service-new) left the service made, set to
+         start by hand and stopped, its program rolled back, with no product
+         installed and no record. By the time `validator service install`
+         below runs, this package's program is there, so it would read that
+         as an older release's Stop and leave the validator stopped. So
+         first: a service of this package's path (OLD_SERVICE), with no
+         product installed, set not to start, stopped, over a set-up data
+         directory with neither record, and no program: put on file as
+         waiting for its first start (service-new), which `validator service
+         install` then starts. Deferred, as SYSTEM, before the files are
+         copied: the data directory is closed to a user's own rights, which
+         an .msi opened without Setup.exe gives its immediate actions. By
+         Get-Service's typed values, as RememberStop. -->
+    <SetProperty Id="ForgetLeftover" Before="ForgetLeftover" Sequence="execute"
+                 Value="&quot;[System64Folder]WindowsPowerShell\v1.0\powershell.exe&quot; -NoProfile -NonInteractive -InputFormat None -Command &quot;$s = Get-Service -Name '6529-validator' -ErrorAction SilentlyContinue; $d = '[CommonAppDataFolder]6529-validator'; if ($s -and ($s.StartType -eq 'Manual' -or $s.StartType -eq 'Disabled') -and $s.Status -eq 'Stopped' -and -not (Test-Path -LiteralPath '[INSTALLFOLDER]validator.exe') -and (Test-Path -LiteralPath ($d + '\config.toml')) -and -not (Test-Path -LiteralPath ($d + '\service-new')) -and -not (Test-Path -LiteralPath ($d + '\service-stopped'))) [\{] $null = New-Item -ItemType File -Path ($d + '\service-new') -Force [\}]&quot;" />
+    <CustomAction Id="ForgetLeftover" BinaryRef="Wix4UtilCA_X64" DllEntry="WixQuietExec"
+                  Execute="deferred" Impersonate="no" Return="ignore" />
+    <!-- rc.10 (a tester's update failed with 0x80070643 and left "Not
+         installed"): the major upgrade removes the previous release first,
+         and that release's ServiceControl deletes the service with it. When
+         a later step of this package fails, Windows Installer's rollback
+         puts the previous release's files and entry back, never its service,
+         which a custom action made. So when a service was there before
+         (OLD_SERVICE) and an older release is being replaced
+         (WIX_UPGRADE_DETECTED), two rollback steps bring it back. ServiceBack, right
+         after the removal, so a failure anywhere later counts:
+         restore-service.ps1, detached, which waits for the rollback to
+         finish and then runs the previous release's own `validator service
+         install` (installers.py passes it as RestoreService). And
+         ServiceStopBack, just before ServiceInstall, asks this release's
+         validator to stop, if ServiceInstall started it, so its program can
+         be put back; it doesn't wait for it (a stuck stop must not hold the
+         rollback). Both are rollback-only: a successful install never runs
+         them. ServiceBack runs cmd.exe directly, not through quiet exec:
+         quiet exec reads its program's output until every process holding
+         it has ended, and the detached PowerShell holds it while it waits
+         for the rollback to end, so the rollback would wait on it. -->
+    <Property Id="OLD_SERVICE" Secure="yes">
+      <RegistrySearch Id="OldServiceImage" Root="HKLM" Key="SYSTEM\CurrentControlSet\Services\6529-validator"
+                      Name="ImagePath" Type="raw" Bitness="always64" />
+    </Property>
+    <CustomAction Id="ServiceBack" Directory="ProgramFiles64Folder" Execute="rollback" Impersonate="no" Return="ignore"
+                  ExeCommand="&quot;[System64Folder]cmd.exe&quot; /d /c start &quot;&quot; /b &quot;[System64Folder]WindowsPowerShell\v1.0\powershell.exe&quot; -NoProfile -NonInteractive -WindowStyle Hidden -EncodedCommand $(var.RestoreService)" />
+    <SetProperty Id="ServiceStopBack" Before="ServiceStopBack" Sequence="execute"
+                 Value="&quot;[System64Folder]WindowsPowerShell\v1.0\powershell.exe&quot; -NoProfile -NonInteractive -InputFormat None -Command &quot;Stop-Service -Name 6529-validator -Force -NoWait -ErrorAction SilentlyContinue; Start-Sleep -Seconds 5&quot;" />
+    <CustomAction Id="ServiceStopBack" BinaryRef="Wix4UtilCA_X64" DllEntry="WixQuietExec"
+                  Execute="rollback" Impersonate="no" Return="ignore" />
+    <!-- Deferred, as SYSTEM (Impersonate="no"), after the files are in place.
+         Each step that runs the program runs validator-setup.exe (above),
+         so this release's code does this release's setup, also when
+         validator.exe is still the old file. `service install` gets
+         validator.exe as the program the service runs (binPath), and
+         copies itself as the automatic updater's program only when the
+         release.json beside it lists it. -->
+    <SetProperty Id="ServiceInstall" Before="ServiceInstall" Sequence="execute"
+                 Value="&quot;[INSTALLFOLDER]validator-setup.exe&quot; service install --binary &quot;[INSTALLFOLDER]validator.exe&quot; --data-dir &quot;[CommonAppDataFolder]6529-validator&quot;" />
+    <CustomAction Id="ServiceInstall" BinaryRef="Wix4UtilCA_X64" DllEntry="WixQuietExec"
+                  Execute="deferred" Impersonate="no" Return="check" />
+    <!-- The first time only: init refuses an existing config.toml, which an
+         upgrade keeps, so its result is not checked. Never on an upgrade
+         (an automatic update runs as SYSTEM, and the service could have
+         taken config.toml away since ServiceInstall) nor on any run of the
+         installed product (Installed: a repair, a change, any other run
+         Windows Installer starts elevated for any user): only a first
+         install needs init. Every build has its own ProductCode, so an
+         upgrade is never such a run. Home mode, named: the .deb and the
+         AppImage pass auto from rc.26, the .msi once a Windows test can run
+         it on a cloud machine; the page offers data-center mode there. -->
+    <SetProperty Id="InitHome" Before="InitHome" Sequence="execute"
+                 Value="&quot;[INSTALLFOLDER]validator-setup.exe&quot; init --data-dir &quot;[CommonAppDataFolder]6529-validator&quot; --mode home" />
+    <CustomAction Id="InitHome" BinaryRef="Wix4UtilCA_X64" DllEntry="WixQuietExec"
+                  Execute="deferred" Impersonate="no" Return="ignore" />
+    <SetProperty Id="RunDir" Before="RunDir" Sequence="execute"
+                 Value="&quot;[System64Folder]cmd.exe&quot; /d /c if not exist &quot;[CommonAppDataFolder]6529-validator\run&quot; mkdir &quot;[CommonAppDataFolder]6529-validator\run&quot;" />
+    <CustomAction Id="RunDir" BinaryRef="Wix4UtilCA_X64" DllEntry="WixQuietExec"
+                  Execute="deferred" Impersonate="no" Return="ignore" />
+    <SetProperty Id="GrantRoot" Before="GrantRoot" Sequence="execute"
+                 Value="&quot;[System64Folder]icacls.exe&quot; &quot;[CommonAppDataFolder]6529-validator&quot; /grant *[UserSID]:(RX) /L /Q" />
+    <CustomAction Id="GrantRoot" BinaryRef="Wix4UtilCA_X64" DllEntry="WixQuietExec"
+                  Execute="deferred" Impersonate="no" Return="check" />
+    <SetProperty Id="GrantRun" Before="GrantRun" Sequence="execute"
+                 Value="&quot;[System64Folder]icacls.exe&quot; &quot;[CommonAppDataFolder]6529-validator\run&quot; /grant *[UserSID]:(OI)(CI)(RX) /L /Q" />
+    <CustomAction Id="GrantRun" BinaryRef="Wix4UtilCA_X64" DllEntry="WixQuietExec"
+                  Execute="deferred" Impersonate="no" Return="check" />
+    <!-- The validator's log (logs\validator.log and logs\validator.old.log),
+         which the app shows: the installing user may read the folder and
+         every file the service writes in it. On upgrades too, so a
+         validator installed before this grant gets it. -->
+    <SetProperty Id="LogsDir" Before="LogsDir" Sequence="execute"
+                 Value="&quot;[System64Folder]cmd.exe&quot; /d /c if not exist &quot;[CommonAppDataFolder]6529-validator\logs&quot; mkdir &quot;[CommonAppDataFolder]6529-validator\logs&quot;" />
+    <CustomAction Id="LogsDir" BinaryRef="Wix4UtilCA_X64" DllEntry="WixQuietExec"
+                  Execute="deferred" Impersonate="no" Return="ignore" />
+    <SetProperty Id="GrantLogs" Before="GrantLogs" Sequence="execute"
+                 Value="&quot;[System64Folder]icacls.exe&quot; &quot;[CommonAppDataFolder]6529-validator\logs&quot; /grant *[UserSID]:(OI)(CI)(RX) /L /Q" />
+    <CustomAction Id="GrantLogs" BinaryRef="Wix4UtilCA_X64" DllEntry="WixQuietExec"
+                  Execute="deferred" Impersonate="no" Return="check" />
+    <!-- B136: Setup.exe runs this .msi from its elevated engine, so
+         [UserSID] is whoever approved the UAC prompt: a standard user who
+         typed an administrator's password got the administrator's grants,
+         not their own. Setup.exe names the Windows user who launched it
+         (INSTALLING_USER, setup.wxs), who gets the same three grants, through
+         `validator service add-user`, which takes a user and nothing else.
+         Not checked: the app's own button can still add a user later. -->
+    <SetProperty Id="GrantInstallingUser" Before="GrantInstallingUser" Sequence="execute"
+                 Value="&quot;[INSTALLFOLDER]validator-setup.exe&quot; service add-user --name &quot;[INSTALLING_USER]&quot; --data-dir &quot;[CommonAppDataFolder]6529-validator&quot;" />
+    <CustomAction Id="GrantInstallingUser" BinaryRef="Wix4UtilCA_X64" DllEntry="WixQuietExec"
+                  Execute="deferred" Impersonate="no" Return="ignore" />
+    <!-- The user the app names to another Windows user (InstalledFor, below):
+         the one Setup.exe named, else the one who ran this .msi. An
+         automatic update runs Setup.exe as SYSTEM (UserSID S-1-5-18, by SID
+         whatever the language), which is nobody's install: the user stored
+         before stays, and nobody is added. -->
+    <!-- Not Secure: no command line sets it for the elevated part; the
+         execute sequence's own AppSearch reads it from the registry. -->
+    <Property Id="OLD_INSTALLED_FOR">
+      <RegistrySearch Id="OldInstalledFor" Root="HKLM" Key="Software\6529\Validator" Name="InstalledFor" Type="raw"
+                      Bitness="always64" />
+    </Property>
+    <SetProperty Id="INSTALLED_FOR" Action="SetInstalledForUser" Value="[INSTALLING_USER]" Before="CostFinalize"
+                 Sequence="execute" Condition="NOT Installed AND INSTALLING_USER AND UserSID &lt;&gt; &quot;S-1-5-18&quot;" />
+    <SetProperty Id="INSTALLED_FOR" Action="SetInstalledForLogonUser" Value="[LogonUser]" Before="CostFinalize"
+                 Sequence="execute" Condition="NOT Installed AND NOT INSTALLING_USER AND UserSID &lt;&gt; &quot;S-1-5-18&quot;" />
+    <SetProperty Id="INSTALLED_FOR" Action="KeepInstalledFor" Value="[OLD_INSTALLED_FOR]" Before="CostFinalize"
+                 Sequence="execute" Condition="UserSID = &quot;S-1-5-18&quot; OR Installed" />
+    <!-- Again, now that config.toml exists: delayed automatic start, and started. -->
+    <SetProperty Id="ServiceStart" Before="ServiceStart" Sequence="execute"
+                 Value="&quot;[INSTALLFOLDER]validator-setup.exe&quot; service install --binary &quot;[INSTALLFOLDER]validator.exe&quot; --data-dir &quot;[CommonAppDataFolder]6529-validator&quot;" />
+    <CustomAction Id="ServiceStart" BinaryRef="Wix4UtilCA_X64" DllEntry="WixQuietExec"
+                  Execute="deferred" Impersonate="no" Return="check" />
+    <!-- rc.14: the automatic updater's scheduled task (\6529 Validator\Update),
+         its folder (%ProgramData%\6529-validator-updater) and its program's
+         (%ProgramFiles%\6529 Validator Updater), which `validator service
+         install` above sets up, go with the product: as SYSTEM, before the
+         files go, by the program's own `validator service remove-updater`:
+         the task first, and a run under way ended; the updater's folder only
+         once no run holds its lock. Never on an upgrade, which keeps them (the new
+         install sets them up again), nor on the uninstall that goes back
+         (GOING_BACK). Return="ignore": a task already gone is nothing to stop
+         the removal for.
+         rc.27: only on an uninstall of this package's own product
+         (Installed, no REINSTALL). `msiexec /fv` with another release's
+         .msi, whose product isn't installed, runs this sequence with
+         REINSTALL=ALL and REMOVE=ALL, every feature absent; these steps then
+         removed the installed release's updater and Start at login (seen on
+         a test machine, 22 Nov). An uninstall from Installed apps, by
+         `msiexec /x` or by Setup.exe has Installed and no REINSTALL. -->
+    <SetProperty Id="RemoveUpdater" Before="RemoveUpdater" Sequence="execute"
+                 Value="&quot;[INSTALLFOLDER]validator-setup.exe&quot; service remove-updater" />
+    <CustomAction Id="RemoveUpdater" BinaryRef="Wix4UtilCA_X64" DllEntry="WixQuietExec"
+                  Execute="deferred" Impersonate="no" Return="ignore" />
+    <!-- rc.27: Settings › Access's rule in Windows Firewall, which the
+         automatic updater's task makes as SYSTEM (`validator service
+         firewall`, crates/validator/src/firewall.rs), goes with the product:
+         every inbound rule named 6529 Validator page access, by the
+         system's netsh, as SYSTEM, after RemoveUpdater has ended the task
+         (so no run of it makes the rule again), before the files go. Only
+         on an uninstall of this product
+         (Installed, no REINSTALL: not another release's `msiexec /fv`), and
+         never on an upgrade, whose task keeps the rule as Access has it. On
+         the uninstall that goes back (GOING_BACK) too: a release before
+         rc.27 never removes a rule it didn't make, and one that knows the
+         rule makes it again from its task. Return="ignore": no rule is
+         nothing to stop the removal for. -->
+    <SetProperty Id="RemoveFirewall" Before="RemoveFirewall" Sequence="execute"
+                 Value="&quot;[System64Folder]netsh.exe&quot; advfirewall firewall delete rule name=&quot;6529 Validator page access&quot; dir=in" />
+    <CustomAction Id="RemoveFirewall" BinaryRef="Wix4UtilCA_X64" DllEntry="WixQuietExec"
+                  Execute="deferred" Impersonate="no" Return="ignore" />
+    <!-- Before the files are checked: the installing user's app, if it is
+         open (an upgrade), is closed so its file is replaced now, not at a
+         restart. Only an app; the validator keeps running until the
+         service is stopped below. rc.27: not on `msiexec /fv` with another
+         release's .msi (REINSTALL without Installed, see RemoveUpdater
+         below), which replaces nothing and opens nothing again. An install,
+         an upgrade, an uninstall and a repair of this product still close
+         it. -->
+    <SetProperty Id="WixQuietExecCmdLine" Action="SetCloseAppCommand" Before="CloseApp" Sequence="execute"
+                 Value="&quot;[System64Folder]taskkill.exe&quot; /F /IM validator-app.exe" />
+    <CustomAction Id="CloseApp" BinaryRef="Wix4UtilCA_X64" DllEntry="WixQuietExec"
+                  Execute="immediate" Impersonate="yes" Return="ignore" />
+    <!-- Uninstalling this product (not upgrading, not going back, not
+         another package's /fv, as RemoveUpdater above): the installing
+         user's Start at login value, which the app wrote, goes too. -->
+    <SetProperty Id="ForgetLogin" Before="ForgetLogin" Sequence="execute"
+                 Value="&quot;[System64Folder]reg.exe&quot; delete HKCU\Software\Microsoft\Windows\CurrentVersion\Run /v &quot;6529 Validator&quot; /f" />
+    <CustomAction Id="ForgetLogin" BinaryRef="Wix4UtilCA_X64" DllEntry="WixQuietExec"
+                  Execute="deferred" Impersonate="yes" Return="ignore" />
+    <!-- After an interactive install: the app, as the user. Explorer starts
+         it, so it does not inherit the installer's elevation. -->
+    <CustomAction Id="OpenAppNow" Directory="INSTALLFOLDER" Execute="immediate" Impersonate="yes" Return="asyncNoWait"
+                  ExeCommand="&quot;[WindowsFolder]explorer.exe&quot; &quot;[#AppExe]&quot;" />
+    <!-- This .msi run by itself over a validator that Setup.exe installed:
+         the major upgrade above has removed Setup.exe's .msi, and Setup.exe's
+         own entry in Installed apps would stay behind, holding nothing.
+         Once the installation has succeeded (commit), each such entry is
+         removed by its own program, quietly (`/uninstall /quiet`), which
+         finds its .msi gone and removes only its entry and cached copy.
+         Setup.exe passes VIA_SETUP=1, and then Burn replaces its older
+         entries itself. Braces are written [\{] and [\}] in a formatted
+         string. -->
+    <SetProperty Id="ForgetOldSetup" Before="ForgetOldSetup" Sequence="execute"
+                 Value="&quot;[System64Folder]WindowsPowerShell\v1.0\powershell.exe&quot; -NoProfile -NonInteractive -InputFormat None -Command &quot;Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*','HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*' -ErrorAction SilentlyContinue | Where-Object BundleUpgradeCode -Like '*AE7F5F79-0140-439F-B378-42D6FDF20496*' | ForEach-Object [\{] if ($_.BundleCachePath -and (Test-Path -LiteralPath $_.BundleCachePath)) [\{] Start-Process -FilePath $_.BundleCachePath -ArgumentList '/uninstall','/quiet','/norestart' -Wait -WindowStyle Hidden [\}] [\}]&quot;" />
+    <CustomAction Id="ForgetOldSetup" BinaryRef="Wix4UtilCA_X64" DllEntry="WixQuietExec"
+                  Execute="commit" Impersonate="no" Return="ignore" />
+
+    <InstallExecuteSequence>
+      <Custom Action="CloseApp" Before="InstallValidate" Condition="Installed OR NOT REINSTALL" />
+      <Custom Action="ForgetLogin" Before="RemoveFiles" Condition="REMOVE=&quot;ALL&quot; AND Installed AND NOT REINSTALL AND NOT UPGRADINGPRODUCTCODE AND GOING_BACK &lt;&gt; &quot;1&quot;" />
+      <Custom Action="RemoveUpdater" Before="RemoveFiles" Condition="REMOVE=&quot;ALL&quot; AND Installed AND NOT REINSTALL AND NOT UPGRADINGPRODUCTCODE AND GOING_BACK &lt;&gt; &quot;1&quot;" />
+      <Custom Action="RemoveFirewall" After="RemoveUpdater" Condition="REMOVE=&quot;ALL&quot; AND Installed AND NOT REINSTALL AND NOT UPGRADINGPRODUCTCODE" />
+      <Custom Action="ForgetLeftover" Before="InstallFiles" Condition="NOT REMOVE AND NOT WIX_UPGRADE_DETECTED AND OLD_SERVICE ~&gt;&lt; &quot;\6529 Validator\validator.exe&quot;" />
+      <Custom Action="RememberStop" Before="InstallInitialize" Condition="NOT REMOVE" />
+      <Custom Action="ServiceBack" After="RemoveExistingProducts" Condition="NOT REMOVE AND OLD_SERVICE AND WIX_UPGRADE_DETECTED" />
+      <Custom Action="ServiceStopBack" After="InstallFiles" Condition="NOT REMOVE AND OLD_SERVICE AND WIX_UPGRADE_DETECTED" />
+      <Custom Action="ServiceInstall" After="ServiceStopBack" Condition="NOT REMOVE" />
+      <Custom Action="InitHome" After="ServiceInstall" Condition="NOT REMOVE AND NOT Installed AND NOT WIX_UPGRADE_DETECTED" />
+      <Custom Action="RunDir" After="InitHome" Condition="NOT REMOVE" />
+      <!-- The grants: never on an automatic update (SYSTEM has them), and
+           never on a run of the installed product (Installed: a repair or
+           any other), which any user may start and which runs these as
+           SYSTEM with UserSID that user's. NOT Installed is the only gate:
+           a first install or an upgrade needs an administrator, and grants
+           whoever ran it. A first install elevated for someone else
+           (AlwaysInstallElevated, or a package an administrator advertised
+           with /jm) is that administrator's choice. Nor does a run of the
+           installed product remove an older Setup.exe (ForgetOldSetup). -->
+      <Custom Action="GrantRoot" After="RunDir" Condition="NOT REMOVE AND NOT Installed AND UserSID AND UserSID &lt;&gt; &quot;S-1-5-18&quot;" />
+      <Custom Action="GrantRun" After="GrantRoot" Condition="NOT REMOVE AND NOT Installed AND UserSID AND UserSID &lt;&gt; &quot;S-1-5-18&quot;" />
+      <Custom Action="LogsDir" After="GrantRun" Condition="NOT REMOVE" />
+      <Custom Action="GrantLogs" After="LogsDir" Condition="NOT REMOVE AND NOT Installed AND UserSID AND UserSID &lt;&gt; &quot;S-1-5-18&quot;" />
+      <Custom Action="GrantInstallingUser" After="GrantLogs" Condition="NOT REMOVE AND NOT Installed AND INSTALLING_USER AND UserSID &lt;&gt; &quot;S-1-5-18&quot;" />
+      <Custom Action="ServiceStart" After="GrantInstallingUser" Condition="NOT REMOVE" />
+      <Custom Action="ForgetOldSetup" After="ServiceStart" Condition="NOT Installed AND NOT REMOVE AND NOT VIA_SETUP" />
+      <Custom Action="OpenAppNow" After="InstallFinalize" Condition="NOT Installed AND NOT REMOVE AND UILevel &gt; 3" />
+    </InstallExecuteSequence>
+  </Package>
+</Wix>

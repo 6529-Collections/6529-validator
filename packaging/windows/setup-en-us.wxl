@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The words of Setup.exe's window (packaging/windows/setup.wxs), in place
+  of WiX's stock English for the hyperlink theme: sentence case, no
+  "Please", and a failure that says what to do (language round 3). Every
+  string the theme uses is here, since this file replaces WiX's own.
+-->
+<WixLocalization Culture="en-us" Language="1033" xmlns="http://wixtoolset.org/schemas/v4/wxl">
+  <String Id="Caption" Value="[WixBundleName] setup" />
+  <String Id="Title" Value="[WixBundleName]" />
+  <String Id="CheckingForUpdatesLabel" Value="Checking for a newer setup" />
+  <String Id="UpdateButton" Value="&amp;Update to version [WixStdBAUpdateAvailable]" />
+  <String Id="InstallHeader" Value="Install 6529 Validator" />
+  <String Id="InstallMessage" Value="It checks everyone's TDH on 6529 once a day. Its key can't move NFTs or funds." />
+  <String Id="InstallMessageOptions" Value="It checks everyone's TDH on 6529 once a day. Its key can't move NFTs or funds." />
+  <String Id="InstallVersion" Value="Version [WixBundleVersion]" />
+  <String Id="ConfirmCancelMessage" Value="Stop setting up? Nothing stays installed." />
+  <String Id="ExecuteUpgradeRelatedBundleMessage" Value="Removing the version you had before" />
+  <String Id="HelpHeader" Value="Setup's options" />
+  <String Id="HelpText" Value="For administrators who install from a command line:&#xA;&#xA;/install | /repair | /uninstall | /layout [directory] - installs, repairs, uninstalls or&#xA;   makes a complete local copy of the setup in directory. Install is the default.&#xA;&#xA;/passive | /quiet - shows only progress, or nothing, and asks nothing.&#xA;&#xA;/norestart - never restarts the computer.&#xA;/log log.txt - writes the log to that file. By default the log goes to %TEMP%." />
+  <String Id="HelpCloseButton" Value="&amp;Close" />
+  <String Id="InstallLicenseLinkText" Value="[WixBundleName] &lt;a href=&quot;#&quot;&gt;licence terms&lt;/a&gt; (Apache License 2.0)." />
+  <String Id="InstallAcceptCheckbox" Value="I &amp;agree to the licence terms" />
+  <String Id="InstallOptionsButton" Value="&amp;Options" />
+  <String Id="InstallInstallButton" Value="&amp;Install" />
+  <String Id="InstallCancelButton" Value="&amp;Cancel" />
+  <String Id="OptionsHeader" Value="Setup options" />
+  <String Id="OptionsLocationLabel" Value="Install in:" />
+  <String Id="OptionsBrowseButton" Value="&amp;Browse" />
+  <String Id="OptionsOkButton" Value="&amp;OK" />
+  <String Id="OptionsCancelButton" Value="&amp;Cancel" />
+  <String Id="ProgressHeader" Value="Installing" />
+  <String Id="ProgressLabel" Value="Now:" />
+  <String Id="OverallProgressPackageText" Value="Installing 6529 Validator" />
+  <String Id="ProgressCancelButton" Value="&amp;Cancel" />
+  <String Id="ModifyHeader" Value="Change the setup" />
+  <String Id="ModifyRepairButton" Value="&amp;Repair" />
+  <String Id="ModifyUninstallButton" Value="&amp;Uninstall" />
+  <String Id="ModifyCancelButton" Value="&amp;Cancel" />
+  <String Id="SuccessHeader" Value="Done" />
+  <String Id="SuccessCacheHeader" Value="Done" />
+  <String Id="SuccessInstallHeader" Value="6529 Validator is installed. Press Launch to open its page, where setting it up takes about 3 minutes." />
+  <String Id="SuccessLayoutHeader" Value="The copy of the setup is made" />
+  <String Id="SuccessModifyHeader" Value="The change is made" />
+  <String Id="SuccessRepairHeader" Value="6529 Validator is repaired" />
+  <String Id="SuccessUninstallHeader" Value="6529 Validator is uninstalled" />
+  <String Id="SuccessUnsafeUninstallHeader" Value="6529 Validator is uninstalled" />
+  <String Id="SuccessLaunchButton" Value="&amp;Launch" />
+  <String Id="SuccessRestartText" Value="Restart this computer before you use the validator." />
+  <String Id="SuccessUninstallRestartText" Value="Restart this computer to finish removing the validator." />
+  <String Id="SuccessRestartButton" Value="&amp;Restart" />
+  <String Id="SuccessCloseButton" Value="&amp;Close" />
+  <String Id="FailureHeader" Value="Setup didn't finish" />
+  <String Id="FailureCacheHeader" Value="Setup didn't finish" />
+  <String Id="FailureInstallHeader" Value="Setup didn't finish" />
+  <String Id="FailureLayoutHeader" Value="The copy of the setup wasn't made" />
+  <String Id="FailureModifyHeader" Value="The change wasn't made" />
+  <String Id="FailureRepairHeader" Value="The repair didn't finish" />
+  <String Id="FailureUninstallHeader" Value="The uninstall didn't finish" />
+  <String Id="FailureUnsafeUninstallHeader" Value="The uninstall didn't finish" />
+  <String Id="FailureHyperlinkLogText" Value="Nothing was installed. Run setup again, and if it fails again, report it on 6529.io/validator with the &lt;a href=&quot;#&quot;&gt;log file&lt;/a&gt;." />
+  <String Id="FailureRestartText" Value="Restart this computer to finish undoing the setup." />
+  <String Id="FailureRestartButton" Value="&amp;Restart" />
+  <String Id="FailureCloseButton" Value="&amp;Close" />
+  <String Id="FilesInUseTitle" Value="Files in use" />
+  <String Id="FilesInUseLabel" Value="These programs have files open that setup needs to replace." />
+  <String Id="FilesInUseNetfxCloseRadioButton" Value="Close them for me (&amp;recommended)" />
+  <String Id="FilesInUseCloseRadioButton" Value="Close them for me (&amp;recommended)" />
+  <String Id="FilesInUseDontCloseRadioButton" Value="&amp;Leave them open and restart the computer afterwards" />
+  <String Id="FilesInUseRetryButton" Value="&amp;Retry" />
+  <String Id="FilesInUseIgnoreButton" Value="&amp;Ignore" />
+  <String Id="FilesInUseExitButton" Value="E&amp;xit" />
+</WixLocalization>

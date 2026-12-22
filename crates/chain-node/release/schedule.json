@@ -1,0 +1,26 @@
+{
+  "about": "The rule schedule this release carries (P61 3.3): entry 0, the genesis's, then each later entry by rule version and the UTC day it starts. A day is a date, YYYY-MM-DD, or PLACEHOLDER until the owner gives it at the cut. schedule-cut makes schedule.bin from this file and schedule.prev.bin, and sets a day with --set; README.md says how.",
+  "chain": "6529-chain-1",
+  "networkId": "0xf2da16732d8b1807cf341522824d9942be9c3d21def66ac1ee79610191c7dedf",
+  "entries": [
+    { "ruleVersion": 1, "day": "2026-11-13", "what": "entry 0, the genesis's" },
+    { "ruleVersion": 2, "day": "2026-11-17", "what": "the join rules" },
+    { "ruleVersion": 3, "day": "2026-11-18", "what": "the proposer change and linear vesting" },
+    { "ruleVersion": 4, "day": "2026-11-20", "what": "rule version 4" },
+    { "ruleVersion": 5, "day": "2026-11-23", "what": "rule version 5" },
+    { "ruleVersion": 6, "day": "2026-11-30", "what": "rule version 6", "importFileHash": "0x9ec9a51bcda418a265dc421ffd4452f56105b8d72c3f60a5dba713a5b5c3f0a5" },
+    { "ruleVersion": 7, "day": "2026-12-01", "what": "rule version 7", "wavesImportFileHash": "0xb25f07ff61a19b407da6fa7a02587d06dd15438a6dd867ce58d4435e198cd1c9" },
+    { "ruleVersion": 8, "day": "2026-12-02", "what": "rule version 8" },
+    { "ruleVersion": 9, "day": "2026-12-03", "what": "rule version 9" },
+    { "ruleVersion": 10, "day": "2026-12-04", "what": "rule version 10" },
+    { "ruleVersion": 11, "day": "2026-12-05", "what": "rule version 11" },
+    { "ruleVersion": 12, "day": "2026-12-07", "what": "rule version 12" },
+    { "ruleVersion": 13, "day": "2026-12-08", "what": "rule version 13", "handleFixFileHash": "0x9c1ab6f08df09b9337fefe5f5df421f533caac703e9261d2b1059c47bf196d4e", "ethStart": { "number": 26574595, "hash": "0xd10fcdde13d4ecaf3902d7b626426703d2b6559ddf3a1f19b3989a94f41af40a", "timestamp": 1796601431 } },
+    { "ruleVersion": 14, "day": "2026-12-09", "what": "rule version 14" },
+    { "ruleVersion": 15, "day": "2026-12-10", "what": "rule version 15" },
+    { "ruleVersion": 16, "day": "2026-12-11", "what": "rule version 16" },
+    { "ruleVersion": 17, "day": "2026-12-16", "what": "rule version 17" },
+    { "ruleVersion": 18, "day": "2026-12-18", "what": "rule version 18" },
+    { "ruleVersion": 19, "day": "2026-12-22", "what": "rule version 19" }
+  ]
+}

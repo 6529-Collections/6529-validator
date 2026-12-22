@@ -1,0 +1,268 @@
+{
+ "source": "validator 0.31.18 (the reference), vectors.json, section 8's unrealized: CHAIN-SPEC 8.8's read of a block's unrealized pair",
+ "unrealized": [
+  {
+   "name": "across a day boundary: epoch 1's 850 is justified under day N0's roster (more than 800), and epoch 2's 450 under day N0 + 1's, whose X of 600 lowers the need to more than 400",
+   "schedule": "one entry",
+   "slot": 5,
+   "epoch": 2,
+   "blockRoot": "0x3c5a635573cdabad131e8389f042518b5bb050f8c1582f06fbafde46415fecb6",
+   "finality": {
+    "bits": 0,
+    "prevJustified": {
+     "epoch": 0,
+     "root": "0x0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "currJustified": {
+     "epoch": 0,
+     "root": "0x0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "finalized": {
+     "epoch": 0,
+     "root": "0x0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "prevTargetWeight": 850,
+    "currTargetWeight": 450,
+    "oldestEpoch": 1
+   },
+   "checkpoints": [
+    {
+     "epoch": 1,
+     "root": "0x5db8c0573d1617c9a093efe9c67f2ef370d608f3633c804958171dc505ad36e1"
+    },
+    {
+     "epoch": 2,
+     "root": "0x7bfd975453b909267e867ae612805c69793bf8ef79754eefa11cba63c8a8f49e"
+    }
+   ],
+   "rosters": [
+    {
+     "day": 20769,
+     "W": 1200,
+     "X": 1200,
+     "F": 0
+    },
+    {
+     "day": 20770,
+     "W": 1200,
+     "X": 600,
+     "F": 0
+    }
+   ],
+   "unrealizedJustified": {
+    "epoch": 2,
+    "root": "0x7bfd975453b909267e867ae612805c69793bf8ef79754eefa11cba63c8a8f49e"
+   },
+   "unrealizedFinalized": {
+    "epoch": 0,
+    "root": "0x0000000000000000000000000000000000000000000000000000000000000000"
+   }
+  },
+  {
+   "name": "the same weights with day N0's roster for both days: epoch 2's 450 is not justified",
+   "schedule": "one entry",
+   "slot": 5,
+   "epoch": 2,
+   "blockRoot": "0x3c5a635573cdabad131e8389f042518b5bb050f8c1582f06fbafde46415fecb6",
+   "finality": {
+    "bits": 0,
+    "prevJustified": {
+     "epoch": 0,
+     "root": "0x0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "currJustified": {
+     "epoch": 0,
+     "root": "0x0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "finalized": {
+     "epoch": 0,
+     "root": "0x0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "prevTargetWeight": 850,
+    "currTargetWeight": 450,
+    "oldestEpoch": 1
+   },
+   "checkpoints": [
+    {
+     "epoch": 1,
+     "root": "0x5db8c0573d1617c9a093efe9c67f2ef370d608f3633c804958171dc505ad36e1"
+    },
+    {
+     "epoch": 2,
+     "root": "0x7bfd975453b909267e867ae612805c69793bf8ef79754eefa11cba63c8a8f49e"
+    }
+   ],
+   "rosters": [
+    {
+     "day": 20769,
+     "W": 1200,
+     "X": 1200,
+     "F": 0
+    },
+    {
+     "day": 20770,
+     "W": 1200,
+     "X": 1200,
+     "F": 0
+    }
+   ],
+   "unrealizedJustified": {
+    "epoch": 1,
+    "root": "0x5db8c0573d1617c9a093efe9c67f2ef370d608f3633c804958171dc505ad36e1"
+   },
+   "unrealizedFinalized": {
+    "epoch": 0,
+    "root": "0x0000000000000000000000000000000000000000000000000000000000000000"
+   }
+  },
+  {
+   "name": "across a schedule entry: epoch 3's 850 is more than 2/3 of 1,200, the values at the block's slot, but not more than 3/4, the values from epoch 4's first slot, which the read takes",
+   "schedule": "finalityNum 3 and finalityDen 4 from day N0 + 2",
+   "slot": 7,
+   "epoch": 3,
+   "blockRoot": "0x43d7c61e445810f32bab6c6df6886ab0b967bc38427c8ea2ad407c426aa68d16",
+   "finality": {
+    "bits": 0,
+    "prevJustified": {
+     "epoch": 0,
+     "root": "0x0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "currJustified": {
+     "epoch": 0,
+     "root": "0x0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "finalized": {
+     "epoch": 0,
+     "root": "0x0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "prevTargetWeight": 0,
+    "currTargetWeight": 850,
+    "oldestEpoch": 2
+   },
+   "checkpoints": [
+    {
+     "epoch": 2,
+     "root": "0x7bfd975453b909267e867ae612805c69793bf8ef79754eefa11cba63c8a8f49e"
+    },
+    {
+     "epoch": 3,
+     "root": "0x43491122c5dbddcd4b9a83d9d0204c944c934d6ec55bf280fe4e7075de52054d"
+    }
+   ],
+   "rosters": [
+    {
+     "day": 20770,
+     "W": 1200,
+     "X": 1200,
+     "F": 0
+    }
+   ],
+   "unrealizedJustified": {
+    "epoch": 0,
+    "root": "0x0000000000000000000000000000000000000000000000000000000000000000"
+   },
+   "unrealizedFinalized": {
+    "epoch": 0,
+    "root": "0x0000000000000000000000000000000000000000000000000000000000000000"
+   }
+  },
+  {
+   "name": "the same block under one entry: justified",
+   "schedule": "one entry",
+   "slot": 7,
+   "epoch": 3,
+   "blockRoot": "0x43d7c61e445810f32bab6c6df6886ab0b967bc38427c8ea2ad407c426aa68d16",
+   "finality": {
+    "bits": 0,
+    "prevJustified": {
+     "epoch": 0,
+     "root": "0x0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "currJustified": {
+     "epoch": 0,
+     "root": "0x0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "finalized": {
+     "epoch": 0,
+     "root": "0x0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "prevTargetWeight": 0,
+    "currTargetWeight": 850,
+    "oldestEpoch": 2
+   },
+   "checkpoints": [
+    {
+     "epoch": 2,
+     "root": "0x7bfd975453b909267e867ae612805c69793bf8ef79754eefa11cba63c8a8f49e"
+    },
+    {
+     "epoch": 3,
+     "root": "0x43491122c5dbddcd4b9a83d9d0204c944c934d6ec55bf280fe4e7075de52054d"
+    }
+   ],
+   "rosters": [
+    {
+     "day": 20770,
+     "W": 1200,
+     "X": 1200,
+     "F": 0
+    }
+   ],
+   "unrealizedJustified": {
+    "epoch": 3,
+    "root": "0x43491122c5dbddcd4b9a83d9d0204c944c934d6ec55bf280fe4e7075de52054d"
+   },
+   "unrealizedFinalized": {
+    "epoch": 0,
+    "root": "0x0000000000000000000000000000000000000000000000000000000000000000"
+   }
+  },
+  {
+   "name": "below epoch 2 the post-state's own: (0, zero) and (0, zero)",
+   "schedule": "one entry",
+   "slot": 3,
+   "epoch": 1,
+   "blockRoot": "0x5e701c081e56bd28bf16567324e9f5408cfce471687eee272a43ae1cb44403f7",
+   "finality": {
+    "bits": 0,
+    "prevJustified": {
+     "epoch": 0,
+     "root": "0x0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "currJustified": {
+     "epoch": 0,
+     "root": "0x0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "finalized": {
+     "epoch": 0,
+     "root": "0x0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "prevTargetWeight": 900,
+    "currTargetWeight": 0,
+    "oldestEpoch": 0
+   },
+   "checkpoints": [
+    {
+     "epoch": 1,
+     "root": "0x5db8c0573d1617c9a093efe9c67f2ef370d608f3633c804958171dc505ad36e1"
+    }
+   ],
+   "rosters": [
+    {
+     "day": 20769,
+     "W": 1200,
+     "X": 1200,
+     "F": 0
+    }
+   ],
+   "unrealizedJustified": {
+    "epoch": 0,
+    "root": "0x0000000000000000000000000000000000000000000000000000000000000000"
+   },
+   "unrealizedFinalized": {
+    "epoch": 0,
+    "root": "0x0000000000000000000000000000000000000000000000000000000000000000"
+   }
+  }
+ ]
+}

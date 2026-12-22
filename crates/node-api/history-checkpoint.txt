@@ -1,0 +1,16 @@
+# This release's history checkpoint (the network D156), embedded in the
+# validator at build time (node_api::release::HISTORY_CHECKPOINT_TEXT).
+#
+# A joining validator takes the network's history only if it matches this
+# checkpoint, or the certificates chain to it from here. One line:
+#
+#   cycle:cutoff number:historyRoot:historyCount:cycleRoot:rosterRoot
+#
+# The release pipeline writes it from its own node before the release is
+# tagged and commits it with the release:
+#
+#   python3 -I packaging/scripts/history_checkpoint.py write --data-dir DIR
+#
+# Compare it with your own full check (ethereum.history.mode = "full") if
+# you want to. A tag without a checkpoint fails the release workflow.
+20807:26667860:0x3558ddaf32ea9c9d8878c05a18a3b5765c2f557fc5b4f41dbed15e2718f7bdc5:424627:0xb63db8228acad5a7c845c12f6fcf628c4c12cd88196ab07d11924f7e041ca952:0x70507a2d041007c6d68a1bcb8177bb9b02efc68f752cdbaa22247e9cb61e4b7a

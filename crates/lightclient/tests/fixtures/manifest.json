@@ -1,0 +1,43 @@
+{
+  "fetched_at": "2026-10-14T22:11:56+00:00",
+  "wall_clock_slot_at_fetch": 15432657,
+  "primary_beacon_api": "https://lodestar-mainnet.chainsafe.io",
+  "secondary_beacon_api": "https://ethereum-beacon-api.publicnode.com",
+  "execution_rpc": "6529's JSON-RPC server",
+  "genesis_validators_root": "0x4b363db94e286120d76eb905340fdd4e54bfe9f06bf33ff6cf5ad27f511bfe95",
+  "requests": {
+    "bootstrap.json": "https://lodestar-mainnet.chainsafe.io/eth/v1/beacon/light_client/bootstrap/0x06d868f6cb5f982d333bbc439caa92c88d8ff7be357bf07ac921d573a63201b3",
+    "updates.json": "https://lodestar-mainnet.chainsafe.io/eth/v1/beacon/light_client/updates?start_period=1881&count=3",
+    "finality_update.json": "https://lodestar-mainnet.chainsafe.io/eth/v1/beacon/light_client/finality_update",
+    "execution_block.json": "6529's JSON-RPC server, eth_getBlockByNumber(0x18fae9e, false)"
+  },
+  "trusted_block_root": "0x06d868f6cb5f982d333bbc439caa92c88d8ff7be357bf07ac921d573a63201b3",
+  "trusted_block_slot": 15409152,
+  "periods": [
+    1881,
+    1882,
+    1883
+  ],
+  "expected_finalized_execution": {
+    "block_number": 26193566,
+    "block_hash": "0xa327dbca3cd57ebffbfbcf2cb836d5eb80a8a2c0933609a37d3c5df7b8669a7a"
+  },
+  "secondary_cross_check": {
+    "note": "Compared after lower-casing hex: the primary serves EIP-55 mixed-case addresses.",
+    "bootstrap_data_equal": true,
+    "updates_data_equal": [
+      true,
+      true,
+      true
+    ],
+    "trusted_root_canonical": true,
+    "trusted_root_finalized": true,
+    "finality_update_finalized_header_equal": true
+  },
+  "sha256": {
+    "bootstrap.json": "d1f620e5534eff0a8f75ac3b0bba649513ba8e6063da92f4d722630b0a9ea13b",
+    "updates.json": "483eb6d0432370e3e4ed61a4bad462e39693d621a4be3e92fb16f09bae1581ef",
+    "finality_update.json": "4c994afa4a17ab180003f6f4b323b6c56392399df9a6d2817b802f42abf3163b",
+    "execution_block.json": "8619e7d6ac90fb950529c5d722e9a1a562e841a993983997ed51d1456145d478"
+  }
+}

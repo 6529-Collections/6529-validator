@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  6529-Validator-Setup-<version>-x64.exe (WiX Toolset 5, Burn; packaging/
+  README.md, "Installers"). Built by packaging/scripts/installers.py setup
+  around the release's .msi:
+
+    wix build -arch x64 -ext WixToolset.BootstrapperApplications.wixext -d Version=0.1.0 -d Msi=X.msi
+              -d Icon=6529.ico -d Logo=6529-64.png -d Strings=setup-en-us.wxl -o Setup.exe setup.wxs
+
+  The window's words are ours (setup-en-us.wxl), not WiX's stock English
+  ("Installation Successfully Completed", "Please fix the issues and then
+  retry setup"; language round 3).
+
+  Windows draws one icon for every .msi file, so a downloaded .msi never
+  shows 6529's logo. This program carries it (Explorer, the download bar,
+  Installed apps) and installs the .msi it holds, byte for byte, as the
+  .msi alone would: the same program, service and data directory. One
+  window: Install, then Launch, which opens the 6529 Validator app.
+
+  Signing: Burn copies its engine to a temporary folder and runs the
+  installation from there, elevated, so the engine is signed on its own
+  before the whole file is (`wix burn detach`, sign the engine, `wix burn
+  reattach`, sign the result; packaging/README.md, "Signing").
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:bal="http://wixtoolset.org/schemas/v4/wxs/bal">
+  <Bundle Name="6529 Validator" Manufacturer="6529 Collection LLC" Version="$(var.Version)"
+          UpgradeCode="AE7F5F79-0140-439F-B378-42D6FDF20496" IconSourceFile="$(var.Icon)"
+          AboutUrl="https://6529.io/validator"
+          HelpUrl="https://6529.io/validator"
+          DisableModify="yes" Compressed="yes">
+    <!-- WiX's standard window: the logo, the license (Apache 2.0), Install. -->
+    <BootstrapperApplication>
+      <bal:WixStandardBootstrapperApplication Theme="hyperlinkLicense" LicenseUrl="https://www.apache.org/licenses/LICENSE-2.0"
+                                              LogoFile="$(var.Logo)" LocalizationFile="$(var.Strings)" ShowVersion="yes"
+                                              SuppressOptionsUI="yes" SuppressRepair="yes" />
+    </BootstrapperApplication>
+
+    <!-- The Launch button after the installation: the app, as the user
+         (the .msi's own "open the app" step runs only when the .msi is
+         installed by itself). -->
+    <Variable Name="LaunchTarget" Value="[ProgramFiles64Folder]6529 Validator\validator-app.exe" />
+
+    <!-- B136: the Windows user who launched Setup.exe. Set while Burn
+         detects, in its first process, which runs as that user; the .msi
+         runs later from the elevated one, as whoever approved the prompt. -->
+    <SetVariable Id="InstallingUser" Variable="InstallingUser" Value="[LogonUser]" Type="string" />
+
+    <!-- rc.26: GOING_BACK=1 on Setup.exe's command line reaches the .msi
+         (validator.wxs), whose uninstall then keeps the updater and the
+         app's Start at login. The updater passes it when it removes this
+         release's entry, going back across a version drop, in case Burn
+         still finds the .msi installed then. 0 otherwise. -->
+    <Variable Name="GOING_BACK" Value="0" Type="string" bal:Overridable="yes" />
+
+    <!-- DisableSystemRestore: Burn makes no system restore point before it
+         installs or removes, as the .msi makes none (MSIFASTINSTALL,
+         validator.wxs); the owner was surprised to find one (rc.8). -->
+    <Chain DisableSystemRestore="yes">
+      <!-- Installed apps lists this bundle, with the logo; the .msi's own
+           entry stays hidden while the bundle holds it. -->
+      <MsiPackage SourceFile="$(var.Msi)" Visible="no">
+        <!-- The .msi then leaves older Setup.exe entries to Burn, which
+             replaces a related bundle of the same version or older
+             (packaging/README.md, "Windows upgrades"). -->
+        <MsiProperty Name="VIA_SETUP" Value="1" />
+        <!-- B136: the Windows user who launched Setup.exe, which the .msi lets
+             open the validator too (its [UserSID] is whoever approved the
+             UAC prompt, often an administrator). -->
+        <MsiProperty Name="INSTALLING_USER" Value="[InstallingUser]" />
+        <MsiProperty Name="GOING_BACK" Value="[GOING_BACK]" />
+      </MsiPackage>
+    </Chain>
+  </Bundle>
+</Wix>

@@ -1,0 +1,1954 @@
+{
+  "cases": [
+    {
+      "about": "A node with no peer follows alone_ms after it starts.",
+      "cfg": {
+        "aloneMs": 60000,
+        "askMs": 30000,
+        "lagSlots": 32,
+        "releaseMs": 300000
+      },
+      "id": "start/alone",
+      "kind": "trace",
+      "startMs": 1000000,
+      "steps": [
+        {
+          "event": {
+            "op": "tick"
+          },
+          "expect": {
+            "effects": [],
+            "view": {
+              "checking": false,
+              "maySign": false,
+              "state": "catchingUp"
+            }
+          },
+          "nowMs": 1000001
+        },
+        {
+          "event": {
+            "op": "tick"
+          },
+          "expect": {
+            "effects": [],
+            "view": {
+              "checking": false,
+              "maySign": false,
+              "state": "catchingUp"
+            }
+          },
+          "nowMs": 1059999
+        },
+        {
+          "event": {
+            "op": "tick"
+          },
+          "expect": {
+            "effects": [
+              {
+                "op": "state",
+                "state": "following"
+              }
+            ],
+            "view": {
+              "checking": false,
+              "maySign": true,
+              "state": "following"
+            }
+          },
+          "nowMs": 1060000
+        }
+      ]
+    },
+    {
+      "about": "A node with peers whose statuses haven't come waits past alone_ms, and follows once one is heard.",
+      "cfg": {
+        "aloneMs": 60000,
+        "askMs": 30000,
+        "lagSlots": 32,
+        "releaseMs": 300000
+      },
+      "id": "start/peers-unheard",
+      "kind": "trace",
+      "startMs": 1000000,
+      "steps": [
+        {
+          "event": {
+            "catchingUp": false,
+            "heard": false,
+            "op": "sync",
+            "peers": true
+          },
+          "expect": {
+            "effects": [],
+            "view": {
+              "checking": false,
+              "maySign": false,
+              "state": "catchingUp"
+            }
+          },
+          "nowMs": 1000001
+        },
+        {
+          "event": {
+            "op": "tick"
+          },
+          "expect": {
+            "effects": [],
+            "view": {
+              "checking": false,
+              "maySign": false,
+              "state": "catchingUp"
+            }
+          },
+          "nowMs": 1060000
+        },
+        {
+          "event": {
+            "catchingUp": false,
+            "heard": true,
+            "op": "sync",
+            "peers": true
+          },
+          "expect": {
+            "effects": [
+              {
+                "op": "state",
+                "state": "following"
+              }
+            ],
+            "view": {
+              "checking": false,
+              "maySign": true,
+              "state": "following"
+            }
+          },
+          "nowMs": 1090000
+        }
+      ]
+    },
+    {
+      "about": "A list that comes after release_ms and names a newer release still says the update is coming; a second is illegal.",
+      "cfg": {
+        "aloneMs": 60000,
+        "askMs": 30000,
+        "lagSlots": 32,
+        "releaseMs": 300000
+      },
+      "id": "stop/late-list",
+      "kind": "trace",
+      "startMs": 1000000,
+      "steps": [
+        {
+          "event": {
+            "catchingUp": false,
+            "heard": true,
+            "op": "sync",
+            "peers": true
+          },
+          "expect": {
+            "effects": [
+              {
+                "op": "state",
+                "state": "following"
+              }
+            ],
+            "view": {
+              "checking": false,
+              "maySign": true,
+              "state": "following"
+            }
+          },
+          "nowMs": 1000001
+        },
+        {
+          "event": {
+            "op": "unfollowable",
+            "target": {
+              "epoch": 9,
+              "root": "0x7777777777777777777777777777777777777777777777777777777777777777"
+            }
+          },
+          "expect": {
+            "effects": [
+              {
+                "op": "fetchReleases"
+              }
+            ],
+            "view": {
+              "checking": true,
+              "maySign": true,
+              "state": "following"
+            }
+          },
+          "nowMs": 1000002
+        },
+        {
+          "event": {
+            "op": "tick"
+          },
+          "expect": {
+            "effects": [
+              {
+                "op": "state",
+                "state": {
+                  "stopped": {
+                    "target": {
+                      "epoch": 9,
+                      "root": "0x7777777777777777777777777777777777777777777777777777777777777777"
+                    },
+                    "why": "releaseMayNeedUpdate"
+                  }
+                }
+              }
+            ],
+            "view": {
+              "checking": true,
+              "maySign": false,
+              "state": {
+                "stopped": {
+                  "target": {
+                    "epoch": 9,
+                    "root": "0x7777777777777777777777777777777777777777777777777777777777777777"
+                  },
+                  "why": "releaseMayNeedUpdate"
+                }
+              }
+            }
+          },
+          "nowMs": 1300002
+        },
+        {
+          "event": {
+            "newer": true,
+            "op": "releaseList"
+          },
+          "expect": {
+            "effects": [
+              {
+                "op": "state",
+                "state": {
+                  "stopped": {
+                    "target": {
+                      "epoch": 9,
+                      "root": "0x7777777777777777777777777777777777777777777777777777777777777777"
+                    },
+                    "why": "updateComing"
+                  }
+                }
+              }
+            ],
+            "view": {
+              "checking": false,
+              "maySign": false,
+              "state": {
+                "stopped": {
+                  "target": {
+                    "epoch": 9,
+                    "root": "0x7777777777777777777777777777777777777777777777777777777777777777"
+                  },
+                  "why": "updateComing"
+                }
+              }
+            }
+          },
+          "nowMs": 1300003
+        },
+        {
+          "event": {
+            "newer": true,
+            "op": "releaseList"
+          },
+          "expect": {
+            "effects": [
+              {
+                "illegal": "unaskedList",
+                "op": "illegal"
+              }
+            ],
+            "view": {
+              "checking": false,
+              "maySign": false,
+              "state": {
+                "stopped": {
+                  "target": {
+                    "epoch": 9,
+                    "root": "0x7777777777777777777777777777777777777777777777777777777777777777"
+                  },
+                  "why": "updateComing"
+                }
+              }
+            }
+          },
+          "nowMs": 1300004
+        }
+      ]
+    },
+    {
+      "about": "The first peer heard makes the node follow; sync's catching up stops it signing until sync is done.",
+      "cfg": {
+        "aloneMs": 60000,
+        "askMs": 30000,
+        "lagSlots": 32,
+        "releaseMs": 300000
+      },
+      "id": "sync/heard-then-catch-up",
+      "kind": "trace",
+      "startMs": 1000000,
+      "steps": [
+        {
+          "event": {
+            "catchingUp": false,
+            "heard": true,
+            "op": "sync",
+            "peers": true
+          },
+          "expect": {
+            "effects": [
+              {
+                "op": "state",
+                "state": "following"
+              }
+            ],
+            "view": {
+              "checking": false,
+              "maySign": true,
+              "state": "following"
+            }
+          },
+          "nowMs": 1000001
+        },
+        {
+          "event": {
+            "catchingUp": true,
+            "heard": true,
+            "op": "sync",
+            "peers": true
+          },
+          "expect": {
+            "effects": [
+              {
+                "op": "state",
+                "state": "catchingUp"
+              }
+            ],
+            "view": {
+              "checking": false,
+              "maySign": false,
+              "state": "catchingUp"
+            }
+          },
+          "nowMs": 1000002
+        },
+        {
+          "event": {
+            "catchingUp": false,
+            "heard": true,
+            "op": "sync",
+            "peers": true
+          },
+          "expect": {
+            "effects": [
+              {
+                "op": "state",
+                "state": "following"
+              }
+            ],
+            "view": {
+              "checking": false,
+              "maySign": true,
+              "state": "following"
+            }
+          },
+          "nowMs": 1000003
+        }
+      ]
+    },
+    {
+      "about": "Forty empty slots: the node follows throughout, and alerts at most once every ask_ms once the lag passes lag_slots.",
+      "cfg": {
+        "aloneMs": 60000,
+        "askMs": 30000,
+        "lagSlots": 32,
+        "releaseMs": 300000
+      },
+      "id": "clock/empty-slots",
+      "kind": "trace",
+      "startMs": 1000000,
+      "steps": [
+        {
+          "event": {
+            "catchingUp": false,
+            "heard": true,
+            "op": "sync",
+            "peers": true
+          },
+          "expect": {
+            "effects": [
+              {
+                "op": "state",
+                "state": "following"
+              }
+            ],
+            "view": {
+              "checking": false,
+              "maySign": true,
+              "state": "following"
+            }
+          },
+          "nowMs": 1000001
+        },
+        {
+          "event": {
+            "headSlot": 10,
+            "nowSlot": 11,
+            "op": "head"
+          },
+          "expect": {
+            "effects": [],
+            "view": {
+              "checking": false,
+              "maySign": true,
+              "state": "following"
+            }
+          },
+          "nowMs": 1000002
+        },
+        {
+          "event": {
+            "headSlot": 10,
+            "nowSlot": 12,
+            "op": "head"
+          },
+          "expect": {
+            "effects": [],
+            "view": {
+              "checking": false,
+              "maySign": true,
+              "state": "following"
+            }
+          },
+          "nowMs": 1030002
+        },
+        {
+          "event": {
+            "headSlot": 10,
+            "nowSlot": 13,
+            "op": "head"
+          },
+          "expect": {
+            "effects": [],
+            "view": {
+              "checking": false,
+              "maySign": true,
+              "state": "following"
+            }
+          },
+          "nowMs": 1060002
+        },
+        {
+          "event": {
+            "headSlot": 10,
+            "nowSlot": 14,
+            "op": "head"
+          },
+          "expect": {
+            "effects": [],
+            "view": {
+              "checking": false,
+              "maySign": true,
+              "state": "following"
+            }
+          },
+          "nowMs": 1090002
+        },
+        {
+          "event": {
+            "headSlot": 10,
+            "nowSlot": 15,
+            "op": "head"
+          },
+          "expect": {
+            "effects": [],
+            "view": {
+              "checking": false,
+              "maySign": true,
+              "state": "following"
+            }
+          },
+          "nowMs": 1120002
+        },
+        {
+          "event": {
+            "headSlot": 10,
+            "nowSlot": 16,
+            "op": "head"
+          },
+          "expect": {
+            "effects": [],
+            "view": {
+              "checking": false,
+              "maySign": true,
+              "state": "following"
+            }
+          },
+          "nowMs": 1150002
+        },
+        {
+          "event": {
+            "headSlot": 10,
+            "nowSlot": 17,
+            "op": "head"
+          },
+          "expect": {
+            "effects": [],
+            "view": {
+              "checking": false,
+              "maySign": true,
+              "state": "following"
+            }
+          },
+          "nowMs": 1180002
+        },
+        {
+          "event": {
+            "headSlot": 10,
+            "nowSlot": 18,
+            "op": "head"
+          },
+          "expect": {
+            "effects": [],
+            "view": {
+              "checking": false,
+              "maySign": true,
+              "state": "following"
+            }
+          },
+          "nowMs": 1210002
+        },
+        {
+          "event": {
+            "headSlot": 10,
+            "nowSlot": 19,
+            "op": "head"
+          },
+          "expect": {
+            "effects": [],
+            "view": {
+              "checking": false,
+              "maySign": true,
+              "state": "following"
+            }
+          },
+          "nowMs": 1240002
+        },
+        {
+          "event": {
+            "headSlot": 10,
+            "nowSlot": 20,
+            "op": "head"
+          },
+          "expect": {
+            "effects": [],
+            "view": {
+              "checking": false,
+              "maySign": true,
+              "state": "following"
+            }
+          },
+          "nowMs": 1270002
+        },
+        {
+          "event": {
+            "headSlot": 10,
+            "nowSlot": 21,
+            "op": "head"
+          },
+          "expect": {
+            "effects": [],
+            "view": {
+              "checking": false,
+              "maySign": true,
+              "state": "following"
+            }
+          },
+          "nowMs": 1300002
+        },
+        {
+          "event": {
+            "headSlot": 10,
+            "nowSlot": 22,
+            "op": "head"
+          },
+          "expect": {
+            "effects": [],
+            "view": {
+              "checking": false,
+              "maySign": true,
+              "state": "following"
+            }
+          },
+          "nowMs": 1330002
+        },
+        {
+          "event": {
+            "headSlot": 10,
+            "nowSlot": 23,
+            "op": "head"
+          },
+          "expect": {
+            "effects": [],
+            "view": {
+              "checking": false,
+              "maySign": true,
+              "state": "following"
+            }
+          },
+          "nowMs": 1360002
+        },
+        {
+          "event": {
+            "headSlot": 10,
+            "nowSlot": 24,
+            "op": "head"
+          },
+          "expect": {
+            "effects": [],
+            "view": {
+              "checking": false,
+              "maySign": true,
+              "state": "following"
+            }
+          },
+          "nowMs": 1390002
+        },
+        {
+          "event": {
+            "headSlot": 10,
+            "nowSlot": 25,
+            "op": "head"
+          },
+          "expect": {
+            "effects": [],
+            "view": {
+              "checking": false,
+              "maySign": true,
+              "state": "following"
+            }
+          },
+          "nowMs": 1420002
+        },
+        {
+          "event": {
+            "headSlot": 10,
+            "nowSlot": 26,
+            "op": "head"
+          },
+          "expect": {
+            "effects": [],
+            "view": {
+              "checking": false,
+              "maySign": true,
+              "state": "following"
+            }
+          },
+          "nowMs": 1450002
+        },
+        {
+          "event": {
+            "headSlot": 10,
+            "nowSlot": 27,
+            "op": "head"
+          },
+          "expect": {
+            "effects": [],
+            "view": {
+              "checking": false,
+              "maySign": true,
+              "state": "following"
+            }
+          },
+          "nowMs": 1480002
+        },
+        {
+          "event": {
+            "headSlot": 10,
+            "nowSlot": 28,
+            "op": "head"
+          },
+          "expect": {
+            "effects": [],
+            "view": {
+              "checking": false,
+              "maySign": true,
+              "state": "following"
+            }
+          },
+          "nowMs": 1510002
+        },
+        {
+          "event": {
+            "headSlot": 10,
+            "nowSlot": 29,
+            "op": "head"
+          },
+          "expect": {
+            "effects": [],
+            "view": {
+              "checking": false,
+              "maySign": true,
+              "state": "following"
+            }
+          },
+          "nowMs": 1540002
+        },
+        {
+          "event": {
+            "headSlot": 10,
+            "nowSlot": 30,
+            "op": "head"
+          },
+          "expect": {
+            "effects": [],
+            "view": {
+              "checking": false,
+              "maySign": true,
+              "state": "following"
+            }
+          },
+          "nowMs": 1570002
+        },
+        {
+          "event": {
+            "headSlot": 10,
+            "nowSlot": 31,
+            "op": "head"
+          },
+          "expect": {
+            "effects": [],
+            "view": {
+              "checking": false,
+              "maySign": true,
+              "state": "following"
+            }
+          },
+          "nowMs": 1600002
+        },
+        {
+          "event": {
+            "headSlot": 10,
+            "nowSlot": 32,
+            "op": "head"
+          },
+          "expect": {
+            "effects": [],
+            "view": {
+              "checking": false,
+              "maySign": true,
+              "state": "following"
+            }
+          },
+          "nowMs": 1630002
+        },
+        {
+          "event": {
+            "headSlot": 10,
+            "nowSlot": 33,
+            "op": "head"
+          },
+          "expect": {
+            "effects": [],
+            "view": {
+              "checking": false,
+              "maySign": true,
+              "state": "following"
+            }
+          },
+          "nowMs": 1660002
+        },
+        {
+          "event": {
+            "headSlot": 10,
+            "nowSlot": 34,
+            "op": "head"
+          },
+          "expect": {
+            "effects": [],
+            "view": {
+              "checking": false,
+              "maySign": true,
+              "state": "following"
+            }
+          },
+          "nowMs": 1690002
+        },
+        {
+          "event": {
+            "headSlot": 10,
+            "nowSlot": 35,
+            "op": "head"
+          },
+          "expect": {
+            "effects": [],
+            "view": {
+              "checking": false,
+              "maySign": true,
+              "state": "following"
+            }
+          },
+          "nowMs": 1720002
+        },
+        {
+          "event": {
+            "headSlot": 10,
+            "nowSlot": 36,
+            "op": "head"
+          },
+          "expect": {
+            "effects": [],
+            "view": {
+              "checking": false,
+              "maySign": true,
+              "state": "following"
+            }
+          },
+          "nowMs": 1750002
+        },
+        {
+          "event": {
+            "headSlot": 10,
+            "nowSlot": 37,
+            "op": "head"
+          },
+          "expect": {
+            "effects": [],
+            "view": {
+              "checking": false,
+              "maySign": true,
+              "state": "following"
+            }
+          },
+          "nowMs": 1780002
+        },
+        {
+          "event": {
+            "headSlot": 10,
+            "nowSlot": 38,
+            "op": "head"
+          },
+          "expect": {
+            "effects": [],
+            "view": {
+              "checking": false,
+              "maySign": true,
+              "state": "following"
+            }
+          },
+          "nowMs": 1810002
+        },
+        {
+          "event": {
+            "headSlot": 10,
+            "nowSlot": 39,
+            "op": "head"
+          },
+          "expect": {
+            "effects": [],
+            "view": {
+              "checking": false,
+              "maySign": true,
+              "state": "following"
+            }
+          },
+          "nowMs": 1840002
+        },
+        {
+          "event": {
+            "headSlot": 10,
+            "nowSlot": 40,
+            "op": "head"
+          },
+          "expect": {
+            "effects": [],
+            "view": {
+              "checking": false,
+              "maySign": true,
+              "state": "following"
+            }
+          },
+          "nowMs": 1870002
+        },
+        {
+          "event": {
+            "headSlot": 10,
+            "nowSlot": 41,
+            "op": "head"
+          },
+          "expect": {
+            "effects": [],
+            "view": {
+              "checking": false,
+              "maySign": true,
+              "state": "following"
+            }
+          },
+          "nowMs": 1900002
+        },
+        {
+          "event": {
+            "headSlot": 10,
+            "nowSlot": 42,
+            "op": "head"
+          },
+          "expect": {
+            "effects": [],
+            "view": {
+              "checking": false,
+              "maySign": true,
+              "state": "following"
+            }
+          },
+          "nowMs": 1930002
+        },
+        {
+          "event": {
+            "headSlot": 10,
+            "nowSlot": 43,
+            "op": "head"
+          },
+          "expect": {
+            "effects": [
+              {
+                "behind": 33,
+                "op": "lagging"
+              }
+            ],
+            "view": {
+              "checking": false,
+              "maySign": true,
+              "state": "following"
+            }
+          },
+          "nowMs": 1960002
+        },
+        {
+          "event": {
+            "headSlot": 10,
+            "nowSlot": 44,
+            "op": "head"
+          },
+          "expect": {
+            "effects": [
+              {
+                "behind": 34,
+                "op": "lagging"
+              }
+            ],
+            "view": {
+              "checking": false,
+              "maySign": true,
+              "state": "following"
+            }
+          },
+          "nowMs": 1990002
+        },
+        {
+          "event": {
+            "headSlot": 10,
+            "nowSlot": 45,
+            "op": "head"
+          },
+          "expect": {
+            "effects": [
+              {
+                "behind": 35,
+                "op": "lagging"
+              }
+            ],
+            "view": {
+              "checking": false,
+              "maySign": true,
+              "state": "following"
+            }
+          },
+          "nowMs": 2020002
+        },
+        {
+          "event": {
+            "headSlot": 10,
+            "nowSlot": 46,
+            "op": "head"
+          },
+          "expect": {
+            "effects": [
+              {
+                "behind": 36,
+                "op": "lagging"
+              }
+            ],
+            "view": {
+              "checking": false,
+              "maySign": true,
+              "state": "following"
+            }
+          },
+          "nowMs": 2050002
+        },
+        {
+          "event": {
+            "headSlot": 10,
+            "nowSlot": 47,
+            "op": "head"
+          },
+          "expect": {
+            "effects": [
+              {
+                "behind": 37,
+                "op": "lagging"
+              }
+            ],
+            "view": {
+              "checking": false,
+              "maySign": true,
+              "state": "following"
+            }
+          },
+          "nowMs": 2080002
+        },
+        {
+          "event": {
+            "headSlot": 10,
+            "nowSlot": 48,
+            "op": "head"
+          },
+          "expect": {
+            "effects": [
+              {
+                "behind": 38,
+                "op": "lagging"
+              }
+            ],
+            "view": {
+              "checking": false,
+              "maySign": true,
+              "state": "following"
+            }
+          },
+          "nowMs": 2110002
+        },
+        {
+          "event": {
+            "headSlot": 10,
+            "nowSlot": 49,
+            "op": "head"
+          },
+          "expect": {
+            "effects": [
+              {
+                "behind": 39,
+                "op": "lagging"
+              }
+            ],
+            "view": {
+              "checking": false,
+              "maySign": true,
+              "state": "following"
+            }
+          },
+          "nowMs": 2140002
+        },
+        {
+          "event": {
+            "headSlot": 10,
+            "nowSlot": 50,
+            "op": "head"
+          },
+          "expect": {
+            "effects": [
+              {
+                "behind": 40,
+                "op": "lagging"
+              }
+            ],
+            "view": {
+              "checking": false,
+              "maySign": true,
+              "state": "following"
+            }
+          },
+          "nowMs": 2170002
+        }
+      ]
+    },
+    {
+      "about": "8.7: the release list first, then stopped; a second target is ignored; sync doesn't lift the stop; holding the target's block does.",
+      "cfg": {
+        "aloneMs": 60000,
+        "askMs": 30000,
+        "lagSlots": 32,
+        "releaseMs": 300000
+      },
+      "id": "stop/and-resume",
+      "kind": "trace",
+      "startMs": 1000000,
+      "steps": [
+        {
+          "event": {
+            "catchingUp": false,
+            "heard": true,
+            "op": "sync",
+            "peers": true
+          },
+          "expect": {
+            "effects": [
+              {
+                "op": "state",
+                "state": "following"
+              }
+            ],
+            "view": {
+              "checking": false,
+              "maySign": true,
+              "state": "following"
+            }
+          },
+          "nowMs": 1000001
+        },
+        {
+          "event": {
+            "op": "unfollowable",
+            "target": {
+              "epoch": 9,
+              "root": "0x7777777777777777777777777777777777777777777777777777777777777777"
+            }
+          },
+          "expect": {
+            "effects": [
+              {
+                "op": "fetchReleases"
+              }
+            ],
+            "view": {
+              "checking": true,
+              "maySign": true,
+              "state": "following"
+            }
+          },
+          "nowMs": 1000002
+        },
+        {
+          "event": {
+            "op": "unfollowable",
+            "target": {
+              "epoch": 10,
+              "root": "0x7979797979797979797979797979797979797979797979797979797979797979"
+            }
+          },
+          "expect": {
+            "effects": [],
+            "view": {
+              "checking": true,
+              "maySign": true,
+              "state": "following"
+            }
+          },
+          "nowMs": 1000003
+        },
+        {
+          "event": {
+            "newer": false,
+            "op": "releaseList"
+          },
+          "expect": {
+            "effects": [
+              {
+                "op": "state",
+                "state": {
+                  "stopped": {
+                    "target": {
+                      "epoch": 9,
+                      "root": "0x7777777777777777777777777777777777777777777777777777777777777777"
+                    },
+                    "why": "releaseMayNeedUpdate"
+                  }
+                }
+              }
+            ],
+            "view": {
+              "checking": false,
+              "maySign": false,
+              "state": {
+                "stopped": {
+                  "target": {
+                    "epoch": 9,
+                    "root": "0x7777777777777777777777777777777777777777777777777777777777777777"
+                  },
+                  "why": "releaseMayNeedUpdate"
+                }
+              }
+            }
+          },
+          "nowMs": 1000004
+        },
+        {
+          "event": {
+            "catchingUp": true,
+            "heard": true,
+            "op": "sync",
+            "peers": true
+          },
+          "expect": {
+            "effects": [],
+            "view": {
+              "checking": false,
+              "maySign": false,
+              "state": {
+                "stopped": {
+                  "target": {
+                    "epoch": 9,
+                    "root": "0x7777777777777777777777777777777777777777777777777777777777777777"
+                  },
+                  "why": "releaseMayNeedUpdate"
+                }
+              }
+            }
+          },
+          "nowMs": 1000005
+        },
+        {
+          "event": {
+            "catchingUp": false,
+            "heard": true,
+            "op": "sync",
+            "peers": true
+          },
+          "expect": {
+            "effects": [],
+            "view": {
+              "checking": false,
+              "maySign": false,
+              "state": {
+                "stopped": {
+                  "target": {
+                    "epoch": 9,
+                    "root": "0x7777777777777777777777777777777777777777777777777777777777777777"
+                  },
+                  "why": "releaseMayNeedUpdate"
+                }
+              }
+            }
+          },
+          "nowMs": 1000006
+        },
+        {
+          "event": {
+            "op": "held",
+            "root": "0x7878787878787878787878787878787878787878787878787878787878787878"
+          },
+          "expect": {
+            "effects": [],
+            "view": {
+              "checking": false,
+              "maySign": false,
+              "state": {
+                "stopped": {
+                  "target": {
+                    "epoch": 9,
+                    "root": "0x7777777777777777777777777777777777777777777777777777777777777777"
+                  },
+                  "why": "releaseMayNeedUpdate"
+                }
+              }
+            }
+          },
+          "nowMs": 1000007
+        },
+        {
+          "event": {
+            "op": "held",
+            "root": "0x7777777777777777777777777777777777777777777777777777777777777777"
+          },
+          "expect": {
+            "effects": [
+              {
+                "op": "state",
+                "state": "following"
+              }
+            ],
+            "view": {
+              "checking": false,
+              "maySign": true,
+              "state": "following"
+            }
+          },
+          "nowMs": 1000008
+        }
+      ]
+    },
+    {
+      "about": "A release list naming a newer release settles it: stopped, the update coming.",
+      "cfg": {
+        "aloneMs": 60000,
+        "askMs": 30000,
+        "lagSlots": 32,
+        "releaseMs": 300000
+      },
+      "id": "stop/newer-release",
+      "kind": "trace",
+      "startMs": 1000000,
+      "steps": [
+        {
+          "event": {
+            "catchingUp": false,
+            "heard": true,
+            "op": "sync",
+            "peers": true
+          },
+          "expect": {
+            "effects": [
+              {
+                "op": "state",
+                "state": "following"
+              }
+            ],
+            "view": {
+              "checking": false,
+              "maySign": true,
+              "state": "following"
+            }
+          },
+          "nowMs": 1000001
+        },
+        {
+          "event": {
+            "op": "unfollowable",
+            "target": {
+              "epoch": 9,
+              "root": "0x7777777777777777777777777777777777777777777777777777777777777777"
+            }
+          },
+          "expect": {
+            "effects": [
+              {
+                "op": "fetchReleases"
+              }
+            ],
+            "view": {
+              "checking": true,
+              "maySign": true,
+              "state": "following"
+            }
+          },
+          "nowMs": 1000002
+        },
+        {
+          "event": {
+            "newer": true,
+            "op": "releaseList"
+          },
+          "expect": {
+            "effects": [
+              {
+                "op": "state",
+                "state": {
+                  "stopped": {
+                    "target": {
+                      "epoch": 9,
+                      "root": "0x7777777777777777777777777777777777777777777777777777777777777777"
+                    },
+                    "why": "updateComing"
+                  }
+                }
+              }
+            ],
+            "view": {
+              "checking": false,
+              "maySign": false,
+              "state": {
+                "stopped": {
+                  "target": {
+                    "epoch": 9,
+                    "root": "0x7777777777777777777777777777777777777777777777777777777777777777"
+                  },
+                  "why": "updateComing"
+                }
+              }
+            }
+          },
+          "nowMs": 1000003
+        }
+      ]
+    },
+    {
+      "about": "The release list's start of rules this release can't run: stopped at once, no list fetched, no 8.7 target taken; a newer list's word updates why; the same sequence lifts nothing, a newer one does.",
+      "cfg": {
+        "aloneMs": 60000,
+        "askMs": 30000,
+        "lagSlots": 32,
+        "releaseMs": 300000
+      },
+      "id": "stop/rules",
+      "kind": "trace",
+      "startMs": 1000000,
+      "steps": [
+        {
+          "event": {
+            "catchingUp": false,
+            "heard": true,
+            "op": "sync",
+            "peers": true
+          },
+          "expect": {
+            "effects": [
+              {
+                "op": "state",
+                "state": "following"
+              }
+            ],
+            "view": {
+              "checking": false,
+              "maySign": true,
+              "state": "following"
+            }
+          },
+          "nowMs": 1000001
+        },
+        {
+          "event": {
+            "newer": false,
+            "op": "rulesDue",
+            "ruleVersion": 6,
+            "sequence": 5,
+            "slot": 47520
+          },
+          "expect": {
+            "effects": [
+              {
+                "op": "state",
+                "state": {
+                  "stopped": {
+                    "rules": {
+                      "ruleVersion": 6,
+                      "sequence": 5,
+                      "slot": 47520
+                    },
+                    "why": "releaseMayNeedUpdate"
+                  }
+                }
+              }
+            ],
+            "view": {
+              "checking": false,
+              "maySign": false,
+              "state": {
+                "stopped": {
+                  "rules": {
+                    "ruleVersion": 6,
+                    "sequence": 5,
+                    "slot": 47520
+                  },
+                  "why": "releaseMayNeedUpdate"
+                }
+              }
+            }
+          },
+          "nowMs": 1000002
+        },
+        {
+          "event": {
+            "op": "held",
+            "root": "0x0000000000000000000000000000000000000000000000000000000000000000"
+          },
+          "expect": {
+            "effects": [],
+            "view": {
+              "checking": false,
+              "maySign": false,
+              "state": {
+                "stopped": {
+                  "rules": {
+                    "ruleVersion": 6,
+                    "sequence": 5,
+                    "slot": 47520
+                  },
+                  "why": "releaseMayNeedUpdate"
+                }
+              }
+            }
+          },
+          "nowMs": 1000003
+        },
+        {
+          "event": {
+            "op": "unfollowable",
+            "target": {
+              "epoch": 9,
+              "root": "0x7777777777777777777777777777777777777777777777777777777777777777"
+            }
+          },
+          "expect": {
+            "effects": [],
+            "view": {
+              "checking": false,
+              "maySign": false,
+              "state": {
+                "stopped": {
+                  "rules": {
+                    "ruleVersion": 6,
+                    "sequence": 5,
+                    "slot": 47520
+                  },
+                  "why": "releaseMayNeedUpdate"
+                }
+              }
+            }
+          },
+          "nowMs": 1000004
+        },
+        {
+          "event": {
+            "newer": true,
+            "op": "rulesDue",
+            "ruleVersion": 6,
+            "sequence": 6,
+            "slot": 47520
+          },
+          "expect": {
+            "effects": [
+              {
+                "op": "state",
+                "state": {
+                  "stopped": {
+                    "rules": {
+                      "ruleVersion": 6,
+                      "sequence": 6,
+                      "slot": 47520
+                    },
+                    "why": "updateComing"
+                  }
+                }
+              }
+            ],
+            "view": {
+              "checking": false,
+              "maySign": false,
+              "state": {
+                "stopped": {
+                  "rules": {
+                    "ruleVersion": 6,
+                    "sequence": 6,
+                    "slot": 47520
+                  },
+                  "why": "updateComing"
+                }
+              }
+            }
+          },
+          "nowMs": 1000005
+        },
+        {
+          "event": {
+            "op": "rulesLifted",
+            "sequence": 6
+          },
+          "expect": {
+            "effects": [],
+            "view": {
+              "checking": false,
+              "maySign": false,
+              "state": {
+                "stopped": {
+                  "rules": {
+                    "ruleVersion": 6,
+                    "sequence": 6,
+                    "slot": 47520
+                  },
+                  "why": "updateComing"
+                }
+              }
+            }
+          },
+          "nowMs": 1000006
+        },
+        {
+          "event": {
+            "op": "rulesLifted",
+            "sequence": 7
+          },
+          "expect": {
+            "effects": [
+              {
+                "op": "state",
+                "state": "following"
+              }
+            ],
+            "view": {
+              "checking": false,
+              "maySign": true,
+              "state": "following"
+            }
+          },
+          "nowMs": 1000007
+        }
+      ]
+    },
+    {
+      "about": "8.7's stop, then the rules' start: the rules' stop is the one shown; holding 8.7's target ends 8.7's alone; a newer list ends the rules'.",
+      "cfg": {
+        "aloneMs": 60000,
+        "askMs": 30000,
+        "lagSlots": 32,
+        "releaseMs": 300000
+      },
+      "id": "stop/rules-and-8.7",
+      "kind": "trace",
+      "startMs": 1000000,
+      "steps": [
+        {
+          "event": {
+            "catchingUp": false,
+            "heard": true,
+            "op": "sync",
+            "peers": true
+          },
+          "expect": {
+            "effects": [
+              {
+                "op": "state",
+                "state": "following"
+              }
+            ],
+            "view": {
+              "checking": false,
+              "maySign": true,
+              "state": "following"
+            }
+          },
+          "nowMs": 1000001
+        },
+        {
+          "event": {
+            "op": "unfollowable",
+            "target": {
+              "epoch": 9,
+              "root": "0x7777777777777777777777777777777777777777777777777777777777777777"
+            }
+          },
+          "expect": {
+            "effects": [
+              {
+                "op": "fetchReleases"
+              }
+            ],
+            "view": {
+              "checking": true,
+              "maySign": true,
+              "state": "following"
+            }
+          },
+          "nowMs": 1000002
+        },
+        {
+          "event": {
+            "newer": false,
+            "op": "releaseList"
+          },
+          "expect": {
+            "effects": [
+              {
+                "op": "state",
+                "state": {
+                  "stopped": {
+                    "target": {
+                      "epoch": 9,
+                      "root": "0x7777777777777777777777777777777777777777777777777777777777777777"
+                    },
+                    "why": "releaseMayNeedUpdate"
+                  }
+                }
+              }
+            ],
+            "view": {
+              "checking": false,
+              "maySign": false,
+              "state": {
+                "stopped": {
+                  "target": {
+                    "epoch": 9,
+                    "root": "0x7777777777777777777777777777777777777777777777777777777777777777"
+                  },
+                  "why": "releaseMayNeedUpdate"
+                }
+              }
+            }
+          },
+          "nowMs": 1000003
+        },
+        {
+          "event": {
+            "newer": true,
+            "op": "rulesDue",
+            "ruleVersion": 6,
+            "sequence": 5,
+            "slot": 47520
+          },
+          "expect": {
+            "effects": [
+              {
+                "op": "state",
+                "state": {
+                  "stopped": {
+                    "rules": {
+                      "ruleVersion": 6,
+                      "sequence": 5,
+                      "slot": 47520
+                    },
+                    "why": "updateComing"
+                  }
+                }
+              }
+            ],
+            "view": {
+              "checking": false,
+              "maySign": false,
+              "state": {
+                "stopped": {
+                  "rules": {
+                    "ruleVersion": 6,
+                    "sequence": 5,
+                    "slot": 47520
+                  },
+                  "why": "updateComing"
+                }
+              }
+            }
+          },
+          "nowMs": 1000004
+        },
+        {
+          "event": {
+            "op": "held",
+            "root": "0x7777777777777777777777777777777777777777777777777777777777777777"
+          },
+          "expect": {
+            "effects": [],
+            "view": {
+              "checking": false,
+              "maySign": false,
+              "state": {
+                "stopped": {
+                  "rules": {
+                    "ruleVersion": 6,
+                    "sequence": 5,
+                    "slot": 47520
+                  },
+                  "why": "updateComing"
+                }
+              }
+            }
+          },
+          "nowMs": 1000005
+        },
+        {
+          "event": {
+            "op": "rulesLifted",
+            "sequence": 6
+          },
+          "expect": {
+            "effects": [
+              {
+                "op": "state",
+                "state": "following"
+              }
+            ],
+            "view": {
+              "checking": false,
+              "maySign": true,
+              "state": "following"
+            }
+          },
+          "nowMs": 1000006
+        }
+      ]
+    },
+    {
+      "about": "No release list within release_ms: stopped; the late list names a newer release, so the update is coming; a clock that goes back is illegal.",
+      "cfg": {
+        "aloneMs": 60000,
+        "askMs": 30000,
+        "lagSlots": 32,
+        "releaseMs": 300000
+      },
+      "id": "stop/no-list",
+      "kind": "trace",
+      "startMs": 1000000,
+      "steps": [
+        {
+          "event": {
+            "catchingUp": false,
+            "heard": true,
+            "op": "sync",
+            "peers": true
+          },
+          "expect": {
+            "effects": [
+              {
+                "op": "state",
+                "state": "following"
+              }
+            ],
+            "view": {
+              "checking": false,
+              "maySign": true,
+              "state": "following"
+            }
+          },
+          "nowMs": 1000001
+        },
+        {
+          "event": {
+            "op": "unfollowable",
+            "target": {
+              "epoch": 9,
+              "root": "0x7777777777777777777777777777777777777777777777777777777777777777"
+            }
+          },
+          "expect": {
+            "effects": [
+              {
+                "op": "fetchReleases"
+              }
+            ],
+            "view": {
+              "checking": true,
+              "maySign": true,
+              "state": "following"
+            }
+          },
+          "nowMs": 1000002
+        },
+        {
+          "event": {
+            "op": "tick"
+          },
+          "expect": {
+            "effects": [],
+            "view": {
+              "checking": true,
+              "maySign": true,
+              "state": "following"
+            }
+          },
+          "nowMs": 1300001
+        },
+        {
+          "event": {
+            "op": "tick"
+          },
+          "expect": {
+            "effects": [
+              {
+                "op": "state",
+                "state": {
+                  "stopped": {
+                    "target": {
+                      "epoch": 9,
+                      "root": "0x7777777777777777777777777777777777777777777777777777777777777777"
+                    },
+                    "why": "releaseMayNeedUpdate"
+                  }
+                }
+              }
+            ],
+            "view": {
+              "checking": true,
+              "maySign": false,
+              "state": {
+                "stopped": {
+                  "target": {
+                    "epoch": 9,
+                    "root": "0x7777777777777777777777777777777777777777777777777777777777777777"
+                  },
+                  "why": "releaseMayNeedUpdate"
+                }
+              }
+            }
+          },
+          "nowMs": 1300002
+        },
+        {
+          "event": {
+            "newer": true,
+            "op": "releaseList"
+          },
+          "expect": {
+            "effects": [
+              {
+                "op": "state",
+                "state": {
+                  "stopped": {
+                    "target": {
+                      "epoch": 9,
+                      "root": "0x7777777777777777777777777777777777777777777777777777777777777777"
+                    },
+                    "why": "updateComing"
+                  }
+                }
+              }
+            ],
+            "view": {
+              "checking": false,
+              "maySign": false,
+              "state": {
+                "stopped": {
+                  "target": {
+                    "epoch": 9,
+                    "root": "0x7777777777777777777777777777777777777777777777777777777777777777"
+                  },
+                  "why": "updateComing"
+                }
+              }
+            }
+          },
+          "nowMs": 1300003
+        },
+        {
+          "event": {
+            "op": "tick"
+          },
+          "expect": {
+            "effects": [
+              {
+                "illegal": {
+                  "clockBack": {
+                    "nowMs": 1300002,
+                    "wasMs": 1300003
+                  }
+                },
+                "op": "illegal"
+              }
+            ],
+            "view": {
+              "checking": false,
+              "maySign": false,
+              "state": {
+                "stopped": {
+                  "target": {
+                    "epoch": 9,
+                    "root": "0x7777777777777777777777777777777777777777777777777777777777777777"
+                  },
+                  "why": "updateComing"
+                }
+              }
+            }
+          },
+          "nowMs": 1300002
+        }
+      ]
+    }
+  ],
+  "format": "6529-sm-vectors/1",
+  "machine": "follow",
+  "version": 1
+}

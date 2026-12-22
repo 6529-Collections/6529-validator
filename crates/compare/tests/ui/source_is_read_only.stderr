@@ -1,0 +1,17 @@
+error[E0616]: field `source` of struct `FetchedFile` is private
+ --> tests/ui/source_is_read_only.rs:6:7
+  |
+6 |     f.source.arweave_verified = true;
+  |       ^^^^^^ private field
+
+error[E0616]: field `source` of struct `FetchedFile` is private
+ --> tests/ui/source_is_read_only.rs:7:7
+  |
+7 |     f.source.peer_reports = 3;
+  |       ^^^^^^ private field
+
+error[E0616]: field `source` of struct `FetchedFile` is private
+ --> tests/ui/source_is_read_only.rs:8:7
+  |
+8 |     f.source.peer_reports_matched = 3;
+  |       ^^^^^^ private field

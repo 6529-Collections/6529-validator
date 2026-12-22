@@ -1,0 +1,27 @@
+{
+  "about": "Release 0.31.18 includes two DB-IP Lite databases under CC BY 4.0. The geo crate reads these files from the data directory. Verify the size and SHA-256 of each download and of its decompressed file.",
+  "files": [
+    {
+      "bytes": 8515063,
+      "gz_bytes": 4205904,
+      "gz_sha256": "75fe430010f6d38a8c4331c202bf0df6ce3221a6e6d823b9e5a6d951e4cf9758",
+      "name": "dbip-country-lite.mmdb",
+      "sha256": "145ce5dfb812d8de28547e6289bb5c5f8b3df2f1dea21d324d5b575e0431311f",
+      "title": "DB-IP IP to Country Lite",
+      "url": "https://download.db-ip.com/free/dbip-country-lite-2026-11.mmdb.gz"
+    },
+    {
+      "bytes": 9648279,
+      "gz_bytes": 5237630,
+      "gz_sha256": "36a8c45136877d8df48ad371de6c9c97c861dedd356277f30de730c16fc0f928",
+      "name": "dbip-asn-lite.mmdb",
+      "sha256": "81565a450281c949fc83745f5ec9cfea70b035163b1152b055645884765d153d",
+      "title": "DB-IP IP to ASN Lite",
+      "url": "https://download.db-ip.com/free/dbip-asn-lite-2026-11.mmdb.gz"
+    }
+  ],
+  "format": 1,
+  "licence": "Creative Commons Attribution 4.0 International (CC BY 4.0), https://creativecommons.org/licenses/by/4.0/",
+  "month": "2026-11",
+  "publisher": "DB-IP, https://db-ip.com"
+}

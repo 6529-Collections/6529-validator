@@ -1,0 +1,21 @@
+error[E0451]: fields `what`, `arweave_id`, `served_by`, `digest`, `arweave_verified`, `peer_reports`, `peer_reports_matched` and `peer_conflicts` of struct `LiveSource` are private
+  --> tests/ui/live_source_literal.rs:6:9
+   |
+ 5 |     compare::fetch::LiveSource {
+   |     -------------------------- in this type
+ 6 |         what: compare::fetch::SourceKind::Unopened,
+   |         ^^^^ private field
+ 7 |         arweave_id: None,
+   |         ^^^^^^^^^^ private field
+ 8 |         served_by: "gateway".into(),
+   |         ^^^^^^^^^ private field
+ 9 |         digest: d,
+   |         ^^^^^^ private field
+10 |         arweave_verified: true,
+   |         ^^^^^^^^^^^^^^^^ private field
+11 |         peer_reports: 3,
+   |         ^^^^^^^^^^^^ private field
+12 |         peer_reports_matched: 3,
+   |         ^^^^^^^^^^^^^^^^^^^^ private field
+13 |         peer_conflicts: vec![],
+   |         ^^^^^^^^^^^^^^ private field

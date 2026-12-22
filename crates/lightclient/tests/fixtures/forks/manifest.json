@@ -1,0 +1,90 @@
+{
+  "fetched_at": "2026-10-14T22:24:43+00:00",
+  "wall_clock_slot_at_fetch": 15432721,
+  "primary_beacon_api": "https://lodestar-mainnet.chainsafe.io",
+  "secondary_beacon_api": "https://ethereum-beacon-api.publicnode.com (block headers only: it serves no old light-client updates)",
+  "execution_rpc": "6529's JSON-RPC server",
+  "chains": {
+    "capella": {
+      "requests": {
+        "bootstrap.json": "https://lodestar-mainnet.chainsafe.io/eth/v1/beacon/light_client/bootstrap/0x4ba9a39508ab6dc363c87d3726bc063116966ce2f81746ca6647a23cde9fa5a9",
+        "updates.json": "https://lodestar-mainnet.chainsafe.io/eth/v1/beacon/light_client/updates?start_period=757&count=2",
+        "execution_block.json": "6529's JSON-RPC server, eth_getBlockByNumber(0x103fe59, false)"
+      },
+      "versions": [
+        "bellatrix",
+        "capella"
+      ],
+      "trusted_block_root": "0x4ba9a39508ab6dc363c87d3726bc063116966ce2f81746ca6647a23cde9fa5a9",
+      "trusted_block_slot": 6208064,
+      "trusted_root_canonical_at_secondary": true,
+      "periods": [
+        757,
+        758
+      ],
+      "expected_finalized_execution": {
+        "block_number": 17038937,
+        "block_hash": "0xad2d650acb18b394ac73d214e073f60a99b08dbbee5de33921ee56f4ce37d669"
+      },
+      "sha256": {
+        "bootstrap.json": "f43d7292ada547d172f09b1b5061e2014edfe07c831f0db99131929a709436c8",
+        "updates.json": "0b0676ba5edcf59d1d22878140cc4b8a39784791e8d73a1df5178fd4308b996b",
+        "execution_block.json": "5cc447a22c27abf83c6944c7a1bf5cc9f6593ba269c9db6bafce9e5fb8480dfc"
+      }
+    },
+    "deneb": {
+      "requests": {
+        "bootstrap.json": "https://lodestar-mainnet.chainsafe.io/eth/v1/beacon/light_client/bootstrap/0x61340f22d32d9967a4a99b8c0694dd52912f5dc69d31f486bdfe97c9591c42b4",
+        "updates.json": "https://lodestar-mainnet.chainsafe.io/eth/v1/beacon/light_client/updates?start_period=1052&count=2",
+        "execution_block.json": "6529's JSON-RPC server, eth_getBlockByNumber(0x128778a, false)"
+      },
+      "versions": [
+        "capella",
+        "deneb"
+      ],
+      "trusted_block_root": "0x61340f22d32d9967a4a99b8c0694dd52912f5dc69d31f486bdfe97c9591c42b4",
+      "trusted_block_slot": 8618080,
+      "trusted_root_canonical_at_secondary": true,
+      "periods": [
+        1052,
+        1053
+      ],
+      "expected_finalized_execution": {
+        "block_number": 19429258,
+        "block_hash": "0xeb91a17703b93d0631142d63d90db1a43365ad569cbb1983afded478521aceae"
+      },
+      "sha256": {
+        "bootstrap.json": "eb931a2c2e791ffa05f7717addcf9889408e34726fa00b334a4effaaec483b8d",
+        "updates.json": "e51af98bffa76fda0da9b68730d8d64f68130192578da5c777be66af1e8d813b",
+        "execution_block.json": "fabe2fa5930876f19a63f7d45371914541365407ce6ceb6c6fbcd6c3e93f6cb4"
+      }
+    },
+    "electra": {
+      "requests": {
+        "bootstrap.json": "https://lodestar-mainnet.chainsafe.io/eth/v1/beacon/light_client/bootstrap/0xabcb151c6f4839176003073f798f8a6cc969c1b3af3e872b232937a0bec1997d",
+        "updates.json": "https://lodestar-mainnet.chainsafe.io/eth/v1/beacon/light_client/updates?start_period=1421&count=2",
+        "execution_block.json": "6529's JSON-RPC server, eth_getBlockByNumber(0x1564d3a, false)"
+      },
+      "versions": [
+        "deneb",
+        "electra"
+      ],
+      "trusted_block_root": "0xabcb151c6f4839176003073f798f8a6cc969c1b3af3e872b232937a0bec1997d",
+      "trusted_block_slot": 11641120,
+      "trusted_root_canonical_at_secondary": true,
+      "periods": [
+        1421,
+        1422
+      ],
+      "expected_finalized_execution": {
+        "block_number": 22433082,
+        "block_hash": "0x714a522825a22ce6b9639511bcad6c7187d40d7792f8df7fb312178068f7c803"
+      },
+      "sha256": {
+        "bootstrap.json": "58908d12af50688e6eb5d6845e5b7287547a7d0fb074ba842c03947d24978a00",
+        "updates.json": "576fda68bbdddf69eefe1046e8a9b7dbd3c6876050bf23dc0c0ca21e87484d1d",
+        "execution_block.json": "06f9fd92c509b3c62ca1045dd692edc672ddcb3bb6db94f334c8e29f4f719b17"
+      }
+    }
+  }
+}

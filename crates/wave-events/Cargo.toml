@@ -1,0 +1,33 @@
+[package]
+name = "wave-events"
+version = "0.1.0"
+description = "Signed wave events of \"6529 Network P2P\" (the interim event, D111) and their grant proofs: canonical JSON, EIP-191 and EIP-712 hashing, the sign-in and app device grants, revocations, every verification step with its reason, the merge rules, and the anchor rule. Moved from 6529 Core's client-codec and client-events byte for byte. Pure: no I/O, no clock"
+# Edition 2024, as 6529 Core, whose code this is: its let chains and import
+# order stay as they are, and Core can move to this crate unchanged.
+edition = "2024"
+# 6529 Core's, whose code this is; the toolchain is pinned at 1.96
+# (rust-toolchain.toml).
+rust-version = "1.96"
+license.workspace = true
+publish.workspace = true
+
+# Every version is pinned exactly, and each is already in Cargo.lock through
+# another crate of this workspace. 6529 Core pins sha3 0.12, k256 0.14 and
+# ed25519-dalek 2.2; here keccak256 is tiny-keccak's (chain-tx's), and
+# secp256k1 recovery the keys crate's k256 0.13.4 (the same advisory note in
+# deny.toml applies: recovery of public signatures only).
+[dependencies]
+# keccak256 for event ids, EIP-191 and EIP-712 digests, addresses.
+tiny-keccak = { version = "=2.0.2", features = ["keccak"] }
+# Wallet signatures over grants and revocations: recovery only.
+k256 = { version = "=0.13.4", default-features = false, features = ["ecdsa", "std"] }
+# Device keys: strict Ed25519 verification (no small-order keys, canonical s).
+ed25519-dalek = { version = "=3.0.0", default-features = false, features = ["fast", "zeroize"] }
+serde = { version = "=1.0.230", features = ["derive"] }
+serde_json = "=1.0.157"
+
+[dev-dependencies]
+# Fixtures sign with public test keys (Hardhat's account 0, RFC 8032 test 1);
+# verification never signs.
+k256 = { version = "=0.13.4", default-features = false, features = ["ecdsa", "std"] }
+ed25519-dalek = { version = "=3.0.0", default-features = false, features = ["fast", "zeroize"] }

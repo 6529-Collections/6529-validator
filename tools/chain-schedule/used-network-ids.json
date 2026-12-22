@@ -1,0 +1,40 @@
+{
+  "about": [
+    "Every NETWORK_ID a chain has used or people sign on, devnets included; test networks that only the validator's own tests run are not listed. Transfers and chain authorizations sign NETWORK_ID, so a new genesis must take an ID that is not here.",
+    "genesis is held (kept for one first genesis), closed (no genesis may use the ID) or the genesis files root of the one genesis the network has.",
+    "The release gate is chain-schedule genesis-check without --first-genesis, from a build of this file as merged: it passes only the genesis recorded here, and other lists can only refuse. chain-schedule genesis-record writes a first genesis into this file, and genesis-close closes an ID.",
+    "A devnet's NETWORK_ID follows from its name alone, so each new genesis of a devnet takes a new name. Record a devnet here before anyone signs on it, and close its name when it stops."
+  ],
+  "networks": [
+    {
+      "networkId": "0x305a60a8768fcb3908a775373e58a0f8c60642dba778d8158c8cbd75284cd102",
+      "chainId": "6529-validator-1",
+      "genesis": "closed",
+      "note": "Mainnet chain 1, which signed TDH up to cycle 20764 and has no the network genesis."
+    },
+    {
+      "networkId": "0x25e6b17a932ef0ac9ee3d4931c7fa43f6a90758493f8939617d28dbfe043a070",
+      "chainId": "6529-validator-2",
+      "genesis": "held",
+      "note": "Mainnet chain 2, which signs TDH from cycle 20765. Reserved for the network's first genesis."
+    },
+    {
+      "networkId": "0x53929f81f84ac199d1155e0cff0ae25cc43ca45d7434abdabf675c583f1c02b5",
+      "chainId": "6529-devnet-1",
+      "genesis": "closed",
+      "note": "The example devnet of the TDH and network specs: a published ID, in use."
+    },
+    {
+      "networkId": "0x4b0cb541d733a88fa94e9ce4258de571a8fa560b67be656c47c1218a659094f1",
+      "chainId": "6529-shadow-1",
+      "genesis": "closed",
+      "note": "The shadow network: a published ID, in use."
+    },
+    {
+      "networkId": "0x875df81ec49a165bb04f6986bf0f2e00b30d2b2cbcdfa21b771880c259370fd1",
+      "chainId": "6529-validator-devnet-local",
+      "genesis": "closed",
+      "note": "The sample devnet, which anyone may run under this name, so it can never have one genesis."
+    }
+  ]
+}

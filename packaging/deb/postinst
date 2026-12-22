@@ -1,0 +1,287 @@
+#!/bin/sh
+# postinst of the 6529-validator .deb (packaging/README.md, "Installers").
+#
+# 1. The service account validator6529 (adduser --system: a name starting
+#    with a digit, such as 6529-validator, is refused by adduser).
+# 2. The data directory /var/lib/6529-validator, the account's only (0700).
+# 3. `validator init --mode auto` as that account, only if there is no
+#    config.toml yet: data-center mode on a cloud server, as its firmware
+#    says (Tor off, one peer ID), and home anywhere else (Tor on, outbound
+#    only). An upgrade keeps the configuration, the keys, the signer state
+#    and the grants.
+# 4. The systemd service enabled and (re)started, where systemd runs,
+#    unless the holder stopped it (B143): then it stays stopped and disabled.
+#    A unit an administrator disabled while it ran is started again and
+#    stays disabled: prerm records whether the service ran (BEFORE).
+# 5. The automatic updater's timer (6529-validator-update.timer) enabled and
+#    started. Only the timer: the updater's own service may be the one
+#    running this dpkg (an automatic update), and stopping or restarting it
+#    would end dpkg half way.
+# 6. What to do next.
+#
+# Nothing is downloaded and nothing is sent anywhere while installing.
+set -e
+
+# 6529.io's frozen cloud-init-v1.sh depends on these three names
+# (test_packaging.py; see ops/docs/validator-download-page.md in the
+# frontend repo).
+ACCOUNT=validator6529
+DATA=/var/lib/6529-validator
+UNIT=6529-validator.service
+# Whether the service ran before this upgrade: prerm's record, in root's
+# folder, or the automatic updater's before it goes back. It goes once the
+# upgrade ends here (configure or abort-upgrade).
+BEFORE=/var/lib/6529-validator-updater/service-before-upgrade
+BOOT=/proc/sys/kernel/random/boot_id
+
+# --- The record (BEFORE): the same in prerm and postinst. ---
+# "STATE BOOT START": active or inactive, this boot's ID, and when the
+# validator last started, in systemd's microseconds since the boot. It
+# counts only in the same boot and while the validator hasn't started
+# since: a record left by an upgrade that never ended is ignored. systemd
+# unloads an inactive unit nothing refers to, and one loaded again says it
+# never started (0): in the same boot, a record under an hour old still
+# counts then.
+mark() {
+    b=$(cat "$BOOT" 2>/dev/null || true)
+    s=$(systemctl show -p InactiveExitTimestampMonotonic --value 6529-validator.service 2>/dev/null || true)
+    case "$b" in '' | *[!0-9a-f-]*) return 0 ;; esac
+    case "$s" in '' | *[!0-9]*) return 0 ;; esac
+    echo "$b $s"
+}
+recorded() {
+    m=$(mark)
+    r=$(cat "$BEFORE" 2>/dev/null || true)
+    state=${r%% *}
+    rest=${r#* }
+    case "$state" in active | inactive) ;; *) return 0 ;; esac
+    if [ -z "$m" ]; then
+        return 0
+    elif [ "$rest" = "$m" ]; then
+        echo "$state"
+    elif [ "${m##* }" = 0 ] && [ "${rest% *}" = "${m% *}" ] && [ -n "$(find "$BEFORE" -mmin -60 2>/dev/null)" ]; then
+        echo "$state"
+    fi
+}
+# --- End of the record. ---
+
+# Writes the file $1 in $DATA, holding $2 (and a newline, when there is
+# text), 0600, as the service account, never as root. The account owns
+# $DATA and could have put a link there, which root would follow to any
+# file (the automatic updater runs this unattended). The account follows
+# it only where it could write anyway.
+write_as_account() {
+    # The inner sh expands $1 and $2 (SC2016).
+    # shellcheck disable=SC2016
+    (cd / && runuser -u "$ACCOUNT" -- sh -c \
+        'umask 077; if [ -n "$2" ]; then printf "%s\n" "$2"; fi > "$1" && chmod 0600 "$1"' \
+        sh "$DATA/$1" "$2")
+}
+
+# Removes $DATA/$1, whatever it is, as the service account, as the writes
+# are made: rm -rf follows no link. Says so when it stays.
+remove_as_account() {
+    if ! (cd / && runuser -u "$ACCOUNT" -- rm -rf "$DATA/$1"); then
+        echo "6529-validator: $DATA/$1 couldn't be removed; remove it: sudo rm -rf $DATA/$1" >&2
+    fi
+}
+
+# Whether the validator stopped during this run of the automatic updater,
+# which runs this dpkg: then it ran when the update began. For an upgrade
+# from a release whose prerm keeps no record. systemd gives both times on
+# one clock, in microseconds since the computer started.
+stopped_during_update() {
+    [ "$(systemctl show -p ActiveState --value 6529-validator-update.service 2>/dev/null || true)" = activating ] \
+        || return 1
+    began=$(systemctl show -p InactiveExitTimestampMonotonic --value 6529-validator-update.service 2>/dev/null || true)
+    ended=$(systemctl show -p InactiveEnterTimestampMonotonic --value "$UNIT" 2>/dev/null || true)
+    case "$began" in '' | *[!0-9]*) return 1 ;; esac
+    case "$ended" in '' | *[!0-9]*) return 1 ;; esac
+    [ "$began" -gt 0 ] && [ "$ended" -ge "$began" ]
+}
+
+# The next step $1, numbered, with what it does, $2, under it: as
+# validator init lists its own.
+n=0
+step() {
+    n=$((n + 1))
+    echo "    $n. $1"
+    echo "       $2"
+}
+
+case "$1" in
+configure)
+    if ! getent passwd "$ACCOUNT" >/dev/null; then
+        adduser --system --group --home "$DATA" --no-create-home \
+            --shell /usr/sbin/nologin --gecos "6529 validator" --quiet "$ACCOUNT"
+    fi
+    install -d -m 0700 -o "$ACCOUNT" -g "$ACCOUNT" "$DATA"
+    # service-new is a file, written below or by postrm. Anything else of
+    # that name, such as a folder the account made, is no mark: it goes
+    # first, so it never counts below and never stays (rc.14 review, F4).
+    if [ -L "$DATA/service-new" ] || { [ -e "$DATA/service-new" ] && [ ! -f "$DATA/service-new" ]; }; then
+        remove_as_account service-new
+    fi
+    if [ ! -e "$DATA/config.toml" ]; then
+        if (cd / && runuser -u "$ACCOUNT" -- /usr/bin/validator init --data-dir "$DATA" --mode auto >/dev/null); then
+            # Automatic backups (borg, restic, tar --exclude-caches) skip a
+            # directory with this tag: a restored key with an old signer
+            # state can sign twice (docs/install/operations.md, Backups).
+            write_as_account CACHEDIR.TAG "$(printf '%s\n%s' 'Signature: 8a477f597d28d172789f06886806bc55' \
+                '# 6529 validator: keys and signer state; never restore a copy on a second machine.')" \
+                || echo "6529-validator: $DATA/CACHEDIR.TAG couldn't be written; backups may copy the keys" >&2
+        else
+            # What to run then is the list's first step, below.
+            echo "6529-validator: validator init did not finish." >&2
+        fi
+    fi
+    # no: systemd isn't running here; failed: it is, and the service didn't
+    # start (language round 2: both said "systemd is not running here").
+    # Whether the service ran before this upgrade ($2 is the version
+    # before): it runs now (a configure no prerm stopped it for, as
+    # dpkg-reconfigure), else prerm's record while it counts, else the
+    # updater's run tells. A first install has none.
+    before=
+    if [ -n "${2:-}" ] && [ -d /run/systemd/system ]; then
+        case "$(systemctl is-active "$UNIT" 2>/dev/null || true)" in
+        active | activating | reloading) before=active ;;
+        *) before=$(recorded) ;;
+        esac
+        if [ -z "$before" ] && stopped_during_update; then
+            before=active
+        fi
+    fi
+    # B143: a validator the holder stopped (the page's Stop, or validator
+    # service stop) stays stopped through an upgrade: on file in the data
+    # directory (service-stopped, from rc.8), or, from rc.7 and earlier,
+    # the unit disabled and stopped on an upgrade, which an upgrade
+    # otherwise finds enabled; that is put on file too. A unit disabled
+    # while it ran is no Stop: an administrator who starts it by hand.
+    # The second rule also takes an administrator's disabled unit that
+    # didn't run for a Stop (rc.15's known issue). Keep it until the
+    # release after rc.15: rc.14's updater, which installs rc.15, watches
+    # only the Stop on file, and would go back from a validator left
+    # stopped without one. rc.15's updater knows a validator left stopped
+    # as it was (left_stopped), so the next release may drop the rule. It
+    # must then also keep a disabled unit that didn't run out of the
+    # enable and restart below: left disabled and stopped, as it was.
+    stopped=no
+    if [ -e "$DATA/service-stopped" ]; then
+        stopped=yes
+    elif [ -n "${2:-}" ] && [ "$before" != active ] && [ -e "$DATA/config.toml" ] && [ ! -f "$DATA/service-new" ] \
+        && [ -d /run/systemd/system ] && [ "$(systemctl is-enabled "$UNIT" 2>/dev/null || true)" = disabled ]; then
+        stopped=yes
+        write_as_account service-stopped \
+            "The holder stopped this validator; it stays stopped until Start or validator service start." \
+            || echo "6529-validator: $DATA/service-stopped couldn't be written; the service stays disabled" >&2
+    fi
+    running=no
+    if [ "$stopped" = yes ]; then
+        running=stopped
+        if [ -d /run/systemd/system ]; then
+            systemctl daemon-reload >/dev/null 2>&1 || true
+            systemctl disable "$UNIT" >/dev/null 2>&1 || true
+            # A run started from outside waits while Stop is on file; this
+            # ends it, so the next Start runs the new program.
+            systemctl stop "$UNIT" >/dev/null 2>&1 || true
+        fi
+    elif [ -d /run/systemd/system ] && [ ! -e "$DATA/config.toml" ]; then
+        # Not set up yet: started now, it could only fail, every 30 s.
+        # It waits for init (service-new), then starts at the next install.
+        running=noinit
+        write_as_account service-new "" || true
+        systemctl daemon-reload >/dev/null 2>&1 || true
+        systemctl disable "$UNIT" >/dev/null 2>&1 || true
+    elif [ -d /run/systemd/system ]; then
+        running=failed
+        systemctl daemon-reload >/dev/null 2>&1 || true
+        if [ "$before" = active ] && [ ! -f "$DATA/service-new" ] \
+            && [ "$(systemctl is-enabled "$UNIT" 2>/dev/null || true)" = disabled ]; then
+            # Disabled while it ran: started again as it was, and left
+            # disabled, so it still doesn't start with the computer. A
+            # restart, should it still run (no prerm stopped it), so the
+            # new program runs. One postrm disabled (service-new) is
+            # enabled again, below.
+            if systemctl restart "$UNIT"; then
+                running=disabled
+            fi
+        else
+            systemctl enable "$UNIT" >/dev/null 2>&1 || true
+            if systemctl restart "$UNIT"; then
+                running=yes
+            fi
+        fi
+        # As the account: the folder is its (rc.14 review, F4: root's rm
+        # -f of a folder there ended every later configure).
+        remove_as_account service-new
+    fi
+    rm -f "$BEFORE"
+    # The automatic updater: every 15 minutes it installs a release the
+    # validator downloaded and checked, after the day's vote, and goes back
+    # if the new one doesn't start. Only its timer, never its service (5.).
+    # A timer the holder disabled stays disabled on an upgrade: it is
+    # enabled the first time, recorded in the updater's folder, and after
+    # that only while it is enabled.
+    if [ -d /run/systemd/system ]; then
+        systemctl daemon-reload >/dev/null 2>&1 || true
+        enabled_once=/var/lib/6529-validator-updater/.timer-enabled
+        if [ ! -e "$enabled_once" ] || systemctl is-enabled --quiet 6529-validator-update.timer 2>/dev/null; then
+            systemctl enable 6529-validator-update.timer >/dev/null 2>&1 || true
+            systemctl start 6529-validator-update.timer >/dev/null 2>&1 || true
+            mkdir -p /var/lib/6529-validator-updater && : > "$enabled_once" || true
+        fi
+    fi
+    echo
+    if [ "$running" = stopped ]; then
+        echo "  The validator stays stopped, as it was left. It signs nothing until you start it again, even after"
+        echo "  the computer restarts."
+    elif [ "$running" = yes ] || [ "$running" = disabled ]; then
+        echo "  6529-validator.service is running (validator $(/usr/bin/validator --version 2>/dev/null | cut -d' ' -f2))."
+        if [ "$running" = disabled ]; then
+            echo "  It stays disabled, as it was, so it doesn't start with the computer."
+        fi
+    elif [ "$running" = noinit ]; then
+        echo "  Installed, not started: validator init did not finish (above)."
+    elif [ "$running" = failed ]; then
+        echo "  Installed, but the service didn't start."
+    else
+        echo "  Installed. systemd is not running here, so the service was not started."
+    fi
+    echo
+    # One list of next steps: what validator init prints for this folder
+    # (crates/validator/src/init.rs, SERVICE_STEPS, which a test holds this
+    # to), after a step of this install's own when the service doesn't run.
+    # The terminal-only steps and the data-center setup are the guide's.
+    echo "  Next:"
+    # With no config.toml, whatever else the install left, init comes
+    # first. Without --mode it chooses as the init above does (auto: data
+    # center on a cloud server's firmware, home anywhere else).
+    if [ ! -e "$DATA/config.toml" ]; then
+        step "sudo -u $ACCOUNT validator init --data-dir $DATA" "set it up"
+    fi
+    case "$running" in
+    stopped) step "sudo validator service start" "start it again" ;;
+    noinit) step "sudo validator service restart" "run the service with this configuration" ;;
+    failed) step "sudo systemctl status 6529-validator" "see why it didn't start" ;;
+    no) step "sudo -u $ACCOUNT validator run --data-dir $DATA --no-browser" "start it and leave it running" ;;
+    esac
+    step "validator open" "on its page, make the key and authorize it with your wallet"
+    step "validator open --print" "print the link and the ssh line to open the page from another computer"
+    step "validator status" "see what it is doing"
+    echo "    Without the page, or in a data center: 6529.io/validator"
+    echo
+    echo "  6529 never starts a DM with you or asks for a seed phrase."
+    echo
+    ;;
+abort-upgrade)
+    # The newer package didn't unpack, so dpkg put this release's files
+    # back and runs this, its postinst. The service prerm stopped runs
+    # again, unless the holder's Stop is on file.
+    if [ -d /run/systemd/system ] && [ "$(recorded)" = active ] && [ ! -e "$DATA/service-stopped" ]; then
+        systemctl start "$UNIT" >/dev/null 2>&1 || true
+    fi
+    rm -f "$BEFORE"
+    ;;
+esac
+
+exit 0

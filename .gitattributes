@@ -1,0 +1,15 @@
+* text=auto eol=lf
+# The release rule schedule files are binary ScheduleFile v1 bytes.
+crates/chain-node/release/*.bin binary
+# A malformed test file may intentionally contain a BOM or invalid UTF-8.
+# Preserve fixture digests on Windows while keeping textual diffs.
+vectors/**/*.json -text
+vectors/**/*.hex -text
+crates/**/vectors/**/*.json -text
+crates/**/vectors/**/*.tsv -text
+crates/**/vectors/**/*.txt -text
+crates/**/vectors/**/*.bin binary
+crates/**/tests/fixtures/**/*.json -text
+crates/**/tests/fixtures/**/*.csv -text
+crates/**/tests/fixtures/**/*.era1 binary
+crates/chain-node/release/*.json -text

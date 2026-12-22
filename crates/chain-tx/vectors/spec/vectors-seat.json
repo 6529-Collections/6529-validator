@@ -1,0 +1,4007 @@
+{
+ "seatRule": [
+  {
+   "name": "rule version 12",
+   "ruleVersion": 12,
+   "nativeMembership": true,
+   "ruleSetL": false,
+   "runsSeat": true
+  },
+  {
+   "name": "rule version 11",
+   "ruleVersion": 11,
+   "nativeMembership": true,
+   "ruleSetL": false,
+   "runsSeat": false
+  },
+  {
+   "name": "rule set L at rule version 12",
+   "ruleVersion": 12,
+   "nativeMembership": false,
+   "ruleSetL": true,
+   "runsSeat": false
+  },
+  {
+   "name": "rule version 12 without native membership",
+   "ruleVersion": 12,
+   "nativeMembership": false,
+   "ruleSetL": false,
+   "runsSeat": false
+  }
+ ],
+ "seatOp": {
+  "world": {
+   "principals": [
+    {
+     "principalId": "0x4430e47304ec0981128edd440bcfb31ab96751d0d57bd74aa16b3443a5535e45",
+     "kind": 1,
+     "wallets": [
+      "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+      "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+      "0x000000000000000000000000a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2",
+      "0x000000000000000000000000a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3"
+     ],
+     "policy": {
+      "members": [
+       "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+       "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+       "0x000000000000000000000000a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2"
+      ],
+      "rules": [
+       {
+        "class": 1,
+        "nodes": [
+         [
+          1,
+          [],
+          "0x00"
+         ],
+         [
+          1,
+          [],
+          "0x01"
+         ],
+         [
+          1,
+          [],
+          "0x02"
+         ],
+         [
+          4,
+          [
+           0,
+           1,
+           2
+          ],
+          "0x02"
+         ]
+        ]
+       },
+       {
+        "class": 2,
+        "nodes": [
+         [
+          1,
+          [],
+          "0x00"
+         ],
+         [
+          1,
+          [],
+          "0x01"
+         ],
+         [
+          1,
+          [],
+          "0x02"
+         ],
+         [
+          4,
+          [
+           0,
+           1,
+           2
+          ],
+          "0x02"
+         ]
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "principalId": "0x81404fca67e7a7786760839399d528e5e838aee724b42a5b28e28c1dc9eab417",
+     "kind": 1,
+     "wallets": [
+      "0x000000000000000000000000a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4"
+     ],
+     "policy": null
+    },
+    {
+     "principalId": "0x1ff6a8e06dac3e7d1f1f2150156ea5f38de452fd9db1e21cb3fb82a22bb4e3c9",
+     "kind": 1,
+     "wallets": [
+      "0x000000000000000000000000a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "0x000000000000000000000000a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6"
+     ],
+     "policy": {
+      "members": [
+       "0x000000000000000000000000a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+      ],
+      "rules": [
+       {
+        "class": 1,
+        "nodes": [
+         [
+          1,
+          [],
+          "0x00"
+         ]
+        ]
+       },
+       {
+        "class": 2,
+        "nodes": [
+         [
+          1,
+          [],
+          "0x00"
+         ]
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "principalId": "0x04146647d76c1c54a44eee380163343538c1df462fd5646e13857fd3162bd99c",
+     "kind": 2,
+     "wallets": [],
+     "policy": {
+      "members": [
+       "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+       "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+       "0x000000000000000000000000a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2"
+      ],
+      "rules": [
+       {
+        "class": 1,
+        "nodes": [
+         [
+          1,
+          [],
+          "0x00"
+         ],
+         [
+          1,
+          [],
+          "0x01"
+         ],
+         [
+          1,
+          [],
+          "0x02"
+         ],
+         [
+          4,
+          [
+           0,
+           1,
+           2
+          ],
+          "0x02"
+         ]
+        ]
+       },
+       {
+        "class": 2,
+        "nodes": [
+         [
+          1,
+          [],
+          "0x00"
+         ],
+         [
+          1,
+          [],
+          "0x01"
+         ],
+         [
+          1,
+          [],
+          "0x02"
+         ],
+         [
+          4,
+          [
+           0,
+           1,
+           2
+          ],
+          "0x02"
+         ]
+        ]
+       }
+      ]
+     }
+    }
+   ],
+   "unbound": [
+    "0x000000000000000000000000a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7"
+   ],
+   "timeMs": 1803456000000
+  },
+  "steps": [
+   {
+    "name": "one of P's three signs: its POLICY rule needs two",
+    "principal": "0x4430e47304ec0981128edd440bcfb31ab96751d0d57bd74aa16b3443a5535e45",
+    "signers": [
+     "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+    ],
+    "body": {
+     "account": "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+    },
+    "height": 101,
+    "step6": [
+     0,
+     0
+    ],
+    "step9": [
+     530,
+     33554432
+    ],
+    "result": null,
+    "seat": null
+   },
+   {
+    "name": "two of three name wallet 0",
+    "principal": "0x4430e47304ec0981128edd440bcfb31ab96751d0d57bd74aa16b3443a5535e45",
+    "signers": [
+     "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+     "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+    ],
+    "body": {
+     "account": "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+    },
+    "height": 102,
+    "step6": [
+     0,
+     0
+    ],
+    "step9": [
+     0,
+     0
+    ],
+    "result": [
+     0,
+     0
+    ],
+    "seat": {
+     "account": "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+     "setHeight": 102,
+     "stateKey": "0x01344430e47304ec0981128edd440bcfb31ab96751d0d57bd74aa16b3443a5535e45",
+     "value": "0x01340001000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a00000000000000066"
+    }
+   },
+   {
+    "name": "the account already named",
+    "principal": "0x4430e47304ec0981128edd440bcfb31ab96751d0d57bd74aa16b3443a5535e45",
+    "signers": [
+     "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+     "0x000000000000000000000000a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2"
+    ],
+    "body": {
+     "account": "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+    },
+    "height": 103,
+    "step6": [
+     0,
+     0
+    ],
+    "step9": [
+     0,
+     0
+    ],
+    "result": [
+     4108,
+     65536
+    ],
+    "seat": {
+     "account": "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+     "setHeight": 102,
+     "stateKey": "0x01344430e47304ec0981128edd440bcfb31ab96751d0d57bd74aa16b3443a5535e45",
+     "value": "0x01340001000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a00000000000000066"
+    }
+   },
+   {
+    "name": "a wallet bound to Q",
+    "principal": "0x4430e47304ec0981128edd440bcfb31ab96751d0d57bd74aa16b3443a5535e45",
+    "signers": [
+     "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+     "0x000000000000000000000000a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2"
+    ],
+    "body": {
+     "account": "0x000000000000000000000000a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4"
+    },
+    "height": 104,
+    "step6": [
+     0,
+     0
+    ],
+    "step9": [
+     0,
+     0
+    ],
+    "result": [
+     8465,
+     65536
+    ],
+    "seat": {
+     "account": "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+     "setHeight": 102,
+     "stateKey": "0x01344430e47304ec0981128edd440bcfb31ab96751d0d57bd74aa16b3443a5535e45",
+     "value": "0x01340001000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a00000000000000066"
+    }
+   },
+   {
+    "name": "a wallet bound to no one",
+    "principal": "0x4430e47304ec0981128edd440bcfb31ab96751d0d57bd74aa16b3443a5535e45",
+    "signers": [
+     "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+     "0x000000000000000000000000a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2"
+    ],
+    "body": {
+     "account": "0x000000000000000000000000a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7"
+    },
+    "height": 105,
+    "step6": [
+     0,
+     0
+    ],
+    "step9": [
+     0,
+     0
+    ],
+    "result": [
+     8465,
+     65536
+    ],
+    "seat": {
+     "account": "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+     "setHeight": 102,
+     "stateKey": "0x01344430e47304ec0981128edd440bcfb31ab96751d0d57bd74aa16b3443a5535e45",
+     "value": "0x01340001000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a00000000000000066"
+    }
+   },
+   {
+    "name": "a word that is not an address: step 6",
+    "principal": "0x4430e47304ec0981128edd440bcfb31ab96751d0d57bd74aa16b3443a5535e45",
+    "signers": [
+     "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+     "0x000000000000000000000000a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2"
+    ],
+    "body": {
+     "account": "0x010000000000000000000000a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3"
+    },
+    "height": 106,
+    "step6": [
+     269,
+     65536
+    ],
+    "step9": null,
+    "result": null,
+    "seat": {
+     "account": "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+     "setHeight": 102,
+     "stateKey": "0x01344430e47304ec0981128edd440bcfb31ab96751d0d57bd74aa16b3443a5535e45",
+     "value": "0x01340001000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a00000000000000066"
+    }
+   },
+   {
+    "name": "wallet 3, bound to P and in none of its rules, named",
+    "principal": "0x4430e47304ec0981128edd440bcfb31ab96751d0d57bd74aa16b3443a5535e45",
+    "signers": [
+     "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+     "0x000000000000000000000000a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2"
+    ],
+    "body": {
+     "account": "0x000000000000000000000000a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3"
+    },
+    "height": 107,
+    "step6": [
+     0,
+     0
+    ],
+    "step9": [
+     0,
+     0
+    ],
+    "result": [
+     0,
+     0
+    ],
+    "seat": {
+     "account": "0x000000000000000000000000a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3",
+     "setHeight": 107,
+     "stateKey": "0x01344430e47304ec0981128edd440bcfb31ab96751d0d57bd74aa16b3443a5535e45",
+     "value": "0x01340001000000000000000000000000a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3000000000000006b"
+    }
+   },
+   {
+    "name": "cleared",
+    "principal": "0x4430e47304ec0981128edd440bcfb31ab96751d0d57bd74aa16b3443a5535e45",
+    "signers": [
+     "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+     "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+    ],
+    "body": {
+     "account": "0x0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "height": 108,
+    "step6": [
+     0,
+     0
+    ],
+    "step9": [
+     0,
+     0
+    ],
+    "result": [
+     0,
+     0
+    ],
+    "seat": null
+   },
+   {
+    "name": "cleared with none named",
+    "principal": "0x4430e47304ec0981128edd440bcfb31ab96751d0d57bd74aa16b3443a5535e45",
+    "signers": [
+     "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+     "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+    ],
+    "body": {
+     "account": "0x0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "height": 109,
+    "step6": [
+     0,
+     0
+    ],
+    "step9": [
+     0,
+     0
+    ],
+    "result": [
+     4108,
+     65536
+    ],
+    "seat": null
+   },
+   {
+    "name": "Q, no policy (or a first policy that waits, which writes no record): its one wallet signs, and no seat is named",
+    "principal": "0x81404fca67e7a7786760839399d528e5e838aee724b42a5b28e28c1dc9eab417",
+    "signers": [
+     "0x000000000000000000000000a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4"
+    ],
+    "body": {
+     "account": "0x000000000000000000000000a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4"
+    },
+    "height": 110,
+    "step6": [
+     0,
+     0
+    ],
+    "step9": [
+     0,
+     0
+    ],
+    "result": [
+     8723,
+     0
+    ],
+    "seat": null
+   },
+   {
+    "name": "R's policy of one: its wallet 6 named",
+    "principal": "0x1ff6a8e06dac3e7d1f1f2150156ea5f38de452fd9db1e21cb3fb82a22bb4e3c9",
+    "signers": [
+     "0x000000000000000000000000a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+    ],
+    "body": {
+     "account": "0x000000000000000000000000a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6"
+    },
+    "height": 111,
+    "step6": [
+     0,
+     0
+    ],
+    "step9": [
+     0,
+     0
+    ],
+    "result": [
+     0,
+     0
+    ],
+    "seat": {
+     "account": "0x000000000000000000000000a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6",
+     "setHeight": 111,
+     "stateKey": "0x01341ff6a8e06dac3e7d1f1f2150156ea5f38de452fd9db1e21cb3fb82a22bb4e3c9",
+     "value": "0x01340001000000000000000000000000a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6000000000000006f"
+    }
+   },
+   {
+    "name": "the shared account S: not among its five operations",
+    "principal": "0x04146647d76c1c54a44eee380163343538c1df462fd5646e13857fd3162bd99c",
+    "signers": [
+     "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+     "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+    ],
+    "body": {
+     "account": "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+    },
+    "height": 112,
+    "step6": [
+     0,
+     0
+    ],
+    "step9": [
+     517,
+     16908288
+    ],
+    "result": null,
+    "seat": null
+   }
+  ],
+  "opWork": 43800,
+  "stateBytes": 142
+ },
+ "seatUnbind": [
+  {
+   "name": "the named wallet removed: the seat deleted",
+   "principal": "0x4430e47304ec0981128edd440bcfb31ab96751d0d57bd74aa16b3443a5535e45",
+   "seatBefore": "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+   "removed": "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+   "policyRule": "all of the members still bound, seq 1",
+   "policyAfter": {
+    "members": [
+     "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+     "0x000000000000000000000000a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2"
+    ],
+    "rules": [
+     {
+      "class": 1,
+      "nodes": [
+       [
+        1,
+        [],
+        "0x00"
+       ],
+       [
+        1,
+        [],
+        "0x01"
+       ],
+       [
+        2,
+        [
+         0,
+         1
+        ],
+        "0x"
+       ]
+      ]
+     },
+     {
+      "class": 2,
+      "nodes": [
+       [
+        1,
+        [],
+        "0x00"
+       ],
+       [
+        1,
+        [],
+        "0x01"
+       ],
+       [
+        2,
+        [
+         0,
+         1
+        ],
+        "0x"
+       ]
+      ]
+     }
+    ]
+   },
+   "seatDeleted": true,
+   "seat": null,
+   "unbindReads": 1
+  },
+  {
+   "name": "another policy member removed: the policy is all of those left, the seat kept",
+   "principal": "0x4430e47304ec0981128edd440bcfb31ab96751d0d57bd74aa16b3443a5535e45",
+   "seatBefore": "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+   "removed": "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+   "policyRule": "all of the members still bound, seq 1",
+   "policyAfter": {
+    "members": [
+     "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+     "0x000000000000000000000000a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2"
+    ],
+    "rules": [
+     {
+      "class": 1,
+      "nodes": [
+       [
+        1,
+        [],
+        "0x00"
+       ],
+       [
+        1,
+        [],
+        "0x01"
+       ],
+       [
+        2,
+        [
+         0,
+         1
+        ],
+        "0x"
+       ]
+      ]
+     },
+     {
+      "class": 2,
+      "nodes": [
+       [
+        1,
+        [],
+        "0x00"
+       ],
+       [
+        1,
+        [],
+        "0x01"
+       ],
+       [
+        2,
+        [
+         0,
+         1
+        ],
+        "0x"
+       ]
+      ]
+     }
+    ]
+   },
+   "seatDeleted": false,
+   "seat": {
+    "account": "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+    "setHeight": 101,
+    "stateKey": "0x01344430e47304ec0981128edd440bcfb31ab96751d0d57bd74aa16b3443a5535e45",
+    "value": "0x01340001000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a00000000000000065"
+   },
+   "unbindReads": 1
+  },
+  {
+   "name": "a wallet in no rule removed: the seat kept",
+   "principal": "0x4430e47304ec0981128edd440bcfb31ab96751d0d57bd74aa16b3443a5535e45",
+   "seatBefore": "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+   "removed": "0x000000000000000000000000a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3",
+   "policyRule": null,
+   "policyAfter": {
+    "members": [
+     "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+     "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+     "0x000000000000000000000000a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2"
+    ],
+    "rules": [
+     {
+      "class": 1,
+      "nodes": [
+       [
+        1,
+        [],
+        "0x00"
+       ],
+       [
+        1,
+        [],
+        "0x01"
+       ],
+       [
+        1,
+        [],
+        "0x02"
+       ],
+       [
+        4,
+        [
+         0,
+         1,
+         2
+        ],
+        "0x02"
+       ]
+      ]
+     },
+     {
+      "class": 2,
+      "nodes": [
+       [
+        1,
+        [],
+        "0x00"
+       ],
+       [
+        1,
+        [],
+        "0x01"
+       ],
+       [
+        1,
+        [],
+        "0x02"
+       ],
+       [
+        4,
+        [
+         0,
+         1,
+         2
+        ],
+        "0x02"
+       ]
+      ]
+     }
+    ]
+   },
+   "seatDeleted": false,
+   "seat": {
+    "account": "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+    "setHeight": 101,
+    "stateKey": "0x01344430e47304ec0981128edd440bcfb31ab96751d0d57bd74aa16b3443a5535e45",
+    "value": "0x01340001000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a00000000000000065"
+   },
+   "unbindReads": 1
+  },
+  {
+   "name": "the last member of R's policy leaving: the policy and the seat, which names another wallet, deleted",
+   "principal": "0x1ff6a8e06dac3e7d1f1f2150156ea5f38de452fd9db1e21cb3fb82a22bb4e3c9",
+   "seatBefore": "0x000000000000000000000000a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6",
+   "removed": "0x000000000000000000000000a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+   "policyRule": "deleted",
+   "policyAfter": null,
+   "seatDeleted": true,
+   "seat": null,
+   "unbindReads": 1
+  }
+ ],
+ "seatFix": [
+  {
+   "name": "two admitted, none named: no seat",
+   "accounts": [
+    {
+     "account": "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+     "weight": 100,
+     "authorizedMs": 9000,
+     "authSource": [
+      10000,
+      1
+     ],
+     "leaf": {
+      "cid": "0x18ba8762ff0c66fd4db97a37ed4e8c16b69c514662fde38957032294dda5d762",
+      "walletCount": 3,
+      "walletTDH": 40,
+      "identityTDH": 100
+     },
+     "identity": {
+      "principalId": "0x4430e47304ec0981128edd440bcfb31ab96751d0d57bd74aa16b3443a5535e45",
+      "policy": true,
+      "named": null,
+      "fresh": false,
+      "single": false
+     },
+     "fenced": false
+    },
+    {
+     "account": "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+     "weight": 100,
+     "authorizedMs": 5000,
+     "authSource": [
+      6000,
+      1
+     ],
+     "leaf": {
+      "cid": "0x18ba8762ff0c66fd4db97a37ed4e8c16b69c514662fde38957032294dda5d762",
+      "walletCount": 3,
+      "walletTDH": 40,
+      "identityTDH": 100
+     },
+     "identity": {
+      "principalId": "0x4430e47304ec0981128edd440bcfb31ab96751d0d57bd74aa16b3443a5535e45",
+      "policy": true,
+      "named": null,
+      "fresh": false,
+      "single": false
+     },
+     "fenced": false
+    }
+   ],
+   "notAdmitted": [],
+   "verdicts": [
+    {
+     "cid": "0x18ba8762ff0c66fd4db97a37ed4e8c16b69c514662fde38957032294dda5d762",
+     "seat": null,
+     "order": []
+    }
+   ],
+   "rv11": {
+    "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0": 100,
+    "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1": 0
+   },
+   "rv12": {
+    "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0": 0,
+    "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1": 0
+   },
+   "W11": 100,
+   "W12": 0
+  },
+  {
+   "name": "one admitted, none named, a thief's lone authorization: no seat",
+   "accounts": [
+    {
+     "account": "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+     "weight": 100,
+     "authorizedMs": 9000,
+     "authSource": [
+      10000,
+      1
+     ],
+     "leaf": {
+      "cid": "0x18ba8762ff0c66fd4db97a37ed4e8c16b69c514662fde38957032294dda5d762",
+      "walletCount": 3,
+      "walletTDH": 40,
+      "identityTDH": 100
+     },
+     "identity": {
+      "principalId": "0x4430e47304ec0981128edd440bcfb31ab96751d0d57bd74aa16b3443a5535e45",
+      "policy": true,
+      "named": null,
+      "fresh": false,
+      "single": false
+     },
+     "fenced": false
+    }
+   ],
+   "notAdmitted": [],
+   "verdicts": [
+    {
+     "cid": "0x18ba8762ff0c66fd4db97a37ed4e8c16b69c514662fde38957032294dda5d762",
+     "seat": null,
+     "order": []
+    }
+   ],
+   "rv11": {
+    "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0": 100
+   },
+   "rv12": {
+    "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0": 0
+   },
+   "W11": 100,
+   "W12": 0
+  },
+  {
+   "name": "two admitted and a third revoked (not admitted), none named: no seat",
+   "accounts": [
+    {
+     "account": "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+     "weight": 100,
+     "authorizedMs": 9000,
+     "authSource": [
+      10000,
+      1
+     ],
+     "leaf": {
+      "cid": "0x18ba8762ff0c66fd4db97a37ed4e8c16b69c514662fde38957032294dda5d762",
+      "walletCount": 3,
+      "walletTDH": 40,
+      "identityTDH": 100
+     },
+     "identity": {
+      "principalId": "0x4430e47304ec0981128edd440bcfb31ab96751d0d57bd74aa16b3443a5535e45",
+      "policy": true,
+      "named": null,
+      "fresh": false,
+      "single": false
+     },
+     "fenced": false
+    },
+    {
+     "account": "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+     "weight": 100,
+     "authorizedMs": 5000,
+     "authSource": [
+      6000,
+      1
+     ],
+     "leaf": {
+      "cid": "0x18ba8762ff0c66fd4db97a37ed4e8c16b69c514662fde38957032294dda5d762",
+      "walletCount": 3,
+      "walletTDH": 40,
+      "identityTDH": 100
+     },
+     "identity": {
+      "principalId": "0x4430e47304ec0981128edd440bcfb31ab96751d0d57bd74aa16b3443a5535e45",
+      "policy": true,
+      "named": null,
+      "fresh": false,
+      "single": false
+     },
+     "fenced": false
+    }
+   ],
+   "notAdmitted": [
+    "0x000000000000000000000000a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2"
+   ],
+   "verdicts": [
+    {
+     "cid": "0x18ba8762ff0c66fd4db97a37ed4e8c16b69c514662fde38957032294dda5d762",
+     "seat": null,
+     "order": []
+    }
+   ],
+   "rv11": {
+    "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0": 100,
+    "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1": 0
+   },
+   "rv12": {
+    "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0": 0,
+    "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1": 0
+   },
+   "W11": 100,
+   "W12": 0
+  },
+  {
+   "name": "the named account seated beside a thief's",
+   "accounts": [
+    {
+     "account": "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+     "weight": 100,
+     "authorizedMs": 9000,
+     "authSource": [
+      10000,
+      1
+     ],
+     "leaf": {
+      "cid": "0x18ba8762ff0c66fd4db97a37ed4e8c16b69c514662fde38957032294dda5d762",
+      "walletCount": 3,
+      "walletTDH": 40,
+      "identityTDH": 100
+     },
+     "identity": {
+      "principalId": "0x4430e47304ec0981128edd440bcfb31ab96751d0d57bd74aa16b3443a5535e45",
+      "policy": true,
+      "named": "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+      "fresh": false,
+      "single": false
+     },
+     "fenced": false
+    },
+    {
+     "account": "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+     "weight": 100,
+     "authorizedMs": 5000,
+     "authSource": [
+      6000,
+      1
+     ],
+     "leaf": {
+      "cid": "0x18ba8762ff0c66fd4db97a37ed4e8c16b69c514662fde38957032294dda5d762",
+      "walletCount": 3,
+      "walletTDH": 40,
+      "identityTDH": 100
+     },
+     "identity": {
+      "principalId": "0x4430e47304ec0981128edd440bcfb31ab96751d0d57bd74aa16b3443a5535e45",
+      "policy": true,
+      "named": "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+      "fresh": false,
+      "single": false
+     },
+     "fenced": false
+    }
+   ],
+   "notAdmitted": [],
+   "verdicts": [
+    {
+     "cid": "0x18ba8762ff0c66fd4db97a37ed4e8c16b69c514662fde38957032294dda5d762",
+     "seat": "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+     "order": []
+    }
+   ],
+   "rv11": {
+    "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0": 100,
+    "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1": 0
+   },
+   "rv12": {
+    "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0": 0,
+    "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1": 100
+   },
+   "W11": 100,
+   "W12": 100
+  },
+  {
+   "name": "the named account lapsed, a thief's authorized: no seat",
+   "accounts": [
+    {
+     "account": "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+     "weight": 100,
+     "authorizedMs": 9000,
+     "authSource": [
+      10000,
+      1
+     ],
+     "leaf": {
+      "cid": "0x18ba8762ff0c66fd4db97a37ed4e8c16b69c514662fde38957032294dda5d762",
+      "walletCount": 3,
+      "walletTDH": 40,
+      "identityTDH": 100
+     },
+     "identity": {
+      "principalId": "0x4430e47304ec0981128edd440bcfb31ab96751d0d57bd74aa16b3443a5535e45",
+      "policy": true,
+      "named": "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+      "fresh": false,
+      "single": false
+     },
+     "fenced": false
+    }
+   ],
+   "notAdmitted": [],
+   "verdicts": [
+    {
+     "cid": "0x18ba8762ff0c66fd4db97a37ed4e8c16b69c514662fde38957032294dda5d762",
+     "seat": null,
+     "order": []
+    }
+   ],
+   "rv11": {
+    "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0": 100
+   },
+   "rv12": {
+    "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0": 0
+   },
+   "W11": 100,
+   "W12": 0
+  },
+  {
+   "name": "two identities in one cluster, one with a policy: no seat",
+   "accounts": [
+    {
+     "account": "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+     "weight": 100,
+     "authorizedMs": 9000,
+     "authSource": [
+      10000,
+      1
+     ],
+     "leaf": {
+      "cid": "0x18ba8762ff0c66fd4db97a37ed4e8c16b69c514662fde38957032294dda5d762",
+      "walletCount": 3,
+      "walletTDH": 40,
+      "identityTDH": 100
+     },
+     "identity": {
+      "principalId": "0x4430e47304ec0981128edd440bcfb31ab96751d0d57bd74aa16b3443a5535e45",
+      "policy": true,
+      "named": "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+      "fresh": false,
+      "single": false
+     },
+     "fenced": false
+    },
+    {
+     "account": "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+     "weight": 100,
+     "authorizedMs": 5000,
+     "authSource": [
+      6000,
+      1
+     ],
+     "leaf": {
+      "cid": "0x18ba8762ff0c66fd4db97a37ed4e8c16b69c514662fde38957032294dda5d762",
+      "walletCount": 3,
+      "walletTDH": 40,
+      "identityTDH": 100
+     },
+     "identity": {
+      "principalId": "0x81404fca67e7a7786760839399d528e5e838aee724b42a5b28e28c1dc9eab417",
+      "policy": false,
+      "named": null,
+      "fresh": false,
+      "single": false
+     },
+     "fenced": false
+    }
+   ],
+   "notAdmitted": [],
+   "verdicts": [
+    {
+     "cid": "0x18ba8762ff0c66fd4db97a37ed4e8c16b69c514662fde38957032294dda5d762",
+     "seat": null,
+     "order": []
+    }
+   ],
+   "rv11": {
+    "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0": 100,
+    "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1": 0
+   },
+   "rv12": {
+    "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0": 0,
+    "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1": 0
+   },
+   "W11": 100,
+   "W12": 0
+  },
+  {
+   "name": "the named wallet itself unbound in its identity's cluster: no seat",
+   "accounts": [
+    {
+     "account": "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+     "weight": 100,
+     "authorizedMs": 9000,
+     "authSource": [
+      10000,
+      1
+     ],
+     "leaf": {
+      "cid": "0x18ba8762ff0c66fd4db97a37ed4e8c16b69c514662fde38957032294dda5d762",
+      "walletCount": 3,
+      "walletTDH": 40,
+      "identityTDH": 100
+     },
+     "identity": {
+      "principalId": "0x4430e47304ec0981128edd440bcfb31ab96751d0d57bd74aa16b3443a5535e45",
+      "policy": true,
+      "named": "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+      "fresh": false,
+      "single": false
+     },
+     "fenced": false
+    },
+    {
+     "account": "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+     "weight": 100,
+     "authorizedMs": 5000,
+     "authSource": [
+      6000,
+      1
+     ],
+     "leaf": {
+      "cid": "0x18ba8762ff0c66fd4db97a37ed4e8c16b69c514662fde38957032294dda5d762",
+      "walletCount": 3,
+      "walletTDH": 40,
+      "identityTDH": 100
+     },
+     "identity": {
+      "principalId": null,
+      "policy": false,
+      "named": null,
+      "fresh": false,
+      "single": false
+     },
+     "fenced": false
+    }
+   ],
+   "notAdmitted": [],
+   "verdicts": [
+    {
+     "cid": "0x18ba8762ff0c66fd4db97a37ed4e8c16b69c514662fde38957032294dda5d762",
+     "seat": null,
+     "order": []
+    }
+   ],
+   "rv11": {
+    "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0": 100,
+    "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1": 0
+   },
+   "rv12": {
+    "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0": 0,
+    "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1": 0
+   },
+   "W11": 100,
+   "W12": 0
+  },
+  {
+   "name": "the named wallet bound to P since the snapshot: no seat that day",
+   "accounts": [
+    {
+     "account": "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+     "weight": 100,
+     "authorizedMs": 9000,
+     "authSource": [
+      10000,
+      1
+     ],
+     "leaf": {
+      "cid": "0x18ba8762ff0c66fd4db97a37ed4e8c16b69c514662fde38957032294dda5d762",
+      "walletCount": 3,
+      "walletTDH": 40,
+      "identityTDH": 100
+     },
+     "identity": {
+      "principalId": "0x4430e47304ec0981128edd440bcfb31ab96751d0d57bd74aa16b3443a5535e45",
+      "policy": true,
+      "named": "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+      "fresh": false,
+      "single": false
+     },
+     "fenced": false
+    },
+    {
+     "account": "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+     "weight": 100,
+     "authorizedMs": 5000,
+     "authSource": [
+      6000,
+      1
+     ],
+     "leaf": {
+      "cid": "0x18ba8762ff0c66fd4db97a37ed4e8c16b69c514662fde38957032294dda5d762",
+      "walletCount": 3,
+      "walletTDH": 40,
+      "identityTDH": 100
+     },
+     "identity": {
+      "principalId": "0x4430e47304ec0981128edd440bcfb31ab96751d0d57bd74aa16b3443a5535e45",
+      "policy": true,
+      "named": "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+      "fresh": true,
+      "single": false
+     },
+     "fenced": false
+    }
+   ],
+   "notAdmitted": [],
+   "verdicts": [
+    {
+     "cid": "0x18ba8762ff0c66fd4db97a37ed4e8c16b69c514662fde38957032294dda5d762",
+     "seat": null,
+     "order": []
+    }
+   ],
+   "rv11": {
+    "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0": 100,
+    "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1": 0
+   },
+   "rv12": {
+    "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0": 0,
+    "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1": 0
+   },
+   "W11": 100,
+   "W12": 0
+  },
+  {
+   "name": "the same from the next TDH day: its seat",
+   "accounts": [
+    {
+     "account": "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+     "weight": 100,
+     "authorizedMs": 9000,
+     "authSource": [
+      10000,
+      1
+     ],
+     "leaf": {
+      "cid": "0x18ba8762ff0c66fd4db97a37ed4e8c16b69c514662fde38957032294dda5d762",
+      "walletCount": 3,
+      "walletTDH": 40,
+      "identityTDH": 100
+     },
+     "identity": {
+      "principalId": "0x4430e47304ec0981128edd440bcfb31ab96751d0d57bd74aa16b3443a5535e45",
+      "policy": true,
+      "named": "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+      "fresh": false,
+      "single": false
+     },
+     "fenced": false
+    },
+    {
+     "account": "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+     "weight": 100,
+     "authorizedMs": 5000,
+     "authSource": [
+      6000,
+      1
+     ],
+     "leaf": {
+      "cid": "0x18ba8762ff0c66fd4db97a37ed4e8c16b69c514662fde38957032294dda5d762",
+      "walletCount": 3,
+      "walletTDH": 40,
+      "identityTDH": 100
+     },
+     "identity": {
+      "principalId": "0x4430e47304ec0981128edd440bcfb31ab96751d0d57bd74aa16b3443a5535e45",
+      "policy": true,
+      "named": "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+      "fresh": false,
+      "single": false
+     },
+     "fenced": false
+    }
+   ],
+   "notAdmitted": [],
+   "verdicts": [
+    {
+     "cid": "0x18ba8762ff0c66fd4db97a37ed4e8c16b69c514662fde38957032294dda5d762",
+     "seat": "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+     "order": []
+    }
+   ],
+   "rv11": {
+    "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0": 100,
+    "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1": 0
+   },
+   "rv12": {
+    "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0": 0,
+    "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1": 100
+   },
+   "W11": 100,
+   "W12": 100
+  },
+  {
+   "name": "the switch: seated by the greatest, none named: no seat",
+   "accounts": [
+    {
+     "account": "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+     "weight": 100,
+     "authorizedMs": 9000,
+     "authSource": [
+      10000,
+      1
+     ],
+     "leaf": {
+      "cid": "0x18ba8762ff0c66fd4db97a37ed4e8c16b69c514662fde38957032294dda5d762",
+      "walletCount": 3,
+      "walletTDH": 40,
+      "identityTDH": 100
+     },
+     "identity": {
+      "principalId": "0x4430e47304ec0981128edd440bcfb31ab96751d0d57bd74aa16b3443a5535e45",
+      "policy": true,
+      "named": null,
+      "fresh": false,
+      "single": false
+     },
+     "fenced": false
+    },
+    {
+     "account": "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+     "weight": 100,
+     "authorizedMs": 5000,
+     "authSource": [
+      6000,
+      1
+     ],
+     "leaf": {
+      "cid": "0x18ba8762ff0c66fd4db97a37ed4e8c16b69c514662fde38957032294dda5d762",
+      "walletCount": 3,
+      "walletTDH": 40,
+      "identityTDH": 100
+     },
+     "identity": {
+      "principalId": "0x4430e47304ec0981128edd440bcfb31ab96751d0d57bd74aa16b3443a5535e45",
+      "policy": true,
+      "named": null,
+      "fresh": false,
+      "single": false
+     },
+     "fenced": false
+    }
+   ],
+   "notAdmitted": [],
+   "verdicts": [
+    {
+     "cid": "0x18ba8762ff0c66fd4db97a37ed4e8c16b69c514662fde38957032294dda5d762",
+     "seat": null,
+     "order": []
+    }
+   ],
+   "rv11": {
+    "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0": 100,
+    "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1": 0
+   },
+   "rv12": {
+    "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0": 0,
+    "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1": 0
+   },
+   "W11": 100,
+   "W12": 0
+  },
+  {
+   "name": "the switch: the seated account named: it keeps its place",
+   "accounts": [
+    {
+     "account": "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+     "weight": 100,
+     "authorizedMs": 9000,
+     "authSource": [
+      10000,
+      1
+     ],
+     "leaf": {
+      "cid": "0x18ba8762ff0c66fd4db97a37ed4e8c16b69c514662fde38957032294dda5d762",
+      "walletCount": 3,
+      "walletTDH": 40,
+      "identityTDH": 100
+     },
+     "identity": {
+      "principalId": "0x4430e47304ec0981128edd440bcfb31ab96751d0d57bd74aa16b3443a5535e45",
+      "policy": true,
+      "named": "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+      "fresh": false,
+      "single": false
+     },
+     "fenced": false
+    },
+    {
+     "account": "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+     "weight": 100,
+     "authorizedMs": 5000,
+     "authSource": [
+      6000,
+      1
+     ],
+     "leaf": {
+      "cid": "0x18ba8762ff0c66fd4db97a37ed4e8c16b69c514662fde38957032294dda5d762",
+      "walletCount": 3,
+      "walletTDH": 40,
+      "identityTDH": 100
+     },
+     "identity": {
+      "principalId": "0x4430e47304ec0981128edd440bcfb31ab96751d0d57bd74aa16b3443a5535e45",
+      "policy": true,
+      "named": "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+      "fresh": false,
+      "single": false
+     },
+     "fenced": false
+    }
+   ],
+   "notAdmitted": [],
+   "verdicts": [
+    {
+     "cid": "0x18ba8762ff0c66fd4db97a37ed4e8c16b69c514662fde38957032294dda5d762",
+     "seat": "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+     "order": []
+    }
+   ],
+   "rv11": {
+    "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0": 100,
+    "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1": 0
+   },
+   "rv12": {
+    "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0": 100,
+    "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1": 0
+   },
+   "W11": 100,
+   "W12": 100
+  },
+  {
+   "name": "the switch: another account named: the seat moves to it",
+   "accounts": [
+    {
+     "account": "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+     "weight": 100,
+     "authorizedMs": 9000,
+     "authSource": [
+      10000,
+      1
+     ],
+     "leaf": {
+      "cid": "0x18ba8762ff0c66fd4db97a37ed4e8c16b69c514662fde38957032294dda5d762",
+      "walletCount": 3,
+      "walletTDH": 40,
+      "identityTDH": 100
+     },
+     "identity": {
+      "principalId": "0x4430e47304ec0981128edd440bcfb31ab96751d0d57bd74aa16b3443a5535e45",
+      "policy": true,
+      "named": "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+      "fresh": false,
+      "single": false
+     },
+     "fenced": false
+    },
+    {
+     "account": "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+     "weight": 100,
+     "authorizedMs": 5000,
+     "authSource": [
+      6000,
+      1
+     ],
+     "leaf": {
+      "cid": "0x18ba8762ff0c66fd4db97a37ed4e8c16b69c514662fde38957032294dda5d762",
+      "walletCount": 3,
+      "walletTDH": 40,
+      "identityTDH": 100
+     },
+     "identity": {
+      "principalId": "0x4430e47304ec0981128edd440bcfb31ab96751d0d57bd74aa16b3443a5535e45",
+      "policy": true,
+      "named": "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+      "fresh": false,
+      "single": false
+     },
+     "fenced": false
+    }
+   ],
+   "notAdmitted": [],
+   "verdicts": [
+    {
+     "cid": "0x18ba8762ff0c66fd4db97a37ed4e8c16b69c514662fde38957032294dda5d762",
+     "seat": "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+     "order": []
+    }
+   ],
+   "rv11": {
+    "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0": 100,
+    "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1": 0
+   },
+   "rv12": {
+    "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0": 0,
+    "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1": 100
+   },
+   "W11": 100,
+   "W12": 100
+  },
+  {
+   "name": "a cluster under no policy: the greatest",
+   "accounts": [
+    {
+     "account": "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+     "weight": 100,
+     "authorizedMs": 9000,
+     "authSource": [
+      10000,
+      1
+     ],
+     "leaf": {
+      "cid": "0x18ba8762ff0c66fd4db97a37ed4e8c16b69c514662fde38957032294dda5d762",
+      "walletCount": 3,
+      "walletTDH": 40,
+      "identityTDH": 100
+     },
+     "identity": {
+      "principalId": "0x4430e47304ec0981128edd440bcfb31ab96751d0d57bd74aa16b3443a5535e45",
+      "policy": false,
+      "named": null,
+      "fresh": false,
+      "single": false
+     },
+     "fenced": false
+    },
+    {
+     "account": "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+     "weight": 100,
+     "authorizedMs": 5000,
+     "authSource": [
+      6000,
+      1
+     ],
+     "leaf": {
+      "cid": "0x18ba8762ff0c66fd4db97a37ed4e8c16b69c514662fde38957032294dda5d762",
+      "walletCount": 3,
+      "walletTDH": 40,
+      "identityTDH": 100
+     },
+     "identity": {
+      "principalId": "0x4430e47304ec0981128edd440bcfb31ab96751d0d57bd74aa16b3443a5535e45",
+      "policy": false,
+      "named": null,
+      "fresh": false,
+      "single": false
+     },
+     "fenced": false
+    }
+   ],
+   "notAdmitted": [],
+   "verdicts": [
+    {
+     "cid": "0x18ba8762ff0c66fd4db97a37ed4e8c16b69c514662fde38957032294dda5d762",
+     "seat": null,
+     "order": [
+      "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+      "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+     ]
+    }
+   ],
+   "rv11": {
+    "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0": 100,
+    "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1": 0
+   },
+   "rv12": {
+    "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0": 100,
+    "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1": 0
+   },
+   "W11": 100,
+   "W12": 100
+  },
+  {
+   "name": "two identities with no policy in one cluster: the greatest",
+   "accounts": [
+    {
+     "account": "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+     "weight": 100,
+     "authorizedMs": 9000,
+     "authSource": [
+      10000,
+      1
+     ],
+     "leaf": {
+      "cid": "0x18ba8762ff0c66fd4db97a37ed4e8c16b69c514662fde38957032294dda5d762",
+      "walletCount": 3,
+      "walletTDH": 40,
+      "identityTDH": 100
+     },
+     "identity": {
+      "principalId": "0x4430e47304ec0981128edd440bcfb31ab96751d0d57bd74aa16b3443a5535e45",
+      "policy": false,
+      "named": null,
+      "fresh": false,
+      "single": false
+     },
+     "fenced": false
+    },
+    {
+     "account": "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+     "weight": 100,
+     "authorizedMs": 5000,
+     "authSource": [
+      6000,
+      1
+     ],
+     "leaf": {
+      "cid": "0x18ba8762ff0c66fd4db97a37ed4e8c16b69c514662fde38957032294dda5d762",
+      "walletCount": 3,
+      "walletTDH": 40,
+      "identityTDH": 100
+     },
+     "identity": {
+      "principalId": "0x81404fca67e7a7786760839399d528e5e838aee724b42a5b28e28c1dc9eab417",
+      "policy": false,
+      "named": null,
+      "fresh": false,
+      "single": false
+     },
+     "fenced": false
+    }
+   ],
+   "notAdmitted": [],
+   "verdicts": [
+    {
+     "cid": "0x18ba8762ff0c66fd4db97a37ed4e8c16b69c514662fde38957032294dda5d762",
+     "seat": null,
+     "order": [
+      "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+      "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+     ]
+    }
+   ],
+   "rv11": {
+    "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0": 100,
+    "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1": 0
+   },
+   "rv12": {
+    "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0": 100,
+    "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1": 0
+   },
+   "W11": 100,
+   "W12": 100
+  },
+  {
+   "name": "a stale unbound wallet beside bound ones: never",
+   "accounts": [
+    {
+     "account": "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+     "weight": 100,
+     "authorizedMs": 9000,
+     "authSource": [
+      10000,
+      1
+     ],
+     "leaf": {
+      "cid": "0x18ba8762ff0c66fd4db97a37ed4e8c16b69c514662fde38957032294dda5d762",
+      "walletCount": 3,
+      "walletTDH": 40,
+      "identityTDH": 100
+     },
+     "identity": {
+      "principalId": null,
+      "policy": false,
+      "named": null,
+      "fresh": false,
+      "single": false
+     },
+     "fenced": false
+    },
+    {
+     "account": "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+     "weight": 100,
+     "authorizedMs": 5000,
+     "authSource": [
+      6000,
+      1
+     ],
+     "leaf": {
+      "cid": "0x18ba8762ff0c66fd4db97a37ed4e8c16b69c514662fde38957032294dda5d762",
+      "walletCount": 3,
+      "walletTDH": 40,
+      "identityTDH": 100
+     },
+     "identity": {
+      "principalId": "0x4430e47304ec0981128edd440bcfb31ab96751d0d57bd74aa16b3443a5535e45",
+      "policy": false,
+      "named": null,
+      "fresh": false,
+      "single": false
+     },
+     "fenced": false
+    },
+    {
+     "account": "0x000000000000000000000000a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2",
+     "weight": 100,
+     "authorizedMs": 1000,
+     "authSource": [
+      2000,
+      1
+     ],
+     "leaf": {
+      "cid": "0x18ba8762ff0c66fd4db97a37ed4e8c16b69c514662fde38957032294dda5d762",
+      "walletCount": 3,
+      "walletTDH": 40,
+      "identityTDH": 100
+     },
+     "identity": {
+      "principalId": "0x4430e47304ec0981128edd440bcfb31ab96751d0d57bd74aa16b3443a5535e45",
+      "policy": false,
+      "named": null,
+      "fresh": false,
+      "single": false
+     },
+     "fenced": false
+    }
+   ],
+   "notAdmitted": [],
+   "verdicts": [
+    {
+     "cid": "0x18ba8762ff0c66fd4db97a37ed4e8c16b69c514662fde38957032294dda5d762",
+     "seat": null,
+     "order": [
+      "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+      "0x000000000000000000000000a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2"
+     ]
+    }
+   ],
+   "rv11": {
+    "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0": 100,
+    "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1": 0,
+    "0x000000000000000000000000a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2": 0
+   },
+   "rv12": {
+    "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0": 0,
+    "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1": 100,
+    "0x000000000000000000000000a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2": 0
+   },
+   "W11": 100,
+   "W12": 100
+  },
+  {
+   "name": "joined to Q, which has a policy, after the snapshot: no seat that day",
+   "accounts": [
+    {
+     "account": "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+     "weight": 100,
+     "authorizedMs": 5000,
+     "authSource": [
+      6000,
+      1
+     ],
+     "leaf": {
+      "cid": "0x18ba8762ff0c66fd4db97a37ed4e8c16b69c514662fde38957032294dda5d762",
+      "walletCount": 3,
+      "walletTDH": 40,
+      "identityTDH": 100
+     },
+     "identity": {
+      "principalId": "0x81404fca67e7a7786760839399d528e5e838aee724b42a5b28e28c1dc9eab417",
+      "policy": true,
+      "named": "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+      "fresh": true,
+      "single": false
+     },
+     "fenced": false
+    }
+   ],
+   "notAdmitted": [],
+   "verdicts": [
+    {
+     "cid": "0x18ba8762ff0c66fd4db97a37ed4e8c16b69c514662fde38957032294dda5d762",
+     "seat": null,
+     "order": []
+    }
+   ],
+   "rv11": {
+    "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1": 100
+   },
+   "rv12": {
+    "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1": 0
+   },
+   "W11": 100,
+   "W12": 0
+  },
+  {
+   "name": "joined to Q, which has none, after the snapshot: no seat that day",
+   "accounts": [
+    {
+     "account": "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+     "weight": 100,
+     "authorizedMs": 5000,
+     "authSource": [
+      6000,
+      1
+     ],
+     "leaf": {
+      "cid": "0x18ba8762ff0c66fd4db97a37ed4e8c16b69c514662fde38957032294dda5d762",
+      "walletCount": 3,
+      "walletTDH": 40,
+      "identityTDH": 100
+     },
+     "identity": {
+      "principalId": "0x81404fca67e7a7786760839399d528e5e838aee724b42a5b28e28c1dc9eab417",
+      "policy": false,
+      "named": null,
+      "fresh": true,
+      "single": false
+     },
+     "fenced": false
+    }
+   ],
+   "notAdmitted": [],
+   "verdicts": [
+    {
+     "cid": "0x18ba8762ff0c66fd4db97a37ed4e8c16b69c514662fde38957032294dda5d762",
+     "seat": null,
+     "order": []
+    }
+   ],
+   "rv11": {
+    "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1": 100
+   },
+   "rv12": {
+    "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1": 0
+   },
+   "W11": 100,
+   "W12": 0
+  },
+  {
+   "name": "beside the owner's named account: no empty seat",
+   "accounts": [
+    {
+     "account": "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+     "weight": 100,
+     "authorizedMs": 9000,
+     "authSource": [
+      10000,
+      1
+     ],
+     "leaf": {
+      "cid": "0x18ba8762ff0c66fd4db97a37ed4e8c16b69c514662fde38957032294dda5d762",
+      "walletCount": 3,
+      "walletTDH": 40,
+      "identityTDH": 100
+     },
+     "identity": {
+      "principalId": "0x4430e47304ec0981128edd440bcfb31ab96751d0d57bd74aa16b3443a5535e45",
+      "policy": true,
+      "named": "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+      "fresh": false,
+      "single": false
+     },
+     "fenced": false
+    },
+    {
+     "account": "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+     "weight": 100,
+     "authorizedMs": 5000,
+     "authSource": [
+      6000,
+      1
+     ],
+     "leaf": {
+      "cid": "0x18ba8762ff0c66fd4db97a37ed4e8c16b69c514662fde38957032294dda5d762",
+      "walletCount": 3,
+      "walletTDH": 40,
+      "identityTDH": 100
+     },
+     "identity": {
+      "principalId": "0x81404fca67e7a7786760839399d528e5e838aee724b42a5b28e28c1dc9eab417",
+      "policy": false,
+      "named": null,
+      "fresh": true,
+      "single": false
+     },
+     "fenced": false
+    }
+   ],
+   "notAdmitted": [],
+   "verdicts": [
+    {
+     "cid": "0x18ba8762ff0c66fd4db97a37ed4e8c16b69c514662fde38957032294dda5d762",
+     "seat": "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+     "order": []
+    }
+   ],
+   "rv11": {
+    "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0": 100,
+    "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1": 0
+   },
+   "rv12": {
+    "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0": 100,
+    "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1": 0
+   },
+   "W11": 100,
+   "W12": 100
+  },
+  {
+   "name": "the next TDH day, its leaf in Q's cluster: its seat as any wallet's",
+   "accounts": [
+    {
+     "account": "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+     "weight": 100,
+     "authorizedMs": 5000,
+     "authSource": [
+      6000,
+      1
+     ],
+     "leaf": {
+      "cid": "0x48bd69bfe024ac58bfe801e6c797da588d0eeac0bd3a4db9c2b983f11fac3001",
+      "walletCount": 3,
+      "walletTDH": 40,
+      "identityTDH": 100
+     },
+     "identity": {
+      "principalId": "0x81404fca67e7a7786760839399d528e5e838aee724b42a5b28e28c1dc9eab417",
+      "policy": true,
+      "named": "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+      "fresh": false,
+      "single": false
+     },
+     "fenced": false
+    }
+   ],
+   "notAdmitted": [],
+   "verdicts": [
+    {
+     "cid": "0x48bd69bfe024ac58bfe801e6c797da588d0eeac0bd3a4db9c2b983f11fac3001",
+     "seat": "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+     "order": []
+    }
+   ],
+   "rv11": {
+    "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1": 100
+   },
+   "rv12": {
+    "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1": 100
+   },
+   "W11": 100,
+   "W12": 100
+  },
+  {
+   "name": "stolen and removed after the snapshot, alone in P's cluster: no seat that day",
+   "accounts": [
+    {
+     "account": "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+     "weight": 100,
+     "authorizedMs": 5000,
+     "authSource": [
+      6000,
+      1
+     ],
+     "leaf": {
+      "cid": "0x18ba8762ff0c66fd4db97a37ed4e8c16b69c514662fde38957032294dda5d762",
+      "walletCount": 3,
+      "walletTDH": 40,
+      "identityTDH": 100
+     },
+     "identity": {
+      "principalId": null,
+      "policy": false,
+      "named": null,
+      "fresh": false,
+      "single": false
+     },
+     "fenced": false
+    }
+   ],
+   "notAdmitted": [],
+   "verdicts": [
+    {
+     "cid": "0x18ba8762ff0c66fd4db97a37ed4e8c16b69c514662fde38957032294dda5d762",
+     "seat": null,
+     "order": []
+    }
+   ],
+   "rv11": {
+    "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1": 100
+   },
+   "rv12": {
+    "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1": 0
+   },
+   "W11": 100,
+   "W12": 0
+  },
+  {
+   "name": "the same beside P's account, which P's policy names: P's seat",
+   "accounts": [
+    {
+     "account": "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+     "weight": 100,
+     "authorizedMs": 5000,
+     "authSource": [
+      6000,
+      1
+     ],
+     "leaf": {
+      "cid": "0x18ba8762ff0c66fd4db97a37ed4e8c16b69c514662fde38957032294dda5d762",
+      "walletCount": 3,
+      "walletTDH": 40,
+      "identityTDH": 100
+     },
+     "identity": {
+      "principalId": "0x4430e47304ec0981128edd440bcfb31ab96751d0d57bd74aa16b3443a5535e45",
+      "policy": true,
+      "named": "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+      "fresh": false,
+      "single": false
+     },
+     "fenced": false
+    },
+    {
+     "account": "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+     "weight": 100,
+     "authorizedMs": 9000,
+     "authSource": [
+      10000,
+      1
+     ],
+     "leaf": {
+      "cid": "0x18ba8762ff0c66fd4db97a37ed4e8c16b69c514662fde38957032294dda5d762",
+      "walletCount": 3,
+      "walletTDH": 40,
+      "identityTDH": 100
+     },
+     "identity": {
+      "principalId": null,
+      "policy": false,
+      "named": null,
+      "fresh": false,
+      "single": false
+     },
+     "fenced": false
+    }
+   ],
+   "notAdmitted": [],
+   "verdicts": [
+    {
+     "cid": "0x18ba8762ff0c66fd4db97a37ed4e8c16b69c514662fde38957032294dda5d762",
+     "seat": "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+     "order": []
+    }
+   ],
+   "rv11": {
+    "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0": 0,
+    "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1": 100
+   },
+   "rv12": {
+    "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0": 100,
+    "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1": 0
+   },
+   "W11": 100,
+   "W12": 100
+  },
+  {
+   "name": "the same beside P's account, P under no policy: P's account, the only one bound",
+   "accounts": [
+    {
+     "account": "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+     "weight": 100,
+     "authorizedMs": 5000,
+     "authSource": [
+      6000,
+      1
+     ],
+     "leaf": {
+      "cid": "0x18ba8762ff0c66fd4db97a37ed4e8c16b69c514662fde38957032294dda5d762",
+      "walletCount": 3,
+      "walletTDH": 40,
+      "identityTDH": 100
+     },
+     "identity": {
+      "principalId": "0x4430e47304ec0981128edd440bcfb31ab96751d0d57bd74aa16b3443a5535e45",
+      "policy": false,
+      "named": null,
+      "fresh": false,
+      "single": false
+     },
+     "fenced": false
+    },
+    {
+     "account": "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+     "weight": 100,
+     "authorizedMs": 9000,
+     "authSource": [
+      10000,
+      1
+     ],
+     "leaf": {
+      "cid": "0x18ba8762ff0c66fd4db97a37ed4e8c16b69c514662fde38957032294dda5d762",
+      "walletCount": 3,
+      "walletTDH": 40,
+      "identityTDH": 100
+     },
+     "identity": {
+      "principalId": null,
+      "policy": false,
+      "named": null,
+      "fresh": false,
+      "single": false
+     },
+     "fenced": false
+    }
+   ],
+   "notAdmitted": [],
+   "verdicts": [
+    {
+     "cid": "0x18ba8762ff0c66fd4db97a37ed4e8c16b69c514662fde38957032294dda5d762",
+     "seat": null,
+     "order": [
+      "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+     ]
+    }
+   ],
+   "rv11": {
+    "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0": 0,
+    "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1": 100
+   },
+   "rv12": {
+    "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0": 100,
+    "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1": 0
+   },
+   "W11": 100,
+   "W12": 100
+  },
+  {
+   "name": "from the next TDH day: a cluster of its own, at its own TDH",
+   "accounts": [
+    {
+     "account": "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+     "weight": 100,
+     "authorizedMs": 5000,
+     "authSource": [
+      6000,
+      1
+     ],
+     "leaf": {
+      "cid": "0x98ad8cb9ed36fe780d88fa8253d85eefec9a5e9263863fc7a812c050348ac385",
+      "walletCount": 1,
+      "walletTDH": 7,
+      "identityTDH": 7
+     },
+     "identity": {
+      "principalId": null,
+      "policy": false,
+      "named": null,
+      "fresh": false,
+      "single": false
+     },
+     "fenced": false
+    }
+   ],
+   "notAdmitted": [],
+   "verdicts": [
+    {
+     "cid": "0x98ad8cb9ed36fe780d88fa8253d85eefec9a5e9263863fc7a812c050348ac385",
+     "seat": null,
+     "order": [
+      "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+     ]
+    }
+   ],
+   "rv11": {
+    "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1": 7
+   },
+   "rv12": {
+    "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1": 7
+   },
+   "W11": 7,
+   "W12": 7
+  },
+  {
+   "name": "an authorization applied, then the named key fenced: no seat",
+   "accounts": [
+    {
+     "account": "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+     "weight": 100,
+     "authorizedMs": 9000,
+     "authSource": [
+      10000,
+      1
+     ],
+     "leaf": {
+      "cid": "0x18ba8762ff0c66fd4db97a37ed4e8c16b69c514662fde38957032294dda5d762",
+      "walletCount": 3,
+      "walletTDH": 40,
+      "identityTDH": 100
+     },
+     "identity": {
+      "principalId": "0x4430e47304ec0981128edd440bcfb31ab96751d0d57bd74aa16b3443a5535e45",
+      "policy": true,
+      "named": "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+      "fresh": false,
+      "single": false
+     },
+     "fenced": false
+    },
+    {
+     "account": "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+     "weight": 100,
+     "authorizedMs": 5000,
+     "authSource": [
+      6000,
+      1
+     ],
+     "leaf": {
+      "cid": "0x18ba8762ff0c66fd4db97a37ed4e8c16b69c514662fde38957032294dda5d762",
+      "walletCount": 3,
+      "walletTDH": 40,
+      "identityTDH": 100
+     },
+     "identity": {
+      "principalId": "0x4430e47304ec0981128edd440bcfb31ab96751d0d57bd74aa16b3443a5535e45",
+      "policy": true,
+      "named": "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+      "fresh": false,
+      "single": false
+     },
+     "fenced": true
+    }
+   ],
+   "notAdmitted": [],
+   "verdicts": [
+    {
+     "cid": "0x18ba8762ff0c66fd4db97a37ed4e8c16b69c514662fde38957032294dda5d762",
+     "seat": null,
+     "order": []
+    }
+   ],
+   "rv11": {
+    "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0": 100,
+    "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1": 0
+   },
+   "rv12": {
+    "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0": 0,
+    "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1": 0
+   },
+   "W11": 100,
+   "W12": 0
+  },
+  {
+   "name": "a helper made a full member again: the seat back, no new authorization",
+   "accounts": [
+    {
+     "account": "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+     "weight": 100,
+     "authorizedMs": 9000,
+     "authSource": [
+      10000,
+      1
+     ],
+     "leaf": {
+      "cid": "0x18ba8762ff0c66fd4db97a37ed4e8c16b69c514662fde38957032294dda5d762",
+      "walletCount": 3,
+      "walletTDH": 40,
+      "identityTDH": 100
+     },
+     "identity": {
+      "principalId": "0x4430e47304ec0981128edd440bcfb31ab96751d0d57bd74aa16b3443a5535e45",
+      "policy": true,
+      "named": "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+      "fresh": false,
+      "single": false
+     },
+     "fenced": false
+    },
+    {
+     "account": "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+     "weight": 100,
+     "authorizedMs": 5000,
+     "authSource": [
+      6000,
+      1
+     ],
+     "leaf": {
+      "cid": "0x18ba8762ff0c66fd4db97a37ed4e8c16b69c514662fde38957032294dda5d762",
+      "walletCount": 3,
+      "walletTDH": 40,
+      "identityTDH": 100
+     },
+     "identity": {
+      "principalId": "0x4430e47304ec0981128edd440bcfb31ab96751d0d57bd74aa16b3443a5535e45",
+      "policy": true,
+      "named": "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+      "fresh": false,
+      "single": false
+     },
+     "fenced": false
+    }
+   ],
+   "notAdmitted": [],
+   "verdicts": [
+    {
+     "cid": "0x18ba8762ff0c66fd4db97a37ed4e8c16b69c514662fde38957032294dda5d762",
+     "seat": "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+     "order": []
+    }
+   ],
+   "rv11": {
+    "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0": 100,
+    "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1": 0
+   },
+   "rv12": {
+    "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0": 0,
+    "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1": 100
+   },
+   "W11": 100,
+   "W12": 100
+  },
+  {
+   "name": "a fenced wallet of a no-policy identity's cluster leaves the seat to another",
+   "accounts": [
+    {
+     "account": "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+     "weight": 100,
+     "authorizedMs": 9000,
+     "authSource": [
+      10000,
+      1
+     ],
+     "leaf": {
+      "cid": "0x18ba8762ff0c66fd4db97a37ed4e8c16b69c514662fde38957032294dda5d762",
+      "walletCount": 3,
+      "walletTDH": 40,
+      "identityTDH": 100
+     },
+     "identity": {
+      "principalId": "0x4430e47304ec0981128edd440bcfb31ab96751d0d57bd74aa16b3443a5535e45",
+      "policy": false,
+      "named": null,
+      "fresh": false,
+      "single": false
+     },
+     "fenced": true
+    },
+    {
+     "account": "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+     "weight": 100,
+     "authorizedMs": 5000,
+     "authSource": [
+      6000,
+      1
+     ],
+     "leaf": {
+      "cid": "0x18ba8762ff0c66fd4db97a37ed4e8c16b69c514662fde38957032294dda5d762",
+      "walletCount": 3,
+      "walletTDH": 40,
+      "identityTDH": 100
+     },
+     "identity": {
+      "principalId": "0x4430e47304ec0981128edd440bcfb31ab96751d0d57bd74aa16b3443a5535e45",
+      "policy": false,
+      "named": null,
+      "fresh": false,
+      "single": false
+     },
+     "fenced": false
+    }
+   ],
+   "notAdmitted": [],
+   "verdicts": [
+    {
+     "cid": "0x18ba8762ff0c66fd4db97a37ed4e8c16b69c514662fde38957032294dda5d762",
+     "seat": null,
+     "order": [
+      "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+     ]
+    }
+   ],
+   "rv11": {
+    "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0": 100,
+    "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1": 0
+   },
+   "rv12": {
+    "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0": 0,
+    "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1": 100
+   },
+   "W11": 100,
+   "W12": 100
+  },
+  {
+   "name": "a fenced wallet still counts as bound beside a policy identity: no seat",
+   "accounts": [
+    {
+     "account": "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+     "weight": 100,
+     "authorizedMs": 9000,
+     "authSource": [
+      10000,
+      1
+     ],
+     "leaf": {
+      "cid": "0x18ba8762ff0c66fd4db97a37ed4e8c16b69c514662fde38957032294dda5d762",
+      "walletCount": 3,
+      "walletTDH": 40,
+      "identityTDH": 100
+     },
+     "identity": {
+      "principalId": "0x4430e47304ec0981128edd440bcfb31ab96751d0d57bd74aa16b3443a5535e45",
+      "policy": false,
+      "named": null,
+      "fresh": false,
+      "single": false
+     },
+     "fenced": true
+    },
+    {
+     "account": "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+     "weight": 100,
+     "authorizedMs": 5000,
+     "authSource": [
+      6000,
+      1
+     ],
+     "leaf": {
+      "cid": "0x18ba8762ff0c66fd4db97a37ed4e8c16b69c514662fde38957032294dda5d762",
+      "walletCount": 3,
+      "walletTDH": 40,
+      "identityTDH": 100
+     },
+     "identity": {
+      "principalId": "0x81404fca67e7a7786760839399d528e5e838aee724b42a5b28e28c1dc9eab417",
+      "policy": true,
+      "named": "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+      "fresh": false,
+      "single": false
+     },
+     "fenced": false
+    }
+   ],
+   "notAdmitted": [],
+   "verdicts": [
+    {
+     "cid": "0x18ba8762ff0c66fd4db97a37ed4e8c16b69c514662fde38957032294dda5d762",
+     "seat": null,
+     "order": []
+    }
+   ],
+   "rv11": {
+    "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0": 100,
+    "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1": 0
+   },
+   "rv12": {
+    "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0": 0,
+    "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1": 0
+   },
+   "W11": 100,
+   "W12": 0
+  },
+  {
+   "name": "the single-wallet default: P's one wallet seats",
+   "accounts": [
+    {
+     "account": "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+     "weight": 100,
+     "authorizedMs": 9000,
+     "authSource": [
+      10000,
+      1
+     ],
+     "leaf": {
+      "cid": "0x18ba8762ff0c66fd4db97a37ed4e8c16b69c514662fde38957032294dda5d762",
+      "walletCount": 3,
+      "walletTDH": 40,
+      "identityTDH": 100
+     },
+     "identity": {
+      "principalId": "0x4430e47304ec0981128edd440bcfb31ab96751d0d57bd74aa16b3443a5535e45",
+      "policy": true,
+      "named": null,
+      "fresh": false,
+      "single": true
+     },
+     "fenced": false
+    }
+   ],
+   "notAdmitted": [],
+   "verdicts": [
+    {
+     "cid": "0x18ba8762ff0c66fd4db97a37ed4e8c16b69c514662fde38957032294dda5d762",
+     "seat": "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+     "order": []
+    }
+   ],
+   "rv11": {
+    "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0": 100
+   },
+   "rv12": {
+    "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0": 100
+   },
+   "W11": 100,
+   "W12": 100
+  },
+  {
+   "name": "the default, bound since the snapshot in its own cid: none",
+   "accounts": [
+    {
+     "account": "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+     "weight": 100,
+     "authorizedMs": 9000,
+     "authSource": [
+      10000,
+      1
+     ],
+     "leaf": {
+      "cid": "0xd37d61321dfe9698d3ae9f456597b6a59af7008daac14cec1a5675bae8aca0a1",
+      "walletCount": 1,
+      "walletTDH": 7,
+      "identityTDH": 7
+     },
+     "identity": {
+      "principalId": "0x4430e47304ec0981128edd440bcfb31ab96751d0d57bd74aa16b3443a5535e45",
+      "policy": true,
+      "named": null,
+      "fresh": true,
+      "single": true
+     },
+     "fenced": false
+    }
+   ],
+   "notAdmitted": [],
+   "verdicts": [
+    {
+     "cid": "0xd37d61321dfe9698d3ae9f456597b6a59af7008daac14cec1a5675bae8aca0a1",
+     "seat": null,
+     "order": []
+    }
+   ],
+   "rv11": {
+    "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0": 7
+   },
+   "rv12": {
+    "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0": 0
+   },
+   "W11": 7,
+   "W12": 0
+  },
+  {
+   "name": "the default, fenced: none",
+   "accounts": [
+    {
+     "account": "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+     "weight": 100,
+     "authorizedMs": 9000,
+     "authSource": [
+      10000,
+      1
+     ],
+     "leaf": {
+      "cid": "0x18ba8762ff0c66fd4db97a37ed4e8c16b69c514662fde38957032294dda5d762",
+      "walletCount": 3,
+      "walletTDH": 40,
+      "identityTDH": 100
+     },
+     "identity": {
+      "principalId": "0x4430e47304ec0981128edd440bcfb31ab96751d0d57bd74aa16b3443a5535e45",
+      "policy": true,
+      "named": null,
+      "fresh": false,
+      "single": true
+     },
+     "fenced": true
+    }
+   ],
+   "notAdmitted": [],
+   "verdicts": [
+    {
+     "cid": "0x18ba8762ff0c66fd4db97a37ed4e8c16b69c514662fde38957032294dda5d762",
+     "seat": null,
+     "order": []
+    }
+   ],
+   "rv11": {
+    "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0": 100
+   },
+   "rv12": {
+    "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0": 0
+   },
+   "W11": 100,
+   "W12": 0
+  },
+  {
+   "name": "a leaf above 16 wallets: its own walletTDH before rule version 12, no seat from it",
+   "accounts": [
+    {
+     "account": "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+     "weight": 100,
+     "authorizedMs": 9000,
+     "authSource": [
+      10000,
+      1
+     ],
+     "leaf": {
+      "cid": "0x18ba8762ff0c66fd4db97a37ed4e8c16b69c514662fde38957032294dda5d762",
+      "walletCount": 17,
+      "walletTDH": 40,
+      "identityTDH": 100
+     },
+     "identity": {
+      "principalId": "0x4430e47304ec0981128edd440bcfb31ab96751d0d57bd74aa16b3443a5535e45",
+      "policy": true,
+      "named": null,
+      "fresh": false,
+      "single": false
+     },
+     "fenced": false
+    }
+   ],
+   "notAdmitted": [],
+   "verdicts": [],
+   "rv11": {
+    "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0": 40
+   },
+   "rv12": {
+    "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0": 0
+   },
+   "W11": 40,
+   "W12": 0
+  }
+ ],
+ "fence": [
+  {
+   "name": "its key a full member",
+   "record": {
+    "members": [
+     [
+      1,
+      "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+     ],
+     [
+      1,
+      "0x000000000000000000000000a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9"
+     ]
+    ],
+    "pending": null
+   },
+   "fenced": false,
+   "fenceFlipMs": 0,
+   "fencedAt": {
+    "499": false,
+    "500": false
+   },
+   "check6": {
+    "kind1 at 499": [
+     0,
+     0
+    ],
+    "kind1 at 500": [
+     0,
+     0
+    ],
+    "kind2 at 499": [
+     0,
+     0
+    ],
+    "kind2 at 500": [
+     0,
+     0
+    ],
+    "kind3 at 499": [
+     0,
+     0
+    ],
+    "kind3 at 500": [
+     0,
+     0
+    ]
+   }
+  },
+  {
+   "name": "its key a HELPER",
+   "record": {
+    "members": [
+     [
+      3,
+      "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+     ],
+     [
+      1,
+      "0x000000000000000000000000a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9"
+     ]
+    ],
+    "pending": null
+   },
+   "fenced": true,
+   "fenceFlipMs": 0,
+   "fencedAt": {
+    "499": true,
+    "500": true
+   },
+   "check6": {
+    "kind1 at 499": [
+     11305,
+     65536
+    ],
+    "kind1 at 500": [
+     11305,
+     65536
+    ],
+    "kind2 at 499": [
+     0,
+     0
+    ],
+    "kind2 at 500": [
+     0,
+     0
+    ],
+    "kind3 at 499": [
+     11305,
+     65536
+    ],
+    "kind3 at 500": [
+     11305,
+     65536
+    ]
+   }
+  },
+  {
+   "name": "its key no member",
+   "record": {
+    "members": [
+     [
+      1,
+      "0x000000000000000000000000a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9"
+     ]
+    ],
+    "pending": null
+   },
+   "fenced": true,
+   "fenceFlipMs": 0,
+   "fencedAt": {
+    "499": true,
+    "500": true
+   },
+   "check6": {
+    "kind1 at 499": [
+     11305,
+     65536
+    ],
+    "kind1 at 500": [
+     11305,
+     65536
+    ],
+    "kind2 at 499": [
+     0,
+     0
+    ],
+    "kind2 at 500": [
+     0,
+     0
+    ],
+    "kind3 at 499": [
+     11305,
+     65536
+    ],
+    "kind3 at 500": [
+     11305,
+     65536
+    ]
+   }
+  },
+  {
+   "name": "no rules of its own",
+   "record": null,
+   "fenced": false,
+   "fenceFlipMs": 0,
+   "fencedAt": {
+    "499": false,
+    "500": false
+   },
+   "check6": {
+    "kind1 at 499": [
+     0,
+     0
+    ],
+    "kind1 at 500": [
+     0,
+     0
+    ],
+    "kind2 at 499": [
+     0,
+     0
+    ],
+    "kind2 at 500": [
+     0,
+     0
+    ],
+    "kind3 at 499": [
+     0,
+     0
+    ],
+    "kind3 at 500": [
+     0,
+     0
+    ]
+   }
+  },
+  {
+   "name": "a waiting change that drops it",
+   "record": {
+    "members": [
+     [
+      1,
+      "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+     ],
+     [
+      1,
+      "0x000000000000000000000000a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9"
+     ]
+    ],
+    "pending": {
+     "members": [
+      [
+       1,
+       "0x000000000000000000000000a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9"
+      ]
+     ],
+     "appliesAtMs": 500
+    }
+   },
+   "fenced": false,
+   "fenceFlipMs": 500,
+   "fencedAt": {
+    "499": false,
+    "500": true
+   },
+   "check6": {
+    "kind1 at 499": [
+     0,
+     0
+    ],
+    "kind1 at 500": [
+     11305,
+     65536
+    ],
+    "kind2 at 499": [
+     0,
+     0
+    ],
+    "kind2 at 500": [
+     0,
+     0
+    ],
+    "kind3 at 499": [
+     0,
+     0
+    ],
+    "kind3 at 500": [
+     11305,
+     65536
+    ]
+   }
+  },
+  {
+   "name": "a waiting change that makes it full again",
+   "record": {
+    "members": [
+     [
+      3,
+      "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+     ],
+     [
+      1,
+      "0x000000000000000000000000a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9"
+     ]
+    ],
+    "pending": {
+     "members": [
+      [
+       1,
+       "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+      ],
+      [
+       1,
+       "0x000000000000000000000000a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9"
+      ]
+     ],
+     "appliesAtMs": 500
+    }
+   },
+   "fenced": true,
+   "fenceFlipMs": 500,
+   "fencedAt": {
+    "499": true,
+    "500": false
+   },
+   "check6": {
+    "kind1 at 499": [
+     11305,
+     65536
+    ],
+    "kind1 at 500": [
+     0,
+     0
+    ],
+    "kind2 at 499": [
+     0,
+     0
+    ],
+    "kind2 at 500": [
+     0,
+     0
+    ],
+    "kind3 at 499": [
+     11305,
+     65536
+    ],
+    "kind3 at 500": [
+     0,
+     0
+    ]
+   }
+  },
+  {
+   "name": "a waiting change that leaves it fenced",
+   "record": {
+    "members": [
+     [
+      1,
+      "0x000000000000000000000000a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9"
+     ]
+    ],
+    "pending": {
+     "members": [
+      [
+       3,
+       "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+      ],
+      [
+       1,
+       "0x000000000000000000000000a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9"
+      ]
+     ],
+     "appliesAtMs": 500
+    }
+   },
+   "fenced": true,
+   "fenceFlipMs": 0,
+   "fencedAt": {
+    "499": true,
+    "500": true
+   },
+   "check6": {
+    "kind1 at 499": [
+     11305,
+     65536
+    ],
+    "kind1 at 500": [
+     11305,
+     65536
+    ],
+    "kind2 at 499": [
+     0,
+     0
+    ],
+    "kind2 at 500": [
+     0,
+     0
+    ],
+    "kind3 at 499": [
+     11305,
+     65536
+    ],
+    "kind3 at 500": [
+     11305,
+     65536
+    ]
+   }
+  }
+ ],
+ "fenceCursor": [
+  {
+   "name": "the whole list in one block",
+   "start": [
+    {
+     "account": "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+     "flags": 1,
+     "fenceFlipMs": 0
+    },
+    {
+     "account": "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+     "flags": 1,
+     "fenceFlipMs": 0
+    },
+    {
+     "account": "0x000000000000000000000000a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2",
+     "flags": 1,
+     "fenceFlipMs": 0
+    },
+    {
+     "account": "0x000000000000000000000000a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3",
+     "flags": 1,
+     "fenceFlipMs": 0
+    },
+    {
+     "account": "0x000000000000000000000000a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4",
+     "flags": 1,
+     "fenceFlipMs": 0
+    }
+   ],
+   "cursor": 5,
+   "blocks": [
+    {
+     "chunk": {
+      "entries": 5500,
+      "writes": 170
+     },
+     "entries": [
+      {
+       "account": "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+       "flags": 5,
+       "fenceFlipMs": 0
+      },
+      {
+       "account": "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+       "flags": 1,
+       "fenceFlipMs": 0
+      },
+      {
+       "account": "0x000000000000000000000000a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2",
+       "flags": 5,
+       "fenceFlipMs": 0
+      },
+      {
+       "account": "0x000000000000000000000000a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3",
+       "flags": 5,
+       "fenceFlipMs": 0
+      },
+      {
+       "account": "0x000000000000000000000000a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4",
+       "flags": 1,
+       "fenceFlipMs": 0
+      }
+     ],
+     "cursor": null,
+     "reads": 12,
+     "writes": 4,
+     "fenceScan": null
+    }
+   ]
+  },
+  {
+   "name": "two entries a block",
+   "start": [
+    {
+     "account": "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+     "flags": 1,
+     "fenceFlipMs": 0
+    },
+    {
+     "account": "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+     "flags": 1,
+     "fenceFlipMs": 0
+    },
+    {
+     "account": "0x000000000000000000000000a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2",
+     "flags": 1,
+     "fenceFlipMs": 0
+    },
+    {
+     "account": "0x000000000000000000000000a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3",
+     "flags": 1,
+     "fenceFlipMs": 0
+    },
+    {
+     "account": "0x000000000000000000000000a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4",
+     "flags": 1,
+     "fenceFlipMs": 0
+    }
+   ],
+   "cursor": 5,
+   "blocks": [
+    {
+     "chunk": {
+      "entries": 2,
+      "writes": 170
+     },
+     "entries": [
+      {
+       "account": "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+       "flags": 1,
+       "fenceFlipMs": 0
+      },
+      {
+       "account": "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+       "flags": 1,
+       "fenceFlipMs": 0
+      },
+      {
+       "account": "0x000000000000000000000000a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2",
+       "flags": 1,
+       "fenceFlipMs": 0
+      },
+      {
+       "account": "0x000000000000000000000000a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3",
+       "flags": 5,
+       "fenceFlipMs": 0
+      },
+      {
+       "account": "0x000000000000000000000000a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4",
+       "flags": 1,
+       "fenceFlipMs": 0
+      }
+     ],
+     "cursor": 3,
+     "reads": 6,
+     "writes": 2,
+     "fenceScan": {
+      "next": 3,
+      "stateKey": "0x0c27",
+      "value": "0x0c27000100000003"
+     }
+    },
+    {
+     "chunk": {
+      "entries": 2,
+      "writes": 170
+     },
+     "entries": [
+      {
+       "account": "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+       "flags": 1,
+       "fenceFlipMs": 0
+      },
+      {
+       "account": "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+       "flags": 1,
+       "fenceFlipMs": 0
+      },
+      {
+       "account": "0x000000000000000000000000a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2",
+       "flags": 5,
+       "fenceFlipMs": 0
+      },
+      {
+       "account": "0x000000000000000000000000a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3",
+       "flags": 5,
+       "fenceFlipMs": 0
+      },
+      {
+       "account": "0x000000000000000000000000a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4",
+       "flags": 1,
+       "fenceFlipMs": 0
+      }
+     ],
+     "cursor": 1,
+     "reads": 6,
+     "writes": 2,
+     "fenceScan": {
+      "next": 1,
+      "stateKey": "0x0c27",
+      "value": "0x0c27000100000001"
+     }
+    },
+    {
+     "chunk": {
+      "entries": 2,
+      "writes": 170
+     },
+     "entries": [
+      {
+       "account": "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+       "flags": 5,
+       "fenceFlipMs": 0
+      },
+      {
+       "account": "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+       "flags": 1,
+       "fenceFlipMs": 0
+      },
+      {
+       "account": "0x000000000000000000000000a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2",
+       "flags": 5,
+       "fenceFlipMs": 0
+      },
+      {
+       "account": "0x000000000000000000000000a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3",
+       "flags": 5,
+       "fenceFlipMs": 0
+      },
+      {
+       "account": "0x000000000000000000000000a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4",
+       "flags": 1,
+       "fenceFlipMs": 0
+      }
+     ],
+     "cursor": null,
+     "reads": 4,
+     "writes": 2,
+     "fenceScan": null
+    }
+   ]
+  },
+  {
+   "name": "one write a block: a chunk out of writes stops below the next entry that needs one",
+   "start": [
+    {
+     "account": "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+     "flags": 1,
+     "fenceFlipMs": 0
+    },
+    {
+     "account": "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+     "flags": 1,
+     "fenceFlipMs": 0
+    },
+    {
+     "account": "0x000000000000000000000000a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2",
+     "flags": 1,
+     "fenceFlipMs": 0
+    },
+    {
+     "account": "0x000000000000000000000000a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3",
+     "flags": 1,
+     "fenceFlipMs": 0
+    },
+    {
+     "account": "0x000000000000000000000000a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4",
+     "flags": 1,
+     "fenceFlipMs": 0
+    }
+   ],
+   "cursor": 5,
+   "blocks": [
+    {
+     "chunk": {
+      "entries": 5,
+      "writes": 1
+     },
+     "entries": [
+      {
+       "account": "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+       "flags": 1,
+       "fenceFlipMs": 0
+      },
+      {
+       "account": "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+       "flags": 1,
+       "fenceFlipMs": 0
+      },
+      {
+       "account": "0x000000000000000000000000a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2",
+       "flags": 1,
+       "fenceFlipMs": 0
+      },
+      {
+       "account": "0x000000000000000000000000a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3",
+       "flags": 5,
+       "fenceFlipMs": 0
+      },
+      {
+       "account": "0x000000000000000000000000a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4",
+       "flags": 1,
+       "fenceFlipMs": 0
+      }
+     ],
+     "cursor": 3,
+     "reads": 8,
+     "writes": 2,
+     "fenceScan": {
+      "next": 3,
+      "stateKey": "0x0c27",
+      "value": "0x0c27000100000003"
+     }
+    },
+    {
+     "chunk": {
+      "entries": 5,
+      "writes": 1
+     },
+     "entries": [
+      {
+       "account": "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+       "flags": 1,
+       "fenceFlipMs": 0
+      },
+      {
+       "account": "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+       "flags": 1,
+       "fenceFlipMs": 0
+      },
+      {
+       "account": "0x000000000000000000000000a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2",
+       "flags": 5,
+       "fenceFlipMs": 0
+      },
+      {
+       "account": "0x000000000000000000000000a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3",
+       "flags": 5,
+       "fenceFlipMs": 0
+      },
+      {
+       "account": "0x000000000000000000000000a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4",
+       "flags": 1,
+       "fenceFlipMs": 0
+      }
+     ],
+     "cursor": 1,
+     "reads": 8,
+     "writes": 2,
+     "fenceScan": {
+      "next": 1,
+      "stateKey": "0x0c27",
+      "value": "0x0c27000100000001"
+     }
+    },
+    {
+     "chunk": {
+      "entries": 5,
+      "writes": 1
+     },
+     "entries": [
+      {
+       "account": "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+       "flags": 5,
+       "fenceFlipMs": 0
+      },
+      {
+       "account": "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+       "flags": 1,
+       "fenceFlipMs": 0
+      },
+      {
+       "account": "0x000000000000000000000000a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2",
+       "flags": 5,
+       "fenceFlipMs": 0
+      },
+      {
+       "account": "0x000000000000000000000000a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3",
+       "flags": 5,
+       "fenceFlipMs": 0
+      },
+      {
+       "account": "0x000000000000000000000000a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4",
+       "flags": 1,
+       "fenceFlipMs": 0
+      }
+     ],
+     "cursor": null,
+     "reads": 4,
+     "writes": 2,
+     "fenceScan": null
+    }
+   ]
+  },
+  {
+   "name": "a removal below the cursor: the last entry moves into the hole",
+   "start": [
+    {
+     "account": "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+     "flags": 1,
+     "fenceFlipMs": 0
+    },
+    {
+     "account": "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+     "flags": 1,
+     "fenceFlipMs": 0
+    },
+    {
+     "account": "0x000000000000000000000000a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2",
+     "flags": 1,
+     "fenceFlipMs": 0
+    },
+    {
+     "account": "0x000000000000000000000000a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3",
+     "flags": 1,
+     "fenceFlipMs": 0
+    },
+    {
+     "account": "0x000000000000000000000000a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4",
+     "flags": 1,
+     "fenceFlipMs": 0
+    }
+   ],
+   "cursor": 5,
+   "blocks": [
+    {
+     "chunk": {
+      "entries": 2,
+      "writes": 170
+     },
+     "entries": [
+      {
+       "account": "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+       "flags": 1,
+       "fenceFlipMs": 0
+      },
+      {
+       "account": "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+       "flags": 1,
+       "fenceFlipMs": 0
+      },
+      {
+       "account": "0x000000000000000000000000a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2",
+       "flags": 1,
+       "fenceFlipMs": 0
+      },
+      {
+       "account": "0x000000000000000000000000a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3",
+       "flags": 5,
+       "fenceFlipMs": 0
+      },
+      {
+       "account": "0x000000000000000000000000a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4",
+       "flags": 1,
+       "fenceFlipMs": 0
+      }
+     ],
+     "cursor": 3,
+     "reads": 6,
+     "writes": 2,
+     "fenceScan": {
+      "next": 3,
+      "stateKey": "0x0c27",
+      "value": "0x0c27000100000003"
+     }
+    },
+    {
+     "remove": 0,
+     "entries": [
+      {
+       "account": "0x000000000000000000000000a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4",
+       "flags": 1,
+       "fenceFlipMs": 0
+      },
+      {
+       "account": "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+       "flags": 1,
+       "fenceFlipMs": 0
+      },
+      {
+       "account": "0x000000000000000000000000a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2",
+       "flags": 1,
+       "fenceFlipMs": 0
+      },
+      {
+       "account": "0x000000000000000000000000a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3",
+       "flags": 5,
+       "fenceFlipMs": 0
+      }
+     ],
+     "cursor": 3
+    },
+    {
+     "chunk": {
+      "entries": 5500,
+      "writes": 170
+     },
+     "entries": [
+      {
+       "account": "0x000000000000000000000000a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4",
+       "flags": 1,
+       "fenceFlipMs": 0
+      },
+      {
+       "account": "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+       "flags": 1,
+       "fenceFlipMs": 0
+      },
+      {
+       "account": "0x000000000000000000000000a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2",
+       "flags": 5,
+       "fenceFlipMs": 0
+      },
+      {
+       "account": "0x000000000000000000000000a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3",
+       "flags": 5,
+       "fenceFlipMs": 0
+      }
+     ],
+     "cursor": null,
+     "reads": 8,
+     "writes": 2,
+     "fenceScan": null
+    }
+   ]
+  },
+  {
+   "name": "removals leaving the cursor past the list's end",
+   "start": [
+    {
+     "account": "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+     "flags": 1,
+     "fenceFlipMs": 0
+    },
+    {
+     "account": "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+     "flags": 1,
+     "fenceFlipMs": 0
+    },
+    {
+     "account": "0x000000000000000000000000a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2",
+     "flags": 1,
+     "fenceFlipMs": 0
+    },
+    {
+     "account": "0x000000000000000000000000a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3",
+     "flags": 1,
+     "fenceFlipMs": 0
+    },
+    {
+     "account": "0x000000000000000000000000a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4",
+     "flags": 1,
+     "fenceFlipMs": 0
+    }
+   ],
+   "cursor": 5,
+   "blocks": [
+    {
+     "remove": 4,
+     "entries": [
+      {
+       "account": "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+       "flags": 1,
+       "fenceFlipMs": 0
+      },
+      {
+       "account": "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+       "flags": 1,
+       "fenceFlipMs": 0
+      },
+      {
+       "account": "0x000000000000000000000000a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2",
+       "flags": 1,
+       "fenceFlipMs": 0
+      },
+      {
+       "account": "0x000000000000000000000000a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3",
+       "flags": 1,
+       "fenceFlipMs": 0
+      }
+     ],
+     "cursor": 5
+    },
+    {
+     "remove": 3,
+     "entries": [
+      {
+       "account": "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+       "flags": 1,
+       "fenceFlipMs": 0
+      },
+      {
+       "account": "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+       "flags": 1,
+       "fenceFlipMs": 0
+      },
+      {
+       "account": "0x000000000000000000000000a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2",
+       "flags": 1,
+       "fenceFlipMs": 0
+      }
+     ],
+     "cursor": 5
+    },
+    {
+     "chunk": {
+      "entries": 5500,
+      "writes": 170
+     },
+     "entries": [
+      {
+       "account": "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+       "flags": 5,
+       "fenceFlipMs": 0
+      },
+      {
+       "account": "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+       "flags": 1,
+       "fenceFlipMs": 0
+      },
+      {
+       "account": "0x000000000000000000000000a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2",
+       "flags": 5,
+       "fenceFlipMs": 0
+      }
+     ],
+     "cursor": null,
+     "reads": 8,
+     "writes": 3,
+     "fenceScan": null
+    }
+   ]
+  },
+  {
+   "name": "the list emptied",
+   "start": [
+    {
+     "account": "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+     "flags": 1,
+     "fenceFlipMs": 0
+    }
+   ],
+   "cursor": 1,
+   "blocks": [
+    {
+     "remove": 0,
+     "entries": [],
+     "cursor": 1
+    },
+    {
+     "chunk": {
+      "entries": 5500,
+      "writes": 170
+     },
+     "entries": [],
+     "cursor": null,
+     "reads": 2,
+     "writes": 1,
+     "fenceScan": null
+    }
+   ]
+  },
+  {
+   "name": "a wallet's write below the cursor",
+   "start": [
+    {
+     "account": "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+     "flags": 5,
+     "fenceFlipMs": 0
+    },
+    {
+     "account": "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+     "flags": 1,
+     "fenceFlipMs": 0
+    },
+    {
+     "account": "0x000000000000000000000000a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2",
+     "flags": 1,
+     "fenceFlipMs": 0
+    },
+    {
+     "account": "0x000000000000000000000000a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3",
+     "flags": 1,
+     "fenceFlipMs": 0
+    },
+    {
+     "account": "0x000000000000000000000000a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4",
+     "flags": 1,
+     "fenceFlipMs": 0
+    }
+   ],
+   "cursor": 2,
+   "blocks": [
+    {
+     "chunk": {
+      "entries": 5500,
+      "writes": 170
+     },
+     "entries": [
+      {
+       "account": "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+       "flags": 5,
+       "fenceFlipMs": 0
+      },
+      {
+       "account": "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+       "flags": 1,
+       "fenceFlipMs": 0
+      },
+      {
+       "account": "0x000000000000000000000000a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2",
+       "flags": 1,
+       "fenceFlipMs": 0
+      },
+      {
+       "account": "0x000000000000000000000000a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3",
+       "flags": 1,
+       "fenceFlipMs": 0
+      },
+      {
+       "account": "0x000000000000000000000000a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4",
+       "flags": 1,
+       "fenceFlipMs": 0
+      }
+     ],
+     "cursor": null,
+     "reads": 6,
+     "writes": 1,
+     "fenceScan": null
+    }
+   ]
+  },
+  {
+   "name": "a restart after a block: the next chunk starts at FenceScan's next",
+   "start": [
+    {
+     "account": "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+     "flags": 1,
+     "fenceFlipMs": 0
+    },
+    {
+     "account": "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+     "flags": 1,
+     "fenceFlipMs": 0
+    },
+    {
+     "account": "0x000000000000000000000000a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2",
+     "flags": 1,
+     "fenceFlipMs": 0
+    },
+    {
+     "account": "0x000000000000000000000000a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3",
+     "flags": 1,
+     "fenceFlipMs": 0
+    },
+    {
+     "account": "0x000000000000000000000000a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4",
+     "flags": 1,
+     "fenceFlipMs": 0
+    }
+   ],
+   "cursor": 5,
+   "blocks": [
+    {
+     "chunk": {
+      "entries": 2,
+      "writes": 170
+     },
+     "entries": [
+      {
+       "account": "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+       "flags": 1,
+       "fenceFlipMs": 0
+      },
+      {
+       "account": "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+       "flags": 1,
+       "fenceFlipMs": 0
+      },
+      {
+       "account": "0x000000000000000000000000a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2",
+       "flags": 1,
+       "fenceFlipMs": 0
+      },
+      {
+       "account": "0x000000000000000000000000a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3",
+       "flags": 5,
+       "fenceFlipMs": 0
+      },
+      {
+       "account": "0x000000000000000000000000a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4",
+       "flags": 1,
+       "fenceFlipMs": 0
+      }
+     ],
+     "cursor": 3,
+     "reads": 6,
+     "writes": 2,
+     "fenceScan": {
+      "next": 3,
+      "stateKey": "0x0c27",
+      "value": "0x0c27000100000003"
+     }
+    },
+    {
+     "restart": true,
+     "cursor": 3
+    },
+    {
+     "chunk": {
+      "entries": 2,
+      "writes": 170
+     },
+     "entries": [
+      {
+       "account": "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+       "flags": 1,
+       "fenceFlipMs": 0
+      },
+      {
+       "account": "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+       "flags": 1,
+       "fenceFlipMs": 0
+      },
+      {
+       "account": "0x000000000000000000000000a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2",
+       "flags": 5,
+       "fenceFlipMs": 0
+      },
+      {
+       "account": "0x000000000000000000000000a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3",
+       "flags": 5,
+       "fenceFlipMs": 0
+      },
+      {
+       "account": "0x000000000000000000000000a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4",
+       "flags": 1,
+       "fenceFlipMs": 0
+      }
+     ],
+     "cursor": 1,
+     "reads": 6,
+     "writes": 2,
+     "fenceScan": {
+      "next": 1,
+      "stateKey": "0x0c27",
+      "value": "0x0c27000100000001"
+     }
+    },
+    {
+     "chunk": {
+      "entries": 2,
+      "writes": 170
+     },
+     "entries": [
+      {
+       "account": "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+       "flags": 5,
+       "fenceFlipMs": 0
+      },
+      {
+       "account": "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+       "flags": 1,
+       "fenceFlipMs": 0
+      },
+      {
+       "account": "0x000000000000000000000000a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2",
+       "flags": 5,
+       "fenceFlipMs": 0
+      },
+      {
+       "account": "0x000000000000000000000000a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3",
+       "flags": 5,
+       "fenceFlipMs": 0
+      },
+      {
+       "account": "0x000000000000000000000000a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4",
+       "flags": 1,
+       "fenceFlipMs": 0
+      }
+     ],
+     "cursor": null,
+     "reads": 4,
+     "writes": 2,
+     "fenceScan": null
+    }
+   ]
+  }
+ ],
+ "fixFences": [
+  {
+   "name": "the cursor done",
+   "cursor": null,
+   "byRecords": false,
+   "entries": [
+    {
+     "account": "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+     "flags": 5
+    },
+    {
+     "account": "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+     "flags": 1
+    }
+   ],
+   "fenced": [
+    "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+   ],
+   "cursorDone": true,
+   "reads": 0
+  },
+  {
+   "name": "the cursor at 2, both below it",
+   "cursor": 2,
+   "byRecords": false,
+   "entries": [
+    {
+     "account": "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+     "flags": 1
+    },
+    {
+     "account": "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+     "flags": 1
+    }
+   ],
+   "fenced": [
+    "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+   ],
+   "cursorDone": false,
+   "reads": 2
+  },
+  {
+   "name": "the cursor at 1, account 0 below it",
+   "cursor": 1,
+   "byRecords": false,
+   "entries": [
+    {
+     "account": "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+     "flags": 1
+    },
+    {
+     "account": "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+     "flags": 1
+    }
+   ],
+   "fenced": [
+    "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+   ],
+   "cursorDone": false,
+   "reads": 1
+  },
+  {
+   "name": "by records, the cursor done",
+   "cursor": null,
+   "byRecords": true,
+   "entries": [
+    {
+     "account": "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+     "flags": 5
+    },
+    {
+     "account": "0x000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+     "flags": 1
+    }
+   ],
+   "fenced": [
+    "0x000000000000000000000000a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+   ],
+   "cursorDone": true,
+   "reads": 0
+  }
+ ],
+ "fenceCommit": {
+  "chunkEntries": 5500,
+  "chunkWrites": 170,
+  "part": 171,
+  "floor": 118,
+  "cap": 190,
+  "recordsLimit": 23776,
+  "recordsAtEntry": 23676,
+  "headroomAtEntry": 190,
+  "tight": {
+   "importRecordsPerBlock": 6446,
+   "headroom": 117,
+   "faults": [
+    "rule version 12's fence cursor holds at least 118 writes a block within the commit rule (3.2)"
+   ]
+  }
+ }
+}

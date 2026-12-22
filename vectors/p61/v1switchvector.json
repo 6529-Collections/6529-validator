@@ -1,0 +1,693 @@
+{
+ "format": "6529-ledger-vectors/1",
+ "ruleVersion": 1,
+ "cases": [
+  {
+   "id": "p61/v1Switch",
+   "kind": "v1Switch",
+   "note": "P61 section 3.7's v1Switch at validator 0.31.18: the switch to $6529 at the start of day 20772 over v1Log's final state, then ten blocks of the deletion at the full budget, two units each and one in the last, through phases 1, 2 and 4. vectors/p61/README.md says what the replay checks and what it takes as given.",
+   "pre": {
+    "Balance": [
+     {
+      "holderKind": 2,
+      "holder": "0x000000000000000000000000a000000000000000000000000000000000000301",
+      "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+      "amount": "615135373833943833945"
+     },
+     {
+      "holderKind": 2,
+      "holder": "0x000000000000000000000000a000000000000000000000000000000000000302",
+      "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+      "amount": "432509423076923076924"
+     },
+     {
+      "holderKind": 2,
+      "holder": "0x000000000000000000000000a000000000000000000000000000000000000303",
+      "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+      "amount": "594579825201465201466"
+     },
+     {
+      "holderKind": 2,
+      "holder": "0x000000000000000000000000a000000000000000000000000000000000000304",
+      "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+      "amount": "174384542124542124543"
+     },
+     {
+      "holderKind": 2,
+      "holder": "0x000000000000000000000000a000000000000000000000000000000000000305",
+      "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+      "amount": "89693920000000000000"
+     },
+     {
+      "holderKind": 3,
+      "holder": "0x317e44e49b20ac00010283606bab3d132a735600b800bc54e97ea562e112dd8d",
+      "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+      "amount": "56745435612029701751209"
+     },
+     {
+      "holderKind": 3,
+      "holder": "0x3297f87b30a9d95394952df3814c964758cbc4faadf287c2b8544cf16cee3c65",
+      "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+      "amount": "43508316192769827352089"
+     },
+     {
+      "holderKind": 3,
+      "holder": "0x39c05cce16c156301f4722104c4224824a5835b0234946d4228f82733990051b",
+      "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+      "amount": "31763148987333532194285"
+     },
+     {
+      "holderKind": 3,
+      "holder": "0x7400cbf5e797feb27b84c92c6727d4d66f4907932229f4b50c8cdc00a3cc58ff",
+      "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+      "amount": "16352098163157708018462"
+     },
+     {
+      "holderKind": 3,
+      "holder": "0xb6e52bc7f64b3b3cd690eb10fc31eb56b150fcc5d0404edcacf7f990a761beac",
+      "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+      "amount": "35770022201619246480001"
+     },
+     {
+      "holderKind": 4,
+      "holder": "0x39c05cce16c156301f4722104c4224824a5835b0234946d4228f82733990051b",
+      "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+      "amount": "15260000000000000"
+     },
+     {
+      "holderKind": 11,
+      "holder": "0x3be96b3d8f6ad45aba08da7cb4f40a23fa66a5305324d3cb58579db215f11162",
+      "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+      "amount": "1227280000000000000"
+     }
+    ],
+    "IssuedTotal": [
+     {
+      "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+      "total": "186046566781146890032924"
+     }
+    ],
+    "DailyRecord": [],
+    "FeeShare": [
+     {
+      "slot": "5790",
+      "amount": "634000000000000000",
+      "totalWeight": "100",
+      "paid": "0"
+     },
+     {
+      "slot": "5791",
+      "amount": "593280000000000000",
+      "totalWeight": "200",
+      "paid": "0"
+     }
+    ],
+    "SettleCursor": [
+     {
+      "finishedDay": 20770
+     }
+    ],
+    "Rules": [
+     {
+      "currencyAsset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+      "issuanceStartDay": 20769
+     }
+    ]
+   },
+   "ops": [
+    {
+     "op": "switch",
+     "day": 20772,
+     "queueHead": null,
+     "walk": {
+      "awardDays": [
+       {
+        "day": 20771,
+        "keys": [
+         "0xb86f23c83f5d179a4fe40221d85fe16b2d1ddbf14e153d056efd7d49c0530b45",
+         "0x6dd6eaafcc4b9fa2a5d7cce4d331c163834d37e47572649d33bdeeb5c680f131",
+         "0x9f761e0fb625be7eb2a016719dad7cb8dc34eaaa10103a1e9a914247a66bc588",
+         "0xac13a74505cb5654a7a432a3a8e589560a7cda8a982b9bfdc3080944460e95cf",
+         "0xc6fc22bf3b005ffe6e19cbd6edf16bb6d35596efe226a45cfa12ca90dc7be536"
+        ]
+       }
+      ],
+      "settleAccounts": [
+       {
+        "account": "0x000000000000000000000000a000000000000000000000000000000000000302",
+        "buckets": [
+         {
+          "keyId": "0x6dd6eaafcc4b9fa2a5d7cce4d331c163834d37e47572649d33bdeeb5c680f131",
+          "holder": "0x3297f87b30a9d95394952df3814c964758cbc4faadf287c2b8544cf16cee3c65"
+         }
+        ]
+       },
+       {
+        "account": "0x000000000000000000000000a000000000000000000000000000000000000301",
+        "buckets": [
+         {
+          "keyId": "0x9f761e0fb625be7eb2a016719dad7cb8dc34eaaa10103a1e9a914247a66bc588",
+          "holder": "0xb6e52bc7f64b3b3cd690eb10fc31eb56b150fcc5d0404edcacf7f990a761beac"
+         },
+         {
+          "keyId": "0xc6fc22bf3b005ffe6e19cbd6edf16bb6d35596efe226a45cfa12ca90dc7be536",
+          "holder": "0x39c05cce16c156301f4722104c4224824a5835b0234946d4228f82733990051b"
+         }
+        ]
+       },
+       {
+        "account": "0x000000000000000000000000a000000000000000000000000000000000000303",
+        "buckets": [
+         {
+          "keyId": "0xac13a74505cb5654a7a432a3a8e589560a7cda8a982b9bfdc3080944460e95cf",
+          "holder": "0x317e44e49b20ac00010283606bab3d132a735600b800bc54e97ea562e112dd8d"
+         }
+        ]
+       },
+       {
+        "account": "0x000000000000000000000000a000000000000000000000000000000000000304",
+        "buckets": [
+         {
+          "keyId": "0xb86f23c83f5d179a4fe40221d85fe16b2d1ddbf14e153d056efd7d49c0530b45",
+          "holder": "0x7400cbf5e797feb27b84c92c6727d4d66f4907932229f4b50c8cdc00a3cc58ff"
+         }
+        ]
+       }
+      ],
+      "principals": [],
+      "addresses": [
+       "0x000000000000000000000000a000000000000000000000000000000000000302",
+       "0x000000000000000000000000a000000000000000000000000000000000000301",
+       "0x000000000000000000000000a000000000000000000000000000000000000303",
+       "0x000000000000000000000000a000000000000000000000000000000000000304",
+       "0x000000000000000000000000a000000000000000000000000000000000000305"
+      ],
+      "queue": [],
+      "offRoster": []
+     }
+    },
+    {
+     "op": "deletion",
+     "readPrice": "3700",
+     "budget": "2000000",
+     "systemChunkItems": 2
+    },
+    {
+     "op": "deletion",
+     "readPrice": "3700",
+     "budget": "2000000",
+     "systemChunkItems": 2
+    },
+    {
+     "op": "deletion",
+     "readPrice": "3700",
+     "budget": "2000000",
+     "systemChunkItems": 2
+    },
+    {
+     "op": "deletion",
+     "readPrice": "3700",
+     "budget": "2000000",
+     "systemChunkItems": 2
+    },
+    {
+     "op": "deletion",
+     "readPrice": "3700",
+     "budget": "2000000",
+     "systemChunkItems": 2
+    },
+    {
+     "op": "deletion",
+     "readPrice": "3700",
+     "budget": "2000000",
+     "systemChunkItems": 2
+    },
+    {
+     "op": "deletion",
+     "readPrice": "3700",
+     "budget": "2000000",
+     "systemChunkItems": 2
+    },
+    {
+     "op": "deletion",
+     "readPrice": "3700",
+     "budget": "2000000",
+     "systemChunkItems": 2
+    },
+    {
+     "op": "deletion",
+     "readPrice": "3700",
+     "budget": "2000000",
+     "systemChunkItems": 2
+    },
+    {
+     "op": "deletion",
+     "readPrice": "3700",
+     "budget": "2000000",
+     "systemChunkItems": 2
+    }
+   ],
+   "post": {
+    "Balance": [],
+    "IssuedTotal": [
+     {
+      "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+      "total": "186046566781146890032924"
+     },
+     {
+      "asset": "0x34c978fe5753ff0a2194f725a939ac51d19e0f2af73cdb90364101112175396d",
+      "total": "0"
+     }
+    ],
+    "Burned": [
+     {
+      "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+      "burned": "186046566781146890032924"
+     }
+    ],
+    "DailyRecord": [],
+    "FeeShare": [],
+    "CurrencySwitch": [],
+    "SettleCursor": [
+     {
+      "finishedDay": 20771
+     }
+    ],
+    "Rules": [
+     {
+      "currencyAsset": "0x34c978fe5753ff0a2194f725a939ac51d19e0f2af73cdb90364101112175396d",
+      "issuanceStartDay": 20772
+     }
+    ]
+   },
+   "receipts": [],
+   "expect": {
+    "switchStep": {
+     "opIndex": 0,
+     "reads": 12,
+     "sharesDeleted": [
+      "5790",
+      "5791"
+     ],
+     "burned": "1227280000000000000",
+     "fromDay": 20771,
+     "cursor": {
+      "retired": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+      "day": 20772,
+      "phase": 1,
+      "next": 20771,
+      "sub": 0,
+      "subEnd": 0,
+      "subject": "0x0000000000000000000000000000000000000000000000000000000000000000",
+      "fromDay": 20771,
+      "accounts": 4,
+      "offAccounts": 0,
+      "principals": 0,
+      "addresses": 5,
+      "queueFrom": 21138,
+      "queueTo": 21137
+     }
+    },
+    "deletionBlocks": [
+     {
+      "opIndex": 1,
+      "work": "25900",
+      "units": [
+       {
+        "phase": "AWARD_DAYS",
+        "position": 20771,
+        "index": 0,
+        "id": "0xb86f23c83f5d179a4fe40221d85fe16b2d1ddbf14e153d056efd7d49c0530b45",
+        "reads": 3,
+        "burned": "0",
+        "closed": false
+       },
+       {
+        "phase": "AWARD_DAYS",
+        "position": 20771,
+        "index": 1,
+        "id": "0x6dd6eaafcc4b9fa2a5d7cce4d331c163834d37e47572649d33bdeeb5c680f131",
+        "reads": 2,
+        "burned": "0",
+        "closed": false
+       }
+      ],
+      "burned": "0",
+      "finished": false
+     },
+     {
+      "opIndex": 2,
+      "work": "22200",
+      "units": [
+       {
+        "phase": "AWARD_DAYS",
+        "position": 20771,
+        "index": 2,
+        "id": "0x9f761e0fb625be7eb2a016719dad7cb8dc34eaaa10103a1e9a914247a66bc588",
+        "reads": 2,
+        "burned": "0",
+        "closed": false
+       },
+       {
+        "phase": "AWARD_DAYS",
+        "position": 20771,
+        "index": 3,
+        "id": "0xac13a74505cb5654a7a432a3a8e589560a7cda8a982b9bfdc3080944460e95cf",
+        "reads": 2,
+        "burned": "0",
+        "closed": false
+       }
+      ],
+      "burned": "0",
+      "finished": false
+     },
+     {
+      "opIndex": 3,
+      "work": "33300",
+      "units": [
+       {
+        "phase": "AWARD_DAYS",
+        "position": 20771,
+        "index": 4,
+        "id": "0xc6fc22bf3b005ffe6e19cbd6edf16bb6d35596efe226a45cfa12ca90dc7be536",
+        "reads": 2,
+        "burned": "0",
+        "closed": true
+       },
+       {
+        "phase": "BUCKETS",
+        "position": 0,
+        "index": 0,
+        "id": "0x0000000000000000000000000000000000000000000000000000000000000000",
+        "reads": 5,
+        "burned": "0",
+        "closed": false
+       }
+      ],
+      "burned": "0",
+      "finished": false
+     },
+     {
+      "opIndex": 4,
+      "work": "40700",
+      "units": [
+       {
+        "phase": "BUCKETS",
+        "position": 0,
+        "index": 1,
+        "id": "0x6dd6eaafcc4b9fa2a5d7cce4d331c163834d37e47572649d33bdeeb5c680f131",
+        "reads": 4,
+        "burned": "43508316192769827352089",
+        "closed": true
+       },
+       {
+        "phase": "BUCKETS",
+        "position": 1,
+        "index": 0,
+        "id": "0x0000000000000000000000000000000000000000000000000000000000000000",
+        "reads": 5,
+        "burned": "0",
+        "closed": false
+       }
+      ],
+      "burned": "43508316192769827352089",
+      "finished": false
+     },
+     {
+      "opIndex": 5,
+      "work": "37000",
+      "units": [
+       {
+        "phase": "BUCKETS",
+        "position": 1,
+        "index": 1,
+        "id": "0x9f761e0fb625be7eb2a016719dad7cb8dc34eaaa10103a1e9a914247a66bc588",
+        "reads": 4,
+        "burned": "35770022201619246480001",
+        "closed": false
+       },
+       {
+        "phase": "BUCKETS",
+        "position": 1,
+        "index": 2,
+        "id": "0xc6fc22bf3b005ffe6e19cbd6edf16bb6d35596efe226a45cfa12ca90dc7be536",
+        "reads": 4,
+        "burned": "31763164247333532194285",
+        "closed": true
+       }
+      ],
+      "burned": "67533186448952778674286",
+      "finished": false
+     },
+     {
+      "opIndex": 6,
+      "work": "40700",
+      "units": [
+       {
+        "phase": "BUCKETS",
+        "position": 2,
+        "index": 0,
+        "id": "0x0000000000000000000000000000000000000000000000000000000000000000",
+        "reads": 5,
+        "burned": "0",
+        "closed": false
+       },
+       {
+        "phase": "BUCKETS",
+        "position": 2,
+        "index": 1,
+        "id": "0xac13a74505cb5654a7a432a3a8e589560a7cda8a982b9bfdc3080944460e95cf",
+        "reads": 4,
+        "burned": "56745435612029701751209",
+        "closed": true
+       }
+      ],
+      "burned": "56745435612029701751209",
+      "finished": false
+     },
+     {
+      "opIndex": 7,
+      "work": "40700",
+      "units": [
+       {
+        "phase": "BUCKETS",
+        "position": 3,
+        "index": 0,
+        "id": "0x0000000000000000000000000000000000000000000000000000000000000000",
+        "reads": 5,
+        "burned": "0",
+        "closed": false
+       },
+       {
+        "phase": "BUCKETS",
+        "position": 3,
+        "index": 1,
+        "id": "0xb86f23c83f5d179a4fe40221d85fe16b2d1ddbf14e153d056efd7d49c0530b45",
+        "reads": 4,
+        "burned": "16352098163157708018462",
+        "closed": true
+       }
+      ],
+      "burned": "16352098163157708018462",
+      "finished": false
+     },
+     {
+      "opIndex": 8,
+      "work": "29600",
+      "units": [
+       {
+        "phase": "ADDRESSES",
+        "position": 1,
+        "index": 0,
+        "id": "0x000000000000000000000000a000000000000000000000000000000000000302",
+        "reads": 3,
+        "burned": "432509423076923076924",
+        "closed": true
+       },
+       {
+        "phase": "ADDRESSES",
+        "position": 2,
+        "index": 0,
+        "id": "0x000000000000000000000000a000000000000000000000000000000000000301",
+        "reads": 3,
+        "burned": "615135373833943833945",
+        "closed": true
+       }
+      ],
+      "burned": "1047644796910866910869",
+      "finished": false
+     },
+     {
+      "opIndex": 9,
+      "work": "29600",
+      "units": [
+       {
+        "phase": "ADDRESSES",
+        "position": 3,
+        "index": 0,
+        "id": "0x000000000000000000000000a000000000000000000000000000000000000303",
+        "reads": 3,
+        "burned": "594579825201465201466",
+        "closed": true
+       },
+       {
+        "phase": "ADDRESSES",
+        "position": 4,
+        "index": 0,
+        "id": "0x000000000000000000000000a000000000000000000000000000000000000304",
+        "reads": 3,
+        "burned": "174384542124542124543",
+        "closed": true
+       }
+      ],
+      "burned": "768964367326007326009",
+      "finished": false
+     },
+     {
+      "opIndex": 10,
+      "work": "18500",
+      "units": [
+       {
+        "phase": "ADDRESSES",
+        "position": 5,
+        "index": 0,
+        "id": "0x000000000000000000000000a000000000000000000000000000000000000305",
+        "reads": 3,
+        "burned": "89693920000000000000",
+        "closed": true
+       }
+      ],
+      "burned": "89693920000000000000",
+      "finished": true
+     }
+    ]
+   }
+  },
+  {
+   "id": "p61/switchNoCounters",
+   "kind": "v1Switch",
+   "note": "P61 section 3.7's switchNoCounters at validator 0.31.18: a switch under rule set L with no PRINCIPAL or ADDRESS NumberCounter and an empty queue. The cursor is written at day S - 1, which has no AwardDay, and the deletion ends in one unit.",
+   "pre": {
+    "Balance": [],
+    "IssuedTotal": [
+     {
+      "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+      "total": "0"
+     }
+    ],
+    "DailyRecord": [],
+    "FeeShare": [],
+    "SettleCursor": [
+     {
+      "finishedDay": 20777
+     }
+    ],
+    "Rules": [
+     {
+      "currencyAsset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+      "issuanceStartDay": 20769
+     }
+    ]
+   },
+   "ops": [
+    {
+     "op": "switch",
+     "day": 20779,
+     "queueHead": null,
+     "walk": {
+      "awardDays": [],
+      "settleAccounts": [],
+      "principals": [],
+      "addresses": [],
+      "queue": [],
+      "offRoster": []
+     }
+    },
+    {
+     "op": "deletion",
+     "readPrice": "500",
+     "budget": "500000",
+     "systemChunkItems": 1024
+    }
+   ],
+   "post": {
+    "Balance": [],
+    "IssuedTotal": [
+     {
+      "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+      "total": "0"
+     },
+     {
+      "asset": "0x34c978fe5753ff0a2194f725a939ac51d19e0f2af73cdb90364101112175396d",
+      "total": "0"
+     }
+    ],
+    "Burned": [
+     {
+      "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+      "burned": "0"
+     }
+    ],
+    "DailyRecord": [],
+    "FeeShare": [],
+    "CurrencySwitch": [],
+    "SettleCursor": [
+     {
+      "finishedDay": 20778
+     }
+    ],
+    "Rules": [
+     {
+      "currencyAsset": "0x34c978fe5753ff0a2194f725a939ac51d19e0f2af73cdb90364101112175396d",
+      "issuanceStartDay": 20779
+     }
+    ]
+   },
+   "receipts": [],
+   "expect": {
+    "switchStep": {
+     "opIndex": 0,
+     "reads": 10,
+     "sharesDeleted": [],
+     "burned": "0",
+     "fromDay": 20778,
+     "cursor": {
+      "retired": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+      "day": 20779,
+      "phase": 1,
+      "next": 20778,
+      "sub": 0,
+      "subEnd": 0,
+      "subject": "0x0000000000000000000000000000000000000000000000000000000000000000",
+      "fromDay": 20778,
+      "accounts": 0,
+      "offAccounts": 0,
+      "principals": 0,
+      "addresses": 0,
+      "queueFrom": 21145,
+      "queueTo": 21144
+     }
+    },
+    "deletionBlocks": [
+     {
+      "opIndex": 1,
+      "work": "1500",
+      "units": [
+       {
+        "phase": "AWARD_DAYS",
+        "position": 20778,
+        "index": 0,
+        "id": "0x0000000000000000000000000000000000000000000000000000000000000000",
+        "reads": 1,
+        "burned": "0",
+        "closed": true
+       }
+      ],
+      "burned": "0",
+      "finished": true
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,1016 @@
+{
+ "source": {
+  "release": "0.31.18",
+  "file": "vectors-decisions.json",
+  "fileSha256": "f804ed3bd2e135d7b73470567a9684226dbde2291d48860ee58b26cda199c2f6",
+  "kept": "the submissionEdit group whole (P61, \"Submission edits: rule version 17\": step 1, step 6, the types and a body, the handler's checks, the edit chain, the scan's release, the votes on an edited entry, and the price), as that commit has it"
+ },
+ "submissionEdit": {
+  "step1": [
+   {
+    "ruleVersion": 15,
+    "code": 263,
+    "detail": 0
+   },
+   {
+    "ruleVersion": 16,
+    "code": 263,
+    "detail": 0
+   },
+   {
+    "ruleVersion": 17,
+    "code": 0,
+    "detail": 0
+   }
+  ],
+  "step6": [
+   {
+    "change": {
+     "entryId": "0x0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "code": 269,
+    "detail": 65536
+   },
+   {
+    "change": {
+     "expectedVersion": 0
+    },
+    "code": 265,
+    "detail": 131072
+   },
+   {
+    "change": {
+     "manifestHash": "0x0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "code": 269,
+    "detail": 196608
+   },
+   {
+    "change": {
+     "contentCid": "0x"
+    },
+    "code": 273,
+    "detail": 262144
+   },
+   {
+    "change": {
+     "contentCid": "0x0155122000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "code": 273,
+    "detail": 262144
+   },
+   {
+    "change": {
+     "entryId": "0x0000000000000000000000000000000000000000000000000000000000000000",
+     "expectedVersion": 0
+    },
+    "code": 269,
+    "detail": 65536
+   },
+   {
+    "change": {},
+    "code": 0,
+    "detail": 0
+   },
+   {
+    "change": {
+     "expectedVersion": 4294967295
+    },
+    "code": 0,
+    "detail": 0
+   }
+  ],
+  "types": {
+   "SubmissionEdit": {
+    "encodeType": "SubmissionEdit(TxHeader header,SubmissionEditBody body)SubmissionEditBody(bytes32 entryId,uint32 expectedVersion,bytes32 manifestHash,bytes contentCid)TxHeader(uint32 ruleVersion,bytes32 principal,uint8 keyType,bytes32 keyId,bytes32 authRef,uint32 nonceLane,uint64 nonce,uint64 notBefore,uint64 expiresAt,uint64 ethRefNumber,bytes32 ethRefHash,uint8 feeMode,bytes32 sponsorRef,uint128 maxFee,uint64 maxWork,uint128 tipPerRU)",
+    "typeHash": "0xb224e5cb3b463f16f27b65abde602c76d3e4953dbf2c1c2685be95f9757e4a65"
+   },
+   "SubmissionEditBody": {
+    "encodeType": "SubmissionEditBody(bytes32 entryId,uint32 expectedVersion,bytes32 manifestHash,bytes contentCid)",
+    "typeHash": "0x770adf4e03e14937cbc7615d415f1dc25ba6bb1ee3d76608b6cc47ba9807376b"
+   }
+  },
+  "body": {
+   "fields": {
+    "entryId": "0xc62456726b513df108e0d327e74592f0f25198106bea17a8ed9af736b9e3e0c8",
+    "expectedVersion": 1,
+    "manifestHash": "0x95ab204a75dc16e24242a1f32517413ecb23a4e643e73cc309b29ce3476187b0",
+    "contentCid": "0x01551220b2bc80c3a239d216e0aec6fa9635ebd7743da8d39e1f75ab3f4383f4b385586a"
+   },
+   "ce": "0xc62456726b513df108e0d327e74592f0f25198106bea17a8ed9af736b9e3e0c80000000195ab204a75dc16e24242a1f32517413ecb23a4e643e73cc309b29ce3476187b00000002401551220b2bc80c3a239d216e0aec6fa9635ebd7743da8d39e1f75ab3f4383f4b385586a",
+   "hashStruct": "0xa4cf5b2096dc0c7436f23a4fbd13832aeec5e81b61283d58e51f2932c99beda5"
+  },
+  "checks": {
+   "decisionId": "0xf33ae189929133e3943be10fb9fe79b52c3bfbfd398aaace980468b06867b0ec",
+   "entry": "0x54d19981d931be1ec32e78b5c41d5177bdfd3df89166f0103baa7a4babf116c9",
+   "createdMs": 1795000000000,
+   "windowMs": 900000,
+   "log": [
+    {
+     "step": 0,
+     "op": "DECISION_CREATE edit checks",
+     "code": 0,
+     "detail": 0,
+     "returned": [
+      "0xf33ae189929133e3943be10fb9fe79b52c3bfbfd398aaace980468b06867b0ec",
+      1
+     ],
+     "appStateRoot": "0x85cc751096794351b42177801c40d3dd4953d1147b5694dc4ccbf6c1bf75accf",
+     "records": 5,
+     "decisionId": "0xf33ae189929133e3943be10fb9fe79b52c3bfbfd398aaace980468b06867b0ec"
+    },
+    {
+     "step": 1,
+     "op": "DECISION_OPEN edit checks",
+     "code": 0,
+     "detail": 0,
+     "appStateRoot": "0xd5a70fd121b421798db50fc108679ab0532e4559013c14e6e68b1932988ac799",
+     "records": 5
+    },
+    {
+     "step": 2,
+     "op": "SUBMISSION_CREATE edit a",
+     "code": 0,
+     "detail": 0,
+     "returned": "0x54d19981d931be1ec32e78b5c41d5177bdfd3df89166f0103baa7a4babf116c9",
+     "appStateRoot": "0x5bcf4229d948b4d05f6c63ff6f45775412498d7250acd35b8422bb8c87860bdb",
+     "records": 11
+    },
+    {
+     "step": 3,
+     "op": "SUBMISSION_CREATE edit withdrawn",
+     "code": 0,
+     "detail": 0,
+     "returned": "0xe7203ae68f44dcefdbc38824e91b612eb14cf3755246e8fbad2c9e0ef2f912c4",
+     "appStateRoot": "0xedcd5ab958cd12f21c351e533d754942bb4ed29c66116b01f6c3f3f2d1d01e2e",
+     "records": 15
+    },
+    {
+     "step": 4,
+     "op": "SUBMISSION_WITHDRAW",
+     "code": 0,
+     "detail": 0,
+     "appStateRoot": "0x9a302c9e72a300539185f03c755e071307e0c97499b5e762531f4cdbf8bdd2f8",
+     "records": 14
+    },
+    {
+     "step": 5,
+     "op": "DECISION_CREATE edit archived",
+     "code": 0,
+     "detail": 0,
+     "returned": [
+      "0x9e1382d4ed2b794e21cc8634067a6b79d0d1744cdd8f2f07a5e9ac6cae0f27de",
+      1
+     ],
+     "appStateRoot": "0x451f4beedbbd86a93829377233e03dadb5f8d3e9e48f7c988d822bc71013d3ae",
+     "records": 18,
+     "decisionId": "0x9e1382d4ed2b794e21cc8634067a6b79d0d1744cdd8f2f07a5e9ac6cae0f27de"
+    },
+    {
+     "step": 6,
+     "op": "DECISION_OPEN edit archived",
+     "code": 0,
+     "detail": 0,
+     "appStateRoot": "0x252c07cd33eb74c854a79ef7fb242918c5197b96b508e1bea7c939ebce7bf193",
+     "records": 18
+    },
+    {
+     "step": 7,
+     "op": "SUBMISSION_CREATE edit in archived",
+     "code": 0,
+     "detail": 0,
+     "returned": "0x05d89a7e4e13c3a024972f4bb7d70f2f5e2ae29a32544a4189ccea56130ea10a",
+     "appStateRoot": "0x9e2781fd18022a339df9a3af72ce4d8d9108ba86683e48cb51f811ebe26b1197",
+     "records": 23
+    },
+    {
+     "step": 8,
+     "op": "DECISION_ARCHIVE",
+     "code": 0,
+     "detail": 0,
+     "returned": -1,
+     "appStateRoot": "0x4c3cbb6362e43174ba1ab04bb0c47736c6ef10bcb67305b47ddde172d5102291",
+     "records": 23
+    },
+    {
+     "step": 9,
+     "op": "DECISION_CREATE edit due",
+     "code": 0,
+     "detail": 0,
+     "returned": [
+      "0x8ccddc02ee7e8dea261d0e802cae6b63a66827f1648ca470f35e089c9d2c75d0",
+      1
+     ],
+     "appStateRoot": "0x0ee81ed5d75b7cdc719a9dc63363a291025ae5b44e907c9feb5f575bbfbcbc46",
+     "records": 27,
+     "decisionId": "0x8ccddc02ee7e8dea261d0e802cae6b63a66827f1648ca470f35e089c9d2c75d0"
+    },
+    {
+     "step": 10,
+     "op": "DECISION_OPEN edit due",
+     "code": 0,
+     "detail": 0,
+     "appStateRoot": "0x4399a97a0233e94afbb66b59c10b0abaa149e25a077d3bb0eee80c3f9f5b69e5",
+     "records": 27
+    },
+    {
+     "step": 11,
+     "op": "SUBMISSION_CREATE edit due",
+     "code": 0,
+     "detail": 0,
+     "returned": "0xea8fa078f0f6ec0c1d7e01d8129bac937ed32de50d01ea7d57daf3d7e960c628",
+     "appStateRoot": "0xd7b6305667d6a30b687639df92c0a46680e6c59b2bfef87c8b73809bee9c27e7",
+     "records": 32
+    },
+    {
+     "step": 12,
+     "op": "DECISION_CREATE edit participation",
+     "code": 0,
+     "detail": 0,
+     "returned": [
+      "0xa0a8bc81699fbf27297549441f567f56674d2a79cf368098fb5976ef99c38090",
+      1
+     ],
+     "appStateRoot": "0xd14fb6a571a26b8c7dfe1d51d0cf55042b40b2dfe3258c77df19686d5a6e6115",
+     "records": 36,
+     "decisionId": "0xa0a8bc81699fbf27297549441f567f56674d2a79cf368098fb5976ef99c38090"
+    },
+    {
+     "step": 13,
+     "op": "DECISION_OPEN edit participation",
+     "code": 0,
+     "detail": 0,
+     "appStateRoot": "0x1a731516a6634975ed8635f6432ac982b232f3ead40fd9e94e4437594ce00644",
+     "records": 36
+    },
+    {
+     "step": 14,
+     "op": "SUBMISSION_CREATE edit participation",
+     "code": 0,
+     "detail": 0,
+     "returned": "0xd47fb00b05404fd110ebdbb899542b4d760d9e309e8b1e773394b273c3e3de1e",
+     "appStateRoot": "0x9ea854847902c81bf6c2ece623e0301956fc7633671fb814c1a107573d8112ad",
+     "records": 41
+    },
+    {
+     "step": 15,
+     "op": "SUBMISSION_EDIT no such entry",
+     "code": 4098,
+     "detail": 65536,
+     "appStateRoot": "0x9ea854847902c81bf6c2ece623e0301956fc7633671fb814c1a107573d8112ad",
+     "records": 41
+    },
+    {
+     "step": 16,
+     "op": "SUBMISSION_EDIT by another author",
+     "code": 4100,
+     "detail": 65536,
+     "appStateRoot": "0x9ea854847902c81bf6c2ece623e0301956fc7633671fb814c1a107573d8112ad",
+     "records": 41
+    },
+    {
+     "step": 17,
+     "op": "SUBMISSION_EDIT a stale version",
+     "code": 4097,
+     "detail": 131072,
+     "appStateRoot": "0x9ea854847902c81bf6c2ece623e0301956fc7633671fb814c1a107573d8112ad",
+     "records": 41
+    },
+    {
+     "step": 18,
+     "op": "SUBMISSION_EDIT a withdrawn entry",
+     "code": 9737,
+     "detail": 65536,
+     "appStateRoot": "0x9ea854847902c81bf6c2ece623e0301956fc7633671fb814c1a107573d8112ad",
+     "records": 41
+    },
+    {
+     "step": 19,
+     "op": "SUBMISSION_EDIT the wave's OPEN test given false (no PUBLISHED decision's wave is CLOSED)",
+     "code": 9473,
+     "detail": 65536,
+     "appStateRoot": "0x9ea854847902c81bf6c2ece623e0301956fc7633671fb814c1a107573d8112ad",
+     "records": 41
+    },
+    {
+     "step": 20,
+     "op": "SUBMISSION_EDIT an ACTIVE entry of an ARCHIVED decision",
+     "code": 9734,
+     "detail": 65536,
+     "appStateRoot": "0x9ea854847902c81bf6c2ece623e0301956fc7633671fb814c1a107573d8112ad",
+     "records": 41
+    },
+    {
+     "step": 21,
+     "op": "SUBMISSION_EDIT while the decision is due",
+     "code": 9729,
+     "detail": 65536,
+     "appStateRoot": "0x9ea854847902c81bf6c2ece623e0301956fc7633671fb814c1a107573d8112ad",
+     "records": 41
+    },
+    {
+     "step": 22,
+     "op": "SUBMISSION_EDIT after the participation period",
+     "code": 9736,
+     "detail": 65536,
+     "appStateRoot": "0x9ea854847902c81bf6c2ece623e0301956fc7633671fb814c1a107573d8112ad",
+     "records": 41
+    },
+    {
+     "step": 23,
+     "op": "SUBMISSION_EDIT outside the submit group",
+     "code": 9738,
+     "detail": 65536,
+     "appStateRoot": "0x9ea854847902c81bf6c2ece623e0301956fc7633671fb814c1a107573d8112ad",
+     "records": 41
+    },
+    {
+     "step": 24,
+     "op": "SUBMISSION_EDIT first edit, at 5 minutes",
+     "code": 0,
+     "detail": 0,
+     "returned": "0xc7a4b545484b011b09ff3049fb15a4880727d709a1e40fabd7363fa8349b68bf",
+     "appStateRoot": "0x0a56da35aefe15e2a53b7aceb1b6ee3af63c0c22305821540bba471d64ff7397",
+     "records": 45
+    },
+    {
+     "step": 25,
+     "op": "SUBMISSION_EDIT the old entry again: EDITED is not ACTIVE",
+     "code": 9737,
+     "detail": 65536,
+     "appStateRoot": "0x0a56da35aefe15e2a53b7aceb1b6ee3af63c0c22305821540bba471d64ff7397",
+     "records": 45
+    },
+    {
+     "step": 26,
+     "op": "SUBMISSION_EDIT a second edit at the window's last millisecond, counted from the first submission",
+     "code": 0,
+     "detail": 0,
+     "returned": "0xdd081413c06ba1c06823aad1749e690a9f9752f9185e10c0d0d340b6904a1bc3",
+     "appStateRoot": "0x2f05ce8b244cd5f5ad50e494cf3f0ae9340432f93ee767ba9e0f839899896d56",
+     "records": 49
+    },
+    {
+     "step": 27,
+     "op": "SUBMISSION_EDIT at 15 minutes: the window has closed",
+     "code": 9758,
+     "detail": 65536,
+     "appStateRoot": "0x2f05ce8b244cd5f5ad50e494cf3f0ae9340432f93ee767ba9e0f839899896d56",
+     "records": 49
+    },
+    {
+     "step": 28,
+     "op": "SUBMISSION_CREATE edit other author",
+     "code": 0,
+     "detail": 0,
+     "returned": "0xd22b7a415ba63bf641c08520f1a940325ab78830106427cf2215b5d042c33972",
+     "appStateRoot": "0x78c4559c4f512d44d890066614f2816d545e7a4b45fecd697e2e8394bbaf796c",
+     "records": 54
+    },
+    {
+     "step": 29,
+     "op": "SUBMISSION_WITHDRAW after the window: no window applies",
+     "code": 0,
+     "detail": 0,
+     "appStateRoot": "0xe00f21b4bc5942cb9da71d3ce51918d88867597f2787d04a6bc955b6d45b7087",
+     "records": 52
+    }
+   ],
+   "afterFirstEdit": {
+    "oldEntry": {
+     "decisionId": "0xf33ae189929133e3943be10fb9fe79b52c3bfbfd398aaace980468b06867b0ec",
+     "author": "0x29d9e9abcfbb59eed17b5edbd9d8a044612254615c5dc950fbd2b3a6432038c2",
+     "version": 2,
+     "origin": 1,
+     "manifestHash": "0xeef1e3af5a75d9d650821e5dc7035b18ded1a43f752742649fbf41042b0053ba",
+     "contentCid": "0x01551220ef38dc3e4b5c15f839e77fc3fc99693cdd3a39caa0348c5bd4ac67957903b654",
+     "status": 5,
+     "total": 0,
+     "integral": 0,
+     "tLast": 1795000000000,
+     "lastIncreaseTime": 0,
+     "lastIncreaseHeight": 0,
+     "lastIncreaseIndex": 0,
+     "historyFirst": 0,
+     "historyNext": 0,
+     "listIndex": 0,
+     "createdMs": 1795000000000,
+     "resultTime": 0,
+     "rank": 0
+    },
+    "newEntry": {
+     "decisionId": "0xf33ae189929133e3943be10fb9fe79b52c3bfbfd398aaace980468b06867b0ec",
+     "author": "0x29d9e9abcfbb59eed17b5edbd9d8a044612254615c5dc950fbd2b3a6432038c2",
+     "version": 1,
+     "origin": 1,
+     "manifestHash": "0xae0575991da8026b94312201320e31aee6d8ecead6e5c2a71ce714f38b55fffc",
+     "contentCid": "0x01551220b547a18dda3d2d702a531cdec91be353c59c60ffe76af2e0cc7615a86aee3826",
+     "status": 1,
+     "total": 0,
+     "integral": 0,
+     "tLast": 1795000300000,
+     "lastIncreaseTime": 0,
+     "lastIncreaseHeight": 0,
+     "lastIncreaseIndex": 0,
+     "historyFirst": 0,
+     "historyNext": 0,
+     "listIndex": 0,
+     "createdMs": 1795000000000,
+     "resultTime": 0,
+     "rank": 0
+    },
+    "decisionEntryAt": {
+     "i": 0,
+     "entryId": "0xc7a4b545484b011b09ff3049fb15a4880727d709a1e40fabd7363fa8349b68bf"
+    },
+    "activeEntries": 1,
+    "authorEntries": 1,
+    "leftHeight": 125,
+    "entryNumbers": {
+     "old": 1,
+     "new": 6
+    },
+    "entryEditedTo": {
+     "entryId": "0x54d19981d931be1ec32e78b5c41d5177bdfd3df89166f0103baa7a4babf116c9",
+     "next": "0xc7a4b545484b011b09ff3049fb15a4880727d709a1e40fabd7363fa8349b68bf"
+    }
+   }
+  },
+  "editChain": {
+   "latestLeftActive": {
+    "from": "0x54d19981d931be1ec32e78b5c41d5177bdfd3df89166f0103baa7a4babf116c9",
+    "chain": [
+     "0x54d19981d931be1ec32e78b5c41d5177bdfd3df89166f0103baa7a4babf116c9",
+     "0xc7a4b545484b011b09ff3049fb15a4880727d709a1e40fabd7363fa8349b68bf",
+     "0xdd081413c06ba1c06823aad1749e690a9f9752f9185e10c0d0d340b6904a1bc3"
+    ],
+    "reads": 3,
+    "latestStatus": 3,
+    "slot": 0,
+    "slotNowHolds": "0xd22b7a415ba63bf641c08520f1a940325ab78830106427cf2215b5d042c33972",
+    "slotHolderAuthor": "0xeb2fc39098ce44a9a5bbc7284e0c5e9a3966b6c535c5c89d5dda7e51df64df03"
+   },
+   "latestMovedWhileActive": {
+    "decisionId": "0x154e2578e0182d92e943bd1d58760826ba065b6c6930415042a091c4b16721ca",
+    "from": "0x58a989a9010e9854ceb776b192b333881829b3e1224f1b19944061246ea1fceb",
+    "chain": [
+     "0x58a989a9010e9854ceb776b192b333881829b3e1224f1b19944061246ea1fceb",
+     "0xa6a9f2ec99e73c28a37ffacc8069e29a27bbf81b1e71fe6cd4e34570c3b10a5a"
+    ],
+    "reads": 2,
+    "oldListIndex": 1,
+    "latestListIndex": 0,
+    "latestStatus": 1,
+    "placeOfOldListIndexHolds": "0xd04c494659df25c922dad46b9d66fa1c6a3353eb161e3f6f178d628b09aab7a2",
+    "placeHolderAuthor": "0xde6b1428b8e1c53e1ac7b53661da77b49a19b579fbab04b381d1839f7fa86b7a",
+    "log": [
+     {
+      "step": 0,
+      "op": "DECISION_CREATE edit swap",
+      "code": 0,
+      "detail": 0,
+      "returned": [
+       "0x154e2578e0182d92e943bd1d58760826ba065b6c6930415042a091c4b16721ca",
+       1
+      ],
+      "appStateRoot": "0x1529e30327b2cffdf3b55168bf79b53b51b6735451a0f050b6024a9b0ab32756",
+      "records": 5,
+      "decisionId": "0x154e2578e0182d92e943bd1d58760826ba065b6c6930415042a091c4b16721ca"
+     },
+     {
+      "step": 1,
+      "op": "DECISION_OPEN edit swap",
+      "code": 0,
+      "detail": 0,
+      "appStateRoot": "0x9e86b0f060d2d6cdff50a351f89919b77673e3035d3f650da003bdb7faa1fe65",
+      "records": 5
+     },
+     {
+      "step": 2,
+      "op": "SUBMISSION_CREATE swap A",
+      "code": 0,
+      "detail": 0,
+      "returned": "0xd0efb1be4df204c926efe910b25ab8d94e9ff943430524c113e8d0c6be11b7c7",
+      "appStateRoot": "0x784b4f96e5d16662b7d258a5b108ee1e63f8324e0fed3ac9ae4063b368fbd8d9",
+      "records": 11
+     },
+     {
+      "step": 3,
+      "op": "SUBMISSION_CREATE swap e",
+      "code": 0,
+      "detail": 0,
+      "returned": "0x58a989a9010e9854ceb776b192b333881829b3e1224f1b19944061246ea1fceb",
+      "appStateRoot": "0x85d7a9db68f057a07c9265d21e66cfc476cdf173d4aaac71f66930494ef0fb69",
+      "records": 16
+     },
+     {
+      "step": 4,
+      "op": "SUBMISSION_EDIT swap e",
+      "code": 0,
+      "detail": 0,
+      "returned": "0xa6a9f2ec99e73c28a37ffacc8069e29a27bbf81b1e71fe6cd4e34570c3b10a5a",
+      "appStateRoot": "0xb6d19cf078aa8ab102320342484af5789e0d2c9cbc3d583afb381ad4e6404a8f",
+      "records": 20
+     },
+     {
+      "step": 5,
+      "op": "SUBMISSION_WITHDRAW of A",
+      "code": 0,
+      "detail": 0,
+      "appStateRoot": "0x25d9141a891c552a962d4c6371ec0b697b0074261ce503144117292e2ca7bc5a",
+      "records": 18
+     },
+     {
+      "step": 6,
+      "op": "SUBMISSION_CREATE swap X",
+      "code": 0,
+      "detail": 0,
+      "returned": "0xd04c494659df25c922dad46b9d66fa1c6a3353eb161e3f6f178d628b09aab7a2",
+      "appStateRoot": "0x21023c0ba2dd390d84393e1d5a50e881adf06d4f63eca24ad19b5a76fa870f6b",
+      "records": 23
+     }
+    ]
+   }
+  },
+  "scanRelease": {
+   "edited": {
+    "decisionId": "0x44ff9c8272570fa209f9f7402c00d9729378557fa1f8720a5516e379c6c199bd",
+    "credit": 50,
+    "setup": [
+     {
+      "step": 0,
+      "op": "DECISION_CREATE edit scan edited",
+      "code": 0,
+      "detail": 0,
+      "returned": [
+       "0x44ff9c8272570fa209f9f7402c00d9729378557fa1f8720a5516e379c6c199bd",
+       1
+      ],
+      "appStateRoot": "0xeceb5da0e062c30e10b7cc0ba1f2f7b8c53139315fd9e90c1d142a40f2fe08f4",
+      "records": 5,
+      "decisionId": "0x44ff9c8272570fa209f9f7402c00d9729378557fa1f8720a5516e379c6c199bd"
+     },
+     {
+      "step": 1,
+      "op": "DECISION_OPEN edit scan edited",
+      "code": 0,
+      "detail": 0,
+      "appStateRoot": "0x9195f7fa5767eb3a533e4d468ad14e999322788b199d303a61f3685d55c4cfd7",
+      "records": 5
+     },
+     {
+      "step": 2,
+      "op": "SUBMISSION_CREATE scan e edited",
+      "code": 0,
+      "detail": 0,
+      "returned": "0x4d3e14cfc8ef43abd3fd18cb7379ba59abf80b46b2ed2ba65e75dba3ff27e2f6",
+      "appStateRoot": "0x0bfd6105576f58864c627ff59b4cb55c98b9b5b71a5986fe3fc3279b3943635d",
+      "records": 11
+     },
+     {
+      "step": 3,
+      "op": "SUBMISSION_CREATE scan f edited",
+      "code": 0,
+      "detail": 0,
+      "returned": "0x9d392daa208341c7c3b0899b27518e3d324c7d61491fc75982df75d1f5fc488f",
+      "appStateRoot": "0xf3c1aa6a331ee96317d781289edcbe6d35674a5402aa4c7f01ae38c8b4414e3f",
+      "records": 16
+     },
+     {
+      "step": 4,
+      "op": "VOTE_SET v 60 on e",
+      "code": 0,
+      "detail": 0,
+      "returned": [
+       0,
+       0
+      ],
+      "appStateRoot": "0xe7470d0933a00ce0e72eebe1128cf4564703ce6fc941bc8ee89cfb97e969b637",
+      "records": 22
+     },
+     {
+      "step": 5,
+      "op": "VOTE_SET v 40 on f",
+      "code": 0,
+      "detail": 0,
+      "returned": [
+       0,
+       0
+      ],
+      "appStateRoot": "0x4f380195bc14ce8a9374ffa37934f28e8778bb188980be1916a4dc793ae9caa0",
+      "records": 25
+     },
+     {
+      "step": 6,
+      "op": "SUBMISSION_EDIT scan e edited",
+      "code": 0,
+      "detail": 0,
+      "returned": "0x779ee657511f78764a4f471426243ef003e273956fbe43e7042dd013aead61db",
+      "appStateRoot": "0x6739d76b5c4c8788624aac33409cd99f27fea34c7f189b669723c2d6c306551d",
+      "records": 29
+     }
+    ],
+    "steps": [
+     {
+      "used": 40500,
+      "units": [
+       "reduce",
+       "kept"
+      ],
+      "reduce": {
+       "voter": "0xc4022362673a89435bce7965437407bc12345217b315ec3572ba9fc170cc7bf1",
+       "decisionId": "0x44ff9c8272570fa209f9f7402c00d9729378557fa1f8720a5516e379c6c199bd",
+       "phase": 1,
+       "next": 1,
+       "num": 50,
+       "den": 100,
+       "startHeight": 108
+      },
+      "appStateRoot": "0xddba60baab22d016a11104c81a216d3e1695eb6a52c57b922c748eab776a9715"
+     },
+     {
+      "used": 42700,
+      "units": [
+       "released",
+       "end"
+      ],
+      "reduce": {},
+      "appStateRoot": "0x4c544af2a5385d03c6f0190dfbb6f9ecbbbe3959710f1d4d70728e463c12ba38"
+     },
+     {
+      "used": 0,
+      "units": [],
+      "reduce": {},
+      "appStateRoot": "0x4c544af2a5385d03c6f0190dfbb6f9ecbbbe3959710f1d4d70728e463c12ba38"
+     }
+    ],
+    "voteOnE": 0,
+    "voteOnF": 40,
+    "spent": 40
+   },
+   "notEdited": {
+    "decisionId": "0x18f9838597dc35cb14ec3d1e3b542a35ec572abf4c0f05f957f3ebfefe322e9f",
+    "credit": 50,
+    "setup": [
+     {
+      "step": 0,
+      "op": "DECISION_CREATE edit scan notEdited",
+      "code": 0,
+      "detail": 0,
+      "returned": [
+       "0x18f9838597dc35cb14ec3d1e3b542a35ec572abf4c0f05f957f3ebfefe322e9f",
+       1
+      ],
+      "appStateRoot": "0xe16fcfd121ae97ff0156200a6a031f1f8503052c549c1cd282148292a2cd0104",
+      "records": 5,
+      "decisionId": "0x18f9838597dc35cb14ec3d1e3b542a35ec572abf4c0f05f957f3ebfefe322e9f"
+     },
+     {
+      "step": 1,
+      "op": "DECISION_OPEN edit scan notEdited",
+      "code": 0,
+      "detail": 0,
+      "appStateRoot": "0xc1f3efac58187f73be453f41105d24756e7aa886fb019d177915c62d308073ed",
+      "records": 5
+     },
+     {
+      "step": 2,
+      "op": "SUBMISSION_CREATE scan e notEdited",
+      "code": 0,
+      "detail": 0,
+      "returned": "0x951449032eeb0e6be584c77c0d4ce79fc80e88fe16fca12fc7593f16eaeda752",
+      "appStateRoot": "0xc17760f762f2c0090a1f3301b5d308aee5977ee35c6f113daa0ee19859fae9f1",
+      "records": 11
+     },
+     {
+      "step": 3,
+      "op": "SUBMISSION_CREATE scan f notEdited",
+      "code": 0,
+      "detail": 0,
+      "returned": "0xefc0e9c6dcae6d91f707a8dfff2daff9be332b821bde7f55fa709b7cd633dd7c",
+      "appStateRoot": "0xdde59b89a804149436a85912142d88f2fba09cd83d1162eff6b2d3957052d6e9",
+      "records": 16
+     },
+     {
+      "step": 4,
+      "op": "VOTE_SET v 60 on e",
+      "code": 0,
+      "detail": 0,
+      "returned": [
+       0,
+       0
+      ],
+      "appStateRoot": "0x5a87dea57478036e74130f041ff81f2de178c1b6f51d3b7a31aac7b874b60ca3",
+      "records": 22
+     },
+     {
+      "step": 5,
+      "op": "VOTE_SET v 40 on f",
+      "code": 0,
+      "detail": 0,
+      "returned": [
+       0,
+       0
+      ],
+      "appStateRoot": "0xd8b8e48071cb21205199976eef71dd2b84efe2dbc3e1d4324d21683f6dcecf2e",
+      "records": 25
+     }
+    ],
+    "steps": [
+     {
+      "used": 56100,
+      "units": [
+       "reduce",
+       "cut"
+      ],
+      "reduce": {
+       "voter": "0xc4022362673a89435bce7965437407bc12345217b315ec3572ba9fc170cc7bf1",
+       "decisionId": "0x18f9838597dc35cb14ec3d1e3b542a35ec572abf4c0f05f957f3ebfefe322e9f",
+       "phase": 2,
+       "next": 1,
+       "num": 50,
+       "den": 100,
+       "startHeight": 107
+      },
+      "appStateRoot": "0x92b5c33940781d4b17dbd28b44dbff3ef0332b1acaa3fd199e316453ac53880b"
+     },
+     {
+      "used": 45700,
+      "units": [
+       "cut",
+       "end"
+      ],
+      "reduce": {},
+      "appStateRoot": "0x0fa90121d428e996948c49420a9ac4fead1599861fc0142c1980daa853adee04"
+     },
+     {
+      "used": 0,
+      "units": [],
+      "reduce": {},
+      "appStateRoot": "0x0fa90121d428e996948c49420a9ac4fead1599861fc0142c1980daa853adee04"
+     }
+    ],
+    "voteOnE": 30,
+    "voteOnF": 20,
+    "spent": 50
+   }
+  },
+  "votes": {
+   "decisionId": "0x0b0628cda2330a5fbfd5211f108c22671c2339f91e471fe77aaebace954a7b23",
+   "oldEntry": "0x2692165e663d451a31c00fa5a0822674860637364264b53ea2bee0e8eadf7c07",
+   "newEntry": "0xd84a30c0f8fa21e840b67276d0fb86ceb9d8db5e038d4d0a4524b8b9663e7171",
+   "otherEntry": "0xaeefbaaccb4e9cbf8d6cbb1e060463f253aea49ba6a7594de544dbd496042ac3",
+   "afterEdit": {
+    "oldEntryStatus": 5,
+    "oldEntryTotal": 200,
+    "newEntryTotal": 0,
+    "v1VoteOnOld": 100,
+    "v1Spent": 100,
+    "authorVoteOnOld": 10,
+    "authorSpent": 10
+   },
+   "log": [
+    {
+     "step": 0,
+     "op": "DECISION_CREATE edit votes",
+     "code": 0,
+     "detail": 0,
+     "returned": [
+      "0x0b0628cda2330a5fbfd5211f108c22671c2339f91e471fe77aaebace954a7b23",
+      1
+     ],
+     "appStateRoot": "0xdff6f3d5fcca70fd8fb6b260851cd64ac55e119e03d5ab28b7c543010907db86",
+     "records": 5,
+     "decisionId": "0x0b0628cda2330a5fbfd5211f108c22671c2339f91e471fe77aaebace954a7b23"
+    },
+    {
+     "step": 1,
+     "op": "DECISION_OPEN edit votes",
+     "code": 0,
+     "detail": 0,
+     "appStateRoot": "0x3fca39624f1f2f2108f71f3ca089d169bed3ac6b7dc75eab74e5900c1ce5b341",
+     "records": 5
+    },
+    {
+     "step": 2,
+     "op": "SUBMISSION_CREATE votes e1",
+     "code": 0,
+     "detail": 0,
+     "returned": "0x2692165e663d451a31c00fa5a0822674860637364264b53ea2bee0e8eadf7c07",
+     "appStateRoot": "0xe2aeb64a139a5df8994d121de4331ebe5b2afc00fb17b4e805b013d578a40381",
+     "records": 11
+    },
+    {
+     "step": 3,
+     "op": "SUBMISSION_CREATE votes e2",
+     "code": 0,
+     "detail": 0,
+     "returned": "0xaeefbaaccb4e9cbf8d6cbb1e060463f253aea49ba6a7594de544dbd496042ac3",
+     "appStateRoot": "0x985f796aeb22ac093dfb2ac52097a4ace8fa6b3865bc7c6d80dff79863544667",
+     "records": 16
+    },
+    {
+     "step": 4,
+     "op": "VOTE_SET v1 puts all its credit, 100, on e1",
+     "code": 0,
+     "detail": 0,
+     "returned": [
+      0,
+      0
+     ],
+     "appStateRoot": "0xdccfbc66b6c4a863840616ec811694c523e2a018fdc7b473022605734edfb249",
+     "records": 22
+    },
+    {
+     "step": 5,
+     "op": "VOTE_SET v2 60 on e1",
+     "code": 0,
+     "detail": 0,
+     "returned": [
+      0,
+      0
+     ],
+     "appStateRoot": "0xb40127e975891f8fc411509f5bf210f2f273d3564a3c3eb96b8ad91e75404aa9",
+     "records": 26
+    },
+    {
+     "step": 6,
+     "op": "VOTE_SET v4 30 on e1",
+     "code": 0,
+     "detail": 0,
+     "returned": [
+      0,
+      0
+     ],
+     "appStateRoot": "0x1df89b55f29e4dafc6c289498e51fe12513279a69ee76e8a8c74147554cf908a",
+     "records": 30
+    },
+    {
+     "step": 7,
+     "op": "VOTE_SET v3 50 on e2",
+     "code": 0,
+     "detail": 0,
+     "returned": [
+      0,
+      0
+     ],
+     "appStateRoot": "0xfa20fc5473c71d553617b2873a395ebed9dde99190636ad123d2b8be05347476",
+     "records": 35
+    },
+    {
+     "step": 8,
+     "op": "VOTE_SET the author puts its 10 on its own entry e1",
+     "code": 0,
+     "detail": 0,
+     "returned": [
+      0,
+      0
+     ],
+     "appStateRoot": "0x1c2b1aa9fc5a09559443137aa6bf082813bb4d27afbc317a3df1efb0621127d8",
+     "records": 39
+    },
+    {
+     "step": 9,
+     "op": "SUBMISSION_EDIT the author edits e1",
+     "code": 0,
+     "detail": 0,
+     "returned": "0xd84a30c0f8fa21e840b67276d0fb86ceb9d8db5e038d4d0a4524b8b9663e7171",
+     "appStateRoot": "0x1f2ff02832bbb9124976c0e54e9d4307b5f67c4bccc7d2a1114dd05c35400485",
+     "records": 43
+    },
+    {
+     "step": 10,
+     "op": "VOTE_SET v1 on the old entry: not ACTIVE",
+     "code": 9737,
+     "detail": 196608,
+     "appStateRoot": "0x1f2ff02832bbb9124976c0e54e9d4307b5f67c4bccc7d2a1114dd05c35400485",
+     "records": 43
+    },
+    {
+     "step": 11,
+     "op": "VOTE_SET v1's next VOTE_SET puts all 100 on the new entry: its walk releases the old vote",
+     "code": 0,
+     "detail": 0,
+     "returned": [
+      1,
+      1
+     ],
+     "appStateRoot": "0x265bbaba23eacc4ec44d0037688ee0f1de55f561fccfd7d5906328ae862103d8",
+     "records": 44
+    },
+    {
+     "step": 12,
+     "op": "VOTE_SET the author's own vote was reset too: its next VOTE_SET puts its 10 on the new entry, the walk releasing the old",
+     "code": 0,
+     "detail": 0,
+     "returned": [
+      1,
+      1
+     ],
+     "appStateRoot": "0xd48b16b4325445977df525001ee5f4626a0984cdbae2f51a87e55e482d9a6aa4",
+     "records": 45
+    },
+    {
+     "step": 13,
+     "op": "VOTE_SET v2's 40 on e2 fits without a walk: its old vote stays, counting nothing",
+     "code": 0,
+     "detail": 0,
+     "returned": [
+      0,
+      0
+     ],
+     "appStateRoot": "0x23f95776afbdf296a13b2e6512d3e6a7727687fea479329aba9394449963bac6",
+     "records": 48
+    },
+    {
+     "step": 14,
+     "op": "VOTE_RELEASE of v2, sent by anyone",
+     "code": 0,
+     "detail": 0,
+     "returned": [
+      2,
+      1
+     ],
+     "appStateRoot": "0x481d8022491eb52ea8ae56cf6726394b769bd221e22f1184ed75f686d4dd6a50",
+     "records": 46
+    },
+    {
+     "step": 15,
+     "op": "VOTE_SET v4 takes its vote back from the old entry",
+     "code": 0,
+     "detail": 0,
+     "returned": [
+      0,
+      1
+     ],
+     "appStateRoot": "0x7361da234d40eeccdbaa4f491c0d6208ec656803c1ae898ebe9912cc8aed33d7",
+     "records": 42
+    },
+    {
+     "step": 16,
+     "op": "VOTE_SET v4 puts its 30 on e2",
+     "code": 0,
+     "detail": 0,
+     "returned": [
+      0,
+      0
+     ],
+     "appStateRoot": "0x5cf43749f5720879885c40d9c85f88081eb75c2eccf4889e223cd8ce99fe4556",
+     "records": 46
+    },
+    {
+     "step": 17,
+     "op": "SETTLEMENT_REQUEST the count of D: two ACTIVE entries",
+     "code": 0,
+     "detail": 0,
+     "returned": {
+      "units": 2,
+      "pausesRead": 0,
+      "historyReads": 2,
+      "closed": true,
+      "opWork": 682700
+     },
+     "appStateRoot": "0x11d235ae75698b9468ebee9f8f4e096f3f99abadd04c8f7c38b076c32fce0cd6",
+     "records": 43
+    }
+   ],
+   "result": {
+    "occurrence": 0,
+    "status": 2,
+    "pauseId": 0,
+    "winners": [
+     {
+      "entryId": "0xaeefbaaccb4e9cbf8d6cbb1e060463f253aea49ba6a7594de544dbd496042ac3",
+      "rank": 1,
+      "score": 120,
+      "lastIncreaseTime": 1795001440000,
+      "lastIncreaseHeight": 117,
+      "lastIncreaseIndex": 0
+     },
+     {
+      "entryId": "0xd84a30c0f8fa21e840b67276d0fb86ceb9d8db5e038d4d0a4524b8b9663e7171",
+      "rank": 2,
+      "score": 110,
+      "lastIncreaseTime": 1795001230000,
+      "lastIncreaseHeight": 113,
+      "lastIncreaseIndex": 0
+     }
+    ],
+    "outcomeHash": "0x93d0ad59156b2db1d149fcf7c7cc8104d8def71931ddbe889e9b3381087a5d09",
+    "settledHeight": 118,
+    "stage": 3,
+    "next": 2,
+    "origin": 1
+   },
+   "oldEntryAfter": {
+    "status": 5,
+    "total": 200
+   }
+  },
+  "price": {
+   "opWork": 76900,
+   "admission": 328500,
+   "newStateBytes": 769
+  }
+ }
+}

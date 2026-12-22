@@ -1,0 +1,5 @@
+error[E0599]: no method named `raw_for_storage` found for struct `FetchedFile` in the current scope
+ --> tests/ui/unopened_bytes.rs:5:7
+  |
+5 |     f.raw_for_storage(t).unwrap().to_vec()
+  |       ^^^^^^^^^^^^^^^ method not found in `FetchedFile`

@@ -1,0 +1,249 @@
+{
+ "source": {
+  "release": "0.31.18",
+  "file": "vectors-passkeys.json",
+  "fileSha256": "19d6da5d50ad7282affae50ec1b990a658c101b166a10b2b23e2776326263cfc",
+  "kept": "the submissionEditClass group whole (P61, \"Submission edits: rule version 17\": SUBMISSION_EDIT's class for a wallet with a wallet policy, on 1.29's default policy, and for an identity with a policy and with none), as that commit has it"
+ },
+ "submissionEditClass": {
+  "wallet": {
+   "policy": "0x020000000301000000000000000000000000f699bec209043d2548510cb451ff32c84490cdb301000000000000000000000000fa1967cf433377c3228bc0f541dcb0a9f676aa970300000000000000000000000059b0f1ea464e72b5b44ed1e9918ac4587ca1419f000000120101000000000000000100010100000000000000010101020000000200010000000002010000000000000001000201000000000000000101020200000002000100000000020100000000000000010202020000000200030000000002030000000202040000000003010000000000000001010301000000000000000102030300000002000100000000040100000000000000010005010000000000000001010501000000000000000100050100000000000000010205020000000201020000000005030000000200030000000000000000000000056bc75e2d631000000007ff",
+   "rows": [
+    {
+     "id": "P alone, the everyday key, edits an entry: EVERYDAY, met",
+     "ruleVersion": 17,
+     "opType": "0x060C",
+     "policy": "default",
+     "locked": false,
+     "signers": [
+      "P"
+     ],
+     "class": "EVERYDAY",
+     "ruleMet": "EVERYDAY",
+     "expect": "admitted"
+    },
+    {
+     "id": "The contrast: P alone sets the wallet's policy, POLICY: not met",
+     "ruleVersion": 17,
+     "opType": "0x0105",
+     "policy": "default",
+     "locked": false,
+     "signers": [
+      "P"
+     ],
+     "class": "POLICY",
+     "ruleMet": "POLICY",
+     "expect": "0x0212",
+     "detail": "0x02000000"
+    },
+    {
+     "id": "P and B edit an entry: they meet MONEY, which meets every EVERYDAY operation",
+     "ruleVersion": 17,
+     "opType": "0x060C",
+     "policy": "default",
+     "locked": false,
+     "signers": [
+      "P",
+      "B"
+     ],
+     "class": "EVERYDAY",
+     "ruleMet": "MONEY",
+     "expect": "admitted"
+    },
+    {
+     "id": "B alone, the recovery code: neither MONEY nor EVERYDAY",
+     "ruleVersion": 17,
+     "opType": "0x060C",
+     "policy": "default",
+     "locked": false,
+     "signers": [
+      "B"
+     ],
+     "class": "EVERYDAY",
+     "ruleMet": null,
+     "expect": "0x0212",
+     "detail": "0x02000000"
+    },
+    {
+     "id": "P and R: R is a helper, which never signs it",
+     "ruleVersion": 17,
+     "opType": "0x060C",
+     "policy": "default",
+     "locked": false,
+     "signers": [
+      "P",
+      "R"
+     ],
+     "class": "EVERYDAY",
+     "expect": "0x0205",
+     "detail": "0x02000002"
+    },
+    {
+     "id": "P alone while the wallet is locked",
+     "ruleVersion": 17,
+     "opType": "0x060C",
+     "policy": "default",
+     "locked": true,
+     "signers": [
+      "P"
+     ],
+     "class": "EVERYDAY",
+     "ruleMet": "EVERYDAY",
+     "expect": "0x0216"
+    },
+    {
+     "id": "P and B while the wallet is locked: MONEY's signers",
+     "ruleVersion": 17,
+     "opType": "0x060C",
+     "policy": "default",
+     "locked": true,
+     "signers": [
+      "P",
+      "B"
+     ],
+     "class": "EVERYDAY",
+     "ruleMet": "MONEY",
+     "expect": "admitted"
+    },
+    {
+     "id": "Rule version 16: the code has no class",
+     "ruleVersion": 16,
+     "opType": "0x060C",
+     "policy": "default",
+     "locked": false,
+     "signers": [
+      "P"
+     ],
+     "class": null,
+     "reach": "not reachable: rule version 16 does not run it, so step 1 refuses it first (0x0107)",
+     "expect": "0x0212",
+     "detail": "0x00000000"
+    }
+   ]
+  },
+  "identity": {
+   "identity": "0xfd4fa11d378cbb260469505aeadcd210caf4a5d3cf24034093c991d336510beb",
+   "wallets": {
+    "A": "0xa47928ce4724fc84a148cf3ff8527f9f8afb8b97",
+    "B": "0x80fbe6ad352ebfeeb12e3bff60a508d1b493629f",
+    "C": "0x5fbbc76720a85cd2421f88358f4eaf22077bc513",
+    "E": "0xb0755102d01f8d41f55f6b6b5af81c3b52a551d1"
+   },
+   "policy": "0x010000000301000000000000000000000000a47928ce4724fc84a148cf3ff8527f9f8afb8b970100000000000000000000000080fbe6ad352ebfeeb12e3bff60a508d1b493629f010000000000000000000000005fbbc76720a85cd2421f88358f4eaf22077bc5130000000801010000000000000001000101000000000000000101010100000000000000010201040000000300010200000001020201000000000000000100020100000000000000010102010000000000000001020204000000030001020000000102",
+   "rows": [
+    {
+     "id": "A alone edits an entry: no rule governs it",
+     "ruleVersion": 17,
+     "opType": "0x060C",
+     "policy": "twoOfThree",
+     "signers": [
+      "A"
+     ],
+     "class": "none",
+     "expect": "admitted",
+     "detail": null
+    },
+    {
+     "id": "A alone submits an entry (SUBMISSION_CREATE): the same class",
+     "ruleVersion": 17,
+     "opType": "0x0604",
+     "policy": "twoOfThree",
+     "signers": [
+      "A"
+     ],
+     "class": "none",
+     "expect": "admitted",
+     "detail": null
+    },
+    {
+     "id": "A alone withdraws an entry (SUBMISSION_WITHDRAW): the same class",
+     "ruleVersion": 17,
+     "opType": "0x0605",
+     "policy": "twoOfThree",
+     "signers": [
+      "A"
+     ],
+     "class": "none",
+     "expect": "admitted",
+     "detail": null
+    },
+    {
+     "id": "E, bound to the identity but no member of its policy, alone",
+     "ruleVersion": 17,
+     "opType": "0x060C",
+     "policy": "twoOfThree",
+     "signers": [
+      "E"
+     ],
+     "class": "none",
+     "expect": "admitted",
+     "detail": null
+    },
+    {
+     "id": "The contrast: A alone sets the identity's policy, POLICY needs two of A, B and C",
+     "ruleVersion": 17,
+     "opType": "0x0105",
+     "policy": "twoOfThree",
+     "signers": [
+      "A"
+     ],
+     "class": "POLICY",
+     "expect": "0x0212",
+     "detail": "0x02000000"
+    },
+    {
+     "id": "A and B as co-signers: checked as MONEY, any 2, met",
+     "ruleVersion": 17,
+     "opType": "0x060C",
+     "policy": "twoOfThree",
+     "signers": [
+      "A",
+      "B"
+     ],
+     "class": "none",
+     "expect": "admitted",
+     "detail": null
+    },
+    {
+     "id": "A, B and C: not a minimal set of MONEY",
+     "ruleVersion": 17,
+     "opType": "0x060C",
+     "policy": "twoOfThree",
+     "signers": [
+      "A",
+      "B",
+      "C"
+     ],
+     "class": "none",
+     "expect": "0x0212",
+     "detail": "0x02000000"
+    },
+    {
+     "id": "No policy in force: A alone",
+     "ruleVersion": 17,
+     "opType": "0x060C",
+     "policy": null,
+     "signers": [
+      "A"
+     ],
+     "class": "none",
+     "expect": "admitted",
+     "detail": null
+    },
+    {
+     "id": "No policy in force: A with B as a co-signer",
+     "ruleVersion": 17,
+     "opType": "0x060C",
+     "policy": null,
+     "signers": [
+      "A",
+      "B"
+     ],
+     "class": "none",
+     "expect": "0x010F",
+     "detail": "0x02000002"
+    }
+   ]
+  }
+ }
+}

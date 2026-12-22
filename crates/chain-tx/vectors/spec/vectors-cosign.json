@@ -1,0 +1,965 @@
+{
+ "about": "P61, co-signing through a wallet's own rules, rule version 17",
+ "championSignerFirst": {
+  "championWallets": [
+   "0x59fe61d6bf87565d88b6e1cb91bcffa19116f541"
+  ],
+  "entries": [
+   {
+    "entry": 0,
+    "keyAddress": "0x2fd8f10501318c112a1bc00476ab15fe126033ac",
+    "role": 0
+   },
+   {
+    "entry": 1,
+    "keyAddress": "0x59fe61d6bf87565d88b6e1cb91bcffa19116f541",
+    "role": 8,
+    "wallet": "0x72c72e87e2e1fb236f4b62de6b64b3496c400559"
+   }
+  ],
+  "keyId": "0x0000000000000000000000002fd8f10501318c112a1bc00476ab15fe126033ac",
+  "name": "role8ChampionWalletBeforeGate",
+  "principal": "S, a shared account of A, B, C and D, MONEY ALL [B, C]",
+  "refusal": {
+   "code": "0x3152",
+   "detail": "0x02000002"
+  },
+  "ruleVersion": 16,
+  "theGateWithoutTheSignerRule": {
+   "code": "0x0205",
+   "detail": "0x01010000"
+  },
+  "walletCosignFromRuleVersion": 17
+ },
+ "coSpend": {
+  "householdMostAtOnce": "50000000000000000000",
+  "householdMostIn24h": "100000000000000000000",
+  "limits": {
+   "A": "100000000000000000000",
+   "D": "50000000000000000000"
+  },
+  "recordBytes": 126,
+  "steps": [
+   {
+    "admitted": true,
+    "coSpendReads": 2,
+    "coSpendWrites": {
+     "A": [
+      "50000000000000000000",
+      1797033600000
+     ],
+     "D": [
+      "50000000000000000000",
+      1797033600000
+     ]
+    },
+    "count": "50000000000000000000",
+    "evaluations": 4,
+    "feeAllowance": false,
+    "how": {
+     "A": "EVERYDAY",
+     "D": "EVERYDAY"
+    },
+    "name": "fiftyFitsBoth",
+    "t": 1797033600000,
+    "walletReads": 1
+   },
+   {
+    "admitted": false,
+    "code": "0x0212",
+    "count": "1",
+    "detail": "0x02000000",
+    "name": "oneMoreSameSlotRefused",
+    "t": 1797033600000
+   },
+   {
+    "admitted": true,
+    "coSpendReads": 2,
+    "coSpendWrites": {
+     "A": [
+      "25000000000000000000",
+      1797076800000
+     ],
+     "D": [
+      "50000000000000000000",
+      1797076800000
+     ]
+    },
+    "count": "25000000000000000000",
+    "evaluations": 4,
+    "feeAllowance": false,
+    "how": {
+     "A": "EVERYDAY",
+     "D": "EVERYDAY"
+    },
+    "name": "halfDay25Refilled",
+    "t": 1797076800000,
+    "walletReads": 1
+   },
+   {
+    "admitted": false,
+    "code": "0x0212",
+    "count": "25000000000000000001",
+    "detail": "0x02000000",
+    "name": "halfDay25AndAUnitRefused",
+    "t": 1797076800000
+   },
+   {
+    "admitted": true,
+    "coSpendReads": 2,
+    "coSpendWrites": {
+     "A": [
+      "50000000000000000000",
+      1797120000000
+     ],
+     "D": [
+      "50000000000000000000",
+      1797120000000
+     ]
+    },
+    "count": "50000000000000000000",
+    "evaluations": 4,
+    "feeAllowance": false,
+    "how": {
+     "A": "EVERYDAY",
+     "D": "EVERYDAY"
+    },
+    "name": "aDayLaterFull",
+    "t": 1797120000000,
+    "walletReads": 1
+   }
+  ]
+ },
+ "entries": [
+  {
+   "bytes": 95,
+   "keyAddress": "0x1d9ece45884ad8d76d4b483c6e820014ea040ae6",
+   "keyType": 1,
+   "name": "keyType1",
+   "proof": "0x7c8a9acbff062e4dd5858653a0cdb67d6ab1a513",
+   "role": 8,
+   "sig": "0x9bee1ddefb19e09e41b126b01d064d9f06201c1af61b5cf24d54efdec81976a505945869f58b842897c359024a898774976b104b509eb0df7f8d0b4d0d32d2931c"
+  },
+  {
+   "bytes": 127,
+   "keyAddress": "0xa59bbf84ae02495febaa0643c36ad49fbf4119e1",
+   "keyType": 5,
+   "name": "keyType5",
+   "proof": "0x7c8a9acbff062e4dd5858653a0cdb67d6ab1a51303c11d21ef1804ae92d3a6c332b7577788ec30ba682934d36b720a8434d8a95a1c",
+   "role": 8,
+   "sig": "0x0dbf0993306335d95cd23e31083a5f95ac1d0e2b4fb51d98954b7d4e488dd1c715600dc7979ea55e0b96f17befe5e3266df4705d628c15dfe221725279fc8e0e"
+  },
+  {
+   "bytes": 161,
+   "keyAddress": "0x7c8a9acbff062e4dd5858653a0cdb67d6ab1a513",
+   "keyType": 6,
+   "name": "keyType6",
+   "proof": "0x7c8a9acbff062e4dd5858653a0cdb67d6ab1a5130000002e032a620d4abcdd79b17f611a5186956c113e40be84367269d81df6db8692f70a6a010b6578616d706c652e636f6d050000000001000000000000000000017d",
+   "role": 8,
+   "sig": "0x6b93dfe60765213d868dab2fefc268f5d1c7f54f2bdbd1266f0b0a70702b7f7a0cc4e35bccc06435bd888e0cd3e8ae5283601a157985a28ac9162645c790baf4"
+  }
+ ],
+ "entry": {
+  "walletCosignFromRuleVersion": 17
+ },
+ "friction": [
+  {
+   "alwaysTwo": true,
+   "evaluations": 4,
+   "rule": "ALL[A,B]"
+  },
+  {
+   "alwaysTwo": true,
+   "evaluations": 4,
+   "rule": "AT_LEAST(2,A,B,C)"
+  },
+  {
+   "alwaysTwo": true,
+   "evaluations": 4,
+   "rule": "ANY[ALL[A,B],ALL[C,D]]"
+  },
+  {
+   "alwaysTwo": false,
+   "evaluations": 1,
+   "rule": "ANY[A,B]"
+  },
+  {
+   "alwaysTwo": false,
+   "evaluations": 3,
+   "rule": "ANY[ALL[A,B],C]"
+  },
+  {
+   "alwaysTwo": false,
+   "evaluations": 1,
+   "rule": "MEMBER A"
+  },
+  {
+   "alwaysTwo": true,
+   "evaluations": 4,
+   "rule": "ANY[ALL[A,B],TDH_SHARE]"
+  }
+ ],
+ "identity": [
+  {
+   "admitted": true,
+   "coSpendReads": 0,
+   "coSpendWrites": {},
+   "evaluations": 0,
+   "feeAllowance": false,
+   "how": {
+    "A": "POLICY",
+    "D": "POLICY"
+   },
+   "name": "twoWalletsWithRulesMeetPolicy",
+   "walletReads": 1
+  },
+  {
+   "admitted": true,
+   "coSpendReads": 2,
+   "coSpendWrites": {
+    "A": [
+     "10000000000000000000",
+     1797033600000
+    ],
+    "D": [
+     "10000000000000000000",
+     1797033600000
+    ]
+   },
+   "evaluations": 4,
+   "feeAllowance": false,
+   "how": {
+    "A": "EVERYDAY",
+    "D": "EVERYDAY"
+   },
+   "name": "leftoverByTwoPhones",
+   "walletReads": 1
+  },
+  {
+   "admitted": true,
+   "coSpendReads": 0,
+   "coSpendWrites": {},
+   "evaluations": 4,
+   "feeAllowance": false,
+   "how": {
+    "A": "EVERYDAY",
+    "D": "EVERYDAY"
+   },
+   "name": "coSignedProfileEditByTwoPhones",
+   "walletReads": 1
+  },
+  {
+   "admitted": false,
+   "code": "0x0212",
+   "detail": "0x02000000",
+   "name": "receiptFeeByTwoPhonesRefused",
+   "why": "only BALANCE_TRANSFER takes phone-only approval"
+  },
+  {
+   "admitted": true,
+   "coSpendReads": 0,
+   "coSpendWrites": {},
+   "evaluations": 0,
+   "feeAllowance": false,
+   "how": {
+    "A": "MONEY",
+    "D": "MONEY"
+   },
+   "name": "receiptFeeByMoney",
+   "walletReads": 1
+  },
+  {
+   "name": "ungoverned by A alone with its own keys",
+   "onPath": false,
+   "why": "1.29's rule for W acting for p"
+  }
+ ],
+ "identityWithoutPolicy": {
+  "controlChange": "admitted to the control rule's check (Identity control rule: rule version 17)",
+  "ownKeysAsRole2": "1.29's rule",
+  "role8Refused": {
+   "code": "0x010F",
+   "detail": "0x02000003"
+  }
+ },
+ "memberRefusals": [
+  {
+   "admitted": false,
+   "code": "0x0212",
+   "describe": {
+    "A": {
+     "fits": true,
+     "locked": true
+    },
+    "B": {
+     "fits": true,
+     "locked": false
+    }
+   },
+   "detail": "0x02000000",
+   "name": "lockedMember"
+  },
+  {
+   "admitted": false,
+   "code": "0x0212",
+   "describe": {
+    "A": {
+     "fits": true,
+     "locked": false
+    },
+    "D": {
+     "fits": false,
+     "locked": false
+    }
+   },
+   "detail": "0x02000000",
+   "name": "coSpendFull"
+  }
+ ],
+ "message": {
+  "domainSeparator": "0x9983e519d23a4c1f6ec339c72d4d3c30be16ddad477c9de01c2e00fcebcc9059",
+  "encodeType": "WalletCosign(bytes32 txId,address wallet)",
+  "m": "0x88989f48487237b1bbbcdcf241fbd8a4210248f2cf6ac165dbfa78cf87430711",
+  "mOther": "0x1e429c7776eb24feca02bdaf34668c25297fcaad629d7d488de12bbb8100e978",
+  "networkId": "0xf2da16732d8b1807cf341522824d9942be9c3d21def66ac1ee79610191c7dedf",
+  "otherWallet": "0x72c72e87e2e1fb236f4b62de6b64b3496c400559",
+  "structHash": "0xdaea5eddc80869847dcc4833d2979285f41b94b6b99353755e9350fad73389bb",
+  "txId": "0xd612dd7f68e97d8cd893e1f06f4b7913524ed6046a20ef95436817c8e16d7043",
+  "typeHash": "0xd65299f1a13a0bd4aa8b600ebba72944b47637eb8d1f79ad0473b07648f15eb8",
+  "wallet": "0x7c8a9acbff062e4dd5858653a0cdb67d6ab1a513"
+ },
+ "numbers": {
+  "family": {
+   "name": "CoSpend",
+   "number": 313
+  },
+  "scheduleKey": {
+   "name": "walletCosignFromRuleVersion",
+   "number": 1684
+  },
+  "signatureRole": {
+   "name": "WALLET_COSIGNER",
+   "number": 8
+  }
+ },
+ "prices": {
+  "coSpendBytes": 126,
+  "eightTwoKeyWallets": 5778496,
+  "elevenMembersArrangement": {
+   "entry0": "W0",
+   "passkeys": 16,
+   "plainMembers": 0,
+   "role2OfW0": 5,
+   "role2Plain": 0,
+   "role8": 10,
+   "wallets": 11
+  },
+  "elevenMembersAt50": 5956516,
+  "elevenMembersAt51": 5960872,
+  "everydayTest": 448,
+  "mostWith13PasskeysAt50": 6025716,
+  "payment16PhonesAt50": 3298752,
+  "payment16PhonesAt51": 3301568,
+  "policySet12Passkeys": 5980716,
+  "policySet12PasskeysAt51": 5985072,
+  "policySet13Passkeys": 6025716,
+  "policySet16KeyType1": 5440716,
+  "policySet16Passkeys": 6160716,
+  "recoveryStart16Passkeys": 3408204,
+  "testMost": 448,
+  "thirteenWallets16Passkeys": 6019696,
+  "tipped": {
+   "keys12At50": 5991916,
+   "keys12At51": 5996422,
+   "members11At51": 5972222
+  },
+  "twelveMembersAt50And51": [
+   5997356,
+   6001712
+  ],
+  "twelveWallets16Passkeys": 5971456,
+  "worstArrangement": {
+   "entry0": "W0",
+   "passkeys": 12,
+   "plainMembers": 0,
+   "role2OfW0": 0,
+   "role2Plain": 0,
+   "role8": 15,
+   "wallets": 16
+  },
+  "worstWithinTheGuaranteesAt51": 5985072
+ },
+ "revokes": [
+  {
+   "name": "offThePathByOneKey",
+   "onPath": false,
+   "why": "1.29's revoke path for W acting for p: any one key of W that isn't a helper, locked or not"
+  },
+  {
+   "admitted": true,
+   "coSpendReads": 0,
+   "coSpendWrites": {},
+   "evaluations": 0,
+   "feeAllowance": false,
+   "how": {
+    "A": "REVOKE",
+    "C": "own"
+   },
+   "name": "onThePathBesideAPlainMember",
+   "walletReads": 0
+  },
+  {
+   "admitted": true,
+   "coSpendReads": 0,
+   "coSpendWrites": {},
+   "evaluations": 0,
+   "feeAllowance": false,
+   "how": {
+    "A": "REVOKE",
+    "C": "own"
+   },
+   "name": "onThePathBesideAPlainMemberWhileLocked",
+   "walletReads": 0
+  },
+  {
+   "admitted": true,
+   "coSpendReads": 0,
+   "coSpendWrites": {},
+   "evaluations": 0,
+   "feeAllowance": false,
+   "how": {
+    "A": "REVOKE",
+    "D": "REVOKE"
+   },
+   "name": "onThePathWithARole8Wallet",
+   "walletReads": 1
+  },
+  {
+   "admitted": true,
+   "coSpendReads": 0,
+   "coSpendWrites": {},
+   "evaluations": 0,
+   "feeAllowance": false,
+   "how": {
+    "A": "MONEY",
+    "D": "MONEY"
+   },
+   "name": "onThePathBothWalletsMoney",
+   "walletReads": 1
+  },
+  {
+   "admitted": false,
+   "code": "0x0205",
+   "detail": "0x01020000",
+   "name": "sharedAccountSignsNoRevoke",
+   "why": "1.9: a shared account is the principal only of its five operations, refused before this check"
+  },
+  {
+   "admitted": false,
+   "code": "0x0212",
+   "detail": "0x00000000",
+   "name": "noClassFailsClosed",
+   "why": "an operation W's table gives no class fails closed; no operation of the composed rows reaches it"
+  }
+ ],
+ "rv17TxWorkFloor": {
+  "base": 5890804,
+  "cases": [
+   {
+    "faults": [
+     "maxTxWork"
+    ],
+    "floor": 5990000,
+    "maxTxWork": 5989999,
+    "name": "rv17At50Below",
+    "ruleVersion": 17,
+    "stateRuPerByte": 50
+   },
+   {
+    "faults": [],
+    "floor": 5990000,
+    "maxTxWork": 5990000,
+    "name": "rv17At50Floor",
+    "ruleVersion": 17,
+    "stateRuPerByte": 50
+   },
+   {
+    "faults": [],
+    "floor": 5990000,
+    "maxTxWork": 5990000,
+    "name": "rv17At51Floor",
+    "ruleVersion": 17,
+    "stateRuPerByte": 51
+   },
+   {
+    "faults": [],
+    "floor": 5960363,
+    "maxTxWork": 5960363,
+    "name": "rv16KeepsRv11Floor",
+    "ruleVersion": 16,
+    "stateRuPerByte": 51
+   },
+   {
+    "faults": [
+     "maxTxWork"
+    ],
+    "floor": 5990000,
+    "maxTxWork": 5980000,
+    "name": "rv17AtRv16Floor",
+    "ruleVersion": 17,
+    "stateRuPerByte": 51
+   },
+   {
+    "faults": [
+     "stateRuPerByte"
+    ],
+    "floor": 5990000,
+    "maxTxWork": 5990000,
+    "name": "rv17StateRu52",
+    "ruleVersion": 17,
+    "stateRuPerByte": 52
+   }
+  ],
+  "flat": 5990000,
+  "perStateRuPerByte": 1659,
+  "stateRuPerByteMost": 51
+ },
+ "signers": [
+  {
+   "admitted": true,
+   "coSpendReads": 1,
+   "coSpendWrites": {
+    "A": [
+     "60000000000000000000",
+     1797033600000
+    ]
+   },
+   "evaluations": 4,
+   "feeAllowance": false,
+   "how": {
+    "A": "EVERYDAY",
+    "C": "own"
+   },
+   "name": "phoneWithPlainCoSigner",
+   "walletReads": 0
+  },
+  {
+   "admitted": true,
+   "coSpendReads": 1,
+   "coSpendWrites": {
+    "A": [
+     "60000000000000000000",
+     1797033600000
+    ]
+   },
+   "evaluations": 4,
+   "feeAllowance": false,
+   "how": {
+    "A": "EVERYDAY",
+    "C": "own"
+   },
+   "name": "plainEntry0PhoneRole8",
+   "walletReads": 1
+  },
+  {
+   "admitted": true,
+   "coSpendReads": 2,
+   "coSpendWrites": {
+    "A": [
+     "60000000000000000000",
+     1797033600000
+    ],
+    "B": [
+     "60000000000000000000",
+     1797033600000
+    ]
+   },
+   "evaluations": 4,
+   "feeAllowance": false,
+   "how": {
+    "A": "EVERYDAY",
+    "B": "EVERYDAY"
+   },
+   "name": "twoPhonesAllAB",
+   "walletReads": 1
+  },
+  {
+   "admitted": false,
+   "code": "0x0212",
+   "detail": "0x02000000",
+   "name": "phoneUnderAnyACRefused",
+   "why": "C alone meets ANY [A, C]: one stolen phone away"
+  },
+  {
+   "admitted": true,
+   "coSpendReads": 0,
+   "coSpendWrites": {},
+   "evaluations": 0,
+   "feeAllowance": false,
+   "how": {
+    "A": "MONEY"
+   },
+   "name": "moneyAloneUnderAnyAC",
+   "walletReads": 0
+  },
+  {
+   "admitted": false,
+   "code": "0x0212",
+   "detail": "0x02000000",
+   "name": "phonesUnderAnyAllABCRefused"
+  },
+  {
+   "admitted": true,
+   "coSpendReads": 2,
+   "coSpendWrites": {
+    "A": [
+     "60000000000000000000",
+     1797033600000
+    ],
+    "B": [
+     "60000000000000000000",
+     1797033600000
+    ]
+   },
+   "evaluations": 4,
+   "feeAllowance": false,
+   "how": {
+    "A": "EVERYDAY",
+    "B": "EVERYDAY"
+   },
+   "name": "phonesUnderAtLeast2",
+   "walletReads": 1
+  },
+  {
+   "admitted": false,
+   "code": "0x0212",
+   "detail": "0x02000000",
+   "name": "phoneWithPendingEasingRefused",
+   "why": "a pending easing ends phone-only approvals at once"
+  },
+  {
+   "admitted": true,
+   "coSpendReads": 0,
+   "coSpendWrites": {},
+   "evaluations": 0,
+   "feeAllowance": false,
+   "how": {
+    "A": "MONEY",
+    "C": "own"
+   },
+   "name": "moneyWithPendingEasing",
+   "walletReads": 0
+  },
+  {
+   "admitted": false,
+   "code": "0x0212",
+   "detail": "0x02000000",
+   "name": "lockedPhoneRefused"
+  },
+  {
+   "admitted": true,
+   "coSpendReads": 0,
+   "coSpendWrites": {},
+   "evaluations": 0,
+   "feeAllowance": false,
+   "how": {
+    "A": "MONEY",
+    "C": "own"
+   },
+   "name": "lockedWalletMoney",
+   "walletReads": 0
+  },
+  {
+   "admitted": false,
+   "code": "0x0213",
+   "detail": "0x010F0000",
+   "name": "phoneTippedRefused"
+  },
+  {
+   "admitted": true,
+   "coSpendReads": 0,
+   "coSpendWrites": {},
+   "evaluations": 0,
+   "feeAllowance": false,
+   "how": {
+    "A": "MONEY",
+    "C": "own"
+   },
+   "name": "moneyTipped",
+   "walletReads": 0
+  },
+  {
+   "admitted": false,
+   "code": "0x0212",
+   "detail": "0x02000000",
+   "name": "anotherAssetByPhoneRefused",
+   "why": "another asset is MONEY in W's table"
+  },
+  {
+   "admitted": false,
+   "code": "0x010F",
+   "detail": "0x02000003",
+   "name": "role8NamesAPlainMember"
+  },
+  {
+   "admitted": false,
+   "code": "0x010F",
+   "detail": "0x02000002",
+   "name": "role8NamesEntry0Wallet"
+  },
+  {
+   "admitted": false,
+   "code": "0x010F",
+   "detail": "0x02000004",
+   "name": "role8NamesANonMember"
+  },
+  {
+   "admitted": false,
+   "code": "0x0205",
+   "detail": "0x02000003",
+   "name": "role8HelperKey"
+  },
+  {
+   "admitted": false,
+   "code": "0x0205",
+   "detail": "0x02000001",
+   "name": "entry0HelperKey"
+  },
+  {
+   "admitted": false,
+   "code": "0x0205",
+   "detail": "0x02000003",
+   "name": "role8KeyNotInSettledPolicy"
+  },
+  {
+   "admitted": false,
+   "code": "0x0205",
+   "detail": "0x02000001",
+   "name": "keyIdNamesNoMember"
+  },
+  {
+   "admitted": false,
+   "code": "0x0205",
+   "detail": "0x02000002",
+   "name": "oldShapeRefused",
+   "why": "rule version 10's search is gone: role 8 now"
+  },
+  {
+   "admitted": true,
+   "coSpendReads": 0,
+   "coSpendWrites": {},
+   "evaluations": 0,
+   "feeAllowance": false,
+   "how": {
+    "A": "MONEY",
+    "C": "own"
+   },
+   "name": "plainMemberAsRole2BesideW",
+   "walletReads": 0
+  },
+  {
+   "admitted": true,
+   "coSpendReads": 0,
+   "coSpendWrites": {},
+   "evaluations": 0,
+   "feeAllowance": false,
+   "how": {
+    "A": "POLICY",
+    "B": "POLICY"
+   },
+   "name": "policySet",
+   "walletReads": 1
+  },
+  {
+   "admitted": false,
+   "code": "0x0212",
+   "detail": "0x02000000",
+   "name": "policySetPhonesRefused"
+  },
+  {
+   "admitted": true,
+   "coSpendReads": 0,
+   "coSpendWrites": {},
+   "evaluations": 0,
+   "feeAllowance": false,
+   "how": {
+    "A": "RECOVERY",
+    "B": "RECOVERY"
+   },
+   "name": "recoveryStartBackups",
+   "walletReads": 1
+  },
+  {
+   "admitted": false,
+   "code": "0x0212",
+   "detail": "0x02000000",
+   "name": "recoveryNeedsAHelperRefused",
+   "why": "W's RECOVERY ALL [B, R] can't be met without R"
+  },
+  {
+   "admitted": true,
+   "coSpendReads": 0,
+   "coSpendWrites": {},
+   "evaluations": 0,
+   "feeAllowance": false,
+   "how": {
+    "A": "STOP",
+    "B": "STOP"
+   },
+   "name": "policyCancelByBackups",
+   "walletReads": 1
+  },
+  {
+   "admitted": false,
+   "code": "0x0205",
+   "detail": "0x01010000",
+   "name": "signedFor16WalletWithRules"
+  },
+  {
+   "admitted": false,
+   "code": "0x0205",
+   "detail": "0x01010000",
+   "name": "signedFor16Role8"
+  },
+  {
+   "admitted": true,
+   "coSpendReads": 0,
+   "coSpendWrites": {},
+   "evaluations": 0,
+   "feeAllowance": false,
+   "how": {
+    "A": "own",
+    "C": "own"
+   },
+   "name": "signedFor16PlainMembersOnly",
+   "walletReads": 0
+  },
+  {
+   "admitted": true,
+   "coSpendReads": 2,
+   "coSpendWrites": {
+    "A": [
+     "60000000000000000000",
+     1797033600000
+    ],
+    "B": [
+     "60000000000000000000",
+     1797033600000
+    ]
+   },
+   "evaluations": 4,
+   "feeAllowance": false,
+   "how": {
+    "A": "EVERYDAY",
+    "B": "EVERYDAY"
+   },
+   "name": "feeAllowanceNotCounted",
+   "walletReads": 1
+  }
+ ],
+ "step5": {
+  "passes": "entry 0, a co-signer, role 8 (keyType 5), role 8 (keyType 1)",
+  "refusals": [
+   {
+    "code": "0x010F",
+    "detail": "0x02000002",
+    "name": "proof19"
+   },
+   {
+    "code": "0x010F",
+    "detail": "0x02000002",
+    "name": "keyType1Proof21"
+   },
+   {
+    "code": "0x010F",
+    "detail": "0x02000003",
+    "name": "coSignerAfterRole8"
+   },
+   {
+    "code": "0x010F",
+    "detail": "0x02000002",
+    "name": "principalZero"
+   },
+   {
+    "code": "0x010F",
+    "detail": "0x02000002",
+    "name": "behindSessionKey"
+   },
+   {
+    "code": "0x010F",
+    "detail": "0x02000002",
+    "name": "onIdentityKeep"
+   },
+   {
+    "code": "0x010F",
+    "detail": "0x02000002",
+    "name": "beforeTheRow"
+   },
+   {
+    "code": "0x010F",
+    "detail": "0x02000002",
+    "name": "keyType2"
+   },
+   {
+    "code": "0x010F",
+    "detail": "0x02000002",
+    "name": "keyType5Sig65"
+   },
+   {
+    "code": "0x010F",
+    "detail": "0x02000002",
+    "name": "onIdentityMerge"
+   },
+   {
+    "code": "0x010F",
+    "detail": "0x02000002",
+    "name": "onOneWalletKeyOperation"
+   }
+  ]
+ },
+ "step8": {
+  "cases": [
+   {
+    "code": "0x010F",
+    "detail": "0x02000003",
+    "name": "notAscending"
+   },
+   {
+    "code": "0x010F",
+    "detail": "0x02000002",
+    "name": "entry0KeyAgain"
+   },
+   {
+    "code": "0x010F",
+    "detail": "0x02000003",
+    "name": "coSignerKeyAgain"
+   },
+   {
+    "code": "0x010F",
+    "detail": "0x02000003",
+    "name": "oneQTwoKeyTypes"
+   },
+   {
+    "code": "0x0210",
+    "detail": "0x02000002",
+    "name": "passkeyBatch"
+   },
+   {
+    "code": "0x0201",
+    "detail": "0x02000002",
+    "name": "keyType5SignedTxId"
+   },
+   {
+    "code": "0x0201",
+    "detail": "0x02000002",
+    "name": "movedToAnotherWallet"
+   },
+   {
+    "key": "0x1d9ece45884ad8d76d4b483c6e820014ea040ae6",
+    "name": "keyType1MovedRecoversAnotherAddress",
+    "recovered": "0x38751bc26b9de4af8fe6fb341968273afcb6c16c"
+   }
+  ],
+  "passes": 5
+ }
+}

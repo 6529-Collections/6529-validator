@@ -1,0 +1,1378 @@
+{
+  "join-blocks:win": {
+    "keys": {
+      "grants": [
+        {
+          "account": "0x7a3f00000000000000000000000000000000c91e",
+          "auth_version": 3,
+          "effective_from_day": 20762,
+          "effective_from_settled": true,
+          "keys": [
+            [
+              "0xc0de00000000000000000000000000000000000000000000000000000000b001",
+              2500
+            ],
+            [
+              "0xc0de00000000000000000000000000000000000000000000000000000000b002",
+              2500
+            ],
+            [
+              "0xc0de00000000000000000000000000000000000000000000000000000000b003",
+              2500
+            ],
+            [
+              "0x6a5e1c0b9d8f7e6d5c4b3a291807f6e5d4c3b2a1908f7e6d5c4b3a2918070605",
+              2500
+            ]
+          ],
+          "pubkeys": [
+            "0x8f01aa000000000000000000000000000000000000000000000000000000000000000000000000000000000d4e7a91",
+            "0x8f02aa000000000000000000000000000000000000000000000000000000000000000000000000000000007b21c5e8",
+            "0x8f03aa00000000000000000000000000000000000000000000000000000000000000000000000000000000e19b6d02",
+            "0xb81c5e07d2a4f9963e0c11a7d5f2e8b4409c7a3e6b1d2f58c0a91e37f4d6a2b1c3d4e5f60718293a4b5c6d7f9f3a2c71"
+          ],
+          "state": "SUBMITTED"
+        },
+        {
+          "account": "0x7a3f00000000000000000000000000000000c91e",
+          "auth_version": 2,
+          "effective_from_day": 20760,
+          "effective_from_settled": true,
+          "keys": [
+            [
+              "0xc0de00000000000000000000000000000000000000000000000000000000b001",
+              3333
+            ],
+            [
+              "0xc0de00000000000000000000000000000000000000000000000000000000b002",
+              3333
+            ],
+            [
+              "0xc0de00000000000000000000000000000000000000000000000000000000b003",
+              3333
+            ]
+          ],
+          "pubkeys": [
+            "0x8f01aa000000000000000000000000000000000000000000000000000000000000000000000000000000000d4e7a91",
+            "0x8f02aa000000000000000000000000000000000000000000000000000000000000000000000000000000007b21c5e8",
+            "0x8f03aa00000000000000000000000000000000000000000000000000000000000000000000000000000000e19b6d02"
+          ],
+          "state": "SUPERSEDED"
+        }
+      ]
+    },
+    "network": {
+      "first_day": 20758,
+      "first_day_exact": false,
+      "latest_final_day": 20760,
+      "newest_agreed": {
+        "cycle_day": 20760,
+        "cycle_root": "0xbad8abd932067d3eff747658095b525a45096caa2f1e4c91a5e58b8e85bcd24d",
+        "flags": [
+          "FINAL"
+        ],
+        "level": "STRONG",
+        "own_signed": 0,
+        "own_weight": null,
+        "roster_root": "0xb5c5eb6663c707f43b0fac49b59f4087751d5c568fa67b10db187d3bacfa9f81",
+        "signed_weight": 198751798,
+        "signer_weights": [
+          60240228,
+          29971422,
+          22676264,
+          18661065,
+          13022662,
+          11807257,
+          8729534,
+          8330022,
+          8007483,
+          6251932,
+          6173022,
+          4880907
+        ],
+        "unsigned_weights": [
+          18700936
+        ],
+        "verified_here": true,
+        "w": 217452734
+      },
+      "newest_agreed_header": {
+        "cycle_day": 20760
+      },
+      "recent": []
+    },
+    "setup": {
+      "configurable": [
+        "mode",
+        "name",
+        "tor_enabled",
+        "tor_ethereum",
+        "bridges",
+        "own_node",
+        "own_node_beacon",
+        "servers",
+        "history_mode",
+        "publish_continent",
+        "publish_country",
+        "country",
+        "outside_lookup",
+        "ui_lan",
+        "update_check",
+        "update_auto",
+        "always_bridge",
+        "hide_block_turns",
+        "bridge_service",
+        "local_time",
+        "tor_proxy",
+        "keep_awake"
+      ],
+      "device": "Desktop PC",
+      "mem_peak_mb": 1229,
+      "mem_total_mb": 16384,
+      "mem_used_peak_mb": 7372,
+      "os": "windows",
+      "places": {
+        "data_dir": "C:\\ProgramData\\6529-validator",
+        "program": "C:\\Program Files\\6529 Validator\\validator.exe"
+      },
+      "ram_gb": 16,
+      "settings": {
+        "server_list": [
+          {
+            "role": "execution"
+          },
+          {
+            "role": "execution"
+          },
+          {
+            "role": "execution"
+          },
+          {
+            "role": "execution"
+          },
+          {
+            "role": "beacon"
+          },
+          {
+            "role": "beacon"
+          },
+          {
+            "role": "archive"
+          },
+          {
+            "role": "logs"
+          }
+        ]
+      },
+      "settings_saved": null
+    },
+    "status": {
+      "account": {
+        "account_grant": null,
+        "latest_grant": {
+          "account": "0x7a3f00000000000000000000000000000000c91e",
+          "auth_version": 3,
+          "state": "SUBMITTED"
+        },
+        "wallets_known": false
+      },
+      "alerts": [],
+      "clock": {
+        "health": "SYNCHRONIZED"
+      },
+      "cycles": [
+        {
+          "certificate": null,
+          "compare": null,
+          "day": 20761,
+          "keys": [],
+          "other_roots": []
+        }
+      ],
+      "data": {
+        "anchor_age_secs": 384,
+        "anchor_number": 26342124,
+        "blocks": {
+          "eta_secs": 720,
+          "read": 41200,
+          "total": 96000
+        },
+        "class": "VERIFIED",
+        "history": "NETWORK_AGREED",
+        "history_held": false,
+        "history_note": "checking the blocks after the agreed history: 41200 of 96000",
+        "history_peers_needed": 1,
+        "history_progress_permille": 885,
+        "history_sources": [
+          {
+            "accounts": [],
+            "built_in": true,
+            "location": "Tor, location unknown",
+            "peer_id": "12D3KooWExamp1eFakeNodeOnlyPeerAAAAAAAAAAAAAAAAAAAAAAA"
+          },
+          {
+            "accounts": [],
+            "built_in": true,
+            "location": "Tor, location unknown",
+            "peer_id": "12D3KooWExamp1eFakeNodeOnlyPeerBBBBBBBBBBBBBBBBBBBBBBB"
+          },
+          {
+            "accounts": [],
+            "built_in": true,
+            "location": "Tor, location unknown",
+            "peer_id": "12D3KooWExamp1eFakeNodeOnlyPeerCCCCCCCCCCCCCCCCCCCCCCC"
+          }
+        ],
+        "history_sources_note": "This validator checked the history against a record of an agreed day that 6529 signed, so no machine that served it could change it.",
+        "history_stage": "BLOCKS",
+        "moved_unix": 1793804698,
+        "servers": [
+          {
+            "healthy": true,
+            "role": "execution",
+            "state": "OK"
+          },
+          {
+            "healthy": true,
+            "role": "execution",
+            "state": "OK"
+          },
+          {
+            "healthy": true,
+            "role": "execution",
+            "state": "OK"
+          },
+          {
+            "healthy": true,
+            "role": "execution",
+            "state": "OK"
+          },
+          {
+            "healthy": true,
+            "role": "beacon",
+            "state": "OK"
+          },
+          {
+            "healthy": true,
+            "role": "beacon",
+            "state": "OK"
+          },
+          {
+            "healthy": true,
+            "role": "archive",
+            "state": "OK"
+          }
+        ],
+        "stage_since_unix": 1793804280
+      },
+      "day": {
+        "state": "SYNCING"
+      },
+      "keys": [
+        {
+          "counts_from_day": 20762,
+          "counts_from_settled": null,
+          "first_signed_day": null,
+          "granted_for": null,
+          "key": {
+            "key_id": "0x6a5e1c0b9d8f7e6d5c4b3a291807f6e5d4c3b2a1908f7e6d5c4b3a2918070605",
+            "label": "Desktop PC",
+            "pubkey": "0xb81c5e07d2a4f9963e0c11a7d5f2e8b4409c7a3e6b1d2f58c0a91e37f4d6a2b1c3d4e5f60718293a4b5c6d7f9f3a2c71"
+          },
+          "listed_since_day": 20762,
+          "standing": "AUTHORIZED_LATER"
+        }
+      ],
+      "mode": "home",
+      "name": "Desktop PC",
+      "net": {
+        "peers": 4
+      },
+      "network": {
+        "chain_id": "6529-validator-1",
+        "kind": "mainnet",
+        "signed_tdh_from": 20765
+      },
+      "now_unix": 1793804700,
+      "record": null,
+      "role": "WATCHER",
+      "signing_paused": false,
+      "today": 20761,
+      "tor": {
+        "enabled": true,
+        "progress": null,
+        "proxy": false,
+        "use": "READY"
+      },
+      "update": {
+        "auto": null,
+        "current": "0.1.0-rc.25",
+        "deadline_unix": null,
+        "newer": false,
+        "state": "CURRENT",
+        "unsafe_reason": null,
+        "whats_new": null
+      }
+    }
+  },
+  "launch:win+paused": {
+    "keys": {
+      "grants": [
+        {
+          "account": "0x7a3f00000000000000000000000000000000c91e",
+          "auth_version": 1,
+          "keys": [
+            [
+              "0x6a5e1c0b9d8f7e6d5c4b3a291807f6e5d4c3b2a1908f7e6d5c4b3a2918070605",
+              10000
+            ]
+          ],
+          "pubkeys": [
+            "0xb81c5e07d2a4f9963e0c11a7d5f2e8b4409c7a3e6b1d2f58c0a91e37f4d6a2b1c3d4e5f60718293a4b5c6d7f9f3a2c71"
+          ],
+          "state": "SUBMITTED"
+        }
+      ]
+    },
+    "network": {
+      "cycle_day": 20757,
+      "first_day": null,
+      "latest_certified_day": null,
+      "latest_final_day": null,
+      "newest_agreed": null,
+      "recent": [],
+      "reported": [],
+      "roster_weights": [],
+      "unheld": [],
+      "w": 0
+    },
+    "setup": {
+      "configurable": [
+        "mode",
+        "name",
+        "tor_enabled",
+        "tor_ethereum",
+        "bridges",
+        "own_node",
+        "own_node_beacon",
+        "servers",
+        "history_mode",
+        "publish_continent",
+        "publish_country",
+        "country",
+        "outside_lookup",
+        "ui_lan",
+        "update_check",
+        "update_auto",
+        "always_bridge",
+        "hide_block_turns",
+        "bridge_service",
+        "local_time",
+        "tor_proxy",
+        "keep_awake"
+      ],
+      "device": "Desktop PC",
+      "mem_peak_mb": 1229,
+      "mem_total_mb": 16384,
+      "mem_used_peak_mb": 7372,
+      "os": "windows",
+      "places": {
+        "data_dir": "C:\\ProgramData\\6529-validator",
+        "program": "C:\\Program Files\\6529 Validator\\validator.exe"
+      },
+      "ram_gb": 16,
+      "settings": {
+        "server_list": [
+          {
+            "role": "execution"
+          },
+          {
+            "role": "execution"
+          },
+          {
+            "role": "execution"
+          },
+          {
+            "role": "execution"
+          },
+          {
+            "role": "beacon"
+          },
+          {
+            "role": "beacon"
+          },
+          {
+            "role": "archive"
+          },
+          {
+            "role": "logs"
+          }
+        ]
+      },
+      "settings_saved": null
+    },
+    "status": {
+      "account": {
+        "account_grant": null,
+        "latest_grant": {
+          "account": "0x7a3f00000000000000000000000000000000c91e",
+          "auth_version": 1,
+          "state": "SUBMITTED"
+        },
+        "wallets_known": false
+      },
+      "alerts": [],
+      "clock": {
+        "health": "SYNCHRONIZED"
+      },
+      "cycles": [
+        {
+          "certificate": null,
+          "compare": null,
+          "day": 20757,
+          "keys": [],
+          "other_roots": []
+        }
+      ],
+      "data": {
+        "anchor_age_secs": 384,
+        "anchor_number": 26314961,
+        "class": "VERIFIED",
+        "history": "NONE",
+        "history_held": false,
+        "history_note": null,
+        "history_peers_needed": 1,
+        "history_progress_permille": null,
+        "history_sources": [],
+        "history_stage": "FIRST_CERTIFICATE",
+        "servers": [
+          {
+            "healthy": true,
+            "role": "execution",
+            "state": "OK"
+          },
+          {
+            "healthy": true,
+            "role": "execution",
+            "state": "OK"
+          },
+          {
+            "healthy": true,
+            "role": "execution",
+            "state": "OK"
+          },
+          {
+            "healthy": true,
+            "role": "execution",
+            "state": "OK"
+          },
+          {
+            "healthy": true,
+            "role": "beacon",
+            "state": "OK"
+          },
+          {
+            "healthy": true,
+            "role": "beacon",
+            "state": "OK"
+          },
+          {
+            "healthy": true,
+            "role": "archive",
+            "state": "OK"
+          }
+        ]
+      },
+      "day": {
+        "signed": false,
+        "state": "PAUSED"
+      },
+      "keys": [
+        {
+          "counts_from_day": 20758,
+          "first_signed_day": null,
+          "granted_for": null,
+          "key": {
+            "key_id": "0x6a5e1c0b9d8f7e6d5c4b3a291807f6e5d4c3b2a1908f7e6d5c4b3a2918070605",
+            "label": "Desktop PC",
+            "pubkey": "0xb81c5e07d2a4f9963e0c11a7d5f2e8b4409c7a3e6b1d2f58c0a91e37f4d6a2b1c3d4e5f60718293a4b5c6d7f9f3a2c71"
+          },
+          "listed_since_day": 20758,
+          "standing": "AUTHORIZED_LATER"
+        }
+      ],
+      "mode": "home",
+      "name": "Desktop PC",
+      "net": {
+        "peers": 6
+      },
+      "network": {
+        "chain_id": "6529-validator-1",
+        "kind": "mainnet",
+        "signed_tdh_from": 20765
+      },
+      "now_unix": 1793477640,
+      "paused_unix": 1793470440,
+      "record": null,
+      "role": "WATCHER",
+      "signing_paused": true,
+      "today": 20757,
+      "tor": {
+        "progress": null,
+        "proxy": false,
+        "use": "READY"
+      },
+      "update": {
+        "auto": null,
+        "current": "0.1.0-rc.25",
+        "deadline_unix": null,
+        "newer": false,
+        "state": "CURRENT",
+        "unsafe_reason": null,
+        "whats_new": null
+      }
+    }
+  },
+  "syncing:win": {
+    "keys": {
+      "grants": [
+        {
+          "account": "0x7a3f00000000000000000000000000000000c91e",
+          "auth_version": 1,
+          "keys": [
+            [
+              "0x6a5e1c0b9d8f7e6d5c4b3a291807f6e5d4c3b2a1908f7e6d5c4b3a2918070605",
+              10000
+            ]
+          ],
+          "pubkeys": [
+            "0xb81c5e07d2a4f9963e0c11a7d5f2e8b4409c7a3e6b1d2f58c0a91e37f4d6a2b1c3d4e5f60718293a4b5c6d7f9f3a2c71"
+          ],
+          "state": "EFFECTIVE"
+        }
+      ]
+    },
+    "network": {
+      "first_day": 20758,
+      "first_day_exact": true,
+      "latest_final_day": null,
+      "newest_agreed": null,
+      "newest_agreed_header": null,
+      "recent": [
+        {
+          "cycle_day": 20758,
+          "flags": [
+            "CAP_INACTIVE",
+            "FINAL"
+          ],
+          "signed_weight": 125893688,
+          "verified_here": true
+        }
+      ]
+    },
+    "setup": {
+      "configurable": [
+        "mode",
+        "name",
+        "tor_enabled",
+        "tor_ethereum",
+        "bridges",
+        "own_node",
+        "own_node_beacon",
+        "servers",
+        "history_mode",
+        "publish_continent",
+        "publish_country",
+        "country",
+        "outside_lookup",
+        "ui_lan",
+        "update_check",
+        "update_auto",
+        "always_bridge",
+        "hide_block_turns",
+        "bridge_service",
+        "local_time",
+        "tor_proxy",
+        "keep_awake"
+      ],
+      "device": "Desktop PC",
+      "mem_peak_mb": 1229,
+      "mem_total_mb": 16384,
+      "mem_used_peak_mb": 7372,
+      "os": "windows",
+      "places": {
+        "data_dir": "C:\\ProgramData\\6529-validator",
+        "program": "C:\\Program Files\\6529 Validator\\validator.exe"
+      },
+      "ram_gb": 16,
+      "settings": {
+        "server_list": [
+          {
+            "role": "execution"
+          },
+          {
+            "role": "execution"
+          },
+          {
+            "role": "execution"
+          },
+          {
+            "role": "execution"
+          },
+          {
+            "role": "beacon"
+          },
+          {
+            "role": "beacon"
+          },
+          {
+            "role": "archive"
+          },
+          {
+            "role": "logs"
+          }
+        ]
+      },
+      "settings_saved": null
+    },
+    "status": {
+      "account": {
+        "account_grant": null,
+        "latest_grant": {
+          "account": "0x7a3f00000000000000000000000000000000c91e",
+          "auth_version": 1,
+          "state": "EFFECTIVE"
+        },
+        "wallets_known": false
+      },
+      "alerts": [],
+      "clock": {
+        "health": "SYNCHRONIZED"
+      },
+      "cycles": [
+        {
+          "certificate": {
+            "cycle_day": 20758,
+            "cycle_root": "0x701969b929285d4ad8dc4af91cc384b4cca99a167eeb6024d42db2a0c2bb2c06",
+            "flags": [
+              "CAP_INACTIVE",
+              "FINAL"
+            ],
+            "level": "STRONG",
+            "own_signed": 0,
+            "own_weight": null,
+            "roster_root": "0xae39b4d979584e64cb145949a670bbbde7e5dd36637ff4584e23fd90330c3883",
+            "signed_weight": 125893688,
+            "signer_weights": [
+              52457482,
+              26099261,
+              19746601,
+              16250147,
+              11340197
+            ],
+            "unsigned_weights": [],
+            "w": 125893688
+          },
+          "compare": null,
+          "day": 20758,
+          "keys": [],
+          "other_roots": [],
+          "window": {
+            "closes": 1793559600
+          }
+        }
+      ],
+      "data": {
+        "anchor_age_secs": 384,
+        "anchor_number": 26321993,
+        "class": "VERIFIED",
+        "history": "NONE",
+        "history_held": false,
+        "history_note": "84 of 121 MB through Tor; 2 validators serve it",
+        "history_peers_needed": 1,
+        "history_progress_permille": 690,
+        "history_sources": [],
+        "history_stage": "DOWNLOADING",
+        "moved_unix": 1793562238,
+        "servers": [
+          {
+            "healthy": true,
+            "role": "execution",
+            "state": "OK"
+          },
+          {
+            "healthy": true,
+            "role": "execution",
+            "state": "OK"
+          },
+          {
+            "healthy": true,
+            "role": "execution",
+            "state": "OK"
+          },
+          {
+            "healthy": true,
+            "role": "execution",
+            "state": "OK"
+          },
+          {
+            "healthy": true,
+            "role": "beacon",
+            "state": "OK"
+          },
+          {
+            "healthy": true,
+            "role": "beacon",
+            "state": "OK"
+          },
+          {
+            "healthy": true,
+            "role": "archive",
+            "state": "OK"
+          }
+        ],
+        "stage_since_unix": 1793561820
+      },
+      "day": {
+        "state": "SYNCING"
+      },
+      "keys": [
+        {
+          "counts_from_day": 20758,
+          "first_signed_day": null,
+          "granted_for": "0x7a3f00000000000000000000000000000000c91e",
+          "key": {
+            "key_id": "0x6a5e1c0b9d8f7e6d5c4b3a291807f6e5d4c3b2a1908f7e6d5c4b3a2918070605",
+            "label": "Desktop PC",
+            "pubkey": "0xb81c5e07d2a4f9963e0c11a7d5f2e8b4409c7a3e6b1d2f58c0a91e37f4d6a2b1c3d4e5f60718293a4b5c6d7f9f3a2c71"
+          },
+          "listed_since_day": 20758,
+          "standing": "AUTHORIZED"
+        }
+      ],
+      "mode": "home",
+      "name": "Desktop PC",
+      "net": {
+        "peers": 6
+      },
+      "network": {
+        "kind": "mainnet",
+        "signed_tdh_from": 20765
+      },
+      "now_unix": 1793562240,
+      "record": null,
+      "role": "SIGNER",
+      "signing_paused": false,
+      "today": 20758,
+      "tor": {
+        "enabled": true,
+        "progress": null,
+        "proxy": false,
+        "use": "READY"
+      },
+      "update": {
+        "auto": null,
+        "current": "0.1.0-rc.25",
+        "deadline_unix": null,
+        "newer": false,
+        "state": "CURRENT",
+        "unsafe_reason": null,
+        "whats_new": null
+      }
+    }
+  },
+  "welcome-dcauto": {
+    "keys": {
+      "grants": []
+    },
+    "network": {
+      "cycle_day": 20757,
+      "first_day": null,
+      "latest_certified_day": null,
+      "latest_final_day": null,
+      "newest_agreed": null,
+      "recent": [],
+      "reported": [],
+      "roster_weights": [],
+      "unheld": [],
+      "w": 0
+    },
+    "setup": {
+      "configurable": [
+        "mode",
+        "name",
+        "tor_enabled",
+        "tor_ethereum",
+        "bridges",
+        "own_node",
+        "own_node_beacon",
+        "servers",
+        "history_mode",
+        "publish_continent",
+        "publish_country",
+        "country",
+        "outside_lookup",
+        "ui_lan",
+        "update_check",
+        "update_auto",
+        "always_bridge",
+        "hide_block_turns",
+        "bridge_service",
+        "local_time",
+        "tor_proxy",
+        "keep_awake"
+      ],
+      "cores": 8,
+      "device": null,
+      "disk_free_gb": 1000,
+      "headless": true,
+      "mode_auto": "Hetzner",
+      "os": "linux",
+      "places": {
+        "data_dir": "/var/lib/6529-validator",
+        "program": "/usr/bin/validator"
+      },
+      "ram_gb": 32,
+      "settings": {
+        "server_list": [
+          {
+            "role": "execution"
+          },
+          {
+            "role": "execution"
+          },
+          {
+            "role": "execution"
+          },
+          {
+            "role": "execution"
+          },
+          {
+            "role": "beacon"
+          },
+          {
+            "role": "beacon"
+          },
+          {
+            "role": "archive"
+          },
+          {
+            "role": "logs"
+          }
+        ]
+      },
+      "settings_saved": null,
+      "tier": "CLOUD_VM"
+    },
+    "status": {
+      "account": null,
+      "alerts": [],
+      "clock": {
+        "health": "SYNCHRONIZED"
+      },
+      "cycles": [
+        {
+          "certificate": null,
+          "compare": null,
+          "day": 20757,
+          "header": null,
+          "keys": [],
+          "other_roots": []
+        }
+      ],
+      "data": {
+        "anchor_age_secs": 384,
+        "anchor_number": 26314916,
+        "class": "VERIFIED",
+        "history": "NONE",
+        "history_held": false,
+        "history_note": null,
+        "history_peers_needed": 1,
+        "history_progress_permille": null,
+        "history_sources": [],
+        "servers": [
+          {
+            "healthy": true,
+            "role": "execution",
+            "state": "OK"
+          },
+          {
+            "healthy": true,
+            "role": "execution",
+            "state": "OK"
+          },
+          {
+            "healthy": true,
+            "role": "execution",
+            "state": "OK"
+          },
+          {
+            "healthy": true,
+            "role": "execution",
+            "state": "OK"
+          },
+          {
+            "healthy": true,
+            "role": "beacon",
+            "state": "OK"
+          },
+          {
+            "healthy": true,
+            "role": "beacon",
+            "state": "OK"
+          },
+          {
+            "healthy": true,
+            "role": "archive",
+            "state": "OK"
+          }
+        ]
+      },
+      "day": {
+        "state": "NO_KEY"
+      },
+      "keys": [],
+      "location": {
+        "continent": "EUROPE",
+        "continent_published": true,
+        "country": "DE",
+        "country_published": true,
+        "country_source": "DETECTED",
+        "hosting": "Hetzner",
+        "infrastructure": "rack",
+        "ip_data": true,
+        "metro": null,
+        "not_found": null,
+        "state": null
+      },
+      "mode": "rack",
+      "name": "rack-1",
+      "net": {
+        "peers": 0
+      },
+      "network": {
+        "chain_id": "6529-validator-1",
+        "kind": "mainnet",
+        "signed_tdh_from": 20765
+      },
+      "now_unix": 1793477100,
+      "paused_unix": null,
+      "record": null,
+      "role": "WATCHER",
+      "signing_paused": false,
+      "today": 20757,
+      "tor": {
+        "enabled": false,
+        "progress": null,
+        "use": "OFF"
+      },
+      "update": {
+        "auto": null,
+        "current": "0.1.0-rc.25",
+        "deadline_unix": null,
+        "newer": false,
+        "state": "CURRENT",
+        "unsafe_reason": null,
+        "whats_new": null
+      }
+    }
+  },
+  "welcome-dcoffer:win": {
+    "keys": {
+      "grants": []
+    },
+    "network": {
+      "cycle_day": 20757,
+      "first_day": null,
+      "latest_certified_day": null,
+      "latest_final_day": null,
+      "newest_agreed": null,
+      "recent": [],
+      "reported": [],
+      "roster_weights": [],
+      "unheld": [],
+      "w": 0
+    },
+    "setup": {
+      "configurable": [
+        "mode",
+        "name",
+        "tor_enabled",
+        "tor_ethereum",
+        "bridges",
+        "own_node",
+        "own_node_beacon",
+        "servers",
+        "history_mode",
+        "publish_continent",
+        "publish_country",
+        "country",
+        "outside_lookup",
+        "ui_lan",
+        "update_check",
+        "update_auto",
+        "always_bridge",
+        "hide_block_turns",
+        "bridge_service",
+        "local_time",
+        "tor_proxy",
+        "keep_awake"
+      ],
+      "cores": 6,
+      "datacenter_offer": {
+        "by": "ADDRESS",
+        "provider": "Hetzner"
+      },
+      "device": "Desktop PC",
+      "disk_free_gb": 380,
+      "os": "windows",
+      "places": {
+        "data_dir": "C:\\ProgramData\\6529-validator",
+        "program": "C:\\Program Files\\6529 Validator\\validator.exe"
+      },
+      "ram_gb": 16,
+      "settings": {
+        "server_list": [
+          {
+            "role": "execution"
+          },
+          {
+            "role": "execution"
+          },
+          {
+            "role": "execution"
+          },
+          {
+            "role": "execution"
+          },
+          {
+            "role": "beacon"
+          },
+          {
+            "role": "beacon"
+          },
+          {
+            "role": "archive"
+          },
+          {
+            "role": "logs"
+          }
+        ]
+      },
+      "settings_saved": null,
+      "tier": "CLOUD_VM"
+    },
+    "status": {
+      "account": null,
+      "alerts": [],
+      "clock": {
+        "health": "SYNCHRONIZED"
+      },
+      "cycles": [
+        {
+          "certificate": null,
+          "compare": null,
+          "day": 20757,
+          "header": null,
+          "keys": [],
+          "other_roots": []
+        }
+      ],
+      "data": {
+        "anchor_age_secs": 384,
+        "anchor_number": 26314916,
+        "class": "VERIFIED",
+        "history": "NONE",
+        "history_held": false,
+        "history_note": null,
+        "history_peers_needed": 1,
+        "history_progress_permille": null,
+        "history_sources": [],
+        "servers": [
+          {
+            "healthy": true,
+            "role": "execution",
+            "state": "OK"
+          },
+          {
+            "healthy": true,
+            "role": "execution",
+            "state": "OK"
+          },
+          {
+            "healthy": true,
+            "role": "execution",
+            "state": "OK"
+          },
+          {
+            "healthy": true,
+            "role": "execution",
+            "state": "OK"
+          },
+          {
+            "healthy": true,
+            "role": "beacon",
+            "state": "OK"
+          },
+          {
+            "healthy": true,
+            "role": "beacon",
+            "state": "OK"
+          },
+          {
+            "healthy": true,
+            "role": "archive",
+            "state": "OK"
+          }
+        ]
+      },
+      "day": {
+        "state": "NO_KEY"
+      },
+      "keys": [],
+      "location": {
+        "continent": "EUROPE",
+        "continent_published": true,
+        "country": "DE",
+        "country_published": true,
+        "country_source": "DETECTED",
+        "hosting": "Hetzner",
+        "infrastructure": "rack",
+        "ip_data": true,
+        "metro": null,
+        "not_found": null,
+        "state": null
+      },
+      "mode": "home",
+      "name": "Desktop PC",
+      "net": {
+        "peers": 0
+      },
+      "network": {
+        "chain_id": "6529-validator-1",
+        "kind": "mainnet",
+        "signed_tdh_from": 20765
+      },
+      "now_unix": 1793477100,
+      "paused_unix": null,
+      "record": null,
+      "role": "WATCHER",
+      "signing_paused": false,
+      "today": 20757,
+      "tor": {
+        "enabled": true,
+        "ethereum": true,
+        "progress": "Loading the directory of relays: 70%",
+        "proxy": false,
+        "use": "CONNECTING"
+      },
+      "update": {
+        "auto": null,
+        "current": "0.1.0-rc.25",
+        "deadline_unix": null,
+        "newer": false,
+        "state": "UNKNOWN",
+        "unsafe_reason": null,
+        "whats_new": null
+      }
+    }
+  },
+  "welcome-tightmem": {
+    "keys": {
+      "grants": []
+    },
+    "network": {
+      "cycle_day": 20757,
+      "first_day": null,
+      "latest_certified_day": null,
+      "latest_final_day": null,
+      "newest_agreed": null,
+      "recent": [],
+      "reported": [],
+      "roster_weights": [],
+      "unheld": [],
+      "w": 0
+    },
+    "setup": {
+      "configurable": [
+        "mode",
+        "name",
+        "tor_enabled",
+        "tor_ethereum",
+        "bridges",
+        "own_node",
+        "own_node_beacon",
+        "servers",
+        "history_mode",
+        "publish_continent",
+        "publish_country",
+        "country",
+        "outside_lookup",
+        "ui_lan",
+        "update_check",
+        "update_auto",
+        "always_bridge",
+        "hide_block_turns",
+        "bridge_service",
+        "local_time",
+        "tor_proxy",
+        "keep_awake"
+      ],
+      "cores": 2,
+      "device": null,
+      "disk_free_gb": 38,
+      "headless": true,
+      "mem_peak_mb": 1915,
+      "mem_total_mb": 3891,
+      "mem_used_peak_mb": 3584,
+      "os": "linux",
+      "places": {
+        "data_dir": "/var/lib/6529-validator",
+        "program": "/usr/bin/validator"
+      },
+      "ram_gb": 4,
+      "settings": {
+        "server_list": [
+          {
+            "role": "execution"
+          },
+          {
+            "role": "execution"
+          },
+          {
+            "role": "execution"
+          },
+          {
+            "role": "execution"
+          },
+          {
+            "role": "beacon"
+          },
+          {
+            "role": "beacon"
+          },
+          {
+            "role": "archive"
+          },
+          {
+            "role": "logs"
+          }
+        ]
+      },
+      "settings_saved": null,
+      "tier": "CLOUD_VM"
+    },
+    "status": {
+      "account": null,
+      "alerts": [],
+      "clock": {
+        "health": "SYNCHRONIZED"
+      },
+      "cycles": [
+        {
+          "certificate": null,
+          "compare": null,
+          "day": 20757,
+          "header": null,
+          "keys": [],
+          "other_roots": []
+        }
+      ],
+      "data": {
+        "anchor_age_secs": 384,
+        "anchor_number": 26314916,
+        "class": "VERIFIED",
+        "history": "NONE",
+        "history_held": false,
+        "history_note": null,
+        "history_peers_needed": 1,
+        "history_progress_permille": null,
+        "history_sources": [],
+        "servers": [
+          {
+            "healthy": true,
+            "role": "execution",
+            "state": "OK"
+          },
+          {
+            "healthy": true,
+            "role": "execution",
+            "state": "OK"
+          },
+          {
+            "healthy": true,
+            "role": "execution",
+            "state": "OK"
+          },
+          {
+            "healthy": true,
+            "role": "execution",
+            "state": "OK"
+          },
+          {
+            "healthy": true,
+            "role": "beacon",
+            "state": "OK"
+          },
+          {
+            "healthy": true,
+            "role": "beacon",
+            "state": "OK"
+          },
+          {
+            "healthy": true,
+            "role": "archive",
+            "state": "OK"
+          }
+        ]
+      },
+      "day": {
+        "state": "NO_KEY"
+      },
+      "keys": [],
+      "location": {
+        "continent": "EUROPE",
+        "continent_published": true,
+        "country": "DE",
+        "country_published": true,
+        "country_source": "DETECTED",
+        "hosting": "Hetzner",
+        "infrastructure": "rack",
+        "ip_data": true,
+        "metro": null,
+        "not_found": null,
+        "state": null
+      },
+      "mode": "rack",
+      "name": "rack-1",
+      "net": {
+        "peers": 0
+      },
+      "network": {
+        "chain_id": "6529-validator-1",
+        "kind": "mainnet",
+        "signed_tdh_from": 20765
+      },
+      "now_unix": 1793477100,
+      "paused_unix": null,
+      "record": null,
+      "role": "WATCHER",
+      "signing_paused": false,
+      "today": 20757,
+      "tor": {
+        "enabled": false,
+        "progress": null,
+        "use": "OFF"
+      },
+      "update": {
+        "auto": null,
+        "current": "0.1.0-rc.25",
+        "deadline_unix": null,
+        "newer": false,
+        "state": "CURRENT",
+        "unsafe_reason": null,
+        "whats_new": null
+      }
+    }
+  }
+}

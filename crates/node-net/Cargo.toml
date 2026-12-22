@@ -1,0 +1,73 @@
+[package]
+name = "node-net"
+version = "0.31.18"
+description = "The node's network adapter (docs/node/ARCHITECTURE.md): node-api's Network over the p2p crate's libp2p host and the protocol crate's objects; the sync protocols' wire records; home, rack and devnet host configurations"
+edition.workspace = true
+# eth's, through node-api.
+rust-version = "1.94.1"
+license.workspace = true
+publish.workspace = true
+
+# Lane net owns this crate (ARCHITECTURE.md, "Lane ownership").
+[dependencies]
+node-api = { path = "../node-api" }
+p2p = { path = "../p2p" }
+protocol = { path = "../protocol" }
+keys = { path = "../keys" }
+commit = { path = "../commit" }
+releases = { path = "../releases" }
+# The 6529 chain's side of the hosts (src/chain/bridge.rs): the engine's
+# driver, inboxes and store, and the chain requests' bodies.
+chain-node = { path = "../chain-node" }
+chain-tx = { path = "../chain-tx" }
+tokio = { version = "=1.54.1", features = ["rt-multi-thread", "macros", "time", "sync", "net"] }
+# The p2p crate's pin.
+tracing = "=0.1.44"
+# The bridge ladder (src/bridges): its built-in list and memory (JSON), the
+# memory's salted network key, lyrebird's racing probes, and the network's
+# identity (the default gateway; netdev as the geo crate pins it). The
+# workspace's pins.
+futures = "=0.3.34"
+getrandom = "=0.3.4"
+netdev = { version = "=0.46.3", default-features = false, features = ["gateway"] }
+serde = { version = "=1.0.230", features = ["derive"] }
+serde_json = "=1.0.157"
+sha2 = "=0.10.9"
+# The bridge service's HTTPS (bridges/moat.rs): rustls with the provider
+# Arti uses (aws-lc-rs) and the Mozilla roots, as the geo crate pins them.
+rustls = { version = "=0.23.46", default-features = false, features = ["aws-lc-rs", "std", "tls12"] }
+webpki-roots = "=1.0.11"
+
+[features]
+# Opt-in tests against the live Tor network (tests/tor_live.rs).
+tor-live-test = ["p2p/tor-live-test"]
+
+[[test]]
+name = "tor_live"
+required-features = ["tor-live-test"]
+
+[[test]]
+name = "bridges_live"
+required-features = ["tor-live-test"]
+
+[dev-dependencies]
+# The in-process tests play whole networks: they sign votes for certificates
+# with blst directly, reading each key's scalar through keys' test-utils
+# feature, as the protocol crate's tests do. The same pin and feature as keys.
+blst = { version = "=0.3.17", features = ["portable"] }
+keys = { path = "../keys", features = ["test-utils"] }
+# tests/releases.rs: test lists co-signed with the test post-quantum key.
+releases = { path = "../releases", features = ["test-utils"] }
+# examples/devnet_attack.rs (the security review's proofs of concept
+# against a live devnet, scenario S10): raw libp2p peers over TCP, and
+# reading the nodes' local API. The p2p crate's and node-api's pins.
+libp2p = { version = "=0.57.0", default-features = false, features = ["tokio", "tcp", "noise", "yamux", "request-response", "ed25519"] }
+# The ladder's tests run on tokio's paused clock.
+tokio = { version = "=1.54.1", features = ["rt-multi-thread", "macros", "time", "sync", "test-util"] }
+# chain::bridge's tests keep blocks in chain-node's memory store, each
+# record with its Beside; tests/chain_caps.rs checks p2p's chain-tdh-lists
+# answer cap against chain-block's chunk sizes.
+chain-block = { path = "../chain-block" }
+chain-exec = { path = "../chain-exec" }
+# The bridges' live test logs the ladder (RUST_LOG); the p2p crate's pin.
+tracing-subscriber = { version = "=0.3.23", default-features = false, features = ["fmt", "env-filter", "std"] }

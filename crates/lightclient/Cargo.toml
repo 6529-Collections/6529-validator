@@ -1,0 +1,41 @@
+[package]
+name = "lightclient"
+version = "0.31.18"
+description = "Ethereum beacon light-client verifier (Altair sync protocol through Fulu), fail-closed per the network P27 section 3.2: the finality anchor for checked reads (D118). No I/O."
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+default = ["blst", "json"]
+# FastAggregateVerify through supranational's blst. Without it the caller
+# supplies a `BlsVerifier`, for example a zkVM's BLS12-381 precompile.
+blst = ["dep:blst"]
+# Strict decoding of the beacon node REST API's JSON (version + data).
+json = ["dep:serde_json", "dep:serde"]
+
+[dependencies]
+# sha2 0.10, the line that zkVM SHA-256 precompile patches have targeted
+# (program A, D119); confirm the exact patched version before pinning a guest.
+sha2 = { version = "=0.10.9", default-features = false }
+# `portable`, as in keys: no ADX/BMI2 code chosen at build time.
+blst = { version = "=0.3.17", optional = true, features = ["portable"] }
+serde_json = { version = "=1.0.157", optional = true, default-features = false, features = ["alloc"] }
+# serde's Visitor, to reject duplicate JSON keys (serde_json keeps the last).
+serde = { version = "=1.0.230", optional = true, default-features = false, features = ["alloc"] }
+
+# Real mainnet data, offline from tests/fixtures (scripts/fetch_fixtures.py
+# fetched them; the tests never touch the network).
+[[test]]
+name = "mainnet"
+required-features = ["blst", "json"]
+
+[[test]]
+name = "forks"
+required-features = ["blst", "json"]
+
+# Synthetic chains across each fork boundary, signed with blst.
+[[test]]
+name = "fork_boundary"
+required-features = ["blst"]

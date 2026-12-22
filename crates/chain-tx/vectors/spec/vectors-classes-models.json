@@ -1,0 +1,79 @@
+{
+ "ops": {
+  "0x1001": "MODEL_REGISTER",
+  "0x1002": "MODEL_WITHDRAW"
+ },
+ "fromRuleVersion": 12,
+ "atMs": 1765000000000,
+ "wallet": {
+  "members": {
+   "P": "0xf699bec209043d2548510cb451ff32c84490cdb3",
+   "B": "0xfa1967cf433377c3228bc0f541dcb0a9f676aa97",
+   "R": "0x59b0f1ea464e72b5b44ed1e9918ac4587ca1419f"
+  },
+  "kinds": {
+   "P": 1,
+   "B": 1,
+   "R": 3
+  },
+  "policy": "0x020000000301000000000000000000000000f699bec209043d2548510cb451ff32c84490cdb301000000000000000000000000fa1967cf433377c3228bc0f541dcb0a9f676aa970300000000000000000000000059b0f1ea464e72b5b44ed1e9918ac4587ca1419f000000120101000000000000000100010100000000000000010101020000000200010000000002010000000000000001000201000000000000000101020200000002000100000000020100000000000000010202020000000200030000000002030000000202040000000003010000000000000001010301000000000000000102030300000002000100000000040100000000000000010005010000000000000001010501000000000000000100050100000000000000010205020000000201020000000005030000000200030000000000000000000000056bc75e2d631000000007ff",
+  "rows": [
+   {
+    "id": "MODEL_REGISTER, P alone: EVERYDAY",
+    "ruleVersion": 12,
+    "opType": "0x1001",
+    "signers": [
+     "P"
+    ],
+    "locked": false,
+    "class": "EVERYDAY",
+    "result": [
+     0,
+     0
+    ]
+   },
+   {
+    "id": "MODEL_REGISTER, P alone while the wallet is locked: the lock holds an EVERYDAY operation without MONEY",
+    "ruleVersion": 12,
+    "opType": "0x1001",
+    "signers": [
+     "P"
+    ],
+    "locked": true,
+    "class": "EVERYDAY",
+    "result": [
+     534,
+     0
+    ]
+   },
+   {
+    "id": "MODEL_WITHDRAW, P alone: EVERYDAY",
+    "ruleVersion": 12,
+    "opType": "0x1002",
+    "signers": [
+     "P"
+    ],
+    "locked": false,
+    "class": "EVERYDAY",
+    "result": [
+     0,
+     0
+    ]
+   },
+   {
+    "id": "MODEL_WITHDRAW, P alone while the wallet is locked: the lock holds an EVERYDAY operation without MONEY",
+    "ruleVersion": 12,
+    "opType": "0x1002",
+    "signers": [
+     "P"
+    ],
+    "locked": true,
+    "class": "EVERYDAY",
+    "result": [
+     534,
+     0
+    ]
+   }
+  ]
+ }
+}

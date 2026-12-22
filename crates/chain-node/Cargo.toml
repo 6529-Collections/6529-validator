@@ -1,0 +1,64 @@
+[package]
+name = "chain-node"
+version = "0.31.18"
+description = "The 6529 chain inside the validator: fork choice, the mempool, proposer and voter duties, the store, sync and the chain's local API, with their state machines as pure steps under sm/"
+edition.workspace = true
+rust-version = "1.89"
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+chain-tx = { path = "../chain-tx" }
+# The engine's store keeps blocks, chain-state's FileStore and the lists
+# beside state; the machines under sm/ use none of these. chain-block's
+# forms: the genesis files' forms, which the collected authorizations
+# export to (`collected`).
+chain-block = { path = "../chain-block", features = ["forms"] }
+chain-exec = { path = "../chain-exec" }
+chain-state = { path = "../chain-state" }
+# The duties sign through keys::chain_signer, which keeps each key's
+# records (keyring.rs); the first roster from the daily grants
+# (`grant_roster`) checks the grants' keys and wallets with it too.
+keys = { path = "../keys" }
+# The grants book's grants and P53's checks of them (`grant_roster`).
+protocol = { path = "../protocol" }
+serde_json = "=1.0.157"
+# The daily path's own types and rules, read by the TDH day bridge
+# (engine::daily::derive): the export, the cycle header, TDH v1.4's kept
+# events and pair state. Pure crates; chain-node takes no node crate.
+commit = { path = "../commit" }
+tdh-core = { path = "../tdh-core" }
+# The fee rules 6.2's base fees read, for the API's read of the next slot.
+chain-econ = { path = "../chain-econ" }
+# The grants book's trailer, the SHA-256 a node seals it with.
+sha2 = "=0.10.9"
+# The engine's one line of its own: a block it lets go unjudged
+# (engine::import). The node's pin.
+tracing = "=0.1.44"
+
+[features]
+# Test hooks for crates that test against chain-node's types:
+# `Index::poison`, a failed write's state without a failing disk.
+test-utils = []
+# The test chain's BLS as the engine's (chain_block::testing::Keyed), for
+# the engine's tests and the driver's; no build of the node enables it.
+test-chain = ["chain-block/test-chain"]
+
+[build-dependencies]
+# build.rs checks a release's genesis files against genesis.hashes; the
+# workspace's pin.
+tiny-keccak = { version = "=2.0.2", features = ["keccak"] }
+
+[dev-dependencies]
+# The crate's own tests and integration tests take the test chain's BLS.
+chain-node = { path = ".", features = ["test-chain"] }
+chain-tx = { path = "../chain-tx", features = ["test-utils"] }
+# The test chain (chain_block::testing), for the engine's tests; and
+# CHAIN-SPEC 8.9's poolItems vector checks each block item's body leaf.
+chain-block = { path = "../chain-block", features = ["test-chain"] }
+serde_json = "=1.0.157"
+proptest = { version = "=1.12.0", default-features = false, features = ["std"] }
+
+[[example]]
+name = "safe_notices"
+required-features = ["test-utils"]

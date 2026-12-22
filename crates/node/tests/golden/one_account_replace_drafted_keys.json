@@ -1,0 +1,104 @@
+{
+  "_source": "54fd4a9d1: release/0.31.5 (b786abe15) and the family pack recorders, written with ONE_ACCOUNT_WRITE=1",
+  "account_keys": [],
+  "grants": [
+    {
+      "account": "0x1111111111111111111111111111111111111111",
+      "accounts_when_held": null,
+      "auth_version": 1,
+      "effective_from_day": 20739,
+      "effective_from_settled": true,
+      "grant_hash": "0x38779eacbb7cc85b0ed18b0cb4c5cfd7227102b181c6c4f4d7921bcda24ce69b",
+      "keys": [
+        [
+          "0xf5964b3a84fbd8802e3ae32416a84420486cd49695693e5b5649b502550159c2",
+          1
+        ]
+      ],
+      "keys_when_held": null,
+      "pubkeys": [
+        "0xae131ba121cd054e775b02e92b8d55d19f2e93c03a83e9619e3e5935ae1b2f632ed5401d36cce56aa641f58c0362d72c"
+      ],
+      "received_unix": null,
+      "ref_block_number": 150320800,
+      "seen_by": null,
+      "state": "EFFECTIVE"
+    },
+    {
+      "account": "0x1111111111111111111111111111111111111111",
+      "accounts_when_held": null,
+      "auth_version": 2,
+      "effective_from_day": null,
+      "effective_from_settled": null,
+      "grant_hash": null,
+      "keys": [
+        [
+          "0x826bf9963bdbe240068b8e1c3dd78142e0fdd3fcc53bcf6a2de7dd7a80ad95d4",
+          10000
+        ]
+      ],
+      "keys_when_held": null,
+      "pubkeys": [
+        "0xadd2f362f082a2b46003e9e67203b59b1090de5b916c49f514cfd36849d75f9895995d4c0f57aa93eb7a59beb1a13db2"
+      ],
+      "received_unix": null,
+      "ref_block_number": 150328100,
+      "seen_by": null,
+      "state": "DRAFT"
+    }
+  ],
+  "keys": [
+    {
+      "auth_version": null,
+      "authorized_by": null,
+      "certificates": 0,
+      "counted_lately": false,
+      "counts_from_day": null,
+      "counts_from_settled": null,
+      "excluded_until": null,
+      "first_signed_day": null,
+      "first_signed_sure": false,
+      "granted_for": null,
+      "key": {
+        "account": null,
+        "created_unix": 0,
+        "key_id": "0x826bf9963bdbe240068b8e1c3dd78142e0fdd3fcc53bcf6a2de7dd7a80ad95d4",
+        "label": null,
+        "pubkey": "0xadd2f362f082a2b46003e9e67203b59b1090de5b916c49f514cfd36849d75f9895995d4c0f57aa93eb7a59beb1a13db2"
+      },
+      "last_signed_day": null,
+      "listed_since_day": null,
+      "listed_since_settled": null,
+      "share": null,
+      "standing": "NONE",
+      "streak_days": 0,
+      "weight": null
+    },
+    {
+      "auth_version": 1,
+      "authorized_by": "0x1111111111111111111111111111111111111111",
+      "certificates": 2,
+      "counted_lately": true,
+      "counts_from_day": 20739,
+      "counts_from_settled": true,
+      "excluded_until": null,
+      "first_signed_day": 20740,
+      "first_signed_sure": true,
+      "granted_for": "0x1111111111111111111111111111111111111111",
+      "key": {
+        "account": null,
+        "created_unix": 0,
+        "key_id": "0xf5964b3a84fbd8802e3ae32416a84420486cd49695693e5b5649b502550159c2",
+        "label": null,
+        "pubkey": "0xae131ba121cd054e775b02e92b8d55d19f2e93c03a83e9619e3e5935ae1b2f632ed5401d36cce56aa641f58c0362d72c"
+      },
+      "last_signed_day": 20741,
+      "listed_since_day": 20739,
+      "listed_since_settled": true,
+      "share": 1,
+      "standing": "AUTHORIZED",
+      "streak_days": 2,
+      "weight": 1000
+    }
+  ]
+}

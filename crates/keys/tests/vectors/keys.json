@@ -1,0 +1,64 @@
+{
+  "bls": {
+    "dst_pop": "BLS_POP_BLS12381G2_XMD:SHA-256_SSWU_RO_POP_",
+    "dst_signature": "BLS_SIG_BLS12381G2_XMD:SHA-256_SSWU_RO_POP_",
+    "ikm": "0x483425b78863320551c244a233fb82573039691a89ce4b36d0bc1e4173642bb2",
+    "ikm_label": "6529 validator v1 test key 1",
+    "key_id": "0xa84ab1be70ce14f1d05fbffa17a956123e2785d16a965cfc15ee002d1e4f536e",
+    "keygen": "IETF KeyGen (draft-irtf-cfrg-bls-signature-05), salt BLS-SIG-KEYGEN-SALT-, empty key_info",
+    "pubkey": "0x97f88376734c877f9dffbea4963fc2b776a2a5466fa82c1592d022f590d09c1fb355eb0ae7aef964fb356f2a6181333f",
+    "second_ikm_label": "6529 validator v1 test key 2",
+    "second_key_id": "0x1a8ebd8c1a6acb8b12eed730c0c24871b5cc4b29b8ff8ebf6c41842671ec8717",
+    "second_pubkey": "0x86622bc23fd5add17b873905150f115d80e3a430b736bfedc201e872362ec6982dd34e313c60f58110a592e3ae1ae83f"
+  },
+  "description": "Validator v1 key vectors. Test keys only.",
+  "grant": {
+    "account": "0x475dca469c7965bad566888ebeab54145b4f244b",
+    "auth_version": 1,
+    "domain_separator": "0x38de29e6457667634c15bdb3fa13c6141d06adfd401ae1df7f2f0d149ff36f33",
+    "domain_type": "EIP712Domain(string name,string version,bytes32 salt)",
+    "grant_hash": "0x81e3d7bfc5369e0fbc38ddd8c80f7e50b19fb6e05aed16843242d9b2a59f6c09",
+    "grant_type": "ValidatorGrant(string purpose,address account,uint64 authVersion,uint64 refBlockNumber,bytes32 refBlockHash,ValidatorKey[] keys)ValidatorKey(bytes pubkey,uint16 share)",
+    "grant_type_hash": "0x7e98a4c49cee2e00a95807390e49859c7b47e8489e70f7c31e58832ab8f8c8f3",
+    "key_type_hash": "0x391886ad3cbeb5914efc6bf23312f8f4e987cdc38cce324541b650bd0231fc22",
+    "keys": [
+      {
+        "pubkey": "0x97f88376734c877f9dffbea4963fc2b776a2a5466fa82c1592d022f590d09c1fb355eb0ae7aef964fb356f2a6181333f",
+        "share": 7000
+      },
+      {
+        "pubkey": "0x86622bc23fd5add17b873905150f115d80e3a430b736bfedc201e872362ec6982dd34e313c60f58110a592e3ae1ae83f",
+        "share": 3000
+      }
+    ],
+    "purpose": "These keys may sign daily TDH roots for this account and nothing else. They cannot move NFTs or funds.",
+    "ref_block_hash": "0x9cb33ae7aa44fdcc885453a531157a776a5071a237cb82f58940e380a74c0dab",
+    "ref_block_number": 26165481,
+    "struct_hash": "0x414e3c7335f6bb64b2b303d8efbe41211fafaf04cd52b27bcf463111215f9d82",
+    "wallet_label": "6529 validator v1 test wallet 1",
+    "wallet_signature": "0xbd3641d41af5449779ed86c18cc7555c6cd512e963bc1712b9fe25570e2b5d1d6eeac08e3f2a19e6c763f2d21be78a14e5764a7c8913f9d4166074a4faf1da3f1c"
+  },
+  "network_id": "0x305a60a8768fcb3908a775373e58a0f8c60642dba778d8158c8cbd75284cd102",
+  "pop": {
+    "account": "0x475dca469c7965bad566888ebeab54145b4f244b",
+    "pop_digest": "0xfb827c2a65eee3dc1fda076c59177b240a94f410c0b21ea15d5065743e433038",
+    "signature": "0x957e69401f475aff229c53083cd525aac34d6f9c6fcc0e0e6776049823df9c95f675305bc24c88b67bbcea6e295199a90dff28af5db24e08aeec308f37482456c0a99ab42582911dcacdbc070f1c50999aa9bb625ccd56d65b2ee904ac9de559"
+  },
+  "registry_domain": "0xa4d41ae1171d32737944fb118f91b8dba1d7084559658d457310a4bf12e52bf0",
+  "report": {
+    "body_hash": "0x7df4e4141ab5a84f45da009469a03bfc4eb1e5367190bb9001ce9c477f8f6ecb",
+    "cycle_day": 20737,
+    "kind": 1,
+    "report_digest": "0x59467d5e0b5fdc8bb143b87481070751420d14f1d615f75cc822d053c41ab6f6",
+    "signature": "0xb94063907b51d527caa2547b5c9498cb00fdf2d0aaf34eb60379e384c1e9ce67b2799670ca4d93dfa65116fcc84ddf9902c14e57157b69c317fb55b5584c75c866c23847fdf9e5ed297fa6e85b692db9503630e022a00700b8ce3a9420c5570f"
+  },
+  "vote": {
+    "aggregate_with_second_key": "0x88f7fb9a606e81492ce357bd99ffa4cd3e7181d43e4cc7c997e75477503b39e5397eb210a8a6145594766174a6916064046e764e21c3c1e6216c9f311757a1e80a18969b4aad4c103190ce5f3cc5fe38db6f39560e211d67898ca3a9e479c277",
+    "cycle_day": 20737,
+    "cycle_root": "0xd18cc09a0d9307c9e2299085e9d721ea8683c92a6bf959b17cd6c0bd3514de09",
+    "signature": "0x8514a99c78a299e3883c560921bd3e99ae0e5b38732fe43144967c60364e5f0cfa93b6196b1e27674990ed14895454640661cb21e3df608bd6ae30a72ffdf12b383d3f46780db45d024fa108e873705d38aadbb60585567593f17f4195fd5112",
+    "source_class": 1,
+    "vote_digest": "0xb3ef7931fef511a908956e189cf00bde5557e5fde26cfee8d61c1ed501a0c577",
+    "vote_digest_verified_class": "0x68e6b7f114e66e8fa360394bf425dcd018f41f47345fffbe78d0726ba64060f0"
+  }
+}

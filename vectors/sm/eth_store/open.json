@@ -1,0 +1,17 @@
+{"format":"6529-sm-vectors/1","machine":"eth_store","cases":[
+{"id":"open/empty","kind":"fn","fn":"open","input":{"records":[],"pointer":null},"expect":{"Ok":0}},
+{"id":"open/empty-pointer-zero","kind":"fn","fn":"open","input":{"records":[],"pointer":0},"expect":{"Ok":0}},
+{"id":"open/whole-batches","kind":"fn","fn":"open","input":{"records":["data","data","term","term"],"pointer":4},"expect":{"Ok":4}},
+{"id":"open/whole-batches-pointer-behind","kind":"fn","fn":"open","input":{"records":["data","data","term","term"],"pointer":3},"expect":{"Ok":4}},
+{"id":"open/whole-batches-no-pointer","kind":"fn","fn":"open","input":{"records":["data","data","term","term"],"pointer":null},"expect":{"Ok":4}},
+{"id":"open/half-batch-after","kind":"fn","fn":"open","input":{"records":["data","data","term","term","data","data"],"pointer":4},"expect":{"Ok":4}},
+{"id":"open/torn-after","kind":"fn","fn":"open","input":{"records":["data","data","term","term","data","torn"],"pointer":4},"expect":{"Ok":4}},
+{"id":"open/torn-right-after","kind":"fn","fn":"open","input":{"records":["data","data","term","term","torn"],"pointer":4},"expect":{"Ok":4}},
+{"id":"open/whole-batch-pointer-not-moved","kind":"fn","fn":"open","input":{"records":["data","data","term","term","data","term"],"pointer":4},"expect":{"Ok":6}},
+{"id":"open/torn-inside-the-pointer","kind":"fn","fn":"open","input":{"records":["data","data","term","torn","term"],"pointer":4},"expect":"Refused"},
+{"id":"open/torn-at-the-pointer","kind":"fn","fn":"open","input":{"records":["data","term","torn"],"pointer":2},"expect":{"Ok":2}},
+{"id":"open/shorter-than-the-pointer","kind":"fn","fn":"open","input":{"records":["data","data","term","term"],"pointer":6},"expect":"Refused"},
+{"id":"open/pointer-inside-an-open-batch","kind":"fn","fn":"open","input":{"records":["data","data","term","term","data","data"],"pointer":5},"expect":"Refused"},
+{"id":"open/only-data","kind":"fn","fn":"open","input":{"records":["data","data"],"pointer":0},"expect":{"Ok":0}},
+{"id":"open/torn-first","kind":"fn","fn":"open","input":{"records":["torn","term"],"pointer":0},"expect":{"Ok":0}}
+]}

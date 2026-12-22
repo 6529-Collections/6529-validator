@@ -1,0 +1,1665 @@
+{
+  "cases": [
+    {
+      "id": "block-end/opens-the-slot-share",
+      "kind": "blockEnd",
+      "note": "At the end of the block at slot 10 everything unassigned in FEE_POOL, its base fees and the carry, becomes FeeShare[10], to be paid by the weight of the committees assigned to slot 10.",
+      "ops": [
+        {
+          "op": "blockEnd",
+          "slot": "10",
+          "totalWeight": "6",
+          "votes": []
+        }
+      ],
+      "post": {
+        "Balance": [
+          {
+            "amount": "1000",
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "holder": "0x3be96b3d8f6ad45aba08da7cb4f40a23fa66a5305324d3cb58579db215f11162",
+            "holderKind": 11
+          }
+        ],
+        "DailyRecord": [],
+        "FeeShare": [
+          {
+            "amount": "1000",
+            "paid": "0",
+            "slot": "10",
+            "totalWeight": "6"
+          }
+        ],
+        "IssuedTotal": [
+          {
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "total": "1000"
+          }
+        ]
+      },
+      "pre": {
+        "Balance": [
+          {
+            "amount": "1000",
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "holder": "0x3be96b3d8f6ad45aba08da7cb4f40a23fa66a5305324d3cb58579db215f11162",
+            "holderKind": 11
+          }
+        ],
+        "DailyRecord": [],
+        "FeeShare": [],
+        "IssuedTotal": [
+          {
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "total": "1000"
+          }
+        ]
+      }
+    },
+    {
+      "id": "block-end/votes-credit-their-slot",
+      "kind": "blockEnd",
+      "note": "The block at slot 11 first includes votes for slot 10 of weights 3, 2 and 1 out of 6: each key's account gets floor(amount x w / 6) in FEE_ACCRUAL; the unit the floors leave stays owed by FeeShare[10] until it closes, and slot 11 opens a share of nothing.",
+      "ops": [
+        {
+          "op": "blockEnd",
+          "slot": "11",
+          "totalWeight": "6",
+          "votes": [
+            {
+              "holder": "0x000000000000000000000000000000000000000000000000000000000000a001",
+              "keyId": "0x18911457fccf655d4a88bf0a74ba9c0d57a0c667786445ef7d3071c8a277e38e",
+              "slot": "10",
+              "weight": "3"
+            },
+            {
+              "holder": "0x000000000000000000000000000000000000000000000000000000000000a002",
+              "keyId": "0x46291c2b96b684dcadc3c4a81232cb95a0132ee2d3dab810a9fdfd05f004fd33",
+              "slot": "10",
+              "weight": "2"
+            },
+            {
+              "holder": "0x000000000000000000000000000000000000000000000000000000000000a003",
+              "keyId": "0xf5fe670fb0ee330d87796e132b1266ed5a29df43511d873d7e26010026572672",
+              "slot": "10",
+              "weight": "1"
+            }
+          ]
+        }
+      ],
+      "post": {
+        "Balance": [
+          {
+            "amount": "500001",
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "holder": "0x000000000000000000000000000000000000000000000000000000000000a001",
+            "holderKind": 4
+          },
+          {
+            "amount": "333334",
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "holder": "0x000000000000000000000000000000000000000000000000000000000000a002",
+            "holderKind": 4
+          },
+          {
+            "amount": "166667",
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "holder": "0x000000000000000000000000000000000000000000000000000000000000a003",
+            "holderKind": 4
+          },
+          {
+            "amount": "1",
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "holder": "0x3be96b3d8f6ad45aba08da7cb4f40a23fa66a5305324d3cb58579db215f11162",
+            "holderKind": 11
+          }
+        ],
+        "DailyRecord": [],
+        "FeeShare": [
+          {
+            "amount": "1000003",
+            "paid": "1000002",
+            "slot": "10",
+            "totalWeight": "6"
+          },
+          {
+            "amount": "0",
+            "paid": "0",
+            "slot": "11",
+            "totalWeight": "6"
+          }
+        ],
+        "IssuedTotal": [
+          {
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "total": "1000003"
+          }
+        ]
+      },
+      "pre": {
+        "Balance": [
+          {
+            "amount": "1000003",
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "holder": "0x3be96b3d8f6ad45aba08da7cb4f40a23fa66a5305324d3cb58579db215f11162",
+            "holderKind": 11
+          }
+        ],
+        "DailyRecord": [],
+        "FeeShare": [
+          {
+            "amount": "1000003",
+            "paid": "0",
+            "slot": "10",
+            "totalWeight": "6"
+          }
+        ],
+        "IssuedTotal": [
+          {
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "total": "1000003"
+          }
+        ]
+      }
+    },
+    {
+      "id": "block-end/credits-add-to-accrual",
+      "kind": "blockEnd",
+      "note": "Shares add to FEE_ACCRUAL already there; a block's end moves no tips, which reach the proposer's FEE_ACCRUAL as the transactions pay them.",
+      "ops": [
+        {
+          "op": "blockEnd",
+          "slot": "21",
+          "totalWeight": "3",
+          "votes": [
+            {
+              "holder": "0x000000000000000000000000000000000000000000000000000000000000a002",
+              "keyId": "0x46291c2b96b684dcadc3c4a81232cb95a0132ee2d3dab810a9fdfd05f004fd33",
+              "slot": "20",
+              "weight": "1"
+            },
+            {
+              "holder": "0x000000000000000000000000000000000000000000000000000000000000a003",
+              "keyId": "0xf5fe670fb0ee330d87796e132b1266ed5a29df43511d873d7e26010026572672",
+              "slot": "20",
+              "weight": "2"
+            }
+          ]
+        }
+      ],
+      "post": {
+        "Balance": [
+          {
+            "amount": "240",
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "holder": "0x000000000000000000000000000000000000000000000000000000000000a002",
+            "holderKind": 4
+          },
+          {
+            "amount": "400",
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "holder": "0x000000000000000000000000000000000000000000000000000000000000a003",
+            "holderKind": 4
+          }
+        ],
+        "DailyRecord": [],
+        "FeeShare": [
+          {
+            "amount": "600",
+            "paid": "600",
+            "slot": "20",
+            "totalWeight": "3"
+          },
+          {
+            "amount": "0",
+            "paid": "0",
+            "slot": "21",
+            "totalWeight": "3"
+          }
+        ],
+        "IssuedTotal": [
+          {
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "total": "640"
+          }
+        ]
+      },
+      "pre": {
+        "Balance": [
+          {
+            "amount": "40",
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "holder": "0x000000000000000000000000000000000000000000000000000000000000a002",
+            "holderKind": 4
+          },
+          {
+            "amount": "600",
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "holder": "0x3be96b3d8f6ad45aba08da7cb4f40a23fa66a5305324d3cb58579db215f11162",
+            "holderKind": 11
+          }
+        ],
+        "DailyRecord": [],
+        "FeeShare": [
+          {
+            "amount": "600",
+            "paid": "0",
+            "slot": "20",
+            "totalWeight": "3"
+          }
+        ],
+        "IssuedTotal": [
+          {
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "total": "640"
+          }
+        ]
+      }
+    },
+    {
+      "id": "block-end/a-closed-share-carries",
+      "kind": "blockEnd",
+      "note": "FeeShare[10] paid two of its four keys. Slot 10 is in epoch 1, so the block at slot 24 (epoch 3) is the first that can't include its votes: the share closes, and its unpaid 500 with the 300 of base fees opens FeeShare[24].",
+      "ops": [
+        {
+          "op": "blockEnd",
+          "slot": "24",
+          "totalWeight": "4",
+          "votes": []
+        }
+      ],
+      "post": {
+        "Balance": [
+          {
+            "amount": "800000000000000000000",
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "holder": "0x3be96b3d8f6ad45aba08da7cb4f40a23fa66a5305324d3cb58579db215f11162",
+            "holderKind": 11
+          }
+        ],
+        "DailyRecord": [],
+        "FeeShare": [
+          {
+            "amount": "800000000000000000000",
+            "paid": "0",
+            "slot": "24",
+            "totalWeight": "4"
+          }
+        ],
+        "IssuedTotal": [
+          {
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "total": "800000000000000000000"
+          }
+        ]
+      },
+      "pre": {
+        "Balance": [
+          {
+            "amount": "800000000000000000000",
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "holder": "0x3be96b3d8f6ad45aba08da7cb4f40a23fa66a5305324d3cb58579db215f11162",
+            "holderKind": 11
+          }
+        ],
+        "DailyRecord": [],
+        "FeeShare": [
+          {
+            "amount": "1000000000000000000000",
+            "paid": "500000000000000000000",
+            "slot": "10",
+            "totalWeight": "4"
+          }
+        ],
+        "IssuedTotal": [
+          {
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "total": "800000000000000000000"
+          }
+        ]
+      }
+    },
+    {
+      "id": "block-end/the-last-block-of-the-window",
+      "kind": "blockEnd",
+      "note": "The block at slot 23 (epoch 2) is the last that may include a vote for slot 10 (epoch 1), voteInclusionEpochs being 2: the vote pays, and FeeShare[10] stays open through this block.",
+      "ops": [
+        {
+          "op": "blockEnd",
+          "slot": "23",
+          "totalWeight": "4",
+          "votes": [
+            {
+              "holder": "0x000000000000000000000000000000000000000000000000000000000000a002",
+              "keyId": "0x46291c2b96b684dcadc3c4a81232cb95a0132ee2d3dab810a9fdfd05f004fd33",
+              "slot": "10",
+              "weight": "1"
+            }
+          ]
+        }
+      ],
+      "post": {
+        "Balance": [
+          {
+            "amount": "250",
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "holder": "0x000000000000000000000000000000000000000000000000000000000000a002",
+            "holderKind": 4
+          },
+          {
+            "amount": "750",
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "holder": "0x3be96b3d8f6ad45aba08da7cb4f40a23fa66a5305324d3cb58579db215f11162",
+            "holderKind": 11
+          }
+        ],
+        "DailyRecord": [],
+        "FeeShare": [
+          {
+            "amount": "1000",
+            "paid": "250",
+            "slot": "10",
+            "totalWeight": "4"
+          },
+          {
+            "amount": "0",
+            "paid": "0",
+            "slot": "23",
+            "totalWeight": "4"
+          }
+        ],
+        "IssuedTotal": [
+          {
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "total": "1000"
+          }
+        ]
+      },
+      "pre": {
+        "Balance": [
+          {
+            "amount": "1000",
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "holder": "0x3be96b3d8f6ad45aba08da7cb4f40a23fa66a5305324d3cb58579db215f11162",
+            "holderKind": 11
+          }
+        ],
+        "DailyRecord": [],
+        "FeeShare": [
+          {
+            "amount": "1000",
+            "paid": "0",
+            "slot": "10",
+            "totalWeight": "4"
+          }
+        ],
+        "IssuedTotal": [
+          {
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "total": "1000"
+          }
+        ]
+      }
+    },
+    {
+      "id": "block-end/a-vote-for-a-slot-with-no-block",
+      "kind": "blockEnd",
+      "note": "A vote for slot 41, which had no block and so no FeeShare, pays no fees (it still earns voter weight for the day's awards).",
+      "ops": [
+        {
+          "op": "blockEnd",
+          "slot": "42",
+          "totalWeight": "3",
+          "votes": [
+            {
+              "holder": "0x000000000000000000000000000000000000000000000000000000000000a001",
+              "keyId": "0x18911457fccf655d4a88bf0a74ba9c0d57a0c667786445ef7d3071c8a277e38e",
+              "slot": "40",
+              "weight": "1"
+            },
+            {
+              "holder": "0x000000000000000000000000000000000000000000000000000000000000a002",
+              "keyId": "0x46291c2b96b684dcadc3c4a81232cb95a0132ee2d3dab810a9fdfd05f004fd33",
+              "slot": "41",
+              "weight": "1"
+            }
+          ]
+        }
+      ],
+      "post": {
+        "Balance": [
+          {
+            "amount": "30",
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "holder": "0x000000000000000000000000000000000000000000000000000000000000a001",
+            "holderKind": 4
+          },
+          {
+            "amount": "60",
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "holder": "0x3be96b3d8f6ad45aba08da7cb4f40a23fa66a5305324d3cb58579db215f11162",
+            "holderKind": 11
+          }
+        ],
+        "DailyRecord": [],
+        "FeeShare": [
+          {
+            "amount": "90",
+            "paid": "30",
+            "slot": "40",
+            "totalWeight": "3"
+          },
+          {
+            "amount": "0",
+            "paid": "0",
+            "slot": "42",
+            "totalWeight": "3"
+          }
+        ],
+        "IssuedTotal": [
+          {
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "total": "90"
+          }
+        ]
+      },
+      "pre": {
+        "Balance": [
+          {
+            "amount": "90",
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "holder": "0x3be96b3d8f6ad45aba08da7cb4f40a23fa66a5305324d3cb58579db215f11162",
+            "holderKind": 11
+          }
+        ],
+        "DailyRecord": [],
+        "FeeShare": [
+          {
+            "amount": "90",
+            "paid": "0",
+            "slot": "40",
+            "totalWeight": "3"
+          }
+        ],
+        "IssuedTotal": [
+          {
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "total": "90"
+          }
+        ]
+      }
+    },
+    {
+      "id": "block-end/no-committee-weight",
+      "kind": "blockEnd",
+      "note": "Slot 50's committees have no weight, so no vote can pay its share; at slot 72 (epoch 9, past the window of epochs 6 and 7) it closes and its 77 open FeeShare[72].",
+      "ops": [
+        {
+          "op": "blockEnd",
+          "slot": "50",
+          "totalWeight": "0",
+          "votes": []
+        },
+        {
+          "op": "blockEnd",
+          "slot": "51",
+          "totalWeight": "3",
+          "votes": []
+        },
+        {
+          "op": "blockEnd",
+          "slot": "72",
+          "totalWeight": "3",
+          "votes": []
+        }
+      ],
+      "post": {
+        "Balance": [
+          {
+            "amount": "77",
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "holder": "0x3be96b3d8f6ad45aba08da7cb4f40a23fa66a5305324d3cb58579db215f11162",
+            "holderKind": 11
+          }
+        ],
+        "DailyRecord": [],
+        "FeeShare": [
+          {
+            "amount": "77",
+            "paid": "0",
+            "slot": "72",
+            "totalWeight": "3"
+          }
+        ],
+        "IssuedTotal": [
+          {
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "total": "77"
+          }
+        ]
+      },
+      "pre": {
+        "Balance": [
+          {
+            "amount": "77",
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "holder": "0x3be96b3d8f6ad45aba08da7cb4f40a23fa66a5305324d3cb58579db215f11162",
+            "holderKind": 11
+          }
+        ],
+        "DailyRecord": [],
+        "FeeShare": [],
+        "IssuedTotal": [
+          {
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "total": "77"
+          }
+        ]
+      }
+    },
+    {
+      "id": "block-end/missing-votes-carry",
+      "kind": "blockEnd",
+      "note": "Three blocks: slot 60's share pays one key of three; at slot 88 (epoch 11, past slot 60's window of epochs 7 and 8) it closes and its two thirds open FeeShare[88].",
+      "ops": [
+        {
+          "op": "blockEnd",
+          "slot": "60",
+          "totalWeight": "3",
+          "votes": []
+        },
+        {
+          "op": "blockEnd",
+          "slot": "61",
+          "totalWeight": "3",
+          "votes": [
+            {
+              "holder": "0x000000000000000000000000000000000000000000000000000000000000a001",
+              "keyId": "0x18911457fccf655d4a88bf0a74ba9c0d57a0c667786445ef7d3071c8a277e38e",
+              "slot": "60",
+              "weight": "1"
+            }
+          ]
+        },
+        {
+          "op": "blockEnd",
+          "slot": "88",
+          "totalWeight": "3",
+          "votes": []
+        }
+      ],
+      "post": {
+        "Balance": [
+          {
+            "amount": "300",
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "holder": "0x000000000000000000000000000000000000000000000000000000000000a001",
+            "holderKind": 4
+          },
+          {
+            "amount": "600",
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "holder": "0x3be96b3d8f6ad45aba08da7cb4f40a23fa66a5305324d3cb58579db215f11162",
+            "holderKind": 11
+          }
+        ],
+        "DailyRecord": [],
+        "FeeShare": [
+          {
+            "amount": "600",
+            "paid": "0",
+            "slot": "88",
+            "totalWeight": "3"
+          }
+        ],
+        "IssuedTotal": [
+          {
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "total": "900"
+          }
+        ]
+      },
+      "pre": {
+        "Balance": [
+          {
+            "amount": "900",
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "holder": "0x3be96b3d8f6ad45aba08da7cb4f40a23fa66a5305324d3cb58579db215f11162",
+            "holderKind": 11
+          }
+        ],
+        "DailyRecord": [],
+        "FeeShare": [],
+        "IssuedTotal": [
+          {
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "total": "900"
+          }
+        ]
+      }
+    },
+    {
+      "id": "block-end/votes-in-block-order",
+      "kind": "blockEnd",
+      "note": "The block's votes are taken in its order, in no order of slot or key: two votes for slot 10, the larger key id first, then one for slot 9.",
+      "ops": [
+        {
+          "op": "blockEnd",
+          "slot": "11",
+          "totalWeight": "4",
+          "votes": [
+            {
+              "holder": "0x000000000000000000000000000000000000000000000000000000000000a003",
+              "keyId": "0xf5fe670fb0ee330d87796e132b1266ed5a29df43511d873d7e26010026572672",
+              "slot": "10",
+              "weight": "1"
+            },
+            {
+              "holder": "0x000000000000000000000000000000000000000000000000000000000000a002",
+              "keyId": "0x46291c2b96b684dcadc3c4a81232cb95a0132ee2d3dab810a9fdfd05f004fd33",
+              "slot": "10",
+              "weight": "1"
+            },
+            {
+              "holder": "0x000000000000000000000000000000000000000000000000000000000000a001",
+              "keyId": "0x18911457fccf655d4a88bf0a74ba9c0d57a0c667786445ef7d3071c8a277e38e",
+              "slot": "9",
+              "weight": "2"
+            }
+          ]
+        }
+      ],
+      "post": {
+        "Balance": [
+          {
+            "amount": "200",
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "holder": "0x000000000000000000000000000000000000000000000000000000000000a001",
+            "holderKind": 4
+          },
+          {
+            "amount": "150",
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "holder": "0x000000000000000000000000000000000000000000000000000000000000a002",
+            "holderKind": 4
+          },
+          {
+            "amount": "150",
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "holder": "0x000000000000000000000000000000000000000000000000000000000000a003",
+            "holderKind": 4
+          },
+          {
+            "amount": "500",
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "holder": "0x3be96b3d8f6ad45aba08da7cb4f40a23fa66a5305324d3cb58579db215f11162",
+            "holderKind": 11
+          }
+        ],
+        "DailyRecord": [],
+        "FeeShare": [
+          {
+            "amount": "400",
+            "paid": "200",
+            "slot": "9",
+            "totalWeight": "4"
+          },
+          {
+            "amount": "600",
+            "paid": "300",
+            "slot": "10",
+            "totalWeight": "4"
+          },
+          {
+            "amount": "0",
+            "paid": "0",
+            "slot": "11",
+            "totalWeight": "4"
+          }
+        ],
+        "IssuedTotal": [
+          {
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "total": "1000"
+          }
+        ]
+      },
+      "pre": {
+        "Balance": [
+          {
+            "amount": "1000",
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "holder": "0x3be96b3d8f6ad45aba08da7cb4f40a23fa66a5305324d3cb58579db215f11162",
+            "holderKind": 11
+          }
+        ],
+        "DailyRecord": [],
+        "FeeShare": [
+          {
+            "amount": "400",
+            "paid": "0",
+            "slot": "9",
+            "totalWeight": "4"
+          },
+          {
+            "amount": "600",
+            "paid": "0",
+            "slot": "10",
+            "totalWeight": "4"
+          }
+        ],
+        "IssuedTotal": [
+          {
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "total": "1000"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "refused": "VoteOutsideWindow"
+      },
+      "id": "refused/vote-outside-its-window",
+      "kind": "blockEnd",
+      "note": "A vote for slot 10 (epoch 1) in the block at slot 24 (epoch 3), past its window of epochs 1 and 2.",
+      "ops": [
+        {
+          "op": "blockEnd",
+          "slot": "24",
+          "totalWeight": "4",
+          "votes": [
+            {
+              "holder": "0x000000000000000000000000000000000000000000000000000000000000a002",
+              "keyId": "0x46291c2b96b684dcadc3c4a81232cb95a0132ee2d3dab810a9fdfd05f004fd33",
+              "slot": "10",
+              "weight": "1"
+            }
+          ]
+        }
+      ],
+      "post": {
+        "Balance": [
+          {
+            "amount": "1000",
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "holder": "0x3be96b3d8f6ad45aba08da7cb4f40a23fa66a5305324d3cb58579db215f11162",
+            "holderKind": 11
+          }
+        ],
+        "DailyRecord": [],
+        "FeeShare": [
+          {
+            "amount": "1000",
+            "paid": "0",
+            "slot": "10",
+            "totalWeight": "4"
+          }
+        ],
+        "IssuedTotal": [
+          {
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "total": "1000"
+          }
+        ]
+      },
+      "pre": {
+        "Balance": [
+          {
+            "amount": "1000",
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "holder": "0x3be96b3d8f6ad45aba08da7cb4f40a23fa66a5305324d3cb58579db215f11162",
+            "holderKind": 11
+          }
+        ],
+        "DailyRecord": [],
+        "FeeShare": [
+          {
+            "amount": "1000",
+            "paid": "0",
+            "slot": "10",
+            "totalWeight": "4"
+          }
+        ],
+        "IssuedTotal": [
+          {
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "total": "1000"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "refused": "SlotOrder"
+      },
+      "id": "refused/slot-not-after-the-last",
+      "kind": "blockEnd",
+      "note": "A block at slot 10, which already has a share.",
+      "ops": [
+        {
+          "op": "blockEnd",
+          "slot": "10",
+          "totalWeight": "4",
+          "votes": []
+        }
+      ],
+      "post": {
+        "Balance": [
+          {
+            "amount": "1000",
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "holder": "0x3be96b3d8f6ad45aba08da7cb4f40a23fa66a5305324d3cb58579db215f11162",
+            "holderKind": 11
+          }
+        ],
+        "DailyRecord": [],
+        "FeeShare": [
+          {
+            "amount": "1000",
+            "paid": "0",
+            "slot": "10",
+            "totalWeight": "4"
+          }
+        ],
+        "IssuedTotal": [
+          {
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "total": "1000"
+          }
+        ]
+      },
+      "pre": {
+        "Balance": [
+          {
+            "amount": "1000",
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "holder": "0x3be96b3d8f6ad45aba08da7cb4f40a23fa66a5305324d3cb58579db215f11162",
+            "holderKind": 11
+          }
+        ],
+        "DailyRecord": [],
+        "FeeShare": [
+          {
+            "amount": "1000",
+            "paid": "0",
+            "slot": "10",
+            "totalWeight": "4"
+          }
+        ],
+        "IssuedTotal": [
+          {
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "total": "1000"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "refused": "VoteTwice"
+      },
+      "id": "refused/a-key-twice",
+      "kind": "blockEnd",
+      "note": "One key's vote for one slot listed twice, to two holders: VoteTwice.",
+      "ops": [
+        {
+          "op": "blockEnd",
+          "slot": "11",
+          "totalWeight": "4",
+          "votes": [
+            {
+              "holder": "0x000000000000000000000000000000000000000000000000000000000000a002",
+              "keyId": "0x46291c2b96b684dcadc3c4a81232cb95a0132ee2d3dab810a9fdfd05f004fd33",
+              "slot": "10",
+              "weight": "1"
+            },
+            {
+              "holder": "0x000000000000000000000000000000000000000000000000000000000000a003",
+              "keyId": "0x46291c2b96b684dcadc3c4a81232cb95a0132ee2d3dab810a9fdfd05f004fd33",
+              "slot": "10",
+              "weight": "1"
+            }
+          ]
+        }
+      ],
+      "post": {
+        "Balance": [
+          {
+            "amount": "1000",
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "holder": "0x3be96b3d8f6ad45aba08da7cb4f40a23fa66a5305324d3cb58579db215f11162",
+            "holderKind": 11
+          }
+        ],
+        "DailyRecord": [],
+        "FeeShare": [
+          {
+            "amount": "1000",
+            "paid": "0",
+            "slot": "10",
+            "totalWeight": "4"
+          }
+        ],
+        "IssuedTotal": [
+          {
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "total": "1000"
+          }
+        ]
+      },
+      "pre": {
+        "Balance": [
+          {
+            "amount": "1000",
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "holder": "0x3be96b3d8f6ad45aba08da7cb4f40a23fa66a5305324d3cb58579db215f11162",
+            "holderKind": 11
+          }
+        ],
+        "DailyRecord": [],
+        "FeeShare": [
+          {
+            "amount": "1000",
+            "paid": "0",
+            "slot": "10",
+            "totalWeight": "4"
+          }
+        ],
+        "IssuedTotal": [
+          {
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "total": "1000"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "refused": "VoteTwice"
+      },
+      "id": "refused/a-key-twice-apart",
+      "kind": "blockEnd",
+      "note": "The two votes of one key for one slot need not be next to each other.",
+      "ops": [
+        {
+          "op": "blockEnd",
+          "slot": "11",
+          "totalWeight": "4",
+          "votes": [
+            {
+              "holder": "0x000000000000000000000000000000000000000000000000000000000000a002",
+              "keyId": "0x46291c2b96b684dcadc3c4a81232cb95a0132ee2d3dab810a9fdfd05f004fd33",
+              "slot": "10",
+              "weight": "1"
+            },
+            {
+              "holder": "0x000000000000000000000000000000000000000000000000000000000000a003",
+              "keyId": "0xf5fe670fb0ee330d87796e132b1266ed5a29df43511d873d7e26010026572672",
+              "slot": "10",
+              "weight": "1"
+            },
+            {
+              "holder": "0x000000000000000000000000000000000000000000000000000000000000a002",
+              "keyId": "0x46291c2b96b684dcadc3c4a81232cb95a0132ee2d3dab810a9fdfd05f004fd33",
+              "slot": "10",
+              "weight": "1"
+            }
+          ]
+        }
+      ],
+      "post": {
+        "Balance": [
+          {
+            "amount": "1000",
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "holder": "0x3be96b3d8f6ad45aba08da7cb4f40a23fa66a5305324d3cb58579db215f11162",
+            "holderKind": 11
+          }
+        ],
+        "DailyRecord": [],
+        "FeeShare": [
+          {
+            "amount": "1000",
+            "paid": "0",
+            "slot": "10",
+            "totalWeight": "4"
+          }
+        ],
+        "IssuedTotal": [
+          {
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "total": "1000"
+          }
+        ]
+      },
+      "pre": {
+        "Balance": [
+          {
+            "amount": "1000",
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "holder": "0x3be96b3d8f6ad45aba08da7cb4f40a23fa66a5305324d3cb58579db215f11162",
+            "holderKind": 11
+          }
+        ],
+        "DailyRecord": [],
+        "FeeShare": [
+          {
+            "amount": "1000",
+            "paid": "0",
+            "slot": "10",
+            "totalWeight": "4"
+          }
+        ],
+        "IssuedTotal": [
+          {
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "total": "1000"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "refused": "SlotOrder"
+      },
+      "id": "refused/slot-before-twice",
+      "kind": "blockEnd",
+      "note": "A block at slot 10, which already has a share, with one key's vote twice: the slot is checked first.",
+      "ops": [
+        {
+          "op": "blockEnd",
+          "slot": "10",
+          "totalWeight": "4",
+          "votes": [
+            {
+              "holder": "0x000000000000000000000000000000000000000000000000000000000000a002",
+              "keyId": "0x46291c2b96b684dcadc3c4a81232cb95a0132ee2d3dab810a9fdfd05f004fd33",
+              "slot": "9",
+              "weight": "1"
+            },
+            {
+              "holder": "0x000000000000000000000000000000000000000000000000000000000000a002",
+              "keyId": "0x46291c2b96b684dcadc3c4a81232cb95a0132ee2d3dab810a9fdfd05f004fd33",
+              "slot": "9",
+              "weight": "1"
+            }
+          ]
+        }
+      ],
+      "post": {
+        "Balance": [
+          {
+            "amount": "1000",
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "holder": "0x3be96b3d8f6ad45aba08da7cb4f40a23fa66a5305324d3cb58579db215f11162",
+            "holderKind": 11
+          }
+        ],
+        "DailyRecord": [],
+        "FeeShare": [
+          {
+            "amount": "1000",
+            "paid": "0",
+            "slot": "10",
+            "totalWeight": "4"
+          }
+        ],
+        "IssuedTotal": [
+          {
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "total": "1000"
+          }
+        ]
+      },
+      "pre": {
+        "Balance": [
+          {
+            "amount": "1000",
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "holder": "0x3be96b3d8f6ad45aba08da7cb4f40a23fa66a5305324d3cb58579db215f11162",
+            "holderKind": 11
+          }
+        ],
+        "DailyRecord": [],
+        "FeeShare": [
+          {
+            "amount": "1000",
+            "paid": "0",
+            "slot": "10",
+            "totalWeight": "4"
+          }
+        ],
+        "IssuedTotal": [
+          {
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "total": "1000"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "refused": "VoteTwice"
+      },
+      "id": "refused/twice-before-window",
+      "kind": "blockEnd",
+      "note": "A vote outside its window after one key's vote twice: VoteTwice, checked before any vote's window.",
+      "ops": [
+        {
+          "op": "blockEnd",
+          "slot": "24",
+          "totalWeight": "4",
+          "votes": [
+            {
+              "holder": "0x000000000000000000000000000000000000000000000000000000000000a001",
+              "keyId": "0x18911457fccf655d4a88bf0a74ba9c0d57a0c667786445ef7d3071c8a277e38e",
+              "slot": "10",
+              "weight": "1"
+            },
+            {
+              "holder": "0x000000000000000000000000000000000000000000000000000000000000a002",
+              "keyId": "0x46291c2b96b684dcadc3c4a81232cb95a0132ee2d3dab810a9fdfd05f004fd33",
+              "slot": "23",
+              "weight": "1"
+            },
+            {
+              "holder": "0x000000000000000000000000000000000000000000000000000000000000a002",
+              "keyId": "0x46291c2b96b684dcadc3c4a81232cb95a0132ee2d3dab810a9fdfd05f004fd33",
+              "slot": "23",
+              "weight": "1"
+            }
+          ]
+        }
+      ],
+      "post": {
+        "Balance": [
+          {
+            "amount": "1000",
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "holder": "0x3be96b3d8f6ad45aba08da7cb4f40a23fa66a5305324d3cb58579db215f11162",
+            "holderKind": 11
+          }
+        ],
+        "DailyRecord": [],
+        "FeeShare": [
+          {
+            "amount": "1000",
+            "paid": "0",
+            "slot": "10",
+            "totalWeight": "4"
+          }
+        ],
+        "IssuedTotal": [
+          {
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "total": "1000"
+          }
+        ]
+      },
+      "pre": {
+        "Balance": [
+          {
+            "amount": "1000",
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "holder": "0x3be96b3d8f6ad45aba08da7cb4f40a23fa66a5305324d3cb58579db215f11162",
+            "holderKind": 11
+          }
+        ],
+        "DailyRecord": [],
+        "FeeShare": [
+          {
+            "amount": "1000",
+            "paid": "0",
+            "slot": "10",
+            "totalWeight": "4"
+          }
+        ],
+        "IssuedTotal": [
+          {
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "total": "1000"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "refused": "WeightsAboveTotal"
+      },
+      "id": "refused/vote-above-the-slot-weight",
+      "kind": "blockEnd",
+      "note": "A vote of weight 5 for a slot whose committees weigh 4.",
+      "ops": [
+        {
+          "op": "blockEnd",
+          "slot": "11",
+          "totalWeight": "4",
+          "votes": [
+            {
+              "holder": "0x000000000000000000000000000000000000000000000000000000000000a002",
+              "keyId": "0x46291c2b96b684dcadc3c4a81232cb95a0132ee2d3dab810a9fdfd05f004fd33",
+              "slot": "10",
+              "weight": "5"
+            }
+          ]
+        }
+      ],
+      "post": {
+        "Balance": [
+          {
+            "amount": "1000",
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "holder": "0x3be96b3d8f6ad45aba08da7cb4f40a23fa66a5305324d3cb58579db215f11162",
+            "holderKind": 11
+          }
+        ],
+        "DailyRecord": [],
+        "FeeShare": [
+          {
+            "amount": "1000",
+            "paid": "0",
+            "slot": "10",
+            "totalWeight": "4"
+          }
+        ],
+        "IssuedTotal": [
+          {
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "total": "1000"
+          }
+        ]
+      },
+      "pre": {
+        "Balance": [
+          {
+            "amount": "1000",
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "holder": "0x3be96b3d8f6ad45aba08da7cb4f40a23fa66a5305324d3cb58579db215f11162",
+            "holderKind": 11
+          }
+        ],
+        "DailyRecord": [],
+        "FeeShare": [
+          {
+            "amount": "1000",
+            "paid": "0",
+            "slot": "10",
+            "totalWeight": "4"
+          }
+        ],
+        "IssuedTotal": [
+          {
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "total": "1000"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "refused": "WeightsAboveTotal"
+      },
+      "id": "refused/votes-above-the-share",
+      "kind": "blockEnd",
+      "note": "Votes of weights 3 and 3 for a slot whose committees weigh 4: one block's votes for a slot weigh at most its committees.",
+      "ops": [
+        {
+          "op": "blockEnd",
+          "slot": "11",
+          "totalWeight": "4",
+          "votes": [
+            {
+              "holder": "0x000000000000000000000000000000000000000000000000000000000000a002",
+              "keyId": "0x46291c2b96b684dcadc3c4a81232cb95a0132ee2d3dab810a9fdfd05f004fd33",
+              "slot": "10",
+              "weight": "3"
+            },
+            {
+              "holder": "0x000000000000000000000000000000000000000000000000000000000000a003",
+              "keyId": "0xf5fe670fb0ee330d87796e132b1266ed5a29df43511d873d7e26010026572672",
+              "slot": "10",
+              "weight": "3"
+            }
+          ]
+        }
+      ],
+      "post": {
+        "Balance": [
+          {
+            "amount": "1000",
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "holder": "0x3be96b3d8f6ad45aba08da7cb4f40a23fa66a5305324d3cb58579db215f11162",
+            "holderKind": 11
+          }
+        ],
+        "DailyRecord": [],
+        "FeeShare": [
+          {
+            "amount": "1000",
+            "paid": "0",
+            "slot": "10",
+            "totalWeight": "4"
+          }
+        ],
+        "IssuedTotal": [
+          {
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "total": "1000"
+          }
+        ]
+      },
+      "pre": {
+        "Balance": [
+          {
+            "amount": "1000",
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "holder": "0x3be96b3d8f6ad45aba08da7cb4f40a23fa66a5305324d3cb58579db215f11162",
+            "holderKind": 11
+          }
+        ],
+        "DailyRecord": [],
+        "FeeShare": [
+          {
+            "amount": "1000",
+            "paid": "0",
+            "slot": "10",
+            "totalWeight": "4"
+          }
+        ],
+        "IssuedTotal": [
+          {
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "total": "1000"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "refused": "VoteSlotZero"
+      },
+      "id": "refused/a-vote-for-slot-0",
+      "kind": "blockEnd",
+      "note": "A vote for slot 0, the anchor's, which no committee holds (P61 7.3, 0x0414): VoteSlotZero, though its window, epochs 0 and 1, holds the block at slot 11.",
+      "ops": [
+        {
+          "op": "blockEnd",
+          "slot": "11",
+          "totalWeight": "4",
+          "votes": [
+            {
+              "holder": "0x000000000000000000000000000000000000000000000000000000000000a002",
+              "keyId": "0x46291c2b96b684dcadc3c4a81232cb95a0132ee2d3dab810a9fdfd05f004fd33",
+              "slot": "0",
+              "weight": "1"
+            }
+          ]
+        }
+      ],
+      "post": {
+        "Balance": [
+          {
+            "amount": "1000",
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "holder": "0x3be96b3d8f6ad45aba08da7cb4f40a23fa66a5305324d3cb58579db215f11162",
+            "holderKind": 11
+          }
+        ],
+        "DailyRecord": [],
+        "FeeShare": [
+          {
+            "amount": "1000",
+            "paid": "0",
+            "slot": "10",
+            "totalWeight": "4"
+          }
+        ],
+        "IssuedTotal": [
+          {
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "total": "1000"
+          }
+        ]
+      },
+      "pre": {
+        "Balance": [
+          {
+            "amount": "1000",
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "holder": "0x3be96b3d8f6ad45aba08da7cb4f40a23fa66a5305324d3cb58579db215f11162",
+            "holderKind": 11
+          }
+        ],
+        "DailyRecord": [],
+        "FeeShare": [
+          {
+            "amount": "1000",
+            "paid": "0",
+            "slot": "10",
+            "totalWeight": "4"
+          }
+        ],
+        "IssuedTotal": [
+          {
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "total": "1000"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "refused": "VoteSlotZero"
+      },
+      "id": "refused/slot-0-before-the-window",
+      "kind": "blockEnd",
+      "note": "A vote for slot 10 and then one for slot 0 in the block at slot 24, past both windows: VoteSlotZero, checked before the window, vote by vote.",
+      "ops": [
+        {
+          "op": "blockEnd",
+          "slot": "24",
+          "totalWeight": "4",
+          "votes": [
+            {
+              "holder": "0x000000000000000000000000000000000000000000000000000000000000a002",
+              "keyId": "0x46291c2b96b684dcadc3c4a81232cb95a0132ee2d3dab810a9fdfd05f004fd33",
+              "slot": "0",
+              "weight": "1"
+            },
+            {
+              "holder": "0x000000000000000000000000000000000000000000000000000000000000a001",
+              "keyId": "0x18911457fccf655d4a88bf0a74ba9c0d57a0c667786445ef7d3071c8a277e38e",
+              "slot": "10",
+              "weight": "1"
+            }
+          ]
+        }
+      ],
+      "post": {
+        "Balance": [
+          {
+            "amount": "1000",
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "holder": "0x3be96b3d8f6ad45aba08da7cb4f40a23fa66a5305324d3cb58579db215f11162",
+            "holderKind": 11
+          }
+        ],
+        "DailyRecord": [],
+        "FeeShare": [
+          {
+            "amount": "1000",
+            "paid": "0",
+            "slot": "10",
+            "totalWeight": "4"
+          }
+        ],
+        "IssuedTotal": [
+          {
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "total": "1000"
+          }
+        ]
+      },
+      "pre": {
+        "Balance": [
+          {
+            "amount": "1000",
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "holder": "0x3be96b3d8f6ad45aba08da7cb4f40a23fa66a5305324d3cb58579db215f11162",
+            "holderKind": 11
+          }
+        ],
+        "DailyRecord": [],
+        "FeeShare": [
+          {
+            "amount": "1000",
+            "paid": "0",
+            "slot": "10",
+            "totalWeight": "4"
+          }
+        ],
+        "IssuedTotal": [
+          {
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "total": "1000"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "refused": "SlotWeight"
+      },
+      "id": "refused/slot-weight-past-a-uint64",
+      "kind": "blockEnd",
+      "note": "A slot whose committees weigh 2^64 (P61 7.2 holds W_s to the roster's W, a uint64): SlotWeight.",
+      "ops": [
+        {
+          "op": "blockEnd",
+          "slot": "11",
+          "totalWeight": "18446744073709551616",
+          "votes": []
+        }
+      ],
+      "post": {
+        "Balance": [
+          {
+            "amount": "1000",
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "holder": "0x3be96b3d8f6ad45aba08da7cb4f40a23fa66a5305324d3cb58579db215f11162",
+            "holderKind": 11
+          }
+        ],
+        "DailyRecord": [],
+        "FeeShare": [
+          {
+            "amount": "1000",
+            "paid": "0",
+            "slot": "10",
+            "totalWeight": "4"
+          }
+        ],
+        "IssuedTotal": [
+          {
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "total": "1000"
+          }
+        ]
+      },
+      "pre": {
+        "Balance": [
+          {
+            "amount": "1000",
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "holder": "0x3be96b3d8f6ad45aba08da7cb4f40a23fa66a5305324d3cb58579db215f11162",
+            "holderKind": 11
+          }
+        ],
+        "DailyRecord": [],
+        "FeeShare": [
+          {
+            "amount": "1000",
+            "paid": "0",
+            "slot": "10",
+            "totalWeight": "4"
+          }
+        ],
+        "IssuedTotal": [
+          {
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "total": "1000"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "refused": "SlotWeight"
+      },
+      "id": "refused/slot-weight-before-slot-order",
+      "kind": "blockEnd",
+      "note": "A block at slot 10, which already has a share, whose committees weigh 2^64: SlotWeight, checked first.",
+      "ops": [
+        {
+          "op": "blockEnd",
+          "slot": "10",
+          "totalWeight": "18446744073709551616",
+          "votes": []
+        }
+      ],
+      "post": {
+        "Balance": [
+          {
+            "amount": "1000",
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "holder": "0x3be96b3d8f6ad45aba08da7cb4f40a23fa66a5305324d3cb58579db215f11162",
+            "holderKind": 11
+          }
+        ],
+        "DailyRecord": [],
+        "FeeShare": [
+          {
+            "amount": "1000",
+            "paid": "0",
+            "slot": "10",
+            "totalWeight": "4"
+          }
+        ],
+        "IssuedTotal": [
+          {
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "total": "1000"
+          }
+        ]
+      },
+      "pre": {
+        "Balance": [
+          {
+            "amount": "1000",
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "holder": "0x3be96b3d8f6ad45aba08da7cb4f40a23fa66a5305324d3cb58579db215f11162",
+            "holderKind": 11
+          }
+        ],
+        "DailyRecord": [],
+        "FeeShare": [
+          {
+            "amount": "1000",
+            "paid": "0",
+            "slot": "10",
+            "totalWeight": "4"
+          }
+        ],
+        "IssuedTotal": [
+          {
+            "asset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+            "total": "1000"
+          }
+        ]
+      }
+    }
+  ],
+  "format": "6529-ledger-vectors/1",
+  "ruleVersion": 1
+}

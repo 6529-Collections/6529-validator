@@ -1,0 +1,1306 @@
+{
+  "cases": [
+    {
+      "cfg": {},
+      "event": {
+        "Stop": {
+          "installed": false
+        }
+      },
+      "expect": {
+        "effects": [
+          {
+            "Note": "NothingToStop"
+          }
+        ],
+        "state": "Run"
+      },
+      "id": "Run+{Stop:{installed:false}}",
+      "kind": "step",
+      "now": 0,
+      "state": "Run"
+    },
+    {
+      "cfg": {},
+      "event": {
+        "Start": {
+          "configured": false
+        }
+      },
+      "expect": {
+        "effects": [
+          {
+            "Refuse": "NotConfigured"
+          }
+        ],
+        "state": "Run"
+      },
+      "id": "Run+{Start:{configured:false}}",
+      "kind": "step",
+      "now": 0,
+      "state": "Run"
+    },
+    {
+      "cfg": {},
+      "event": {
+        "Restart": {
+          "configured": false
+        }
+      },
+      "expect": {
+        "effects": [
+          {
+            "Refuse": "NotConfigured"
+          }
+        ],
+        "state": "Run"
+      },
+      "id": "Run+{Restart:{configured:false}}",
+      "kind": "step",
+      "now": 0,
+      "state": "Run"
+    },
+    {
+      "cfg": {},
+      "event": {
+        "PackageRemoved": {
+          "was_enabled": false
+        }
+      },
+      "expect": {
+        "effects": [],
+        "state": "Run"
+      },
+      "id": "Run+{PackageRemoved:{was_enabled:false}}",
+      "kind": "step",
+      "now": 0,
+      "state": "Run"
+    },
+    {
+      "cfg": {},
+      "event": {
+        "Install": {
+          "configured": false,
+          "exists": false,
+          "legacy_stop": false
+        }
+      },
+      "expect": {
+        "effects": [
+          "WriteNew",
+          {
+            "Disable": {
+              "hold": false
+            }
+          },
+          {
+            "Note": "NeedsInit"
+          }
+        ],
+        "state": "New"
+      },
+      "id": "Run+{Install:{configured:false,legacy_stop:false,exists:false}}",
+      "kind": "step",
+      "now": 0,
+      "state": "Run"
+    },
+    {
+      "cfg": {},
+      "event": {
+        "Install": {
+          "configured": false,
+          "exists": true,
+          "legacy_stop": false
+        }
+      },
+      "expect": {
+        "effects": [
+          "WriteNew",
+          {
+            "Disable": {
+              "hold": false
+            }
+          },
+          {
+            "Note": "NeedsInit"
+          }
+        ],
+        "state": "New"
+      },
+      "id": "Run+{Install:{configured:false,legacy_stop:false,exists:true}}",
+      "kind": "step",
+      "now": 0,
+      "state": "Run"
+    },
+    {
+      "cfg": {},
+      "event": {
+        "Install": {
+          "configured": false,
+          "exists": false,
+          "legacy_stop": true
+        }
+      },
+      "expect": {
+        "effects": [
+          "WriteNew",
+          {
+            "Disable": {
+              "hold": false
+            }
+          },
+          {
+            "Note": "NeedsInit"
+          }
+        ],
+        "state": "New"
+      },
+      "id": "Run+{Install:{configured:false,legacy_stop:true,exists:false}}",
+      "kind": "step",
+      "now": 0,
+      "state": "Run"
+    },
+    {
+      "cfg": {},
+      "event": {
+        "Install": {
+          "configured": false,
+          "exists": true,
+          "legacy_stop": true
+        }
+      },
+      "expect": {
+        "effects": [
+          "WriteNew",
+          {
+            "Disable": {
+              "hold": false
+            }
+          },
+          {
+            "Note": "NeedsInit"
+          }
+        ],
+        "state": "New"
+      },
+      "id": "Run+{Install:{configured:false,legacy_stop:true,exists:true}}",
+      "kind": "step",
+      "now": 0,
+      "state": "Run"
+    },
+    {
+      "cfg": {},
+      "event": {
+        "Stop": {
+          "installed": true
+        }
+      },
+      "expect": {
+        "effects": [
+          "WriteStopped",
+          {
+            "Disable": {
+              "hold": true
+            }
+          },
+          {
+            "Note": "Stopped"
+          }
+        ],
+        "state": "Stopped"
+      },
+      "id": "Run+{Stop:{installed:true}}",
+      "kind": "step",
+      "now": 0,
+      "state": "Run"
+    },
+    {
+      "cfg": {},
+      "event": {
+        "Start": {
+          "configured": true
+        }
+      },
+      "expect": {
+        "effects": [
+          "SetToStart",
+          "RemoveStopped",
+          "RemoveNew",
+          "StartNow",
+          {
+            "Note": "Started"
+          }
+        ],
+        "state": "Run"
+      },
+      "id": "Run+{Start:{configured:true}}",
+      "kind": "step",
+      "now": 0,
+      "state": "Run"
+    },
+    {
+      "cfg": {},
+      "event": {
+        "Restart": {
+          "configured": true
+        }
+      },
+      "expect": {
+        "effects": [
+          "SetToStart",
+          "RemoveStopped",
+          "RemoveNew",
+          "StartNow",
+          {
+            "Note": "Started"
+          }
+        ],
+        "state": "Run"
+      },
+      "id": "Run+{Restart:{configured:true}}",
+      "kind": "step",
+      "now": 0,
+      "state": "Run"
+    },
+    {
+      "cfg": {},
+      "event": {
+        "PackageRemoved": {
+          "was_enabled": true
+        }
+      },
+      "expect": {
+        "effects": [
+          "WriteNew"
+        ],
+        "state": "New"
+      },
+      "id": "Run+{PackageRemoved:{was_enabled:true}}",
+      "kind": "step",
+      "now": 0,
+      "state": "Run"
+    },
+    {
+      "cfg": {},
+      "event": {
+        "Install": {
+          "configured": true,
+          "exists": false,
+          "legacy_stop": false
+        }
+      },
+      "expect": {
+        "effects": [
+          "WriteNew",
+          "SetToStart",
+          "StartNow",
+          "RemoveNew",
+          {
+            "Note": "Started"
+          }
+        ],
+        "state": "Run"
+      },
+      "id": "Run+{Install:{configured:true,legacy_stop:false,exists:false}}",
+      "kind": "step",
+      "now": 0,
+      "state": "Run"
+    },
+    {
+      "cfg": {},
+      "event": {
+        "Install": {
+          "configured": true,
+          "exists": true,
+          "legacy_stop": false
+        }
+      },
+      "expect": {
+        "effects": [
+          "SetToStart",
+          "StartNow",
+          {
+            "Note": "Started"
+          }
+        ],
+        "state": "Run"
+      },
+      "id": "Run+{Install:{configured:true,legacy_stop:false,exists:true}}",
+      "kind": "step",
+      "now": 0,
+      "state": "Run"
+    },
+    {
+      "cfg": {},
+      "event": {
+        "Install": {
+          "configured": true,
+          "exists": false,
+          "legacy_stop": true
+        }
+      },
+      "expect": {
+        "effects": [
+          "WriteStopped",
+          {
+            "Disable": {
+              "hold": true
+            }
+          },
+          {
+            "Note": "StaysStopped"
+          }
+        ],
+        "state": "Stopped"
+      },
+      "id": "Run+{Install:{configured:true,legacy_stop:true,exists:false}}",
+      "kind": "step",
+      "now": 0,
+      "state": "Run"
+    },
+    {
+      "cfg": {},
+      "event": {
+        "Install": {
+          "configured": true,
+          "exists": true,
+          "legacy_stop": true
+        }
+      },
+      "expect": {
+        "effects": [
+          "WriteStopped",
+          {
+            "Disable": {
+              "hold": true
+            }
+          },
+          {
+            "Note": "StaysStopped"
+          }
+        ],
+        "state": "Stopped"
+      },
+      "id": "Run+{Install:{configured:true,legacy_stop:true,exists:true}}",
+      "kind": "step",
+      "now": 0,
+      "state": "Run"
+    },
+    {
+      "cfg": {},
+      "event": "Uninstall",
+      "expect": {
+        "effects": [],
+        "state": "Run"
+      },
+      "id": "Run+Uninstall",
+      "kind": "step",
+      "now": 0,
+      "state": "Run"
+    },
+    {
+      "cfg": {},
+      "expect": {
+        "state": "Run"
+      },
+      "id": "restart/Run",
+      "kind": "restart",
+      "state": "Run"
+    },
+    {
+      "cfg": {},
+      "expect": {
+        "view": {
+          "starts_with_machine": true,
+          "stopped_by_holder": false
+        }
+      },
+      "id": "view/Run",
+      "kind": "view",
+      "now": 0,
+      "state": "Run"
+    },
+    {
+      "cfg": {},
+      "event": {
+        "Stop": {
+          "installed": false
+        }
+      },
+      "expect": {
+        "effects": [
+          {
+            "Note": "NothingToStop"
+          }
+        ],
+        "state": "New"
+      },
+      "id": "New+{Stop:{installed:false}}",
+      "kind": "step",
+      "now": 0,
+      "state": "New"
+    },
+    {
+      "cfg": {},
+      "event": {
+        "Start": {
+          "configured": false
+        }
+      },
+      "expect": {
+        "effects": [
+          {
+            "Refuse": "NotConfigured"
+          }
+        ],
+        "state": "New"
+      },
+      "id": "New+{Start:{configured:false}}",
+      "kind": "step",
+      "now": 0,
+      "state": "New"
+    },
+    {
+      "cfg": {},
+      "event": {
+        "Restart": {
+          "configured": false
+        }
+      },
+      "expect": {
+        "effects": [
+          {
+            "Refuse": "NotConfigured"
+          }
+        ],
+        "state": "New"
+      },
+      "id": "New+{Restart:{configured:false}}",
+      "kind": "step",
+      "now": 0,
+      "state": "New"
+    },
+    {
+      "cfg": {},
+      "event": {
+        "PackageRemoved": {
+          "was_enabled": false
+        }
+      },
+      "expect": {
+        "effects": [],
+        "state": "New"
+      },
+      "id": "New+{PackageRemoved:{was_enabled:false}}",
+      "kind": "step",
+      "now": 0,
+      "state": "New"
+    },
+    {
+      "cfg": {},
+      "event": {
+        "Install": {
+          "configured": false,
+          "exists": false,
+          "legacy_stop": false
+        }
+      },
+      "expect": {
+        "effects": [
+          "WriteNew",
+          {
+            "Disable": {
+              "hold": false
+            }
+          },
+          {
+            "Note": "NeedsInit"
+          }
+        ],
+        "state": "New"
+      },
+      "id": "New+{Install:{configured:false,legacy_stop:false,exists:false}}",
+      "kind": "step",
+      "now": 0,
+      "state": "New"
+    },
+    {
+      "cfg": {},
+      "event": {
+        "Install": {
+          "configured": false,
+          "exists": true,
+          "legacy_stop": false
+        }
+      },
+      "expect": {
+        "effects": [
+          "WriteNew",
+          {
+            "Disable": {
+              "hold": false
+            }
+          },
+          {
+            "Note": "NeedsInit"
+          }
+        ],
+        "state": "New"
+      },
+      "id": "New+{Install:{configured:false,legacy_stop:false,exists:true}}",
+      "kind": "step",
+      "now": 0,
+      "state": "New"
+    },
+    {
+      "cfg": {},
+      "event": {
+        "Install": {
+          "configured": false,
+          "exists": false,
+          "legacy_stop": true
+        }
+      },
+      "expect": {
+        "effects": [
+          "WriteNew",
+          {
+            "Disable": {
+              "hold": false
+            }
+          },
+          {
+            "Note": "NeedsInit"
+          }
+        ],
+        "state": "New"
+      },
+      "id": "New+{Install:{configured:false,legacy_stop:true,exists:false}}",
+      "kind": "step",
+      "now": 0,
+      "state": "New"
+    },
+    {
+      "cfg": {},
+      "event": {
+        "Install": {
+          "configured": false,
+          "exists": true,
+          "legacy_stop": true
+        }
+      },
+      "expect": {
+        "effects": [
+          "WriteNew",
+          {
+            "Disable": {
+              "hold": false
+            }
+          },
+          {
+            "Note": "NeedsInit"
+          }
+        ],
+        "state": "New"
+      },
+      "id": "New+{Install:{configured:false,legacy_stop:true,exists:true}}",
+      "kind": "step",
+      "now": 0,
+      "state": "New"
+    },
+    {
+      "cfg": {},
+      "event": {
+        "Stop": {
+          "installed": true
+        }
+      },
+      "expect": {
+        "effects": [
+          "WriteStopped",
+          {
+            "Disable": {
+              "hold": true
+            }
+          },
+          {
+            "Note": "Stopped"
+          }
+        ],
+        "state": "Stopped"
+      },
+      "id": "New+{Stop:{installed:true}}",
+      "kind": "step",
+      "now": 0,
+      "state": "New"
+    },
+    {
+      "cfg": {},
+      "event": {
+        "Start": {
+          "configured": true
+        }
+      },
+      "expect": {
+        "effects": [
+          "SetToStart",
+          "RemoveStopped",
+          "RemoveNew",
+          "StartNow",
+          {
+            "Note": "Started"
+          }
+        ],
+        "state": "Run"
+      },
+      "id": "New+{Start:{configured:true}}",
+      "kind": "step",
+      "now": 0,
+      "state": "New"
+    },
+    {
+      "cfg": {},
+      "event": {
+        "Restart": {
+          "configured": true
+        }
+      },
+      "expect": {
+        "effects": [
+          "SetToStart",
+          "RemoveStopped",
+          "RemoveNew",
+          "StartNow",
+          {
+            "Note": "Started"
+          }
+        ],
+        "state": "Run"
+      },
+      "id": "New+{Restart:{configured:true}}",
+      "kind": "step",
+      "now": 0,
+      "state": "New"
+    },
+    {
+      "cfg": {},
+      "event": {
+        "PackageRemoved": {
+          "was_enabled": true
+        }
+      },
+      "expect": {
+        "effects": [],
+        "state": "New"
+      },
+      "id": "New+{PackageRemoved:{was_enabled:true}}",
+      "kind": "step",
+      "now": 0,
+      "state": "New"
+    },
+    {
+      "cfg": {},
+      "event": {
+        "Install": {
+          "configured": true,
+          "exists": false,
+          "legacy_stop": false
+        }
+      },
+      "expect": {
+        "effects": [
+          "SetToStart",
+          "StartNow",
+          "RemoveNew",
+          {
+            "Note": "Started"
+          }
+        ],
+        "state": "Run"
+      },
+      "id": "New+{Install:{configured:true,legacy_stop:false,exists:false}}",
+      "kind": "step",
+      "now": 0,
+      "state": "New"
+    },
+    {
+      "cfg": {},
+      "event": {
+        "Install": {
+          "configured": true,
+          "exists": true,
+          "legacy_stop": false
+        }
+      },
+      "expect": {
+        "effects": [
+          "SetToStart",
+          "StartNow",
+          "RemoveNew",
+          {
+            "Note": "Started"
+          }
+        ],
+        "state": "Run"
+      },
+      "id": "New+{Install:{configured:true,legacy_stop:false,exists:true}}",
+      "kind": "step",
+      "now": 0,
+      "state": "New"
+    },
+    {
+      "cfg": {},
+      "event": {
+        "Install": {
+          "configured": true,
+          "exists": false,
+          "legacy_stop": true
+        }
+      },
+      "expect": {
+        "effects": [
+          "SetToStart",
+          "StartNow",
+          "RemoveNew",
+          {
+            "Note": "Started"
+          }
+        ],
+        "state": "Run"
+      },
+      "id": "New+{Install:{configured:true,legacy_stop:true,exists:false}}",
+      "kind": "step",
+      "now": 0,
+      "state": "New"
+    },
+    {
+      "cfg": {},
+      "event": {
+        "Install": {
+          "configured": true,
+          "exists": true,
+          "legacy_stop": true
+        }
+      },
+      "expect": {
+        "effects": [
+          "SetToStart",
+          "StartNow",
+          "RemoveNew",
+          {
+            "Note": "Started"
+          }
+        ],
+        "state": "Run"
+      },
+      "id": "New+{Install:{configured:true,legacy_stop:true,exists:true}}",
+      "kind": "step",
+      "now": 0,
+      "state": "New"
+    },
+    {
+      "cfg": {},
+      "event": "Uninstall",
+      "expect": {
+        "effects": [],
+        "state": "New"
+      },
+      "id": "New+Uninstall",
+      "kind": "step",
+      "now": 0,
+      "state": "New"
+    },
+    {
+      "cfg": {},
+      "expect": {
+        "state": "New"
+      },
+      "id": "restart/New",
+      "kind": "restart",
+      "state": "New"
+    },
+    {
+      "cfg": {},
+      "expect": {
+        "view": {
+          "starts_with_machine": false,
+          "stopped_by_holder": false
+        }
+      },
+      "id": "view/New",
+      "kind": "view",
+      "now": 0,
+      "state": "New"
+    },
+    {
+      "cfg": {},
+      "event": {
+        "Stop": {
+          "installed": false
+        }
+      },
+      "expect": {
+        "effects": [
+          {
+            "Note": "NothingToStop"
+          }
+        ],
+        "state": "Stopped"
+      },
+      "id": "Stopped+{Stop:{installed:false}}",
+      "kind": "step",
+      "now": 0,
+      "state": "Stopped"
+    },
+    {
+      "cfg": {},
+      "event": {
+        "Start": {
+          "configured": false
+        }
+      },
+      "expect": {
+        "effects": [
+          {
+            "Refuse": "NotConfigured"
+          }
+        ],
+        "state": "Stopped"
+      },
+      "id": "Stopped+{Start:{configured:false}}",
+      "kind": "step",
+      "now": 0,
+      "state": "Stopped"
+    },
+    {
+      "cfg": {},
+      "event": {
+        "Restart": {
+          "configured": false
+        }
+      },
+      "expect": {
+        "effects": [
+          {
+            "Refuse": "NotConfigured"
+          }
+        ],
+        "state": "Stopped"
+      },
+      "id": "Stopped+{Restart:{configured:false}}",
+      "kind": "step",
+      "now": 0,
+      "state": "Stopped"
+    },
+    {
+      "cfg": {},
+      "event": {
+        "PackageRemoved": {
+          "was_enabled": false
+        }
+      },
+      "expect": {
+        "effects": [],
+        "state": "Stopped"
+      },
+      "id": "Stopped+{PackageRemoved:{was_enabled:false}}",
+      "kind": "step",
+      "now": 0,
+      "state": "Stopped"
+    },
+    {
+      "cfg": {},
+      "event": {
+        "Install": {
+          "configured": false,
+          "exists": false,
+          "legacy_stop": false
+        }
+      },
+      "expect": {
+        "effects": [
+          "WriteNew",
+          {
+            "Disable": {
+              "hold": true
+            }
+          },
+          {
+            "Note": "NeedsInit"
+          }
+        ],
+        "state": "Stopped"
+      },
+      "id": "Stopped+{Install:{configured:false,legacy_stop:false,exists:false}}",
+      "kind": "step",
+      "now": 0,
+      "state": "Stopped"
+    },
+    {
+      "cfg": {},
+      "event": {
+        "Install": {
+          "configured": false,
+          "exists": true,
+          "legacy_stop": false
+        }
+      },
+      "expect": {
+        "effects": [
+          "WriteNew",
+          {
+            "Disable": {
+              "hold": true
+            }
+          },
+          {
+            "Note": "NeedsInit"
+          }
+        ],
+        "state": "Stopped"
+      },
+      "id": "Stopped+{Install:{configured:false,legacy_stop:false,exists:true}}",
+      "kind": "step",
+      "now": 0,
+      "state": "Stopped"
+    },
+    {
+      "cfg": {},
+      "event": {
+        "Install": {
+          "configured": false,
+          "exists": false,
+          "legacy_stop": true
+        }
+      },
+      "expect": {
+        "effects": [
+          "WriteNew",
+          {
+            "Disable": {
+              "hold": true
+            }
+          },
+          {
+            "Note": "NeedsInit"
+          }
+        ],
+        "state": "Stopped"
+      },
+      "id": "Stopped+{Install:{configured:false,legacy_stop:true,exists:false}}",
+      "kind": "step",
+      "now": 0,
+      "state": "Stopped"
+    },
+    {
+      "cfg": {},
+      "event": {
+        "Install": {
+          "configured": false,
+          "exists": true,
+          "legacy_stop": true
+        }
+      },
+      "expect": {
+        "effects": [
+          "WriteNew",
+          {
+            "Disable": {
+              "hold": true
+            }
+          },
+          {
+            "Note": "NeedsInit"
+          }
+        ],
+        "state": "Stopped"
+      },
+      "id": "Stopped+{Install:{configured:false,legacy_stop:true,exists:true}}",
+      "kind": "step",
+      "now": 0,
+      "state": "Stopped"
+    },
+    {
+      "cfg": {},
+      "event": {
+        "Stop": {
+          "installed": true
+        }
+      },
+      "expect": {
+        "effects": [
+          "WriteStopped",
+          {
+            "Disable": {
+              "hold": true
+            }
+          },
+          {
+            "Note": "Stopped"
+          }
+        ],
+        "state": "Stopped"
+      },
+      "id": "Stopped+{Stop:{installed:true}}",
+      "kind": "step",
+      "now": 0,
+      "state": "Stopped"
+    },
+    {
+      "cfg": {},
+      "event": {
+        "Start": {
+          "configured": true
+        }
+      },
+      "expect": {
+        "effects": [
+          "SetToStart",
+          "RemoveStopped",
+          "RemoveNew",
+          "StartNow",
+          {
+            "Note": "Started"
+          }
+        ],
+        "state": "Run"
+      },
+      "id": "Stopped+{Start:{configured:true}}",
+      "kind": "step",
+      "now": 0,
+      "state": "Stopped"
+    },
+    {
+      "cfg": {},
+      "event": {
+        "Restart": {
+          "configured": true
+        }
+      },
+      "expect": {
+        "effects": [
+          "SetToStart",
+          "RemoveStopped",
+          "RemoveNew",
+          "StartNow",
+          {
+            "Note": "Started"
+          }
+        ],
+        "state": "Run"
+      },
+      "id": "Stopped+{Restart:{configured:true}}",
+      "kind": "step",
+      "now": 0,
+      "state": "Stopped"
+    },
+    {
+      "cfg": {},
+      "event": {
+        "PackageRemoved": {
+          "was_enabled": true
+        }
+      },
+      "expect": {
+        "effects": [],
+        "state": "Stopped"
+      },
+      "id": "Stopped+{PackageRemoved:{was_enabled:true}}",
+      "kind": "step",
+      "now": 0,
+      "state": "Stopped"
+    },
+    {
+      "cfg": {},
+      "event": {
+        "Install": {
+          "configured": true,
+          "exists": false,
+          "legacy_stop": false
+        }
+      },
+      "expect": {
+        "effects": [
+          {
+            "Disable": {
+              "hold": true
+            }
+          },
+          {
+            "Note": "StaysStopped"
+          }
+        ],
+        "state": "Stopped"
+      },
+      "id": "Stopped+{Install:{configured:true,legacy_stop:false,exists:false}}",
+      "kind": "step",
+      "now": 0,
+      "state": "Stopped"
+    },
+    {
+      "cfg": {},
+      "event": {
+        "Install": {
+          "configured": true,
+          "exists": true,
+          "legacy_stop": false
+        }
+      },
+      "expect": {
+        "effects": [
+          {
+            "Disable": {
+              "hold": true
+            }
+          },
+          {
+            "Note": "StaysStopped"
+          }
+        ],
+        "state": "Stopped"
+      },
+      "id": "Stopped+{Install:{configured:true,legacy_stop:false,exists:true}}",
+      "kind": "step",
+      "now": 0,
+      "state": "Stopped"
+    },
+    {
+      "cfg": {},
+      "event": {
+        "Install": {
+          "configured": true,
+          "exists": false,
+          "legacy_stop": true
+        }
+      },
+      "expect": {
+        "effects": [
+          {
+            "Disable": {
+              "hold": true
+            }
+          },
+          {
+            "Note": "StaysStopped"
+          }
+        ],
+        "state": "Stopped"
+      },
+      "id": "Stopped+{Install:{configured:true,legacy_stop:true,exists:false}}",
+      "kind": "step",
+      "now": 0,
+      "state": "Stopped"
+    },
+    {
+      "cfg": {},
+      "event": {
+        "Install": {
+          "configured": true,
+          "exists": true,
+          "legacy_stop": true
+        }
+      },
+      "expect": {
+        "effects": [
+          {
+            "Disable": {
+              "hold": true
+            }
+          },
+          {
+            "Note": "StaysStopped"
+          }
+        ],
+        "state": "Stopped"
+      },
+      "id": "Stopped+{Install:{configured:true,legacy_stop:true,exists:true}}",
+      "kind": "step",
+      "now": 0,
+      "state": "Stopped"
+    },
+    {
+      "cfg": {},
+      "event": "Uninstall",
+      "expect": {
+        "effects": [],
+        "state": "Stopped"
+      },
+      "id": "Stopped+Uninstall",
+      "kind": "step",
+      "now": 0,
+      "state": "Stopped"
+    },
+    {
+      "cfg": {},
+      "expect": {
+        "state": "Stopped"
+      },
+      "id": "restart/Stopped",
+      "kind": "restart",
+      "state": "Stopped"
+    },
+    {
+      "cfg": {},
+      "expect": {
+        "view": {
+          "starts_with_machine": false,
+          "stopped_by_holder": true
+        }
+      },
+      "id": "view/Stopped",
+      "kind": "view",
+      "now": 0,
+      "state": "Stopped"
+    },
+    {
+      "cfg": {},
+      "expect": {
+        "state": "Run"
+      },
+      "files": {
+        "new": false,
+        "stopped": false
+      },
+      "id": "read/none",
+      "kind": "read"
+    },
+    {
+      "cfg": {},
+      "expect": {
+        "state": "New"
+      },
+      "files": {
+        "new": true,
+        "stopped": false
+      },
+      "id": "read/new",
+      "kind": "read"
+    },
+    {
+      "cfg": {},
+      "expect": {
+        "state": "Stopped"
+      },
+      "files": {
+        "new": false,
+        "stopped": true
+      },
+      "id": "read/stopped",
+      "kind": "read"
+    },
+    {
+      "cfg": {},
+      "expect": {
+        "state": "Stopped"
+      },
+      "files": {
+        "new": true,
+        "stopped": true
+      },
+      "id": "read/stopped+new",
+      "kind": "read"
+    }
+  ],
+  "format": "6529-sm-vectors/1",
+  "machine": "intent"
+}

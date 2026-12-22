@@ -1,0 +1,362 @@
+{
+ "about": "The spending preset's bodies (rules.js policyBody with a wait): a proposal-mode MONEY rule, the k members' approvals and a DELAY of `wait` hours under ALL. chain-api's preset test holds each to chain-tx's Policy::check under rule version 10.",
+ "cases": [
+  {
+   "name": "2 of 3 approve, then 2 days",
+   "members": [
+    "0x7a3f00000000000000000000000000000000c91e",
+    "0x5eed00000000000000000000000000000000a1b2",
+    "0x3c9e0000000000000000000000000000000071d4"
+   ],
+   "r": {
+    "money": 2,
+    "policy": 2,
+    "recovery": null,
+    "wait": 48
+   },
+   "person": null,
+   "body": {
+    "version": 1,
+    "members": [
+     {
+      "kind": 1,
+      "id": "0x0000000000000000000000007a3f00000000000000000000000000000000c91e"
+     },
+     {
+      "kind": 1,
+      "id": "0x0000000000000000000000005eed00000000000000000000000000000000a1b2"
+     },
+     {
+      "kind": 1,
+      "id": "0x0000000000000000000000003c9e0000000000000000000000000000000071d4"
+     }
+    ],
+    "nodes": [
+     {
+      "class": 1,
+      "op": 1,
+      "inputs": [],
+      "arg": "0x00"
+     },
+     {
+      "class": 1,
+      "op": 1,
+      "inputs": [],
+      "arg": "0x01"
+     },
+     {
+      "class": 1,
+      "op": 1,
+      "inputs": [],
+      "arg": "0x02"
+     },
+     {
+      "class": 1,
+      "op": 4,
+      "inputs": [
+       0,
+       1,
+       2
+      ],
+      "arg": "0x02"
+     },
+     {
+      "class": 1,
+      "op": 6,
+      "inputs": [],
+      "arg": "0x00000030"
+     },
+     {
+      "class": 1,
+      "op": 2,
+      "inputs": [
+       3,
+       4
+      ],
+      "arg": "0x"
+     },
+     {
+      "class": 2,
+      "op": 1,
+      "inputs": [],
+      "arg": "0x00"
+     },
+     {
+      "class": 2,
+      "op": 1,
+      "inputs": [],
+      "arg": "0x01"
+     },
+     {
+      "class": 2,
+      "op": 1,
+      "inputs": [],
+      "arg": "0x02"
+     },
+     {
+      "class": 2,
+      "op": 4,
+      "inputs": [
+       0,
+       1,
+       2
+      ],
+      "arg": "0x02"
+     }
+    ]
+   }
+  },
+  {
+   "name": "all 3 approve, then 7 days, with a recovery person",
+   "members": [
+    "0x7a3f00000000000000000000000000000000c91e",
+    "0x5eed00000000000000000000000000000000a1b2",
+    "0x3c9e0000000000000000000000000000000071d4"
+   ],
+   "r": {
+    "money": 3,
+    "policy": 2,
+    "recovery": null,
+    "wait": 168
+   },
+   "person": "0x4b1d0000000000000000000000000000000077c3",
+   "body": {
+    "version": 1,
+    "members": [
+     {
+      "kind": 1,
+      "id": "0x0000000000000000000000007a3f00000000000000000000000000000000c91e"
+     },
+     {
+      "kind": 1,
+      "id": "0x0000000000000000000000005eed00000000000000000000000000000000a1b2"
+     },
+     {
+      "kind": 1,
+      "id": "0x0000000000000000000000003c9e0000000000000000000000000000000071d4"
+     },
+     {
+      "kind": 1,
+      "id": "0x0000000000000000000000004b1d0000000000000000000000000000000077c3"
+     }
+    ],
+    "nodes": [
+     {
+      "class": 1,
+      "op": 1,
+      "inputs": [],
+      "arg": "0x00"
+     },
+     {
+      "class": 1,
+      "op": 1,
+      "inputs": [],
+      "arg": "0x01"
+     },
+     {
+      "class": 1,
+      "op": 1,
+      "inputs": [],
+      "arg": "0x02"
+     },
+     {
+      "class": 1,
+      "op": 2,
+      "inputs": [
+       0,
+       1,
+       2
+      ],
+      "arg": "0x"
+     },
+     {
+      "class": 1,
+      "op": 6,
+      "inputs": [],
+      "arg": "0x000000a8"
+     },
+     {
+      "class": 1,
+      "op": 2,
+      "inputs": [
+       3,
+       4
+      ],
+      "arg": "0x"
+     },
+     {
+      "class": 2,
+      "op": 1,
+      "inputs": [],
+      "arg": "0x00"
+     },
+     {
+      "class": 2,
+      "op": 1,
+      "inputs": [],
+      "arg": "0x01"
+     },
+     {
+      "class": 2,
+      "op": 1,
+      "inputs": [],
+      "arg": "0x02"
+     },
+     {
+      "class": 2,
+      "op": 4,
+      "inputs": [
+       0,
+       1,
+       2
+      ],
+      "arg": "0x02"
+     },
+     {
+      "class": 3,
+      "op": 1,
+      "inputs": [],
+      "arg": "0x03"
+     }
+    ]
+   }
+  },
+  {
+   "name": "the one member approves, then 1 day",
+   "members": [
+    "0x7a3f00000000000000000000000000000000c91e"
+   ],
+   "r": {
+    "money": 1,
+    "policy": 1,
+    "recovery": null,
+    "wait": 24
+   },
+   "person": null,
+   "body": {
+    "version": 1,
+    "members": [
+     {
+      "kind": 1,
+      "id": "0x0000000000000000000000007a3f00000000000000000000000000000000c91e"
+     }
+    ],
+    "nodes": [
+     {
+      "class": 1,
+      "op": 1,
+      "inputs": [],
+      "arg": "0x00"
+     },
+     {
+      "class": 1,
+      "op": 6,
+      "inputs": [],
+      "arg": "0x00000018"
+     },
+     {
+      "class": 1,
+      "op": 2,
+      "inputs": [
+       0,
+       1
+      ],
+      "arg": "0x"
+     },
+     {
+      "class": 2,
+      "op": 1,
+      "inputs": [],
+      "arg": "0x00"
+     }
+    ]
+   }
+  },
+  {
+   "name": "any one of 2 approves, then 14 days, the longest the form offers",
+   "members": [
+    "0x7a3f00000000000000000000000000000000c91e",
+    "0x5eed00000000000000000000000000000000a1b2"
+   ],
+   "r": {
+    "money": 1,
+    "policy": 2,
+    "recovery": null,
+    "wait": 336
+   },
+   "person": null,
+   "body": {
+    "version": 1,
+    "members": [
+     {
+      "kind": 1,
+      "id": "0x0000000000000000000000007a3f00000000000000000000000000000000c91e"
+     },
+     {
+      "kind": 1,
+      "id": "0x0000000000000000000000005eed00000000000000000000000000000000a1b2"
+     }
+    ],
+    "nodes": [
+     {
+      "class": 1,
+      "op": 1,
+      "inputs": [],
+      "arg": "0x00"
+     },
+     {
+      "class": 1,
+      "op": 1,
+      "inputs": [],
+      "arg": "0x01"
+     },
+     {
+      "class": 1,
+      "op": 3,
+      "inputs": [
+       0,
+       1
+      ],
+      "arg": "0x"
+     },
+     {
+      "class": 1,
+      "op": 6,
+      "inputs": [],
+      "arg": "0x00000150"
+     },
+     {
+      "class": 1,
+      "op": 2,
+      "inputs": [
+       2,
+       3
+      ],
+      "arg": "0x"
+     },
+     {
+      "class": 2,
+      "op": 1,
+      "inputs": [],
+      "arg": "0x00"
+     },
+     {
+      "class": 2,
+      "op": 1,
+      "inputs": [],
+      "arg": "0x01"
+     },
+     {
+      "class": 2,
+      "op": 2,
+      "inputs": [
+       0,
+       1
+      ],
+      "arg": "0x"
+     }
+    ]
+   }
+  }
+ ]
+}

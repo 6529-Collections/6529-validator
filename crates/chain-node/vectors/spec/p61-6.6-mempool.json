@@ -1,0 +1,812 @@
+{
+ "source": {
+  "release": "0.31.18",
+  "file": "vectors.json",
+  "kept": "section \"6\"'s mempoolWindow, versions and fivePlusOne, the three mempool vectors of CHAIN-SPEC 6.6, unchanged"
+ },
+ "mempoolWindow": {
+  "nonceWindow": 16,
+  "window": [
+   {
+    "nonce": 4,
+    "next": 5,
+    "code": "0x0301"
+   },
+   {
+    "nonce": 5,
+    "next": 5,
+    "code": "0x0000"
+   },
+   {
+    "nonce": 20,
+    "next": 5,
+    "code": "0x0000"
+   },
+   {
+    "nonce": 21,
+    "next": 5,
+    "code": "0x0381"
+   }
+  ],
+  "leaving": [
+   {
+    "name": "Next still 5, the slot before expiresAt, admissible: it stays",
+    "nonce": 5,
+    "expiresAt": 1794445290000,
+    "next": 5,
+    "slotMs": 1794445289999,
+    "admissibleExceptNonce": true,
+    "leaves": null
+   },
+   {
+    "name": "A block included it, or another version of nonce 5, or a NONCE_SKIP moved next to 6: it leaves",
+    "nonce": 5,
+    "expiresAt": 1794445290000,
+    "next": 6,
+    "slotMs": 1794445260000,
+    "admissibleExceptNonce": true,
+    "leaves": "the namespace's next has passed its nonce"
+   },
+   {
+    "name": "The node's next slot starts at expiresAt: it leaves",
+    "nonce": 5,
+    "expiresAt": 1794445290000,
+    "next": 5,
+    "slotMs": 1794445290000,
+    "admissibleExceptNonce": true,
+    "leaves": "the slot's time has reached expiresAt"
+   },
+   {
+    "name": "No longer admissible except for the nonce, the payer's balance below reserve: it leaves",
+    "nonce": 5,
+    "expiresAt": 1794445290000,
+    "next": 5,
+    "slotMs": 1794445260000,
+    "admissibleExceptNonce": false,
+    "leaves": "no longer admissible except for the nonce"
+   }
+  ]
+ },
+ "versions": [
+  {
+   "name": "Both fields up 10% and the tip up 1.6e11, b2 / 10 at an RU base fee of 1.6e12: replaces",
+   "ruBaseFee": 1600000000000,
+   "steps": [
+    {
+     "offer": {
+      "txId": "0x549b7e1bef84e5bbca4b5621aaf30708420547b8367306362d88e5dc9ca57f61",
+      "label": "V0",
+      "maxFee": 1000000000000000000,
+      "tipPerRU": 1600000000000
+     },
+     "result": "held",
+     "held": [
+      "V0"
+     ],
+     "accepted": 1,
+     "contested": false
+    },
+    {
+     "offer": {
+      "txId": "0x102873ca4235016f2dfb88cd31fd0931851dfa017f59b92dcb95d3f4749db27c",
+      "label": "V1",
+      "maxFee": 1100000000000000000,
+      "tipPerRU": 1760000000000
+     },
+     "result": "held",
+     "held": [
+      "V1"
+     ],
+     "accepted": 2,
+     "contested": false
+    }
+   ]
+  },
+  {
+   "name": "The same at an RU base fee of 3.2e12: the tip rises 1.6e11, below b2 / 10, so neither beats the other and the nonce is contested",
+   "ruBaseFee": 3200000000000,
+   "steps": [
+    {
+     "offer": {
+      "txId": "0x549b7e1bef84e5bbca4b5621aaf30708420547b8367306362d88e5dc9ca57f61",
+      "label": "V0",
+      "maxFee": 1000000000000000000,
+      "tipPerRU": 1600000000000
+     },
+     "result": "held",
+     "held": [
+      "V0"
+     ],
+     "accepted": 1,
+     "contested": false
+    },
+    {
+     "offer": {
+      "txId": "0x102873ca4235016f2dfb88cd31fd0931851dfa017f59b92dcb95d3f4749db27c",
+      "label": "V1",
+      "maxFee": 1100000000000000000,
+      "tipPerRU": 1760000000000
+     },
+     "result": "held",
+     "held": [
+      "V1",
+      "V0"
+     ],
+     "accepted": 2,
+     "contested": true
+    }
+   ]
+  },
+  {
+   "name": "10% on maxFee and 9.9% on tipPerRU: contested",
+   "ruBaseFee": 1600000000000,
+   "steps": [
+    {
+     "offer": {
+      "txId": "0x549b7e1bef84e5bbca4b5621aaf30708420547b8367306362d88e5dc9ca57f61",
+      "label": "V0",
+      "maxFee": 1000000000000000000,
+      "tipPerRU": 1600000000000
+     },
+     "result": "held",
+     "held": [
+      "V0"
+     ],
+     "accepted": 1,
+     "contested": false
+    },
+    {
+     "offer": {
+      "txId": "0xf7cf9b589a3a25b272c1daf4c98d1f05f24663887c9b9cac9179112267a72892",
+      "label": "V2",
+      "maxFee": 1100000000000000000,
+      "tipPerRU": 1758400000000
+     },
+     "result": "held",
+     "held": [
+      "V2",
+      "V0"
+     ],
+     "accepted": 2,
+     "contested": true
+    }
+   ]
+  },
+  {
+   "name": "A crossing pair: more maxFee, less tip. Contested",
+   "ruBaseFee": 1600000000000,
+   "steps": [
+    {
+     "offer": {
+      "txId": "0x549b7e1bef84e5bbca4b5621aaf30708420547b8367306362d88e5dc9ca57f61",
+      "label": "V0",
+      "maxFee": 1000000000000000000,
+      "tipPerRU": 1600000000000
+     },
+     "result": "held",
+     "held": [
+      "V0"
+     ],
+     "accepted": 1,
+     "contested": false
+    },
+    {
+     "offer": {
+      "txId": "0xbd7afd0b41ae528ae3f0b34093dc09d32e9cd56bdbbf01950b8c3da22a73012d",
+      "label": "V3",
+      "maxFee": 2000000000000000000,
+      "tipPerRU": 1440000000000
+     },
+     "result": "held",
+     "held": [
+      "V3",
+      "V0"
+     ],
+     "accepted": 2,
+     "contested": true
+    }
+   ]
+  },
+  {
+   "name": "The version that settles it beats both",
+   "ruBaseFee": 1600000000000,
+   "steps": [
+    {
+     "offer": {
+      "txId": "0x549b7e1bef84e5bbca4b5621aaf30708420547b8367306362d88e5dc9ca57f61",
+      "label": "V0",
+      "maxFee": 1000000000000000000,
+      "tipPerRU": 1600000000000
+     },
+     "result": "held",
+     "held": [
+      "V0"
+     ],
+     "accepted": 1,
+     "contested": false
+    },
+    {
+     "offer": {
+      "txId": "0xbd7afd0b41ae528ae3f0b34093dc09d32e9cd56bdbbf01950b8c3da22a73012d",
+      "label": "V3",
+      "maxFee": 2000000000000000000,
+      "tipPerRU": 1440000000000
+     },
+     "result": "held",
+     "held": [
+      "V3",
+      "V0"
+     ],
+     "accepted": 2,
+     "contested": true
+    },
+    {
+     "offer": {
+      "txId": "0xae7a3a4a254972b6a4da5b58e4bd340f8549a48112a8141c476afc19e185ee1b",
+      "label": "V4",
+      "maxFee": 2200000000000000000,
+      "tipPerRU": 1760000000000
+     },
+     "result": "held",
+     "held": [
+      "V4"
+     ],
+     "accepted": 3,
+     "contested": false
+    }
+   ]
+  },
+  {
+   "name": "Equal fields under another txId: contested",
+   "ruBaseFee": 1600000000000,
+   "steps": [
+    {
+     "offer": {
+      "txId": "0x549b7e1bef84e5bbca4b5621aaf30708420547b8367306362d88e5dc9ca57f61",
+      "label": "V0",
+      "maxFee": 1000000000000000000,
+      "tipPerRU": 1600000000000
+     },
+     "result": "held",
+     "held": [
+      "V0"
+     ],
+     "accepted": 1,
+     "contested": false
+    },
+    {
+     "offer": {
+      "txId": "0x3e4d821bbce92ad265b6a3fe5dcce8528717f163b6cf9e682f461e6918675e36",
+      "label": "V5",
+      "maxFee": 1000000000000000000,
+      "tipPerRU": 1600000000000
+     },
+     "result": "held",
+     "held": [
+      "V5",
+      "V0"
+     ],
+     "accepted": 2,
+     "contested": true
+    }
+   ]
+  },
+  {
+   "name": "A version a held one beats is refused, 0x0383, and not forwarded",
+   "ruBaseFee": 1600000000000,
+   "steps": [
+    {
+     "offer": {
+      "txId": "0x549b7e1bef84e5bbca4b5621aaf30708420547b8367306362d88e5dc9ca57f61",
+      "label": "V0",
+      "maxFee": 1000000000000000000,
+      "tipPerRU": 1600000000000
+     },
+     "result": "held",
+     "held": [
+      "V0"
+     ],
+     "accepted": 1,
+     "contested": false
+    },
+    {
+     "offer": {
+      "txId": "0x5fb1c81d069849f4bb34d6122dcf6ff4b080a1a7038aa0a6e3cd2332b33dc647",
+      "label": "V6",
+      "maxFee": 900000000000000000,
+      "tipPerRU": 1440000000000
+     },
+     "result": "refused 0x0383: a held version beats it",
+     "held": [
+      "V0"
+     ],
+     "accepted": 1,
+     "contested": false
+    }
+   ]
+  },
+  {
+   "name": "Two LEAVE versions at maxFee 0 and tipPerRU 0, which a LEAVE that pays no fee can carry: neither beats the other, so both are held and the nonce is contested. KEEP and LEAVE carry no tip, so no version beats a held one",
+   "ruBaseFee": 1600000000000,
+   "steps": [
+    {
+     "offer": {
+      "txId": "0x899057778e700c569e63b275959e7e76a81e485c2be2855c2196af5fc0d0e4df",
+      "label": "Z0",
+      "maxFee": 0,
+      "tipPerRU": 0
+     },
+     "result": "held",
+     "held": [
+      "Z0"
+     ],
+     "accepted": 1,
+     "contested": false
+    },
+    {
+     "offer": {
+      "txId": "0xbfd87fbf74425c2c5f74b1b9460be405083bb4bfa9da26026663636571be28ec",
+      "label": "Z1",
+      "maxFee": 0,
+      "tipPerRU": 0
+     },
+     "result": "held",
+     "held": [
+      "Z0",
+      "Z1"
+     ],
+     "accepted": 2,
+     "contested": true
+    }
+   ]
+  },
+  {
+   "name": "No tip: 10% more maxFee and still no tip beats nothing, and the nonce is contested; a version tipping b2 / 10 beats both",
+   "ruBaseFee": 1600000000000,
+   "steps": [
+    {
+     "offer": {
+      "txId": "0x5924bf23eaaea7e1ae57ba2cfc2ead9e20996b8a895a65f5a392277db47452c1",
+      "label": "W0",
+      "maxFee": 1000000000000000000,
+      "tipPerRU": 0
+     },
+     "result": "held",
+     "held": [
+      "W0"
+     ],
+     "accepted": 1,
+     "contested": false
+    },
+    {
+     "offer": {
+      "txId": "0xb08b6a7f3d203d255c644dc555656345aed5476f0574ca9d7c8f2824c570d34d",
+      "label": "W1",
+      "maxFee": 1100000000000000000,
+      "tipPerRU": 0
+     },
+     "result": "held",
+     "held": [
+      "W1",
+      "W0"
+     ],
+     "accepted": 2,
+     "contested": true
+    },
+    {
+     "offer": {
+      "txId": "0x54233c2be8a411f6de55e7322785c04eece6f6d72c2f0d3d13b0f40763ca8f20",
+      "label": "W2",
+      "maxFee": 1210000000000000000,
+      "tipPerRU": 160000000000
+     },
+     "result": "held",
+     "held": [
+      "W2"
+     ],
+     "accepted": 3,
+     "contested": false
+    }
+   ]
+  },
+  {
+   "name": "Five versions within 10% of each other, then U5, which beats V0 alone: V0 first",
+   "ruBaseFee": 1600000000000,
+   "steps": [
+    {
+     "offer": {
+      "txId": "0x549b7e1bef84e5bbca4b5621aaf30708420547b8367306362d88e5dc9ca57f61",
+      "label": "V0",
+      "maxFee": 1000000000000000000,
+      "tipPerRU": 1600000000000
+     },
+     "result": "held",
+     "held": [
+      "V0"
+     ],
+     "accepted": 1,
+     "contested": false
+    },
+    {
+     "offer": {
+      "txId": "0xf43216fb0642e36c04defc4c7d87e612e45fe2167f4e31c5a0f2ee0d5bc3583c",
+      "label": "U1",
+      "maxFee": 1020000000000000000,
+      "tipPerRU": 1600000000000
+     },
+     "result": "held",
+     "held": [
+      "U1",
+      "V0"
+     ],
+     "accepted": 2,
+     "contested": true
+    },
+    {
+     "offer": {
+      "txId": "0xbafda007b0f1b412af39b9362922ddf1cf09e3ecc649879122b0a818da76fc96",
+      "label": "U2",
+      "maxFee": 1040000000000000000,
+      "tipPerRU": 1600000000000
+     },
+     "result": "held",
+     "held": [
+      "U2",
+      "U1",
+      "V0"
+     ],
+     "accepted": 3,
+     "contested": true
+    },
+    {
+     "offer": {
+      "txId": "0x9e8de15ffbd8279a0272c835db478749b3fbd782ea7f1c2e424686cdf65a0950",
+      "label": "U3",
+      "maxFee": 1060000000000000000,
+      "tipPerRU": 1600000000000
+     },
+     "result": "held",
+     "held": [
+      "U3",
+      "U2",
+      "U1",
+      "V0"
+     ],
+     "accepted": 4,
+     "contested": true
+    },
+    {
+     "offer": {
+      "txId": "0xc927ee960b8fd668251281f5ea91ceb42f85350255e40a4f91ffd01afd60eff5",
+      "label": "U4",
+      "maxFee": 1080000000000000000,
+      "tipPerRU": 1600000000000
+     },
+     "result": "held",
+     "held": [
+      "U4",
+      "U3",
+      "U2",
+      "U1"
+     ],
+     "accepted": 5,
+     "contested": true
+    },
+    {
+     "offer": {
+      "txId": "0x0d12b051ac8c5c97e9d6812c8faffdf68c08f73d00075d1611b7e5945675347b",
+      "label": "U5",
+      "maxFee": 1120000000000000000,
+      "tipPerRU": 1760000000000
+     },
+     "result": "held",
+     "held": [
+      "U5",
+      "U4",
+      "U3",
+      "U2"
+     ],
+     "accepted": 6,
+     "contested": true
+    }
+   ]
+  },
+  {
+   "name": "The same six with U5 first: V0 is refused, and the held set is the same",
+   "ruBaseFee": 1600000000000,
+   "steps": [
+    {
+     "offer": {
+      "txId": "0x0d12b051ac8c5c97e9d6812c8faffdf68c08f73d00075d1611b7e5945675347b",
+      "label": "U5",
+      "maxFee": 1120000000000000000,
+      "tipPerRU": 1760000000000
+     },
+     "result": "held",
+     "held": [
+      "U5"
+     ],
+     "accepted": 1,
+     "contested": false
+    },
+    {
+     "offer": {
+      "txId": "0x549b7e1bef84e5bbca4b5621aaf30708420547b8367306362d88e5dc9ca57f61",
+      "label": "V0",
+      "maxFee": 1000000000000000000,
+      "tipPerRU": 1600000000000
+     },
+     "result": "refused 0x0383: a held version beats it",
+     "held": [
+      "U5"
+     ],
+     "accepted": 1,
+     "contested": false
+    },
+    {
+     "offer": {
+      "txId": "0xf43216fb0642e36c04defc4c7d87e612e45fe2167f4e31c5a0f2ee0d5bc3583c",
+      "label": "U1",
+      "maxFee": 1020000000000000000,
+      "tipPerRU": 1600000000000
+     },
+     "result": "held",
+     "held": [
+      "U5",
+      "U1"
+     ],
+     "accepted": 2,
+     "contested": true
+    },
+    {
+     "offer": {
+      "txId": "0xbafda007b0f1b412af39b9362922ddf1cf09e3ecc649879122b0a818da76fc96",
+      "label": "U2",
+      "maxFee": 1040000000000000000,
+      "tipPerRU": 1600000000000
+     },
+     "result": "held",
+     "held": [
+      "U5",
+      "U2",
+      "U1"
+     ],
+     "accepted": 3,
+     "contested": true
+    },
+    {
+     "offer": {
+      "txId": "0x9e8de15ffbd8279a0272c835db478749b3fbd782ea7f1c2e424686cdf65a0950",
+      "label": "U3",
+      "maxFee": 1060000000000000000,
+      "tipPerRU": 1600000000000
+     },
+     "result": "held",
+     "held": [
+      "U5",
+      "U3",
+      "U2",
+      "U1"
+     ],
+     "accepted": 4,
+     "contested": true
+    },
+    {
+     "offer": {
+      "txId": "0xc927ee960b8fd668251281f5ea91ceb42f85350255e40a4f91ffd01afd60eff5",
+      "label": "U4",
+      "maxFee": 1080000000000000000,
+      "tipPerRU": 1600000000000
+     },
+     "result": "held",
+     "held": [
+      "U5",
+      "U4",
+      "U3",
+      "U2"
+     ],
+     "accepted": 5,
+     "contested": true
+    }
+   ]
+  },
+  {
+   "name": "Nine versions, each beating the last: the node accepts eight, the four it can hold and four replacements, and refuses the ninth; when the held one leaves, the count starts again",
+   "ruBaseFee": 1600000000000,
+   "steps": [
+    {
+     "offer": {
+      "txId": "0x45ec06233496e1bf33e9daee5569851cf03c2f6c0c2da1a26c48bdff7c2fd696",
+      "label": "C0",
+      "maxFee": 1000000000000000000,
+      "tipPerRU": 1600000000000
+     },
+     "result": "held",
+     "held": [
+      "C0"
+     ],
+     "accepted": 1,
+     "contested": false
+    },
+    {
+     "offer": {
+      "txId": "0x27a19945a79f8066ae5bb1ddee1fec2efa35961a893be2bcf16dd35bc50c57fb",
+      "label": "C1",
+      "maxFee": 1100000000000000000,
+      "tipPerRU": 1760000000000
+     },
+     "result": "held",
+     "held": [
+      "C1"
+     ],
+     "accepted": 2,
+     "contested": false
+    },
+    {
+     "offer": {
+      "txId": "0x97b534d9c678df1ff0f5de4994f5a4f6144baddc7379266b7d9b67894ea95979",
+      "label": "C2",
+      "maxFee": 1210000000000000000,
+      "tipPerRU": 1936000000000
+     },
+     "result": "held",
+     "held": [
+      "C2"
+     ],
+     "accepted": 3,
+     "contested": false
+    },
+    {
+     "offer": {
+      "txId": "0x65f650a2961bc79ad8dfecbea4a619fe42421bc0fc78394aa668d67a8f476109",
+      "label": "C3",
+      "maxFee": 1331000000000000000,
+      "tipPerRU": 2129600000000
+     },
+     "result": "held",
+     "held": [
+      "C3"
+     ],
+     "accepted": 4,
+     "contested": false
+    },
+    {
+     "offer": {
+      "txId": "0x6ab6da73b25d89a5501e8f8c0bd8262d202206e99f028550b357296b1371bb3d",
+      "label": "C4",
+      "maxFee": 1464100000000000000,
+      "tipPerRU": 2342560000000
+     },
+     "result": "held",
+     "held": [
+      "C4"
+     ],
+     "accepted": 5,
+     "contested": false
+    },
+    {
+     "offer": {
+      "txId": "0xdfafe0ce303d80df9da9cc0f049ebe2453bbde4c45a6dfc349da7e2b37ee2380",
+      "label": "C5",
+      "maxFee": 1610510000000000000,
+      "tipPerRU": 2576816000000
+     },
+     "result": "held",
+     "held": [
+      "C5"
+     ],
+     "accepted": 6,
+     "contested": false
+    },
+    {
+     "offer": {
+      "txId": "0x76e364b44e90579e00e7fbae6cd282060c58fb2d23907b97a6af690bf694ac87",
+      "label": "C6",
+      "maxFee": 1771561000000000000,
+      "tipPerRU": 2834497600000
+     },
+     "result": "held",
+     "held": [
+      "C6"
+     ],
+     "accepted": 7,
+     "contested": false
+    },
+    {
+     "offer": {
+      "txId": "0xb35a74da7ae7795e4c25ea38e807040e1b5def8ed7102fc0f576b141d9e22ed2",
+      "label": "C7",
+      "maxFee": 1948717100000000000,
+      "tipPerRU": 3117947360000
+     },
+     "result": "held",
+     "held": [
+      "C7"
+     ],
+     "accepted": 8,
+     "contested": false
+    },
+    {
+     "offer": {
+      "txId": "0x53d33f407a60a33d204715e7ec9fecc43bdcd3e4f550cee7abdfa9ce7d3bcdaf",
+      "label": "C8",
+      "maxFee": 2143588810000000000,
+      "tipPerRU": 3429742096000
+     },
+     "result": "refused 0x0383: eight versions accepted",
+     "held": [
+      "C7"
+     ],
+     "accepted": 8,
+     "contested": false
+    },
+    {
+     "leave": "C7",
+     "held": [],
+     "accepted": 0
+    },
+    {
+     "offer": {
+      "txId": "0x53d33f407a60a33d204715e7ec9fecc43bdcd3e4f550cee7abdfa9ce7d3bcdaf",
+      "label": "C8",
+      "maxFee": 2143588810000000000,
+      "tipPerRU": 3429742096000
+     },
+     "result": "held",
+     "held": [
+      "C8"
+     ],
+     "accepted": 1,
+     "contested": false
+    }
+   ]
+  }
+ ],
+ "fivePlusOne": {
+  "versions": [
+   {
+    "txId": "0x549b7e1bef84e5bbca4b5621aaf30708420547b8367306362d88e5dc9ca57f61",
+    "label": "V0",
+    "maxFee": 1000000000000000000,
+    "tipPerRU": 1600000000000
+   },
+   {
+    "txId": "0xf43216fb0642e36c04defc4c7d87e612e45fe2167f4e31c5a0f2ee0d5bc3583c",
+    "label": "U1",
+    "maxFee": 1020000000000000000,
+    "tipPerRU": 1600000000000
+   },
+   {
+    "txId": "0xbafda007b0f1b412af39b9362922ddf1cf09e3ecc649879122b0a818da76fc96",
+    "label": "U2",
+    "maxFee": 1040000000000000000,
+    "tipPerRU": 1600000000000
+   },
+   {
+    "txId": "0x9e8de15ffbd8279a0272c835db478749b3fbd782ea7f1c2e424686cdf65a0950",
+    "label": "U3",
+    "maxFee": 1060000000000000000,
+    "tipPerRU": 1600000000000
+   },
+   {
+    "txId": "0xc927ee960b8fd668251281f5ea91ceb42f85350255e40a4f91ffd01afd60eff5",
+    "label": "U4",
+    "maxFee": 1080000000000000000,
+    "tipPerRU": 1600000000000
+   },
+   {
+    "txId": "0x0d12b051ac8c5c97e9d6812c8faffdf68c08f73d00075d1611b7e5945675347b",
+    "label": "U5",
+    "maxFee": 1120000000000000000,
+    "tipPerRU": 1760000000000
+   }
+  ],
+  "heldSet": [
+   "U5",
+   "U4",
+   "U3",
+   "U2"
+  ],
+  "ordersChecked": 720
+ }
+}

@@ -1,0 +1,2390 @@
+{
+ "about": "P61 3.2: the commit rule's joint count from rule version 13 (joint_commit.py), and 7.5's bounded start, marks' clean-up, the units' mark read, their sequence across the activation and the 70% rule's mark reads (settle.py, schedule.py)",
+ "jointCommit": [
+  {
+   "awardWalkDaysMax": 7,
+   "beside": 1562,
+   "block": "settle",
+   "byStep": {
+    "fill": 1174,
+    "free": {
+     "attestCleanUp": 6,
+     "chunked": 22,
+     "grantScan": 66,
+     "mergeWork": 47,
+     "offRosterWalk": 15,
+     "ptdhSettle": 45,
+     "queue": 52,
+     "raise": 4,
+     "ratingScan": 12,
+     "rosterScan": 2,
+     "voteScan": 8
+    },
+    "noRu": {
+     "faultDayBeforeFirstUnit": 1,
+     "membershipAfterGap": 12,
+     "ratingScan": 1,
+     "settleFinish": 13,
+     "tdhHistory": 2
+    },
+    "separate": {
+     "import": 6400,
+     "membershipDay": 2,
+     "renewalMarks": 10,
+     "sweep": 47
+    },
+    "shared": {
+     "attestCleanUp": 1,
+     "binding": 2,
+     "grantScan": 2,
+     "mergeWork": 1,
+     "offRosterWalk": 1,
+     "queue": 1,
+     "rosterScan": 1,
+     "settle": 7,
+     "tdhDailyApply": 2,
+     "voteScan": 3
+    }
+   },
+   "chunkItemsBind": false,
+   "entryBlock": false,
+   "holds": true,
+   "importRecordsPerBlock": 6400,
+   "name": "ruleVersion10ValuesWalk7",
+   "parts": {
+    "fill": 1174,
+    "free": 279,
+    "import": 6400,
+    "membershipDay": 2,
+    "noRu": 29,
+    "renewalMarks": 10,
+    "shared": 21,
+    "sweep": 47
+   },
+   "records": 7962,
+   "ruleVersion": 10,
+   "systemBudget": 2000000,
+   "systemChunkItems": 1024
+  },
+  {
+   "awardWalkDaysMax": 1,
+   "beside": 1540,
+   "block": "settle",
+   "byStep": {
+    "fill": 1174,
+    "free": {
+     "attestCleanUp": 6,
+     "chunked": 13,
+     "grantScan": 66,
+     "mergeWork": 47,
+     "offRosterWalk": 15,
+     "ptdhSettle": 45,
+     "queue": 52,
+     "raise": 4,
+     "ratingScan": 12,
+     "rosterScan": 2,
+     "voteScan": 8
+    },
+    "noRu": {
+     "faultDayBeforeFirstUnit": 1,
+     "membershipAfterGap": 12,
+     "ratingScan": 1,
+     "settleFinish": 0,
+     "tdhHistory": 2
+    },
+    "separate": {
+     "import": 6400,
+     "membershipDay": 2,
+     "renewalMarks": 10,
+     "sweep": 47
+    },
+    "shared": {
+     "attestCleanUp": 1,
+     "binding": 2,
+     "grantScan": 2,
+     "mergeWork": 1,
+     "offRosterWalk": 1,
+     "queue": 1,
+     "rosterScan": 1,
+     "settle": 7,
+     "tdhDailyApply": 2,
+     "voteScan": 3
+    }
+   },
+   "chunkItemsBind": false,
+   "entryBlock": false,
+   "holds": true,
+   "importRecordsPerBlock": 6400,
+   "name": "ruleVersion10ValuesWalk1",
+   "parts": {
+    "fill": 1174,
+    "free": 270,
+    "import": 6400,
+    "membershipDay": 2,
+    "noRu": 16,
+    "renewalMarks": 10,
+    "shared": 21,
+    "sweep": 47
+   },
+   "records": 7940,
+   "ruleVersion": 10,
+   "systemBudget": 2000000,
+   "systemChunkItems": 1024
+  },
+  {
+   "awardWalkDaysMax": 7,
+   "beside": 1566,
+   "block": "settle",
+   "byStep": {
+    "fill": 1174,
+    "free": {
+     "attestCleanUp": 6,
+     "chunked": 22,
+     "grantScan": 66,
+     "mergeWork": 47,
+     "offRosterWalk": 15,
+     "ptdhSettle": 45,
+     "queue": 56,
+     "raise": 4,
+     "ratingScan": 12,
+     "rosterScan": 2,
+     "voteScan": 8
+    },
+    "noRu": {
+     "faultDayBeforeFirstUnit": 1,
+     "membershipAfterGap": 12,
+     "ratingScan": 1,
+     "settleFinish": 13,
+     "tdhHistory": 2
+    },
+    "separate": {
+     "import": 6400,
+     "membershipDay": 2,
+     "renewalMarks": 10,
+     "sweep": 47
+    },
+    "shared": {
+     "attestCleanUp": 1,
+     "binding": 2,
+     "grantScan": 2,
+     "mergeWork": 1,
+     "offRosterWalk": 1,
+     "queue": 1,
+     "rosterScan": 1,
+     "settle": 7,
+     "tdhDailyApply": 2,
+     "voteScan": 3
+    }
+   },
+   "chunkItemsBind": false,
+   "entryBlock": false,
+   "holds": true,
+   "importRecordsPerBlock": 6400,
+   "name": "ruleVersion11ValuesWalk7",
+   "parts": {
+    "fill": 1174,
+    "free": 283,
+    "import": 6400,
+    "membershipDay": 2,
+    "noRu": 29,
+    "renewalMarks": 10,
+    "shared": 21,
+    "sweep": 47
+   },
+   "records": 7966,
+   "ruleVersion": 11,
+   "systemBudget": 2000000,
+   "systemChunkItems": 1024
+  },
+  {
+   "awardWalkDaysMax": 1,
+   "beside": 1544,
+   "block": "settle",
+   "byStep": {
+    "fill": 1174,
+    "free": {
+     "attestCleanUp": 6,
+     "chunked": 13,
+     "grantScan": 66,
+     "mergeWork": 47,
+     "offRosterWalk": 15,
+     "ptdhSettle": 45,
+     "queue": 56,
+     "raise": 4,
+     "ratingScan": 12,
+     "rosterScan": 2,
+     "voteScan": 8
+    },
+    "noRu": {
+     "faultDayBeforeFirstUnit": 1,
+     "membershipAfterGap": 12,
+     "ratingScan": 1,
+     "settleFinish": 0,
+     "tdhHistory": 2
+    },
+    "separate": {
+     "import": 6400,
+     "membershipDay": 2,
+     "renewalMarks": 10,
+     "sweep": 47
+    },
+    "shared": {
+     "attestCleanUp": 1,
+     "binding": 2,
+     "grantScan": 2,
+     "mergeWork": 1,
+     "offRosterWalk": 1,
+     "queue": 1,
+     "rosterScan": 1,
+     "settle": 7,
+     "tdhDailyApply": 2,
+     "voteScan": 3
+    }
+   },
+   "chunkItemsBind": false,
+   "entryBlock": false,
+   "holds": true,
+   "importRecordsPerBlock": 6400,
+   "name": "ruleVersion11ValuesWalk1",
+   "parts": {
+    "fill": 1174,
+    "free": 274,
+    "import": 6400,
+    "membershipDay": 2,
+    "noRu": 16,
+    "renewalMarks": 10,
+    "shared": 21,
+    "sweep": 47
+   },
+   "records": 7944,
+   "ruleVersion": 11,
+   "systemBudget": 2000000,
+   "systemChunkItems": 1024
+  },
+  {
+   "awardWalkDaysMax": 7,
+   "beside": 1737,
+   "block": "settle",
+   "byStep": {
+    "fill": 1174,
+    "free": {
+     "attestCleanUp": 6,
+     "chunked": 22,
+     "grantScan": 66,
+     "mergeWork": 47,
+     "offRosterWalk": 15,
+     "ptdhSettle": 45,
+     "queue": 56,
+     "raise": 4,
+     "ratingScan": 12,
+     "rosterScan": 2,
+     "voteScan": 8
+    },
+    "noRu": {
+     "faultDayBeforeFirstUnit": 1,
+     "membershipAfterGap": 12,
+     "ratingScan": 1,
+     "settleFinish": 13,
+     "tdhHistory": 2
+    },
+    "separate": {
+     "fenceCursor": 171,
+     "import": 6400,
+     "membershipDay": 2,
+     "renewalMarks": 10,
+     "sweep": 47
+    },
+    "shared": {
+     "attestCleanUp": 1,
+     "binding": 2,
+     "grantScan": 2,
+     "mergeWork": 1,
+     "offRosterWalk": 1,
+     "queue": 1,
+     "rosterScan": 1,
+     "settle": 7,
+     "tdhDailyApply": 2,
+     "voteScan": 3
+    }
+   },
+   "chunkItemsBind": false,
+   "entryBlock": false,
+   "holds": true,
+   "importRecordsPerBlock": 6400,
+   "name": "ruleVersion12ValuesWalk7",
+   "parts": {
+    "fenceCursor": 171,
+    "fill": 1174,
+    "free": 283,
+    "import": 6400,
+    "membershipDay": 2,
+    "noRu": 29,
+    "renewalMarks": 10,
+    "shared": 21,
+    "sweep": 47
+   },
+   "records": 8137,
+   "ruleVersion": 12,
+   "systemBudget": 2000000,
+   "systemChunkItems": 1024
+  },
+  {
+   "awardWalkDaysMax": 1,
+   "beside": 1715,
+   "block": "settle",
+   "byStep": {
+    "fill": 1174,
+    "free": {
+     "attestCleanUp": 6,
+     "chunked": 13,
+     "grantScan": 66,
+     "mergeWork": 47,
+     "offRosterWalk": 15,
+     "ptdhSettle": 45,
+     "queue": 56,
+     "raise": 4,
+     "ratingScan": 12,
+     "rosterScan": 2,
+     "voteScan": 8
+    },
+    "noRu": {
+     "faultDayBeforeFirstUnit": 1,
+     "membershipAfterGap": 12,
+     "ratingScan": 1,
+     "settleFinish": 0,
+     "tdhHistory": 2
+    },
+    "separate": {
+     "fenceCursor": 171,
+     "import": 6400,
+     "membershipDay": 2,
+     "renewalMarks": 10,
+     "sweep": 47
+    },
+    "shared": {
+     "attestCleanUp": 1,
+     "binding": 2,
+     "grantScan": 2,
+     "mergeWork": 1,
+     "offRosterWalk": 1,
+     "queue": 1,
+     "rosterScan": 1,
+     "settle": 7,
+     "tdhDailyApply": 2,
+     "voteScan": 3
+    }
+   },
+   "chunkItemsBind": false,
+   "entryBlock": false,
+   "holds": true,
+   "importRecordsPerBlock": 6400,
+   "name": "ruleVersion12ValuesWalk1",
+   "parts": {
+    "fenceCursor": 171,
+    "fill": 1174,
+    "free": 274,
+    "import": 6400,
+    "membershipDay": 2,
+    "noRu": 16,
+    "renewalMarks": 10,
+    "shared": 21,
+    "sweep": 47
+   },
+   "records": 8115,
+   "ruleVersion": 12,
+   "systemBudget": 2000000,
+   "systemChunkItems": 1024
+  },
+  {
+   "awardWalkDaysMax": 1,
+   "beside": 1715,
+   "block": "settle",
+   "byStep": {
+    "fill": 1174,
+    "free": {
+     "attestCleanUp": 6,
+     "chunked": 13,
+     "grantScan": 66,
+     "mergeWork": 47,
+     "offRosterWalk": 15,
+     "ptdhSettle": 45,
+     "queue": 56,
+     "raise": 4,
+     "ratingScan": 12,
+     "rosterScan": 2,
+     "voteScan": 8
+    },
+    "noRu": {
+     "faultDayBeforeFirstUnit": 1,
+     "membershipAfterGap": 12,
+     "ratingScan": 1,
+     "settleFinish": 0,
+     "tdhHistory": 2
+    },
+    "separate": {
+     "fenceCursor": 171,
+     "import": 6293,
+     "membershipDay": 2,
+     "renewalMarks": 10,
+     "sweep": 47
+    },
+    "shared": {
+     "attestCleanUp": 1,
+     "binding": 2,
+     "grantScan": 2,
+     "mergeWork": 1,
+     "offRosterWalk": 1,
+     "queue": 1,
+     "rosterScan": 1,
+     "settle": 7,
+     "tdhDailyApply": 2,
+     "voteScan": 3
+    }
+   },
+   "chunkItemsBind": false,
+   "entryBlock": false,
+   "holds": true,
+   "importRecordsPerBlock": 6293,
+   "name": "ruleVersion12Entry",
+   "parts": {
+    "fenceCursor": 171,
+    "fill": 1174,
+    "free": 274,
+    "import": 6293,
+    "membershipDay": 2,
+    "noRu": 16,
+    "renewalMarks": 10,
+    "shared": 21,
+    "sweep": 47
+   },
+   "records": 8008,
+   "ruleVersion": 12,
+   "systemBudget": 2000000,
+   "systemChunkItems": 1024
+  },
+  {
+   "awardWalkDaysMax": 1,
+   "beside": 1722,
+   "block": "settle",
+   "byStep": {
+    "fill": 1174,
+    "free": {
+     "attestCleanUp": 6,
+     "chunked": 13,
+     "ethCleanUp": 3,
+     "grantScan": 66,
+     "markCleanUp": 3,
+     "mergeWork": 47,
+     "offRosterWalk": 15,
+     "ptdhSettle": 45,
+     "queue": 56,
+     "raise": 4,
+     "ratingScan": 12,
+     "rosterScan": 2,
+     "voteScan": 8
+    },
+    "noRu": {
+     "faultDayBeforeFirstUnit": 1,
+     "membershipAfterGap": 12,
+     "ratingScan": 1,
+     "settleFinish": 0,
+     "tdhHistory": 2
+    },
+    "separate": {
+     "fenceCursor": 171,
+     "import": 6400,
+     "membershipDay": 2,
+     "renewalMarks": 10,
+     "sweep": 47
+    },
+    "shared": {
+     "attestCleanUp": 1,
+     "binding": 2,
+     "grantScan": 2,
+     "markCleanUp": 1,
+     "mergeWork": 1,
+     "offRosterWalk": 1,
+     "queue": 1,
+     "rosterScan": 1,
+     "settle": 7,
+     "tdhDailyApply": 2,
+     "voteScan": 3
+    }
+   },
+   "chunkItemsBind": false,
+   "entryBlock": false,
+   "holds": true,
+   "importRecordsPerBlock": 6400,
+   "name": "ruleVersion13Walk1",
+   "parts": {
+    "fenceCursor": 171,
+    "fill": 1174,
+    "free": 280,
+    "import": 6400,
+    "membershipDay": 2,
+    "noRu": 16,
+    "renewalMarks": 10,
+    "shared": 22,
+    "sweep": 47
+   },
+   "records": 8122,
+   "ruleVersion": 13,
+   "systemBudget": 2000000,
+   "systemChunkItems": 1024
+  },
+  {
+   "awardWalkDaysMax": 1,
+   "beside": 1724,
+   "block": "settle",
+   "byStep": {
+    "fill": 1174,
+    "free": {
+     "attestCleanUp": 6,
+     "chunked": 13,
+     "ethCleanUp": 3,
+     "grantScan": 66,
+     "markCleanUp": 3,
+     "mergeWork": 47,
+     "offRosterWalk": 15,
+     "ptdhSettle": 45,
+     "queue": 56,
+     "raise": 4,
+     "ratingScan": 12,
+     "rosterScan": 2,
+     "voteScan": 8
+    },
+    "noRu": {
+     "faultDayBeforeFirstUnit": 1,
+     "membershipAfterGap": 12,
+     "ratingScan": 1,
+     "settleFinish": 0,
+     "tdhHistory": 2
+    },
+    "separate": {
+     "entryBlock": 1,
+     "fenceCursor": 171,
+     "handleFixImport": 1,
+     "import": 6400,
+     "membershipDay": 2,
+     "renewalMarks": 10,
+     "sweep": 47
+    },
+    "shared": {
+     "attestCleanUp": 1,
+     "binding": 2,
+     "grantScan": 2,
+     "markCleanUp": 1,
+     "mergeWork": 1,
+     "offRosterWalk": 1,
+     "queue": 1,
+     "rosterScan": 1,
+     "settle": 7,
+     "tdhDailyApply": 2,
+     "voteScan": 3
+    }
+   },
+   "chunkItemsBind": false,
+   "entryBlock": true,
+   "holds": true,
+   "importRecordsPerBlock": 6400,
+   "name": "ruleVersion13Walk1Opening",
+   "parts": {
+    "entryBlock": 1,
+    "fenceCursor": 171,
+    "fill": 1174,
+    "free": 280,
+    "handleFixImport": 1,
+    "import": 6400,
+    "membershipDay": 2,
+    "noRu": 16,
+    "renewalMarks": 10,
+    "shared": 22,
+    "sweep": 47
+   },
+   "records": 8124,
+   "ruleVersion": 13,
+   "systemBudget": 2000000,
+   "systemChunkItems": 1024
+  },
+  {
+   "awardWalkDaysMax": 7,
+   "beside": 1744,
+   "block": "settle",
+   "byStep": {
+    "fill": 1174,
+    "free": {
+     "attestCleanUp": 6,
+     "chunked": 22,
+     "ethCleanUp": 3,
+     "grantScan": 66,
+     "markCleanUp": 3,
+     "mergeWork": 47,
+     "offRosterWalk": 15,
+     "ptdhSettle": 45,
+     "queue": 56,
+     "raise": 4,
+     "ratingScan": 12,
+     "rosterScan": 2,
+     "voteScan": 8
+    },
+    "noRu": {
+     "faultDayBeforeFirstUnit": 1,
+     "membershipAfterGap": 12,
+     "ratingScan": 1,
+     "settleFinish": 13,
+     "tdhHistory": 2
+    },
+    "separate": {
+     "fenceCursor": 171,
+     "import": 6400,
+     "membershipDay": 2,
+     "renewalMarks": 10,
+     "sweep": 47
+    },
+    "shared": {
+     "attestCleanUp": 1,
+     "binding": 2,
+     "grantScan": 2,
+     "markCleanUp": 1,
+     "mergeWork": 1,
+     "offRosterWalk": 1,
+     "queue": 1,
+     "rosterScan": 1,
+     "settle": 7,
+     "tdhDailyApply": 2,
+     "voteScan": 3
+    }
+   },
+   "chunkItemsBind": false,
+   "entryBlock": false,
+   "holds": true,
+   "importRecordsPerBlock": 6400,
+   "name": "ruleVersion13Walk7",
+   "parts": {
+    "fenceCursor": 171,
+    "fill": 1174,
+    "free": 289,
+    "import": 6400,
+    "membershipDay": 2,
+    "noRu": 29,
+    "renewalMarks": 10,
+    "shared": 22,
+    "sweep": 47
+   },
+   "records": 8144,
+   "ruleVersion": 13,
+   "systemBudget": 2000000,
+   "systemChunkItems": 1024
+  },
+  {
+   "awardWalkDaysMax": 7,
+   "beside": 1746,
+   "block": "settle",
+   "byStep": {
+    "fill": 1174,
+    "free": {
+     "attestCleanUp": 6,
+     "chunked": 22,
+     "ethCleanUp": 3,
+     "grantScan": 66,
+     "markCleanUp": 3,
+     "mergeWork": 47,
+     "offRosterWalk": 15,
+     "ptdhSettle": 45,
+     "queue": 56,
+     "raise": 4,
+     "ratingScan": 12,
+     "rosterScan": 2,
+     "voteScan": 8
+    },
+    "noRu": {
+     "faultDayBeforeFirstUnit": 1,
+     "membershipAfterGap": 12,
+     "ratingScan": 1,
+     "settleFinish": 13,
+     "tdhHistory": 2
+    },
+    "separate": {
+     "entryBlock": 1,
+     "fenceCursor": 171,
+     "handleFixImport": 1,
+     "import": 6400,
+     "membershipDay": 2,
+     "renewalMarks": 10,
+     "sweep": 47
+    },
+    "shared": {
+     "attestCleanUp": 1,
+     "binding": 2,
+     "grantScan": 2,
+     "markCleanUp": 1,
+     "mergeWork": 1,
+     "offRosterWalk": 1,
+     "queue": 1,
+     "rosterScan": 1,
+     "settle": 7,
+     "tdhDailyApply": 2,
+     "voteScan": 3
+    }
+   },
+   "chunkItemsBind": false,
+   "entryBlock": true,
+   "holds": true,
+   "importRecordsPerBlock": 6400,
+   "name": "ruleVersion13Walk7Opening",
+   "parts": {
+    "entryBlock": 1,
+    "fenceCursor": 171,
+    "fill": 1174,
+    "free": 289,
+    "handleFixImport": 1,
+    "import": 6400,
+    "membershipDay": 2,
+    "noRu": 29,
+    "renewalMarks": 10,
+    "shared": 22,
+    "sweep": 47
+   },
+   "records": 8146,
+   "ruleVersion": 13,
+   "systemBudget": 2000000,
+   "systemChunkItems": 1024
+  },
+  {
+   "awardWalkDaysMax": 1,
+   "beside": 1722,
+   "block": "settle",
+   "byStep": {
+    "fill": 1174,
+    "free": {
+     "attestCleanUp": 6,
+     "chunked": 13,
+     "ethCleanUp": 3,
+     "grantScan": 66,
+     "markCleanUp": 3,
+     "mergeWork": 47,
+     "offRosterWalk": 15,
+     "ptdhSettle": 45,
+     "queue": 56,
+     "raise": 4,
+     "ratingScan": 12,
+     "rosterScan": 2,
+     "voteScan": 8
+    },
+    "noRu": {
+     "faultDayBeforeFirstUnit": 1,
+     "membershipAfterGap": 12,
+     "ratingScan": 1,
+     "settleFinish": 0,
+     "tdhHistory": 2
+    },
+    "separate": {
+     "fenceCursor": 171,
+     "import": 6293,
+     "membershipDay": 2,
+     "renewalMarks": 10,
+     "sweep": 47
+    },
+    "shared": {
+     "attestCleanUp": 1,
+     "binding": 2,
+     "grantScan": 2,
+     "markCleanUp": 1,
+     "mergeWork": 1,
+     "offRosterWalk": 1,
+     "queue": 1,
+     "rosterScan": 1,
+     "settle": 7,
+     "tdhDailyApply": 2,
+     "voteScan": 3
+    }
+   },
+   "chunkItemsBind": false,
+   "entryBlock": false,
+   "holds": true,
+   "importRecordsPerBlock": 6293,
+   "name": "ruleVersion13",
+   "parts": {
+    "fenceCursor": 171,
+    "fill": 1174,
+    "free": 280,
+    "import": 6293,
+    "membershipDay": 2,
+    "noRu": 16,
+    "renewalMarks": 10,
+    "shared": 22,
+    "sweep": 47
+   },
+   "records": 8015,
+   "ruleVersion": 13,
+   "systemBudget": 2000000,
+   "systemChunkItems": 1024
+  },
+  {
+   "awardWalkDaysMax": 1,
+   "beside": 1724,
+   "block": "settle",
+   "byStep": {
+    "fill": 1174,
+    "free": {
+     "attestCleanUp": 6,
+     "chunked": 13,
+     "ethCleanUp": 3,
+     "grantScan": 66,
+     "markCleanUp": 3,
+     "mergeWork": 47,
+     "offRosterWalk": 15,
+     "ptdhSettle": 45,
+     "queue": 56,
+     "raise": 4,
+     "ratingScan": 12,
+     "rosterScan": 2,
+     "voteScan": 8
+    },
+    "noRu": {
+     "faultDayBeforeFirstUnit": 1,
+     "membershipAfterGap": 12,
+     "ratingScan": 1,
+     "settleFinish": 0,
+     "tdhHistory": 2
+    },
+    "separate": {
+     "entryBlock": 1,
+     "fenceCursor": 171,
+     "handleFixImport": 1,
+     "import": 6293,
+     "membershipDay": 2,
+     "renewalMarks": 10,
+     "sweep": 47
+    },
+    "shared": {
+     "attestCleanUp": 1,
+     "binding": 2,
+     "grantScan": 2,
+     "markCleanUp": 1,
+     "mergeWork": 1,
+     "offRosterWalk": 1,
+     "queue": 1,
+     "rosterScan": 1,
+     "settle": 7,
+     "tdhDailyApply": 2,
+     "voteScan": 3
+    }
+   },
+   "chunkItemsBind": false,
+   "entryBlock": true,
+   "holds": true,
+   "importRecordsPerBlock": 6293,
+   "name": "ruleVersion13Opening",
+   "parts": {
+    "entryBlock": 1,
+    "fenceCursor": 171,
+    "fill": 1174,
+    "free": 280,
+    "handleFixImport": 1,
+    "import": 6293,
+    "membershipDay": 2,
+    "noRu": 16,
+    "renewalMarks": 10,
+    "shared": 22,
+    "sweep": 47
+   },
+   "records": 8017,
+   "ruleVersion": 13,
+   "systemBudget": 2000000,
+   "systemChunkItems": 1024
+  },
+  {
+   "awardWalkDaysMax": 1,
+   "beside": 1729,
+   "block": "settle",
+   "byStep": {
+    "fill": 1174,
+    "free": {
+     "attestCleanUp": 6,
+     "chunked": 13,
+     "ethCleanUp": 3,
+     "grantScan": 66,
+     "markCleanUp": 3,
+     "market": 6,
+     "mergeWork": 47,
+     "offRosterWalk": 15,
+     "ptdhSettle": 45,
+     "queue": 56,
+     "raise": 4,
+     "ratingScan": 12,
+     "rosterScan": 2,
+     "voteScan": 8
+    },
+    "noRu": {
+     "faultDayBeforeFirstUnit": 1,
+     "membershipAfterGap": 12,
+     "ratingScan": 1,
+     "settleFinish": 0,
+     "tdhHistory": 2
+    },
+    "separate": {
+     "fenceCursor": 171,
+     "import": 6293,
+     "membershipDay": 2,
+     "renewalMarks": 10,
+     "sweep": 47
+    },
+    "shared": {
+     "attestCleanUp": 1,
+     "binding": 2,
+     "grantScan": 2,
+     "markCleanUp": 1,
+     "marketQueue": 1,
+     "mergeWork": 1,
+     "offRosterWalk": 1,
+     "queue": 1,
+     "rosterScan": 1,
+     "settle": 7,
+     "tdhDailyApply": 2,
+     "voteScan": 3
+    }
+   },
+   "chunkItemsBind": false,
+   "entryBlock": false,
+   "holds": true,
+   "importRecordsPerBlock": 6293,
+   "name": "ruleVersion14",
+   "parts": {
+    "fenceCursor": 171,
+    "fill": 1174,
+    "free": 286,
+    "import": 6293,
+    "membershipDay": 2,
+    "noRu": 16,
+    "renewalMarks": 10,
+    "shared": 23,
+    "sweep": 47
+   },
+   "records": 8022,
+   "ruleVersion": 14,
+   "systemBudget": 2000000,
+   "systemChunkItems": 1024
+  },
+  {
+   "awardWalkDaysMax": 1,
+   "beside": 1729,
+   "block": "settle",
+   "byStep": {
+    "fill": 1174,
+    "free": {
+     "attestCleanUp": 6,
+     "chunked": 13,
+     "ethCleanUp": 3,
+     "grantScan": 66,
+     "markCleanUp": 3,
+     "market": 6,
+     "mergeWork": 47,
+     "offRosterWalk": 15,
+     "ptdhSettle": 45,
+     "queue": 56,
+     "raise": 4,
+     "ratingScan": 12,
+     "rosterScan": 2,
+     "voteScan": 8
+    },
+    "noRu": {
+     "faultDayBeforeFirstUnit": 1,
+     "membershipAfterGap": 12,
+     "ratingScan": 1,
+     "settleFinish": 0,
+     "tdhHistory": 2
+    },
+    "separate": {
+     "fenceCursor": 171,
+     "import": 6293,
+     "membershipDay": 2,
+     "renewalMarks": 10,
+     "sweep": 47
+    },
+    "shared": {
+     "attestCleanUp": 1,
+     "binding": 2,
+     "grantScan": 2,
+     "markCleanUp": 1,
+     "marketQueue": 1,
+     "mergeWork": 1,
+     "offRosterWalk": 1,
+     "queue": 1,
+     "rosterScan": 1,
+     "settle": 7,
+     "tdhDailyApply": 2,
+     "voteScan": 3
+    }
+   },
+   "chunkItemsBind": false,
+   "entryBlock": false,
+   "holds": true,
+   "importRecordsPerBlock": 6293,
+   "name": "ruleVersion15",
+   "parts": {
+    "fenceCursor": 171,
+    "fill": 1174,
+    "free": 286,
+    "import": 6293,
+    "membershipDay": 2,
+    "noRu": 16,
+    "renewalMarks": 10,
+    "shared": 23,
+    "sweep": 47
+   },
+   "records": 8022,
+   "ruleVersion": 15,
+   "systemBudget": 2000000,
+   "systemChunkItems": 1024
+  },
+  {
+   "awardWalkDaysMax": 1,
+   "beside": 1729,
+   "block": "settle",
+   "byStep": {
+    "fill": 1174,
+    "free": {
+     "attestCleanUp": 6,
+     "chunked": 13,
+     "ethCleanUp": 3,
+     "grantScan": 66,
+     "markCleanUp": 3,
+     "market": 6,
+     "mergeWork": 47,
+     "offRosterWalk": 15,
+     "ptdhSettle": 45,
+     "queue": 56,
+     "raise": 4,
+     "ratingScan": 12,
+     "rosterScan": 2,
+     "voteScan": 8
+    },
+    "noRu": {
+     "faultDayBeforeFirstUnit": 1,
+     "membershipAfterGap": 12,
+     "ratingScan": 1,
+     "settleFinish": 0,
+     "tdhHistory": 2
+    },
+    "separate": {
+     "fenceCursor": 171,
+     "import": 6293,
+     "membershipDay": 2,
+     "renewalMarks": 10,
+     "sweep": 47
+    },
+    "shared": {
+     "attestCleanUp": 1,
+     "binding": 2,
+     "grantScan": 2,
+     "markCleanUp": 1,
+     "marketQueue": 1,
+     "mergeWork": 1,
+     "offRosterWalk": 1,
+     "queue": 1,
+     "rosterScan": 1,
+     "settle": 7,
+     "tdhDailyApply": 2,
+     "voteScan": 3
+    }
+   },
+   "chunkItemsBind": false,
+   "entryBlock": true,
+   "holds": true,
+   "importRecordsPerBlock": 6293,
+   "name": "ruleVersion15Opening",
+   "parts": {
+    "fenceCursor": 171,
+    "fill": 1174,
+    "free": 286,
+    "import": 6293,
+    "membershipDay": 2,
+    "noRu": 16,
+    "renewalMarks": 10,
+    "shared": 23,
+    "sweep": 47
+   },
+   "records": 8022,
+   "ruleVersion": 15,
+   "systemBudget": 2000000,
+   "systemChunkItems": 1024
+  },
+  {
+   "awardWalkDaysMax": 1,
+   "beside": 1729,
+   "block": "settle",
+   "byStep": {
+    "fill": 1174,
+    "free": {
+     "attestCleanUp": 6,
+     "chunked": 13,
+     "ethCleanUp": 3,
+     "grantScan": 66,
+     "markCleanUp": 3,
+     "market": 6,
+     "mergeWork": 47,
+     "offRosterWalk": 15,
+     "ptdhSettle": 45,
+     "queue": 56,
+     "raise": 4,
+     "ratingScan": 12,
+     "rosterScan": 2,
+     "voteScan": 8
+    },
+    "noRu": {
+     "faultDayBeforeFirstUnit": 1,
+     "membershipAfterGap": 12,
+     "ratingScan": 1,
+     "settleFinish": 0,
+     "tdhHistory": 2
+    },
+    "separate": {
+     "fenceCursor": 171,
+     "import": 6293,
+     "membershipDay": 2,
+     "renewalMarks": 10,
+     "sweep": 47
+    },
+    "shared": {
+     "attestCleanUp": 1,
+     "binding": 2,
+     "grantScan": 2,
+     "markCleanUp": 1,
+     "marketQueue": 1,
+     "mergeWork": 1,
+     "offRosterWalk": 1,
+     "queue": 1,
+     "rosterScan": 1,
+     "settle": 7,
+     "tdhDailyApply": 2,
+     "voteScan": 3
+    }
+   },
+   "chunkItemsBind": false,
+   "entryBlock": false,
+   "holds": true,
+   "importRecordsPerBlock": 6293,
+   "name": "ruleVersion16",
+   "parts": {
+    "fenceCursor": 171,
+    "fill": 1174,
+    "free": 286,
+    "import": 6293,
+    "membershipDay": 2,
+    "noRu": 16,
+    "renewalMarks": 10,
+    "shared": 23,
+    "sweep": 47
+   },
+   "records": 8022,
+   "ruleVersion": 16,
+   "systemBudget": 2000000,
+   "systemChunkItems": 1024
+  },
+  {
+   "awardWalkDaysMax": 1,
+   "beside": 1729,
+   "block": "settle",
+   "byStep": {
+    "fill": 1174,
+    "free": {
+     "attestCleanUp": 6,
+     "chunked": 13,
+     "ethCleanUp": 3,
+     "grantScan": 66,
+     "markCleanUp": 3,
+     "market": 6,
+     "mergeWork": 47,
+     "offRosterWalk": 15,
+     "ptdhSettle": 45,
+     "queue": 56,
+     "raise": 4,
+     "ratingScan": 12,
+     "rosterScan": 2,
+     "voteScan": 8
+    },
+    "noRu": {
+     "faultDayBeforeFirstUnit": 1,
+     "membershipAfterGap": 12,
+     "ratingScan": 1,
+     "settleFinish": 0,
+     "tdhHistory": 2
+    },
+    "separate": {
+     "fenceCursor": 171,
+     "import": 6293,
+     "membershipDay": 2,
+     "renewalMarks": 10,
+     "sweep": 47
+    },
+    "shared": {
+     "attestCleanUp": 1,
+     "binding": 2,
+     "grantScan": 2,
+     "markCleanUp": 1,
+     "marketQueue": 1,
+     "mergeWork": 1,
+     "offRosterWalk": 1,
+     "queue": 1,
+     "rosterScan": 1,
+     "settle": 7,
+     "tdhDailyApply": 2,
+     "voteScan": 3
+    }
+   },
+   "chunkItemsBind": false,
+   "entryBlock": true,
+   "holds": true,
+   "importRecordsPerBlock": 6293,
+   "name": "ruleVersion16Opening",
+   "parts": {
+    "fenceCursor": 171,
+    "fill": 1174,
+    "free": 286,
+    "import": 6293,
+    "membershipDay": 2,
+    "noRu": 16,
+    "renewalMarks": 10,
+    "shared": 23,
+    "sweep": 47
+   },
+   "records": 8022,
+   "ruleVersion": 16,
+   "systemBudget": 2000000,
+   "systemChunkItems": 1024
+  },
+  {
+   "awardWalkDaysMax": 1,
+   "beside": 1731,
+   "block": "settle",
+   "byStep": {
+    "fill": 1174,
+    "free": {
+     "attestCleanUp": 6,
+     "championPass": 1,
+     "chunked": 13,
+     "ethCleanUp": 3,
+     "grantScan": 66,
+     "markCleanUp": 3,
+     "market": 6,
+     "mergeWork": 47,
+     "offRosterWalk": 15,
+     "ptdhSettle": 45,
+     "queue": 56,
+     "raise": 4,
+     "ratingScan": 12,
+     "rosterScan": 2,
+     "voteScan": 8
+    },
+    "noRu": {
+     "faultDayBeforeFirstUnit": 1,
+     "membershipAfterGap": 12,
+     "ratingScan": 1,
+     "settleFinish": 0,
+     "tdhHistory": 2
+    },
+    "separate": {
+     "fenceCursor": 171,
+     "import": 6293,
+     "membershipDay": 2,
+     "renewalMarks": 10,
+     "sweep": 47
+    },
+    "shared": {
+     "attestCleanUp": 1,
+     "binding": 2,
+     "championScan": 1,
+     "grantScan": 2,
+     "markCleanUp": 1,
+     "marketQueue": 1,
+     "mergeWork": 1,
+     "offRosterWalk": 1,
+     "queue": 1,
+     "rosterScan": 1,
+     "settle": 7,
+     "tdhDailyApply": 2,
+     "voteScan": 3
+    }
+   },
+   "chunkItemsBind": false,
+   "entryBlock": false,
+   "holds": true,
+   "importRecordsPerBlock": 6293,
+   "name": "ruleVersion17",
+   "parts": {
+    "fenceCursor": 171,
+    "fill": 1174,
+    "free": 287,
+    "import": 6293,
+    "membershipDay": 2,
+    "noRu": 16,
+    "renewalMarks": 10,
+    "shared": 24,
+    "sweep": 47
+   },
+   "records": 8024,
+   "ruleVersion": 17,
+   "systemBudget": 2000000,
+   "systemChunkItems": 1024
+  },
+  {
+   "awardWalkDaysMax": 1,
+   "beside": 1731,
+   "block": "settle",
+   "byStep": {
+    "fill": 1174,
+    "free": {
+     "attestCleanUp": 6,
+     "championPass": 1,
+     "chunked": 13,
+     "ethCleanUp": 3,
+     "grantScan": 66,
+     "markCleanUp": 3,
+     "market": 6,
+     "mergeWork": 47,
+     "offRosterWalk": 15,
+     "ptdhSettle": 45,
+     "queue": 56,
+     "raise": 4,
+     "ratingScan": 12,
+     "rosterScan": 2,
+     "voteScan": 8
+    },
+    "noRu": {
+     "faultDayBeforeFirstUnit": 1,
+     "membershipAfterGap": 12,
+     "ratingScan": 1,
+     "settleFinish": 0,
+     "tdhHistory": 2
+    },
+    "separate": {
+     "fenceCursor": 171,
+     "import": 6293,
+     "membershipDay": 2,
+     "renewalMarks": 10,
+     "sweep": 47
+    },
+    "shared": {
+     "attestCleanUp": 1,
+     "binding": 2,
+     "championScan": 1,
+     "grantScan": 2,
+     "markCleanUp": 1,
+     "marketQueue": 1,
+     "mergeWork": 1,
+     "offRosterWalk": 1,
+     "queue": 1,
+     "rosterScan": 1,
+     "settle": 7,
+     "tdhDailyApply": 2,
+     "voteScan": 3
+    }
+   },
+   "chunkItemsBind": false,
+   "entryBlock": true,
+   "holds": true,
+   "importRecordsPerBlock": 6293,
+   "name": "ruleVersion17Opening",
+   "parts": {
+    "fenceCursor": 171,
+    "fill": 1174,
+    "free": 287,
+    "import": 6293,
+    "membershipDay": 2,
+    "noRu": 16,
+    "renewalMarks": 10,
+    "shared": 24,
+    "sweep": 47
+   },
+   "records": 8024,
+   "ruleVersion": 17,
+   "systemBudget": 2000000,
+   "systemChunkItems": 1024
+  },
+  {
+   "awardWalkDaysMax": 1,
+   "beside": 1731,
+   "block": "settle",
+   "byStep": {
+    "fill": 1174,
+    "free": {
+     "attestCleanUp": 6,
+     "championPass": 1,
+     "chunked": 13,
+     "ethCleanUp": 3,
+     "grantScan": 66,
+     "markCleanUp": 3,
+     "market": 6,
+     "mergeWork": 47,
+     "offRosterWalk": 15,
+     "ptdhSettle": 45,
+     "queue": 56,
+     "raise": 4,
+     "ratingScan": 12,
+     "rosterScan": 2,
+     "voteScan": 8
+    },
+    "noRu": {
+     "faultDayBeforeFirstUnit": 1,
+     "membershipAfterGap": 12,
+     "ratingScan": 1,
+     "settleFinish": 0,
+     "tdhHistory": 2
+    },
+    "separate": {
+     "fenceCursor": 171,
+     "import": 6293,
+     "membershipDay": 2,
+     "renewalMarks": 10,
+     "sweep": 47
+    },
+    "shared": {
+     "attestCleanUp": 1,
+     "binding": 2,
+     "championScan": 1,
+     "grantScan": 2,
+     "markCleanUp": 1,
+     "marketQueue": 1,
+     "mergeWork": 1,
+     "offRosterWalk": 1,
+     "queue": 1,
+     "rosterScan": 1,
+     "settle": 7,
+     "tdhDailyApply": 2,
+     "voteScan": 3
+    }
+   },
+   "chunkItemsBind": false,
+   "entryBlock": false,
+   "holds": true,
+   "importRecordsPerBlock": 6293,
+   "name": "ruleVersion18",
+   "parts": {
+    "fenceCursor": 171,
+    "fill": 1174,
+    "free": 287,
+    "import": 6293,
+    "membershipDay": 2,
+    "noRu": 16,
+    "renewalMarks": 10,
+    "shared": 24,
+    "sweep": 47
+   },
+   "records": 8024,
+   "ruleVersion": 18,
+   "systemBudget": 2000000,
+   "systemChunkItems": 1024
+  },
+  {
+   "awardWalkDaysMax": 1,
+   "beside": 1732,
+   "block": "settle",
+   "byStep": {
+    "fill": 1174,
+    "free": {
+     "attestCleanUp": 6,
+     "championPass": 1,
+     "chunked": 13,
+     "ethCleanUp": 3,
+     "grantScan": 66,
+     "markCleanUp": 3,
+     "market": 6,
+     "mergeWork": 47,
+     "offRosterWalk": 15,
+     "ptdhSettle": 45,
+     "queue": 56,
+     "raise": 4,
+     "ratingScan": 12,
+     "rosterScan": 2,
+     "voteScan": 8
+    },
+    "noRu": {
+     "faultDayBeforeFirstUnit": 1,
+     "membershipAfterGap": 12,
+     "ratingScan": 1,
+     "settleFinish": 0,
+     "tdhHistory": 2
+    },
+    "separate": {
+     "ethDeliverOpening": 1,
+     "fenceCursor": 171,
+     "import": 6293,
+     "membershipDay": 2,
+     "renewalMarks": 10,
+     "sweep": 47
+    },
+    "shared": {
+     "attestCleanUp": 1,
+     "binding": 2,
+     "championScan": 1,
+     "grantScan": 2,
+     "markCleanUp": 1,
+     "marketQueue": 1,
+     "mergeWork": 1,
+     "offRosterWalk": 1,
+     "queue": 1,
+     "rosterScan": 1,
+     "settle": 7,
+     "tdhDailyApply": 2,
+     "voteScan": 3
+    }
+   },
+   "chunkItemsBind": false,
+   "entryBlock": true,
+   "holds": true,
+   "importRecordsPerBlock": 6293,
+   "name": "ruleVersion18Opening",
+   "parts": {
+    "ethDeliverOpening": 1,
+    "fenceCursor": 171,
+    "fill": 1174,
+    "free": 287,
+    "import": 6293,
+    "membershipDay": 2,
+    "noRu": 16,
+    "renewalMarks": 10,
+    "shared": 24,
+    "sweep": 47
+   },
+   "records": 8025,
+   "ruleVersion": 18,
+   "systemBudget": 2000000,
+   "systemChunkItems": 1024
+  }
+ ],
+ "limit": 23776,
+ "margin": 100,
+ "markClean": [
+  {
+   "blocks": [
+    {
+     "markCleanAfter": [
+      100,
+      93
+     ],
+     "records": 187,
+     "ru": 1982700,
+     "units": 93
+    },
+    {
+     "markCleanAfter": [
+      100,
+      186
+     ],
+     "records": 187,
+     "ru": 1982700,
+     "units": 93
+    },
+    {
+     "markCleanAfter": [
+      100,
+      279
+     ],
+     "records": 187,
+     "ru": 1982700,
+     "units": 93
+    },
+    {
+     "markCleanAfter": [
+      102,
+      22
+     ],
+     "records": 188,
+     "ru": 1995700,
+     "units": 94
+    },
+    {
+     "markCleanAfter": [
+      102,
+      115
+     ],
+     "records": 187,
+     "ru": 1982700,
+     "units": 93
+    },
+    {
+     "markCleanAfter": [
+      102,
+      208
+     ],
+     "records": 187,
+     "ru": 1982700,
+     "units": 93
+    },
+    {
+     "markCleanAfter": [
+      103,
+      0
+     ],
+     "records": 152,
+     "ru": 1608000,
+     "units": 75
+    }
+   ],
+   "finishedDay": 102,
+   "markClean": [
+    100,
+    0
+   ],
+   "marks": {
+    "100": 350,
+    "102": 283
+   },
+   "room": 2000000,
+   "systemChunkItems": 1024
+  },
+  {
+   "blocks": [
+    {
+     "markCleanAfter": [
+      100,
+      13
+     ],
+     "records": 27,
+     "ru": 286700,
+     "units": 13
+    },
+    {
+     "markCleanAfter": [
+      100,
+      26
+     ],
+     "records": 27,
+     "ru": 286700,
+     "units": 13
+    },
+    {
+     "markCleanAfter": [
+      100,
+      39
+     ],
+     "records": 27,
+     "ru": 286700,
+     "units": 13
+    },
+    {
+     "markCleanAfter": [
+      100,
+      52
+     ],
+     "records": 27,
+     "ru": 286700,
+     "units": 13
+    },
+    {
+     "markCleanAfter": [
+      100,
+      65
+     ],
+     "records": 27,
+     "ru": 286700,
+     "units": 13
+    },
+    {
+     "markCleanAfter": [
+      100,
+      78
+     ],
+     "records": 27,
+     "ru": 286700,
+     "units": 13
+    },
+    {
+     "markCleanAfter": [
+      100,
+      91
+     ],
+     "records": 27,
+     "ru": 286700,
+     "units": 13
+    },
+    {
+     "markCleanAfter": [
+      100,
+      104
+     ],
+     "records": 27,
+     "ru": 286700,
+     "units": 13
+    },
+    {
+     "markCleanAfter": [
+      100,
+      117
+     ],
+     "records": 27,
+     "ru": 286700,
+     "units": 13
+    },
+    {
+     "markCleanAfter": [
+      100,
+      130
+     ],
+     "records": 27,
+     "ru": 286700,
+     "units": 13
+    },
+    {
+     "markCleanAfter": [
+      100,
+      143
+     ],
+     "records": 27,
+     "ru": 286700,
+     "units": 13
+    },
+    {
+     "markCleanAfter": [
+      100,
+      156
+     ],
+     "records": 27,
+     "ru": 286700,
+     "units": 13
+    },
+    {
+     "markCleanAfter": [
+      100,
+      169
+     ],
+     "records": 27,
+     "ru": 286700,
+     "units": 13
+    },
+    {
+     "markCleanAfter": [
+      100,
+      182
+     ],
+     "records": 27,
+     "ru": 286700,
+     "units": 13
+    },
+    {
+     "markCleanAfter": [
+      100,
+      195
+     ],
+     "records": 27,
+     "ru": 286700,
+     "units": 13
+    },
+    {
+     "markCleanAfter": [
+      100,
+      208
+     ],
+     "records": 27,
+     "ru": 286700,
+     "units": 13
+    },
+    {
+     "markCleanAfter": [
+      100,
+      221
+     ],
+     "records": 27,
+     "ru": 286700,
+     "units": 13
+    },
+    {
+     "markCleanAfter": [
+      100,
+      234
+     ],
+     "records": 27,
+     "ru": 286700,
+     "units": 13
+    },
+    {
+     "markCleanAfter": [
+      100,
+      247
+     ],
+     "records": 27,
+     "ru": 286700,
+     "units": 13
+    },
+    {
+     "markCleanAfter": [
+      100,
+      260
+     ],
+     "records": 27,
+     "ru": 286700,
+     "units": 13
+    },
+    {
+     "markCleanAfter": [
+      100,
+      273
+     ],
+     "records": 27,
+     "ru": 286700,
+     "units": 13
+    },
+    {
+     "markCleanAfter": [
+      100,
+      286
+     ],
+     "records": 27,
+     "ru": 286700,
+     "units": 13
+    },
+    {
+     "markCleanAfter": [
+      100,
+      299
+     ],
+     "records": 27,
+     "ru": 286700,
+     "units": 13
+    },
+    {
+     "markCleanAfter": [
+      100,
+      312
+     ],
+     "records": 27,
+     "ru": 286700,
+     "units": 13
+    },
+    {
+     "markCleanAfter": [
+      100,
+      325
+     ],
+     "records": 27,
+     "ru": 286700,
+     "units": 13
+    },
+    {
+     "markCleanAfter": [
+      100,
+      338
+     ],
+     "records": 27,
+     "ru": 286700,
+     "units": 13
+    },
+    {
+     "markCleanAfter": [
+      102,
+      1
+     ],
+     "records": 28,
+     "ru": 299700,
+     "units": 14
+    },
+    {
+     "markCleanAfter": [
+      102,
+      14
+     ],
+     "records": 27,
+     "ru": 286700,
+     "units": 13
+    },
+    {
+     "markCleanAfter": [
+      102,
+      27
+     ],
+     "records": 27,
+     "ru": 286700,
+     "units": 13
+    },
+    {
+     "markCleanAfter": [
+      102,
+      40
+     ],
+     "records": 27,
+     "ru": 286700,
+     "units": 13
+    },
+    {
+     "markCleanAfter": [
+      102,
+      53
+     ],
+     "records": 27,
+     "ru": 286700,
+     "units": 13
+    },
+    {
+     "markCleanAfter": [
+      102,
+      66
+     ],
+     "records": 27,
+     "ru": 286700,
+     "units": 13
+    },
+    {
+     "markCleanAfter": [
+      102,
+      79
+     ],
+     "records": 27,
+     "ru": 286700,
+     "units": 13
+    },
+    {
+     "markCleanAfter": [
+      102,
+      92
+     ],
+     "records": 27,
+     "ru": 286700,
+     "units": 13
+    },
+    {
+     "markCleanAfter": [
+      102,
+      105
+     ],
+     "records": 27,
+     "ru": 286700,
+     "units": 13
+    },
+    {
+     "markCleanAfter": [
+      102,
+      118
+     ],
+     "records": 27,
+     "ru": 286700,
+     "units": 13
+    },
+    {
+     "markCleanAfter": [
+      102,
+      131
+     ],
+     "records": 27,
+     "ru": 286700,
+     "units": 13
+    },
+    {
+     "markCleanAfter": [
+      102,
+      144
+     ],
+     "records": 27,
+     "ru": 286700,
+     "units": 13
+    },
+    {
+     "markCleanAfter": [
+      102,
+      157
+     ],
+     "records": 27,
+     "ru": 286700,
+     "units": 13
+    },
+    {
+     "markCleanAfter": [
+      102,
+      170
+     ],
+     "records": 27,
+     "ru": 286700,
+     "units": 13
+    },
+    {
+     "markCleanAfter": [
+      102,
+      183
+     ],
+     "records": 27,
+     "ru": 286700,
+     "units": 13
+    },
+    {
+     "markCleanAfter": [
+      102,
+      196
+     ],
+     "records": 27,
+     "ru": 286700,
+     "units": 13
+    },
+    {
+     "markCleanAfter": [
+      102,
+      209
+     ],
+     "records": 27,
+     "ru": 286700,
+     "units": 13
+    },
+    {
+     "markCleanAfter": [
+      102,
+      222
+     ],
+     "records": 27,
+     "ru": 286700,
+     "units": 13
+    },
+    {
+     "markCleanAfter": [
+      102,
+      235
+     ],
+     "records": 27,
+     "ru": 286700,
+     "units": 13
+    },
+    {
+     "markCleanAfter": [
+      102,
+      248
+     ],
+     "records": 27,
+     "ru": 286700,
+     "units": 13
+    },
+    {
+     "markCleanAfter": [
+      102,
+      261
+     ],
+     "records": 27,
+     "ru": 286700,
+     "units": 13
+    },
+    {
+     "markCleanAfter": [
+      102,
+      274
+     ],
+     "records": 27,
+     "ru": 286700,
+     "units": 13
+    },
+    {
+     "markCleanAfter": [
+      103,
+      0
+     ],
+     "records": 20,
+     "ru": 208800,
+     "units": 9
+    }
+   ],
+   "finishedDay": 102,
+   "markClean": [
+    100,
+    0
+   ],
+   "marks": {
+    "100": 350,
+    "102": 283
+   },
+   "room": 300000,
+   "systemChunkItems": 1024
+  },
+  {
+   "blocks": [
+    {
+     "markCleanAfter": [
+      100,
+      3
+     ],
+     "records": 7,
+     "ru": 74700,
+     "units": 3
+    },
+    {
+     "markCleanAfter": [
+      102,
+      0
+     ],
+     "records": 6,
+     "ru": 62800,
+     "units": 3
+    },
+    {
+     "markCleanAfter": [
+      102,
+      3
+     ],
+     "records": 7,
+     "ru": 74700,
+     "units": 3
+    },
+    {
+     "markCleanAfter": [
+      103,
+      0
+     ],
+     "records": 4,
+     "ru": 39200,
+     "units": 1
+    }
+   ],
+   "finishedDay": 102,
+   "markClean": [
+    100,
+    0
+   ],
+   "marks": {
+    "100": 5,
+    "102": 4
+   },
+   "room": 2000000,
+   "systemChunkItems": 3
+  }
+ ],
+ "markRead": [
+  {
+   "blockRu": 0,
+   "blockRuleVersion": 12,
+   "counted": {
+    "a": 5,
+    "b": 3,
+    "c": 0
+   },
+   "keyDays": {
+    "a": 5,
+    "b": 3,
+    "c": 0
+   },
+   "markClean": false,
+   "marks": [],
+   "readsMarks": false,
+   "startRuleVersion": 12
+  },
+  {
+   "blockRu": 2400,
+   "blockRuleVersion": 13,
+   "counted": {
+    "a": 5,
+    "b": 3,
+    "c": 0
+   },
+   "keyDays": {
+    "a": 5,
+    "b": 3,
+    "c": 0
+   },
+   "markClean": false,
+   "marks": [],
+   "mutationReadsMarks": {
+    "a": 0,
+    "b": 0,
+    "c": 0
+   },
+   "readsMarks": false,
+   "startRuleVersion": 12
+  },
+  {
+   "blockRu": 3700,
+   "blockRuleVersion": 13,
+   "counted": {
+    "a": 5,
+    "b": 3,
+    "c": 0
+   },
+   "keyDays": {
+    "a": 5,
+    "b": 3,
+    "c": 2
+   },
+   "markClean": true,
+   "marks": [
+    "a",
+    "b"
+   ],
+   "readsMarks": true,
+   "startRuleVersion": 13
+  }
+ ],
+ "markReadDay": {
+  "blocks": 2880,
+  "dayBudget": 5760000000,
+  "entryAt975": {
+   "12": "passes",
+   "13": "fails 70%"
+  },
+  "keys": 13796,
+  "markClean": 10656000,
+  "marks": 51045200,
+  "twoDayWalkMarks": 123402400,
+  "unknownVersionEntry": {
+   "checkFailures": [
+    "entry 1: rule version stays or goes up by one"
+   ],
+   "ruleVersion": 13
+  },
+  "worstDay12": 3902000800,
+  "worstDay13": 3963702000
+ },
+ "markSequence": {
+  "lagging": [
+   {
+    "attestDaysLeft": [
+     102,
+     103
+    ],
+    "cleanUp": {
+     "records": 3,
+     "ru": 32300,
+     "units": 1
+    },
+    "markCleanAfter": [
+     102,
+     1
+    ],
+    "markCleanAfterStart": [
+     102,
+     0
+    ],
+    "startDay": 102
+   },
+   {
+    "attestDaysLeft": [],
+    "cleanUp": {
+     "records": 9,
+     "ru": 92200,
+     "units": 3
+    },
+    "markCleanAfter": [
+     104,
+     0
+    ],
+    "markCleanAfterStart": [
+     102,
+     1
+    ],
+    "startDay": 103
+   }
+  ],
+  "mutationStartRewrites": [
+   102
+  ],
+  "mutationStartWritesAt12": {
+   "a": 0,
+   "b": 0,
+   "c": 0
+  },
+  "steps": [
+   {
+    "block": 1,
+    "event": "start 100",
+    "markCleanAfter": null,
+    "ruleVersion": 12
+   },
+   {
+    "block": 2,
+    "cleanUp": {
+     "records": 0,
+     "ru": 0,
+     "units": 0
+    },
+    "counted": {
+     "a": 5,
+     "b": 3,
+     "c": 0
+    },
+    "event": "units and finish 100",
+    "markCleanAfter": null,
+    "markReadRu": 2400,
+    "readsMarks": false,
+    "ruleVersion": 13
+   },
+   {
+    "block": 3,
+    "cleanUp": {
+     "records": 6,
+     "ru": 60400,
+     "units": 2
+    },
+    "counted": {
+     "a": 5,
+     "b": 3,
+     "c": 0
+    },
+    "event": "start, units and finish 101",
+    "markCleanAfter": [
+     102,
+     0
+    ],
+    "markReadRu": 3700,
+    "readsMarks": true,
+    "ruleVersion": 13
+   },
+   {
+    "block": 4,
+    "cleanUp": {
+     "records": 0,
+     "ru": 0,
+     "units": 0
+    },
+    "event": "no walk",
+    "markCleanAfter": [
+     102,
+     0
+    ],
+    "ruleVersion": 13
+   }
+  ]
+ },
+ "settleStart": [
+  {
+   "before": 703,
+   "days": 1,
+   "finishExtra": 0,
+   "from13": 2,
+   "keys": 350
+  },
+  {
+   "before": 1406,
+   "days": 2,
+   "finishExtra": 3,
+   "from13": 4,
+   "keys": 350
+  },
+  {
+   "before": 2108,
+   "days": 3,
+   "finishExtra": 5,
+   "from13": 5,
+   "keys": 350
+  },
+  {
+   "before": 2810,
+   "days": 4,
+   "finishExtra": 7,
+   "from13": 6,
+   "keys": 350
+  },
+  {
+   "before": 3512,
+   "days": 5,
+   "finishExtra": 9,
+   "from13": 7,
+   "keys": 350
+  },
+  {
+   "before": 4214,
+   "days": 6,
+   "finishExtra": 11,
+   "from13": 8,
+   "keys": 350
+  },
+  {
+   "before": 4916,
+   "days": 7,
+   "finishExtra": 13,
+   "from13": 9,
+   "keys": 350
+  }
+ ]
+}

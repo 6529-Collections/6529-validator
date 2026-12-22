@@ -1,0 +1,7 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc a3a5d83bfa40c3a4bd75bf5da4ec69ba6e63a12286ca74d9caa882cf98df09a2 # shrinks to (buckets, keys, issuance, pool, bps, p_total, v_total) = ([Bucket { id: 0, account: 100, key_id: Some(0), last_day: 7, unvested: 0, fees: 1, incident: None }, Bucket { id: 1, account: 100, key_id: Some(1), last_day: 9, unvested: 0, fees: 0, incident: None }, Bucket { id: 100, account: 100, key_id: None, last_day: 0, unvested: 0, fees: 0, incident: None }], [], 0, 0, 0, 0, 0), issued_total = 0, sizes = [1, 1, 1, 1, 1, 1]

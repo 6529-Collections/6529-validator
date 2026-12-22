@@ -1,0 +1,36 @@
+{
+ "description": "No result: the membership's identities out of order by their first wallets (P26 S6.6).",
+ "cycle": {
+  "block": 26215721,
+  "timestamp": 1792281599
+ },
+ "consolidation": {
+  "membership": [
+   [
+    "0x00000000000000000000000000000000000000b2",
+    "0x00000000000000000000000000000000000000c3"
+   ],
+   [
+    "0x00000000000000000000000000000000000000a1",
+    "0x00000000000000000000000000000000000000d4"
+   ]
+  ]
+ },
+ "transfers": [
+  {
+   "block": 5000,
+   "tx_index": 0,
+   "log_index": 0,
+   "batch_pos": 0,
+   "timestamp": 1783641599,
+   "tx": "0x0000000000000000000000000000000000000000000000000000000000114001",
+   "contract": "gradients",
+   "token": 1,
+   "from": "0x0000000000000000000000000000000000000000",
+   "to": "0x00000000000000000000000000000000000000c3",
+   "amount": 1
+  }
+ ],
+ "expected_invalid": "identities not strictly ascending by their first wallet (P26 S6.6)",
+ "derivation": "Each identity's wallets ascend and no wallet is in two identities, but the first wallets are B2 and then A1, which is lower. A reader that sorted the identities would group the same wallets; the rule refuses the input instead, so that the list has one written form."
+}

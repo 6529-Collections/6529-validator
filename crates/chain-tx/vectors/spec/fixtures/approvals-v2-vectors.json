@@ -1,0 +1,839 @@
+{
+  "description": "The bytes the 6529 chain checks for an approval: the event's topics and data for the approvals handler, and the storage slot and word for the route that proves the stored word. Computed by tools/make_vectors.py from the design's formulas, and checked against the contract by test/Vectors.t.sol. Every address, code and id is test data.",
+  "formulas": {
+    "addressWord": "12 zero bytes, then the 20-byte address",
+    "signersHash": "keccak256(for each signature-list entry in order: uint8 role || uint8 keyType || bytes32 address word)",
+    "id": "kind 1: keccak256(bytes32 txId || bytes32 signersHash); kinds 2 and 3: the digest",
+    "negatives": "the changeIds of the same id under the other two kinds, which must not count for this case",
+    "changeId": "keccak256(uint8 kind || bytes32 id), 33 bytes",
+    "callerCodeFacts": "(length of the caller's code << 24) | its first three bytes, with zeros where the code is shorter, read during the call; zero when the caller has no code",
+    "topics": "keccak256('Approved(address,bytes32,bytes32,uint56)'), the wallet's address word, networkId, changeId",
+    "data": "callerCodeFacts as one big-endian 32-byte word",
+    "mappingRoot": "0 when callerCodeFacts is not zero (a call made with code), 1 when it is zero (a call made without)",
+    "slot": "keccak256(changeId || keccak256(networkId || keccak256(addressWord(wallet) || bytes32(mappingRoot))))",
+    "word": "(callerCodeFacts << 64) | the approval's Ethereum block number, as a big-endian uint256; never zero",
+    "emptySlot": "the same key under the other mapping, which this call leaves untouched"
+  },
+  "event": {
+    "signature": "Approved(address,bytes32,bytes32,uint56)",
+    "topic0": "0x7ac92b0f559ea0dbfd17748c95df7aeec26ad0772a534a01ed73fb3266d76768"
+  },
+  "selectors": {
+    "approveTransaction(bytes32,bytes32,bytes32)": "0x766198c1",
+    "approveValidatorKeys(bytes32,bytes32)": "0xcde40bc4",
+    "approveProposal(bytes32,bytes32)": "0xde5d6bbc"
+  },
+  "networks": [
+    {
+      "name": "the 6529 chain, launch k = 1",
+      "networkId": "0xf2da16732d8b1807cf341522824d9942be9c3d21def66ac1ee79610191c7dedf"
+    },
+    {
+      "name": "a 6529 devnet",
+      "networkId": "0x53929f81f84ac199d1155e0cff0ae25cc43ca45d7434abdabf675c583f1c02b5"
+    }
+  ],
+  "emitter": {
+    "address": "0x9636a7bd8fa653d9cb1a718b7ccceeb97215603e",
+    "how": "CREATE2 through 0x4e59b44847b379578588920ca78fbf26c0b4956c with salt keccak256('6529chain.approvals.v2')",
+    "salt": "0x66761a969285b0fe364b1b24a5abae9786a167a47ef141167c8f774b183b98a0",
+    "initCodeHash": "0x0215b564ccdaa5cb5c6be4f4b2e5035e5ce135d1b8e3f4f8ff13f02c9f2e6e0d"
+  },
+  "logIndexes": "logIndexInReceipt is the log's place in its own receipt, which eth_log's logPos takes; each case is a lone approval in its own transaction, so it is 0. logIndexInBlock depends on the block's other transactions; test/fixtures/approvals-placement.json gives both indexes from real blocks.",
+  "signersHashCases": [
+    {
+      "name": "one entry: a key wallet as entry 0",
+      "entries": [
+        {
+          "role": 0,
+          "keyType": 1,
+          "address": "0x11d9aeaa62a21079059e7a2e6c32fd37a6225225"
+        }
+      ],
+      "encoded": "0x000100000000000000000000000011d9aeaa62a21079059e7a2e6c32fd37a6225225",
+      "signersHash": "0xef3eeeb2b1de684c260a1d4d21b10a9f186231911381eba57cdc953442f32ddf"
+    },
+    {
+      "name": "a key wallet as entry 0 and a key wallet co-signing",
+      "entries": [
+        {
+          "role": 0,
+          "keyType": 1,
+          "address": "0x11d9aeaa62a21079059e7a2e6c32fd37a6225225"
+        },
+        {
+          "role": 2,
+          "keyType": 1,
+          "address": "0x7ece69cca5a26f13790309bbac54cc20dc2a2465"
+        }
+      ],
+      "encoded": "0x000100000000000000000000000011d9aeaa62a21079059e7a2e6c32fd37a622522502010000000000000000000000007ece69cca5a26f13790309bbac54cc20dc2a2465",
+      "signersHash": "0xd591a42f97f8598dc94d2e049fba5d658cd67d08888c01dc05483f2779380d1d"
+    },
+    {
+      "name": "a contract wallet as entry 0, a key wallet and a contract wallet co-signing",
+      "entries": [
+        {
+          "role": 0,
+          "keyType": 3,
+          "address": "0x38f1de86cf679faf3f0e949ea8964b47df7043e6"
+        },
+        {
+          "role": 2,
+          "keyType": 3,
+          "address": "0x1d5985c9971c640e5de28d15ee70b24772437e2d"
+        },
+        {
+          "role": 2,
+          "keyType": 1,
+          "address": "0x7ece69cca5a26f13790309bbac54cc20dc2a2465"
+        }
+      ],
+      "encoded": "0x000300000000000000000000000038f1de86cf679faf3f0e949ea8964b47df7043e602030000000000000000000000001d5985c9971c640e5de28d15ee70b24772437e2d02010000000000000000000000007ece69cca5a26f13790309bbac54cc20dc2a2465",
+      "signersHash": "0xa22ac3adb50c4a484566f8e2b9b10f14cdb3346381554bb112fc707c70ae10dd"
+    },
+    {
+      "name": "a key wallet as entry 0 and a MERGE_SOURCE (role 5) key wallet",
+      "entries": [
+        {
+          "role": 0,
+          "keyType": 1,
+          "address": "0x11d9aeaa62a21079059e7a2e6c32fd37a6225225"
+        },
+        {
+          "role": 5,
+          "keyType": 1,
+          "address": "0x7ece69cca5a26f13790309bbac54cc20dc2a2465"
+        }
+      ],
+      "encoded": "0x000100000000000000000000000011d9aeaa62a21079059e7a2e6c32fd37a622522505010000000000000000000000007ece69cca5a26f13790309bbac54cc20dc2a2465",
+      "signersHash": "0x758f50e0a05a79e671a52ba684a0dbecb21c3806391b5d693d0736f651912b0f"
+    },
+    {
+      "name": "fee mode 2: a contract wallet as entry 0, the sponsor second, a contract wallet co-signing",
+      "entries": [
+        {
+          "role": 0,
+          "keyType": 3,
+          "address": "0x38f1de86cf679faf3f0e949ea8964b47df7043e6"
+        },
+        {
+          "role": 1,
+          "keyType": 1,
+          "address": "0x945503e2e9f12171f25bdc42f2802fdb5725de17"
+        },
+        {
+          "role": 2,
+          "keyType": 3,
+          "address": "0x1d5985c9971c640e5de28d15ee70b24772437e2d"
+        }
+      ],
+      "encoded": "0x000300000000000000000000000038f1de86cf679faf3f0e949ea8964b47df7043e60101000000000000000000000000945503e2e9f12171f25bdc42f2802fdb5725de1702030000000000000000000000001d5985c9971c640e5de28d15ee70b24772437e2d",
+      "signersHash": "0x9a1492d90b16bde6ce63a2cdb89f7ea33a2d28fdb114bddcb102efa8c98001b5"
+    },
+    {
+      "name": "order A: two co-signers in ascending order",
+      "entries": [
+        {
+          "role": 0,
+          "keyType": 3,
+          "address": "0x38f1de86cf679faf3f0e949ea8964b47df7043e6"
+        },
+        {
+          "role": 2,
+          "keyType": 1,
+          "address": "0x345622c3c529290175105a8581356e7659eca8c7"
+        },
+        {
+          "role": 2,
+          "keyType": 1,
+          "address": "0x7ece69cca5a26f13790309bbac54cc20dc2a2465"
+        }
+      ],
+      "encoded": "0x000300000000000000000000000038f1de86cf679faf3f0e949ea8964b47df7043e60201000000000000000000000000345622c3c529290175105a8581356e7659eca8c702010000000000000000000000007ece69cca5a26f13790309bbac54cc20dc2a2465",
+      "signersHash": "0x986c847546d722573f5f9b425749f334609ff5d0a8f0efad36529a169e467e76"
+    },
+    {
+      "name": "order B: the same co-signers in the other order (the chain refuses it, co-signers must ascend; its hash shows order counts)",
+      "entries": [
+        {
+          "role": 0,
+          "keyType": 3,
+          "address": "0x38f1de86cf679faf3f0e949ea8964b47df7043e6"
+        },
+        {
+          "role": 2,
+          "keyType": 1,
+          "address": "0x7ece69cca5a26f13790309bbac54cc20dc2a2465"
+        },
+        {
+          "role": 2,
+          "keyType": 1,
+          "address": "0x345622c3c529290175105a8581356e7659eca8c7"
+        }
+      ],
+      "encoded": "0x000300000000000000000000000038f1de86cf679faf3f0e949ea8964b47df7043e602010000000000000000000000007ece69cca5a26f13790309bbac54cc20dc2a24650201000000000000000000000000345622c3c529290175105a8581356e7659eca8c7",
+      "signersHash": "0xbe98fd1a91b317c3f27295b55cbb681fb2385ea6e3931a70bf057f96fa3db470"
+    },
+    {
+      "name": "key type A: the co-signer as a key wallet",
+      "entries": [
+        {
+          "role": 0,
+          "keyType": 1,
+          "address": "0x11d9aeaa62a21079059e7a2e6c32fd37a6225225"
+        },
+        {
+          "role": 2,
+          "keyType": 1,
+          "address": "0x1d5985c9971c640e5de28d15ee70b24772437e2d"
+        }
+      ],
+      "encoded": "0x000100000000000000000000000011d9aeaa62a21079059e7a2e6c32fd37a622522502010000000000000000000000001d5985c9971c640e5de28d15ee70b24772437e2d",
+      "signersHash": "0xc93568d9cf1efd1fa8a1684df6be2adbf0bd6ea1d5e6ec42088f9ef2f7780caf"
+    },
+    {
+      "name": "key type B: the same co-signer as a contract wallet",
+      "entries": [
+        {
+          "role": 0,
+          "keyType": 1,
+          "address": "0x11d9aeaa62a21079059e7a2e6c32fd37a6225225"
+        },
+        {
+          "role": 2,
+          "keyType": 3,
+          "address": "0x1d5985c9971c640e5de28d15ee70b24772437e2d"
+        }
+      ],
+      "encoded": "0x000100000000000000000000000011d9aeaa62a21079059e7a2e6c32fd37a622522502030000000000000000000000001d5985c9971c640e5de28d15ee70b24772437e2d",
+      "signersHash": "0xcc023871e6f455673556e3a45c21de971ee35b877872962c69237c244f1145be"
+    }
+  ],
+  "codeFactsExamples": [
+    {
+      "name": "no code: a key wallet, or a contract inside its constructor",
+      "code": "0x",
+      "codeLength": 0,
+      "firstThreeBytes": "0x000000",
+      "callerCodeFacts": 0,
+      "data": "0x0000000000000000000000000000000000000000000000000000000000000000",
+      "mappingRoot": 1
+    },
+    {
+      "name": "an EIP-7702 account: 23 bytes that begin 0xef0100",
+      "code": "0xef0100343d338a2e14b0551bded0298798ded39fcd3ffc",
+      "codeLength": 23,
+      "firstThreeBytes": "0xef0100",
+      "callerCodeFacts": 401539328,
+      "data": "0x0000000000000000000000000000000000000000000000000000000017ef0100",
+      "mappingRoot": 0
+    },
+    {
+      "name": "a Safe v1.4.1 proxy",
+      "code": "0x608060405273ffffffffffffffffffffffffffffffffffffffff600054167fa619486e0000000000000000000000000000000000000000000000000000000060003514156050578060005260206000f35b3660008037600080366000845af43d6000803e60008114156070573d6000fd5b3d6000f3fea264697066735822122003d1488ee65e08fa41e58e888a9865554c535f2c77126a82cb4c0f917f31441364736f6c63430007060033",
+      "codeLength": 171,
+      "firstThreeBytes": "0x608060",
+      "callerCodeFacts": 2875228256,
+      "data": "0x00000000000000000000000000000000000000000000000000000000ab608060",
+      "mappingRoot": 0
+    },
+    {
+      "name": "code of one byte",
+      "code": "0xfe",
+      "codeLength": 1,
+      "firstThreeBytes": "0xfe0000",
+      "callerCodeFacts": 33423360,
+      "data": "0x0000000000000000000000000000000000000000000000000000000001fe0000",
+      "mappingRoot": 0
+    },
+    {
+      "name": "code of two bytes",
+      "code": "0x6080",
+      "codeLength": 2,
+      "firstThreeBytes": "0x608000",
+      "callerCodeFacts": 39878656,
+      "data": "0x0000000000000000000000000000000000000000000000000000000002608000",
+      "mappingRoot": 0
+    },
+    {
+      "name": "code of three bytes that begin as a delegation does but is not 23 bytes long",
+      "code": "0xef0100",
+      "codeLength": 3,
+      "firstThreeBytes": "0xef0100",
+      "callerCodeFacts": 65995008,
+      "data": "0x0000000000000000000000000000000000000000000000000000000003ef0100",
+      "mappingRoot": 0
+    },
+    {
+      "name": "code of 24 bytes that begins as a delegation does",
+      "code": "0xef0100343d338a2e14b0551bded0298798ded39fcd3ffc00",
+      "codeLength": 24,
+      "firstThreeBytes": "0xef0100",
+      "callerCodeFacts": 418316544,
+      "data": "0x0000000000000000000000000000000000000000000000000000000018ef0100",
+      "mappingRoot": 0
+    },
+    {
+      "name": "code of 23 bytes that does not begin as a delegation does",
+      "code": "0xef0101343d338a2e14b0551bded0298798ded39fcd3ffc",
+      "codeLength": 23,
+      "firstThreeBytes": "0xef0101",
+      "callerCodeFacts": 401539329,
+      "data": "0x0000000000000000000000000000000000000000000000000000000017ef0101",
+      "mappingRoot": 0
+    }
+  ],
+  "handlerMustSkip": [
+    {
+      "why": "data is empty",
+      "emitter": "0x9636a7bd8fa653d9cb1a718b7ccceeb97215603e",
+      "topics": [
+        "0x7ac92b0f559ea0dbfd17748c95df7aeec26ad0772a534a01ed73fb3266d76768",
+        "0x00000000000000000000000038f1de86cf679faf3f0e949ea8964b47df7043e6",
+        "0x53929f81f84ac199d1155e0cff0ae25cc43ca45d7434abdabf675c583f1c02b5",
+        "0x72cbcd3da19cc96c61f7b8060ec87d5162136ea83bf86c24015ca1266b6df6c4"
+      ],
+      "data": "0x"
+    },
+    {
+      "why": "data of two words",
+      "emitter": "0x9636a7bd8fa653d9cb1a718b7ccceeb97215603e",
+      "topics": [
+        "0x7ac92b0f559ea0dbfd17748c95df7aeec26ad0772a534a01ed73fb3266d76768",
+        "0x00000000000000000000000038f1de86cf679faf3f0e949ea8964b47df7043e6",
+        "0x53929f81f84ac199d1155e0cff0ae25cc43ca45d7434abdabf675c583f1c02b5",
+        "0x72cbcd3da19cc96c61f7b8060ec87d5162136ea83bf86c24015ca1266b6df6c4"
+      ],
+      "data": "0x00000000000000000000000000000000000000000000000000000000ab6080600000000000000000000000000000000000000000000000000000000000000000"
+    },
+    {
+      "why": "code facts with a bit set above bit 55",
+      "emitter": "0x9636a7bd8fa653d9cb1a718b7ccceeb97215603e",
+      "topics": [
+        "0x7ac92b0f559ea0dbfd17748c95df7aeec26ad0772a534a01ed73fb3266d76768",
+        "0x00000000000000000000000038f1de86cf679faf3f0e949ea8964b47df7043e6",
+        "0x53929f81f84ac199d1155e0cff0ae25cc43ca45d7434abdabf675c583f1c02b5",
+        "0x72cbcd3da19cc96c61f7b8060ec87d5162136ea83bf86c24015ca1266b6df6c4"
+      ],
+      "data": "0x00000000000000000000000000000000000000000000000001000000ab608060"
+    },
+    {
+      "why": "code facts with a length of zero and a non-zero prefix",
+      "emitter": "0x9636a7bd8fa653d9cb1a718b7ccceeb97215603e",
+      "topics": [
+        "0x7ac92b0f559ea0dbfd17748c95df7aeec26ad0772a534a01ed73fb3266d76768",
+        "0x00000000000000000000000038f1de86cf679faf3f0e949ea8964b47df7043e6",
+        "0x53929f81f84ac199d1155e0cff0ae25cc43ca45d7434abdabf675c583f1c02b5",
+        "0x72cbcd3da19cc96c61f7b8060ec87d5162136ea83bf86c24015ca1266b6df6c4"
+      ],
+      "data": "0x0000000000000000000000000000000000000000000000000000000000608060"
+    },
+    {
+      "why": "three topics",
+      "emitter": "0x9636a7bd8fa653d9cb1a718b7ccceeb97215603e",
+      "topics": [
+        "0x7ac92b0f559ea0dbfd17748c95df7aeec26ad0772a534a01ed73fb3266d76768",
+        "0x00000000000000000000000038f1de86cf679faf3f0e949ea8964b47df7043e6",
+        "0x53929f81f84ac199d1155e0cff0ae25cc43ca45d7434abdabf675c583f1c02b5"
+      ],
+      "data": "0x00000000000000000000000000000000000000000000000000000000ab608060"
+    },
+    {
+      "why": "five topics",
+      "emitter": "0x9636a7bd8fa653d9cb1a718b7ccceeb97215603e",
+      "topics": [
+        "0x7ac92b0f559ea0dbfd17748c95df7aeec26ad0772a534a01ed73fb3266d76768",
+        "0x00000000000000000000000038f1de86cf679faf3f0e949ea8964b47df7043e6",
+        "0x53929f81f84ac199d1155e0cff0ae25cc43ca45d7434abdabf675c583f1c02b5",
+        "0x72cbcd3da19cc96c61f7b8060ec87d5162136ea83bf86c24015ca1266b6df6c4",
+        "0x72cbcd3da19cc96c61f7b8060ec87d5162136ea83bf86c24015ca1266b6df6c4"
+      ],
+      "data": "0x00000000000000000000000000000000000000000000000000000000ab608060"
+    },
+    {
+      "why": "the first version's event, with three topics after its own first topic and no data",
+      "emitter": "0x9636a7bd8fa653d9cb1a718b7ccceeb97215603e",
+      "topics": [
+        "0xbd9189285dd46303d473d615ccdbe081a34d3524861c59e294f002a06cb5c889",
+        "0x00000000000000000000000038f1de86cf679faf3f0e949ea8964b47df7043e6",
+        "0x53929f81f84ac199d1155e0cff0ae25cc43ca45d7434abdabf675c583f1c02b5",
+        "0x72cbcd3da19cc96c61f7b8060ec87d5162136ea83bf86c24015ca1266b6df6c4"
+      ],
+      "data": "0x"
+    },
+    {
+      "why": "another event's first topic",
+      "emitter": "0x9636a7bd8fa653d9cb1a718b7ccceeb97215603e",
+      "topics": [
+        "0xe61dfe69f5f8bcb164eb272fa83698f7677181c3215df991534fb076dbe6be05",
+        "0x00000000000000000000000038f1de86cf679faf3f0e949ea8964b47df7043e6",
+        "0x53929f81f84ac199d1155e0cff0ae25cc43ca45d7434abdabf675c583f1c02b5",
+        "0x72cbcd3da19cc96c61f7b8060ec87d5162136ea83bf86c24015ca1266b6df6c4"
+      ],
+      "data": "0x00000000000000000000000000000000000000000000000000000000ab608060"
+    },
+    {
+      "why": "another network's id",
+      "emitter": "0x9636a7bd8fa653d9cb1a718b7ccceeb97215603e",
+      "topics": [
+        "0x7ac92b0f559ea0dbfd17748c95df7aeec26ad0772a534a01ed73fb3266d76768",
+        "0x00000000000000000000000038f1de86cf679faf3f0e949ea8964b47df7043e6",
+        "0xf2da16732d8b1807cf341522824d9942be9c3d21def66ac1ee79610191c7dedf",
+        "0x72cbcd3da19cc96c61f7b8060ec87d5162136ea83bf86c24015ca1266b6df6c4"
+      ],
+      "data": "0x00000000000000000000000000000000000000000000000000000000ab608060"
+    },
+    {
+      "why": "a wallet word with a non-zero high byte",
+      "emitter": "0x9636a7bd8fa653d9cb1a718b7ccceeb97215603e",
+      "topics": [
+        "0x7ac92b0f559ea0dbfd17748c95df7aeec26ad0772a534a01ed73fb3266d76768",
+        "0x01000000000000000000000038f1de86cf679faf3f0e949ea8964b47df7043e6",
+        "0x53929f81f84ac199d1155e0cff0ae25cc43ca45d7434abdabf675c583f1c02b5",
+        "0x72cbcd3da19cc96c61f7b8060ec87d5162136ea83bf86c24015ca1266b6df6c4"
+      ],
+      "data": "0x00000000000000000000000000000000000000000000000000000000ab608060"
+    },
+    {
+      "why": "the zero wallet",
+      "emitter": "0x9636a7bd8fa653d9cb1a718b7ccceeb97215603e",
+      "topics": [
+        "0x7ac92b0f559ea0dbfd17748c95df7aeec26ad0772a534a01ed73fb3266d76768",
+        "0x0000000000000000000000000000000000000000000000000000000000000000",
+        "0x53929f81f84ac199d1155e0cff0ae25cc43ca45d7434abdabf675c583f1c02b5",
+        "0x72cbcd3da19cc96c61f7b8060ec87d5162136ea83bf86c24015ca1266b6df6c4"
+      ],
+      "data": "0x00000000000000000000000000000000000000000000000000000000ab608060"
+    },
+    {
+      "why": "a zero changeId",
+      "emitter": "0x9636a7bd8fa653d9cb1a718b7ccceeb97215603e",
+      "topics": [
+        "0x7ac92b0f559ea0dbfd17748c95df7aeec26ad0772a534a01ed73fb3266d76768",
+        "0x00000000000000000000000038f1de86cf679faf3f0e949ea8964b47df7043e6",
+        "0x53929f81f84ac199d1155e0cff0ae25cc43ca45d7434abdabf675c583f1c02b5",
+        "0x0000000000000000000000000000000000000000000000000000000000000000"
+      ],
+      "data": "0x00000000000000000000000000000000000000000000000000000000ab608060"
+    },
+    {
+      "why": "emitted by another contract",
+      "emitter": "0x47494b65b096ff470aba8404aba0c23d71f43f34",
+      "topics": [
+        "0x7ac92b0f559ea0dbfd17748c95df7aeec26ad0772a534a01ed73fb3266d76768",
+        "0x00000000000000000000000038f1de86cf679faf3f0e949ea8964b47df7043e6",
+        "0x53929f81f84ac199d1155e0cff0ae25cc43ca45d7434abdabf675c583f1c02b5",
+        "0x72cbcd3da19cc96c61f7b8060ec87d5162136ea83bf86c24015ca1266b6df6c4"
+      ],
+      "data": "0x00000000000000000000000000000000000000000000000000000000ab608060"
+    }
+  ],
+  "caseCount": 12,
+  "cases": [
+    {
+      "name": "kind 1 TRANSACTION, a key wallet, an address with leading zero bytes, the 6529 chain, launch k = 1, block 21000000",
+      "kind": 1,
+      "function": "approveTransaction(bytes32,bytes32,bytes32)",
+      "calldata": "0x766198c1f2da16732d8b1807cf341522824d9942be9c3d21def66ac1ee79610191c7dedf311596c7776db419dbccf41d09df22f94eb4bb0f3791c0d332de99da631918cca22ac3adb50c4a484566f8e2b9b10f14cdb3346381554bb112fc707c70ae10dd",
+      "inputs": {
+        "networkId": "0xf2da16732d8b1807cf341522824d9942be9c3d21def66ac1ee79610191c7dedf",
+        "wallet": "0x000000000000000000000000000000000000beef",
+        "txId": "0x311596c7776db419dbccf41d09df22f94eb4bb0f3791c0d332de99da631918cc",
+        "signersHash": "0xa22ac3adb50c4a484566f8e2b9b10f14cdb3346381554bb112fc707c70ae10dd",
+        "signerList": "a contract wallet as entry 0, a key wallet and a contract wallet co-signing"
+      },
+      "id": "0xfbfb6e7a348895d08127ef77014c5879386282e5e82e89a8cadc688ca2619362",
+      "changeId": "0x570b4fd0e088435e2c88ca6ea6bf54a13081ba3f5f16ce3be0265d6eefb7b028",
+      "negatives": {
+        "2": "0x105025d43bddf2e48fc9a54d23fe4dc64cb07de603d1f64258948ae895652761",
+        "3": "0x4ed2de5007a621f1f71e85dc1ac46ee2309ebd84398821bf37524c0688e4208b"
+      },
+      "emitter": "0x9636a7bd8fa653d9cb1a718b7ccceeb97215603e",
+      "callerCode": "0x",
+      "callerCodeFacts": 0,
+      "topics": [
+        "0x7ac92b0f559ea0dbfd17748c95df7aeec26ad0772a534a01ed73fb3266d76768",
+        "0x000000000000000000000000000000000000000000000000000000000000beef",
+        "0xf2da16732d8b1807cf341522824d9942be9c3d21def66ac1ee79610191c7dedf",
+        "0x570b4fd0e088435e2c88ca6ea6bf54a13081ba3f5f16ce3be0265d6eefb7b028"
+      ],
+      "data": "0x0000000000000000000000000000000000000000000000000000000000000000",
+      "blockNumber": 21000000,
+      "logIndexInReceipt": 0,
+      "mappingRoot": 1,
+      "slot": "0xe12181a69f741352f315ca780ae0e7a261a79102d9d3d2a06ec22067ec2d81b4",
+      "word": "0x0000000000000000000000000000000000000000000000000000000001406f40",
+      "emptySlot": "0xfa933615e87b5bb397f87fd3f173db5cbe00cbe5213d9c21c9805bc61777182a"
+    },
+    {
+      "name": "kind 1 TRANSACTION, a contract of one zero byte, the address of all ones, a 6529 devnet, block 4294967296",
+      "kind": 1,
+      "function": "approveTransaction(bytes32,bytes32,bytes32)",
+      "calldata": "0x766198c153929f81f84ac199d1155e0cff0ae25cc43ca45d7434abdabf675c583f1c02b526498175bb47e35b6b627a55b0b6161a2da9dc7684f6a4be7ed665df384e050e9a1492d90b16bde6ce63a2cdb89f7ea33a2d28fdb114bddcb102efa8c98001b5",
+      "inputs": {
+        "networkId": "0x53929f81f84ac199d1155e0cff0ae25cc43ca45d7434abdabf675c583f1c02b5",
+        "wallet": "0xffffffffffffffffffffffffffffffffffffffff",
+        "txId": "0x26498175bb47e35b6b627a55b0b6161a2da9dc7684f6a4be7ed665df384e050e",
+        "signersHash": "0x9a1492d90b16bde6ce63a2cdb89f7ea33a2d28fdb114bddcb102efa8c98001b5",
+        "signerList": "fee mode 2: a contract wallet as entry 0, the sponsor second, a contract wallet co-signing"
+      },
+      "id": "0x10e2f9f59feef57a2860837e6b934cd5179d91c66bfe0ad9e6216ac5cc25da12",
+      "changeId": "0x24834b4db6ad24dc3ece6a89e8f2ea03979d59fcc6ae359f204c1dde75c801a9",
+      "negatives": {
+        "2": "0xf4eafaf56bcdad99b76e413018924a02feebc50a7488de684b7425c73d09b418",
+        "3": "0x102b792ae08f83c2ccba740b781900410d9e8ae388991ed8c95493da43e506b0"
+      },
+      "emitter": "0x9636a7bd8fa653d9cb1a718b7ccceeb97215603e",
+      "callerCode": "0x00",
+      "callerCodeFacts": 16777216,
+      "topics": [
+        "0x7ac92b0f559ea0dbfd17748c95df7aeec26ad0772a534a01ed73fb3266d76768",
+        "0x000000000000000000000000ffffffffffffffffffffffffffffffffffffffff",
+        "0x53929f81f84ac199d1155e0cff0ae25cc43ca45d7434abdabf675c583f1c02b5",
+        "0x24834b4db6ad24dc3ece6a89e8f2ea03979d59fcc6ae359f204c1dde75c801a9"
+      ],
+      "data": "0x0000000000000000000000000000000000000000000000000000000001000000",
+      "blockNumber": 4294967296,
+      "logIndexInReceipt": 0,
+      "mappingRoot": 0,
+      "slot": "0x0533c98a8fc58211d9406d69aca6b8c822dcd03c349bf259967579c47b9915c0",
+      "word": "0x0000000000000000000000000000000000000000010000000000000100000000",
+      "emptySlot": "0xf8c9bdc443fe0f989c24fe1c3b7b8a4bced50f75a191c963e8eb738ffc38eb21"
+    },
+    {
+      "name": "kind 1 TRANSACTION, a test EIP-7702 account, the 6529 chain, launch k = 1, block 18446744073709551615",
+      "kind": 1,
+      "function": "approveTransaction(bytes32,bytes32,bytes32)",
+      "calldata": "0x766198c1f2da16732d8b1807cf341522824d9942be9c3d21def66ac1ee79610191c7dedf0000000000000000000000000000000000000000000000000000000000000001ef3eeeb2b1de684c260a1d4d21b10a9f186231911381eba57cdc953442f32ddf",
+      "inputs": {
+        "networkId": "0xf2da16732d8b1807cf341522824d9942be9c3d21def66ac1ee79610191c7dedf",
+        "wallet": "0xecc5de399af107e2f47b7a332cc261de3a47c8fc",
+        "txId": "0x0000000000000000000000000000000000000000000000000000000000000001",
+        "signersHash": "0xef3eeeb2b1de684c260a1d4d21b10a9f186231911381eba57cdc953442f32ddf",
+        "signerList": "one entry: a key wallet as entry 0"
+      },
+      "id": "0x05e0800a3e592a8c51efbf6972b2f87d65bcec4dcde4fe45beb30c440f0041b6",
+      "changeId": "0xb09b076ed5c22da2b6a6451ae627ff772a0648bd5ba356e330dd24dd545a4b3d",
+      "negatives": {
+        "2": "0x31e4796e812079dba0b78028a7f61dc2140eeb3d97610015d20ade6bd397d783",
+        "3": "0xa8a0c200540ee28c950b5ce1d2b40209673c9fbc1f9d14af930f585217b17c3a"
+      },
+      "emitter": "0x9636a7bd8fa653d9cb1a718b7ccceeb97215603e",
+      "callerCode": "0xef0100343d338a2e14b0551bded0298798ded39fcd3ffc",
+      "callerCodeFacts": 401539328,
+      "topics": [
+        "0x7ac92b0f559ea0dbfd17748c95df7aeec26ad0772a534a01ed73fb3266d76768",
+        "0x000000000000000000000000ecc5de399af107e2f47b7a332cc261de3a47c8fc",
+        "0xf2da16732d8b1807cf341522824d9942be9c3d21def66ac1ee79610191c7dedf",
+        "0xb09b076ed5c22da2b6a6451ae627ff772a0648bd5ba356e330dd24dd545a4b3d"
+      ],
+      "data": "0x0000000000000000000000000000000000000000000000000000000017ef0100",
+      "blockNumber": 18446744073709551615,
+      "logIndexInReceipt": 0,
+      "mappingRoot": 0,
+      "slot": "0xbbacce3289e9f369f07f00e14e1774f89320f2f224914703ab9f28783534b1c1",
+      "word": "0x000000000000000000000000000000000000000017ef0100ffffffffffffffff",
+      "emptySlot": "0xc65fa8e43132e0c263356416691882d9c520bb86110d502e4c832f2c78b0f10b"
+    },
+    {
+      "name": "kind 1 TRANSACTION, a test Safe, a 6529 devnet, block 1",
+      "kind": 1,
+      "function": "approveTransaction(bytes32,bytes32,bytes32)",
+      "calldata": "0x766198c153929f81f84ac199d1155e0cff0ae25cc43ca45d7434abdabf675c583f1c02b5ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff758f50e0a05a79e671a52ba684a0dbecb21c3806391b5d693d0736f651912b0f",
+      "inputs": {
+        "networkId": "0x53929f81f84ac199d1155e0cff0ae25cc43ca45d7434abdabf675c583f1c02b5",
+        "wallet": "0x38f1de86cf679faf3f0e949ea8964b47df7043e6",
+        "txId": "0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "signersHash": "0x758f50e0a05a79e671a52ba684a0dbecb21c3806391b5d693d0736f651912b0f",
+        "signerList": "a key wallet as entry 0 and a MERGE_SOURCE (role 5) key wallet"
+      },
+      "id": "0x2abd9c89e988b464cd49840bbe0e50632502632eecc2392faeac45de5c908406",
+      "changeId": "0x72cbcd3da19cc96c61f7b8060ec87d5162136ea83bf86c24015ca1266b6df6c4",
+      "negatives": {
+        "2": "0x5ebae9a713236d81c6c38f83e3c94a6e8be2f0b22e85f9e2591c0c6079404851",
+        "3": "0xceb12d1f0732a631497a4c043e509c3a94e6faed4e8eebfddb051ddc250dc6ec"
+      },
+      "emitter": "0x9636a7bd8fa653d9cb1a718b7ccceeb97215603e",
+      "callerCode": "0x608060405273ffffffffffffffffffffffffffffffffffffffff600054167fa619486e0000000000000000000000000000000000000000000000000000000060003514156050578060005260206000f35b3660008037600080366000845af43d6000803e60008114156070573d6000fd5b3d6000f3fea264697066735822122003d1488ee65e08fa41e58e888a9865554c535f2c77126a82cb4c0f917f31441364736f6c63430007060033",
+      "callerCodeFacts": 2875228256,
+      "topics": [
+        "0x7ac92b0f559ea0dbfd17748c95df7aeec26ad0772a534a01ed73fb3266d76768",
+        "0x00000000000000000000000038f1de86cf679faf3f0e949ea8964b47df7043e6",
+        "0x53929f81f84ac199d1155e0cff0ae25cc43ca45d7434abdabf675c583f1c02b5",
+        "0x72cbcd3da19cc96c61f7b8060ec87d5162136ea83bf86c24015ca1266b6df6c4"
+      ],
+      "data": "0x00000000000000000000000000000000000000000000000000000000ab608060",
+      "blockNumber": 1,
+      "logIndexInReceipt": 0,
+      "mappingRoot": 0,
+      "slot": "0x1490ecbe2f0f0eef75582ea9346669486f180c4c19b06c4d6bffebaf945ba24d",
+      "word": "0x0000000000000000000000000000000000000000ab6080600000000000000001",
+      "emptySlot": "0xd66f9103eca89101f700152bdb23a3c7c1687cfd5e7286c940bb6529c580c3ae"
+    },
+    {
+      "name": "kind 2 VALIDATOR_KEYS, a contract of one zero byte, the address of all ones, the 6529 chain, launch k = 1, block 4294967296",
+      "kind": 2,
+      "function": "approveValidatorKeys(bytes32,bytes32)",
+      "calldata": "0xcde40bc4f2da16732d8b1807cf341522824d9942be9c3d21def66ac1ee79610191c7dedf196d366135943f1b694a0be6515e658cfd9ece54f411b074e00aa458c448c1bf",
+      "inputs": {
+        "networkId": "0xf2da16732d8b1807cf341522824d9942be9c3d21def66ac1ee79610191c7dedf",
+        "wallet": "0xffffffffffffffffffffffffffffffffffffffff",
+        "digest": "0x196d366135943f1b694a0be6515e658cfd9ece54f411b074e00aa458c448c1bf"
+      },
+      "id": "0x196d366135943f1b694a0be6515e658cfd9ece54f411b074e00aa458c448c1bf",
+      "changeId": "0xe593ccea090326153a84bbd0ffca7f7263481f68cc1bfb000ef15d3ae083b540",
+      "negatives": {
+        "1": "0x856eb0bd3fb2cd6f9bf2878031c49c3dfa22fc1a77441c215c8ce7c21cf3af18",
+        "3": "0x291ebc26d4b490cfe192ef85e7656b41b2d0c3c880a8785f107a54bf9e58ba3d"
+      },
+      "emitter": "0x9636a7bd8fa653d9cb1a718b7ccceeb97215603e",
+      "callerCode": "0x00",
+      "callerCodeFacts": 16777216,
+      "topics": [
+        "0x7ac92b0f559ea0dbfd17748c95df7aeec26ad0772a534a01ed73fb3266d76768",
+        "0x000000000000000000000000ffffffffffffffffffffffffffffffffffffffff",
+        "0xf2da16732d8b1807cf341522824d9942be9c3d21def66ac1ee79610191c7dedf",
+        "0xe593ccea090326153a84bbd0ffca7f7263481f68cc1bfb000ef15d3ae083b540"
+      ],
+      "data": "0x0000000000000000000000000000000000000000000000000000000001000000",
+      "blockNumber": 4294967296,
+      "logIndexInReceipt": 0,
+      "mappingRoot": 0,
+      "slot": "0x017f546b75aa0ab28929f508173fb1517ce97202b61237b0c4fac2d6b9a123f9",
+      "word": "0x0000000000000000000000000000000000000000010000000000000100000000",
+      "emptySlot": "0xb5d8655df9d0b36420436527b50ba2054db4752c1d1064de899ec5b2fca0dad7"
+    },
+    {
+      "name": "kind 2 VALIDATOR_KEYS, a test EIP-7702 account, a 6529 devnet, block 18446744073709551615",
+      "kind": 2,
+      "function": "approveValidatorKeys(bytes32,bytes32)",
+      "calldata": "0xcde40bc453929f81f84ac199d1155e0cff0ae25cc43ca45d7434abdabf675c583f1c02b5ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "inputs": {
+        "networkId": "0x53929f81f84ac199d1155e0cff0ae25cc43ca45d7434abdabf675c583f1c02b5",
+        "wallet": "0xecc5de399af107e2f47b7a332cc261de3a47c8fc",
+        "digest": "0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+      },
+      "id": "0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "changeId": "0x7914ba2a29bf8f0d49a57b128b7f0cce6475f0bdd7b8247267d4516450d53434",
+      "negatives": {
+        "1": "0x02a0f2d2b92e1b8c9cc103818a30b344401fce2fb233101610dfdd1a24afee09",
+        "3": "0x77e52885b690ab0d0d7a7d122bdd613974b18af78e70f5831809d58d11141981"
+      },
+      "emitter": "0x9636a7bd8fa653d9cb1a718b7ccceeb97215603e",
+      "callerCode": "0xef0100343d338a2e14b0551bded0298798ded39fcd3ffc",
+      "callerCodeFacts": 401539328,
+      "topics": [
+        "0x7ac92b0f559ea0dbfd17748c95df7aeec26ad0772a534a01ed73fb3266d76768",
+        "0x000000000000000000000000ecc5de399af107e2f47b7a332cc261de3a47c8fc",
+        "0x53929f81f84ac199d1155e0cff0ae25cc43ca45d7434abdabf675c583f1c02b5",
+        "0x7914ba2a29bf8f0d49a57b128b7f0cce6475f0bdd7b8247267d4516450d53434"
+      ],
+      "data": "0x0000000000000000000000000000000000000000000000000000000017ef0100",
+      "blockNumber": 18446744073709551615,
+      "logIndexInReceipt": 0,
+      "mappingRoot": 0,
+      "slot": "0x8c7c4d0d801837e7581644407f7b48a238a4ee4da0c4f690fdb36f23e1025cba",
+      "word": "0x000000000000000000000000000000000000000017ef0100ffffffffffffffff",
+      "emptySlot": "0xbf8f4accb49b2860db10524b6de064ba11390b212de9158e02f86114e9260da0"
+    },
+    {
+      "name": "kind 2 VALIDATOR_KEYS, a test Safe, the 6529 chain, launch k = 1, block 1",
+      "kind": 2,
+      "function": "approveValidatorKeys(bytes32,bytes32)",
+      "calldata": "0xcde40bc4f2da16732d8b1807cf341522824d9942be9c3d21def66ac1ee79610191c7dedf00000000000000000000000000000000000000000000000000000000000000ff",
+      "inputs": {
+        "networkId": "0xf2da16732d8b1807cf341522824d9942be9c3d21def66ac1ee79610191c7dedf",
+        "wallet": "0x38f1de86cf679faf3f0e949ea8964b47df7043e6",
+        "digest": "0x00000000000000000000000000000000000000000000000000000000000000ff"
+      },
+      "id": "0x00000000000000000000000000000000000000000000000000000000000000ff",
+      "changeId": "0x26b3c74ec213aef694b9cd8cc37e665953037a9a1006386825f618910021a059",
+      "negatives": {
+        "1": "0x06cc8c01650493320f1197e2cbd0bc58e1cdc3689bf0785d120561d4277aeabc",
+        "3": "0x259a09b1a8518b13c737808a5c8f4c68e23a405b571491cccb4773a684be8d8f"
+      },
+      "emitter": "0x9636a7bd8fa653d9cb1a718b7ccceeb97215603e",
+      "callerCode": "0x608060405273ffffffffffffffffffffffffffffffffffffffff600054167fa619486e0000000000000000000000000000000000000000000000000000000060003514156050578060005260206000f35b3660008037600080366000845af43d6000803e60008114156070573d6000fd5b3d6000f3fea264697066735822122003d1488ee65e08fa41e58e888a9865554c535f2c77126a82cb4c0f917f31441364736f6c63430007060033",
+      "callerCodeFacts": 2875228256,
+      "topics": [
+        "0x7ac92b0f559ea0dbfd17748c95df7aeec26ad0772a534a01ed73fb3266d76768",
+        "0x00000000000000000000000038f1de86cf679faf3f0e949ea8964b47df7043e6",
+        "0xf2da16732d8b1807cf341522824d9942be9c3d21def66ac1ee79610191c7dedf",
+        "0x26b3c74ec213aef694b9cd8cc37e665953037a9a1006386825f618910021a059"
+      ],
+      "data": "0x00000000000000000000000000000000000000000000000000000000ab608060",
+      "blockNumber": 1,
+      "logIndexInReceipt": 0,
+      "mappingRoot": 0,
+      "slot": "0x2410d8c787eb6505f7f7d14baa2cc5298994e63fa23dc2807266ca50a4e749ba",
+      "word": "0x0000000000000000000000000000000000000000ab6080600000000000000001",
+      "emptySlot": "0x3a2008dbf7b67dcea263b20bf629802fe4bb92f2534973291bb20138bd11712d"
+    },
+    {
+      "name": "kind 2 VALIDATOR_KEYS, a key wallet, an address with leading zero bytes, a 6529 devnet, block 21000000",
+      "kind": 2,
+      "function": "approveValidatorKeys(bytes32,bytes32)",
+      "calldata": "0xcde40bc453929f81f84ac199d1155e0cff0ae25cc43ca45d7434abdabf675c583f1c02b5bb7ecf3dcf0e0e9c2ec0e908972619f1e3c4bd0052bedd6b75cb4dba36ba2f19",
+      "inputs": {
+        "networkId": "0x53929f81f84ac199d1155e0cff0ae25cc43ca45d7434abdabf675c583f1c02b5",
+        "wallet": "0x000000000000000000000000000000000000beef",
+        "digest": "0xbb7ecf3dcf0e0e9c2ec0e908972619f1e3c4bd0052bedd6b75cb4dba36ba2f19"
+      },
+      "id": "0xbb7ecf3dcf0e0e9c2ec0e908972619f1e3c4bd0052bedd6b75cb4dba36ba2f19",
+      "changeId": "0x71f6757ac905924b2886218f10d6dd1697def14d2b13ccffbba90f67d4b2fa4e",
+      "negatives": {
+        "1": "0xf4e37c57d9b09490c950f096261c84fc1084868d09d216c3d5dad83432ce7edb",
+        "3": "0xa026df20f9c249b120f88de5c490264a6b16e4dd9e0ac64439153a35877b0e69"
+      },
+      "emitter": "0x9636a7bd8fa653d9cb1a718b7ccceeb97215603e",
+      "callerCode": "0x",
+      "callerCodeFacts": 0,
+      "topics": [
+        "0x7ac92b0f559ea0dbfd17748c95df7aeec26ad0772a534a01ed73fb3266d76768",
+        "0x000000000000000000000000000000000000000000000000000000000000beef",
+        "0x53929f81f84ac199d1155e0cff0ae25cc43ca45d7434abdabf675c583f1c02b5",
+        "0x71f6757ac905924b2886218f10d6dd1697def14d2b13ccffbba90f67d4b2fa4e"
+      ],
+      "data": "0x0000000000000000000000000000000000000000000000000000000000000000",
+      "blockNumber": 21000000,
+      "logIndexInReceipt": 0,
+      "mappingRoot": 1,
+      "slot": "0x419705e2ace131ec0a227c35b6b35257d08cfddd20b7470a46461cbb7f23140a",
+      "word": "0x0000000000000000000000000000000000000000000000000000000001406f40",
+      "emptySlot": "0x50f3914d84598c0512d2901635e4d8f65ea7bb33b2064f56a408f04bcb544bf4"
+    },
+    {
+      "name": "kind 3 PROPOSAL, a test EIP-7702 account, the 6529 chain, launch k = 1, block 18446744073709551615",
+      "kind": 3,
+      "function": "approveProposal(bytes32,bytes32)",
+      "calldata": "0xde5d6bbcf2da16732d8b1807cf341522824d9942be9c3d21def66ac1ee79610191c7dedf196d366135943f1b694a0be6515e658cfd9ece54f411b074e00aa458c448c1bf",
+      "inputs": {
+        "networkId": "0xf2da16732d8b1807cf341522824d9942be9c3d21def66ac1ee79610191c7dedf",
+        "wallet": "0xecc5de399af107e2f47b7a332cc261de3a47c8fc",
+        "digest": "0x196d366135943f1b694a0be6515e658cfd9ece54f411b074e00aa458c448c1bf"
+      },
+      "id": "0x196d366135943f1b694a0be6515e658cfd9ece54f411b074e00aa458c448c1bf",
+      "changeId": "0x291ebc26d4b490cfe192ef85e7656b41b2d0c3c880a8785f107a54bf9e58ba3d",
+      "negatives": {
+        "1": "0x856eb0bd3fb2cd6f9bf2878031c49c3dfa22fc1a77441c215c8ce7c21cf3af18",
+        "2": "0xe593ccea090326153a84bbd0ffca7f7263481f68cc1bfb000ef15d3ae083b540"
+      },
+      "emitter": "0x9636a7bd8fa653d9cb1a718b7ccceeb97215603e",
+      "callerCode": "0xef0100343d338a2e14b0551bded0298798ded39fcd3ffc",
+      "callerCodeFacts": 401539328,
+      "topics": [
+        "0x7ac92b0f559ea0dbfd17748c95df7aeec26ad0772a534a01ed73fb3266d76768",
+        "0x000000000000000000000000ecc5de399af107e2f47b7a332cc261de3a47c8fc",
+        "0xf2da16732d8b1807cf341522824d9942be9c3d21def66ac1ee79610191c7dedf",
+        "0x291ebc26d4b490cfe192ef85e7656b41b2d0c3c880a8785f107a54bf9e58ba3d"
+      ],
+      "data": "0x0000000000000000000000000000000000000000000000000000000017ef0100",
+      "blockNumber": 18446744073709551615,
+      "logIndexInReceipt": 0,
+      "mappingRoot": 0,
+      "slot": "0x0ab1769913ebacb8b251f312e7c94231b2d2ddf813a72f01d63bfd0baea068df",
+      "word": "0x000000000000000000000000000000000000000017ef0100ffffffffffffffff",
+      "emptySlot": "0xd9e103e4757497be14b0c6992319da0d6e3d75507e1e4ce0ab83d40226282912"
+    },
+    {
+      "name": "kind 3 PROPOSAL, a test Safe, a 6529 devnet, block 1",
+      "kind": 3,
+      "function": "approveProposal(bytes32,bytes32)",
+      "calldata": "0xde5d6bbc53929f81f84ac199d1155e0cff0ae25cc43ca45d7434abdabf675c583f1c02b5ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "inputs": {
+        "networkId": "0x53929f81f84ac199d1155e0cff0ae25cc43ca45d7434abdabf675c583f1c02b5",
+        "wallet": "0x38f1de86cf679faf3f0e949ea8964b47df7043e6",
+        "digest": "0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+      },
+      "id": "0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "changeId": "0x77e52885b690ab0d0d7a7d122bdd613974b18af78e70f5831809d58d11141981",
+      "negatives": {
+        "1": "0x02a0f2d2b92e1b8c9cc103818a30b344401fce2fb233101610dfdd1a24afee09",
+        "2": "0x7914ba2a29bf8f0d49a57b128b7f0cce6475f0bdd7b8247267d4516450d53434"
+      },
+      "emitter": "0x9636a7bd8fa653d9cb1a718b7ccceeb97215603e",
+      "callerCode": "0x608060405273ffffffffffffffffffffffffffffffffffffffff600054167fa619486e0000000000000000000000000000000000000000000000000000000060003514156050578060005260206000f35b3660008037600080366000845af43d6000803e60008114156070573d6000fd5b3d6000f3fea264697066735822122003d1488ee65e08fa41e58e888a9865554c535f2c77126a82cb4c0f917f31441364736f6c63430007060033",
+      "callerCodeFacts": 2875228256,
+      "topics": [
+        "0x7ac92b0f559ea0dbfd17748c95df7aeec26ad0772a534a01ed73fb3266d76768",
+        "0x00000000000000000000000038f1de86cf679faf3f0e949ea8964b47df7043e6",
+        "0x53929f81f84ac199d1155e0cff0ae25cc43ca45d7434abdabf675c583f1c02b5",
+        "0x77e52885b690ab0d0d7a7d122bdd613974b18af78e70f5831809d58d11141981"
+      ],
+      "data": "0x00000000000000000000000000000000000000000000000000000000ab608060",
+      "blockNumber": 1,
+      "logIndexInReceipt": 0,
+      "mappingRoot": 0,
+      "slot": "0x925d960e72d7cdebd0fe7b2b25288e2e15173e26ce727b3cc386512f97d78a0e",
+      "word": "0x0000000000000000000000000000000000000000ab6080600000000000000001",
+      "emptySlot": "0x6b32b40604db621afb68820d62c6b952458b13c88f2ec7fb93a4b1ce1aca08d3"
+    },
+    {
+      "name": "kind 3 PROPOSAL, a key wallet, an address with leading zero bytes, the 6529 chain, launch k = 1, block 21000000",
+      "kind": 3,
+      "function": "approveProposal(bytes32,bytes32)",
+      "calldata": "0xde5d6bbcf2da16732d8b1807cf341522824d9942be9c3d21def66ac1ee79610191c7dedf00000000000000000000000000000000000000000000000000000000000000ff",
+      "inputs": {
+        "networkId": "0xf2da16732d8b1807cf341522824d9942be9c3d21def66ac1ee79610191c7dedf",
+        "wallet": "0x000000000000000000000000000000000000beef",
+        "digest": "0x00000000000000000000000000000000000000000000000000000000000000ff"
+      },
+      "id": "0x00000000000000000000000000000000000000000000000000000000000000ff",
+      "changeId": "0x259a09b1a8518b13c737808a5c8f4c68e23a405b571491cccb4773a684be8d8f",
+      "negatives": {
+        "1": "0x06cc8c01650493320f1197e2cbd0bc58e1cdc3689bf0785d120561d4277aeabc",
+        "2": "0x26b3c74ec213aef694b9cd8cc37e665953037a9a1006386825f618910021a059"
+      },
+      "emitter": "0x9636a7bd8fa653d9cb1a718b7ccceeb97215603e",
+      "callerCode": "0x",
+      "callerCodeFacts": 0,
+      "topics": [
+        "0x7ac92b0f559ea0dbfd17748c95df7aeec26ad0772a534a01ed73fb3266d76768",
+        "0x000000000000000000000000000000000000000000000000000000000000beef",
+        "0xf2da16732d8b1807cf341522824d9942be9c3d21def66ac1ee79610191c7dedf",
+        "0x259a09b1a8518b13c737808a5c8f4c68e23a405b571491cccb4773a684be8d8f"
+      ],
+      "data": "0x0000000000000000000000000000000000000000000000000000000000000000",
+      "blockNumber": 21000000,
+      "logIndexInReceipt": 0,
+      "mappingRoot": 1,
+      "slot": "0xe0e7b27f3899086ede5c7fd2497f9c7de9d07e13f049e97c7730eddef0a92fe8",
+      "word": "0x0000000000000000000000000000000000000000000000000000000001406f40",
+      "emptySlot": "0x75b2539422addd8edf573e6340a208110ea22e70ffaac4823bd1d9bec4bcc9be"
+    },
+    {
+      "name": "kind 3 PROPOSAL, a contract of one zero byte, the address of all ones, a 6529 devnet, block 4294967296",
+      "kind": 3,
+      "function": "approveProposal(bytes32,bytes32)",
+      "calldata": "0xde5d6bbc53929f81f84ac199d1155e0cff0ae25cc43ca45d7434abdabf675c583f1c02b5bb7ecf3dcf0e0e9c2ec0e908972619f1e3c4bd0052bedd6b75cb4dba36ba2f19",
+      "inputs": {
+        "networkId": "0x53929f81f84ac199d1155e0cff0ae25cc43ca45d7434abdabf675c583f1c02b5",
+        "wallet": "0xffffffffffffffffffffffffffffffffffffffff",
+        "digest": "0xbb7ecf3dcf0e0e9c2ec0e908972619f1e3c4bd0052bedd6b75cb4dba36ba2f19"
+      },
+      "id": "0xbb7ecf3dcf0e0e9c2ec0e908972619f1e3c4bd0052bedd6b75cb4dba36ba2f19",
+      "changeId": "0xa026df20f9c249b120f88de5c490264a6b16e4dd9e0ac64439153a35877b0e69",
+      "negatives": {
+        "1": "0xf4e37c57d9b09490c950f096261c84fc1084868d09d216c3d5dad83432ce7edb",
+        "2": "0x71f6757ac905924b2886218f10d6dd1697def14d2b13ccffbba90f67d4b2fa4e"
+      },
+      "emitter": "0x9636a7bd8fa653d9cb1a718b7ccceeb97215603e",
+      "callerCode": "0x00",
+      "callerCodeFacts": 16777216,
+      "topics": [
+        "0x7ac92b0f559ea0dbfd17748c95df7aeec26ad0772a534a01ed73fb3266d76768",
+        "0x000000000000000000000000ffffffffffffffffffffffffffffffffffffffff",
+        "0x53929f81f84ac199d1155e0cff0ae25cc43ca45d7434abdabf675c583f1c02b5",
+        "0xa026df20f9c249b120f88de5c490264a6b16e4dd9e0ac64439153a35877b0e69"
+      ],
+      "data": "0x0000000000000000000000000000000000000000000000000000000001000000",
+      "blockNumber": 4294967296,
+      "logIndexInReceipt": 0,
+      "mappingRoot": 0,
+      "slot": "0x93acc5bc2d135fa5b3d4a18640eb43128c94747d1d69ffecfb40051b2cb2747c",
+      "word": "0x0000000000000000000000000000000000000000010000000000000100000000",
+      "emptySlot": "0x348753f11475756d964fd101ad0abc049bf9b08879ff1c90db7efe119ef1ba86"
+    }
+  ]
+}

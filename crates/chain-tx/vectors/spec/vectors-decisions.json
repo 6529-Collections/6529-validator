@@ -1,0 +1,7385 @@
+{
+ "moderationHook": {
+  "decisionId": "0x4289d76e396d9f540c35b7ca7f02d463b5972973ede61cf3bda7e0c47f457664",
+  "log": [
+   {
+    "step": 0,
+    "op": "DECISION_CREATE moderated",
+    "code": 0,
+    "detail": 0,
+    "returned": [
+     "0x4289d76e396d9f540c35b7ca7f02d463b5972973ede61cf3bda7e0c47f457664",
+     1
+    ],
+    "appStateRoot": "0xcf53acf49a866e50f9d22af7ef836167b189cf5a247231da29ddde290ba06788",
+    "records": 6,
+    "decisionId": "0x4289d76e396d9f540c35b7ca7f02d463b5972973ede61cf3bda7e0c47f457664"
+   },
+   {
+    "step": 1,
+    "op": "DECISION_OPEN moderated",
+    "code": 0,
+    "detail": 0,
+    "appStateRoot": "0xaaa56b1378feadf442ba0dfaa9936f2f453b4a4db3b58b90c37875e3df9abacf",
+    "records": 6
+   },
+   {
+    "step": 2,
+    "op": "SUBMISSION_CREATE m1",
+    "code": 0,
+    "detail": 0,
+    "returned": "0xc77dc2765245b7f2d1b5cab2de0d4bcde37fd8e3dea74fab539bc0a32d980369",
+    "appStateRoot": "0x2dd5bdd3fed7a43fc33dd0282e960d6ac1359b71c7e23ce1b1519d93a9115eff",
+    "records": 12
+   },
+   {
+    "step": 3,
+    "op": "SUBMISSION_CREATE m2",
+    "code": 0,
+    "detail": 0,
+    "returned": "0x58ebfeb59bf8f743f0ad7809c039146b0b0de9eeee57f2c65dce9bdabdce0b70",
+    "appStateRoot": "0x1fa63ff7a94b17a92623bad56023e339eab23c62b161c2c021fdbb6a5171c2db",
+    "records": 17
+   },
+   {
+    "step": 4,
+    "op": "MODERATION_DECIDE e1",
+    "code": 0,
+    "detail": 0,
+    "appStateRoot": "0xd5344014c6b4a7f80b86e541dec129aa359be48d0bb9192e54555415f87214d8",
+    "records": 16
+   }
+  ]
+ },
+ "about": "P61 1.16 (rule version 7): decisions, entries, votes, the count, releases, the vote scan, polls and rule version 7's prices; Decision export (rule version 18): exportSettings; and Submission edits (rule version 17): submissionEdit. Handlers run on one tree each; membership and credit are inputs. Test data only. Hex is 0x-prefixed; integers are JSON numbers.",
+ "rv7DecisionOps": [
+  {
+   "op": "DECISION_CREATE",
+   "body": {
+    "waveId": "0xbb9b0d9e187e1557182bf1c546140a6f68095c62324a4002893fb8ba3198ff67",
+    "expectedVersion": 1,
+    "submitGroup": {
+     "groupId": "0x0000000000000000000000000000000000000000000000000000000000000000",
+     "version": 0
+    },
+    "voteGroup": {
+     "groupId": "0x0000000000000000000000000000000000000000000000000000000000000000",
+     "version": 0
+    },
+    "metadataCid": "0x01551220848ddc1a4124f000731fe492dc1c5396d66cdf2077642bc2c4154323cd3e8b33",
+    "decision": {
+     "kind": 1,
+     "creditSource": 1,
+     "creditParam": "0x0000000000000000000000000000000000000000000000000000000000000000",
+     "creditor": "0x0000000000000000000000000000000000000000000000000000000000000000",
+     "creditScope": 1,
+     "creditMode": 1,
+     "minVote": -9007199254740991,
+     "maxVote": 9007199254740991,
+     "perEntryCap": 0,
+     "participationStart": 0,
+     "participationEnd": 0,
+     "votingStart": 0,
+     "votingEnd": 0,
+     "firstResult": 1795086400000,
+     "gaps": [
+      86400000
+     ],
+     "rolling": true,
+     "scheduleEnd": 0,
+     "timeLock": 3600000,
+     "winnersPerResult": 1,
+     "maxEntriesPerAuthor": 3,
+     "outcomeTemplateHash": "0x93d0ad59156b2db1d149fcf7c7cc8104d8def71931ddbe889e9b3381087a5d09",
+     "ballots": 1,
+     "threshold": 0,
+     "holdMs": 0,
+     "maxWinners": 0
+    }
+   },
+   "code": 0,
+   "detail": 0
+  },
+  {
+   "op": "DECISION_OPEN",
+   "body": {
+    "decisionId": "0x9fcf010267b0408cd459c91cd0220ee293442b162d1a54e0263b7b6ec7b4bf01",
+    "expectedConfigVersion": 1,
+    "workCreditAU": 0,
+    "workFundTokens": 0
+   },
+   "code": 0,
+   "detail": 0
+  },
+  {
+   "op": "DECISION_ARCHIVE",
+   "body": {
+    "decisionId": "0x9fcf010267b0408cd459c91cd0220ee293442b162d1a54e0263b7b6ec7b4bf01",
+    "expectedConfigVersion": 1,
+    "disposition": 1
+   },
+   "code": 0,
+   "detail": 0
+  },
+  {
+   "op": "WAVE_PAUSE_SET",
+   "body": {
+    "decisionId": "0x9fcf010267b0408cd459c91cd0220ee293442b162d1a54e0263b7b6ec7b4bf01",
+    "expectedConfigVersion": 1,
+    "pauseId": 0,
+    "expectedPauseVersion": 0,
+    "start": 1795000000000,
+    "end": 0,
+    "reason": 1
+   },
+   "code": 0,
+   "detail": 0
+  },
+  {
+   "op": "WAVE_PAUSE_REMOVE",
+   "body": {
+    "decisionId": "0x9fcf010267b0408cd459c91cd0220ee293442b162d1a54e0263b7b6ec7b4bf01",
+    "pauseId": 1,
+    "expectedPauseVersion": 1
+   },
+   "code": 0,
+   "detail": 0
+  },
+  {
+   "op": "SUBMISSION_CREATE",
+   "body": {
+    "decisionId": "0x9fcf010267b0408cd459c91cd0220ee293442b162d1a54e0263b7b6ec7b4bf01",
+    "expectedConfigVersion": 1,
+    "manifestHash": "0x93dcd048f763518bf2741a180b78d61663d4de11e562c33d7842e7dfecb181e3",
+    "contentCid": "0x01551220848ddc1a4124f000731fe492dc1c5396d66cdf2077642bc2c4154323cd3e8b33"
+   },
+   "code": 0,
+   "detail": 0
+  },
+  {
+   "op": "SUBMISSION_WITHDRAW",
+   "body": {
+    "entryId": "0x5d7548dcfdbe3b986263ca69785b191ade71f021722dba8c6dbb5575c9fd971d",
+    "expectedVersion": 1
+   },
+   "code": 0,
+   "detail": 0
+  },
+  {
+   "op": "VOTE_SET",
+   "body": {
+    "decisionId": "0x9fcf010267b0408cd459c91cd0220ee293442b162d1a54e0263b7b6ec7b4bf01",
+    "expectedConfigVersion": 1,
+    "entryId": "0x5d7548dcfdbe3b986263ca69785b191ade71f021722dba8c6dbb5575c9fd971d",
+    "amount": -5,
+    "priorVoteVersion": 0,
+    "budgetScope": 1
+   },
+   "code": 0,
+   "detail": 0
+  },
+  {
+   "op": "SETTLEMENT_REQUEST",
+   "body": {
+    "decisionId": "0x9fcf010267b0408cd459c91cd0220ee293442b162d1a54e0263b7b6ec7b4bf01",
+    "occurrence": 0,
+    "maxEntries": 73
+   },
+   "code": 0,
+   "detail": 0
+  },
+  {
+   "op": "VOTE_RELEASE",
+   "body": {
+    "decisionId": "0x9fcf010267b0408cd459c91cd0220ee293442b162d1a54e0263b7b6ec7b4bf01",
+    "voter": "0xef36b18483a3151320bd4d82d692f460037071307f48a573179a5751a0e83373"
+   },
+   "code": 0,
+   "detail": 0
+  },
+  {
+   "op": "POLL_CREATE",
+   "body": {
+    "waveId": "0xbb9b0d9e187e1557182bf1c546140a6f68095c62324a4002893fb8ba3198ff67",
+    "optionsHash": "0xe5de200a7987b15f8d4bf4a40d86c1e576f51bed2bfe03c1fe4674e66daf3eb6",
+    "optionCount": 2,
+    "maxChoices": 1,
+    "closeTime": 1795086400000,
+    "minTdh": 1,
+    "onlyPosters": false,
+    "snapshotDay": 1
+   },
+   "code": 0,
+   "detail": 0
+  },
+  {
+   "op": "POLL_BALLOT_SET",
+   "body": {
+    "pollId": "0x2dc63a4d87ac0631c8146b1b72513e6b09b00498e51fb2721b433569f7081af5",
+    "selection": 1,
+    "priorVersion": 0,
+    "wallet": "0x1111111111111111111111111111111111111111"
+   },
+   "code": 0,
+   "detail": 0
+  },
+  {
+   "op": "DECISION_CREATE",
+   "change": {
+    "waveId": "0x0000000000000000000000000000000000000000000000000000000000000000"
+   },
+   "code": 269,
+   "detail": 65536
+  },
+  {
+   "op": "DECISION_CREATE",
+   "change": {
+    "expectedVersion": 0
+   },
+   "code": 265,
+   "detail": 131072
+  },
+  {
+   "op": "DECISION_CREATE",
+   "change": {
+    "submitGroup": {
+     "groupId": "0x0000000000000000000000000000000000000000000000000000000000000000",
+     "version": 2
+    }
+   },
+   "code": 269,
+   "detail": 196608
+  },
+  {
+   "op": "DECISION_CREATE",
+   "change": {
+    "voteGroup": {
+     "groupId": "0x0000000000000000000000000000000000000000000000000000000000000000",
+     "version": 1
+    }
+   },
+   "code": 269,
+   "detail": 262144
+  },
+  {
+   "op": "DECISION_CREATE",
+   "change": {
+    "metadataCid": "0x0155"
+   },
+   "code": 273,
+   "detail": 327680
+  },
+  {
+   "op": "DECISION_OPEN",
+   "change": {
+    "workCreditAU": 1
+   },
+   "code": 269,
+   "detail": 196608
+  },
+  {
+   "op": "DECISION_OPEN",
+   "change": {
+    "workFundTokens": 1
+   },
+   "code": 269,
+   "detail": 262144
+  },
+  {
+   "op": "DECISION_ARCHIVE",
+   "change": {
+    "disposition": 2
+   },
+   "code": 266,
+   "detail": 196608
+  },
+  {
+   "op": "WAVE_PAUSE_SET",
+   "change": {
+    "expectedPauseVersion": 1
+   },
+   "code": 269,
+   "detail": 262144
+  },
+  {
+   "op": "WAVE_PAUSE_SET",
+   "change": {
+    "end": 1794999999999
+   },
+   "code": 269,
+   "detail": 393216
+  },
+  {
+   "op": "WAVE_PAUSE_SET",
+   "change": {
+    "reason": 7
+   },
+   "code": 266,
+   "detail": 458752
+  },
+  {
+   "op": "WAVE_PAUSE_REMOVE",
+   "change": {
+    "pauseId": 0
+   },
+   "code": 265,
+   "detail": 131072
+  },
+  {
+   "op": "WAVE_PAUSE_REMOVE",
+   "change": {
+    "expectedPauseVersion": 0
+   },
+   "code": 265,
+   "detail": 196608
+  },
+  {
+   "op": "SUBMISSION_CREATE",
+   "change": {
+    "manifestHash": "0x0000000000000000000000000000000000000000000000000000000000000000"
+   },
+   "code": 269,
+   "detail": 196608
+  },
+  {
+   "op": "SUBMISSION_CREATE",
+   "change": {
+    "contentCid": "0x"
+   },
+   "code": 273,
+   "detail": 262144
+  },
+  {
+   "op": "SUBMISSION_WITHDRAW",
+   "change": {
+    "expectedVersion": 0
+   },
+   "code": 265,
+   "detail": 131072
+  },
+  {
+   "op": "VOTE_SET",
+   "change": {
+    "amount": 9007199254740992
+   },
+   "code": 265,
+   "detail": 262144
+  },
+  {
+   "op": "VOTE_SET",
+   "change": {
+    "budgetScope": 3
+   },
+   "code": 266,
+   "detail": 393216
+  },
+  {
+   "op": "SETTLEMENT_REQUEST",
+   "change": {
+    "maxEntries": 0
+   },
+   "code": 265,
+   "detail": 196608
+  },
+  {
+   "op": "SETTLEMENT_REQUEST",
+   "change": {
+    "maxEntries": 1025
+   },
+   "code": 265,
+   "detail": 196608
+  },
+  {
+   "op": "VOTE_RELEASE",
+   "change": {
+    "voter": "0x0000000000000000000000000000000000000000000000000000000000000000"
+   },
+   "code": 269,
+   "detail": 131072
+  },
+  {
+   "op": "POLL_CREATE",
+   "change": {
+    "optionCount": 33
+   },
+   "code": 265,
+   "detail": 196608
+  },
+  {
+   "op": "POLL_CREATE",
+   "change": {
+    "maxChoices": 3
+   },
+   "code": 269,
+   "detail": 262144
+  },
+  {
+   "op": "POLL_CREATE",
+   "change": {
+    "closeTime": 1794999999999
+   },
+   "code": 269,
+   "detail": 327680
+  },
+  {
+   "op": "POLL_CREATE",
+   "change": {
+    "closeTime": 1797592000001
+   },
+   "code": 269,
+   "detail": 327680
+  },
+  {
+   "op": "POLL_CREATE",
+   "change": {
+    "minTdh": 0
+   },
+   "code": 265,
+   "detail": 393216
+  },
+  {
+   "op": "POLL_BALLOT_SET",
+   "change": {
+    "selection": 0
+   },
+   "code": 269,
+   "detail": 131072
+  },
+  {
+   "op": "POLL_BALLOT_SET",
+   "change": {
+    "wallet": "0x0000000000000000000000000000000000000000"
+   },
+   "code": 269,
+   "detail": 262144
+  },
+  {
+   "op": "DECISION_CREATE",
+   "configChange": {
+    "kind": 2
+   },
+   "code": 269,
+   "detail": 393239
+  },
+  {
+   "op": "DECISION_CREATE",
+   "configChange": {
+    "creditSource": 2
+   },
+   "code": 266,
+   "detail": 393218
+  },
+  {
+   "op": "DECISION_CREATE",
+   "configChange": {
+    "creditParam": "0x1f58e3714941155a55b7eed3032634f123c5052aafdaa0eb5443dfadec94be11"
+   },
+   "code": 269,
+   "detail": 393219
+  },
+  {
+   "op": "DECISION_CREATE",
+   "configChange": {
+    "creditor": "0x32714b8f2d7b5032ebd107862d7dbfdeb8350eb51173b4651e7d9014acac16e0"
+   },
+   "code": 269,
+   "detail": 393220
+  },
+  {
+   "op": "DECISION_CREATE",
+   "configChange": {
+    "creditScope": 3
+   },
+   "code": 266,
+   "detail": 393221
+  },
+  {
+   "op": "DECISION_CREATE",
+   "configChange": {
+    "creditMode": 2
+   },
+   "code": 266,
+   "detail": 393222
+  },
+  {
+   "op": "DECISION_CREATE",
+   "configChange": {
+    "minVote": 1
+   },
+   "code": 265,
+   "detail": 393223
+  },
+  {
+   "op": "DECISION_CREATE",
+   "configChange": {
+    "maxVote": 0
+   },
+   "code": 265,
+   "detail": 393224
+  },
+  {
+   "op": "DECISION_CREATE",
+   "configChange": {
+    "perEntryCap": 9007199254740992
+   },
+   "code": 265,
+   "detail": 393225
+  },
+  {
+   "op": "DECISION_CREATE",
+   "configChange": {
+    "participationStart": 1795000000000,
+    "participationEnd": 1794999999999
+   },
+   "code": 269,
+   "detail": 393227
+  },
+  {
+   "op": "DECISION_CREATE",
+   "configChange": {
+    "votingStart": 1795000000000,
+    "votingEnd": 1794999999999
+   },
+   "code": 269,
+   "detail": 393229
+  },
+  {
+   "op": "DECISION_CREATE",
+   "configChange": {
+    "firstResult": 0
+   },
+   "code": 269,
+   "detail": 393230
+  },
+  {
+   "op": "DECISION_CREATE",
+   "configChange": {
+    "gaps": [
+     3599999
+    ]
+   },
+   "code": 265,
+   "detail": 393231
+  },
+  {
+   "op": "DECISION_CREATE",
+   "configChange": {
+    "gaps": [],
+    "rolling": true
+   },
+   "code": 269,
+   "detail": 393231
+  },
+  {
+   "op": "DECISION_CREATE",
+   "configChange": {
+    "scheduleEnd": 1795086400000
+   },
+   "code": 269,
+   "detail": 393233
+  },
+  {
+   "op": "DECISION_CREATE",
+   "configChange": {
+    "timeLock": 2592000001
+   },
+   "code": 265,
+   "detail": 393234
+  },
+  {
+   "op": "DECISION_CREATE",
+   "configChange": {
+    "winnersPerResult": 17
+   },
+   "code": 265,
+   "detail": 393235
+  },
+  {
+   "op": "DECISION_CREATE",
+   "configChange": {
+    "maxEntriesPerAuthor": 0
+   },
+   "code": 265,
+   "detail": 393236
+  },
+  {
+   "op": "DECISION_CREATE",
+   "configChange": {
+    "ballots": 2
+   },
+   "code": 266,
+   "detail": 393238
+  },
+  {
+   "op": "DECISION_CREATE",
+   "configChange": {
+    "creditSource": 4,
+    "creditParam": "0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+   },
+   "code": 269,
+   "detail": 393219
+  },
+  {
+   "op": "DECISION_CREATE",
+   "configChange": {
+    "creditSource": 5
+   },
+   "code": 266,
+   "detail": 393218
+  },
+  {
+   "op": "DECISION_CREATE",
+   "configChange": {
+    "creditSource": 3
+   },
+   "code": 266,
+   "detail": 393218
+  },
+  {
+   "op": "DECISION_CREATE",
+   "configChange": {
+    "firstResult": 0
+   },
+   "code": 269,
+   "detail": 393230
+  },
+  {
+   "op": "DECISION_CREATE",
+   "configChange": {
+    "threshold": 5
+   },
+   "code": 269,
+   "detail": 393239
+  },
+  {
+   "op": "DECISION_CREATE",
+   "configChange": {
+    "holdMs": 1
+   },
+   "code": 269,
+   "detail": 393240
+  },
+  {
+   "op": "DECISION_CREATE",
+   "configChange": {
+    "maxWinners": 1
+   },
+   "code": 269,
+   "detail": 393241
+  },
+  {
+   "op": "DECISION_CREATE",
+   "configChange": {
+    "kind": 2,
+    "firstResult": 0,
+    "gaps": [],
+    "timeLock": 0
+   },
+   "code": 269,
+   "detail": 393230
+  },
+  {
+   "op": "DECISION_CREATE",
+   "configChange": {
+    "kind": 2,
+    "firstResult": 0,
+    "gaps": [],
+    "rolling": false,
+    "threshold": 10
+   },
+   "code": 269,
+   "detail": 393234
+  },
+  {
+   "op": "DECISION_CREATE",
+   "configChange": {
+    "kind": 2,
+    "firstResult": 0,
+    "gaps": [],
+    "rolling": false,
+    "threshold": 10,
+    "timeLock": 0,
+    "winnersPerResult": 2
+   },
+   "code": 269,
+   "detail": 393235
+  }
+ ],
+ "settleSchedule": [
+  {
+   "name": "Main Stage from D_0",
+   "gaps": [
+    172800000,
+    172800000,
+    259200000
+   ],
+   "rolling": true,
+   "firstResult": 1743436800000,
+   "scheduleEnd": 0,
+   "k": 0,
+   "D": 1743436800000,
+   "tau": 1795622400001,
+   "next": [
+    260,
+    1795795200000
+   ]
+  },
+  {
+   "name": "Main Stage from D_0",
+   "gaps": [
+    172800000,
+    172800000,
+    259200000
+   ],
+   "rolling": true,
+   "firstResult": 1743436800000,
+   "scheduleEnd": 0,
+   "k": 0,
+   "D": 1743436800000,
+   "tau": 1795449600000,
+   "next": [
+    259,
+    1795622400000
+   ]
+  },
+  {
+   "name": "Main Stage from D_0",
+   "gaps": [
+    172800000,
+    172800000,
+    259200000
+   ],
+   "rolling": true,
+   "firstResult": 1743436800000,
+   "scheduleEnd": 0,
+   "k": 0,
+   "D": 1743436800000,
+   "tau": 1798761599000,
+   "next": [
+    275,
+    1798819200000
+   ]
+  },
+  {
+   "name": "the next time, no skip",
+   "gaps": [
+    3600000,
+    7200000,
+    10800000
+   ],
+   "rolling": true,
+   "firstResult": 1795000000000,
+   "scheduleEnd": 0,
+   "k": 0,
+   "D": 1795000000000,
+   "tau": 1795000000001,
+   "next": [
+    1,
+    1795003600000
+   ]
+  },
+  {
+   "name": "a count closed after two later times",
+   "gaps": [
+    3600000,
+    7200000,
+    10800000
+   ],
+   "rolling": true,
+   "firstResult": 1795000000000,
+   "scheduleEnd": 0,
+   "k": 0,
+   "D": 1795000000000,
+   "tau": 1795014400000,
+   "next": [
+    3,
+    1795021600000
+   ]
+  },
+  {
+   "name": "thirty days idle: whole cycles skipped",
+   "gaps": [
+    3600000,
+    7200000,
+    10800000
+   ],
+   "rolling": true,
+   "firstResult": 1795000000000,
+   "scheduleEnd": 0,
+   "k": 4,
+   "D": 1795025200000,
+   "tau": 1797617200000,
+   "next": [
+    365,
+    1797624400000
+   ]
+  },
+  {
+   "name": "not rolling, D_1 next",
+   "gaps": [
+    3600000,
+    3600000
+   ],
+   "rolling": false,
+   "firstResult": 1795000000000,
+   "scheduleEnd": 0,
+   "k": 0,
+   "D": 1795000000000,
+   "tau": 1795000000001,
+   "next": [
+    1,
+    1795003600000
+   ]
+  },
+  {
+   "name": "not rolling, past D_2",
+   "gaps": [
+    3600000,
+    3600000
+   ],
+   "rolling": false,
+   "firstResult": 1795000000000,
+   "scheduleEnd": 0,
+   "k": 0,
+   "D": 1795000000000,
+   "tau": 1795010800000,
+   "next": null
+  },
+  {
+   "name": "not rolling, after its last",
+   "gaps": [
+    3600000,
+    3600000
+   ],
+   "rolling": false,
+   "firstResult": 1795000000000,
+   "scheduleEnd": 0,
+   "k": 2,
+   "D": 1795007200000,
+   "tau": 1795007200001,
+   "next": null
+  },
+  {
+   "name": "scheduleEnd reached",
+   "gaps": [
+    3600000
+   ],
+   "rolling": true,
+   "firstResult": 1795000000000,
+   "scheduleEnd": 1795007200000,
+   "k": 2,
+   "D": 1795007200000,
+   "tau": 1795007200001,
+   "next": null
+  },
+  {
+   "name": "one time, no gap",
+   "gaps": [],
+   "rolling": false,
+   "firstResult": 1795000000000,
+   "scheduleEnd": 0,
+   "k": 0,
+   "D": 1795000000000,
+   "tau": 1795000000001,
+   "next": null
+  }
+ ],
+ "scoreWindow": [
+  {
+   "name": "before the window, then inside",
+   "D": 1795036000000,
+   "timeLock": 14400000,
+   "changes": [
+    {
+     "t": 1795003600000,
+     "total": 1163
+    },
+    {
+     "t": 1795028800000,
+     "total": 572
+    }
+   ],
+   "score": 867,
+   "historyReads": 3,
+   "scoreL0": 572
+  },
+  {
+   "name": "a change exactly at D - L",
+   "D": 1795036000000,
+   "timeLock": 14400000,
+   "changes": [
+    {
+     "t": 1795021600000,
+     "total": 700
+    }
+   ],
+   "score": 700,
+   "historyReads": 2,
+   "scoreL0": 700
+  },
+  {
+   "name": "a change exactly at D",
+   "D": 1795036000000,
+   "timeLock": 14400000,
+   "changes": [
+    {
+     "t": 1795007200000,
+     "total": 300
+    },
+    {
+     "t": 1795036000000,
+     "total": 900
+    }
+   ],
+   "score": 300,
+   "historyReads": 3,
+   "scoreL0": 300
+  },
+  {
+   "name": "negative totals",
+   "D": 1795036000000,
+   "timeLock": 14400000,
+   "changes": [
+    {
+     "t": 1795025200000,
+     "total": -50
+    },
+    {
+     "t": 1795032400000,
+     "total": 25
+    }
+   ],
+   "score": -19,
+   "historyReads": 3,
+   "scoreL0": 25
+  },
+  {
+   "name": "never voted",
+   "D": 1795036000000,
+   "timeLock": 14400000,
+   "changes": [],
+   "score": 0,
+   "historyReads": 0,
+   "scoreL0": 0
+  }
+ ],
+ "decisionLife": {
+  "decisionId": "0x7f9cc02815f96b48531d6246251fe9e037ca6333a5e21e861019c75f40fd26f7",
+  "entries": [
+   "0x957f4721df06581aa3b3c05fbd6d349e4d8e4df7424609805e98dbc6b8c6693a",
+   "0x8e00281b58af199c060f25da5c2c5959318f07a9862741a9fbf631e63ed27058",
+   "0xc0c4294aa7f2279bb43ae5f45083a63eabf2b1346754becac356a44168a5cb4f"
+  ],
+  "firstResult": 1795086400000,
+  "log": [
+   {
+    "step": 0,
+    "op": "DECISION_CREATE life",
+    "code": 0,
+    "detail": 0,
+    "returned": [
+     "0x7f9cc02815f96b48531d6246251fe9e037ca6333a5e21e861019c75f40fd26f7",
+     1
+    ],
+    "appStateRoot": "0xe4fbe5af994d5f92042f3d76e8de89a97d84c04f76fe3cba63c31e6c249c017b",
+    "records": 5,
+    "decisionId": "0x7f9cc02815f96b48531d6246251fe9e037ca6333a5e21e861019c75f40fd26f7"
+   },
+   {
+    "step": 1,
+    "op": "DECISION_OPEN life",
+    "code": 0,
+    "detail": 0,
+    "appStateRoot": "0xf8b06961358ef2963f4d0012132fa824cfe631b5b3cdd7ea1fc4a8b654614699",
+    "records": 5
+   },
+   {
+    "step": 2,
+    "op": "SUBMISSION_CREATE entry 0",
+    "code": 0,
+    "detail": 0,
+    "returned": "0x957f4721df06581aa3b3c05fbd6d349e4d8e4df7424609805e98dbc6b8c6693a",
+    "appStateRoot": "0xcf8b2193c0da41e1bd1ea9a1a3f32d28826a7f4ebb50d2b2383f7bc78662c6d5",
+    "records": 11
+   },
+   {
+    "step": 3,
+    "op": "SUBMISSION_CREATE entry 1",
+    "code": 0,
+    "detail": 0,
+    "returned": "0x8e00281b58af199c060f25da5c2c5959318f07a9862741a9fbf631e63ed27058",
+    "appStateRoot": "0xe9fc54249cd7eff7510cec72af460bff5206f23f828dd6736576ee4c59b9898a",
+    "records": 15
+   },
+   {
+    "step": 4,
+    "op": "SUBMISSION_CREATE entry 2",
+    "code": 0,
+    "detail": 0,
+    "returned": "0xc0c4294aa7f2279bb43ae5f45083a63eabf2b1346754becac356a44168a5cb4f",
+    "appStateRoot": "0x6728039ee698e92951551f83d6d00be3c16598936b27e81d8a4fa366868036a7",
+    "records": 20
+   },
+   {
+    "step": 5,
+    "op": "VOTE_SET v1 e0",
+    "code": 0,
+    "detail": 0,
+    "returned": [
+     0,
+     0
+    ],
+    "appStateRoot": "0x7936943c2cbf36deadd44b182b4eecd6c266a958c3dec6048d92d29f9fab2d02",
+    "records": 26
+   },
+   {
+    "step": 6,
+    "op": "VOTE_SET v1 e1",
+    "code": 0,
+    "detail": 0,
+    "returned": [
+     0,
+     0
+    ],
+    "appStateRoot": "0x9cbb0eb98ae5e41f5ffff3973b26cc0c0d56916e46978cc397d25395979a9b54",
+    "records": 29
+   },
+   {
+    "step": 7,
+    "op": "VOTE_SET v2 e1",
+    "code": 0,
+    "detail": 0,
+    "returned": [
+     0,
+     0
+    ],
+    "appStateRoot": "0x4fa69702f2583136edc455dba198c80e0c0411cd8c16586ff3e2e6b0f4d5e565",
+    "records": 33
+   },
+   {
+    "step": 8,
+    "op": "VOTE_SET v3 e2",
+    "code": 0,
+    "detail": 0,
+    "returned": [
+     0,
+     0
+    ],
+    "appStateRoot": "0x1752c17267263874a90d374942b6d9e2d9655f453da86ab73d30643448124937",
+    "records": 38
+   },
+   {
+    "step": 9,
+    "op": "VOTE_SET v3 over credit 0x2603",
+    "code": 9731,
+    "detail": 262144,
+    "appStateRoot": "0x1752c17267263874a90d374942b6d9e2d9655f453da86ab73d30643448124937",
+    "records": 38
+   },
+   {
+    "step": 10,
+    "op": "VOTE_SET v1 over credit 0x2603",
+    "code": 9731,
+    "detail": 262144,
+    "appStateRoot": "0x1752c17267263874a90d374942b6d9e2d9655f453da86ab73d30643448124937",
+    "records": 38
+   },
+   {
+    "step": 11,
+    "op": "VOTE_SET v1 lowers while over: passes",
+    "code": 0,
+    "detail": 0,
+    "returned": [
+     0,
+     0
+    ],
+    "appStateRoot": "0xc0dfe792016c72cbe62ec27be6ecef518a5d0102176997fc128a09023369fa0f",
+    "records": 39
+   },
+   {
+    "step": 12,
+    "op": "VOTE_SET due: 0x2601",
+    "code": 9729,
+    "detail": 65536,
+    "appStateRoot": "0xc0dfe792016c72cbe62ec27be6ecef518a5d0102176997fc128a09023369fa0f",
+    "records": 39
+   },
+   {
+    "step": 13,
+    "op": "SETTLEMENT_REQUEST at D, due: 2 of 3 units",
+    "code": 0,
+    "detail": 0,
+    "returned": {
+     "units": 2,
+     "pausesRead": 0,
+     "historyReads": 2,
+     "closed": false,
+     "opWork": 440900
+    },
+    "appStateRoot": "0x6381ff48f1100bc51ff7ca03ac40a732ac90d2d68b0a7844681afcb2833287b5",
+    "records": 40
+   },
+   {
+    "step": 14,
+    "op": "SETTLEMENT_REQUEST the last unit, closes",
+    "code": 0,
+    "detail": 0,
+    "returned": {
+     "units": 1,
+     "pausesRead": 0,
+     "historyReads": 2,
+     "closed": true,
+     "opWork": 486300
+    },
+    "appStateRoot": "0xd30a6177cb6268f24ea8cf85e44d7f1474b36ffed64896c22cffb6bc91bb5619",
+    "records": 37
+   },
+   {
+    "step": 15,
+    "op": "SETTLEMENT_REQUEST again: 0x261B",
+    "code": 9755,
+    "detail": 0,
+    "appStateRoot": "0xd30a6177cb6268f24ea8cf85e44d7f1474b36ffed64896c22cffb6bc91bb5619",
+    "records": 37
+   },
+   {
+    "step": 16,
+    "op": "SETTLEMENT_REQUEST again: 0x261B",
+    "code": 9755,
+    "detail": 0,
+    "appStateRoot": "0xd30a6177cb6268f24ea8cf85e44d7f1474b36ffed64896c22cffb6bc91bb5619",
+    "records": 37
+   },
+   {
+    "step": 17,
+    "op": "VOTE_SET v1 fits without a walk: the winners' votes stay",
+    "code": 0,
+    "detail": 0,
+    "returned": [
+     0,
+     0
+    ],
+    "appStateRoot": "0x29d23b55825375567e91c941932e89fa445ba5ac29999b967f06ae814108834d",
+    "records": 40
+   },
+   {
+    "step": 18,
+    "op": "SUBMISSION_WITHDRAW entry 2",
+    "code": 0,
+    "detail": 0,
+    "appStateRoot": "0x7bc476ec8a64eec21900e803b22f7dd51b18d5d8acd728c5fed5806149dfbaa9",
+    "records": 38
+   },
+   {
+    "step": 19,
+    "op": "VOTE_RELEASE v3",
+    "code": 0,
+    "detail": 0,
+    "returned": [
+     1,
+     1
+    ],
+    "appStateRoot": "0x8b1e0b4569a3a0e82e863293d9bc7c1185d2bc341dcc2112ef8fa4bf3504a9b4",
+    "records": 34
+   },
+   {
+    "step": 20,
+    "op": "VOTE_RELEASE v3 again: 0x1002",
+    "code": 4098,
+    "detail": 131072,
+    "appStateRoot": "0x8b1e0b4569a3a0e82e863293d9bc7c1185d2bc341dcc2112ef8fa4bf3504a9b4",
+    "records": 34
+   },
+   {
+    "step": 21,
+    "op": "VOTE_SET v1 takes back from a withdrawn entry",
+    "code": 0,
+    "detail": 0,
+    "returned": [
+     0,
+     1
+    ],
+    "appStateRoot": "0xaf4812b914995acb7a091edfde6372e76248aa2304e91e3f0f3fb156dc2692e9",
+    "records": 32
+   },
+   {
+    "step": 22,
+    "op": "DECISION_ARCHIVE while due",
+    "code": 0,
+    "detail": 0,
+    "returned": -1,
+    "appStateRoot": "0x4c348a92a71e1ffef077f9b904df5985aeef23b411cb07ebf222fe1c697bcffd",
+    "records": 32
+   },
+   {
+    "step": 23,
+    "op": "SETTLEMENT_REQUEST the archived count",
+    "code": 0,
+    "detail": 0,
+    "returned": {
+     "units": 0,
+     "pausesRead": 0,
+     "historyReads": 0,
+     "closed": true,
+     "opWork": 289900
+    },
+    "appStateRoot": "0x168c14cd09c86e533b9fc7d76ec0cc0d707518d8940aa229c24eee6a14f82d95",
+    "records": 33
+   }
+  ],
+  "firstResult0": {
+   "occurrence": 0,
+   "status": 2,
+   "pauseId": 0,
+   "winners": [
+    {
+     "entryId": "0x8e00281b58af199c060f25da5c2c5959318f07a9862741a9fbf631e63ed27058",
+     "rank": 1,
+     "score": 700,
+     "lastIncreaseTime": 1795079230000,
+     "lastIncreaseHeight": 108,
+     "lastIncreaseIndex": 0
+    },
+    {
+     "entryId": "0x957f4721df06581aa3b3c05fbd6d349e4d8e4df7424609805e98dbc6b8c6693a",
+     "rank": 2,
+     "score": 450,
+     "lastIncreaseTime": 1795079200000,
+     "lastIncreaseHeight": 106,
+     "lastIncreaseIndex": 0
+    }
+   ],
+   "outcomeHash": "0x93d0ad59156b2db1d149fcf7c7cc8104d8def71931ddbe889e9b3381087a5d09",
+   "settledHeight": 115,
+   "stage": 3,
+   "next": 3,
+   "origin": 1
+  }
+ },
+ "settleChunks": [
+  {
+   "split": [
+    10
+   ],
+   "resultButSettledHeight": "0x060a0001000000000200000000000000030bc8f9651a66844dd5bb24b77c2580e521e481478398e802ffcb5665f666924f0100000000000000000000000000000035000001a1f342220000000000000000790000000020d6963292d8044fea27cda790f145f8a8657a5bdec23ec110fbb8ec0dcae536020000000000000000000000000000002e000001a1f343819000000000000000760000000008d4da2cca2c9591eeeb5dd02f066d3bb3f870805ea8d2b9a5dd50594a47d7f20300000000000000000000000000000028000001a1f344e12000000000000000730000000093d0ad59156b2db1d149fcf7c7cc8104d8def71931ddbe889e9b3381087a5d090000000000000000030000000901",
+   "settledHeight": 123
+  },
+  {
+   "split": [
+    3,
+    3,
+    4
+   ],
+   "resultButSettledHeight": "0x060a0001000000000200000000000000030bc8f9651a66844dd5bb24b77c2580e521e481478398e802ffcb5665f666924f0100000000000000000000000000000035000001a1f342220000000000000000790000000020d6963292d8044fea27cda790f145f8a8657a5bdec23ec110fbb8ec0dcae536020000000000000000000000000000002e000001a1f343819000000000000000760000000008d4da2cca2c9591eeeb5dd02f066d3bb3f870805ea8d2b9a5dd50594a47d7f20300000000000000000000000000000028000001a1f344e12000000000000000730000000093d0ad59156b2db1d149fcf7c7cc8104d8def71931ddbe889e9b3381087a5d090000000000000000030000000901",
+   "settledHeight": 125
+  },
+  {
+   "split": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "resultButSettledHeight": "0x060a0001000000000200000000000000030bc8f9651a66844dd5bb24b77c2580e521e481478398e802ffcb5665f666924f0100000000000000000000000000000035000001a1f342220000000000000000790000000020d6963292d8044fea27cda790f145f8a8657a5bdec23ec110fbb8ec0dcae536020000000000000000000000000000002e000001a1f343819000000000000000760000000008d4da2cca2c9591eeeb5dd02f066d3bb3f870805ea8d2b9a5dd50594a47d7f20300000000000000000000000000000028000001a1f344e12000000000000000730000000093d0ad59156b2db1d149fcf7c7cc8104d8def71931ddbe889e9b3381087a5d090000000000000000030000000901",
+   "settledHeight": 131
+  },
+  {
+   "split": [
+    4,
+    100
+   ],
+   "resultButSettledHeight": "0x060a0001000000000200000000000000030bc8f9651a66844dd5bb24b77c2580e521e481478398e802ffcb5665f666924f0100000000000000000000000000000035000001a1f342220000000000000000790000000020d6963292d8044fea27cda790f145f8a8657a5bdec23ec110fbb8ec0dcae536020000000000000000000000000000002e000001a1f343819000000000000000760000000008d4da2cca2c9591eeeb5dd02f066d3bb3f870805ea8d2b9a5dd50594a47d7f20300000000000000000000000000000028000001a1f344e12000000000000000730000000093d0ad59156b2db1d149fcf7c7cc8104d8def71931ddbe889e9b3381087a5d090000000000000000030000000901",
+   "settledHeight": 124
+  }
+ ],
+ "settlePauses": {
+  "decisionId": "0x8556dfb601eaca027a9d77ef5ce6a0851b2578fc140a18210003eef0380d9bd8",
+  "log": [
+   {
+    "step": 0,
+    "op": "DECISION_CREATE paused",
+    "code": 0,
+    "detail": 0,
+    "returned": [
+     "0x8556dfb601eaca027a9d77ef5ce6a0851b2578fc140a18210003eef0380d9bd8",
+     1
+    ],
+    "appStateRoot": "0x480788353942714e5ea5f3da5e7e075860388d0f1646a5053e07a7ec70f3446e",
+    "records": 5,
+    "decisionId": "0x8556dfb601eaca027a9d77ef5ce6a0851b2578fc140a18210003eef0380d9bd8"
+   },
+   {
+    "step": 1,
+    "op": "DECISION_OPEN paused",
+    "code": 0,
+    "detail": 0,
+    "appStateRoot": "0xe1aceed6183f5093fe7b1b00f3ceff6dbcbd32f6f5b06a991c02224ecf9fc03f",
+    "records": 5
+   },
+   {
+    "step": 2,
+    "op": "WAVE_PAUSE_SET covers D_0",
+    "code": 0,
+    "detail": 0,
+    "returned": 0,
+    "appStateRoot": "0x5a893f103c87550eb4bb4f39ee9513621148994319a3f2120d23e72f60d137c5",
+    "records": 7
+   },
+   {
+    "step": 3,
+    "op": "WAVE_PAUSE_SET also covers D_0",
+    "code": 0,
+    "detail": 0,
+    "returned": 1,
+    "appStateRoot": "0x0262023019bf7769d49369b45da4bf981e22368d180ac56b55c559834d4eb108",
+    "records": 9
+   },
+   {
+    "step": 4,
+    "op": "WAVE_PAUSE_SET ends before D_0",
+    "code": 0,
+    "detail": 0,
+    "returned": 2,
+    "appStateRoot": "0x918daa8fa6355a11b420a402595ed34392fef86c7ad4dfa8fe80265a301886ee",
+    "records": 11
+   },
+   {
+    "step": 5,
+    "op": "WAVE_PAUSE_SET future, to remove",
+    "code": 0,
+    "detail": 0,
+    "returned": 3,
+    "appStateRoot": "0xce939d590e8dc6ef6c3d45bc5ea38a0e6002319080e80172085af98a8c107f63",
+    "records": 13
+   },
+   {
+    "step": 6,
+    "op": "WAVE_PAUSE_SET start in the past: 0x2610",
+    "code": 9744,
+    "detail": 327680,
+    "appStateRoot": "0xce939d590e8dc6ef6c3d45bc5ea38a0e6002319080e80172085af98a8c107f63",
+    "records": 13
+   },
+   {
+    "step": 7,
+    "op": "WAVE_PAUSE_REMOVE a future one",
+    "code": 0,
+    "detail": 0,
+    "returned": 4,
+    "appStateRoot": "0x7435fe9bb672199258d8a617d1c8bad4d54a3afd4ec8734643d8ad23747f9951",
+    "records": 12
+   },
+   {
+    "step": 8,
+    "op": "SETTLEMENT_REQUEST D_0 skipped",
+    "code": 0,
+    "detail": 0,
+    "returned": {
+     "units": 0,
+     "pausesRead": 3,
+     "historyReads": 0,
+     "closed": true,
+     "opWork": 59200
+    },
+    "appStateRoot": "0x618a7a9fe077e4b4e16da02e70ccac712618896681d04fdccdfa5a358594aa59",
+    "records": 12
+   },
+   {
+    "step": 9,
+    "op": "WAVE_PAUSE_REMOVE the open-ended one, running",
+    "code": 0,
+    "detail": 0,
+    "returned": 2,
+    "appStateRoot": "0x112874d5cee7ed105258f788726d25e52427e2e9ac29f487f02052e759b50b61",
+    "records": 12
+   },
+   {
+    "step": 10,
+    "op": "SETTLEMENT_REQUEST D_1 counted",
+    "code": 0,
+    "detail": 0,
+    "returned": {
+     "units": 0,
+     "pausesRead": 2,
+     "historyReads": 0,
+     "closed": true,
+     "opWork": 297300
+    },
+    "appStateRoot": "0x9cd752e02cb17e2d6d810e9b76c0fc66af53659e78335fe5c4cf8b67d0228089",
+    "records": 11
+   }
+  ],
+  "livePausesAtEnd": 0
+ },
+ "historyPrune": {
+  "timeLock": 300000,
+  "slotMs": 30000,
+  "retained": [
+   1,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11
+  ],
+  "bound": 13,
+  "notCounted": {
+   "leaderboard": {
+    "retained": 0,
+    "total": 49,
+    "appStateRoot": "0x8a2cd06bf2f80b316972f108a99f8041712195c37375a9eaa2fdec4dc6bed406"
+   },
+   "approve": {
+    "retained": 0,
+    "total": 49,
+    "appStateRoot": "0xc695073949155f13025edcbb08b23d61cd53a7b47adc9cb0fd4d87e79504282b"
+   }
+  }
+ },
+ "voteSet": [
+  {
+   "name": "negative forbidden",
+   "config": {
+    "minVote": 0
+   },
+   "body": {
+    "decisionId": "0x388ef5842b8ec0e2f6424697de3f3ff594b5b341a0da434c8fa95cd1e213924d",
+    "expectedConfigVersion": 1,
+    "entryId": "0x37d7eae044d9fc86d131487b709e20c2da1c1be9df8435f94f0df071da675d7a",
+    "amount": -1,
+    "priorVoteVersion": 0,
+    "budgetScope": 1
+   },
+   "member": true,
+   "credit": 100,
+   "tdhStale": false,
+   "code": 9732,
+   "detail": 262144
+  },
+  {
+   "name": "above maxVote",
+   "config": {
+    "maxVote": 10
+   },
+   "body": {
+    "decisionId": "0xeb50f4fd15820691dd3cba18f0bf4e50a7524cd32c2b446e21f66e3d77bfdb16",
+    "expectedConfigVersion": 1,
+    "entryId": "0xea432c1f4838e535c53bb7ececbbb2ea29604375ecc60cfc082930fe95176d28",
+    "amount": 11,
+    "priorVoteVersion": 0,
+    "budgetScope": 1
+   },
+   "member": true,
+   "credit": 100,
+   "tdhStale": false,
+   "code": 9740,
+   "detail": 262144
+  },
+  {
+   "name": "over the cap",
+   "config": {
+    "perEntryCap": 5
+   },
+   "body": {
+    "decisionId": "0x67d30fc59e326da23bbd12aeb90b771616383f42abca9cc5e28198aecae647a8",
+    "expectedConfigVersion": 1,
+    "entryId": "0xf7078b757eb98eb3a7781dc0cf8b7c87480caa81d9f551a6b0318453f362c3dc",
+    "amount": 6,
+    "priorVoteVersion": 0,
+    "budgetScope": 1
+   },
+   "member": true,
+   "credit": 100,
+   "tdhStale": false,
+   "code": 9739,
+   "detail": 262144
+  },
+  {
+   "name": "wrong scope",
+   "config": {},
+   "body": {
+    "decisionId": "0x6be63e6c7a57cae3d74da09a3d48d0e37fae837f6ee8916c3874d518370de0e5",
+    "expectedConfigVersion": 1,
+    "entryId": "0x1a7da4220e39cf19af6253bba0759eebf6485bae1ecc98ea61d4b637e5ea232f",
+    "amount": 5,
+    "priorVoteVersion": 0,
+    "budgetScope": 2
+   },
+   "member": true,
+   "credit": 100,
+   "tdhStale": false,
+   "code": 9742,
+   "detail": 393216
+  },
+  {
+   "name": "not a member",
+   "config": {},
+   "body": {
+    "decisionId": "0x72d600b47d5d9a57bfa4cca997336ece200d6e766e7e1029278ef45cd302c454",
+    "expectedConfigVersion": 1,
+    "entryId": "0x42b5328b9bbbfaf6bca9362d7f17bb9be7aa791e52273723f96eac29c4b4a9d6",
+    "amount": 5,
+    "priorVoteVersion": 0,
+    "budgetScope": 1
+   },
+   "member": false,
+   "credit": 100,
+   "tdhStale": false,
+   "code": 9738,
+   "detail": 65536
+  },
+  {
+   "name": "TDH stale",
+   "config": {},
+   "body": {
+    "decisionId": "0xbdb501db2253389c614da724759c442a83d04acfd2d06abf7d327b3742bcba67",
+    "expectedConfigVersion": 1,
+    "entryId": "0x4f324ad4808e9f767c473b65ac61028a3c62feda0060ad5f73a4bf5ac9db91cf",
+    "amount": 5,
+    "priorVoteVersion": 0,
+    "budgetScope": 1
+   },
+   "member": true,
+   "credit": 100,
+   "tdhStale": true,
+   "code": 9748,
+   "detail": 0
+  },
+  {
+   "name": "before voting",
+   "config": {
+    "votingStart": 1795018000000
+   },
+   "body": {
+    "decisionId": "0x3cb4b13200b1ef89a817fbab246e74a4b226f50730d252156663e14e8f3096b4",
+    "expectedConfigVersion": 1,
+    "entryId": "0x959fbb8ee6dd63edf729611494f27d817ba77a9ff99ccdfecd026ae4362c89cc",
+    "amount": 5,
+    "priorVoteVersion": 0,
+    "budgetScope": 1
+   },
+   "member": true,
+   "credit": 100,
+   "tdhStale": false,
+   "code": 9730,
+   "detail": 65536
+  },
+  {
+   "name": "over credit",
+   "config": {},
+   "body": {
+    "decisionId": "0xdf7014afc31ae97a1c8c01fe297620f3e4920e6d3a5eb465c62cb643c83a9edb",
+    "expectedConfigVersion": 1,
+    "entryId": "0x27b509d2297f8ac1602aad77e260ab5c3ee7220e6adf67cf197a1fad5ebf91a8",
+    "amount": 6,
+    "priorVoteVersion": 0,
+    "budgetScope": 1
+   },
+   "member": true,
+   "credit": 5,
+   "tdhStale": false,
+   "code": 9731,
+   "detail": 262144
+  },
+  {
+   "name": "stale prior version",
+   "config": {},
+   "body": {
+    "decisionId": "0xa58a2b8436a76fc609ff80c36d924d270caa6387e05e4f17bc3baa10f457b1cd",
+    "expectedConfigVersion": 1,
+    "entryId": "0xfcf2b8b8e4a80b054db27127198a4a727cb09c0a7e2b5c163721b1aa3a372828",
+    "amount": 5,
+    "priorVoteVersion": 7,
+    "budgetScope": 1
+   },
+   "member": true,
+   "credit": 100,
+   "tdhStale": false,
+   "code": 4097,
+   "detail": 327680
+  },
+  {
+   "name": "ENTRY scope within credit",
+   "config": {
+    "creditScope": 2
+   },
+   "body": {
+    "decisionId": "0xb4a3e514f7d6e1eb8e8734d18e3d610b89e73525ed3355b8ec00e5465079a2de",
+    "expectedConfigVersion": 1,
+    "entryId": "0x058085a613a22585087e720ccfc2260e976f17a6ed1f1c1612aa13afe74eb358",
+    "amount": 6,
+    "priorVoteVersion": 0,
+    "budgetScope": 2
+   },
+   "member": true,
+   "credit": 6,
+   "tdhStale": false,
+   "code": 0,
+   "detail": 0
+  }
+ ],
+ "voteWalk": {
+  "walked": 256,
+  "released": 256,
+  "opWorkAtMost": 5621900,
+  "ruUsedAtMost": 5824164,
+  "maxTxWork": 6000000,
+  "maxTxWorkFloor": 5870000
+ },
+ "voteWalkBounded": [
+  {
+   "code": 0,
+   "walkedReleased": [
+    256,
+    128
+   ],
+   "credit": 1000000000,
+   "activeVotesBefore": 300,
+   "activeVotesAfter": 173,
+   "spentAfter": 173,
+   "walkedHeightMoved": false,
+   "appStateRoot": "0x63d198f721388cf05959f8ece09a561b0c5dca4f2d9f474141ea127d1be4c742"
+  },
+  {
+   "code": 0,
+   "walkedReleased": [
+    173,
+    22
+   ],
+   "credit": 160,
+   "activeVotesBefore": 173,
+   "activeVotesAfter": 151,
+   "spentAfter": 152,
+   "walkedHeightMoved": true,
+   "appStateRoot": "0x349554f5bce550f86b7ed674af9ffb04772a0aaee724669a11543428697174c0"
+  },
+  {
+   "code": 0,
+   "walkedReleased": [
+    0,
+    0
+   ],
+   "credit": 1000000000,
+   "activeVotesBefore": 151,
+   "activeVotesAfter": 151,
+   "spentAfter": 153,
+   "walkedHeightMoved": false,
+   "appStateRoot": "0x645009e5b12f518deb02f392d00da1d1b1a5729fe1239fda820ebf19f8ceb11c"
+  }
+ ],
+ "edges": {
+  "voteIndexAfterWalk": {
+   "log": [
+    {
+     "step": 0,
+     "op": "DECISION_CREATE index",
+     "code": 0,
+     "detail": 0,
+     "returned": [
+      "0x35d30ff1d114cdf0dbee4feff18bad9cba8aa0c4cae6f198ecc967b9ce1ca02a",
+      1
+     ],
+     "appStateRoot": "0xbac8b82ae6bef998482f00b6294731e12fd5f88c3b173f8343900d4da545dde5",
+     "records": 5,
+     "decisionId": "0x35d30ff1d114cdf0dbee4feff18bad9cba8aa0c4cae6f198ecc967b9ce1ca02a"
+    },
+    {
+     "step": 1,
+     "op": "DECISION_OPEN index",
+     "code": 0,
+     "detail": 0,
+     "appStateRoot": "0x656e07f7d94aa633beaf4a3427ab3a7d69b15f7cbd809d1cb5de136141503f7d",
+     "records": 5
+    },
+    {
+     "step": 2,
+     "op": "SUBMISSION_CREATE ix0",
+     "code": 0,
+     "detail": 0,
+     "returned": "0x93f4469c50845f39df6071605d6a2ac3b716ae1d071182e48eb44148b6235628",
+     "appStateRoot": "0x2dd30eca69efa1f88eff97e936965a1511f8be89bbe56a88ac7ef1b419673191",
+     "records": 11
+    },
+    {
+     "step": 3,
+     "op": "SUBMISSION_CREATE ix1",
+     "code": 0,
+     "detail": 0,
+     "returned": "0x7b5687ae6f3cb237f70e55c775c74acc341dea50b0790ca78ddcc89202551a39",
+     "appStateRoot": "0x49a378477bab14986883588df729f9856ed5cfd99f06ef96aa6cdb625749eb70",
+     "records": 16
+    },
+    {
+     "step": 4,
+     "op": "SUBMISSION_CREATE ix2",
+     "code": 0,
+     "detail": 0,
+     "returned": "0x5733b49c82ef44b48fd8640aafe663cef506539732a92e532bf92549a98b7c5e",
+     "appStateRoot": "0x2d81e80111f781a6158a8729c2fe3fedd8068e0cb16eec5d77949df1f1871989",
+     "records": 21
+    },
+    {
+     "step": 5,
+     "op": "VOTE_SET ",
+     "code": 0,
+     "detail": 0,
+     "returned": [
+      0,
+      0
+     ],
+     "appStateRoot": "0xa237c02042d98eed6d90f3e4815432bd0916f7b56f757f5ea780a2aba25c4d87",
+     "records": 27
+    },
+    {
+     "step": 6,
+     "op": "VOTE_SET ",
+     "code": 0,
+     "detail": 0,
+     "returned": [
+      0,
+      0
+     ],
+     "appStateRoot": "0x2081dcde29abf41d196b70c37acbfe7a4c11b0a091db1c5c638d766bc2ae4c0c",
+     "records": 30
+    },
+    {
+     "step": 7,
+     "op": "VOTE_SET ",
+     "code": 0,
+     "detail": 0,
+     "returned": [
+      0,
+      0
+     ],
+     "appStateRoot": "0x720390fc7293e61f9ec0a02a0fe2ecacbd0928298c16d0276a23e6b3efc39a2d",
+     "records": 33
+    },
+    {
+     "step": 8,
+     "op": "SUBMISSION_WITHDRAW the middle entry",
+     "code": 0,
+     "detail": 0,
+     "appStateRoot": "0xb748b68153665a945e8dc479576eb49d6a374c39dab8a02041af59941f8f43cb",
+     "records": 31
+    },
+    {
+     "step": 9,
+     "op": "VOTE_SET does not fit at credit 30 without the walk, which moves the vote to place 1; then changes it",
+     "code": 0,
+     "detail": 0,
+     "returned": [
+      3,
+      1
+     ],
+     "appStateRoot": "0x468ef5e3674ea4ad1a3f9e13b89c5452b5be07d43e9f1b163d73f72f42cfe27f",
+     "records": 30
+    },
+    {
+     "step": 10,
+     "op": "VOTE_SET removed from place 1",
+     "code": 0,
+     "detail": 0,
+     "returned": [
+      0,
+      0
+     ],
+     "appStateRoot": "0x0c42ea4900adbbd323982d333fdec3e3ad35fc4db2619ba465724cbc97cb6665",
+     "records": 28
+    }
+   ]
+  },
+  "atD": {
+   "log": [
+    {
+     "step": 0,
+     "op": "DECISION_CREATE at D",
+     "code": 0,
+     "detail": 0,
+     "returned": [
+      "0x26aa777a45a248c0cdc03e342a28a115187d324a9a51c49686232f3ab50e9454",
+      1
+     ],
+     "appStateRoot": "0x728a0159412fcd94f00bf3ac38fe243e485e0593dff5562fa9a323af18542fb3",
+     "records": 5,
+     "decisionId": "0x26aa777a45a248c0cdc03e342a28a115187d324a9a51c49686232f3ab50e9454"
+    },
+    {
+     "step": 1,
+     "op": "DECISION_OPEN at D",
+     "code": 0,
+     "detail": 0,
+     "appStateRoot": "0xa646b8b02418115cd1501c4e1430deeb98724261f85fe0912fbb60e2e4327c94",
+     "records": 5
+    },
+    {
+     "step": 2,
+     "op": "SUBMISSION_CREATE lead",
+     "code": 0,
+     "detail": 0,
+     "returned": "0x8848c3687d403b1c185c54f33972d972e9124ccf0d6482e2a8d4fa3c677e2727",
+     "appStateRoot": "0x0335992a8ac92dba874903fc7f697377a847025a89dcab04d5ac05f1477da96d",
+     "records": 11
+    },
+    {
+     "step": 3,
+     "op": "SUBMISSION_CREATE other",
+     "code": 0,
+     "detail": 0,
+     "returned": "0xbd6108dc11584b0c5f1d66ae0f804617d38a6a60e50b1fc1679a919cae1244bb",
+     "appStateRoot": "0xec7001adc78b1815070f441edf7853013c5175f2ee894d79a70771da931fdc82",
+     "records": 16
+    },
+    {
+     "step": 4,
+     "op": "VOTE_SET ",
+     "code": 0,
+     "detail": 0,
+     "returned": [
+      0,
+      0
+     ],
+     "appStateRoot": "0x016910af68240c4d484843b87b7f9557fc3d79d0cf17e6f33332c32b86aa2773",
+     "records": 22
+    },
+    {
+     "step": 5,
+     "op": "VOTE_SET ",
+     "code": 0,
+     "detail": 0,
+     "returned": [
+      0,
+      0
+     ],
+     "appStateRoot": "0xedf907ca2b6a41425737d77812610d4724769a0614c18cf92db7d1927477311f",
+     "records": 27
+    },
+    {
+     "step": 6,
+     "op": "VOTE_SET the slot before D",
+     "code": 0,
+     "detail": 0,
+     "returned": [
+      0,
+      0
+     ],
+     "appStateRoot": "0xd7f743e7a0ece7ca6c60239e9f7fc3ab1fe1207509ef52d68fe02b0da33eee69",
+     "records": 32
+    },
+    {
+     "step": 7,
+     "op": "VOTE_SET the slot before D, again",
+     "code": 0,
+     "detail": 0,
+     "returned": [
+      0,
+      0
+     ],
+     "appStateRoot": "0xf02e40914416fb6a1ce46b1c622c8ad1875913bbb7a7951610b3a6711582625e",
+     "records": 35
+    },
+    {
+     "step": 8,
+     "op": "VOTE_SET at D: 0x2601",
+     "code": 9729,
+     "detail": 65536,
+     "appStateRoot": "0xf02e40914416fb6a1ce46b1c622c8ad1875913bbb7a7951610b3a6711582625e",
+     "records": 35
+    },
+    {
+     "step": 9,
+     "op": "SETTLEMENT_REQUEST count at D",
+     "code": 0,
+     "detail": 0,
+     "returned": {
+      "units": 2,
+      "pausesRead": 0,
+      "historyReads": 1,
+      "closed": true,
+      "opWork": 682700
+     },
+     "appStateRoot": "0xfa44646fa79a2c93e470aaff578271d1b4f80c3517abdb09b59e34fcbad8e8d4",
+     "records": 34
+    }
+   ],
+   "result": {
+    "occurrence": 0,
+    "status": 2,
+    "pauseId": 0,
+    "winners": [
+     {
+      "entryId": "0x8848c3687d403b1c185c54f33972d972e9124ccf0d6482e2a8d4fa3c677e2727",
+      "rank": 1,
+      "score": 17,
+      "lastIncreaseTime": 1795086370000,
+      "lastIncreaseHeight": 107,
+      "lastIncreaseIndex": 1
+     }
+    ],
+    "outcomeHash": "0x93d0ad59156b2db1d149fcf7c7cc8104d8def71931ddbe889e9b3381087a5d09",
+    "settledHeight": 109,
+    "stage": 3,
+    "next": 2,
+    "origin": 1
+   }
+  },
+  "towardZero": {
+   "log": [
+    {
+     "step": 0,
+     "op": "DECISION_CREATE toward zero",
+     "code": 0,
+     "detail": 0,
+     "returned": [
+      "0x921fed8f74dfa6b03385bbb38db711430db1a006187ca6ce66fa30c7c8f104ec",
+      1
+     ],
+     "appStateRoot": "0x3ea57136275e86a79b36c249af2df16949a64eb992067c6ded674fa12836bdc4",
+     "records": 5,
+     "decisionId": "0x921fed8f74dfa6b03385bbb38db711430db1a006187ca6ce66fa30c7c8f104ec"
+    },
+    {
+     "step": 1,
+     "op": "DECISION_OPEN toward zero",
+     "code": 0,
+     "detail": 0,
+     "appStateRoot": "0xf2ee9f2cdaa6e71efb427b24dd9e0f60f9d4f1610768827ce7a2afada029bac3",
+     "records": 5
+    },
+    {
+     "step": 2,
+     "op": "SUBMISSION_CREATE tz",
+     "code": 0,
+     "detail": 0,
+     "returned": "0x8c170c9cf6c9029848bebb1e039d7f9ff4ebc168570944a5f79938535bdc2d98",
+     "appStateRoot": "0xc1ced9159380f8480ca91d955a816e0336e12e67563135a6af9961e768266a46",
+     "records": 11
+    },
+    {
+     "step": 3,
+     "op": "VOTE_SET ",
+     "code": 0,
+     "detail": 0,
+     "returned": [
+      0,
+      0
+     ],
+     "appStateRoot": "0x8911daaf267a23debe193ec66aca638ff5db6cf400bbcd9c40a6507c708e90a7",
+     "records": 17
+    },
+    {
+     "step": 4,
+     "op": "VOTE_SET flip over credit: 0x2603",
+     "code": 9731,
+     "detail": 262144,
+     "appStateRoot": "0x8911daaf267a23debe193ec66aca638ff5db6cf400bbcd9c40a6507c708e90a7",
+     "records": 17
+    },
+    {
+     "step": 5,
+     "op": "VOTE_SET lower over credit",
+     "code": 0,
+     "detail": 0,
+     "returned": [
+      0,
+      0
+     ],
+     "appStateRoot": "0x202585bbe5d0bd736a3cefab8cf375eb9733dca25fec32b8b1ca745717b6908f",
+     "records": 18
+    }
+   ]
+  },
+  "archiveNeverDue": {
+   "log": [
+    {
+     "step": 0,
+     "op": "DECISION_CREATE leaderboard",
+     "code": 0,
+     "detail": 0,
+     "returned": [
+      "0x3840e16a8c54b31df4d9936efbe3dad50f26df63dd784b749ab50b81b0fc0a0d",
+      1
+     ],
+     "appStateRoot": "0xf6e2cd3a48469b4bbe9810b681d5bc532c8725a68135eedff8cbbe35cc3de910",
+     "records": 5,
+     "decisionId": "0x3840e16a8c54b31df4d9936efbe3dad50f26df63dd784b749ab50b81b0fc0a0d"
+    },
+    {
+     "step": 1,
+     "op": "DECISION_OPEN leaderboard",
+     "code": 0,
+     "detail": 0,
+     "appStateRoot": "0x07f238ff179c7cb191986d121516e53049cfacf43e799af5d355e5fe0f00509e",
+     "records": 5
+    },
+    {
+     "step": 2,
+     "op": "DECISION_CREATE approve",
+     "code": 0,
+     "detail": 0,
+     "returned": [
+      "0x9957ce39955a1f554a0730fdf341c79d610f3ba6e22b0aff9643ef5927e1e7ef",
+      1
+     ],
+     "appStateRoot": "0x0aa2b7d157851dfd695fec6b464c5a2f66a4004c6bb365a36a46eabaec0a5d70",
+     "records": 9,
+     "decisionId": "0x9957ce39955a1f554a0730fdf341c79d610f3ba6e22b0aff9643ef5927e1e7ef"
+    },
+    {
+     "step": 3,
+     "op": "DECISION_OPEN approve",
+     "code": 0,
+     "detail": 0,
+     "appStateRoot": "0x70107efffb8a8f954eaead547d2cc58e433244a3613d7c8953ca84dfe2f0fd8e",
+     "records": 9
+    },
+    {
+     "step": 4,
+     "op": "SUBMISSION_CREATE arch 0x3840e16a",
+     "code": 0,
+     "detail": 0,
+     "returned": "0xeb56c53c3b6e775268d2f1f5a676dbd679d778fdf4a93e87534bc30a5e024017",
+     "appStateRoot": "0x1fabf6a2413fa07925dba8ccb2e0a1f69cd6a426bc6782b54e2e7f034f9a44b5",
+     "records": 15
+    },
+    {
+     "step": 5,
+     "op": "DECISION_ARCHIVE",
+     "code": 0,
+     "detail": 0,
+     "returned": -1,
+     "appStateRoot": "0xd434c545a3c543cb6deb991dac7f42927f8cd88b40d7196321f32f6eed895d94",
+     "records": 15
+    },
+    {
+     "step": 6,
+     "op": "SUBMISSION_CREATE arch 0x9957ce39",
+     "code": 0,
+     "detail": 0,
+     "returned": "0xd5ad3d32c1eb5516fbc48341399ed715a93741445f3335c7104993a96c795d1e",
+     "appStateRoot": "0xa07914829aebba801d8d2735350c49b5b0cf911031787f21e78f451faa3a1f94",
+     "records": 20
+    },
+    {
+     "step": 7,
+     "op": "DECISION_ARCHIVE",
+     "code": 0,
+     "detail": 0,
+     "returned": -1,
+     "appStateRoot": "0x0d29cdae748c5cf3e4ba9bb45442e573e803dfdbac89a967e3a77b2aec18dc07",
+     "records": 20
+    }
+   ]
+  },
+  "archiveController": {
+   "log": [
+    {
+     "step": 0,
+     "op": "DECISION_CREATE draft",
+     "code": 0,
+     "detail": 0,
+     "returned": [
+      "0x7cf2c9bc9703f43c8965673cc93aecf54946b1fb3cf78b74c38e46a095ab0aef",
+      1
+     ],
+     "appStateRoot": "0x4512e823f824dae7a34d1481c33a0f5c01b1f7af803915bd8a33c3d82132e91f",
+     "records": 5
+    },
+    {
+     "step": 1,
+     "op": "DECISION_CREATE published",
+     "code": 0,
+     "detail": 0,
+     "returned": [
+      "0x92f36462aea9c3820a78e400cfb353e0eb2d48b4c27e4f98c851f690693df1fc",
+      1
+     ],
+     "appStateRoot": "0xab29e749f8e3e6c7e905463709a79edd5fb994c456a50aa0379047139cf093b2",
+     "records": 9,
+     "decisionId": "0x92f36462aea9c3820a78e400cfb353e0eb2d48b4c27e4f98c851f690693df1fc"
+    },
+    {
+     "step": 2,
+     "op": "DECISION_OPEN published",
+     "code": 0,
+     "detail": 0,
+     "appStateRoot": "0xa310670b4471654b4fa2c7a60461b4fc9cdf4d946a45341295cf75322b3e9ad9",
+     "records": 9
+    },
+    {
+     "step": 3,
+     "op": "DECISION_ARCHIVE published, a manager not the controller",
+     "code": 4100,
+     "detail": 65536,
+     "appStateRoot": "0xa310670b4471654b4fa2c7a60461b4fc9cdf4d946a45341295cf75322b3e9ad9",
+     "records": 9
+    },
+    {
+     "step": 4,
+     "op": "DECISION_ARCHIVE draft, a manager not the controller",
+     "code": 0,
+     "detail": 0,
+     "returned": -1,
+     "appStateRoot": "0x5b63ac644c24de0cdf34d297c50de1054da2157b7db592c8051deaa42fa79e2e",
+     "records": 9
+    },
+    {
+     "step": 5,
+     "op": "DECISION_ARCHIVE published, the controller",
+     "code": 0,
+     "detail": 0,
+     "returned": -1,
+     "appStateRoot": "0xb3275a87257a248680b1327b789682d2290ab0d1a5b9d34405ea93a768cbcf3f",
+     "records": 9
+    }
+   ]
+  },
+  "importedPause": {
+   "log": [
+    {
+     "step": 0,
+     "op": "WAVE_PAUSE_REMOVE the running imported pause",
+     "code": 0,
+     "detail": 0,
+     "returned": 1,
+     "appStateRoot": "0x3689c4d49815e4258cadf52f3a12faaded574f7d0f0e01a5da2eb8d4278a44c4",
+     "records": 15
+    }
+   ],
+   "pauseAt": {
+    "pauseId": 2,
+    "start": 1794996400000,
+    "end": 1795007200000
+   }
+  }
+ },
+ "policyReplaceDecision": {
+  "log": [
+   {
+    "step": 0,
+    "op": "DECISION_CREATE draft",
+    "code": 0,
+    "detail": 0,
+    "returned": [
+     "0x7cf2c9bc9703f43c8965673cc93aecf54946b1fb3cf78b74c38e46a095ab0aef",
+     1
+    ],
+    "appStateRoot": "0x4512e823f824dae7a34d1481c33a0f5c01b1f7af803915bd8a33c3d82132e91f",
+    "records": 5
+   },
+   {
+    "step": 1,
+    "op": "WAVE_POLICY_REPLACE draft: ballots",
+    "code": 4107,
+    "detail": 786454,
+    "appStateRoot": "0x4512e823f824dae7a34d1481c33a0f5c01b1f7af803915bd8a33c3d82132e91f",
+    "records": 5
+   },
+   {
+    "step": 2,
+    "op": "WAVE_POLICY_REPLACE draft: schedule moves",
+    "code": 0,
+    "detail": 0,
+    "appStateRoot": "0x25349a49b3fe066edc0fdac0b7afc962ea8a362041bb169e0a39fe2ea38f084b",
+    "records": 6
+   },
+   {
+    "step": 3,
+    "op": "WAVE_POLICY_REPLACE draft: nothing changes",
+    "code": 4108,
+    "detail": 0,
+    "appStateRoot": "0x25349a49b3fe066edc0fdac0b7afc962ea8a362041bb169e0a39fe2ea38f084b",
+    "records": 6
+   },
+   {
+    "step": 4,
+    "op": "WAVE_POLICY_REPLACE draft: stale version",
+    "code": 4097,
+    "detail": 262144,
+    "appStateRoot": "0x25349a49b3fe066edc0fdac0b7afc962ea8a362041bb169e0a39fe2ea38f084b",
+    "records": 6
+   },
+   {
+    "step": 5,
+    "op": "WAVE_POLICY_REPLACE another wave",
+    "code": 4098,
+    "detail": 196608,
+    "appStateRoot": "0x25349a49b3fe066edc0fdac0b7afc962ea8a362041bb169e0a39fe2ea38f084b",
+    "records": 6
+   },
+   {
+    "step": 6,
+    "op": "DECISION_CREATE published",
+    "code": 0,
+    "detail": 0,
+    "returned": [
+     "0x92f36462aea9c3820a78e400cfb353e0eb2d48b4c27e4f98c851f690693df1fc",
+     1
+    ],
+    "appStateRoot": "0x03ae53b723894a8b298fc49e88bacf4857a4964597e19b91e7112e6afa86e767",
+    "records": 10,
+    "decisionId": "0x92f36462aea9c3820a78e400cfb353e0eb2d48b4c27e4f98c851f690693df1fc"
+   },
+   {
+    "step": 7,
+    "op": "DECISION_OPEN published",
+    "code": 0,
+    "detail": 0,
+    "appStateRoot": "0x80444bf942aed0d9aa94aa4d64533573bcebef9639612b6245771a37c2bec3f7",
+    "records": 10
+   },
+   {
+    "step": 8,
+    "op": "WAVE_POLICY_REPLACE published: firstResult",
+    "code": 4107,
+    "detail": 786446,
+    "appStateRoot": "0x80444bf942aed0d9aa94aa4d64533573bcebef9639612b6245771a37c2bec3f7",
+    "records": 10
+   },
+   {
+    "step": 9,
+    "op": "WAVE_POLICY_REPLACE published: a lower perEntryCap",
+    "code": 9474,
+    "detail": 786441,
+    "appStateRoot": "0x80444bf942aed0d9aa94aa4d64533573bcebef9639612b6245771a37c2bec3f7",
+    "records": 10
+   },
+   {
+    "step": 10,
+    "op": "WAVE_POLICY_REPLACE published: timeLock and a vote group",
+    "code": 0,
+    "detail": 0,
+    "appStateRoot": "0x5b0a9ec8d581eeebe19c8828ae7be4a700966de07682ef47fc1831573f1e6518",
+    "records": 11
+   },
+   {
+    "step": 11,
+    "op": "WAVE_POLICY_REPLACE published: the vote group does not resolve",
+    "code": 9217,
+    "detail": 655360,
+    "appStateRoot": "0x5b0a9ec8d581eeebe19c8828ae7be4a700966de07682ef47fc1831573f1e6518",
+    "records": 11
+   },
+   {
+    "step": 12,
+    "op": "SUBMISSION_CREATE freezes",
+    "code": 0,
+    "detail": 0,
+    "returned": "0x16c52ff1ffcbe9489ec307ec5d211c418ac5ce47c0001d8f8f01411aab4b2d33",
+    "appStateRoot": "0xbb309f067803fba6c4ca3c00f73ffefdbd8ea3e61797546a8455cad1f0d325b8",
+    "records": 17
+   },
+   {
+    "step": 13,
+    "op": "WAVE_POLICY_REPLACE frozen: timeLock",
+    "code": 4107,
+    "detail": 786450,
+    "appStateRoot": "0xbb309f067803fba6c4ca3c00f73ffefdbd8ea3e61797546a8455cad1f0d325b8",
+    "records": 17
+   },
+   {
+    "step": 14,
+    "op": "WAVE_POLICY_REPLACE frozen: perEntryCap up",
+    "code": 0,
+    "detail": 0,
+    "appStateRoot": "0x7716fafd05323b63346e6f5c2f5677a664612ba5593c17cad5c5a9e549c47131",
+    "records": 18
+   },
+   {
+    "step": 15,
+    "op": "WAVE_POLICY_REPLACE due",
+    "code": 9729,
+    "detail": 196608,
+    "appStateRoot": "0x7716fafd05323b63346e6f5c2f5677a664612ba5593c17cad5c5a9e549c47131",
+    "records": 18
+   }
+  ]
+ },
+ "dueScan": {
+  "cutBeforeCount": {
+   "uncut": {
+    "scanUnits": [
+     "checked",
+     "checked"
+    ],
+    "log": [
+     {
+      "step": 0,
+      "op": "DECISION_CREATE due scan",
+      "code": 0,
+      "detail": 0,
+      "returned": [
+       "0x3cce6b01c065455c1b3321aef668fb767766788e4acb97e2a86ba496d8a5e5db",
+       1
+      ],
+      "appStateRoot": "0x7e9591e6899ed22758dd85d02986617a4e05296d57f2b7279d7b4e8f1e6c959b",
+      "records": 5,
+      "decisionId": "0x3cce6b01c065455c1b3321aef668fb767766788e4acb97e2a86ba496d8a5e5db"
+     },
+     {
+      "step": 1,
+      "op": "DECISION_OPEN due scan",
+      "code": 0,
+      "detail": 0,
+      "appStateRoot": "0x2c4ce481d60f478c00692ba14c46c98752fa94256b838673250a07990e787a3b",
+      "records": 5
+     },
+     {
+      "step": 2,
+      "op": "SUBMISSION_CREATE ds0",
+      "code": 0,
+      "detail": 0,
+      "returned": "0x5de8b590208859e5cbdbf19bd03f7dd9cddedbd3cfecb902bacd8d3ffc88c2b1",
+      "appStateRoot": "0x5a27c6821c295de5deed9f3f904a498d721b75b4ca5754a710d10f5ac8f9e105",
+      "records": 11
+     },
+     {
+      "step": 3,
+      "op": "SUBMISSION_CREATE ds1",
+      "code": 0,
+      "detail": 0,
+      "returned": "0xe29fa6e19f8f503d8413cd50f315c032d3bb441c4d639b4e20b0b216c1242c8e",
+      "appStateRoot": "0xf5e3980aa48af126cb7e66252f94c4e059f6aa4188bb76b953d62df4c05ad54a",
+      "records": 16
+     },
+     {
+      "step": 4,
+      "op": "SUBMISSION_CREATE ds2",
+      "code": 0,
+      "detail": 0,
+      "returned": "0x94507188098ab92919d1412985bf8ba55be7fced6f4bdd8fa8b38340f1f19874",
+      "appStateRoot": "0x9319e9e6b71050ff22066b2b9fffeea7f6ef8a6b33963a00880a00adc44adcab",
+      "records": 21
+     },
+     {
+      "step": 5,
+      "op": "VOTE_SET ",
+      "code": 0,
+      "detail": 0,
+      "returned": [
+       0,
+       0
+      ],
+      "appStateRoot": "0xa727e9076461ea4bac57a7bb40d23363893444f7cdd11c0434b67155a6a0469c",
+      "records": 27
+     },
+     {
+      "step": 6,
+      "op": "VOTE_SET ",
+      "code": 0,
+      "detail": 0,
+      "returned": [
+       0,
+       0
+      ],
+      "appStateRoot": "0x8c105739f2a826d2d94ea4dba9ba2367dd12dae85072185040102f82f1e6e453",
+      "records": 30
+     },
+     {
+      "step": 7,
+      "op": "VOTE_SET ",
+      "code": 0,
+      "detail": 0,
+      "returned": [
+       0,
+       0
+      ],
+      "appStateRoot": "0x9c24a3e6542b4c9129fcee0c4eca92d8feaafa62916ca63a8ff3b7ea6ac2426a",
+      "records": 35
+     },
+     {
+      "step": 8,
+      "op": "VOTE_SET ",
+      "code": 0,
+      "detail": 0,
+      "returned": [
+       0,
+       0
+      ],
+      "appStateRoot": "0x2b074aa094d7d89535d1d723fbb3d6f2c7ffda60d3ab114cd93597bda55f3f54",
+      "records": 38
+     },
+     {
+      "step": 9,
+      "op": "SETTLEMENT_REQUEST the count, uncut",
+      "code": 0,
+      "detail": 0,
+      "returned": {
+       "units": 3,
+       "pausesRead": 0,
+       "historyReads": 2,
+       "closed": true,
+       "opWork": 879100
+      },
+      "appStateRoot": "0xefa2563be29857c70aaa3ef4e0f965909ff7a90b765267134bb3186a157519a2",
+      "records": 33
+     }
+    ],
+    "result": {
+     "occurrence": 0,
+     "status": 2,
+     "pauseId": 0,
+     "winners": [
+      {
+       "entryId": "0x5de8b590208859e5cbdbf19bd03f7dd9cddedbd3cfecb902bacd8d3ffc88c2b1",
+       "rank": 1,
+       "score": 100,
+       "lastIncreaseTime": 1795079200000,
+       "lastIncreaseHeight": 106,
+       "lastIncreaseIndex": 0
+      },
+      {
+       "entryId": "0x94507188098ab92919d1412985bf8ba55be7fced6f4bdd8fa8b38340f1f19874",
+       "rank": 2,
+       "score": 30,
+       "lastIncreaseTime": 1795084600000,
+       "lastIncreaseHeight": 109,
+       "lastIncreaseIndex": 0
+      },
+      {
+       "entryId": "0xe29fa6e19f8f503d8413cd50f315c032d3bb441c4d639b4e20b0b216c1242c8e",
+       "rank": 3,
+       "score": 20,
+       "lastIncreaseTime": 1795081000000,
+       "lastIncreaseHeight": 108,
+       "lastIncreaseIndex": 0
+      }
+     ],
+     "outcomeHash": "0x93d0ad59156b2db1d149fcf7c7cc8104d8def71931ddbe889e9b3381087a5d09",
+     "settledHeight": 111,
+     "stage": 3,
+     "next": 3,
+     "origin": 1
+    }
+   },
+   "cut": {
+    "scanUnits": [
+     "checked",
+     "reduce",
+     "cut",
+     "cut",
+     "end"
+    ],
+    "log": [
+     {
+      "step": 0,
+      "op": "DECISION_CREATE due scan",
+      "code": 0,
+      "detail": 0,
+      "returned": [
+       "0x3cce6b01c065455c1b3321aef668fb767766788e4acb97e2a86ba496d8a5e5db",
+       1
+      ],
+      "appStateRoot": "0x7e9591e6899ed22758dd85d02986617a4e05296d57f2b7279d7b4e8f1e6c959b",
+      "records": 5,
+      "decisionId": "0x3cce6b01c065455c1b3321aef668fb767766788e4acb97e2a86ba496d8a5e5db"
+     },
+     {
+      "step": 1,
+      "op": "DECISION_OPEN due scan",
+      "code": 0,
+      "detail": 0,
+      "appStateRoot": "0x2c4ce481d60f478c00692ba14c46c98752fa94256b838673250a07990e787a3b",
+      "records": 5
+     },
+     {
+      "step": 2,
+      "op": "SUBMISSION_CREATE ds0",
+      "code": 0,
+      "detail": 0,
+      "returned": "0x5de8b590208859e5cbdbf19bd03f7dd9cddedbd3cfecb902bacd8d3ffc88c2b1",
+      "appStateRoot": "0x5a27c6821c295de5deed9f3f904a498d721b75b4ca5754a710d10f5ac8f9e105",
+      "records": 11
+     },
+     {
+      "step": 3,
+      "op": "SUBMISSION_CREATE ds1",
+      "code": 0,
+      "detail": 0,
+      "returned": "0xe29fa6e19f8f503d8413cd50f315c032d3bb441c4d639b4e20b0b216c1242c8e",
+      "appStateRoot": "0xf5e3980aa48af126cb7e66252f94c4e059f6aa4188bb76b953d62df4c05ad54a",
+      "records": 16
+     },
+     {
+      "step": 4,
+      "op": "SUBMISSION_CREATE ds2",
+      "code": 0,
+      "detail": 0,
+      "returned": "0x94507188098ab92919d1412985bf8ba55be7fced6f4bdd8fa8b38340f1f19874",
+      "appStateRoot": "0x9319e9e6b71050ff22066b2b9fffeea7f6ef8a6b33963a00880a00adc44adcab",
+      "records": 21
+     },
+     {
+      "step": 5,
+      "op": "VOTE_SET ",
+      "code": 0,
+      "detail": 0,
+      "returned": [
+       0,
+       0
+      ],
+      "appStateRoot": "0xa727e9076461ea4bac57a7bb40d23363893444f7cdd11c0434b67155a6a0469c",
+      "records": 27
+     },
+     {
+      "step": 6,
+      "op": "VOTE_SET ",
+      "code": 0,
+      "detail": 0,
+      "returned": [
+       0,
+       0
+      ],
+      "appStateRoot": "0x8c105739f2a826d2d94ea4dba9ba2367dd12dae85072185040102f82f1e6e453",
+      "records": 30
+     },
+     {
+      "step": 7,
+      "op": "VOTE_SET ",
+      "code": 0,
+      "detail": 0,
+      "returned": [
+       0,
+       0
+      ],
+      "appStateRoot": "0x9c24a3e6542b4c9129fcee0c4eca92d8feaafa62916ca63a8ff3b7ea6ac2426a",
+      "records": 35
+     },
+     {
+      "step": 8,
+      "op": "VOTE_SET ",
+      "code": 0,
+      "detail": 0,
+      "returned": [
+       0,
+       0
+      ],
+      "appStateRoot": "0x2b074aa094d7d89535d1d723fbb3d6f2c7ffda60d3ab114cd93597bda55f3f54",
+      "records": 38
+     },
+     {
+      "step": 9,
+      "op": "SETTLEMENT_REQUEST the count, cut",
+      "code": 0,
+      "detail": 0,
+      "returned": {
+       "units": 3,
+       "pausesRead": 0,
+       "historyReads": 4,
+       "closed": true,
+       "opWork": 879100
+      },
+      "appStateRoot": "0x2cf725a6fa75df3631a4db5d0cbbdcf5cf621a944103caeeb40450e312a1356c",
+      "records": 34
+     }
+    ],
+    "result": {
+     "occurrence": 0,
+     "status": 2,
+     "pauseId": 0,
+     "winners": [
+      {
+       "entryId": "0x5de8b590208859e5cbdbf19bd03f7dd9cddedbd3cfecb902bacd8d3ffc88c2b1",
+       "rank": 1,
+       "score": 100,
+       "lastIncreaseTime": 1795079200000,
+       "lastIncreaseHeight": 106,
+       "lastIncreaseIndex": 0
+      },
+      {
+       "entryId": "0x94507188098ab92919d1412985bf8ba55be7fced6f4bdd8fa8b38340f1f19874",
+       "rank": 2,
+       "score": 30,
+       "lastIncreaseTime": 1795084600000,
+       "lastIncreaseHeight": 109,
+       "lastIncreaseIndex": 0
+      },
+      {
+       "entryId": "0xe29fa6e19f8f503d8413cd50f315c032d3bb441c4d639b4e20b0b216c1242c8e",
+       "rank": 3,
+       "score": 20,
+       "lastIncreaseTime": 1795081000000,
+       "lastIncreaseHeight": 108,
+       "lastIncreaseIndex": 0
+      }
+     ],
+     "outcomeHash": "0x93d0ad59156b2db1d149fcf7c7cc8104d8def71931ddbe889e9b3381087a5d09",
+     "settledHeight": 111,
+     "stage": 3,
+     "next": 3,
+     "origin": 1
+    }
+   }
+  },
+  "continuesPastD": {
+   "stopsAtD": {
+    "scan": [
+     [
+      77600,
+      [
+       "checked",
+       "reduce",
+       "cut"
+      ]
+     ]
+    ],
+    "log": [
+     {
+      "step": 0,
+      "op": "DECISION_CREATE due scan",
+      "code": 0,
+      "detail": 0,
+      "returned": [
+       "0x3cce6b01c065455c1b3321aef668fb767766788e4acb97e2a86ba496d8a5e5db",
+       1
+      ],
+      "appStateRoot": "0x7e9591e6899ed22758dd85d02986617a4e05296d57f2b7279d7b4e8f1e6c959b",
+      "records": 5,
+      "decisionId": "0x3cce6b01c065455c1b3321aef668fb767766788e4acb97e2a86ba496d8a5e5db"
+     },
+     {
+      "step": 1,
+      "op": "DECISION_OPEN due scan",
+      "code": 0,
+      "detail": 0,
+      "appStateRoot": "0x2c4ce481d60f478c00692ba14c46c98752fa94256b838673250a07990e787a3b",
+      "records": 5
+     },
+     {
+      "step": 2,
+      "op": "SUBMISSION_CREATE ds0",
+      "code": 0,
+      "detail": 0,
+      "returned": "0x5de8b590208859e5cbdbf19bd03f7dd9cddedbd3cfecb902bacd8d3ffc88c2b1",
+      "appStateRoot": "0x5a27c6821c295de5deed9f3f904a498d721b75b4ca5754a710d10f5ac8f9e105",
+      "records": 11
+     },
+     {
+      "step": 3,
+      "op": "SUBMISSION_CREATE ds1",
+      "code": 0,
+      "detail": 0,
+      "returned": "0xe29fa6e19f8f503d8413cd50f315c032d3bb441c4d639b4e20b0b216c1242c8e",
+      "appStateRoot": "0xf5e3980aa48af126cb7e66252f94c4e059f6aa4188bb76b953d62df4c05ad54a",
+      "records": 16
+     },
+     {
+      "step": 4,
+      "op": "SUBMISSION_CREATE ds2",
+      "code": 0,
+      "detail": 0,
+      "returned": "0x94507188098ab92919d1412985bf8ba55be7fced6f4bdd8fa8b38340f1f19874",
+      "appStateRoot": "0x9319e9e6b71050ff22066b2b9fffeea7f6ef8a6b33963a00880a00adc44adcab",
+      "records": 21
+     },
+     {
+      "step": 5,
+      "op": "VOTE_SET ",
+      "code": 0,
+      "detail": 0,
+      "returned": [
+       0,
+       0
+      ],
+      "appStateRoot": "0xa727e9076461ea4bac57a7bb40d23363893444f7cdd11c0434b67155a6a0469c",
+      "records": 27
+     },
+     {
+      "step": 6,
+      "op": "VOTE_SET ",
+      "code": 0,
+      "detail": 0,
+      "returned": [
+       0,
+       0
+      ],
+      "appStateRoot": "0x8c105739f2a826d2d94ea4dba9ba2367dd12dae85072185040102f82f1e6e453",
+      "records": 30
+     },
+     {
+      "step": 7,
+      "op": "VOTE_SET ",
+      "code": 0,
+      "detail": 0,
+      "returned": [
+       0,
+       0
+      ],
+      "appStateRoot": "0x9c24a3e6542b4c9129fcee0c4eca92d8feaafa62916ca63a8ff3b7ea6ac2426a",
+      "records": 35
+     },
+     {
+      "step": 8,
+      "op": "VOTE_SET ",
+      "code": 0,
+      "detail": 0,
+      "returned": [
+       0,
+       0
+      ],
+      "appStateRoot": "0x2b074aa094d7d89535d1d723fbb3d6f2c7ffda60d3ab114cd93597bda55f3f54",
+      "records": 38
+     },
+     {
+      "step": 9,
+      "op": "SETTLEMENT_REQUEST the count, stopsAtD",
+      "code": 0,
+      "detail": 0,
+      "returned": {
+       "units": 3,
+       "pausesRead": 0,
+       "historyReads": 3,
+       "closed": true,
+       "opWork": 879100
+      },
+      "appStateRoot": "0x1082d67059afe70eeb8a17243d6d1bcced1387537e75a350d2f256211b3caead",
+      "records": 34
+     }
+    ],
+    "result": {
+     "occurrence": 0,
+     "status": 2,
+     "pauseId": 0,
+     "winners": [
+      {
+       "entryId": "0x5de8b590208859e5cbdbf19bd03f7dd9cddedbd3cfecb902bacd8d3ffc88c2b1",
+       "rank": 1,
+       "score": 100,
+       "lastIncreaseTime": 1795079200000,
+       "lastIncreaseHeight": 106,
+       "lastIncreaseIndex": 0
+      },
+      {
+       "entryId": "0x94507188098ab92919d1412985bf8ba55be7fced6f4bdd8fa8b38340f1f19874",
+       "rank": 2,
+       "score": 30,
+       "lastIncreaseTime": 1795084600000,
+       "lastIncreaseHeight": 109,
+       "lastIncreaseIndex": 0
+      },
+      {
+       "entryId": "0xe29fa6e19f8f503d8413cd50f315c032d3bb441c4d639b4e20b0b216c1242c8e",
+       "rank": 3,
+       "score": 22,
+       "lastIncreaseTime": 1795086100000,
+       "lastIncreaseHeight": 110,
+       "lastIncreaseIndex": 0
+      }
+     ],
+     "outcomeHash": "0x93d0ad59156b2db1d149fcf7c7cc8104d8def71931ddbe889e9b3381087a5d09",
+     "stage": 3,
+     "next": 3,
+     "origin": 1
+    }
+   },
+   "continues": {
+    "scan": [
+     [
+      77600,
+      [
+       "checked",
+       "reduce",
+       "cut"
+      ]
+     ],
+     [
+      45700,
+      [
+       "cut",
+       "end"
+      ]
+     ]
+    ],
+    "log": [
+     {
+      "step": 0,
+      "op": "DECISION_CREATE due scan",
+      "code": 0,
+      "detail": 0,
+      "returned": [
+       "0x3cce6b01c065455c1b3321aef668fb767766788e4acb97e2a86ba496d8a5e5db",
+       1
+      ],
+      "appStateRoot": "0x7e9591e6899ed22758dd85d02986617a4e05296d57f2b7279d7b4e8f1e6c959b",
+      "records": 5,
+      "decisionId": "0x3cce6b01c065455c1b3321aef668fb767766788e4acb97e2a86ba496d8a5e5db"
+     },
+     {
+      "step": 1,
+      "op": "DECISION_OPEN due scan",
+      "code": 0,
+      "detail": 0,
+      "appStateRoot": "0x2c4ce481d60f478c00692ba14c46c98752fa94256b838673250a07990e787a3b",
+      "records": 5
+     },
+     {
+      "step": 2,
+      "op": "SUBMISSION_CREATE ds0",
+      "code": 0,
+      "detail": 0,
+      "returned": "0x5de8b590208859e5cbdbf19bd03f7dd9cddedbd3cfecb902bacd8d3ffc88c2b1",
+      "appStateRoot": "0x5a27c6821c295de5deed9f3f904a498d721b75b4ca5754a710d10f5ac8f9e105",
+      "records": 11
+     },
+     {
+      "step": 3,
+      "op": "SUBMISSION_CREATE ds1",
+      "code": 0,
+      "detail": 0,
+      "returned": "0xe29fa6e19f8f503d8413cd50f315c032d3bb441c4d639b4e20b0b216c1242c8e",
+      "appStateRoot": "0xf5e3980aa48af126cb7e66252f94c4e059f6aa4188bb76b953d62df4c05ad54a",
+      "records": 16
+     },
+     {
+      "step": 4,
+      "op": "SUBMISSION_CREATE ds2",
+      "code": 0,
+      "detail": 0,
+      "returned": "0x94507188098ab92919d1412985bf8ba55be7fced6f4bdd8fa8b38340f1f19874",
+      "appStateRoot": "0x9319e9e6b71050ff22066b2b9fffeea7f6ef8a6b33963a00880a00adc44adcab",
+      "records": 21
+     },
+     {
+      "step": 5,
+      "op": "VOTE_SET ",
+      "code": 0,
+      "detail": 0,
+      "returned": [
+       0,
+       0
+      ],
+      "appStateRoot": "0xa727e9076461ea4bac57a7bb40d23363893444f7cdd11c0434b67155a6a0469c",
+      "records": 27
+     },
+     {
+      "step": 6,
+      "op": "VOTE_SET ",
+      "code": 0,
+      "detail": 0,
+      "returned": [
+       0,
+       0
+      ],
+      "appStateRoot": "0x8c105739f2a826d2d94ea4dba9ba2367dd12dae85072185040102f82f1e6e453",
+      "records": 30
+     },
+     {
+      "step": 7,
+      "op": "VOTE_SET ",
+      "code": 0,
+      "detail": 0,
+      "returned": [
+       0,
+       0
+      ],
+      "appStateRoot": "0x9c24a3e6542b4c9129fcee0c4eca92d8feaafa62916ca63a8ff3b7ea6ac2426a",
+      "records": 35
+     },
+     {
+      "step": 8,
+      "op": "VOTE_SET ",
+      "code": 0,
+      "detail": 0,
+      "returned": [
+       0,
+       0
+      ],
+      "appStateRoot": "0x2b074aa094d7d89535d1d723fbb3d6f2c7ffda60d3ab114cd93597bda55f3f54",
+      "records": 38
+     },
+     {
+      "step": 9,
+      "op": "SETTLEMENT_REQUEST the count, continues",
+      "code": 0,
+      "detail": 0,
+      "returned": {
+       "units": 3,
+       "pausesRead": 0,
+       "historyReads": 4,
+       "closed": true,
+       "opWork": 879100
+      },
+      "appStateRoot": "0x1232d728782a5160dcbc6e0e9b11cd1d612e1d6ac8b99a2bc6a753da168275a9",
+      "records": 34
+     }
+    ],
+    "result": {
+     "occurrence": 0,
+     "status": 2,
+     "pauseId": 0,
+     "winners": [
+      {
+       "entryId": "0x5de8b590208859e5cbdbf19bd03f7dd9cddedbd3cfecb902bacd8d3ffc88c2b1",
+       "rank": 1,
+       "score": 100,
+       "lastIncreaseTime": 1795079200000,
+       "lastIncreaseHeight": 106,
+       "lastIncreaseIndex": 0
+      },
+      {
+       "entryId": "0x94507188098ab92919d1412985bf8ba55be7fced6f4bdd8fa8b38340f1f19874",
+       "rank": 2,
+       "score": 30,
+       "lastIncreaseTime": 1795084600000,
+       "lastIncreaseHeight": 109,
+       "lastIncreaseIndex": 0
+      },
+      {
+       "entryId": "0xe29fa6e19f8f503d8413cd50f315c032d3bb441c4d639b4e20b0b216c1242c8e",
+       "rank": 3,
+       "score": 22,
+       "lastIncreaseTime": 1795086100000,
+       "lastIncreaseHeight": 110,
+       "lastIncreaseIndex": 0
+      }
+     ],
+     "outcomeHash": "0x93d0ad59156b2db1d149fcf7c7cc8104d8def71931ddbe889e9b3381087a5d09",
+     "stage": 3,
+     "next": 3,
+     "origin": 1
+    }
+   }
+  },
+  "finishWaits": {
+   "blocks": [
+    {
+     "units": [
+      "reduce"
+     ],
+     "scanning": 1,
+     "scanNext": 0,
+     "reduction": true
+    },
+    {
+     "units": [
+      "cut"
+     ],
+     "scanning": 1,
+     "scanNext": 0,
+     "reduction": true
+    },
+    {
+     "units": [
+      "cut"
+     ],
+     "scanning": 1,
+     "scanNext": 0,
+     "reduction": true
+    },
+    {
+     "units": [
+      "cut"
+     ],
+     "scanning": 1,
+     "scanNext": 0,
+     "reduction": true
+    },
+    {
+     "units": [
+      "end"
+     ],
+     "scanning": 1,
+     "scanNext": 0,
+     "reduction": false
+    },
+    {
+     "units": [],
+     "scanning": 0,
+     "scanNext": 0,
+     "reduction": false
+    }
+   ],
+   "appStateRoot": "0x8cf6bef09513e828738e1237a3f1c7404557204e0a79dda7d29a457ab372e48b"
+  }
+ },
+ "exportSettings": {
+  "step6": [
+   {
+    "change": {
+     "waveId": "0x0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "code": 269,
+    "detail": 65536
+   },
+   {
+    "change": {
+     "decisionId": "0x0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "code": 269,
+    "detail": 131072
+   },
+   {
+    "change": {
+     "expectedExportVersion": 4294967295
+    },
+    "code": 265,
+    "detail": 196608
+   },
+   {
+    "change": {
+     "exportLine": "0x0000000000000000000000000000000000000000"
+    },
+    "code": 269,
+    "detail": 327680
+   },
+   {
+    "change": {
+     "exportLine": "0x0000000000000000000000000000000000000000",
+     "exportNoticeSec": 0
+    },
+    "code": 269,
+    "detail": 393216
+   },
+   {
+    "change": {
+     "exportNoticeSec": 0
+    },
+    "code": 265,
+    "detail": 327680
+   },
+   {
+    "change": {
+     "exportNoticeSec": 86399
+    },
+    "code": 265,
+    "detail": 327680
+   },
+   {
+    "change": {
+     "exportNoticeSec": 7776001
+    },
+    "code": 265,
+    "detail": 327680
+   },
+   {
+    "change": {
+     "exportWindowSec": 86399
+    },
+    "code": 265,
+    "detail": 393216
+   },
+   {
+    "change": {
+     "exportWindowSec": 7776001
+    },
+    "code": 265,
+    "detail": 393216
+   },
+   {
+    "change": {
+     "exportNoticeSec": 7776000
+    },
+    "code": 0,
+    "detail": 0
+   },
+   {
+    "change": {
+     "exportNoticeSec": 86400,
+     "exportWindowSec": 86400
+    },
+    "code": 0,
+    "detail": 0
+   },
+   {
+    "change": {
+     "exportWindowSec": 7776000
+    },
+    "code": 0,
+    "detail": 0
+   },
+   {
+    "change": {
+     "exportLine": "0x0000000000000000000000000000000000000000",
+     "exportNoticeSec": 0,
+     "exportWindowSec": 0
+    },
+    "code": 0,
+    "detail": 0
+   }
+  ],
+  "checks": {
+   "log": [
+    {
+     "step": 0,
+     "op": "DECISION_CREATE export live",
+     "code": 0,
+     "detail": 0,
+     "returned": [
+      "0x2f6b30aa5759030bea8aa4cf715008baa20b8edfe54363258b5e6e2645e9c650",
+      1
+     ],
+     "appStateRoot": "0x8865a14e3d69eb68ffb97dc34f9b03cf778e85df98b61b79b3d87759a8878263",
+     "records": 8,
+     "decisionId": "0x2f6b30aa5759030bea8aa4cf715008baa20b8edfe54363258b5e6e2645e9c650"
+    },
+    {
+     "step": 1,
+     "op": "DECISION_OPEN export live",
+     "code": 0,
+     "detail": 0,
+     "appStateRoot": "0x81cb7975b0c4ff215ef0881c45201c27293f06e2ebd17e9d14dff98b53b75465",
+     "records": 8
+    },
+    {
+     "step": 2,
+     "op": "DECISION_CREATE export archived",
+     "code": 0,
+     "detail": 0,
+     "returned": [
+      "0x00e78bf1d375e960ed5d079402399d505090b909eb8543d836b915b2ca5df5e1",
+      1
+     ],
+     "appStateRoot": "0x09e6939569e7ab21fc719a2f8f6d49298bbb3fa73fe2c7310e9584e22fec12c0",
+     "records": 12,
+     "decisionId": "0x00e78bf1d375e960ed5d079402399d505090b909eb8543d836b915b2ca5df5e1"
+    },
+    {
+     "step": 3,
+     "op": "DECISION_OPEN export archived",
+     "code": 0,
+     "detail": 0,
+     "appStateRoot": "0x9e1632b89e6bdd4c0fb2ad0821b09400a3208e3c9aac0bcaa99396b9a73f7b62",
+     "records": 12
+    },
+    {
+     "step": 4,
+     "op": "DECISION_ARCHIVE",
+     "code": 0,
+     "detail": 0,
+     "returned": -1,
+     "appStateRoot": "0x406343fbcb7b6c88857d90e3804736d381710d71c1852f49d75d7fa2aeecaecb",
+     "records": 12
+    },
+    {
+     "step": 5,
+     "op": "DECISION_CREATE export ended",
+     "code": 0,
+     "detail": 0,
+     "returned": [
+      "0x01106d01b2de6e6b4fdb44428cb12e07aa194f8796eaca8de63a99cf98d3a795",
+      1
+     ],
+     "appStateRoot": "0xcd5ddc29d404e54012a838537f12d980f5d75ec705909aafd9965b08b369295d",
+     "records": 16,
+     "decisionId": "0x01106d01b2de6e6b4fdb44428cb12e07aa194f8796eaca8de63a99cf98d3a795"
+    },
+    {
+     "step": 6,
+     "op": "DECISION_OPEN export ended",
+     "code": 0,
+     "detail": 0,
+     "appStateRoot": "0x7b6431d08faf9134264d1b6670e82c486718f1ad6533e2b62d0d3431ba2794ab",
+     "records": 16
+    },
+    {
+     "step": 7,
+     "op": "SETTLEMENT_REQUEST the only occurrence",
+     "code": 0,
+     "detail": 0,
+     "returned": {
+      "units": 0,
+      "pausesRead": 0,
+      "historyReads": 0,
+      "closed": true,
+      "opWork": 289900
+     },
+     "appStateRoot": "0x1adfea31669385f48268e62618ccf4cd5ef67d23619a70e4c6d44d3201ed5fff",
+     "records": 17
+    },
+    {
+     "step": 8,
+     "op": "DECISION_CREATE in wave b",
+     "code": 0,
+     "detail": 0,
+     "returned": [
+      "0x8cd59ba6176a7b8417c9210f7b8d0cf000b7423eae740057aa5e4513c4ecc852",
+      1
+     ],
+     "appStateRoot": "0xf81384570bbe20c8f9645832229675c5e4c29eea7aaddbbb62a0dbc59f0cb09b",
+     "records": 21
+    },
+    {
+     "step": 9,
+     "op": "DECISION_EXPORT_SET no wave",
+     "code": 4098,
+     "detail": 65536,
+     "appStateRoot": "0xf81384570bbe20c8f9645832229675c5e4c29eea7aaddbbb62a0dbc59f0cb09b",
+     "records": 21
+    },
+    {
+     "step": 10,
+     "op": "DECISION_EXPORT_SET a closed wave",
+     "code": 9473,
+     "detail": 65536,
+     "appStateRoot": "0xf81384570bbe20c8f9645832229675c5e4c29eea7aaddbbb62a0dbc59f0cb09b",
+     "records": 21
+    },
+    {
+     "step": 11,
+     "op": "DECISION_EXPORT_SET a manager, not the controller",
+     "code": 4100,
+     "detail": 65536,
+     "appStateRoot": "0xf81384570bbe20c8f9645832229675c5e4c29eea7aaddbbb62a0dbc59f0cb09b",
+     "records": 21
+    },
+    {
+     "step": 12,
+     "op": "DECISION_EXPORT_SET no such decision",
+     "code": 4098,
+     "detail": 131072,
+     "appStateRoot": "0xf81384570bbe20c8f9645832229675c5e4c29eea7aaddbbb62a0dbc59f0cb09b",
+     "records": 21
+    },
+    {
+     "step": 13,
+     "op": "DECISION_EXPORT_SET a decision of another wave",
+     "code": 4098,
+     "detail": 131072,
+     "appStateRoot": "0xf81384570bbe20c8f9645832229675c5e4c29eea7aaddbbb62a0dbc59f0cb09b",
+     "records": 21
+    },
+    {
+     "step": 14,
+     "op": "DECISION_EXPORT_SET a stale version on an ARCHIVED decision: the version first",
+     "code": 4097,
+     "detail": 196608,
+     "appStateRoot": "0xf81384570bbe20c8f9645832229675c5e4c29eea7aaddbbb62a0dbc59f0cb09b",
+     "records": 21
+    },
+    {
+     "step": 15,
+     "op": "DECISION_EXPORT_SET an ARCHIVED decision",
+     "code": 9734,
+     "detail": 131072,
+     "appStateRoot": "0xf81384570bbe20c8f9645832229675c5e4c29eea7aaddbbb62a0dbc59f0cb09b",
+     "records": 21
+    },
+    {
+     "step": 16,
+     "op": "DECISION_EXPORT_SET an ENDED decision",
+     "code": 9734,
+     "detail": 131072,
+     "appStateRoot": "0xf81384570bbe20c8f9645832229675c5e4c29eea7aaddbbb62a0dbc59f0cb09b",
+     "records": 21
+    },
+    {
+     "step": 17,
+     "op": "DECISION_EXPORT_SET no head and a zero line: nothing changes",
+     "code": 4108,
+     "detail": 0,
+     "appStateRoot": "0xf81384570bbe20c8f9645832229675c5e4c29eea7aaddbbb62a0dbc59f0cb09b",
+     "records": 21
+    },
+    {
+     "step": 18,
+     "op": "DECISION_EXPORT_SET the first set",
+     "code": 0,
+     "detail": 0,
+     "returned": 1,
+     "appStateRoot": "0x1537ae55dd4dc0a817a2aaae0dedd3eb05535a041d7f263ec7f393d80f9594f9",
+     "records": 23
+    },
+    {
+     "step": 19,
+     "op": "DECISION_EXPORT_SET a stale version",
+     "code": 4097,
+     "detail": 196608,
+     "appStateRoot": "0x1537ae55dd4dc0a817a2aaae0dedd3eb05535a041d7f263ec7f393d80f9594f9",
+     "records": 23
+    },
+    {
+     "step": 20,
+     "op": "DECISION_EXPORT_SET the same settings",
+     "code": 4108,
+     "detail": 0,
+     "appStateRoot": "0x1537ae55dd4dc0a817a2aaae0dedd3eb05535a041d7f263ec7f393d80f9594f9",
+     "records": 23
+    }
+   ]
+  },
+  "draftThenOpen": {
+   "log": [
+    {
+     "step": 0,
+     "op": "DECISION_CREATE a draft",
+     "code": 0,
+     "detail": 0,
+     "returned": [
+      "0x7cf2c9bc9703f43c8965673cc93aecf54946b1fb3cf78b74c38e46a095ab0aef",
+      1
+     ],
+     "appStateRoot": "0xf1bfa766c4b0c0935edd1a91af192fe4e5ece614e43d8faf5f7ad7a2863e9947",
+     "records": 6
+    },
+    {
+     "step": 1,
+     "op": "DECISION_EXPORT_SET DRAFT: from 0, not 5",
+     "code": 0,
+     "detail": 0,
+     "returned": 1,
+     "appStateRoot": "0xfbb30d424e1d4d8bde042f526600e5bb2999582ba1d4b457ebe3215598ff2bca",
+     "records": 8
+    },
+    {
+     "step": 2,
+     "op": "DECISION_EXPORT_SET DRAFT: stop, from 0, no record",
+     "code": 0,
+     "detail": 0,
+     "returned": 2,
+     "appStateRoot": "0x4c2271b39d7249dd2266ef321803a11b352811214c6810d5b565ae1eeb921397",
+     "records": 8
+    },
+    {
+     "step": 3,
+     "op": "DECISION_EXPORT_SET DRAFT: after the stop",
+     "code": 0,
+     "detail": 0,
+     "returned": 3,
+     "appStateRoot": "0xc0d6f9555f7aba09cdf763194c36bc4fda2e4aef2b4d8d2c34e96e9b8991c1f5",
+     "records": 9
+    },
+    {
+     "step": 4,
+     "op": "DECISION_OPEN",
+     "code": 0,
+     "detail": 0,
+     "appStateRoot": "0xc9edffa853a646263700d04a8936c8ce181343e26075f7d2d71d77d316fb158b",
+     "records": 9
+    },
+    {
+     "step": 5,
+     "op": "DECISION_EXPORT_SET PUBLISHED, occurrence 0 open: from 1",
+     "code": 0,
+     "detail": 0,
+     "returned": 4,
+     "appStateRoot": "0xeb09905028418c46ded8eea0cfa833d338e6b0d343427853081bfc7efda495e0",
+     "records": 10
+    }
+   ],
+   "versionByOccurrence": {
+    "0": 3,
+    "1": 4,
+    "2": 4
+   },
+   "fromOccurrence": [
+    0,
+    0,
+    0,
+    1
+   ]
+  },
+  "series": {
+   "log": [
+    {
+     "step": 0,
+     "op": "DECISION_CREATE export series",
+     "code": 0,
+     "detail": 0,
+     "returned": [
+      "0xf85eeb14b5415fd91e8009caa11957af854d1bdb7b95832fc7a308aea3856294",
+      1
+     ],
+     "appStateRoot": "0xd859ef00b2155b0e03f4c5d58ec8e948b976c4cfb4604071442440adc051fe71",
+     "records": 6,
+     "decisionId": "0xf85eeb14b5415fd91e8009caa11957af854d1bdb7b95832fc7a308aea3856294"
+    },
+    {
+     "step": 1,
+     "op": "DECISION_OPEN export series",
+     "code": 0,
+     "detail": 0,
+     "appStateRoot": "0xf21a53ec2251efbf4a1c630bcdf3160c70fee061b4f3eaf2919ca742c1492b1b",
+     "records": 6
+    },
+    {
+     "step": 2,
+     "op": "DECISION_EXPORT_SET occurrence 0 open: from 1",
+     "code": 0,
+     "detail": 0,
+     "returned": 1,
+     "appStateRoot": "0x1161fa82ae0a8330035a58eacf01098ce000153906fea261f0ab691c9f821703",
+     "records": 8
+    },
+    {
+     "step": 3,
+     "op": "DECISION_EXPORT_SET occurrence 0 still open, before its count: from 1 again",
+     "code": 0,
+     "detail": 0,
+     "returned": 2,
+     "appStateRoot": "0x6ae84eaca827f197ae76852beb19c9e7fc083be0e4ab3d93fe1e229641417d68",
+     "records": 9
+    },
+    {
+     "step": 4,
+     "op": "SETTLEMENT_REQUEST occurrence 0, three times passed over",
+     "code": 0,
+     "detail": 0,
+     "returned": {
+      "units": 0,
+      "pausesRead": 0,
+      "historyReads": 0,
+      "closed": true,
+      "opWork": 289900
+     },
+     "appStateRoot": "0x50e8eed8ce0af482b3e8b2b100abd373a5225e80aa74c1fc1eaaa19fdc2cfe62",
+     "records": 10
+    },
+    {
+     "step": 5,
+     "op": "DECISION_EXPORT_SET occurrence 4 open: from 5",
+     "code": 0,
+     "detail": 0,
+     "returned": 3,
+     "appStateRoot": "0x9baa2a1dd0ebb75f064edb45a4b7235ec29555bcc924b21629d0b1062adb5fd9",
+     "records": 11
+    }
+   ],
+   "nextOccurrence": 4,
+   "versionByOccurrence": {
+    "0": 0,
+    "1": 2,
+    "2": 2,
+    "3": 2,
+    "4": 2,
+    "5": 0,
+    "6": 0
+   }
+  },
+  "approve": {
+   "log": [
+    {
+     "step": 0,
+     "op": "DECISION_CREATE export approve",
+     "code": 0,
+     "detail": 0,
+     "returned": [
+      "0x467e26f241286edc4943d2be7415d896e05f38bdcbf6145aece42b7fd361ecf2",
+      1
+     ],
+     "appStateRoot": "0x9105abced2177a8b297810593952a0e3f07debdd50efdfd814f75005ff5ddcd9",
+     "records": 6,
+     "decisionId": "0x467e26f241286edc4943d2be7415d896e05f38bdcbf6145aece42b7fd361ecf2"
+    },
+    {
+     "step": 1,
+     "op": "DECISION_OPEN export approve",
+     "code": 0,
+     "detail": 0,
+     "appStateRoot": "0x83cb9fde40c818037ba915534ba1fc31caa72c661a254f869365f95737331016",
+     "records": 6
+    },
+    {
+     "step": 2,
+     "op": "SUBMISSION_CREATE xa0",
+     "code": 0,
+     "detail": 0,
+     "returned": "0x7e9d04e925e15101aa5ddca1f2aaefeeed48a50fd9a4a1c85a73ce257fbde57e",
+     "appStateRoot": "0x050569151f421886974518c0a51f32e518a8efe2ee8948feaa2c4531db8b7ff9",
+     "records": 12
+    },
+    {
+     "step": 3,
+     "op": "SUBMISSION_CREATE xa1",
+     "code": 0,
+     "detail": 0,
+     "returned": "0xa697dc0cc3c1fc01a05474634051a368f20c63f3874744742dd5cc48d442899e",
+     "appStateRoot": "0x17d13202e3ae288e61373d53cab8b6df5459f39631a19ea2703998a54181837f",
+     "records": 17
+    },
+    {
+     "step": 4,
+     "op": "DECISION_EXPORT_SET APPROVE, approval 0 open: from 1",
+     "code": 0,
+     "detail": 0,
+     "returned": 1,
+     "appStateRoot": "0x0f402af9e71a0c7541db88768db64fdc6a6c44c11bb623a67adba5babc3fe321",
+     "records": 19
+    },
+    {
+     "step": 5,
+     "op": "VOTE_SET approval 0",
+     "code": 0,
+     "detail": 0,
+     "returned": [
+      0,
+      0
+     ],
+     "appStateRoot": "0x02b6be6bdd5e73fcc68b2562625b8836795e413ffa91e540adac35031f1a7d45",
+     "records": 23
+    },
+    {
+     "step": 6,
+     "op": "VOTE_SET approval 1",
+     "code": 0,
+     "detail": 0,
+     "returned": [
+      0,
+      0
+     ],
+     "appStateRoot": "0x052ccee3174d351ad7815222d109ab99e6af184b6f70663ee72491cf3a3b0841",
+     "records": 24
+    }
+   ]
+  },
+  "legacy": {
+   "log": [
+    {
+     "step": 0,
+     "op": "DECISION_EXPORT_SET after the import: from 1",
+     "code": 0,
+     "detail": 0,
+     "returned": 1,
+     "appStateRoot": "0x3b8f1d0676cb501f673dd41f16932e34fcec662c4547ba0fc47ab5fd4ea9da44",
+     "records": 26
+    }
+   ],
+   "occurrence2ByDefinition": 1,
+   "legacyResultExport": null
+  },
+  "search": {
+   "versions": 40,
+   "byOccurrence": [
+    [
+     0,
+     0,
+     7
+    ],
+    [
+     1,
+     1,
+     8
+    ],
+    [
+     2,
+     2,
+     7
+    ],
+    [
+     3,
+     2,
+     7
+    ],
+    [
+     4,
+     4,
+     8
+    ],
+    [
+     5,
+     0,
+     7
+    ],
+    [
+     6,
+     0,
+     7
+    ],
+    [
+     7,
+     7,
+     8
+    ],
+    [
+     8,
+     8,
+     7
+    ],
+    [
+     9,
+     8,
+     7
+    ],
+    [
+     10,
+     0,
+     7
+    ],
+    [
+     11,
+     11,
+     8
+    ],
+    [
+     12,
+     11,
+     8
+    ],
+    [
+     13,
+     13,
+     7
+    ],
+    [
+     14,
+     14,
+     7
+    ],
+    [
+     15,
+     14,
+     7
+    ],
+    [
+     16,
+     16,
+     8
+    ],
+    [
+     17,
+     17,
+     8
+    ],
+    [
+     18,
+     17,
+     8
+    ],
+    [
+     19,
+     19,
+     7
+    ],
+    [
+     20,
+     0,
+     7
+    ],
+    [
+     21,
+     0,
+     7
+    ],
+    [
+     22,
+     22,
+     8
+    ],
+    [
+     23,
+     23,
+     7
+    ],
+    [
+     24,
+     23,
+     7
+    ],
+    [
+     25,
+     0,
+     7
+    ],
+    [
+     26,
+     26,
+     8
+    ],
+    [
+     27,
+     26,
+     8
+    ],
+    [
+     28,
+     28,
+     7
+    ],
+    [
+     29,
+     29,
+     7
+    ],
+    [
+     30,
+     29,
+     7
+    ],
+    [
+     31,
+     31,
+     8
+    ],
+    [
+     32,
+     32,
+     8
+    ],
+    [
+     33,
+     32,
+     8
+    ],
+    [
+     34,
+     34,
+     7
+    ],
+    [
+     35,
+     0,
+     7
+    ],
+    [
+     36,
+     0,
+     7
+    ],
+    [
+     37,
+     37,
+     8
+    ],
+    [
+     38,
+     38,
+     7
+    ],
+    [
+     39,
+     38,
+     7
+    ],
+    [
+     40,
+     0,
+     7
+    ],
+    [
+     41,
+     0,
+     7
+    ]
+   ]
+  },
+  "winnersHash": {
+   "winners": [
+    {
+     "entryId": "0x14cff72ecbf77e5aa3fa34f91bee42bdab3e51d06512e86362401302616b7272",
+     "rank": 1,
+     "score": 100
+    },
+    {
+     "entryId": "0x258b378596bc4d8c3b8a11b3fc55107e2eda8a020f1ae8d53bd9124a61289773",
+     "rank": 2,
+     "score": 10
+    },
+    {
+     "entryId": "0x37973ad31339a0fb0bb2b5e039194bc105187ed8d91e495e8b2b3fcabf7ab9c7",
+     "rank": 3,
+     "score": -50
+    }
+   ],
+   "ce": "0x0000000314cff72ecbf77e5aa3fa34f91bee42bdab3e51d06512e86362401302616b72720100000000000000000000000000000064258b378596bc4d8c3b8a11b3fc55107e2eda8a020f1ae8d53bd9124a61289773020000000000000000000000000000000a37973ad31339a0fb0bb2b5e039194bc105187ed8d91e495e8b2b3fcabf7ab9c703ffffffffffffffffffffffffffffffce",
+   "hash": "0xf6bcfeb0f062e9aeee217e46282a695073b293e96b1c373a07f6960ba23e5731",
+   "empty": "0xe8e77626586f73b955364c7b4bbf0bb7f7685ebd40e852b164633a4acbd3244c"
+  },
+  "price": {
+   "opWork": 52500,
+   "admission": 52500
+  }
+ },
+ "edges2": {
+  "phase1Race": {
+   "scan": [
+    [
+     59500,
+     [
+      "reduce",
+      "kept",
+      "kept"
+     ]
+    ],
+    [
+     99700,
+     [
+      "kept",
+      "kept",
+      "kept",
+      "released",
+      "end"
+     ]
+    ]
+   ],
+   "log": [
+    {
+     "step": 0,
+     "op": "DECISION_CREATE race",
+     "code": 0,
+     "detail": 0,
+     "returned": [
+      "0xdfaa376d3ba7ffe7cfbc64e35dc1d0a83762016704ef895b1626087a71bfd298",
+      1
+     ],
+     "appStateRoot": "0x519372d2fbf167b0e0a0a128e742558f1a0f92d4056636a134b03c9d98635edb",
+     "records": 5,
+     "decisionId": "0xdfaa376d3ba7ffe7cfbc64e35dc1d0a83762016704ef895b1626087a71bfd298"
+    },
+    {
+     "step": 1,
+     "op": "DECISION_OPEN race",
+     "code": 0,
+     "detail": 0,
+     "appStateRoot": "0x1dcb979f6a43c7de11be24cb162328a3425fd994d749b3aac2049b0e45c2d21d",
+     "records": 5
+    },
+    {
+     "step": 2,
+     "op": "SUBMISSION_CREATE r0",
+     "code": 0,
+     "detail": 0,
+     "returned": "0xb88115397783dc2d352da50540294973ad7712b3111375b6c4a12cd5b4e59010",
+     "appStateRoot": "0xa595de5a8db0ee9dd3977b6c7e2a5ee160043cb9dd5ad5fade194aa824aaf514",
+     "records": 11
+    },
+    {
+     "step": 3,
+     "op": "SUBMISSION_CREATE r1",
+     "code": 0,
+     "detail": 0,
+     "returned": "0x3504f0ba3b8ad11e2610dced8dfaae20b866ae8abc83478cdb52e2f29fd41a2c",
+     "appStateRoot": "0xfcc5b21c78be5443e29fa281c92c07b015398c04d627b0c14637f18db5101dfb",
+     "records": 16
+    },
+    {
+     "step": 4,
+     "op": "SUBMISSION_CREATE r2",
+     "code": 0,
+     "detail": 0,
+     "returned": "0x9792858b9e854c22139d004cd121ce07f3845d832f3fd6cbeb46f04b4a0e714d",
+     "appStateRoot": "0xea8af97a4578bbd37624e4b521e69f30c17c86e45b3dde4f7f40c988af21a435",
+     "records": 21
+    },
+    {
+     "step": 5,
+     "op": "SUBMISSION_CREATE r3",
+     "code": 0,
+     "detail": 0,
+     "returned": "0x7de5ce77398cea759cb9e7ad4af228f66195d10e432849da6f8b70d57ae709fa",
+     "appStateRoot": "0x508dbb4f99faf33ace413a821a8e4bb4193856c8498f8265d03d7f0f60986c0c",
+     "records": 26
+    },
+    {
+     "step": 6,
+     "op": "SUBMISSION_CREATE r4",
+     "code": 0,
+     "detail": 0,
+     "returned": "0x49e632eca722a6b4445951c00789454e2766c49b8e8171073fa162afe9cb8aff",
+     "appStateRoot": "0xbc7640c2368dc4c2da25490595b45362a38422a083a7579719dae4d56868e95a",
+     "records": 31
+    },
+    {
+     "step": 7,
+     "op": "SUBMISSION_CREATE r5",
+     "code": 0,
+     "detail": 0,
+     "returned": "0x36066f6a168b4eabdf1fd82636d4f3d134e568545ca44ffadf5430907777f535",
+     "appStateRoot": "0x0baa30116052f7a4af190d97b4ca1915d77a3d11ff1ede861c0bc70ca38ed7e6",
+     "records": 36
+    },
+    {
+     "step": 8,
+     "op": "VOTE_SET ",
+     "code": 0,
+     "detail": 0,
+     "returned": [
+      0,
+      0
+     ],
+     "appStateRoot": "0x1aa8e646ec28248d67ec1949d1e23efb6e65bca1ee179c1209608cf3fd369400",
+     "records": 42
+    },
+    {
+     "step": 9,
+     "op": "VOTE_SET ",
+     "code": 0,
+     "detail": 0,
+     "returned": [
+      0,
+      0
+     ],
+     "appStateRoot": "0x9c547dda8dc111d376edd3202c6f370e29d556944776f9a2265b4f4fb681be57",
+     "records": 45
+    },
+    {
+     "step": 10,
+     "op": "VOTE_SET ",
+     "code": 0,
+     "detail": 0,
+     "returned": [
+      0,
+      0
+     ],
+     "appStateRoot": "0xb6d9dde9af8afccc6b091f71c037585b5ffdf1e52806f3bf18723c68f5435da7",
+     "records": 48
+    },
+    {
+     "step": 11,
+     "op": "VOTE_SET ",
+     "code": 0,
+     "detail": 0,
+     "returned": [
+      0,
+      0
+     ],
+     "appStateRoot": "0x36cc29cd730590fde8397aa32278552fcf674e15b19c1150a74131f05b64df9a",
+     "records": 51
+    },
+    {
+     "step": 12,
+     "op": "VOTE_SET ",
+     "code": 0,
+     "detail": 0,
+     "returned": [
+      0,
+      0
+     ],
+     "appStateRoot": "0x3c0d5f2376235789dc26ec5867841b668c0525b4ca4d043e278c3e8a67650100",
+     "records": 54
+    },
+    {
+     "step": 13,
+     "op": "VOTE_SET ",
+     "code": 0,
+     "detail": 0,
+     "returned": [
+      0,
+      0
+     ],
+     "appStateRoot": "0x299da956e59ee455895c80ac94ef43bd76f4f108b31a536a6a5d33703baa101a",
+     "records": 57
+    },
+    {
+     "step": 14,
+     "op": "SUBMISSION_WITHDRAW",
+     "code": 0,
+     "detail": 0,
+     "appStateRoot": "0xd97b8ad78601f7cb8280654b5d86d9247d83eedf22eca73973e58b2a224af411",
+     "records": 55
+    },
+    {
+     "step": 15,
+     "op": "SUBMISSION_WITHDRAW behind phase 1",
+     "code": 0,
+     "detail": 0,
+     "appStateRoot": "0x9613390cb41d7edd35105a7b5c929949dbc3653da068a9cacb1c1cf3589c9944",
+     "records": 54
+    },
+    {
+     "step": 16,
+     "op": "VOTE_SET walks the vote left behind, then fits",
+     "code": 0,
+     "detail": 0,
+     "returned": [
+      5,
+      1
+     ],
+     "appStateRoot": "0xb9bc683ec2d04fed08ac24081b2473cfcc9bd5c518fbcfd95f7c5209a796fddf",
+     "records": 50
+    }
+   ]
+  },
+  "manyVotes": {
+   "takeBack": {
+    "step": 342,
+    "op": "VOTE_SET take-back below the walk's reach",
+    "code": 0,
+    "detail": 0,
+    "returned": [
+     0,
+     1
+    ],
+    "appStateRoot": "0x9bd64f9907602bb17525ce7436d3575535e309c9beed2172a35a8d9aaba72cb5",
+    "records": 2327
+   },
+   "scanUnits": [
+    "reduce",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "released",
+    "released",
+    "released",
+    "released",
+    "released",
+    "released",
+    "released",
+    "released",
+    "released",
+    "released",
+    "released",
+    "released",
+    "released",
+    "released",
+    "released",
+    "released",
+    "released",
+    "released",
+    "released",
+    "released",
+    "released",
+    "released",
+    "released",
+    "released",
+    "released",
+    "released",
+    "released",
+    "released",
+    "released",
+    "released",
+    "released",
+    "released",
+    "released",
+    "released",
+    "released",
+    "released",
+    "kept",
+    "released",
+    "released",
+    "released",
+    "end"
+   ],
+   "after": {
+    "spent": 260,
+    "activeVotes": 260,
+    "walkedHeight": 745,
+    "scanIndex": 0,
+    "peak": 1
+   },
+   "appStateRoot": "0x5be870b1ae8cbf8bcd688500c29a6a930fc2efbf05a6b5bb9cbe7c842f9004bf"
+  },
+  "towardZeroOutside": {
+   "log": [
+    {
+     "step": 0,
+     "op": "DECISION_CREATE outside",
+     "code": 0,
+     "detail": 0,
+     "returned": [
+      "0xf84ba186e8f3a630113d4540c21855be40524eac3207b340c2e29f87fd1f918e",
+      1
+     ],
+     "appStateRoot": "0x55d16272e275331414919a5a6355adfc327697bee34e79a27a6d066f28b661dc",
+     "records": 5,
+     "decisionId": "0xf84ba186e8f3a630113d4540c21855be40524eac3207b340c2e29f87fd1f918e"
+    },
+    {
+     "step": 1,
+     "op": "DECISION_OPEN outside",
+     "code": 0,
+     "detail": 0,
+     "appStateRoot": "0xe0ce1f345223ba73a20a4eecd02060d390c28174a250baa424dcb938a45e6eba",
+     "records": 5
+    },
+    {
+     "step": 2,
+     "op": "SUBMISSION_CREATE out",
+     "code": 0,
+     "detail": 0,
+     "returned": "0xb1f63669a3a49360f58c051fc99070e22107f34f63c0f19754bb0cda7850d643",
+     "appStateRoot": "0x665a8489a4dfb8707e15cee8d11ca55c9461ed88ffe973cea918bde8e501bf80",
+     "records": 11
+    },
+    {
+     "step": 3,
+     "op": "VOTE_SET ",
+     "code": 0,
+     "detail": 0,
+     "returned": [
+      0,
+      0
+     ],
+     "appStateRoot": "0x22bfde69f773fe44ffc15496f9211e006bdd5bf4c3317dc0db93e42173a22f00",
+     "records": 17
+    },
+    {
+     "step": 4,
+     "op": "VOTE_SET raise outside the group: 0x260A",
+     "code": 9738,
+     "detail": 65536,
+     "appStateRoot": "0x22bfde69f773fe44ffc15496f9211e006bdd5bf4c3317dc0db93e42173a22f00",
+     "records": 17
+    },
+    {
+     "step": 5,
+     "op": "VOTE_SET lower outside the group",
+     "code": 0,
+     "detail": 0,
+     "returned": [
+      0,
+      0
+     ],
+     "appStateRoot": "0xac2c9040237a965788581b75abdb981092af76aecdb7c35dd6ece4bf46c1785f",
+     "records": 18
+    },
+    {
+     "step": 6,
+     "op": "VOTE_SET remove outside the group",
+     "code": 0,
+     "detail": 0,
+     "returned": [
+      0,
+      0
+     ],
+     "appStateRoot": "0xeb1cee0ec6b1345cf2c3be1528d5ee06730ebccfffc466f61c2f3157b9c2bf7a",
+     "records": 13
+    }
+   ]
+  },
+  "pausesEnded": {
+   "log": [
+    {
+     "step": 0,
+     "op": "DECISION_CREATE pauses",
+     "code": 0,
+     "detail": 0,
+     "returned": [
+      "0x16ea3b7f50cdd868521eb5efc2865134cc4597fb9bf6fbd26e5ca82cdb5d5f81",
+      1
+     ],
+     "appStateRoot": "0x11a247ad0bd5ad1b50d2dbb37be2692ac4ea192d100fdd2d864065e05c6f5f17",
+     "records": 5,
+     "decisionId": "0x16ea3b7f50cdd868521eb5efc2865134cc4597fb9bf6fbd26e5ca82cdb5d5f81"
+    },
+    {
+     "step": 1,
+     "op": "DECISION_OPEN pauses",
+     "code": 0,
+     "detail": 0,
+     "appStateRoot": "0x71941a4cc3d6f8cb9c7d6441e8e0f78d5d60c750a622fd74886d8922d5855a69",
+     "records": 5
+    },
+    {
+     "step": 2,
+     "op": "WAVE_PAUSE_SET 0",
+     "code": 0,
+     "detail": 0,
+     "returned": 0,
+     "appStateRoot": "0xee5db0b0a1c3d36a8a548f23c881bdc5888abf3c7c56ed40819eddb46d6fe9d9",
+     "records": 7
+    },
+    {
+     "step": 3,
+     "op": "WAVE_PAUSE_SET 1",
+     "code": 0,
+     "detail": 0,
+     "returned": 1,
+     "appStateRoot": "0xde1e7bd92ceb8f61d4a752438194a40beee576c9ddd8cfc6c6d4202e6a55495d",
+     "records": 9
+    },
+    {
+     "step": 4,
+     "op": "WAVE_PAUSE_SET 2",
+     "code": 0,
+     "detail": 0,
+     "returned": 2,
+     "appStateRoot": "0xb729ff367c38431aacebbaf573c110ff6c9b46c05f89300e82463e399e16b05b",
+     "records": 11
+    },
+    {
+     "step": 5,
+     "op": "WAVE_PAUSE_SET 3",
+     "code": 0,
+     "detail": 0,
+     "returned": 3,
+     "appStateRoot": "0xfcd765d752cc8462e8d61f5d88b72168a422ad2075af6813b34585488fcd1e85",
+     "records": 13
+    },
+    {
+     "step": 6,
+     "op": "WAVE_PAUSE_SET 4",
+     "code": 0,
+     "detail": 0,
+     "returned": 4,
+     "appStateRoot": "0x608eb3fdcbaf42b629cf6e386dd53a9ffbc4d87a3e22a1daff545d2f78291bb9",
+     "records": 15
+    },
+    {
+     "step": 7,
+     "op": "WAVE_PAUSE_SET 5",
+     "code": 0,
+     "detail": 0,
+     "returned": 5,
+     "appStateRoot": "0x60ca0fbdfc5618868b96c93e8a594a339c051e217e6a5b6e9da6d2cae338e8b5",
+     "records": 17
+    },
+    {
+     "step": 8,
+     "op": "WAVE_PAUSE_SET 6",
+     "code": 0,
+     "detail": 0,
+     "returned": 6,
+     "appStateRoot": "0x7e36a4f310d83e07155c5dab2e3ef96acb19f57ccd0da474dfba35bb6f8efaac",
+     "records": 19
+    },
+    {
+     "step": 9,
+     "op": "WAVE_PAUSE_SET 7",
+     "code": 0,
+     "detail": 0,
+     "returned": 7,
+     "appStateRoot": "0x51b82e83342104bdc3f8b13f36ebca135abd61e59d68c16a42e92a49b0d690be",
+     "records": 21
+    },
+    {
+     "step": 10,
+     "op": "WAVE_PAUSE_SET 8",
+     "code": 0,
+     "detail": 0,
+     "returned": 8,
+     "appStateRoot": "0x97fed6eba0f0983553c5c7bb00cc712dbbe20ad234bd207cb1c756b6d28a96b5",
+     "records": 23
+    },
+    {
+     "step": 11,
+     "op": "WAVE_PAUSE_SET 9",
+     "code": 0,
+     "detail": 0,
+     "returned": 9,
+     "appStateRoot": "0xb9ba9d7eb3914dcefd71429b9a4403af1a84192b46a4944f870f06b596e7041b",
+     "records": 25
+    },
+    {
+     "step": 12,
+     "op": "WAVE_PAUSE_SET 10",
+     "code": 0,
+     "detail": 0,
+     "returned": 10,
+     "appStateRoot": "0x4a9351265ca5345b902bbeb46c5342c0dcdf9202395e0056b61d20031fdc0d61",
+     "records": 27
+    },
+    {
+     "step": 13,
+     "op": "WAVE_PAUSE_SET 11",
+     "code": 0,
+     "detail": 0,
+     "returned": 11,
+     "appStateRoot": "0xf2cd257e9ab70c42b1b7eb18247529a3a60908fb8bae16568c8d3f3285125ad4",
+     "records": 29
+    },
+    {
+     "step": 14,
+     "op": "WAVE_PAUSE_SET 12",
+     "code": 0,
+     "detail": 0,
+     "returned": 12,
+     "appStateRoot": "0x9daffd405e0ba5e3d8238004e20868abe87f37e5860e75c769ae546fb53e0377",
+     "records": 31
+    },
+    {
+     "step": 15,
+     "op": "WAVE_PAUSE_SET 13",
+     "code": 0,
+     "detail": 0,
+     "returned": 13,
+     "appStateRoot": "0xdec247c66f12f951e250d445ac1b38ca94d88fe80ad203cfca06c98ec0d288cf",
+     "records": 33
+    },
+    {
+     "step": 16,
+     "op": "WAVE_PAUSE_SET 14",
+     "code": 0,
+     "detail": 0,
+     "returned": 14,
+     "appStateRoot": "0xda6091eaee9821c83ad1d58733113b9b1e4fd3c056cd59b4181792e51ec6ed20",
+     "records": 35
+    },
+    {
+     "step": 17,
+     "op": "WAVE_PAUSE_SET 15",
+     "code": 0,
+     "detail": 0,
+     "returned": 15,
+     "appStateRoot": "0x5f5d60cbbc43ff223b42e4bf931cf0d9258c3f8b29d465e89e36e1f32cb123ad",
+     "records": 37
+    },
+    {
+     "step": 18,
+     "op": "WAVE_PAUSE_SET 17th while all run: 0x2613",
+     "code": 9747,
+     "detail": 0,
+     "appStateRoot": "0x5f5d60cbbc43ff223b42e4bf931cf0d9258c3f8b29d465e89e36e1f32cb123ad",
+     "records": 37
+    },
+    {
+     "step": 19,
+     "op": "WAVE_PAUSE_SET after sixteen ended",
+     "code": 0,
+     "detail": 0,
+     "returned": 16,
+     "appStateRoot": "0xa9ad9a3e29e8edd26b2896dcf1b38ed85f468ace9cf4776a9b41cde19e997324",
+     "records": 23
+    }
+   ]
+  },
+  "phase2Release": {
+   "scan": [
+    [
+     21500,
+     [
+      "reduce"
+     ]
+    ],
+    [
+     77300,
+     [
+      "released",
+      "cut",
+      "end"
+     ]
+    ]
+   ],
+   "voteAfter": 50,
+   "appStateRoot": "0x6241ec8b39e28e4de9799cbd45f62f2656e4b5d9d9dc638d3ec85fceb62b68af"
+  },
+  "scanEndEmpty": {
+   "units": [
+    [
+     "reduce",
+     21500
+    ],
+    [
+     "cutToZero",
+     42000
+    ],
+    [
+     "end",
+     18500
+    ],
+    [
+     "reduce",
+     21500
+    ],
+    [
+     "cutToZero",
+     42000
+    ],
+    [
+     "end",
+     18500
+    ],
+    [
+     "reduce",
+     21500
+    ],
+    [
+     "cutToZero",
+     42000
+    ],
+    [
+     "end",
+     18500
+    ]
+   ],
+   "appStateRoot": "0x6241ec8b39e28e4de9799cbd45f62f2656e4b5d9d9dc638d3ec85fceb62b68af"
+  }
+ },
+ "approve": {
+  "decisionId": "0x9957ce39955a1f554a0730fdf341c79d610f3ba6e22b0aff9643ef5927e1e7ef",
+  "log": [
+   {
+    "step": 0,
+    "op": "DECISION_CREATE approve",
+    "code": 0,
+    "detail": 0,
+    "returned": [
+     "0x9957ce39955a1f554a0730fdf341c79d610f3ba6e22b0aff9643ef5927e1e7ef",
+     1
+    ],
+    "appStateRoot": "0xaa9f9f4867f078f88bf59bf366cb7e72f84a7144542e9fcd8668a00157529f71",
+    "records": 5,
+    "decisionId": "0x9957ce39955a1f554a0730fdf341c79d610f3ba6e22b0aff9643ef5927e1e7ef"
+   },
+   {
+    "step": 1,
+    "op": "DECISION_OPEN approve",
+    "code": 0,
+    "detail": 0,
+    "appStateRoot": "0xcf554c8f06b6fce6c62dfe5a62214306909243cad47092d9469c11421c070444",
+    "records": 5
+   },
+   {
+    "step": 2,
+    "op": "SUBMISSION_CREATE ap0",
+    "code": 0,
+    "detail": 0,
+    "returned": "0x983e80818377fc49594b058459c4daf2411e61c6f85fcb0cba06fc6d2c5ce919",
+    "appStateRoot": "0x97bee21f8af2bff6e1669fea1ed1b9d15fd4c4dd0b9808a65d8dc2c727242dd8",
+    "records": 11
+   },
+   {
+    "step": 3,
+    "op": "SUBMISSION_CREATE ap1",
+    "code": 0,
+    "detail": 0,
+    "returned": "0x7eb10123d78f35c66c18f14dcac9fe446459e5cadc2644345b86d32c2bb07285",
+    "appStateRoot": "0x77933f25c537459a105741a767aa5e149de2b7adac58773a3c1f0a40a6cad6fa",
+    "records": 16
+   },
+   {
+    "step": 4,
+    "op": "SUBMISSION_CREATE ap2",
+    "code": 0,
+    "detail": 0,
+    "returned": "0x84830745d710f15cadd5adb3b7e40fa7d6ff4b7d6f4523047a3e3627c4d3ce12",
+    "appStateRoot": "0x3dfd9f0cc68835c3d32f88fa6ee91ffefebb1ec0a2072a9fd4d0b2327a392d49",
+    "records": 21
+   },
+   {
+    "step": 5,
+    "op": "VOTE_SET 6: below",
+    "code": 0,
+    "detail": 0,
+    "returned": [
+     0,
+     0
+    ],
+    "appStateRoot": "0xe9f1ad654cf7cc3e34e9aefc083ed3d095f8a20292d6556403a2dd1d54af1700",
+    "records": 26
+   },
+   {
+    "step": 6,
+    "op": "VOTE_SET 10: approved",
+    "code": 0,
+    "detail": 0,
+    "returned": [
+     0,
+     0
+    ],
+    "appStateRoot": "0x79c9b9e83d9987ea474f8b807db41ba8c79ea3321dd90c4bfa367c1a135b593c",
+    "records": 29
+   },
+   {
+    "step": 7,
+    "op": "VOTE_SET 12: approved, +1 ms",
+    "code": 0,
+    "detail": 0,
+    "returned": [
+     0,
+     0
+    ],
+    "appStateRoot": "0xd58e499d2296a947b93dc8e97226cb68acf46afd81c130ec4b1aec420ce202f1",
+    "records": 30
+   },
+   {
+    "step": 8,
+    "op": "VOTE_SET ended: 0x2606",
+    "code": 9734,
+    "detail": 65536,
+    "appStateRoot": "0xd58e499d2296a947b93dc8e97226cb68acf46afd81c130ec4b1aec420ce202f1",
+    "records": 30
+   },
+   {
+    "step": 9,
+    "op": "SETTLEMENT_REQUEST ended, so refused: 0x2606",
+    "code": 9734,
+    "detail": 65536,
+    "appStateRoot": "0xd58e499d2296a947b93dc8e97226cb68acf46afd81c130ec4b1aec420ce202f1",
+    "records": 30
+   },
+   {
+    "step": 10,
+    "op": "WAVE_PAUSE_SET on APPROVE: 0x2606",
+    "code": 9734,
+    "detail": 65536,
+    "appStateRoot": "0xd58e499d2296a947b93dc8e97226cb68acf46afd81c130ec4b1aec420ce202f1",
+    "records": 30
+   }
+  ],
+  "results": [
+   {
+    "occurrence": 0,
+    "status": 2,
+    "pauseId": 0,
+    "winners": [
+     {
+      "entryId": "0x983e80818377fc49594b058459c4daf2411e61c6f85fcb0cba06fc6d2c5ce919",
+      "rank": 1,
+      "score": 10,
+      "lastIncreaseTime": 1795003630000,
+      "lastIncreaseHeight": 107,
+      "lastIncreaseIndex": 0
+     }
+    ],
+    "outcomeHash": "0x93d0ad59156b2db1d149fcf7c7cc8104d8def71931ddbe889e9b3381087a5d09",
+    "settledHeight": 107,
+    "stage": 3,
+    "next": 0,
+    "origin": 1
+   },
+   {
+    "occurrence": 1,
+    "status": 2,
+    "pauseId": 0,
+    "winners": [
+     {
+      "entryId": "0x7eb10123d78f35c66c18f14dcac9fe446459e5cadc2644345b86d32c2bb07285",
+      "rank": 1,
+      "score": 12,
+      "lastIncreaseTime": 1795003630000,
+      "lastIncreaseHeight": 108,
+      "lastIncreaseIndex": 0
+     }
+    ],
+    "outcomeHash": "0x93d0ad59156b2db1d149fcf7c7cc8104d8def71931ddbe889e9b3381087a5d09",
+    "settledHeight": 108,
+    "stage": 3,
+    "next": 0,
+    "origin": 1
+   }
+  ]
+ },
+ "voteScan": {
+  "decisionId": "0x2420db4a16a5ab3064e107a5385f0928fcb3d121ddfd8ea22abc6632be23251a",
+  "credits": {
+   "within": 100,
+   "over": 99,
+   "stale": 50
+  },
+  "setup": [
+   {
+    "step": 0,
+    "op": "DECISION_CREATE scan",
+    "code": 0,
+    "detail": 0,
+    "returned": [
+     "0x2420db4a16a5ab3064e107a5385f0928fcb3d121ddfd8ea22abc6632be23251a",
+     1
+    ],
+    "appStateRoot": "0xa48cb609f515fa546d93d3192a383134932a0e3abad91a880e2ede4b355a00fe",
+    "records": 5,
+    "decisionId": "0x2420db4a16a5ab3064e107a5385f0928fcb3d121ddfd8ea22abc6632be23251a"
+   },
+   {
+    "step": 1,
+    "op": "DECISION_OPEN scan",
+    "code": 0,
+    "detail": 0,
+    "appStateRoot": "0x5d70783960993a432293198de62930447375865c1cb423613e98306d2c5a8c1a",
+    "records": 5
+   },
+   {
+    "step": 2,
+    "op": "SUBMISSION_CREATE s0",
+    "code": 0,
+    "detail": 0,
+    "returned": "0x938a27933c57c69052137b596ad374e0d78bac18bf1edc8b65a8aaaa2bba3f82",
+    "appStateRoot": "0xaca5de729e9919cfe849575cc0b2caa6d879b94e67dca9941868161f9b9a8c4f",
+    "records": 11
+   },
+   {
+    "step": 3,
+    "op": "SUBMISSION_CREATE s1",
+    "code": 0,
+    "detail": 0,
+    "returned": "0x8b81ba87765ee9fd4ec5d1cf51146f22710003d3543b586f599ac687ae838603",
+    "appStateRoot": "0x75ffe6e11edba9679fdc775f7073527e8cd659fbb2153d4443dae83c72e2d480",
+    "records": 16
+   },
+   {
+    "step": 4,
+    "op": "SUBMISSION_CREATE s2",
+    "code": 0,
+    "detail": 0,
+    "returned": "0x2663475f369f63fd69dd4a4930a98bfb606f03c7e18a95f4ec4c715332796e6b",
+    "appStateRoot": "0x884b19cd11c468de63599ca4d5835430c89dcecef11881a5fa224f33626f664a",
+    "records": 21
+   },
+   {
+    "step": 5,
+    "op": "SUBMISSION_CREATE s3",
+    "code": 0,
+    "detail": 0,
+    "returned": "0x51dd0636c0404b20dc4c0e1d8d543e13086275ede45442893ef1b393b45842e1",
+    "appStateRoot": "0xb1b5e2393501d7f3bc2c34e518e11b41be1ece767ac6f6cd3b7177ac2ed48c12",
+    "records": 26
+   },
+   {
+    "step": 6,
+    "op": "VOTE_SET ",
+    "code": 0,
+    "detail": 0,
+    "returned": [
+     0,
+     0
+    ],
+    "appStateRoot": "0x2bef4286fead20e966b558a7c11a71446a96fdf06133a3d2e3bea34d5be3b42b",
+    "records": 32
+   },
+   {
+    "step": 7,
+    "op": "VOTE_SET ",
+    "code": 0,
+    "detail": 0,
+    "returned": [
+     0,
+     0
+    ],
+    "appStateRoot": "0x68817de20b6a462ac6f81ce9846ade0a7d31d998fa3a418fb90c2b441ae77803",
+    "records": 36
+   },
+   {
+    "step": 8,
+    "op": "VOTE_SET ",
+    "code": 0,
+    "detail": 0,
+    "returned": [
+     0,
+     0
+    ],
+    "appStateRoot": "0xc1f0e94a22307673634c79c432e64f8ce68ff1905c50b13de10510fdcc76935f",
+    "records": 39
+   },
+   {
+    "step": 9,
+    "op": "VOTE_SET ",
+    "code": 0,
+    "detail": 0,
+    "returned": [
+     0,
+     0
+    ],
+    "appStateRoot": "0xbbcf73f97326e2162408d12dc13ddf3421ed0266dda418b46fcdf38e38529a98",
+    "records": 42
+   },
+   {
+    "step": 10,
+    "op": "VOTE_SET ",
+    "code": 0,
+    "detail": 0,
+    "returned": [
+     0,
+     0
+    ],
+    "appStateRoot": "0xcc2eaf3258f45cec59978a3b2172a77db9afd1d668f0eb958d8cd938ff8e0ae1",
+    "records": 47
+   },
+   {
+    "step": 11,
+    "op": "VOTE_SET ",
+    "code": 0,
+    "detail": 0,
+    "returned": [
+     0,
+     0
+    ],
+    "appStateRoot": "0xcf1ec2996c558a104ce998a5028a9f37f46be276cfddde765e71ad8dc921fd4a",
+    "records": 49
+   }
+  ],
+  "steps": [
+   {
+    "budget": 60000,
+    "used": 40500,
+    "units": [
+     "reduce",
+     "kept"
+    ],
+    "scan": {
+     "voters": 3,
+     "scanDay": 20776,
+     "scanning": 1,
+     "scanNext": 2,
+     "finishedDay": 0
+    },
+    "reduce": {
+     "voter": "0x62d07b59972857d20308ea686b4c0c490010fbb30723de5b76402394deec0122",
+     "decisionId": "0x2420db4a16a5ab3064e107a5385f0928fcb3d121ddfd8ea22abc6632be23251a",
+     "phase": 1,
+     "next": 1,
+     "num": 50,
+     "den": 100,
+     "startHeight": 114
+    },
+    "appStateRoot": "0x14d680d37bba296e15d6eff7a13c6549e738aa8941e512ed82f920bfcee0a6da"
+   },
+   {
+    "budget": 60000,
+    "used": 42700,
+    "units": [
+     "released",
+     "phase"
+    ],
+    "scan": {
+     "voters": 3,
+     "scanDay": 20776,
+     "scanning": 1,
+     "scanNext": 2,
+     "finishedDay": 0
+    },
+    "reduce": {
+     "voter": "0x62d07b59972857d20308ea686b4c0c490010fbb30723de5b76402394deec0122",
+     "decisionId": "0x2420db4a16a5ab3064e107a5385f0928fcb3d121ddfd8ea22abc6632be23251a",
+     "phase": 2,
+     "next": 1,
+     "num": 50,
+     "den": 60,
+     "startHeight": 114
+    },
+    "appStateRoot": "0xc2c83df4d03ef81b0eb23bc9530b6c152059c4a8f636536cc8dde120fc19fc3f"
+   },
+   {
+    "budget": 60000,
+    "used": 45700,
+    "units": [
+     "cut",
+     "end"
+    ],
+    "scan": {
+     "voters": 3,
+     "scanDay": 20776,
+     "scanning": 1,
+     "scanNext": 2,
+     "finishedDay": 0
+    },
+    "reduce": {},
+    "appStateRoot": "0xc4e688c1fa1169a6706513173876ab791d242bc75700bc2d293eebdd33bfb4d2"
+   },
+   {
+    "budget": 60000,
+    "used": 59500,
+    "units": [
+     "reduce",
+     "kept",
+     "kept"
+    ],
+    "scan": {
+     "voters": 3,
+     "scanDay": 20776,
+     "scanning": 1,
+     "scanNext": 1,
+     "finishedDay": 0
+    },
+    "reduce": {
+     "voter": "0x0c8fa36e99328dda387d0faa1db9e7e6d3c2d5fb89cbe41819bd57fe5f16898b",
+     "decisionId": "0x2420db4a16a5ab3064e107a5385f0928fcb3d121ddfd8ea22abc6632be23251a",
+     "phase": 1,
+     "next": 1,
+     "num": 99,
+     "den": 103,
+     "startHeight": 117
+    },
+    "appStateRoot": "0x1ece0132f52776fe665973df9092a91159d7fa5e617abc00cc2682bf6791eb09"
+   },
+   {
+    "budget": 60000,
+    "used": 30100,
+    "units": [
+     "kept",
+     "phase"
+    ],
+    "scan": {
+     "voters": 3,
+     "scanDay": 20776,
+     "scanning": 1,
+     "scanNext": 1,
+     "finishedDay": 0
+    },
+    "reduce": {
+     "voter": "0x0c8fa36e99328dda387d0faa1db9e7e6d3c2d5fb89cbe41819bd57fe5f16898b",
+     "decisionId": "0x2420db4a16a5ab3064e107a5385f0928fcb3d121ddfd8ea22abc6632be23251a",
+     "phase": 2,
+     "next": 3,
+     "num": 99,
+     "den": 103,
+     "startHeight": 117
+    },
+    "appStateRoot": "0x60bea84094b6271450d1c6f59f6e354ff0dbc7974b5da4126ee48159f3acf773"
+   },
+   {
+    "budget": 60000,
+    "used": 34600,
+    "units": [
+     "cut"
+    ],
+    "scan": {
+     "voters": 3,
+     "scanDay": 20776,
+     "scanning": 1,
+     "scanNext": 1,
+     "finishedDay": 0
+    },
+    "reduce": {
+     "voter": "0x0c8fa36e99328dda387d0faa1db9e7e6d3c2d5fb89cbe41819bd57fe5f16898b",
+     "decisionId": "0x2420db4a16a5ab3064e107a5385f0928fcb3d121ddfd8ea22abc6632be23251a",
+     "phase": 2,
+     "next": 2,
+     "num": 99,
+     "den": 103,
+     "startHeight": 117
+    },
+    "appStateRoot": "0xf608667b4bc1d111dd5af8685fc23d20b394ef6fd180079bb68b1bb2d7f08695"
+   },
+   {
+    "budget": 60000,
+    "used": 34600,
+    "units": [
+     "cut"
+    ],
+    "scan": {
+     "voters": 3,
+     "scanDay": 20776,
+     "scanning": 1,
+     "scanNext": 1,
+     "finishedDay": 0
+    },
+    "reduce": {
+     "voter": "0x0c8fa36e99328dda387d0faa1db9e7e6d3c2d5fb89cbe41819bd57fe5f16898b",
+     "decisionId": "0x2420db4a16a5ab3064e107a5385f0928fcb3d121ddfd8ea22abc6632be23251a",
+     "phase": 2,
+     "next": 1,
+     "num": 99,
+     "den": 103,
+     "startHeight": 117
+    },
+    "appStateRoot": "0x764ba2dc1ae317a649f8d388133edcdee3ecc28e588c26eb77787ce9bed4776d"
+   },
+   {
+    "budget": 60000,
+    "used": 45700,
+    "units": [
+     "cut",
+     "end"
+    ],
+    "scan": {
+     "voters": 3,
+     "scanDay": 20776,
+     "scanning": 1,
+     "scanNext": 1,
+     "finishedDay": 0
+    },
+    "reduce": {},
+    "appStateRoot": "0x9dd92cd0621fed1a860e462c209315f0edfd6383d6d50655eeb84308a313d0cc"
+   },
+   {
+    "budget": 60000,
+    "used": 21500,
+    "units": [
+     "checked"
+    ],
+    "scan": {
+     "voters": 3,
+     "scanDay": 0,
+     "scanning": 0,
+     "scanNext": 0,
+     "finishedDay": 20776
+    },
+    "reduce": {},
+    "appStateRoot": "0x3296bdeca5e3d68577ded0d67c450195086cd23a9f1689f323bf7734b53e2173"
+   },
+   {
+    "budget": 60000,
+    "used": 0,
+    "units": [],
+    "scan": {
+     "voters": 3,
+     "scanDay": 0,
+     "scanning": 0,
+     "scanNext": 0,
+     "finishedDay": 20776
+    },
+    "reduce": {},
+    "appStateRoot": "0x3296bdeca5e3d68577ded0d67c450195086cd23a9f1689f323bf7734b53e2173"
+   }
+  ],
+  "overAfter": [
+   48,
+   -48,
+   2
+  ]
+ },
+ "polls": {
+  "pollId": "0x9180d9bc598f6e6363964baea5c2128da72f59d389f98084a802690750da2fa5",
+  "log": [
+   {
+    "step": 0,
+    "op": "POLL_CREATE",
+    "code": 0,
+    "detail": 0,
+    "returned": "0x9180d9bc598f6e6363964baea5c2128da72f59d389f98084a802690750da2fa5",
+    "appStateRoot": "0x01c711f0f81161ffe5dbf8aa24b64182a3a1c6cdf969e54a9b9c4a86df72b6f8",
+    "records": 5
+   },
+   {
+    "step": 1,
+    "op": "POLL_BALLOT_SET a picks 0 and 2",
+    "code": 0,
+    "detail": 0,
+    "appStateRoot": "0xc8e16dc68c205210f3dbde60ba4a5222637b8250676a43944a41dd24f1e2defa",
+    "records": 6
+   },
+   {
+    "step": 2,
+    "op": "POLL_BALLOT_SET a again, same: 0x100C",
+    "code": 4108,
+    "detail": 0,
+    "appStateRoot": "0xc8e16dc68c205210f3dbde60ba4a5222637b8250676a43944a41dd24f1e2defa",
+    "records": 6
+   },
+   {
+    "step": 3,
+    "op": "POLL_BALLOT_SET a replaces with 1",
+    "code": 0,
+    "detail": 0,
+    "appStateRoot": "0xf2ac2128ccadb45b9016aa87a0b94f29c2ee1339bc81c557e752ad326d60b2cc",
+    "records": 6
+   },
+   {
+    "step": 4,
+    "op": "POLL_BALLOT_SET three bits: 0x2618",
+    "code": 9752,
+    "detail": 131072,
+    "appStateRoot": "0xf2ac2128ccadb45b9016aa87a0b94f29c2ee1339bc81c557e752ad326d60b2cc",
+    "records": 6
+   },
+   {
+    "step": 5,
+    "op": "POLL_BALLOT_SET b under minTdh: 0x2619",
+    "code": 9753,
+    "detail": 262144,
+    "appStateRoot": "0xf2ac2128ccadb45b9016aa87a0b94f29c2ee1339bc81c557e752ad326d60b2cc",
+    "records": 6
+   },
+   {
+    "step": 6,
+    "op": "POLL_BALLOT_SET not bound: 0x2111",
+    "code": 8465,
+    "detail": 262144,
+    "appStateRoot": "0xf2ac2128ccadb45b9016aa87a0b94f29c2ee1339bc81c557e752ad326d60b2cc",
+    "records": 6
+   },
+   {
+    "step": 7,
+    "op": "POLL_BALLOT_SET after close: 0x2617",
+    "code": 9751,
+    "detail": 65536,
+    "appStateRoot": "0xf2ac2128ccadb45b9016aa87a0b94f29c2ee1339bc81c557e752ad326d60b2cc",
+    "records": 6
+   },
+   {
+    "step": 8,
+    "op": "OCCURRENCE, wrong time",
+    "code": 0,
+    "detail": 0,
+    "returned": false,
+    "appStateRoot": "0xf2ac2128ccadb45b9016aa87a0b94f29c2ee1339bc81c557e752ad326d60b2cc",
+    "records": 6
+   },
+   {
+    "step": 9,
+    "op": "OCCURRENCE",
+    "code": 0,
+    "detail": 0,
+    "returned": true,
+    "appStateRoot": "0xdcd184bd13ac179089da371234b8119955a311e6977d3af335695c95b2e0f06d",
+    "records": 6
+   }
+  ],
+  "outcomeHash": "0xb99d788270ebb1e13e60f37643a4dd924d5a8420ea597cd42609d25b1821aef9"
+ },
+ "wavesImportDecisions": {
+  "freezeMs": 1795000000000,
+  "D": 1795057600000,
+  "timeLock": 86400000,
+  "rows": {
+   "decisions": [
+    {
+     "legacyId": "0x889375b77befea7650d686ae2bb3a2d8",
+     "wave": "0xb47fbc330f6d003c84d3ad8f1bc0979f869b0ae64c67dd8bad8384caac5d321f",
+     "submitGroup": {
+      "groupId": "0x0000000000000000000000000000000000000000000000000000000000000000",
+      "version": 0
+     },
+     "voteGroup": {
+      "groupId": "0x0000000000000000000000000000000000000000000000000000000000000000",
+      "version": 0
+     },
+     "metadataCid": "0x",
+     "config": {
+      "kind": 1,
+      "creditSource": 1,
+      "creditParam": "0x0000000000000000000000000000000000000000000000000000000000000000",
+      "creditor": "0x0000000000000000000000000000000000000000000000000000000000000000",
+      "creditScope": 1,
+      "creditMode": 1,
+      "minVote": -9007199254740991,
+      "maxVote": 9007199254740991,
+      "perEntryCap": 0,
+      "participationStart": 0,
+      "participationEnd": 0,
+      "votingStart": 0,
+      "votingEnd": 0,
+      "firstResult": 1794884800000,
+      "gaps": [
+       172800000
+      ],
+      "rolling": true,
+      "scheduleEnd": 0,
+      "timeLock": 86400000,
+      "winnersPerResult": 1,
+      "maxEntriesPerAuthor": 3,
+      "outcomeTemplateHash": "0x93d0ad59156b2db1d149fcf7c7cc8104d8def71931ddbe889e9b3381087a5d09",
+      "ballots": 1,
+      "threshold": 0,
+      "holdMs": 0,
+      "maxWinners": 0
+     },
+     "creditCategory": "",
+     "creditor": "0x00000000000000000000000000000000",
+     "status": 2,
+     "phase": 1,
+     "configVersion": 3,
+     "nextOccurrence": 1,
+     "nextResultTime": 1795057600000,
+     "pauseSeq": 0,
+     "createdMs": 1794222400000
+    },
+    {
+     "legacyId": "0x99fca1281512085bddd7f4b6dc74f8b7",
+     "wave": "0xb47fbc330f6d003c84d3ad8f1bc0979f869b0ae64c67dd8bad8384caac5d321f",
+     "submitGroup": {
+      "groupId": "0x0000000000000000000000000000000000000000000000000000000000000000",
+      "version": 0
+     },
+     "voteGroup": {
+      "groupId": "0x0000000000000000000000000000000000000000000000000000000000000000",
+      "version": 0
+     },
+     "metadataCid": "0x",
+     "config": {
+      "kind": 1,
+      "creditSource": 1,
+      "creditParam": "0x0000000000000000000000000000000000000000000000000000000000000000",
+      "creditor": "0x0000000000000000000000000000000000000000000000000000000000000000",
+      "creditScope": 1,
+      "creditMode": 1,
+      "minVote": -9007199254740991,
+      "maxVote": 9007199254740991,
+      "perEntryCap": 0,
+      "participationStart": 0,
+      "participationEnd": 0,
+      "votingStart": 0,
+      "votingEnd": 0,
+      "firstResult": 1795432000000,
+      "gaps": [
+       86400000
+      ],
+      "rolling": true,
+      "scheduleEnd": 0,
+      "timeLock": 86400000,
+      "winnersPerResult": 1,
+      "maxEntriesPerAuthor": 3,
+      "outcomeTemplateHash": "0x93d0ad59156b2db1d149fcf7c7cc8104d8def71931ddbe889e9b3381087a5d09",
+      "ballots": 1,
+      "threshold": 0,
+      "holdMs": 0,
+      "maxWinners": 0
+     },
+     "creditCategory": "",
+     "creditor": "0x00000000000000000000000000000000",
+     "status": 4,
+     "phase": 1,
+     "configVersion": 1,
+     "nextOccurrence": 0,
+     "nextResultTime": 1795432000000,
+     "pauseSeq": 0,
+     "createdMs": 1794913600000
+    }
+   ],
+   "pauses": [],
+   "entries": [
+    {
+     "legacyId": "0x03783fac2efed8fbc9ad443e592ee30e",
+     "decision": "0x889375b77befea7650d686ae2bb3a2d8",
+     "author": "0xd0bee08eb65bbfea0b9b2c24eab2a4e9",
+     "manifestHash": "0x00095a7c590993b74722ef9826a0757ebe8aedad872d189e055e2ad2e4d0f815",
+     "contentCid": "0x",
+     "status": 1,
+     "createdMs": 1794740800000,
+     "lastIncreaseMs": 1794985600000,
+     "resultTime": 0,
+     "rank": 0,
+     "history": [
+      {
+       "t": 1794949600000,
+       "totalAfter": 100
+      },
+      {
+       "t": 1794985600000,
+       "totalAfter": 400
+      }
+     ]
+    },
+    {
+     "legacyId": "0x1f675bff07515f5df96737194ea945c3",
+     "decision": "0x889375b77befea7650d686ae2bb3a2d8",
+     "author": "0x017a2f908acb31e2b1fd323ba561fe2b",
+     "manifestHash": "0xee8f3123258981ca67afb645411d4cadc352772eb4c6f0fa712129a2dd1fa5bc",
+     "contentCid": "0x",
+     "status": 1,
+     "createdMs": 1794740800000,
+     "lastIncreaseMs": 1794996400000,
+     "resultTime": 0,
+     "rank": 0,
+     "history": [
+      {
+       "t": 1794964000000,
+       "totalAfter": 300
+      },
+      {
+       "t": 1794992800000,
+       "totalAfter": 350
+      },
+      {
+       "t": 1794996400000,
+       "totalAfter": 900
+      }
+     ]
+    },
+    {
+     "legacyId": "0x7518ae9a822e6cc7b612bc85d34017a8",
+     "decision": "0x889375b77befea7650d686ae2bb3a2d8",
+     "author": "0xd0bee08eb65bbfea0b9b2c24eab2a4e9",
+     "manifestHash": "0xcfe01905e52015b4b782390eb718950d760194f7ce7d94fac1204088f41141e9",
+     "contentCid": "0x",
+     "status": 2,
+     "createdMs": 1794568000000,
+     "lastIncreaseMs": 0,
+     "resultTime": 1794884800000,
+     "rank": 1,
+     "history": []
+    }
+   ],
+   "votes": [
+    {
+     "decision": "0x889375b77befea7650d686ae2bb3a2d8",
+     "voter": "0x37ab20b0b9b7603d46ac9beda6418de3",
+     "entry": "0x1f675bff07515f5df96737194ea945c3",
+     "value": 900
+    },
+    {
+     "decision": "0x889375b77befea7650d686ae2bb3a2d8",
+     "voter": "0xbe8747a4dc81a8c3c2e17b66135920f1",
+     "entry": "0x03783fac2efed8fbc9ad443e592ee30e",
+     "value": 400
+    }
+   ],
+   "results": [
+    {
+     "decision": "0x889375b77befea7650d686ae2bb3a2d8",
+     "D": 1794884800000,
+     "occurrence": 0,
+     "status": 2,
+     "pauseId": 0,
+     "winners": [
+      {
+       "entry": "0x7518ae9a822e6cc7b612bc85d34017a8",
+       "rank": 1,
+       "score": 777
+      }
+     ]
+    }
+   ],
+   "polls": [
+    {
+     "legacyId": "0xc2c86c1dff597699144767eb166b743c",
+     "wave": "0xb47fbc330f6d003c84d3ad8f1bc0979f869b0ae64c67dd8bad8384caac5d321f",
+     "optionsHash": "0x793dd512c36907a41a2db80069a108061dc0dad31086195bd7fb398984107d93",
+     "optionCount": 2,
+     "maxChoices": 1,
+     "closeTime": 1795086400000,
+     "minTdh": 1,
+     "onlyPosters": false,
+     "ballots": 3,
+     "tallies": [
+      2,
+      1
+     ]
+    }
+   ]
+  },
+  "unitRecords": [
+   5,
+   5,
+   5,
+   5,
+   4,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   2,
+   2,
+   2,
+   2,
+   1,
+   3,
+   1
+  ],
+  "afterImport": "0xf44dd9eed73a9a752c00c715758ca4ec5d8c5cec35627e46d97145530d1101e7",
+  "log": [
+   {
+    "step": 0,
+    "op": "VOTE_SET due at import: 0x2601",
+    "code": 9729,
+    "detail": 65536,
+    "appStateRoot": "0xf44dd9eed73a9a752c00c715758ca4ec5d8c5cec35627e46d97145530d1101e7",
+    "records": 46
+   },
+   {
+    "step": 1,
+    "op": "SETTLEMENT_REQUEST the Wednesday count from the imported history",
+    "code": 0,
+    "detail": 0,
+    "returned": {
+     "units": 2,
+     "pausesRead": 0,
+     "historyReads": 4,
+     "closed": true,
+     "opWork": 682700
+    },
+    "appStateRoot": "0xa88da7953fc5f2a53de9353902483f9b08dc8236e1a0989db3b4604d994bb56f",
+    "records": 45
+   }
+  ],
+  "result": {
+   "occurrence": 1,
+   "status": 2,
+   "pauseId": 0,
+   "winners": [
+    {
+     "entryId": "0x697486efac705780117d6923c1d41c0fe298e42237d80183fd51d447a690e176",
+     "rank": 1,
+     "score": 727,
+     "lastIncreaseTime": 1794996400000,
+     "lastIncreaseHeight": 0,
+     "lastIncreaseIndex": 0
+    }
+   ],
+   "outcomeHash": "0x93d0ad59156b2db1d149fcf7c7cc8104d8def71931ddbe889e9b3381087a5d09",
+   "settledHeight": 103,
+   "stage": 3,
+   "next": 2,
+   "origin": 1
+  },
+  "winner": "0x697486efac705780117d6923c1d41c0fe298e42237d80183fd51d447a690e176",
+  "scan": [
+   {
+    "used": 93100,
+    "units": [
+     "checked",
+     "reduce",
+     "released",
+     "end"
+    ],
+    "appStateRoot": "0x9c04bbecfd3d2919eaef783cdaeacf753fadc68f58e32fc9ab55f381a3392d38"
+   },
+   {
+    "used": 0,
+    "units": [],
+    "appStateRoot": "0x9c04bbecfd3d2919eaef783cdaeacf753fadc68f58e32fc9ab55f381a3392d38"
+   }
+  ],
+  "sellerAfterScan": null,
+  "rowRules": [
+   {
+    "name": "an ARCHIVED decision with 3 ACTIVE entries, maxActiveEntries 2",
+    "item": 0,
+    "why": ""
+   },
+   {
+    "name": "a PUBLISHED decision's 2 ACTIVE entries, maxActiveEntries 1",
+    "item": 3,
+    "why": "rule 7.3: maxActiveEntries"
+   },
+   {
+    "name": "an ARCHIVED decision with 64 live pauses",
+    "item": 0,
+    "why": ""
+   },
+   {
+    "name": "an ARCHIVED decision with 65 live pauses",
+    "item": 2,
+    "why": "rule 7.2: maxLivePauses"
+   },
+   {
+    "name": "a PUBLISHED decision with 17 live pauses",
+    "item": 2,
+    "why": "rule 7.2: maxLivePauses"
+   },
+   {
+    "name": "an ARCHIVED decision with 4 ACTIVE entries of one author, its config's limit 3",
+    "item": 0,
+    "why": ""
+   },
+   {
+    "name": "an ENDED decision with 4 ACTIVE entries of one author, its config's limit 3",
+    "item": 0,
+    "why": ""
+   },
+   {
+    "name": "an ENDED decision with 3 ACTIVE entries, maxActiveEntries 2",
+    "item": 0,
+    "why": ""
+   },
+   {
+    "name": "an ARCHIVED decision with 256 ACTIVE entries of one author (AuthorEntries a uint8)",
+    "item": 3,
+    "why": "rule 7.3: maxEntriesPerAuthor"
+   },
+   {
+    "name": "a PUBLISHED decision with 4 ACTIVE entries of one author, its config's limit 3",
+    "item": 3,
+    "why": "rule 7.3: maxEntriesPerAuthor"
+   },
+   {
+    "name": "a PUBLISHED decision with 5 ACTIVE entries of one author, its config's limit 3 raised to 5",
+    "item": 0,
+    "why": ""
+   },
+   {
+    "name": "the import vector's file",
+    "item": 0,
+    "why": ""
+   },
+   {
+    "name": "an entry with a contentCid",
+    "item": 3,
+    "why": "rule 7.3: contentCid"
+   },
+   {
+    "name": "an ACTIVE APPROVE entry at its threshold: imported, approved at its next VOTE_SET",
+    "item": 0,
+    "why": ""
+   },
+   {
+    "name": "a voter with 300 votes in one decision",
+    "item": 0,
+    "why": ""
+   },
+   {
+    "name": "an ENDED decision with card-set credit",
+    "item": 0,
+    "why": ""
+   },
+   {
+    "name": "decisions out of order",
+    "item": 1,
+    "why": "rule 7.1: decisions not strictly ascending"
+   },
+   {
+    "name": "nextOccurrence not nextResultTime's index",
+    "item": 1,
+    "why": "rule 7.1: nextResultTime"
+   },
+   {
+    "name": "a PUBLISHED decision's config fails step 6",
+    "item": 1,
+    "why": "rule 7.1: config: step 6 0x0109 item 20"
+   },
+   {
+    "name": "a PUBLISHED decision with card-set credit",
+    "item": 1,
+    "why": "rule 7.1: config: step 6 0x010A item 2"
+   },
+   {
+    "name": "a PUBLISHED decision with TDH-plus-xTDH credit",
+    "item": 1,
+    "why": "rule 7.1: xTDH credit (source 2 or 3), reserved (no xTDH on the chain)"
+   },
+   {
+    "name": "an ENDED decision with TDH-plus-xTDH credit",
+    "item": 1,
+    "why": "rule 7.1: xTDH credit (source 2 or 3), reserved (no xTDH on the chain)"
+   },
+   {
+    "name": "a pause ending before it starts",
+    "item": 2,
+    "why": "rule 7.2: end"
+   },
+   {
+    "name": "two history rows before the window",
+    "item": 3,
+    "why": "rule 7.3: history before the window"
+   },
+   {
+    "name": "the history's last total not the votes' sum",
+    "item": 3,
+    "why": "rule 7.3: history's last total"
+   },
+   {
+    "name": "history on a winner",
+    "item": 3,
+    "why": "rule 7.3: history of an entry nothing counts"
+   },
+   {
+    "name": "a vote on a winner",
+    "item": 4,
+    "why": "rule 7.4: entry"
+   },
+   {
+    "name": "a vote of 0",
+    "item": 4,
+    "why": "rule 7.4: value"
+   },
+   {
+    "name": "a result's occurrence not its place",
+    "item": 5,
+    "why": "rule 7.5: occurrence not its place among the decision's results"
+   },
+   {
+    "name": "a result at the next result time",
+    "item": 5,
+    "why": "rule 7.5: decision or D"
+   },
+   {
+    "name": "a result's ranks not from 1",
+    "item": 5,
+    "why": "rule 7.5: ranks"
+   },
+   {
+    "name": "an entry created after T_w",
+    "item": 3,
+    "why": "rule 7.3: created after T_w"
+   },
+   {
+    "name": "a history longer than 4.7's 131,000 rows",
+    "item": 3,
+    "why": "rule 7.3: history beyond 4.7's 131,000 rows"
+   },
+   {
+    "name": "a totalAfter above 2^80",
+    "item": 3,
+    "why": "rule 7.3: a totalAfter above 2^80"
+   },
+   {
+    "name": "an integralAt of 2^120",
+    "item": 0,
+    "why": ""
+   },
+   {
+    "name": "an integralAt above 2^120",
+    "item": 3,
+    "why": "rule 7.3: an integralAt above 2^120"
+   },
+   {
+    "name": "an ENDED decision with xTDH credit",
+    "item": 1,
+    "why": "rule 7.1: xTDH credit (source 2 or 3), reserved (no xTDH on the chain)"
+   },
+   {
+    "name": "a vote above its config's perEntryCap",
+    "item": 4,
+    "why": "rule 7.4: a value its config refuses"
+   },
+   {
+    "name": "lastIncreaseMs before the history's last raise",
+    "item": 3,
+    "why": "rule 7.3: lastIncreaseMs not the history's last raise"
+   },
+   {
+    "name": "an entry of a DRAFT",
+    "item": 3,
+    "why": "rule 7.3: an entry of a DRAFT"
+   },
+   {
+    "name": "a pause at version 0",
+    "item": 2,
+    "why": "rule 7.2: version"
+   },
+   {
+    "name": "a DECIDED result naming a pause",
+    "item": 5,
+    "why": "rule 7.5: a DECIDED result with a pause"
+   },
+   {
+    "name": "a poll's maxChoices above its options",
+    "item": 6,
+    "why": "rule 7.6: maxChoices"
+   },
+   {
+    "name": "an ENDED decision with a non-zero creditParam",
+    "item": 1,
+    "why": "rule 7.1: config items 3 and 4 not zero (the row's own fields map)"
+   },
+   {
+    "name": "an ENDED APPROVE decision's next fields, unchecked",
+    "item": 0,
+    "why": ""
+   },
+   {
+    "name": "a SKIPPED result's pauseId within pauseSeq, no pause row",
+    "item": 0,
+    "why": ""
+   },
+   {
+    "name": "a one-row history: no raise, any lastIncreaseMs",
+    "item": 0,
+    "why": ""
+   },
+   {
+    "name": "entries over maxEntriesPerAuthor, one of them a WINNER",
+    "item": 0,
+    "why": ""
+   },
+   {
+    "name": "configVersion at 2^31",
+    "item": 1,
+    "why": "rule 7.1: a counter at 2^31 or above"
+   },
+   {
+    "name": "pauseSeq at 2^31",
+    "item": 1,
+    "why": "rule 7.1: a counter at 2^31 or above"
+   },
+   {
+    "name": "nextOccurrence at 2^31",
+    "item": 1,
+    "why": "rule 7.1: a counter at 2^31 or above"
+   },
+   {
+    "name": "a pause's version at 2^31",
+    "item": 2,
+    "why": "rule 7.2: version"
+   },
+   {
+    "name": "a result's occurrence at 2^31",
+    "item": 5,
+    "why": "rule 7.5: occurrence at 2^31"
+   },
+   {
+    "name": "a decision created after T_w",
+    "item": 1,
+    "why": "rule 7.1: created after T_w"
+   },
+   {
+    "name": "an ENDED decision of kind 3",
+    "item": 1,
+    "why": "rule 7.1: kind, creditSource or creditScope no rule version defines"
+   },
+   {
+    "name": "an ENDED decision with credit source 6",
+    "item": 1,
+    "why": "rule 7.1: kind, creditSource or creditScope no rule version defines"
+   },
+   {
+    "name": "an ENDED decision with credit scope 3",
+    "item": 1,
+    "why": "rule 7.1: kind, creditSource or creditScope no rule version defines"
+   },
+   {
+    "name": "a firstResult past T_w + 2^53 - 1",
+    "item": 1,
+    "why": "rule 7.1: a schedule time past T_w + 2^53 - 1"
+   },
+   {
+    "name": "a pause's end past T_w + 2^53 - 1",
+    "item": 2,
+    "why": "rule 7.2: a pause time past T_w + 2^53 - 1"
+   },
+   {
+    "name": "a poll's closeTime past T_w + 2^53 - 1",
+    "item": 6,
+    "why": "rule 7.6: closeTime past T_w + 2^53 - 1"
+   },
+   {
+    "name": "a poll with a zero legacyId",
+    "item": 6,
+    "why": "rule 7.6: a zero legacyId"
+   },
+   {
+    "name": "a WINNER ranked 17 beside a result of 1 winner",
+    "item": 3,
+    "why": "rule 7.3: a winner above 16 beside a result of fewer"
+   },
+   {
+    "name": "an entry twice among a result's winners",
+    "item": 5,
+    "why": "rule 7.5: an entry twice among a result's winners"
+   },
+   {
+    "name": "a WINNER whose result the file does not hold",
+    "item": 3,
+    "why": "rule 7.3: a winner its result does not name"
+   }
+  ],
+  "closedWave": [
+   {
+    "status": 4,
+    "item": 0,
+    "why": ""
+   },
+   {
+    "status": 3,
+    "item": 1,
+    "why": "rule 7.1: a live decision of a CLOSED wave"
+   }
+  ],
+  "windowBeforeTimeZero": {
+   "freezeMs": 1000,
+   "nextResultTime": 1000,
+   "timeLock": 2592000000,
+   "item": 1,
+   "why": "rule 7.1: a score window before time 0"
+  }
+ },
+ "rv7Prices": {
+  "ops": {
+   "DECISION_CREATE": {
+    "opWork": 74300,
+    "admission": 329600
+   },
+   "DECISION_OPEN": {
+    "opWork": 48100,
+    "admission": 303400
+   },
+   "DECISION_ARCHIVE": {
+    "opWork": 47100,
+    "admission": 302400
+   },
+   "WAVE_PAUSE_SET": {
+    "opWork": 49800,
+    "admission": 364300
+   },
+   "WAVE_PAUSE_REMOVE": {
+    "opWork": 47800,
+    "admission": 362300
+   },
+   "SUBMISSION_CREATE": {
+    "opWork": 62900,
+    "admission": 314500
+   },
+   "SUBMISSION_WITHDRAW": {
+    "opWork": 58200,
+    "admission": 58200
+   },
+   "VOTE_SET": {
+    "opWork": 103800,
+    "admission": 373900,
+    "admissionAt256": 5621900
+   },
+   "VOTE_RELEASE": {
+    "opWork": 59900,
+    "admission": 59900,
+    "admissionAt256": 5307900
+   },
+   "SETTLEMENT_REQUEST": {
+    "opWork": 48100,
+    "admission": 349100,
+    "admissionAt27": 5651900,
+    "ruUsedAt27": 5865614
+   },
+   "POLL_CREATE": {
+    "opWork": 63900,
+    "admission": 319200
+   },
+   "POLL_BALLOT_SET": {
+    "opWork": 55800,
+    "admission": 507200
+   }
+  },
+  "system": {
+   "pollClose": 14800,
+   "scanCheck": 14100,
+   "scanLeave": 21500,
+   "scanKept": 7900,
+   "scanRelease": 20500,
+   "scanCut": 23500,
+   "scanCutToZero": 30900,
+   "scoringUnit": 196400,
+   "closingUnit": 241800
+  },
+  "maxEntriesPerSettlement": 27,
+  "maxEntriesAtFloor": 27,
+  "maxTxWorkFloor": 5870000,
+  "settlementStates": [
+   {
+    "livePauses": 0,
+    "policy": false,
+    "entriesAt6000000": 28,
+    "entriesAtFloor": 27
+   },
+   {
+    "livePauses": 0,
+    "policy": true,
+    "entriesAt6000000": 27,
+    "entriesAtFloor": 27
+   },
+   {
+    "livePauses": 12,
+    "policy": false,
+    "entriesAt6000000": 28,
+    "entriesAtFloor": 27
+   },
+   {
+    "livePauses": 12,
+    "policy": true,
+    "entriesAt6000000": 27,
+    "entriesAtFloor": 27
+   },
+   {
+    "livePauses": 13,
+    "policy": false,
+    "entriesAt6000000": 27,
+    "entriesAtFloor": 27
+   },
+   {
+    "livePauses": 13,
+    "policy": true,
+    "entriesAt6000000": 27,
+    "entriesAtFloor": 27
+   },
+   {
+    "livePauses": 16,
+    "policy": false,
+    "entriesAt6000000": 27,
+    "entriesAtFloor": 27
+   },
+   {
+    "livePauses": 16,
+    "policy": true,
+    "entriesAt6000000": 27,
+    "entriesAtFloor": 27
+   },
+   {
+    "livePauses": 17,
+    "policy": false,
+    "entriesAt6000000": 27,
+    "entriesAtFloor": 27
+   },
+   {
+    "livePauses": 17,
+    "policy": true,
+    "entriesAt6000000": 27,
+    "entriesAtFloor": 27
+   },
+   {
+    "livePauses": 18,
+    "policy": false,
+    "entriesAt6000000": 27,
+    "entriesAtFloor": 27
+   },
+   {
+    "livePauses": 18,
+    "policy": true,
+    "entriesAt6000000": 27,
+    "entriesAtFloor": 26
+   },
+   {
+    "livePauses": 30,
+    "policy": false,
+    "entriesAt6000000": 27,
+    "entriesAtFloor": 27
+   },
+   {
+    "livePauses": 30,
+    "policy": true,
+    "entriesAt6000000": 27,
+    "entriesAtFloor": 26
+   },
+   {
+    "livePauses": 31,
+    "policy": false,
+    "entriesAt6000000": 27,
+    "entriesAtFloor": 26
+   },
+   {
+    "livePauses": 31,
+    "policy": true,
+    "entriesAt6000000": 27,
+    "entriesAtFloor": 26
+   },
+   {
+    "livePauses": 64,
+    "policy": false,
+    "entriesAt6000000": 27,
+    "entriesAtFloor": 26
+   },
+   {
+    "livePauses": 64,
+    "policy": true,
+    "entriesAt6000000": 26,
+    "entriesAtFloor": 26
+   }
+  ],
+  "heaviestSettlementAt6000000": {
+   "ruUsed": 5998950,
+   "entries": 28,
+   "livePauses": 12,
+   "policy": false
+  },
+  "voteScanCommitPart": 523,
+  "commitRuleAtRow7": 23271,
+  "pollClosePart": 544,
+  "commitRecordsMax": 23776
+ },
+ "check15Exact": {
+  "maxVoteAbs": 18014398509481983,
+  "spent": 18446744073709550592,
+  "amount": 18014398509481983,
+  "credit": 18446744073709551615,
+  "sum": 18464758472219032575,
+  "sumMod2to64": 18014398509480959,
+  "log": [
+   {
+    "step": 0,
+    "op": "DECISION_CREATE check 15",
+    "code": 0,
+    "detail": 0,
+    "returned": [
+     "0x02065a6d19f9f1da91cd7878835ed0514bb84e5dffa2cf5ceaac542d0f49032d",
+     1
+    ],
+    "appStateRoot": "0x5b564c28069e53f55664bff188a3b977afe03e2706bafc933b20e103c08e4e74",
+    "records": 5,
+    "decisionId": "0x02065a6d19f9f1da91cd7878835ed0514bb84e5dffa2cf5ceaac542d0f49032d"
+   },
+   {
+    "step": 1,
+    "op": "DECISION_OPEN check 15",
+    "code": 0,
+    "detail": 0,
+    "appStateRoot": "0xfa354db3939e3015257c5fbb5446ce0a5f26e03da325a3ce0e4b068b76bdfb85",
+    "records": 5
+   },
+   {
+    "step": 2,
+    "op": "SUBMISSION_CREATE check 15",
+    "code": 0,
+    "detail": 0,
+    "returned": "0x5d4b5a0a0ae009ab4325de7583035eb2e1ab4c129dc324ec9c30c8d894573f80",
+    "appStateRoot": "0x2be20c7f1d0fbdd31c637b213622542dcb8da446a6271228ac14d29cba842988",
+    "records": 11
+   },
+   {
+    "step": 3,
+    "op": "VOTE_SET past 2^64: refused by check 15",
+    "code": 9731,
+    "detail": 262144,
+    "appStateRoot": "0x1b4cdb53f3153be2fd154bc7224164f5da156ba263708b98e11b431ae5b6b229",
+    "records": 12
+   }
+  ]
+ },
+ "rv12VoteTakeBack": {
+  "handler": {
+   "decisionId": "0xf1dc650f6dac1dd3961bf4fdab2c5d7afcba7f37584dabb22dcf29bd42a13392",
+   "storedVotes": 248,
+   "staleVotes": 247,
+   "steps": [
+    {
+     "op": "amount 0 on its ACTIVE vote, no credit, outside the vote group",
+     "amount": 0,
+     "credit": 0,
+     "member": false,
+     "code": 0,
+     "walkedReleased": [
+      0,
+      0
+     ],
+     "activeVotesBefore": 248,
+     "activeVotesAfter": 247,
+     "historyWritten": 1,
+     "appStateRoot": "0x5525021f601b850405c86121e465bbbb89abd7eb6a5b64b4d1aa6e072a1db398"
+    },
+    {
+     "op": "amount 0 on a stale vote: the take-back",
+     "amount": 0,
+     "credit": 0,
+     "member": false,
+     "code": 0,
+     "walkedReleased": [
+      0,
+      1
+     ],
+     "activeVotesBefore": 247,
+     "activeVotesAfter": 246,
+     "historyWritten": 0,
+     "appStateRoot": "0xfe033fef115d8d4fba59e55f6948175f938eb67fb72e5ef3cf20cb6427da3e44"
+    },
+    {
+     "op": "a new vote of 1 that fits its credit only after the walk",
+     "amount": 1,
+     "credit": 1,
+     "member": true,
+     "code": 0,
+     "walkedReleased": [
+      246,
+      246
+     ],
+     "activeVotesBefore": 246,
+     "activeVotesAfter": 1,
+     "historyWritten": 1,
+     "appStateRoot": "0x1bbeaa610711e944c190cf1f17669e706e34d2f48ca8407d3c734b42a715d9f6"
+    }
+   ]
+  },
+  "approve": {
+   "decisionId": "0xde4114c154a4970a96f1e1ffa7251f428f981362c1f0bf6e0981bdeb83e2475f",
+   "log": [
+    {
+     "step": 257,
+     "op": "VOTE_SET -5",
+     "code": 0,
+     "detail": 0,
+     "returned": [
+      0,
+      0
+     ],
+     "appStateRoot": "0x2e7b7865209b0e3751d0b8ec90db414d3d466a4a0ae019f66a29c77d78e19df1",
+     "records": 1025
+    },
+    {
+     "step": 258,
+     "op": "VOTE_SET +3: -2, below 1",
+     "code": 0,
+     "detail": 0,
+     "returned": [
+      0,
+      0
+     ],
+     "appStateRoot": "0x74ebc4301f4146d1940f0f7821a4f76a6d53d64022e267d0d3a0405a3826de90",
+     "records": 1029
+    },
+    {
+     "step": 259,
+     "op": "VOTE_SET amount 0 in place of -5: lifts it to 3 and approves it",
+     "code": 0,
+     "detail": 0,
+     "returned": [
+      0,
+      0
+     ],
+     "appStateRoot": "0x7494885b954ec0d1eed3a178c6c2d1921c74837229d1ac5870d34d85923023eb",
+     "records": 1024
+    }
+   ],
+   "totalBefore": -2,
+   "result": {
+    "occurrence": 0,
+    "status": 2,
+    "pauseId": 0,
+    "winners": [
+     {
+      "entryId": "0xf5917f4465ee3acc1465b7ef6227bcbd47906da3c59e39bf2c62fa87fa14c310",
+      "rank": 1,
+      "score": 3,
+      "lastIncreaseTime": 1795014430000,
+      "lastIncreaseHeight": 856,
+      "lastIncreaseIndex": 0
+     }
+    ],
+    "outcomeHash": "0x93d0ad59156b2db1d149fcf7c7cc8104d8def71931ddbe889e9b3381087a5d09",
+    "settledHeight": 856,
+    "stage": 3,
+    "next": 0,
+    "origin": 1
+   }
+  },
+  "bound": {
+   "maxTxWork": 6000000,
+   "stateRuPerByte": 50,
+   "ptdhReads": 199800,
+   "passkeySigWork": 135000,
+   "coSignerReads": 7400,
+   "walletRecordRead": 48240,
+   "identityRecordRead": 48264,
+   "handlerState": 52200,
+   "cases": [
+    {
+     "name": "rv12AmountZeroOneEntry",
+     "ruleVersion": 12,
+     "amount": 0,
+     "storedVotes": 248,
+     "entries": 1,
+     "admissionOpWork": 573700,
+     "bound": 817004,
+     "withHandlerState": 869204,
+     "expect": "admitted"
+    },
+    {
+     "name": "rv12AmountZeroLockedDefaultWalletBothKeys",
+     "ruleVersion": 12,
+     "amount": 0,
+     "storedVotes": 248,
+     "entries": 2,
+     "admissionOpWork": 573700,
+     "bound": 959404,
+     "withHandlerState": 1011604,
+     "expect": "admitted"
+    },
+    {
+     "name": "rv12AmountZeroSixteenEntries",
+     "ruleVersion": 12,
+     "amount": 0,
+     "storedVotes": 248,
+     "entries": 16,
+     "admissionOpWork": 573700,
+     "bound": 2953004,
+     "withHandlerState": 3005204,
+     "expect": "admitted"
+    },
+    {
+     "name": "rv12AmountZeroSixteenEntriesAt1024Votes",
+     "ruleVersion": 12,
+     "amount": 0,
+     "storedVotes": 1024,
+     "entries": 16,
+     "admissionOpWork": 573700,
+     "bound": 2953004,
+     "withHandlerState": 3005204,
+     "expect": "admitted"
+    },
+    {
+     "name": "rv12NonZeroSixteenEntries",
+     "ruleVersion": 12,
+     "amount": 1,
+     "storedVotes": 248,
+     "entries": 16,
+     "admissionOpWork": 5657700,
+     "bound": 8037004,
+     "withHandlerState": 8089204,
+     "expect": "0x1009"
+    },
+    {
+     "name": "rv11AmountZeroOneEntry",
+     "ruleVersion": 11,
+     "amount": 0,
+     "storedVotes": 248,
+     "entries": 1,
+     "admissionOpWork": 5657700,
+     "bound": 5901004,
+     "withHandlerState": 5953204,
+     "expect": "admitted"
+    },
+    {
+     "name": "rv11AmountZeroLockedDefaultWalletBothKeys",
+     "ruleVersion": 11,
+     "amount": 0,
+     "storedVotes": 248,
+     "entries": 2,
+     "admissionOpWork": 5657700,
+     "bound": 6043404,
+     "withHandlerState": 6095604,
+     "expect": "0x1009"
+    },
+    {
+     "name": "rv11AmountZeroSixteenEntries",
+     "ruleVersion": 11,
+     "amount": 0,
+     "storedVotes": 248,
+     "entries": 16,
+     "admissionOpWork": 5657700,
+     "bound": 8037004,
+     "withHandlerState": 8089204,
+     "expect": "0x1009"
+    }
+   ]
+  }
+ },
+ "submissionEdit": {
+  "step1": [
+   {
+    "ruleVersion": 15,
+    "code": 263,
+    "detail": 0
+   },
+   {
+    "ruleVersion": 16,
+    "code": 263,
+    "detail": 0
+   },
+   {
+    "ruleVersion": 17,
+    "code": 0,
+    "detail": 0
+   }
+  ],
+  "step6": [
+   {
+    "change": {
+     "entryId": "0x0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "code": 269,
+    "detail": 65536
+   },
+   {
+    "change": {
+     "expectedVersion": 0
+    },
+    "code": 265,
+    "detail": 131072
+   },
+   {
+    "change": {
+     "manifestHash": "0x0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "code": 269,
+    "detail": 196608
+   },
+   {
+    "change": {
+     "contentCid": "0x"
+    },
+    "code": 273,
+    "detail": 262144
+   },
+   {
+    "change": {
+     "contentCid": "0x0155122000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "code": 273,
+    "detail": 262144
+   },
+   {
+    "change": {
+     "entryId": "0x0000000000000000000000000000000000000000000000000000000000000000",
+     "expectedVersion": 0
+    },
+    "code": 269,
+    "detail": 65536
+   },
+   {
+    "change": {},
+    "code": 0,
+    "detail": 0
+   },
+   {
+    "change": {
+     "expectedVersion": 4294967295
+    },
+    "code": 0,
+    "detail": 0
+   }
+  ],
+  "types": {
+   "SubmissionEdit": {
+    "encodeType": "SubmissionEdit(TxHeader header,SubmissionEditBody body)SubmissionEditBody(bytes32 entryId,uint32 expectedVersion,bytes32 manifestHash,bytes contentCid)TxHeader(uint32 ruleVersion,bytes32 principal,uint8 keyType,bytes32 keyId,bytes32 authRef,uint32 nonceLane,uint64 nonce,uint64 notBefore,uint64 expiresAt,uint64 ethRefNumber,bytes32 ethRefHash,uint8 feeMode,bytes32 sponsorRef,uint128 maxFee,uint64 maxWork,uint128 tipPerRU)",
+    "typeHash": "0xb224e5cb3b463f16f27b65abde602c76d3e4953dbf2c1c2685be95f9757e4a65"
+   },
+   "SubmissionEditBody": {
+    "encodeType": "SubmissionEditBody(bytes32 entryId,uint32 expectedVersion,bytes32 manifestHash,bytes contentCid)",
+    "typeHash": "0x770adf4e03e14937cbc7615d415f1dc25ba6bb1ee3d76608b6cc47ba9807376b"
+   }
+  },
+  "body": {
+   "fields": {
+    "entryId": "0xc62456726b513df108e0d327e74592f0f25198106bea17a8ed9af736b9e3e0c8",
+    "expectedVersion": 1,
+    "manifestHash": "0x95ab204a75dc16e24242a1f32517413ecb23a4e643e73cc309b29ce3476187b0",
+    "contentCid": "0x01551220b2bc80c3a239d216e0aec6fa9635ebd7743da8d39e1f75ab3f4383f4b385586a"
+   },
+   "ce": "0xc62456726b513df108e0d327e74592f0f25198106bea17a8ed9af736b9e3e0c80000000195ab204a75dc16e24242a1f32517413ecb23a4e643e73cc309b29ce3476187b00000002401551220b2bc80c3a239d216e0aec6fa9635ebd7743da8d39e1f75ab3f4383f4b385586a",
+   "hashStruct": "0xa4cf5b2096dc0c7436f23a4fbd13832aeec5e81b61283d58e51f2932c99beda5"
+  },
+  "checks": {
+   "decisionId": "0xf33ae189929133e3943be10fb9fe79b52c3bfbfd398aaace980468b06867b0ec",
+   "entry": "0x54d19981d931be1ec32e78b5c41d5177bdfd3df89166f0103baa7a4babf116c9",
+   "createdMs": 1795000000000,
+   "windowMs": 900000,
+   "log": [
+    {
+     "step": 0,
+     "op": "DECISION_CREATE edit checks",
+     "code": 0,
+     "detail": 0,
+     "returned": [
+      "0xf33ae189929133e3943be10fb9fe79b52c3bfbfd398aaace980468b06867b0ec",
+      1
+     ],
+     "appStateRoot": "0x85cc751096794351b42177801c40d3dd4953d1147b5694dc4ccbf6c1bf75accf",
+     "records": 5,
+     "decisionId": "0xf33ae189929133e3943be10fb9fe79b52c3bfbfd398aaace980468b06867b0ec"
+    },
+    {
+     "step": 1,
+     "op": "DECISION_OPEN edit checks",
+     "code": 0,
+     "detail": 0,
+     "appStateRoot": "0xd5a70fd121b421798db50fc108679ab0532e4559013c14e6e68b1932988ac799",
+     "records": 5
+    },
+    {
+     "step": 2,
+     "op": "SUBMISSION_CREATE edit a",
+     "code": 0,
+     "detail": 0,
+     "returned": "0x54d19981d931be1ec32e78b5c41d5177bdfd3df89166f0103baa7a4babf116c9",
+     "appStateRoot": "0x5bcf4229d948b4d05f6c63ff6f45775412498d7250acd35b8422bb8c87860bdb",
+     "records": 11
+    },
+    {
+     "step": 3,
+     "op": "SUBMISSION_CREATE edit withdrawn",
+     "code": 0,
+     "detail": 0,
+     "returned": "0xe7203ae68f44dcefdbc38824e91b612eb14cf3755246e8fbad2c9e0ef2f912c4",
+     "appStateRoot": "0xedcd5ab958cd12f21c351e533d754942bb4ed29c66116b01f6c3f3f2d1d01e2e",
+     "records": 15
+    },
+    {
+     "step": 4,
+     "op": "SUBMISSION_WITHDRAW",
+     "code": 0,
+     "detail": 0,
+     "appStateRoot": "0x9a302c9e72a300539185f03c755e071307e0c97499b5e762531f4cdbf8bdd2f8",
+     "records": 14
+    },
+    {
+     "step": 5,
+     "op": "DECISION_CREATE edit archived",
+     "code": 0,
+     "detail": 0,
+     "returned": [
+      "0x9e1382d4ed2b794e21cc8634067a6b79d0d1744cdd8f2f07a5e9ac6cae0f27de",
+      1
+     ],
+     "appStateRoot": "0x451f4beedbbd86a93829377233e03dadb5f8d3e9e48f7c988d822bc71013d3ae",
+     "records": 18,
+     "decisionId": "0x9e1382d4ed2b794e21cc8634067a6b79d0d1744cdd8f2f07a5e9ac6cae0f27de"
+    },
+    {
+     "step": 6,
+     "op": "DECISION_OPEN edit archived",
+     "code": 0,
+     "detail": 0,
+     "appStateRoot": "0x252c07cd33eb74c854a79ef7fb242918c5197b96b508e1bea7c939ebce7bf193",
+     "records": 18
+    },
+    {
+     "step": 7,
+     "op": "SUBMISSION_CREATE edit in archived",
+     "code": 0,
+     "detail": 0,
+     "returned": "0x05d89a7e4e13c3a024972f4bb7d70f2f5e2ae29a32544a4189ccea56130ea10a",
+     "appStateRoot": "0x9e2781fd18022a339df9a3af72ce4d8d9108ba86683e48cb51f811ebe26b1197",
+     "records": 23
+    },
+    {
+     "step": 8,
+     "op": "DECISION_ARCHIVE",
+     "code": 0,
+     "detail": 0,
+     "returned": -1,
+     "appStateRoot": "0x4c3cbb6362e43174ba1ab04bb0c47736c6ef10bcb67305b47ddde172d5102291",
+     "records": 23
+    },
+    {
+     "step": 9,
+     "op": "DECISION_CREATE edit due",
+     "code": 0,
+     "detail": 0,
+     "returned": [
+      "0x8ccddc02ee7e8dea261d0e802cae6b63a66827f1648ca470f35e089c9d2c75d0",
+      1
+     ],
+     "appStateRoot": "0x0ee81ed5d75b7cdc719a9dc63363a291025ae5b44e907c9feb5f575bbfbcbc46",
+     "records": 27,
+     "decisionId": "0x8ccddc02ee7e8dea261d0e802cae6b63a66827f1648ca470f35e089c9d2c75d0"
+    },
+    {
+     "step": 10,
+     "op": "DECISION_OPEN edit due",
+     "code": 0,
+     "detail": 0,
+     "appStateRoot": "0x4399a97a0233e94afbb66b59c10b0abaa149e25a077d3bb0eee80c3f9f5b69e5",
+     "records": 27
+    },
+    {
+     "step": 11,
+     "op": "SUBMISSION_CREATE edit due",
+     "code": 0,
+     "detail": 0,
+     "returned": "0xea8fa078f0f6ec0c1d7e01d8129bac937ed32de50d01ea7d57daf3d7e960c628",
+     "appStateRoot": "0xd7b6305667d6a30b687639df92c0a46680e6c59b2bfef87c8b73809bee9c27e7",
+     "records": 32
+    },
+    {
+     "step": 12,
+     "op": "DECISION_CREATE edit participation",
+     "code": 0,
+     "detail": 0,
+     "returned": [
+      "0xa0a8bc81699fbf27297549441f567f56674d2a79cf368098fb5976ef99c38090",
+      1
+     ],
+     "appStateRoot": "0xd14fb6a571a26b8c7dfe1d51d0cf55042b40b2dfe3258c77df19686d5a6e6115",
+     "records": 36,
+     "decisionId": "0xa0a8bc81699fbf27297549441f567f56674d2a79cf368098fb5976ef99c38090"
+    },
+    {
+     "step": 13,
+     "op": "DECISION_OPEN edit participation",
+     "code": 0,
+     "detail": 0,
+     "appStateRoot": "0x1a731516a6634975ed8635f6432ac982b232f3ead40fd9e94e4437594ce00644",
+     "records": 36
+    },
+    {
+     "step": 14,
+     "op": "SUBMISSION_CREATE edit participation",
+     "code": 0,
+     "detail": 0,
+     "returned": "0xd47fb00b05404fd110ebdbb899542b4d760d9e309e8b1e773394b273c3e3de1e",
+     "appStateRoot": "0x9ea854847902c81bf6c2ece623e0301956fc7633671fb814c1a107573d8112ad",
+     "records": 41
+    },
+    {
+     "step": 15,
+     "op": "SUBMISSION_EDIT no such entry",
+     "code": 4098,
+     "detail": 65536,
+     "appStateRoot": "0x9ea854847902c81bf6c2ece623e0301956fc7633671fb814c1a107573d8112ad",
+     "records": 41
+    },
+    {
+     "step": 16,
+     "op": "SUBMISSION_EDIT by another author",
+     "code": 4100,
+     "detail": 65536,
+     "appStateRoot": "0x9ea854847902c81bf6c2ece623e0301956fc7633671fb814c1a107573d8112ad",
+     "records": 41
+    },
+    {
+     "step": 17,
+     "op": "SUBMISSION_EDIT a stale version",
+     "code": 4097,
+     "detail": 131072,
+     "appStateRoot": "0x9ea854847902c81bf6c2ece623e0301956fc7633671fb814c1a107573d8112ad",
+     "records": 41
+    },
+    {
+     "step": 18,
+     "op": "SUBMISSION_EDIT a withdrawn entry",
+     "code": 9737,
+     "detail": 65536,
+     "appStateRoot": "0x9ea854847902c81bf6c2ece623e0301956fc7633671fb814c1a107573d8112ad",
+     "records": 41
+    },
+    {
+     "step": 19,
+     "op": "SUBMISSION_EDIT the wave's OPEN test given false (no PUBLISHED decision's wave is CLOSED)",
+     "code": 9473,
+     "detail": 65536,
+     "appStateRoot": "0x9ea854847902c81bf6c2ece623e0301956fc7633671fb814c1a107573d8112ad",
+     "records": 41
+    },
+    {
+     "step": 20,
+     "op": "SUBMISSION_EDIT an ACTIVE entry of an ARCHIVED decision",
+     "code": 9734,
+     "detail": 65536,
+     "appStateRoot": "0x9ea854847902c81bf6c2ece623e0301956fc7633671fb814c1a107573d8112ad",
+     "records": 41
+    },
+    {
+     "step": 21,
+     "op": "SUBMISSION_EDIT while the decision is due",
+     "code": 9729,
+     "detail": 65536,
+     "appStateRoot": "0x9ea854847902c81bf6c2ece623e0301956fc7633671fb814c1a107573d8112ad",
+     "records": 41
+    },
+    {
+     "step": 22,
+     "op": "SUBMISSION_EDIT after the participation period",
+     "code": 9736,
+     "detail": 65536,
+     "appStateRoot": "0x9ea854847902c81bf6c2ece623e0301956fc7633671fb814c1a107573d8112ad",
+     "records": 41
+    },
+    {
+     "step": 23,
+     "op": "SUBMISSION_EDIT outside the submit group",
+     "code": 9738,
+     "detail": 65536,
+     "appStateRoot": "0x9ea854847902c81bf6c2ece623e0301956fc7633671fb814c1a107573d8112ad",
+     "records": 41
+    },
+    {
+     "step": 24,
+     "op": "SUBMISSION_EDIT first edit, at 5 minutes",
+     "code": 0,
+     "detail": 0,
+     "returned": "0xc7a4b545484b011b09ff3049fb15a4880727d709a1e40fabd7363fa8349b68bf",
+     "appStateRoot": "0x0a56da35aefe15e2a53b7aceb1b6ee3af63c0c22305821540bba471d64ff7397",
+     "records": 45
+    },
+    {
+     "step": 25,
+     "op": "SUBMISSION_EDIT the old entry again: EDITED is not ACTIVE",
+     "code": 9737,
+     "detail": 65536,
+     "appStateRoot": "0x0a56da35aefe15e2a53b7aceb1b6ee3af63c0c22305821540bba471d64ff7397",
+     "records": 45
+    },
+    {
+     "step": 26,
+     "op": "SUBMISSION_EDIT a second edit at the window's last millisecond, counted from the first submission",
+     "code": 0,
+     "detail": 0,
+     "returned": "0xdd081413c06ba1c06823aad1749e690a9f9752f9185e10c0d0d340b6904a1bc3",
+     "appStateRoot": "0x2f05ce8b244cd5f5ad50e494cf3f0ae9340432f93ee767ba9e0f839899896d56",
+     "records": 49
+    },
+    {
+     "step": 27,
+     "op": "SUBMISSION_EDIT at 15 minutes: the window has closed",
+     "code": 9758,
+     "detail": 65536,
+     "appStateRoot": "0x2f05ce8b244cd5f5ad50e494cf3f0ae9340432f93ee767ba9e0f839899896d56",
+     "records": 49
+    },
+    {
+     "step": 28,
+     "op": "SUBMISSION_CREATE edit other author",
+     "code": 0,
+     "detail": 0,
+     "returned": "0xd22b7a415ba63bf641c08520f1a940325ab78830106427cf2215b5d042c33972",
+     "appStateRoot": "0x78c4559c4f512d44d890066614f2816d545e7a4b45fecd697e2e8394bbaf796c",
+     "records": 54
+    },
+    {
+     "step": 29,
+     "op": "SUBMISSION_WITHDRAW after the window: no window applies",
+     "code": 0,
+     "detail": 0,
+     "appStateRoot": "0xe00f21b4bc5942cb9da71d3ce51918d88867597f2787d04a6bc955b6d45b7087",
+     "records": 52
+    }
+   ],
+   "afterFirstEdit": {
+    "oldEntry": {
+     "decisionId": "0xf33ae189929133e3943be10fb9fe79b52c3bfbfd398aaace980468b06867b0ec",
+     "author": "0x29d9e9abcfbb59eed17b5edbd9d8a044612254615c5dc950fbd2b3a6432038c2",
+     "version": 2,
+     "origin": 1,
+     "manifestHash": "0xeef1e3af5a75d9d650821e5dc7035b18ded1a43f752742649fbf41042b0053ba",
+     "contentCid": "0x01551220ef38dc3e4b5c15f839e77fc3fc99693cdd3a39caa0348c5bd4ac67957903b654",
+     "status": 5,
+     "total": 0,
+     "integral": 0,
+     "tLast": 1795000000000,
+     "lastIncreaseTime": 0,
+     "lastIncreaseHeight": 0,
+     "lastIncreaseIndex": 0,
+     "historyFirst": 0,
+     "historyNext": 0,
+     "listIndex": 0,
+     "createdMs": 1795000000000,
+     "resultTime": 0,
+     "rank": 0
+    },
+    "newEntry": {
+     "decisionId": "0xf33ae189929133e3943be10fb9fe79b52c3bfbfd398aaace980468b06867b0ec",
+     "author": "0x29d9e9abcfbb59eed17b5edbd9d8a044612254615c5dc950fbd2b3a6432038c2",
+     "version": 1,
+     "origin": 1,
+     "manifestHash": "0xae0575991da8026b94312201320e31aee6d8ecead6e5c2a71ce714f38b55fffc",
+     "contentCid": "0x01551220b547a18dda3d2d702a531cdec91be353c59c60ffe76af2e0cc7615a86aee3826",
+     "status": 1,
+     "total": 0,
+     "integral": 0,
+     "tLast": 1795000300000,
+     "lastIncreaseTime": 0,
+     "lastIncreaseHeight": 0,
+     "lastIncreaseIndex": 0,
+     "historyFirst": 0,
+     "historyNext": 0,
+     "listIndex": 0,
+     "createdMs": 1795000000000,
+     "resultTime": 0,
+     "rank": 0
+    },
+    "decisionEntryAt": {
+     "i": 0,
+     "entryId": "0xc7a4b545484b011b09ff3049fb15a4880727d709a1e40fabd7363fa8349b68bf"
+    },
+    "activeEntries": 1,
+    "authorEntries": 1,
+    "leftHeight": 125,
+    "entryNumbers": {
+     "old": 1,
+     "new": 6
+    },
+    "entryEditedTo": {
+     "entryId": "0x54d19981d931be1ec32e78b5c41d5177bdfd3df89166f0103baa7a4babf116c9",
+     "next": "0xc7a4b545484b011b09ff3049fb15a4880727d709a1e40fabd7363fa8349b68bf"
+    }
+   }
+  },
+  "editChain": {
+   "latestLeftActive": {
+    "from": "0x54d19981d931be1ec32e78b5c41d5177bdfd3df89166f0103baa7a4babf116c9",
+    "chain": [
+     "0x54d19981d931be1ec32e78b5c41d5177bdfd3df89166f0103baa7a4babf116c9",
+     "0xc7a4b545484b011b09ff3049fb15a4880727d709a1e40fabd7363fa8349b68bf",
+     "0xdd081413c06ba1c06823aad1749e690a9f9752f9185e10c0d0d340b6904a1bc3"
+    ],
+    "reads": 3,
+    "latestStatus": 3,
+    "slot": 0,
+    "slotNowHolds": "0xd22b7a415ba63bf641c08520f1a940325ab78830106427cf2215b5d042c33972",
+    "slotHolderAuthor": "0xeb2fc39098ce44a9a5bbc7284e0c5e9a3966b6c535c5c89d5dda7e51df64df03"
+   },
+   "latestMovedWhileActive": {
+    "decisionId": "0x154e2578e0182d92e943bd1d58760826ba065b6c6930415042a091c4b16721ca",
+    "from": "0x58a989a9010e9854ceb776b192b333881829b3e1224f1b19944061246ea1fceb",
+    "chain": [
+     "0x58a989a9010e9854ceb776b192b333881829b3e1224f1b19944061246ea1fceb",
+     "0xa6a9f2ec99e73c28a37ffacc8069e29a27bbf81b1e71fe6cd4e34570c3b10a5a"
+    ],
+    "reads": 2,
+    "oldListIndex": 1,
+    "latestListIndex": 0,
+    "latestStatus": 1,
+    "placeOfOldListIndexHolds": "0xd04c494659df25c922dad46b9d66fa1c6a3353eb161e3f6f178d628b09aab7a2",
+    "placeHolderAuthor": "0xde6b1428b8e1c53e1ac7b53661da77b49a19b579fbab04b381d1839f7fa86b7a",
+    "log": [
+     {
+      "step": 0,
+      "op": "DECISION_CREATE edit swap",
+      "code": 0,
+      "detail": 0,
+      "returned": [
+       "0x154e2578e0182d92e943bd1d58760826ba065b6c6930415042a091c4b16721ca",
+       1
+      ],
+      "appStateRoot": "0x1529e30327b2cffdf3b55168bf79b53b51b6735451a0f050b6024a9b0ab32756",
+      "records": 5,
+      "decisionId": "0x154e2578e0182d92e943bd1d58760826ba065b6c6930415042a091c4b16721ca"
+     },
+     {
+      "step": 1,
+      "op": "DECISION_OPEN edit swap",
+      "code": 0,
+      "detail": 0,
+      "appStateRoot": "0x9e86b0f060d2d6cdff50a351f89919b77673e3035d3f650da003bdb7faa1fe65",
+      "records": 5
+     },
+     {
+      "step": 2,
+      "op": "SUBMISSION_CREATE swap A",
+      "code": 0,
+      "detail": 0,
+      "returned": "0xd0efb1be4df204c926efe910b25ab8d94e9ff943430524c113e8d0c6be11b7c7",
+      "appStateRoot": "0x784b4f96e5d16662b7d258a5b108ee1e63f8324e0fed3ac9ae4063b368fbd8d9",
+      "records": 11
+     },
+     {
+      "step": 3,
+      "op": "SUBMISSION_CREATE swap e",
+      "code": 0,
+      "detail": 0,
+      "returned": "0x58a989a9010e9854ceb776b192b333881829b3e1224f1b19944061246ea1fceb",
+      "appStateRoot": "0x85d7a9db68f057a07c9265d21e66cfc476cdf173d4aaac71f66930494ef0fb69",
+      "records": 16
+     },
+     {
+      "step": 4,
+      "op": "SUBMISSION_EDIT swap e",
+      "code": 0,
+      "detail": 0,
+      "returned": "0xa6a9f2ec99e73c28a37ffacc8069e29a27bbf81b1e71fe6cd4e34570c3b10a5a",
+      "appStateRoot": "0xb6d19cf078aa8ab102320342484af5789e0d2c9cbc3d583afb381ad4e6404a8f",
+      "records": 20
+     },
+     {
+      "step": 5,
+      "op": "SUBMISSION_WITHDRAW of A",
+      "code": 0,
+      "detail": 0,
+      "appStateRoot": "0x25d9141a891c552a962d4c6371ec0b697b0074261ce503144117292e2ca7bc5a",
+      "records": 18
+     },
+     {
+      "step": 6,
+      "op": "SUBMISSION_CREATE swap X",
+      "code": 0,
+      "detail": 0,
+      "returned": "0xd04c494659df25c922dad46b9d66fa1c6a3353eb161e3f6f178d628b09aab7a2",
+      "appStateRoot": "0x21023c0ba2dd390d84393e1d5a50e881adf06d4f63eca24ad19b5a76fa870f6b",
+      "records": 23
+     }
+    ]
+   }
+  },
+  "scanRelease": {
+   "edited": {
+    "decisionId": "0x44ff9c8272570fa209f9f7402c00d9729378557fa1f8720a5516e379c6c199bd",
+    "credit": 50,
+    "setup": [
+     {
+      "step": 0,
+      "op": "DECISION_CREATE edit scan edited",
+      "code": 0,
+      "detail": 0,
+      "returned": [
+       "0x44ff9c8272570fa209f9f7402c00d9729378557fa1f8720a5516e379c6c199bd",
+       1
+      ],
+      "appStateRoot": "0xeceb5da0e062c30e10b7cc0ba1f2f7b8c53139315fd9e90c1d142a40f2fe08f4",
+      "records": 5,
+      "decisionId": "0x44ff9c8272570fa209f9f7402c00d9729378557fa1f8720a5516e379c6c199bd"
+     },
+     {
+      "step": 1,
+      "op": "DECISION_OPEN edit scan edited",
+      "code": 0,
+      "detail": 0,
+      "appStateRoot": "0x9195f7fa5767eb3a533e4d468ad14e999322788b199d303a61f3685d55c4cfd7",
+      "records": 5
+     },
+     {
+      "step": 2,
+      "op": "SUBMISSION_CREATE scan e edited",
+      "code": 0,
+      "detail": 0,
+      "returned": "0x4d3e14cfc8ef43abd3fd18cb7379ba59abf80b46b2ed2ba65e75dba3ff27e2f6",
+      "appStateRoot": "0x0bfd6105576f58864c627ff59b4cb55c98b9b5b71a5986fe3fc3279b3943635d",
+      "records": 11
+     },
+     {
+      "step": 3,
+      "op": "SUBMISSION_CREATE scan f edited",
+      "code": 0,
+      "detail": 0,
+      "returned": "0x9d392daa208341c7c3b0899b27518e3d324c7d61491fc75982df75d1f5fc488f",
+      "appStateRoot": "0xf3c1aa6a331ee96317d781289edcbe6d35674a5402aa4c7f01ae38c8b4414e3f",
+      "records": 16
+     },
+     {
+      "step": 4,
+      "op": "VOTE_SET v 60 on e",
+      "code": 0,
+      "detail": 0,
+      "returned": [
+       0,
+       0
+      ],
+      "appStateRoot": "0xe7470d0933a00ce0e72eebe1128cf4564703ce6fc941bc8ee89cfb97e969b637",
+      "records": 22
+     },
+     {
+      "step": 5,
+      "op": "VOTE_SET v 40 on f",
+      "code": 0,
+      "detail": 0,
+      "returned": [
+       0,
+       0
+      ],
+      "appStateRoot": "0x4f380195bc14ce8a9374ffa37934f28e8778bb188980be1916a4dc793ae9caa0",
+      "records": 25
+     },
+     {
+      "step": 6,
+      "op": "SUBMISSION_EDIT scan e edited",
+      "code": 0,
+      "detail": 0,
+      "returned": "0x779ee657511f78764a4f471426243ef003e273956fbe43e7042dd013aead61db",
+      "appStateRoot": "0x6739d76b5c4c8788624aac33409cd99f27fea34c7f189b669723c2d6c306551d",
+      "records": 29
+     }
+    ],
+    "steps": [
+     {
+      "used": 40500,
+      "units": [
+       "reduce",
+       "kept"
+      ],
+      "reduce": {
+       "voter": "0xc4022362673a89435bce7965437407bc12345217b315ec3572ba9fc170cc7bf1",
+       "decisionId": "0x44ff9c8272570fa209f9f7402c00d9729378557fa1f8720a5516e379c6c199bd",
+       "phase": 1,
+       "next": 1,
+       "num": 50,
+       "den": 100,
+       "startHeight": 108
+      },
+      "appStateRoot": "0xddba60baab22d016a11104c81a216d3e1695eb6a52c57b922c748eab776a9715"
+     },
+     {
+      "used": 42700,
+      "units": [
+       "released",
+       "end"
+      ],
+      "reduce": {},
+      "appStateRoot": "0x4c544af2a5385d03c6f0190dfbb6f9ecbbbe3959710f1d4d70728e463c12ba38"
+     },
+     {
+      "used": 0,
+      "units": [],
+      "reduce": {},
+      "appStateRoot": "0x4c544af2a5385d03c6f0190dfbb6f9ecbbbe3959710f1d4d70728e463c12ba38"
+     }
+    ],
+    "voteOnE": 0,
+    "voteOnF": 40,
+    "spent": 40
+   },
+   "notEdited": {
+    "decisionId": "0x18f9838597dc35cb14ec3d1e3b542a35ec572abf4c0f05f957f3ebfefe322e9f",
+    "credit": 50,
+    "setup": [
+     {
+      "step": 0,
+      "op": "DECISION_CREATE edit scan notEdited",
+      "code": 0,
+      "detail": 0,
+      "returned": [
+       "0x18f9838597dc35cb14ec3d1e3b542a35ec572abf4c0f05f957f3ebfefe322e9f",
+       1
+      ],
+      "appStateRoot": "0xe16fcfd121ae97ff0156200a6a031f1f8503052c549c1cd282148292a2cd0104",
+      "records": 5,
+      "decisionId": "0x18f9838597dc35cb14ec3d1e3b542a35ec572abf4c0f05f957f3ebfefe322e9f"
+     },
+     {
+      "step": 1,
+      "op": "DECISION_OPEN edit scan notEdited",
+      "code": 0,
+      "detail": 0,
+      "appStateRoot": "0xc1f3efac58187f73be453f41105d24756e7aa886fb019d177915c62d308073ed",
+      "records": 5
+     },
+     {
+      "step": 2,
+      "op": "SUBMISSION_CREATE scan e notEdited",
+      "code": 0,
+      "detail": 0,
+      "returned": "0x951449032eeb0e6be584c77c0d4ce79fc80e88fe16fca12fc7593f16eaeda752",
+      "appStateRoot": "0xc17760f762f2c0090a1f3301b5d308aee5977ee35c6f113daa0ee19859fae9f1",
+      "records": 11
+     },
+     {
+      "step": 3,
+      "op": "SUBMISSION_CREATE scan f notEdited",
+      "code": 0,
+      "detail": 0,
+      "returned": "0xefc0e9c6dcae6d91f707a8dfff2daff9be332b821bde7f55fa709b7cd633dd7c",
+      "appStateRoot": "0xdde59b89a804149436a85912142d88f2fba09cd83d1162eff6b2d3957052d6e9",
+      "records": 16
+     },
+     {
+      "step": 4,
+      "op": "VOTE_SET v 60 on e",
+      "code": 0,
+      "detail": 0,
+      "returned": [
+       0,
+       0
+      ],
+      "appStateRoot": "0x5a87dea57478036e74130f041ff81f2de178c1b6f51d3b7a31aac7b874b60ca3",
+      "records": 22
+     },
+     {
+      "step": 5,
+      "op": "VOTE_SET v 40 on f",
+      "code": 0,
+      "detail": 0,
+      "returned": [
+       0,
+       0
+      ],
+      "appStateRoot": "0xd8b8e48071cb21205199976eef71dd2b84efe2dbc3e1d4324d21683f6dcecf2e",
+      "records": 25
+     }
+    ],
+    "steps": [
+     {
+      "used": 56100,
+      "units": [
+       "reduce",
+       "cut"
+      ],
+      "reduce": {
+       "voter": "0xc4022362673a89435bce7965437407bc12345217b315ec3572ba9fc170cc7bf1",
+       "decisionId": "0x18f9838597dc35cb14ec3d1e3b542a35ec572abf4c0f05f957f3ebfefe322e9f",
+       "phase": 2,
+       "next": 1,
+       "num": 50,
+       "den": 100,
+       "startHeight": 107
+      },
+      "appStateRoot": "0x92b5c33940781d4b17dbd28b44dbff3ef0332b1acaa3fd199e316453ac53880b"
+     },
+     {
+      "used": 45700,
+      "units": [
+       "cut",
+       "end"
+      ],
+      "reduce": {},
+      "appStateRoot": "0x0fa90121d428e996948c49420a9ac4fead1599861fc0142c1980daa853adee04"
+     },
+     {
+      "used": 0,
+      "units": [],
+      "reduce": {},
+      "appStateRoot": "0x0fa90121d428e996948c49420a9ac4fead1599861fc0142c1980daa853adee04"
+     }
+    ],
+    "voteOnE": 30,
+    "voteOnF": 20,
+    "spent": 50
+   }
+  },
+  "votes": {
+   "decisionId": "0x0b0628cda2330a5fbfd5211f108c22671c2339f91e471fe77aaebace954a7b23",
+   "oldEntry": "0x2692165e663d451a31c00fa5a0822674860637364264b53ea2bee0e8eadf7c07",
+   "newEntry": "0xd84a30c0f8fa21e840b67276d0fb86ceb9d8db5e038d4d0a4524b8b9663e7171",
+   "otherEntry": "0xaeefbaaccb4e9cbf8d6cbb1e060463f253aea49ba6a7594de544dbd496042ac3",
+   "afterEdit": {
+    "oldEntryStatus": 5,
+    "oldEntryTotal": 200,
+    "newEntryTotal": 0,
+    "v1VoteOnOld": 100,
+    "v1Spent": 100,
+    "authorVoteOnOld": 10,
+    "authorSpent": 10
+   },
+   "log": [
+    {
+     "step": 0,
+     "op": "DECISION_CREATE edit votes",
+     "code": 0,
+     "detail": 0,
+     "returned": [
+      "0x0b0628cda2330a5fbfd5211f108c22671c2339f91e471fe77aaebace954a7b23",
+      1
+     ],
+     "appStateRoot": "0xdff6f3d5fcca70fd8fb6b260851cd64ac55e119e03d5ab28b7c543010907db86",
+     "records": 5,
+     "decisionId": "0x0b0628cda2330a5fbfd5211f108c22671c2339f91e471fe77aaebace954a7b23"
+    },
+    {
+     "step": 1,
+     "op": "DECISION_OPEN edit votes",
+     "code": 0,
+     "detail": 0,
+     "appStateRoot": "0x3fca39624f1f2f2108f71f3ca089d169bed3ac6b7dc75eab74e5900c1ce5b341",
+     "records": 5
+    },
+    {
+     "step": 2,
+     "op": "SUBMISSION_CREATE votes e1",
+     "code": 0,
+     "detail": 0,
+     "returned": "0x2692165e663d451a31c00fa5a0822674860637364264b53ea2bee0e8eadf7c07",
+     "appStateRoot": "0xe2aeb64a139a5df8994d121de4331ebe5b2afc00fb17b4e805b013d578a40381",
+     "records": 11
+    },
+    {
+     "step": 3,
+     "op": "SUBMISSION_CREATE votes e2",
+     "code": 0,
+     "detail": 0,
+     "returned": "0xaeefbaaccb4e9cbf8d6cbb1e060463f253aea49ba6a7594de544dbd496042ac3",
+     "appStateRoot": "0x985f796aeb22ac093dfb2ac52097a4ace8fa6b3865bc7c6d80dff79863544667",
+     "records": 16
+    },
+    {
+     "step": 4,
+     "op": "VOTE_SET v1 puts all its credit, 100, on e1",
+     "code": 0,
+     "detail": 0,
+     "returned": [
+      0,
+      0
+     ],
+     "appStateRoot": "0xdccfbc66b6c4a863840616ec811694c523e2a018fdc7b473022605734edfb249",
+     "records": 22
+    },
+    {
+     "step": 5,
+     "op": "VOTE_SET v2 60 on e1",
+     "code": 0,
+     "detail": 0,
+     "returned": [
+      0,
+      0
+     ],
+     "appStateRoot": "0xb40127e975891f8fc411509f5bf210f2f273d3564a3c3eb96b8ad91e75404aa9",
+     "records": 26
+    },
+    {
+     "step": 6,
+     "op": "VOTE_SET v4 30 on e1",
+     "code": 0,
+     "detail": 0,
+     "returned": [
+      0,
+      0
+     ],
+     "appStateRoot": "0x1df89b55f29e4dafc6c289498e51fe12513279a69ee76e8a8c74147554cf908a",
+     "records": 30
+    },
+    {
+     "step": 7,
+     "op": "VOTE_SET v3 50 on e2",
+     "code": 0,
+     "detail": 0,
+     "returned": [
+      0,
+      0
+     ],
+     "appStateRoot": "0xfa20fc5473c71d553617b2873a395ebed9dde99190636ad123d2b8be05347476",
+     "records": 35
+    },
+    {
+     "step": 8,
+     "op": "VOTE_SET the author puts its 10 on its own entry e1",
+     "code": 0,
+     "detail": 0,
+     "returned": [
+      0,
+      0
+     ],
+     "appStateRoot": "0x1c2b1aa9fc5a09559443137aa6bf082813bb4d27afbc317a3df1efb0621127d8",
+     "records": 39
+    },
+    {
+     "step": 9,
+     "op": "SUBMISSION_EDIT the author edits e1",
+     "code": 0,
+     "detail": 0,
+     "returned": "0xd84a30c0f8fa21e840b67276d0fb86ceb9d8db5e038d4d0a4524b8b9663e7171",
+     "appStateRoot": "0x1f2ff02832bbb9124976c0e54e9d4307b5f67c4bccc7d2a1114dd05c35400485",
+     "records": 43
+    },
+    {
+     "step": 10,
+     "op": "VOTE_SET v1 on the old entry: not ACTIVE",
+     "code": 9737,
+     "detail": 196608,
+     "appStateRoot": "0x1f2ff02832bbb9124976c0e54e9d4307b5f67c4bccc7d2a1114dd05c35400485",
+     "records": 43
+    },
+    {
+     "step": 11,
+     "op": "VOTE_SET v1's next VOTE_SET puts all 100 on the new entry: its walk releases the old vote",
+     "code": 0,
+     "detail": 0,
+     "returned": [
+      1,
+      1
+     ],
+     "appStateRoot": "0x265bbaba23eacc4ec44d0037688ee0f1de55f561fccfd7d5906328ae862103d8",
+     "records": 44
+    },
+    {
+     "step": 12,
+     "op": "VOTE_SET the author's own vote was reset too: its next VOTE_SET puts its 10 on the new entry, the walk releasing the old",
+     "code": 0,
+     "detail": 0,
+     "returned": [
+      1,
+      1
+     ],
+     "appStateRoot": "0xd48b16b4325445977df525001ee5f4626a0984cdbae2f51a87e55e482d9a6aa4",
+     "records": 45
+    },
+    {
+     "step": 13,
+     "op": "VOTE_SET v2's 40 on e2 fits without a walk: its old vote stays, counting nothing",
+     "code": 0,
+     "detail": 0,
+     "returned": [
+      0,
+      0
+     ],
+     "appStateRoot": "0x23f95776afbdf296a13b2e6512d3e6a7727687fea479329aba9394449963bac6",
+     "records": 48
+    },
+    {
+     "step": 14,
+     "op": "VOTE_RELEASE of v2, sent by anyone",
+     "code": 0,
+     "detail": 0,
+     "returned": [
+      2,
+      1
+     ],
+     "appStateRoot": "0x481d8022491eb52ea8ae56cf6726394b769bd221e22f1184ed75f686d4dd6a50",
+     "records": 46
+    },
+    {
+     "step": 15,
+     "op": "VOTE_SET v4 takes its vote back from the old entry",
+     "code": 0,
+     "detail": 0,
+     "returned": [
+      0,
+      1
+     ],
+     "appStateRoot": "0x7361da234d40eeccdbaa4f491c0d6208ec656803c1ae898ebe9912cc8aed33d7",
+     "records": 42
+    },
+    {
+     "step": 16,
+     "op": "VOTE_SET v4 puts its 30 on e2",
+     "code": 0,
+     "detail": 0,
+     "returned": [
+      0,
+      0
+     ],
+     "appStateRoot": "0x5cf43749f5720879885c40d9c85f88081eb75c2eccf4889e223cd8ce99fe4556",
+     "records": 46
+    },
+    {
+     "step": 17,
+     "op": "SETTLEMENT_REQUEST the count of D: two ACTIVE entries",
+     "code": 0,
+     "detail": 0,
+     "returned": {
+      "units": 2,
+      "pausesRead": 0,
+      "historyReads": 2,
+      "closed": true,
+      "opWork": 682700
+     },
+     "appStateRoot": "0x11d235ae75698b9468ebee9f8f4e096f3f99abadd04c8f7c38b076c32fce0cd6",
+     "records": 43
+    }
+   ],
+   "result": {
+    "occurrence": 0,
+    "status": 2,
+    "pauseId": 0,
+    "winners": [
+     {
+      "entryId": "0xaeefbaaccb4e9cbf8d6cbb1e060463f253aea49ba6a7594de544dbd496042ac3",
+      "rank": 1,
+      "score": 120,
+      "lastIncreaseTime": 1795001440000,
+      "lastIncreaseHeight": 117,
+      "lastIncreaseIndex": 0
+     },
+     {
+      "entryId": "0xd84a30c0f8fa21e840b67276d0fb86ceb9d8db5e038d4d0a4524b8b9663e7171",
+      "rank": 2,
+      "score": 110,
+      "lastIncreaseTime": 1795001230000,
+      "lastIncreaseHeight": 113,
+      "lastIncreaseIndex": 0
+     }
+    ],
+    "outcomeHash": "0x93d0ad59156b2db1d149fcf7c7cc8104d8def71931ddbe889e9b3381087a5d09",
+    "settledHeight": 118,
+    "stage": 3,
+    "next": 2,
+    "origin": 1
+   },
+   "oldEntryAfter": {
+    "status": 5,
+    "total": 200
+   }
+  },
+  "price": {
+   "opWork": 76900,
+   "admission": 328500,
+   "newStateBytes": 769
+  }
+ }
+}

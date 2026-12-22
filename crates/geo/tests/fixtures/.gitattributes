@@ -1,0 +1,5 @@
+# MaxMind DB files, the state table and DER certificates are binary; never
+# convert line endings.
+*.mmdb binary
+*.bin binary
+*.der binary

@@ -1,0 +1,54 @@
+{
+  "account": "0x7b2c00000000000000000000000000000000009d10",
+  "kind": "address",
+  "role": "signer",
+  "spendable": "4112013400000000000000",
+  "vesting": "124594794500000000000000",
+  "next_payout": {
+    "day": 20781,
+    "date": "2026-11-24",
+    "time": 1795478640000,
+    "amount": "1369173500000000000000",
+    "first_day": 20780,
+    "last_day": 20780,
+    "expected": false
+  },
+  "roster": {
+    "on": true,
+    "since_day": 20770,
+    "last_vote_day": 20780,
+    "left_day": null,
+    "rejoined_day": null
+  },
+  "today": {
+    "day": 20780,
+    "date": "2026-11-23",
+    "blocks": 31,
+    "votes": 248,
+    "estimate": "9831220000000000000000",
+    "settles_at": 1795478640000
+  },
+  "totals": {
+    "earned": "131207247900000000000000",
+    "released": "6612453400000000000000",
+    "fees_earned": "412000000000000000",
+    "received": "0",
+    "sent": "2500000000000000000000",
+    "fees_paid": "852000000000000000",
+    "forfeited": "0"
+  },
+  "totals_from_day": null,
+  "incident": null,
+  "as_of": {
+    "height": 4710,
+    "time": 1795444170000,
+    "final": false
+  },
+  "keys": [
+    {
+      "code": "9f3a2c71",
+      "name": "Closet Pi",
+      "share": "1.0000"
+    }
+  ]
+}

@@ -1,0 +1,310 @@
+{
+ "about": "P61, Created assets: rule version 12 (1.18): the class of each operation for a wallet with a policy (1.29's class step), on the default policy (a limit of 100). Each case is step 9's class judgement alone; the operation's own checks follow. A detail is P40's uint32: (field << 16) | item, the signature list field 0x200. identityClasses: the class of the two signed for p under an identity's policy (1.9), MONEY, with the result step 9's signer check gives under a policy whose MONEY rule is any 2 of p's bound wallets A, B and C and whose POLICY rule is all three.",
+ "context": {
+  "policy": "vectors-passkeys.json policy.default: P (WALLET) the everyday key, B (WALLET), R (HELPER); EVERYDAY P alone, MONEY ALL [P, B], POLICY ANY [ALL [P, B], ALL [P, R]], RECOVERY ANY [B, R], STOP ANY [B, ALL [P, R]]; dailyLimit 100, recoveryDelayDays 7",
+  "dailyLimit": "100000000000000000000",
+  "everydayReserve": "1000000000000000000",
+  "walletBalance": "1000000000000000000000",
+  "headerFee": "0",
+  "maxFee": "0",
+  "timeMs": 1764720000000,
+  "bucketAtMs": 1764720000000
+ },
+ "assetClasses": [
+  {
+   "id": "ASSET_CREATE: MONEY, P alone refused",
+   "ruleVersion": 12,
+   "opType": "0x1401",
+   "policy": true,
+   "signers": [
+    "P"
+   ],
+   "locked": false,
+   "body": {},
+   "class": "MONEY",
+   "detail": 33554432,
+   "expect": "0x0212"
+  },
+  {
+   "id": "ASSET_CREATE: MONEY, B alone refused",
+   "ruleVersion": 12,
+   "opType": "0x1401",
+   "policy": true,
+   "signers": [
+    "B"
+   ],
+   "locked": false,
+   "body": {},
+   "class": "MONEY",
+   "detail": 33554432,
+   "expect": "0x0212"
+  },
+  {
+   "id": "ASSET_CREATE: MONEY, P and B",
+   "ruleVersion": 12,
+   "opType": "0x1401",
+   "policy": true,
+   "signers": [
+    "P",
+    "B"
+   ],
+   "locked": false,
+   "body": {},
+   "class": "MONEY",
+   "expect": "passesClassStep"
+  },
+  {
+   "id": "ASSET_CREATE: MONEY, P and B while W is locked: the lock holds no MONEY operation",
+   "ruleVersion": 12,
+   "opType": "0x1401",
+   "policy": true,
+   "signers": [
+    "P",
+    "B"
+   ],
+   "locked": true,
+   "body": {},
+   "class": "MONEY",
+   "expect": "passesClassStep"
+  },
+  {
+   "id": "ASSET_CREATE: P, B and R: a helper signs none of them (0x0205 naming its entry)",
+   "ruleVersion": 12,
+   "opType": "0x1401",
+   "policy": true,
+   "signers": [
+    "P",
+    "B",
+    "R"
+   ],
+   "locked": false,
+   "body": {},
+   "class": "MONEY",
+   "detail": 33554435,
+   "expect": "0x0205"
+  },
+  {
+   "id": "ASSET_MINT: MONEY, P alone refused",
+   "ruleVersion": 12,
+   "opType": "0x1402",
+   "policy": true,
+   "signers": [
+    "P"
+   ],
+   "locked": false,
+   "body": {},
+   "class": "MONEY",
+   "detail": 33554432,
+   "expect": "0x0212"
+  },
+  {
+   "id": "ASSET_MINT: MONEY, B alone refused",
+   "ruleVersion": 12,
+   "opType": "0x1402",
+   "policy": true,
+   "signers": [
+    "B"
+   ],
+   "locked": false,
+   "body": {},
+   "class": "MONEY",
+   "detail": 33554432,
+   "expect": "0x0212"
+  },
+  {
+   "id": "ASSET_MINT: MONEY, P and B",
+   "ruleVersion": 12,
+   "opType": "0x1402",
+   "policy": true,
+   "signers": [
+    "P",
+    "B"
+   ],
+   "locked": false,
+   "body": {},
+   "class": "MONEY",
+   "expect": "passesClassStep"
+  },
+  {
+   "id": "ASSET_MINT: MONEY, P and B while W is locked: the lock holds no MONEY operation",
+   "ruleVersion": 12,
+   "opType": "0x1402",
+   "policy": true,
+   "signers": [
+    "P",
+    "B"
+   ],
+   "locked": true,
+   "body": {},
+   "class": "MONEY",
+   "expect": "passesClassStep"
+  },
+  {
+   "id": "ASSET_MINT: P, B and R: a helper signs none of them (0x0205 naming its entry)",
+   "ruleVersion": 12,
+   "opType": "0x1402",
+   "policy": true,
+   "signers": [
+    "P",
+    "B",
+    "R"
+   ],
+   "locked": false,
+   "body": {},
+   "class": "MONEY",
+   "detail": 33554435,
+   "expect": "0x0205"
+  },
+  {
+   "id": "ASSET_BURN: MONEY, P alone refused",
+   "ruleVersion": 12,
+   "opType": "0x1403",
+   "policy": true,
+   "signers": [
+    "P"
+   ],
+   "locked": false,
+   "body": {},
+   "class": "MONEY",
+   "detail": 33554432,
+   "expect": "0x0212"
+  },
+  {
+   "id": "ASSET_BURN: MONEY, B alone refused",
+   "ruleVersion": 12,
+   "opType": "0x1403",
+   "policy": true,
+   "signers": [
+    "B"
+   ],
+   "locked": false,
+   "body": {},
+   "class": "MONEY",
+   "detail": 33554432,
+   "expect": "0x0212"
+  },
+  {
+   "id": "ASSET_BURN: MONEY, P and B",
+   "ruleVersion": 12,
+   "opType": "0x1403",
+   "policy": true,
+   "signers": [
+    "P",
+    "B"
+   ],
+   "locked": false,
+   "body": {},
+   "class": "MONEY",
+   "expect": "passesClassStep"
+  },
+  {
+   "id": "ASSET_BURN: MONEY, P and B while W is locked: the lock holds no MONEY operation",
+   "ruleVersion": 12,
+   "opType": "0x1403",
+   "policy": true,
+   "signers": [
+    "P",
+    "B"
+   ],
+   "locked": true,
+   "body": {},
+   "class": "MONEY",
+   "expect": "passesClassStep"
+  },
+  {
+   "id": "ASSET_BURN: P, B and R: a helper signs none of them (0x0205 naming its entry)",
+   "ruleVersion": 12,
+   "opType": "0x1403",
+   "policy": true,
+   "signers": [
+    "P",
+    "B",
+    "R"
+   ],
+   "locked": false,
+   "body": {},
+   "class": "MONEY",
+   "detail": 33554435,
+   "expect": "0x0205"
+  },
+  {
+   "id": "ASSET_MINT at rule version 14, under the heir rule: its class stays rule version 12's",
+   "ruleVersion": 14,
+   "opType": "0x1402",
+   "policy": true,
+   "signers": [
+    "P",
+    "B"
+   ],
+   "locked": false,
+   "body": {},
+   "class": "MONEY",
+   "expect": "passesClassStep"
+  }
+ ],
+ "identityClasses": {
+  "identity": "0xfd4fa11d378cbb260469505aeadcd210caf4a5d3cf24034093c991d336510beb",
+  "wallets": {
+   "A": "0xa47928ce4724fc84a148cf3ff8527f9f8afb8b97",
+   "B": "0x80fbe6ad352ebfeeb12e3bff60a508d1b493629f",
+   "C": "0x5fbbc76720a85cd2421f88358f4eaf22077bc513"
+  },
+  "policy": "0x010000000301000000000000000000000000a47928ce4724fc84a148cf3ff8527f9f8afb8b970100000000000000000000000080fbe6ad352ebfeeb12e3bff60a508d1b493629f010000000000000000000000005fbbc76720a85cd2421f88358f4eaf22077bc5130000000801010000000000000001000101000000000000000101010100000000000000010201040000000300010200000001020201000000000000000100020100000000000000010102010000000000000001020204000000030001020000000103",
+  "rows": [
+   {
+    "id": "ASSET_CREATE for p: MONEY, A alone refused",
+    "ruleVersion": 12,
+    "opType": "0x1401",
+    "signers": [
+     "A"
+    ],
+    "class": "MONEY",
+    "result": [
+     530,
+     33554432
+    ]
+   },
+   {
+    "id": "ASSET_CREATE for p: MONEY, A and B pass",
+    "ruleVersion": 12,
+    "opType": "0x1401",
+    "signers": [
+     "A",
+     "B"
+    ],
+    "class": "MONEY",
+    "result": [
+     0,
+     0
+    ]
+   },
+   {
+    "id": "ASSET_MINT for p: MONEY, A alone refused",
+    "ruleVersion": 12,
+    "opType": "0x1402",
+    "signers": [
+     "A"
+    ],
+    "class": "MONEY",
+    "result": [
+     530,
+     33554432
+    ]
+   },
+   {
+    "id": "ASSET_MINT for p: MONEY, A and B pass",
+    "ruleVersion": 12,
+    "opType": "0x1402",
+    "signers": [
+     "A",
+     "B"
+    ],
+    "class": "MONEY",
+    "result": [
+     0,
+     0
+    ]
+   }
+  ]
+ }
+}

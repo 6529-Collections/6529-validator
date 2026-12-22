@@ -1,0 +1,224 @@
+{
+ "source": {
+  "release": "0.31.18",
+  "file": "vectors-decisions.json",
+  "fileSha256": "f804ed3bd2e135d7b73470567a9684226dbde2291d48860ee58b26cda199c2f6",
+  "kept": "the rv12VoteTakeBack group whole (P61 1.16 and 5.4, rule version 12: a VOTE_SET of amount 0 admitted without the walk), as that commit has it"
+ },
+ "rv12VoteTakeBack": {
+  "handler": {
+   "decisionId": "0xf1dc650f6dac1dd3961bf4fdab2c5d7afcba7f37584dabb22dcf29bd42a13392",
+   "storedVotes": 248,
+   "staleVotes": 247,
+   "steps": [
+    {
+     "op": "amount 0 on its ACTIVE vote, no credit, outside the vote group",
+     "amount": 0,
+     "credit": 0,
+     "member": false,
+     "code": 0,
+     "walkedReleased": [
+      0,
+      0
+     ],
+     "activeVotesBefore": 248,
+     "activeVotesAfter": 247,
+     "historyWritten": 1,
+     "appStateRoot": "0x5525021f601b850405c86121e465bbbb89abd7eb6a5b64b4d1aa6e072a1db398"
+    },
+    {
+     "op": "amount 0 on a stale vote: the take-back",
+     "amount": 0,
+     "credit": 0,
+     "member": false,
+     "code": 0,
+     "walkedReleased": [
+      0,
+      1
+     ],
+     "activeVotesBefore": 247,
+     "activeVotesAfter": 246,
+     "historyWritten": 0,
+     "appStateRoot": "0xfe033fef115d8d4fba59e55f6948175f938eb67fb72e5ef3cf20cb6427da3e44"
+    },
+    {
+     "op": "a new vote of 1 that fits its credit only after the walk",
+     "amount": 1,
+     "credit": 1,
+     "member": true,
+     "code": 0,
+     "walkedReleased": [
+      246,
+      246
+     ],
+     "activeVotesBefore": 246,
+     "activeVotesAfter": 1,
+     "historyWritten": 1,
+     "appStateRoot": "0x1bbeaa610711e944c190cf1f17669e706e34d2f48ca8407d3c734b42a715d9f6"
+    }
+   ]
+  },
+  "approve": {
+   "decisionId": "0xde4114c154a4970a96f1e1ffa7251f428f981362c1f0bf6e0981bdeb83e2475f",
+   "log": [
+    {
+     "step": 257,
+     "op": "VOTE_SET -5",
+     "code": 0,
+     "detail": 0,
+     "returned": [
+      0,
+      0
+     ],
+     "appStateRoot": "0x2e7b7865209b0e3751d0b8ec90db414d3d466a4a0ae019f66a29c77d78e19df1",
+     "records": 1025
+    },
+    {
+     "step": 258,
+     "op": "VOTE_SET +3: -2, below 1",
+     "code": 0,
+     "detail": 0,
+     "returned": [
+      0,
+      0
+     ],
+     "appStateRoot": "0x74ebc4301f4146d1940f0f7821a4f76a6d53d64022e267d0d3a0405a3826de90",
+     "records": 1029
+    },
+    {
+     "step": 259,
+     "op": "VOTE_SET amount 0 in place of -5: lifts it to 3 and approves it",
+     "code": 0,
+     "detail": 0,
+     "returned": [
+      0,
+      0
+     ],
+     "appStateRoot": "0x7494885b954ec0d1eed3a178c6c2d1921c74837229d1ac5870d34d85923023eb",
+     "records": 1024
+    }
+   ],
+   "totalBefore": -2,
+   "result": {
+    "occurrence": 0,
+    "status": 2,
+    "pauseId": 0,
+    "winners": [
+     {
+      "entryId": "0xf5917f4465ee3acc1465b7ef6227bcbd47906da3c59e39bf2c62fa87fa14c310",
+      "rank": 1,
+      "score": 3,
+      "lastIncreaseTime": 1795014430000,
+      "lastIncreaseHeight": 856,
+      "lastIncreaseIndex": 0
+     }
+    ],
+    "outcomeHash": "0x93d0ad59156b2db1d149fcf7c7cc8104d8def71931ddbe889e9b3381087a5d09",
+    "settledHeight": 856,
+    "stage": 3,
+    "next": 0,
+    "origin": 1
+   }
+  },
+  "bound": {
+   "maxTxWork": 6000000,
+   "stateRuPerByte": 50,
+   "ptdhReads": 199800,
+   "passkeySigWork": 135000,
+   "coSignerReads": 7400,
+   "walletRecordRead": 48240,
+   "identityRecordRead": 48264,
+   "handlerState": 52200,
+   "cases": [
+    {
+     "name": "rv12AmountZeroOneEntry",
+     "ruleVersion": 12,
+     "amount": 0,
+     "storedVotes": 248,
+     "entries": 1,
+     "admissionOpWork": 573700,
+     "bound": 817004,
+     "withHandlerState": 869204,
+     "expect": "admitted"
+    },
+    {
+     "name": "rv12AmountZeroLockedDefaultWalletBothKeys",
+     "ruleVersion": 12,
+     "amount": 0,
+     "storedVotes": 248,
+     "entries": 2,
+     "admissionOpWork": 573700,
+     "bound": 959404,
+     "withHandlerState": 1011604,
+     "expect": "admitted"
+    },
+    {
+     "name": "rv12AmountZeroSixteenEntries",
+     "ruleVersion": 12,
+     "amount": 0,
+     "storedVotes": 248,
+     "entries": 16,
+     "admissionOpWork": 573700,
+     "bound": 2953004,
+     "withHandlerState": 3005204,
+     "expect": "admitted"
+    },
+    {
+     "name": "rv12AmountZeroSixteenEntriesAt1024Votes",
+     "ruleVersion": 12,
+     "amount": 0,
+     "storedVotes": 1024,
+     "entries": 16,
+     "admissionOpWork": 573700,
+     "bound": 2953004,
+     "withHandlerState": 3005204,
+     "expect": "admitted"
+    },
+    {
+     "name": "rv12NonZeroSixteenEntries",
+     "ruleVersion": 12,
+     "amount": 1,
+     "storedVotes": 248,
+     "entries": 16,
+     "admissionOpWork": 5657700,
+     "bound": 8037004,
+     "withHandlerState": 8089204,
+     "expect": "0x1009"
+    },
+    {
+     "name": "rv11AmountZeroOneEntry",
+     "ruleVersion": 11,
+     "amount": 0,
+     "storedVotes": 248,
+     "entries": 1,
+     "admissionOpWork": 5657700,
+     "bound": 5901004,
+     "withHandlerState": 5953204,
+     "expect": "admitted"
+    },
+    {
+     "name": "rv11AmountZeroLockedDefaultWalletBothKeys",
+     "ruleVersion": 11,
+     "amount": 0,
+     "storedVotes": 248,
+     "entries": 2,
+     "admissionOpWork": 5657700,
+     "bound": 6043404,
+     "withHandlerState": 6095604,
+     "expect": "0x1009"
+    },
+    {
+     "name": "rv11AmountZeroSixteenEntries",
+     "ruleVersion": 11,
+     "amount": 0,
+     "storedVotes": 248,
+     "entries": 16,
+     "admissionOpWork": 5657700,
+     "bound": 8037004,
+     "withHandlerState": 8089204,
+     "expect": "0x1009"
+    }
+   ]
+  }
+ }
+}

@@ -1,0 +1,34 @@
+[package]
+name = "chain-econ"
+version = "0.31.18"
+description = "The 6529 chain's money rules: fees keyed by resource with a base fee each, the split of fees and awards by weight, and award vesting (ceil(U/91) a day, three months on average, forfeits returned at the same pace; from rule version 3, each award in equal parts over 90 days). Integer arithmetic only, no I/O"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+# No dependencies: plain integer arithmetic, so the executor that calls it
+# builds for a zkVM unchanged.
+[dependencies]
+
+[features]
+# The settle's price tables by name (`daily::work::Prices::V1` and
+# `Prices::L`) and rule version 1's values (`SettleValues::V1`). Tests only:
+# chain-econ's own dev-dependency on itself turns it on, and resolver 2
+# keeps it out of every normal build, so non-test code reaches a table only
+# by its rule set (`SettleRules::new` with a `SettlePrices`). No tool turns
+# it on, chain-fuzz included; chain-tx's test_features_scope holds every
+# member's normal graph to that.
+test-values = []
+
+[dev-dependencies]
+# Tests only: the tables and values by name (test-values).
+chain-econ = { path = ".", features = ["test-values"] }
+# Tests only: the system accounts' ids, H("6529.SystemAccount.v1", ...),
+# checked against the ids the vectors use; and `Rules::faults_test_only`
+# for the logs' own clocks (test-clock).
+chain-tx = { path = "../chain-tx", features = ["test-clock"] }
+serde_json = "=1.0.157"
+# Tests only: the hashes reference/ledger.py pins for its results.
+sha2 = { version = "=0.10.9", default-features = false }
+proptest = { version = "=1.12.0", default-features = false, features = ["std"] }

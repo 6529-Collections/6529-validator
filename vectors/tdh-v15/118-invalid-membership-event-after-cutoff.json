@@ -1,0 +1,45 @@
+{
+ "description": "No result: under MEMBERSHIP the delegation events no longer group, but they are still checked: a decoded delegation event in a block <= B stamped after T makes the input invalid, as in vector 100 (P26 S6.0, S4.2).",
+ "cycle": {
+  "block": 26215721,
+  "timestamp": 1792281599
+ },
+ "consolidation": {
+  "membership": [
+   [
+    "0x00000000000000000000000000000000000000a1",
+    "0x00000000000000000000000000000000000000b2"
+   ]
+  ]
+ },
+ "consolidation_events": [
+  {
+   "block": 26215700,
+   "tx_index": 0,
+   "log_index": 0,
+   "kind": "REGISTER",
+   "from": "0x00000000000000000000000000000000000000c3",
+   "to": "0x00000000000000000000000000000000000000d4",
+   "collection": "memes",
+   "timestamp": 1792281600,
+   "use_case": 1
+  }
+ ],
+ "transfers": [
+  {
+   "block": 5000,
+   "tx_index": 0,
+   "log_index": 0,
+   "batch_pos": 0,
+   "timestamp": 1783641599,
+   "tx": "0x0000000000000000000000000000000000000000000000000000000000114001",
+   "contract": "gradients",
+   "token": 1,
+   "from": "0x0000000000000000000000000000000000000000",
+   "to": "0x00000000000000000000000000000000000000c3",
+   "amount": 1
+  }
+ ],
+ "expected_invalid": "a delegation event in a block <= B stamped after T, under MEMBERSHIP (P26 S6.0, S4.2)",
+ "derivation": "The membership [A1, B2] is valid. The one delegation event, in block 26,215,700 <= B = 26,215,721, is stamped T + 1 = 1,792,281,600; its use case is 1, so S6.1 would not keep it, and under MEMBERSHIP no event groups at all. Its timestamp contradicts the header order (S4.2), which every source checks, so the input has no result."
+}

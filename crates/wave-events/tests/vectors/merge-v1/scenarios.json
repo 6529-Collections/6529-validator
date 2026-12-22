@@ -1,0 +1,98 @@
+{
+ "format": "6529.merge-vectors.v1",
+ "note": "Hand-written merge scenarios for v1 interim events (client-events src/merge.rs). Ids and principals are small numbers: an id n is 31 zero bytes then n; a principal n is the address of 20 bytes n. kind: 1 POST, 2 EDIT, 3 TOMBSTONE, 4 REACT; t is claimedTime in ms; target is refs[0]. A proposal for the shared C10 vector set (WAVES-PLAN 2.1); v2 replaces time binding with version event ids (delta 14).",
+ "scenarios": [
+  {
+   "name": "C10: an edit resets reactions; later reactions count",
+   "drop": "d1", "author_hint": null,
+   "events": [
+    {"id": 1, "kind": 1, "author": 1, "t": 100},
+    {"id": 2, "kind": 4, "author": 2, "t": 110, "target": "d1", "reaction": ":+1:"},
+    {"id": 3, "kind": 4, "author": 3, "t": 120, "target": "d1", "reaction": ":fire:"},
+    {"id": 4, "kind": 2, "author": 1, "t": 130, "target": "d1"},
+    {"id": 5, "kind": 4, "author": 3, "t": 140, "target": "d1", "reaction": ":+1:"}
+   ],
+   "expect": {"root": 1, "version": 4, "hidden": false, "reactions": {":+1:": [3]}, "stale": 1, "ignored": 0}
+  },
+  {
+   "name": "no edit: every reaction counts, latest per principal",
+   "drop": "d1", "author_hint": null,
+   "events": [
+    {"id": 1, "kind": 1, "author": 1, "t": 100},
+    {"id": 2, "kind": 4, "author": 2, "t": 110, "target": "d1", "reaction": ":+1:"},
+    {"id": 3, "kind": 4, "author": 2, "t": 120, "target": "d1", "reaction": ":fire:"},
+    {"id": 4, "kind": 4, "author": 3, "t": 130, "target": "d1", "reaction": ":fire:"}
+   ],
+   "expect": {"root": 1, "version": 1, "hidden": false, "reactions": {":fire:": [2, 3]}, "stale": 0, "ignored": 0}
+  },
+  {
+   "name": "react off removes the principal's reaction",
+   "drop": "d1", "author_hint": null,
+   "events": [
+    {"id": 1, "kind": 1, "author": 1, "t": 100},
+    {"id": 2, "kind": 4, "author": 2, "t": 110, "target": "d1", "reaction": ":+1:"},
+    {"id": 3, "kind": 4, "author": 2, "t": 120, "target": "d1", "off": true}
+   ],
+   "expect": {"root": 1, "version": 1, "hidden": false, "reactions": {}, "stale": 0, "ignored": 0}
+  },
+  {
+   "name": "a tombstone is permanent; a later edit does not revive",
+   "drop": "d1", "author_hint": null,
+   "events": [
+    {"id": 1, "kind": 1, "author": 1, "t": 100},
+    {"id": 2, "kind": 3, "author": 1, "t": 110, "target": "d1"},
+    {"id": 3, "kind": 2, "author": 1, "t": 120, "target": "d1"}
+   ],
+   "expect": {"root": 1, "version": 3, "hidden": true, "reactions": {}, "stale": 0, "ignored": 0}
+  },
+  {
+   "name": "edits and tombstones by others are ignored",
+   "drop": "d1", "author_hint": null,
+   "events": [
+    {"id": 1, "kind": 1, "author": 1, "t": 100},
+    {"id": 2, "kind": 2, "author": 9, "t": 110, "target": "d1"},
+    {"id": 3, "kind": 3, "author": 9, "t": 120, "target": "d1"}
+   ],
+   "expect": {"root": 1, "version": 1, "hidden": false, "reactions": {}, "stale": 0, "ignored": 2}
+  },
+  {
+   "name": "same claimed time: the higher event id wins",
+   "drop": "d1", "author_hint": null,
+   "events": [
+    {"id": 1, "kind": 1, "author": 1, "t": 100},
+    {"id": 7, "kind": 2, "author": 1, "t": 200, "target": "d1"},
+    {"id": 6, "kind": 2, "author": 1, "t": 200, "target": "d1"}
+   ],
+   "expect": {"root": 1, "version": 7, "hidden": false, "reactions": {}, "stale": 0, "ignored": 0}
+  },
+  {
+   "name": "targets match case-insensitively; other drops are ignored",
+   "drop": "4A1E0E2C-7A7D-4B38-9C0B-2F1D6D1C9A10", "author_hint": null,
+   "events": [
+    {"id": 1, "kind": 1, "author": 1, "t": 100},
+    {"id": 2, "kind": 2, "author": 1, "t": 110, "target": "4a1e0e2c-7a7d-4b38-9c0b-2f1d6d1c9a10"},
+    {"id": 3, "kind": 2, "author": 1, "t": 120, "target": "another-drop"}
+   ],
+   "expect": {"root": 1, "version": 2, "hidden": false, "reactions": {}, "stale": 0, "ignored": 1}
+  },
+  {
+   "name": "signed edits of an unsigned post need the author from elsewhere",
+   "drop": "d1", "author_hint": 1,
+   "events": [
+    {"id": 2, "kind": 2, "author": 1, "t": 110, "target": "d1"},
+    {"id": 3, "kind": 2, "author": 2, "t": 120, "target": "d1"},
+    {"id": 4, "kind": 4, "author": 5, "t": 130, "target": "d1", "reaction": ":+1:"}
+   ],
+   "expect": {"root": null, "version": 2, "hidden": false, "reactions": {":+1:": [5]}, "stale": 0, "ignored": 1}
+  },
+  {
+   "name": "a second POST is not a version",
+   "drop": "d1", "author_hint": null,
+   "events": [
+    {"id": 5, "kind": 1, "author": 1, "t": 100},
+    {"id": 4, "kind": 1, "author": 1, "t": 150}
+   ],
+   "expect": {"root": 5, "version": 5, "hidden": false, "reactions": {}, "stale": 0, "ignored": 1}
+  }
+ ]
+}

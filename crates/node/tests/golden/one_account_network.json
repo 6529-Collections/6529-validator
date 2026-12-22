@@ -1,0 +1,369 @@
+{
+  "_source": "54fd4a9d1: release/0.31.5 (b786abe15) and the family pack recorders, written with ONE_ACCOUNT_WRITE=1",
+  "accounts": 4,
+  "cap_inactive": true,
+  "connections": [],
+  "continents": [],
+  "cycle_day": 20741,
+  "first_day": 20740,
+  "first_day_exact": true,
+  "history_held": true,
+  "keys": 5,
+  "latest_certified_day": 20741,
+  "latest_final_day": 20741,
+  "members": {
+    "accounts": [
+      {
+        "machines": [
+          {
+            "code": "67fc6200",
+            "first_signed_day": 20740,
+            "first_signed_sure": true,
+            "key_id": "0x285a1e171e6a095d64fa77eaa7f1b43630459154058d62083a83428a0d17b946",
+            "known_30": 1,
+            "known_7": 1,
+            "last_signed_day": 20741,
+            "link": null,
+            "listed_from": 20739,
+            "own": false,
+            "report": {
+              "continent": null,
+              "country": null,
+              "cycle_day": 20741,
+              "infrastructure": "rack",
+              "metro": null,
+              "software": "development",
+              "source_class": "VERIFIED",
+              "state": null
+            },
+            "signed_30": 1,
+            "signed_7": 1,
+            "signed_unix": 1792023300,
+            "today": "SIGNED",
+            "unknown_30": 0,
+            "unknown_7": 0,
+            "unknown_after_last": 0,
+            "weight": 1000
+          }
+        ],
+        "own": false,
+        "tdh": 1000,
+        "wallet": "0x2222222222222222222222222222222222222222",
+        "weight": 1000
+      },
+      {
+        "machines": [
+          {
+            "code": "d706f0fa",
+            "first_signed_day": 20740,
+            "first_signed_sure": true,
+            "key_id": "0xec02014ebab3425be64b70079f03f0bf0a3ed4c04852c44f16e784797197bd40",
+            "known_30": 1,
+            "known_7": 1,
+            "last_signed_day": 20741,
+            "link": null,
+            "listed_from": 20739,
+            "own": false,
+            "report": {
+              "continent": null,
+              "country": null,
+              "cycle_day": 20741,
+              "infrastructure": "rack",
+              "metro": null,
+              "software": "development",
+              "source_class": "VERIFIED",
+              "state": null
+            },
+            "signed_30": 1,
+            "signed_7": 1,
+            "signed_unix": 1792023300,
+            "today": "SIGNED",
+            "unknown_30": 0,
+            "unknown_7": 0,
+            "unknown_after_last": 0,
+            "weight": 500
+          },
+          {
+            "code": "0362d72c",
+            "first_signed_day": 20740,
+            "first_signed_sure": true,
+            "key_id": "0xf5964b3a84fbd8802e3ae32416a84420486cd49695693e5b5649b502550159c2",
+            "known_30": 1,
+            "known_7": 1,
+            "last_signed_day": 20741,
+            "link": null,
+            "listed_from": 20739,
+            "own": true,
+            "report": {
+              "continent": null,
+              "country": null,
+              "cycle_day": 20741,
+              "infrastructure": "rack",
+              "metro": null,
+              "software": "development",
+              "source_class": "VERIFIED",
+              "state": null
+            },
+            "signed_30": 1,
+            "signed_7": 1,
+            "signed_unix": 1792023300,
+            "today": "SIGNED",
+            "unknown_30": 0,
+            "unknown_7": 0,
+            "unknown_after_last": 0,
+            "weight": 500
+          }
+        ],
+        "own": true,
+        "tdh": 1000,
+        "wallet": "0x1111111111111111111111111111111111111111",
+        "weight": 1000
+      },
+      {
+        "machines": [
+          {
+            "code": "0a72cbab",
+            "first_signed_day": 20740,
+            "first_signed_sure": true,
+            "key_id": "0xa87ab9674cd3306df6d84a8a97d5cd9f0ed4debd9f14c4239add338f09fb8303",
+            "known_30": 1,
+            "known_7": 1,
+            "last_signed_day": 20741,
+            "link": null,
+            "listed_from": 20739,
+            "own": false,
+            "report": {
+              "continent": null,
+              "country": null,
+              "cycle_day": 20741,
+              "infrastructure": "rack",
+              "metro": null,
+              "software": "development",
+              "source_class": "VERIFIED",
+              "state": null
+            },
+            "signed_30": 1,
+            "signed_7": 1,
+            "signed_unix": 1792023300,
+            "today": "SIGNED",
+            "unknown_30": 0,
+            "unknown_7": 0,
+            "unknown_after_last": 0,
+            "weight": 1000
+          }
+        ],
+        "own": false,
+        "tdh": 1000,
+        "wallet": "0x3333333333333333333333333333333333333333",
+        "weight": 1000
+      },
+      {
+        "machines": [
+          {
+            "code": "931e7a0a",
+            "first_signed_day": 20740,
+            "first_signed_sure": true,
+            "key_id": "0x255c1f1b483747cacfc2bc0199fc2916ba46d7160a782413a29677bca68ae65f",
+            "known_30": 1,
+            "known_7": 1,
+            "last_signed_day": 20741,
+            "link": null,
+            "listed_from": 20739,
+            "own": false,
+            "report": {
+              "continent": null,
+              "country": null,
+              "cycle_day": 20741,
+              "infrastructure": "rack",
+              "metro": null,
+              "software": "development",
+              "source_class": "VERIFIED",
+              "state": null
+            },
+            "signed_30": 1,
+            "signed_7": 1,
+            "signed_unix": 1792023300,
+            "today": "SIGNED",
+            "unknown_30": 0,
+            "unknown_7": 0,
+            "unknown_after_last": 0,
+            "weight": 1000
+          }
+        ],
+        "own": false,
+        "tdh": 1000,
+        "wallet": "0x4444444444444444444444444444444444444444",
+        "weight": 1000
+      }
+    ],
+    "cycle_day": 20741,
+    "signers_from": 20740,
+    "w": 4000
+  },
+  "newest_agreed": {
+    "cycle_day": 20741,
+    "cycle_root": "0x30b703a9d245998514ae138ff29d81d7c4290a3ff8ce137023072ba0a791846c",
+    "excluded_accounts": 0,
+    "flags": [
+      "CAP_INACTIVE",
+      "FINAL"
+    ],
+    "key_count": 5,
+    "level": "STRONG",
+    "network_tdh": 4000,
+    "ours": true,
+    "own_signed": 1000,
+    "own_weight": 1000,
+    "raw_registered_tdh": 4000,
+    "raw_signed_tdh": 4000,
+    "reported_by": 0,
+    "roster_accounts": 4,
+    "roster_count": 5,
+    "roster_root": "0xbbe776d865f40d6882368c737e469443ef35c5f94fa22722268134f9d88c56cb",
+    "signed_keys": 5,
+    "signed_weight": 4000,
+    "signer_weights": [
+      1000,
+      1000,
+      1000
+    ],
+    "signing_accounts": 4,
+    "strong_unix": 1792024200,
+    "unsigned_weights": [],
+    "verified_here": true,
+    "w": 4000,
+    "weight_basis": "0x5852b4f1fe4a8257f061870255d066b578c1ca70916ad23cea6e43f610372352",
+    "weight_own_node": 0,
+    "weight_verified": 4000
+  },
+  "newest_agreed_checkpoint": null,
+  "newest_agreed_header": {
+    "boundary": 1792022400,
+    "cutoff_hash": "0xf5273a9c8be12d75c7df8906bd6cc8e43a7cfe8e1927f20dedf6d29ee0fd61ce",
+    "cutoff_number": 150335200,
+    "cutoff_timestamp": 1792022399,
+    "cycle_day": 20741,
+    "identity_count": 10,
+    "tdh_rule_id": "0xbacb06e56439604af07a74bea5343a1e7f347f8806da7fc1d1b606f2dfc41a2c",
+    "token_count": 5,
+    "token_root": "0xa9b0f717577e18c3fbb5aeef637a47a80875d6584345dbfb5108c23b3e01115b",
+    "total_tdh": 4000,
+    "wallet_count": 10,
+    "wallet_root": "0xfee0d6d5121fcffaf6db9195b478c0ff4cc0859a6b75c6e6cc535146d5423b75"
+  },
+  "next_accounts": 4,
+  "next_keys": 5,
+  "next_members": [
+    {
+      "keys": 1,
+      "tdh": 1000,
+      "wallet": "0x2222222222222222222222222222222222222222"
+    },
+    {
+      "keys": 2,
+      "tdh": 1000,
+      "wallet": "0x1111111111111111111111111111111111111111"
+    },
+    {
+      "keys": 1,
+      "tdh": 1000,
+      "wallet": "0x3333333333333333333333333333333333333333"
+    },
+    {
+      "keys": 1,
+      "tdh": 1000,
+      "wallet": "0x4444444444444444444444444444444444444444"
+    }
+  ],
+  "own_weight": 1000,
+  "parties": 4,
+  "peer_roster": null,
+  "places": [
+    [
+      "Rack",
+      5
+    ]
+  ],
+  "recent": [
+    {
+      "cycle_day": 20741,
+      "cycle_root": "0x30b703a9d245998514ae138ff29d81d7c4290a3ff8ce137023072ba0a791846c",
+      "excluded_accounts": 0,
+      "flags": [
+        "CAP_INACTIVE",
+        "FINAL"
+      ],
+      "key_count": 5,
+      "level": "STRONG",
+      "network_tdh": 4000,
+      "ours": true,
+      "own_signed": 1000,
+      "own_weight": 1000,
+      "raw_registered_tdh": 4000,
+      "raw_signed_tdh": 4000,
+      "reported_by": 0,
+      "roster_accounts": 4,
+      "roster_count": 5,
+      "roster_root": "0xbbe776d865f40d6882368c737e469443ef35c5f94fa22722268134f9d88c56cb",
+      "signed_keys": 5,
+      "signed_weight": 4000,
+      "signer_weights": [
+        1000,
+        1000,
+        1000
+      ],
+      "signing_accounts": 4,
+      "strong_unix": 1792024200,
+      "unsigned_weights": [],
+      "verified_here": true,
+      "w": 4000,
+      "weight_basis": "0x5852b4f1fe4a8257f061870255d066b578c1ca70916ad23cea6e43f610372352",
+      "weight_own_node": 0,
+      "weight_verified": 4000
+    },
+    {
+      "cycle_day": 20740,
+      "cycle_root": "0x5852b4f1fe4a8257f061870255d066b578c1ca70916ad23cea6e43f610372352",
+      "excluded_accounts": 0,
+      "flags": [
+        "CAP_INACTIVE",
+        "FINAL"
+      ],
+      "key_count": 5,
+      "level": "STRONG",
+      "network_tdh": 4000,
+      "ours": true,
+      "own_signed": 1000,
+      "own_weight": 1000,
+      "raw_registered_tdh": 4000,
+      "raw_signed_tdh": 4000,
+      "reported_by": 0,
+      "roster_accounts": 4,
+      "roster_count": 5,
+      "roster_root": "0xbbe776d865f40d6882368c737e469443ef35c5f94fa22722268134f9d88c56cb",
+      "signed_keys": 5,
+      "signed_weight": 4000,
+      "signer_weights": [
+        1000,
+        1000,
+        1000
+      ],
+      "signing_accounts": 4,
+      "strong_unix": 1791937800,
+      "unsigned_weights": [],
+      "verified_here": true,
+      "w": 4000,
+      "weight_basis": "0x3b18f29fdb3322d1a88dcd794b5f911b1b12a593115115707a84a684cd4184ca",
+      "weight_own_node": 0,
+      "weight_verified": 4000
+    }
+  ],
+  "reported": [],
+  "roster_weights": [
+    1000,
+    1000,
+    1000
+  ],
+  "unheld": [],
+  "w": 4000
+}

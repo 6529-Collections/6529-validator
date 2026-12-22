@@ -1,0 +1,33 @@
+{
+ "description": "No result: an identity of the membership with no wallet (P26 S6.6).",
+ "cycle": {
+  "block": 26215721,
+  "timestamp": 1792281599
+ },
+ "consolidation": {
+  "membership": [
+   [
+    "0x00000000000000000000000000000000000000a1",
+    "0x00000000000000000000000000000000000000b2"
+   ],
+   []
+  ]
+ },
+ "transfers": [
+  {
+   "block": 5000,
+   "tx_index": 0,
+   "log_index": 0,
+   "batch_pos": 0,
+   "timestamp": 1783641599,
+   "tx": "0x0000000000000000000000000000000000000000000000000000000000114001",
+   "contract": "gradients",
+   "token": 1,
+   "from": "0x0000000000000000000000000000000000000000",
+   "to": "0x00000000000000000000000000000000000000c3",
+   "amount": 1
+  }
+ ],
+ "expected_invalid": "an identity with no wallet (P26 S6.6)",
+ "derivation": "The second identity is empty. Every identity has at least one wallet, so the input has no result, although skipping the empty list would leave a valid membership."
+}

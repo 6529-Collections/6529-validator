@@ -1,0 +1,6 @@
+{
+  "last_updated_timestamp": "2026-10-01T00:00:00.000000",
+  "regions": [
+    {"region": "example-4", "cidrs": [{"cidr": "198.51.100.192/26", "tags": ["OCI"]}], "ipv6_cidrs": []}
+  ]
+}

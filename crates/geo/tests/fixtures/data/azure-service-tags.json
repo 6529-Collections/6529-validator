@@ -1,0 +1,9 @@
+﻿{
+  "changeNumber": 1,
+  "cloud": "Public",
+  "values": [
+    {"name": "AzureCloud", "id": "AzureCloud", "properties": {"changeNumber": 1, "region": "", "regionId": 0, "platform": "Azure", "systemService": "", "addressPrefixes": ["198.51.100.128/26", "2001:db8:4::/48"], "networkFeatures": ["API", "NSG"]}},
+    {"name": "AzureCloud.examplewest", "id": "AzureCloud.examplewest", "properties": {"changeNumber": 1, "region": "examplewest", "regionId": 18, "platform": "Azure", "systemService": "", "addressPrefixes": ["198.51.100.128/27"], "networkFeatures": ["API", "NSG"]}},
+    {"name": "AzureFrontDoor.Frontend", "id": "AzureFrontDoor.Frontend", "properties": {"changeNumber": 1, "region": "", "regionId": 0, "platform": "Azure", "systemService": "AzureFrontDoor", "addressPrefixes": ["192.0.2.0/25"], "networkFeatures": ["API", "NSG"]}}
+  ]
+}

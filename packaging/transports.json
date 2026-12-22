@@ -1,0 +1,35 @@
+{
+  "format": 1,
+  "note": "The Tor bridge program shipped with the validator. This record identifies its source revision, the Go compiler archives for each build platform and the combined source archive. The latter includes the modules listed in go.sum.",
+  "go": {
+    "version": "1.26.12",
+    "url": "https://go.dev/dl/go{version}.{os}-{arch}.{ext}",
+    "why": "lyrebird 0.10.2's go.mod says go 1.26.10. Go 1.26.12 (2026-12-08), the newest Go 1.26 on 2026-12-10, is a security release for mime, mime/multipart and net/http, and lyrebird links net/http: a WebTunnel bridge's URL goes through its hostname conversion, which in older Go has no limit on a label's length (CVE-2026-97044). Its other fixes (mime/multipart, media type parsing, net/http's https:// proxy client and net/http/httputil's ReverseProxy) are in code lyrebird's client does not reach. Go 1.27 programs need macOS 13; Go 1.26's run on macOS 12 and newer.",
+    "macos_minimum": "12.0",
+    "sha256": {
+      "darwin-amd64": "2fe7122cfcb50fd1e41e804402900c9ff142bd00aa9e4ffaa0de4f0340b0b5e6",
+      "darwin-arm64": "8b4ad658d0e26c675a8ea1577dd19720e0abaa71d1b74745fb780e271889674d",
+      "linux-amd64": "625e6b3f7170876645a980a9c5813c1bba8b3182ba2d06f002b8dcbb599b9f1f",
+      "linux-arm64": "f9d17b1a3568a74cf5ff519f43de64dd6b90460fb0fc875324b3df8aba991428",
+      "windows-amd64": "9c7ccefaccc9865cc5493fb02f6eddc053d45acbc6e86f30ab6c400613d7fcf4"
+    }
+  },
+  "programs": [
+    {
+      "name": "lyrebird",
+      "transports": ["obfs4", "webtunnel", "snowflake", "meek_lite"],
+      "repository": "https://gitlab.torproject.org/tpo/anti-censorship/pluggable-transports/lyrebird.git",
+      "tag": "0.10.2",
+      "tag_object": "0b5d00a0abb2ba558b242713be19a96b377a64fd",
+      "commit": "0b5d00a0abb2ba558b242713be19a96b377a64fd",
+      "version": "0.10.2",
+      "package": "./cmd/lyrebird",
+      "set": {"main.lyrebirdVersion": "0.10.2"},
+      "version_line": "lyrebird 0.10.2",
+      "source_tarball": {"name": "lyrebird-0.10.2-go1.26.12-source.tar.gz", "size": 68621869, "sha256": "75b62ae0dc1031eb3072a351ea39d0f7e14e04332be909905863ca754ba50c95"},
+      "license": "BSD-2-Clause AND BSD-3-Clause AND GPL-3.0-or-later",
+      "license_files": ["LICENSE", "LICENSE-GPL3.txt"],
+      "license_note": "LICENSE: BSD 2-Clause, with BSD 3-Clause for code taken from Go. transports/meeklite/transport.go (meek_lite) and internal/x25519ell2/x25519ell2.go (Elligator2, which obfs4's handshake uses) are under the GNU GPL version 3 or later (LICENSE-GPL3.txt), and both are compiled in, so the program as built is conveyed under the GPL version 3 or later."
+    }
+  ]
+}

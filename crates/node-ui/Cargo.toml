@@ -1,0 +1,62 @@
+[package]
+name = "node-ui"
+version = "0.31.18"
+description = "The validator's built-in UI and local API server (docs/node/ARCHITECTURE.md, D120): loopback HTTP serving node-api's StatusApi as JSON and compiled-in assets, Host-header and CSRF checks, a strict Content Security Policy, the grant signing page with the browser's own wallet (EIP-1193, EIP-6963)"
+edition.workspace = true
+# eth's, through node-api.
+rust-version = "1.94.1"
+license.workspace = true
+publish.workspace = true
+
+# Lane ui owns this crate (ARCHITECTURE.md, "Lane ownership").
+[dependencies]
+node-api = { path = "../node-api" }
+# For the fake node (src/fake.rs): the dual run's outcome type, the grant's
+# EIP-712 domain and purpose.
+keys = { path = "../keys" }
+protocol = { path = "../protocol" }
+# For the fake chain (src/fake/chain.rs): the currencies' real asset IDs
+# (chain_tx::ids), so the fake's drafts name what a real transfer must.
+chain-tx = { path = "../chain-tx" }
+serde = { version = "=1.0.230", features = ["derive"] }
+serde_json = "=1.0.157"
+httparse = "=1.10.1"
+getrandom = "=0.2.17"
+# The page's proof that it is this install's validator (src/identity.rs,
+# B130): HMAC-SHA256 at the pins keys already has (hmac through pbkdf2), so
+# the graph gains no crate.
+hmac = "=0.12.1"
+sha2 = "=0.10.9"
+# The server's warnings (an answer not written or dropped), into the
+# validator's log; at the pin node-api already brings.
+tracing = "=0.1.44"
+
+# Windows: the page's port with SO_EXCLUSIVEADDRUSE, so no other program
+# binds it beside the page (src/alone.rs, B130). socket2 and windows-sys at
+# the pins tokio already brings, with the feature socket2 already turns on:
+# the graph gains no crate.
+[target.'cfg(windows)'.dependencies]
+socket2 = "=0.6.5"
+windows-sys = { version = "=0.61.2", features = ["Win32_Networking_WinSock"] }
+
+[dev-dependencies]
+# src/hold.rs's tests and tests/chain_routes.rs sign with chain_tx::testing's
+# wallets, which the test-utils feature brings. Without it, cargo test -p
+# node-ui alone does not compile; a workspace run only hid that because
+# another crate turns the feature on.
+chain-tx = { path = "../chain-tx", features = ["test-utils"] }
+# tests/slow_handler.rs reads the server's warnings; at the pin and features
+# node already uses.
+tracing-subscriber = { version = "=0.3.23", default-features = false, features = ["fmt", "std"] }
+# tests/slow_handler.rs makes a client's and the server's socket buffers
+# small, so a 4 MiB answer fills them; at the pin above.
+socket2 = "=0.6.5"
+
+[[example]]
+# The UI against a fake node, for screenshots and demos (tools/shots.py).
+name = "fake_node"
+
+[[example]]
+# A stand-in wallet's signer for tools/send-e2e.mjs: a devnet key signs an
+# EIP-712 digest. Never a real wallet's key.
+name = "sign_digest"

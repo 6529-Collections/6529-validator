@@ -1,0 +1,68 @@
+# The 6529 validator as a systemd service (Linux).
+#
+# `sudo validator service install` writes this file, with the placeholders
+# filled in, to /etc/systemd/system/6529-validator.service. To see exactly
+# what it would write on your machine, run
+#
+#     validator service install --dry-run
+#
+# It runs `validator run` as the unprivileged account validator6529, with
+# write access to the data directory only (docs/install/linux.md).
+# StateDirectory= is kept only when the data directory is the default,
+# /var/lib/6529-validator. Description= is the name systemctl shows: the
+# same "6529 Validator service" as the Windows service's display name.
+
+[Unit]
+Description=6529 Validator service
+Documentation=https://6529.io/validator
+Wants=network-online.target
+After=network-online.target time-sync.target
+
+[Service]
+Type=simple
+User={{USER}}
+ExecStart={{BINARY}} run --data-dir {{DATA_DIR}} --no-browser
+WorkingDirectory={{DATA_DIR}}
+Restart=on-failure
+RestartSec=30
+# Under memory pressure the kernel kills lyrebird, the bridge program, first
+# (oom_score_adj 1000), and the validator starts it again. By default systemd
+# would stop the whole service after any such kill; continue leaves it
+# running. If the validator itself dies, the service still fails and
+# Restart= applies.
+OOMPolicy=continue
+TimeoutStopSec=60
+LimitNOFILE=65536
+UMask=0077
+# glibc keeps up to 8 memory pools (arenas) per core, and each holds on to
+# memory it freed: two are enough for the node.
+Environment=MALLOC_ARENA_MAX=2
+StateDirectory=6529-validator
+StateDirectoryMode=0700
+ReadWritePaths={{DATA_DIR}}
+
+# Sandboxing: the node needs the network, its data directory and nothing else.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+AmbientCapabilities=
+# Netlink: the router lookup for the local location estimate (D126).
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+
+[Install]
+WantedBy=multi-user.target

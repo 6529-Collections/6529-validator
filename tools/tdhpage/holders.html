@@ -1,0 +1,31 @@
+<p>Total Days Held (TDH) measures how long you hold cards from The Memes, 6529 Gradients and NextGen. Validators calculate TDH for every holder each day. You can’t send or spend TDH.</p>
+<p id="w-counts"><strong>What counts.</strong> Each copy earns its card’s rate for every whole day you hold it. Divide the largest eligible Meme edition by your card’s edition to get the daily rate. In these examples, FirstGM is the largest at 3,941 copies. One copy of a 310-copy Meme earns 12.71 TDH a day. A smaller edition gives each copy a higher rate.</p>
+<p>Gradients and NextGen use the size of their own collection. With 101 Gradients, one Gradient earns 39.02 TDH a day. A new Meme or Gradient starts to count a day after its first mint. A NextGen token counts from mint. The figures use fixed examples so you can change one input at a time. <span class="rulelink">See <a href="#s5-3">section 5.3</a>.</span></p>
+{figure area}
+<p><strong>Two edition rules.</strong> FirstGM had 6,529 copies. One early transaction burned 2,588 of them, leaving 3,941 for the calculation. Other burns leave edition sizes unchanged. A Meme with fewer than 300 copies minted can count as up to 310 copies when its claim sets a higher limit.</p>
+{figure curve}
+<p id="w-boost"><strong>The boost.</strong> One multiplier applies to every card in your account. Start at 1 and add the bonuses you qualify for. <span class="rulelink">See <a href="#s8-3">section 8.3</a>.</span></p>
+<ul>
+<li>Each Gradient adds 0.02, up to five Gradients.</li>
+<li>Hold one of every Meme in a season to add 0.05 once the next season begins. Seasons through season 20 can count.</li>
+<li>If you’re missing part of a closed first season, Memes #1, #2 and #3 together (Genesis) add 0.01. Meme #4 (Nakamoto) adds another 0.01.</li>
+<li>A full set includes every eligible Meme. The first set earns the bonuses for all qualifying seasons. The second adds 0.05 and the third about 0.033. Each extra set adds less than the last.</li>
+</ul>
+<p>In this example, 16 complete seasons add 0.80. With enough extra sets to add 0.14 after rounding and five Gradients to add 0.10, the boost reaches 2.04.</p>
+{figure boost}
+<p id="w-wallets"><strong>Your wallets.</strong> These figures use the rule that groups wallets by links in the 6529 delegation contract. A link counts when both wallets register it. Start with the newest confirmed pair. Another wallet can join only if it has a link with every wallet already in the group.</p>
+<p>Up to three wallets can group this way. A fourth can join if one of the four has links with all three others registered both ways since 15 October 2026 at 00:00 UTC. The grouped wallets share a boost. The validator also supports a fixed cutoff for links and a separate membership list. <span class="rulelink">See <a href="#s6-3">section 6.3</a> and <a href="#s6-6">section 6.6</a>.</span></p>
+{figure link}
+{figure groups}
+<p id="w-moves"><strong>When a card moves.</strong> A copy that leaves your account stops counting for you. Its new holder starts from zero. A move between wallets in the same account keeps the copy’s days. If the wallets stop counting together, the calculation can lose those earlier days.</p>
+<p>If you send one of several copies, the last copy to enter that wallet leaves first. That can be a copy that already had many days in your other wallet. <span class="rulelink">See <a href="#s7-1">section 7.1</a>.</span></p>
+{figure moves}
+<p id="w-count"><strong>When the count is taken.</strong> The validator uses the last Ethereum block before midnight UTC. A count taken at 23:59:59 on 2 November carries the date 3 November. Each copy counts whole 24-hour days up to that block. An eligible copy you received 23 hours earlier already counts toward the boost but has earned no days yet. <span class="rulelink">See <a href="#s4">section 4</a>.</span></p>
+{figure first}
+<p id="w-example"><strong>An example.</strong> Your account includes wallets A and B. A holds one copy of a 310-copy Meme for 100 whole days. Its base is 12.71 × 100 = 1,271. B holds another for 10 days. Its base is 127.1, which rounds to 127. Together they have 1,398.</p>
+<p>One Gradient raises your boost to 1.02. The Meme earns 1,398 × 1.02 = 1,425.96, rounded to 1,426 TDH. Add the Gradient’s own TDH to get the account total. <span class="rulelink">See <a href="#s8">section 8</a>.</span></p>
+{figure calc}
+{figure why}
+<p id="w-for"><strong>What it is for here.</strong> Validators calculate the day’s result independently. Validators with authorized keys can sign it. A daily certificate shows strong agreement when keys carrying more than two thirds of its counted weight sign the same result. The chain uses a separate test to apply the result.</p>
+<p>An account’s starting weight comes from the previous day’s TDH. With at least six parties of positive weight, a cap limits each ordinary party to 19.99%. The two Network accounts, 6529Research and the 6529 Network Museum, are exempt. Several keys for one account do not multiply its weight.</p>
+<p id="w-io"><strong>And 6529.io?</strong> You can compare the same date and holdings with the daily result on 6529.io. The validator includes the zero and dead addresses in its totals. It counts each separately. If the numbers differ, <a href="#dev">check the inputs and rounding</a>.</p>

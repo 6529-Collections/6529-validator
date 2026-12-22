@@ -1,0 +1,82 @@
+{
+  "_source": "54fd4a9d1: release/0.31.5 (b786abe15) and the family pack recorders, written with ONE_ACCOUNT_WRITE=1",
+  "account_keys": [
+    {
+      "counts_from_day": 20739,
+      "days_from": 20740,
+      "days_to": 20741,
+      "key_id": "0xec02014ebab3425be64b70079f03f0bf0a3ed4c04852c44f16e784797197bd40",
+      "listed_since_day": 20739,
+      "listed_since_settled": true,
+      "place": {
+        "continent": null,
+        "country": null,
+        "cycle_day": 20741,
+        "infrastructure": "Rack"
+      },
+      "pubkey": "0x8f5619d4325f4125a889b428a9025bd964b6dbe747197e6b1043de787614617d4111aa15d1df220efc9831fdd706f0fa",
+      "signed_days": [
+        20740,
+        20741
+      ],
+      "standing": "AUTHORIZED"
+    }
+  ],
+  "grants": [
+    {
+      "account": "0x1111111111111111111111111111111111111111",
+      "accounts_when_held": null,
+      "auth_version": 1,
+      "effective_from_day": 20739,
+      "effective_from_settled": true,
+      "grant_hash": "0xe6f3ff3c72920b04d871b9cbbc1e71ce0c3f861a316d79132683bbae097afcf9",
+      "keys": [
+        [
+          "0xf5964b3a84fbd8802e3ae32416a84420486cd49695693e5b5649b502550159c2",
+          1
+        ],
+        [
+          "0xec02014ebab3425be64b70079f03f0bf0a3ed4c04852c44f16e784797197bd40",
+          1
+        ]
+      ],
+      "keys_when_held": null,
+      "pubkeys": [
+        "0xae131ba121cd054e775b02e92b8d55d19f2e93c03a83e9619e3e5935ae1b2f632ed5401d36cce56aa641f58c0362d72c",
+        "0x8f5619d4325f4125a889b428a9025bd964b6dbe747197e6b1043de787614617d4111aa15d1df220efc9831fdd706f0fa"
+      ],
+      "received_unix": null,
+      "ref_block_number": 150320800,
+      "seen_by": null,
+      "state": "EFFECTIVE"
+    }
+  ],
+  "keys": [
+    {
+      "auth_version": 1,
+      "authorized_by": "0x1111111111111111111111111111111111111111",
+      "certificates": 2,
+      "counted_lately": true,
+      "counts_from_day": 20739,
+      "counts_from_settled": true,
+      "excluded_until": null,
+      "first_signed_day": 20740,
+      "first_signed_sure": true,
+      "granted_for": "0x1111111111111111111111111111111111111111",
+      "key": {
+        "account": null,
+        "created_unix": 0,
+        "key_id": "0xf5964b3a84fbd8802e3ae32416a84420486cd49695693e5b5649b502550159c2",
+        "label": null,
+        "pubkey": "0xae131ba121cd054e775b02e92b8d55d19f2e93c03a83e9619e3e5935ae1b2f632ed5401d36cce56aa641f58c0362d72c"
+      },
+      "last_signed_day": 20741,
+      "listed_since_day": 20739,
+      "listed_since_settled": true,
+      "share": 1,
+      "standing": "AUTHORIZED",
+      "streak_days": 2,
+      "weight": 500
+    }
+  ]
+}

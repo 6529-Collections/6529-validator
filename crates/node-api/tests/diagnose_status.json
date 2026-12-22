@@ -1,0 +1,27 @@
+{
+  "format": 1,
+  "release": "0.1.0-rc.10",
+  "rule_version": "tdh-v1.4",
+  "network": { "kind": "mainnet", "chain_id": "6529-validator-1", "network_id": "0x00", "topic_tag": "00000000" },
+  "now_unix": 1793996400,
+  "clock": { "health": "UNKNOWN", "offset_secs": null, "scale": 1 },
+  "mode": "home",
+  "name": null,
+  "signing_paused": false,
+  "today": 20763,
+  "cycles": [],
+  "keys": [],
+  "data": {
+    "anchor_number": null,
+    "anchor_age_secs": null,
+    "history": "NONE",
+    "history_progress_permille": null,
+    "history_note": null,
+    "class": null,
+    "servers": []
+  },
+  "tor": { "enabled": true, "state": "BOOTSTRAPPING", "progress": null, "bridges": 0, "ethereum": true, "fetches": true },
+  "net": { "mode": "home", "peers": 0, "mesh_peers": 0, "announced": [], "warnings": [] },
+  "alerts": [],
+  "setup_pending": []
+}

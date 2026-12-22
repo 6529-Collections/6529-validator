@@ -1,0 +1,49 @@
+/* The identity page's Wallets and money section (idwallets.js). */
+.idw-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: space-between; }
+.idw-total { font-size: var(--fs-title, 18px); line-height: var(--lh-title, 26px); font-weight: 600; color: var(--ink-1); }
+.idw-left { color: var(--ink-2); }
+.idw-left a { font-weight: 600; }
+.idw-list { list-style: none; margin: 16px 0 0; padding: 0; }
+.idw-row { display: grid; gap: 6px; padding: 14px 0; border-top: 1px solid var(--raised); font-size: var(--fs-meta); line-height: var(--lh-meta); }
+.idw-row:first-child { border-top: 0; }
+.idw-top { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; }
+.idw-addr { display: inline-flex; align-items: center; gap: 4px; color: var(--ink-1); }
+.idw-addr .mono { font-size: var(--fs-meta); }
+.idw-tags { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+.idw-bal { margin-left: auto; font-weight: 600; color: var(--ink-1); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.idw .idcopy { appearance: none; background: none; border: 0; padding: 0 4px; min-width: 32px; min-height: 32px; display: inline-flex; align-items: center; justify-content: center; color: var(--ink-3); cursor: pointer; }
+.idw .idcopy:hover { color: var(--ink-1); }
+.idw .idcopy svg { width: 16px; height: 16px; }
+.idw-holds { color: var(--ink-2); }
+.idw-here { color: var(--ink-3); }
+.idw-guard { display: grid; gap: 2px; }
+.idw-guard p { color: var(--ink-2); }
+.idw-acts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 4px; }
+.idw-acts .btn-sm { height: 36px; }
+button.linkbtn.idw-leave { min-height: 36px; padding: 0 4px; color: var(--ink-3); font-size: var(--fs-meta); font-weight: 500; }
+button.linkbtn.idw-leave:hover { color: var(--ink-1); text-decoration: underline; text-underline-offset: 3px; }
+.idw-chain a { color: var(--ink-3); }
+.idw-use { margin-top: 6px; padding: 12px; border: 1px solid var(--you-edge); border-radius: var(--r-md, 8px); background: var(--you-tint); }
+.idw-use .bad { color: var(--fails); }
+.idw .idp-coming { margin-top: 8px; }
+.idw-foot { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px 24px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--raised); }
+.idw-foot details > summary { list-style: none; cursor: pointer; }
+.idw-foot details > summary::-webkit-details-marker { display: none; }
+.idw-foot summary.linkbtn { display: inline-flex; align-items: center; min-height: 40px; font-size: var(--fs-meta); font-weight: 600; color: var(--you-ink); }
+.idw-choices { display: grid; gap: 8px; margin: 10px 0 0; padding: 0; list-style: none; font-size: var(--fs-meta); line-height: var(--lh-meta); }
+.idw-choices li a { font-weight: 600; }
+@media (max-width: 560px) {
+  .idw-bal { margin-left: 0; width: 100%; }
+  .idw-foot { flex-direction: column; }
+}
+
+/* Secondary lines at 13 px or more with body contrast; each wallet's
+   protection in its own row; the actions on one baseline. */
+.idw .idw-here, .idw .idw-guard p, .idw .idw-holds, .idw .idw-claim { font-size: max(13px, var(--fs-meta)); color: var(--ink-2); }
+.idw .idw-guard { padding: 8px 0 0; margin-top: 4px; border-top: 1px solid var(--raised); }
+.idw .idw-acts { align-items: center; }
+.idw .idw-acts > * { min-height: 36px; display: inline-flex; align-items: center; margin: 0; }
+.idw .idw-acts > a.idw-home { font-size: max(13px, var(--fs-meta)); font-weight: 600; }
+
+.idw .idw-champions { gap: 10px; overflow-wrap: anywhere; }
+.idw .idw-champions .btn { justify-self: start; }

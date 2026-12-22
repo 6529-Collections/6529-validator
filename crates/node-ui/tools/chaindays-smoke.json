@@ -1,0 +1,407 @@
+{
+  "applied": {
+    "active": true,
+    "agree_from_date": "2026-11-16",
+    "agree_from_day": 20773,
+    "catching_up": false,
+    "days": [
+      {
+        "abstaining": "0",
+        "applied": {
+          "height": 9,
+          "slot": 18,
+          "time": 1794830400000
+        },
+        "attest": {
+          "block": 8,
+          "keys": 6,
+          "round": 20773,
+          "state": "included"
+        },
+        "award": {
+          "by_applied_ms": null,
+          "by_day": 20774,
+          "earliest_by_ms": 1794874500000,
+          "keys": 6,
+          "keys_recorded": 6,
+          "state": "recorded"
+        },
+        "date": "2026-11-16",
+        "day": 20773,
+        "disagreeing": "0",
+        "final": false,
+        "own": {
+          "root": "0x1333cd0f711207f53199e0d8c32cda3b231a67f3efc8fda216f0bd3f0e97874e",
+          "state": "computed"
+        },
+        "signing": [
+          {
+            "account": "0x1111111111111111111111111111111111111111",
+            "keys": 2,
+            "own": true,
+            "own_keys": [
+              "0x262a415335abebe975db6c7750793f283488292c251f537352e98dadc88f7a1d"
+            ],
+            "weight": "149"
+          },
+          {
+            "account": "0x2222222222222222222222222222222222222222",
+            "keys": 2,
+            "own": true,
+            "own_keys": [
+              "0x4489fe25c8c4f8e44b437d49c1be4008d92ad10bf0061c306b7d24c448973224",
+              "0x512f7c422c0b8b772381b727001c02dbf622b933eba6243ba410a81fa4f30f77"
+            ],
+            "weight": "140"
+          },
+          {
+            "account": "0x3333333333333333333333333333333333333333",
+            "keys": 2,
+            "own": true,
+            "own_keys": [
+              "0x30995029f8c04cb1a7427d367303af6cbcf9c0289e56859b5e8ff5a28cdfaab6"
+            ],
+            "weight": "130"
+          },
+          {
+            "account": "0x4444444444444444444444444444444444444444",
+            "keys": 2,
+            "own": false,
+            "own_keys": [],
+            "weight": "120"
+          },
+          {
+            "account": "0x5555555555555555555555555555555555555555",
+            "keys": 2,
+            "own": true,
+            "own_keys": [
+              "0x5a7f5582ed700ef0ae8623953edb9031a974e140cc2b84dae643931b72c16601",
+              "0x7082a516016dcb86d895ccbd1e4a7bb96acb887635037f09eaa89f3f90b55672"
+            ],
+            "weight": "110"
+          },
+          {
+            "account": "0x6666666666666666666666666666666666666666",
+            "keys": 2,
+            "own": false,
+            "own_keys": [],
+            "weight": "100"
+          }
+        ],
+        "signing_root": "0x1333cd0f711207f53199e0d8c32cda3b231a67f3efc8fda216f0bd3f0e97874e",
+        "signing_weight": "749",
+        "tally": {
+          "by_class": [
+            {
+              "class": "VERIFIED",
+              "weight": "749"
+            }
+          ],
+          "needed": "500",
+          "passed": true,
+          "root": "0x1333cd0f711207f53199e0d8c32cda3b231a67f3efc8fda216f0bd3f0e97874e",
+          "round": 20773,
+          "weight": "749"
+        },
+        "withholding": [],
+        "withholding_weight": "0"
+      }
+    ],
+    "next_day": 20774
+  },
+  "day": 20773,
+  "half": {
+    "maker": {
+      "active": true,
+      "agree_from_date": "2026-11-16",
+      "agree_from_day": 20773,
+      "catching_up": false,
+      "days": [
+        {
+          "abstaining": "0",
+          "applied": null,
+          "attest": {
+            "block": 8,
+            "keys": 6,
+            "round": 20773,
+            "state": "included"
+          },
+          "award": {
+            "by_applied_ms": null,
+            "by_day": 20774,
+            "earliest_by_ms": 1794874500000,
+            "keys": 6,
+            "keys_recorded": 6,
+            "state": "recorded"
+          },
+          "date": "2026-11-16",
+          "day": 20773,
+          "disagreeing": "0",
+          "final": false,
+          "own": {
+            "root": "0x1333cd0f711207f53199e0d8c32cda3b231a67f3efc8fda216f0bd3f0e97874e",
+            "state": "computed"
+          },
+          "signing": [
+            {
+              "account": "0x2222222222222222222222222222222222222222",
+              "keys": 2,
+              "own": true,
+              "own_keys": [
+                "0x4489fe25c8c4f8e44b437d49c1be4008d92ad10bf0061c306b7d24c448973224",
+                "0x512f7c422c0b8b772381b727001c02dbf622b933eba6243ba410a81fa4f30f77"
+              ],
+              "weight": "140"
+            },
+            {
+              "account": "0x5555555555555555555555555555555555555555",
+              "keys": 2,
+              "own": true,
+              "own_keys": [
+                "0x5a7f5582ed700ef0ae8623953edb9031a974e140cc2b84dae643931b72c16601",
+                "0x7082a516016dcb86d895ccbd1e4a7bb96acb887635037f09eaa89f3f90b55672"
+              ],
+              "weight": "110"
+            },
+            {
+              "account": "0x1111111111111111111111111111111111111111",
+              "keys": 1,
+              "own": true,
+              "own_keys": [
+                "0x262a415335abebe975db6c7750793f283488292c251f537352e98dadc88f7a1d"
+              ],
+              "weight": "75"
+            },
+            {
+              "account": "0x3333333333333333333333333333333333333333",
+              "keys": 1,
+              "own": true,
+              "own_keys": [
+                "0x30995029f8c04cb1a7427d367303af6cbcf9c0289e56859b5e8ff5a28cdfaab6"
+              ],
+              "weight": "65"
+            }
+          ],
+          "signing_root": "0x1333cd0f711207f53199e0d8c32cda3b231a67f3efc8fda216f0bd3f0e97874e",
+          "signing_weight": "390",
+          "tally": {
+            "by_class": [
+              {
+                "class": "VERIFIED",
+                "weight": "390"
+              }
+            ],
+            "needed": "500",
+            "passed": false,
+            "root": "0x1333cd0f711207f53199e0d8c32cda3b231a67f3efc8fda216f0bd3f0e97874e",
+            "round": 20773,
+            "weight": "390"
+          },
+          "withholding": [
+            {
+              "account": "0x4444444444444444444444444444444444444444",
+              "keys": 2,
+              "weight": "120"
+            },
+            {
+              "account": "0x6666666666666666666666666666666666666666",
+              "keys": 2,
+              "weight": "100"
+            },
+            {
+              "account": "0x1111111111111111111111111111111111111111",
+              "keys": 1,
+              "weight": "74"
+            },
+            {
+              "account": "0x3333333333333333333333333333333333333333",
+              "keys": 1,
+              "weight": "65"
+            }
+          ],
+          "withholding_weight": "359"
+        }
+      ],
+      "next_day": 20773
+    },
+    "other": {
+      "active": true,
+      "agree_from_date": "2026-11-16",
+      "agree_from_day": 20773,
+      "catching_up": false,
+      "days": [
+        {
+          "abstaining": "0",
+          "applied": null,
+          "attest": {
+            "block": null,
+            "keys": 6,
+            "round": 20773,
+            "state": "signed"
+          },
+          "award": {
+            "by_applied_ms": null,
+            "by_day": 20774,
+            "earliest_by_ms": 1794874500000,
+            "keys": 6,
+            "keys_recorded": 0,
+            "state": "waiting"
+          },
+          "date": "2026-11-16",
+          "day": 20773,
+          "disagreeing": "0",
+          "final": false,
+          "own": {
+            "root": "0x1333cd0f711207f53199e0d8c32cda3b231a67f3efc8fda216f0bd3f0e97874e",
+            "state": "computed"
+          },
+          "signing": [
+            {
+              "account": "0x2222222222222222222222222222222222222222",
+              "keys": 2,
+              "own": false,
+              "own_keys": [],
+              "weight": "140"
+            },
+            {
+              "account": "0x5555555555555555555555555555555555555555",
+              "keys": 2,
+              "own": false,
+              "own_keys": [],
+              "weight": "110"
+            },
+            {
+              "account": "0x1111111111111111111111111111111111111111",
+              "keys": 1,
+              "own": true,
+              "own_keys": [
+                "0x95e5126ba64cc8db67feb978f3841d2e9e28c4d36ff4cda0beb776dca3e3599e"
+              ],
+              "weight": "75"
+            },
+            {
+              "account": "0x3333333333333333333333333333333333333333",
+              "keys": 1,
+              "own": true,
+              "own_keys": [
+                "0xff0672012e13c1d8ef7445f197ed1f07337db1e762ae867941e87b15e307c676"
+              ],
+              "weight": "65"
+            }
+          ],
+          "signing_root": "0x1333cd0f711207f53199e0d8c32cda3b231a67f3efc8fda216f0bd3f0e97874e",
+          "signing_weight": "390",
+          "tally": {
+            "by_class": [
+              {
+                "class": "VERIFIED",
+                "weight": "390"
+              }
+            ],
+            "needed": "500",
+            "passed": false,
+            "root": "0x1333cd0f711207f53199e0d8c32cda3b231a67f3efc8fda216f0bd3f0e97874e",
+            "round": 20773,
+            "weight": "390"
+          },
+          "withholding": [
+            {
+              "account": "0x4444444444444444444444444444444444444444",
+              "keys": 2,
+              "weight": "120"
+            },
+            {
+              "account": "0x6666666666666666666666666666666666666666",
+              "keys": 2,
+              "weight": "100"
+            },
+            {
+              "account": "0x1111111111111111111111111111111111111111",
+              "keys": 1,
+              "weight": "74"
+            },
+            {
+              "account": "0x3333333333333333333333333333333333333333",
+              "keys": 1,
+              "weight": "65"
+            }
+          ],
+          "withholding_weight": "359"
+        }
+      ],
+      "next_day": 20773
+    }
+  },
+  "signed": {
+    "active": true,
+    "agree_from_date": "2026-11-16",
+    "agree_from_day": 20773,
+    "catching_up": false,
+    "days": [
+      {
+        "abstaining": "0",
+        "applied": null,
+        "attest": {
+          "block": null,
+          "keys": 6,
+          "round": 20773,
+          "state": "signed"
+        },
+        "award": {
+          "by_applied_ms": null,
+          "by_day": 20774,
+          "earliest_by_ms": 1794874500000,
+          "keys": 6,
+          "keys_recorded": 0,
+          "state": "waiting"
+        },
+        "date": "2026-11-16",
+        "day": 20773,
+        "disagreeing": "0",
+        "final": false,
+        "own": {
+          "root": "0x1333cd0f711207f53199e0d8c32cda3b231a67f3efc8fda216f0bd3f0e97874e",
+          "state": "computed"
+        },
+        "signing": [],
+        "signing_root": null,
+        "signing_weight": "0",
+        "tally": null,
+        "withholding": [
+          {
+            "account": "0x1111111111111111111111111111111111111111",
+            "keys": 2,
+            "weight": "149"
+          },
+          {
+            "account": "0x2222222222222222222222222222222222222222",
+            "keys": 2,
+            "weight": "140"
+          },
+          {
+            "account": "0x3333333333333333333333333333333333333333",
+            "keys": 2,
+            "weight": "130"
+          },
+          {
+            "account": "0x4444444444444444444444444444444444444444",
+            "keys": 2,
+            "weight": "120"
+          },
+          {
+            "account": "0x5555555555555555555555555555555555555555",
+            "keys": 2,
+            "weight": "110"
+          },
+          {
+            "account": "0x6666666666666666666666666666666666666666",
+            "keys": 2,
+            "weight": "100"
+          }
+        ],
+        "withholding_weight": "749"
+      }
+    ],
+    "next_day": 20773
+  }
+}

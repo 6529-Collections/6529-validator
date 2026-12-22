@@ -1,0 +1,68 @@
+[package]
+name = "chain-exec"
+version = "0.31.18"
+description = "Execution of the 6529 chain's transactions (CHAIN-SPEC sections 5 to 7), the parts whose rules are settled: signer resolution, nonces, the handlers of every operation of rule version 1, shared accounts and proposals included, TDH_DAILY_APPLY, the binding step, the rating scan, the expiry queue's items, work metering, the fee step, and section 7's awards and daily settle. Pure functions over chain-state's state view, so the same code runs on full state and on a witness"
+edition.workspace = true
+# chain-state's: std::fs::File::try_lock in its file store.
+rust-version = "1.89"
+license.workspace = true
+publish.workspace = true
+
+# No third-party crates and no node crates, so execution builds for a zkVM
+# as chain-tx and chain-state do (docs/dependencies.md). chain-state's file
+# store stays off: execution reads state through a view.
+[dependencies]
+chain-tx = { path = "../chain-tx" }
+chain-state = { path = "../chain-state", default-features = false }
+# Section 6's prices and charges: plain integer arithmetic with no
+# dependencies of its own. examples/cost_bench also times the daily settle
+# in it directly.
+chain-econ = { path = "../chain-econ" }
+
+[features]
+# Rule set L's clock for tests and tools: `Params::with_later_ops`,
+# `with_later_ops_at` and `lone_schedule`, over chain-tx's test-clock
+# (`Schedule::new_l`). chain-exec's own tests and examples take it through
+# the dev-dependency on itself below, and chain-fuzz, the one tool,
+# through its dependency; no node crate enables it. CI checks the normal
+# build without chain-fuzz (`cargo check --workspace --exclude
+# chain-fuzz`), and chain-tx's test_features_scope holds every other
+# member's normal graph to none of it.
+test-clock = ["chain-tx/test-clock"]
+
+[dev-dependencies]
+# The tests and the cost bench run rule set L's clock (`test-clock`).
+chain-exec = { path = ".", features = ["test-clock"] }
+# test-values: chain-econ's settle tables by name (`daily::work::Prices::V1`
+# and `L`, `SettleValues::V1`), which the tests hold execution's settle to;
+# tests only, as chain-tx's test_features_scope requires.
+chain-econ = { path = "../chain-econ", features = ["test-values"] }
+# Tests sign transactions with chain-tx's test wallets and session keys.
+# test-clock: `Rules::faults_test_only` for the vectors' own clocks (the v1
+# settle log's four-slot day), tests only.
+chain-tx = { path = "../chain-tx", features = ["test-utils", "test-clock"] }
+# The settle's restart test commits blocks to chain-state's file store and
+# reopens it; tests only, so execution itself stays without it.
+chain-state = { path = "../chain-state", features = ["fs"] }
+serde_json = "=1.0.157"
+proptest = { version = "=1.12.0", default-features = false, features = ["std"] }
+# 8.3's vote vectors verify their signatures with real BLS through the
+# workspace's keys crate (keys::bls over blst =0.3.17, pinned there): tests
+# only, so execution stays behind its Bls trait with no BLS library.
+# The section 8 worlds (tests/common/world.rs) sign votes and reveals with
+# the spec's test validator keys: blst directly, each key's scalar read
+# through keys' test-utils, as protocol's tests do. The same pin and
+# feature as keys; tests only.
+keys = { path = "../keys", features = ["test-utils"] }
+blst = { version = "=0.3.17", features = ["portable"] }
+# The Lean vectors are pinned by SHA-256 (tests/lean_finality.rs): the
+# workspace's pin, as chain-tx and chain-econ take it; tests only.
+sha2 = { version = "=0.10.9", default-features = false }
+
+# The cost bench is a test target too: `cargo test -p chain-exec` runs its
+# smoke test, every transaction case once, untimed, under the rule set that
+# runs it, so a case the chain refuses can't sit unseen.
+[[example]]
+name = "cost_bench"
+path = "examples/cost_bench/main.rs"
+test = true

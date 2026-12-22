@@ -1,0 +1,10 @@
+error[E0451]: fields `cycle_day`, `signed_in_day`, `keys`, `view` and `observer` of struct `BlindToken` are private
+  --> tests/ui/token_literal.rs:17:31
+   |
+17 |         compare::BlindToken { cycle_day: 20_740, signed_in_day: 20_740, keys: vec![], view: &View, observer: false };
+   |                               ^^^^^^^^^          ^^^^^^^^^^^^^          ^^^^          ^^^^         ^^^^^^^^ private field
+   |                               |                  |                      |             |
+   |                               |                  |                      |             private field
+   |                               |                  |                      private field
+   |                               |                  private field
+   |                               private field

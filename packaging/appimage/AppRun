@@ -1,0 +1,44 @@
+#!/bin/sh
+# AppRun of 6529-Validator-<version>-x86_64.AppImage (packaging/README.md,
+# "Installers").
+#
+# Double-clicked (no arguments): the validator runs as you, with its data
+# in ~/.local/share/6529-validator, for as long as this stays open (it
+# signs while you are logged in), and its page opens in your browser,
+# signed in. The first time, `validator init --mode auto` sets it up: at
+# home with Tor on, or in data-center mode on a cloud server, as its
+# firmware says. A second double-click only opens the page.
+#
+# With arguments it is the command line: `./6529-Validator-...AppImage
+# status` runs `validator status`.
+HERE=$(dirname "$(readlink -f "$0")")
+V="$HERE/usr/bin/validator"
+
+if [ "$#" -gt 0 ]; then
+    exec "$V" "$@"
+fi
+
+DATA="${VALIDATOR_DATA_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/6529-validator}"
+
+# Already running (another double-click): just open the page.
+if "$V" open --data-dir "$DATA" 2>/dev/null; then
+    exit 0
+fi
+
+if [ ! -e "$DATA/config.toml" ]; then
+    if ! "$V" init --data-dir "$DATA" --mode auto >/dev/null; then
+        echo "6529 Validator: validator init failed (see above)." >&2
+        exit 1
+    fi
+    # Automatic backups skip a tagged directory: a restored key with an old
+    # signer state can sign twice (docs/install/operations.md, Backups).
+    printf '%s\n%s\n' 'Signature: 8a477f597d28d172789f06886806bc55' \
+        '# 6529 validator: keys and signer state; never restore a copy on a second machine.' \
+        > "$DATA/CACHEDIR.TAG"
+fi
+mkdir -p "$DATA/logs"
+
+# The page, once the validator answers; the validator itself in the
+# foreground, so the AppImage stays mounted while it runs.
+("$V" open --data-dir "$DATA" --wait 120 >/dev/null 2>&1 &)
+exec "$V" run --data-dir "$DATA" --no-browser

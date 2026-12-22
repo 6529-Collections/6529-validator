@@ -1,0 +1,49 @@
+[package]
+name = "node-api"
+version = "0.31.18"
+description = "The validator node's shared interfaces (docs/node/ARCHITECTURE.md): the ports between its parts (Clock, Store, Signer, Compute, DataSource, Network, Comparator, StatusApi), the shared types, the signing gate, the configuration, the data directory and the devnet genesis"
+edition.workspace = true
+# eth's: ethverify's pinned alloy crates require Rust 1.94.1.
+rust-version = "1.94.1"
+license.workspace = true
+publish.workspace = true
+
+# The architect owns this crate (ARCHITECTURE.md, "Lane ownership"). Lanes
+# depend on it and change it only additively, in a commit of its own titled
+# "node-api: ...", described in the lane's report.
+[dependencies]
+commit = { path = "../commit" }
+compare = { path = "../compare" }
+eth = { path = "../eth", default-features = false }
+keys = { path = "../keys" }
+# The release list's rules (the chain's floors for Go back), which the
+# desktop app reads from the same crate. In the graph already.
+releases = { path = "../releases" }
+protocol = { path = "../protocol" }
+# The service's and the update's machines, shared with the app (serde only).
+service-sm = { path = "../service-sm" }
+tdh-core = { path = "../tdh-core" }
+# The pins the workspace already has.
+serde = { version = "=1.0.230", features = ["derive"] }
+serde_json = "=1.0.157"
+toml = "=0.8.23"
+# The shells' WARN and transition-log lines (`sm`).
+tracing = "=0.1.44"
+
+# The Windows registry through Windows' API, in safe Rust (`winreg`): never
+# a program's translated words. In the lock already.
+[target.'cfg(windows)'.dependencies]
+windows-registry = "=0.6.1"
+
+[features]
+# `Content::without_pictures`, for tests of the picture path: only
+# chain-api's tests turn it on, as a dev-dependency's feature. The
+# workspace's resolver 2 keeps it out of a build of the validator alone,
+# as `cargo build -p validator` and the releases build it. One cargo run
+# that also builds chain-api's tests (`cargo test --workspace`, clippy
+# with --all-targets) has it in all that run builds.
+test-pictures = []
+
+[dev-dependencies]
+# Property tests of the state machines (sm); the version already in the lockfile.
+proptest = { version = "=1.12.0", default-features = false, features = ["std"] }

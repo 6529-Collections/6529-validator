@@ -1,0 +1,42 @@
+{
+  "format": "6529-chain-exec-fuzz-seeds/1",
+  "note": "Inputs a review of the Lean models found worth a seed. Rust refuses each; tests/fuzz_seeds.rs replays them, and the differential fuzzer starts from them.",
+  "cases": [
+    {
+      "name": "BALANCE_TRANSFER to a principal with no record",
+      "stage": "handler",
+      "op": {"type": "BALANCE_TRANSFER", "amount": "1", "recipientKind": 1, "recipient": "0x7700000000000000000000000000000000000000000000000000000000000077"},
+      "expect": {"code": "0x100F", "detail": 262144}
+    },
+    {
+      "name": "BALANCE_TRANSFER of 0",
+      "stage": "step 6",
+      "op": {"type": "BALANCE_TRANSFER", "amount": "0", "recipientKind": 2, "recipient": "0x000000000000000000000000e100000000000000000000000000000000000001"},
+      "expect": {"code": "0x0109", "detail": 131072}
+    },
+    {
+      "name": "BALANCE_TRANSFER of 2.1e28 + 1, one unit past the asset's cap",
+      "stage": "step 6",
+      "op": {"type": "BALANCE_TRANSFER", "amount": "21000000000000000000000000001", "recipientKind": 2, "recipient": "0x000000000000000000000000e100000000000000000000000000000000000001"},
+      "expect": {"code": "0x0109", "detail": 131072}
+    },
+    {
+      "name": "BALANCE_TRANSFER of exactly 2.1e28 passes step 6",
+      "stage": "step 6",
+      "op": {"type": "BALANCE_TRANSFER", "amount": "21000000000000000000000000000", "recipientKind": 2, "recipient": "0x000000000000000000000000e100000000000000000000000000000000000001"},
+      "expect": {"code": "0x0000", "detail": 0}
+    },
+    {
+      "name": "BALANCE_TRANSFER to the zero recipient",
+      "stage": "step 6",
+      "op": {"type": "BALANCE_TRANSFER", "amount": "1", "recipientKind": 2, "recipient": "0x0000000000000000000000000000000000000000000000000000000000000000"},
+      "expect": {"code": "0x010D", "detail": 262144}
+    },
+    {
+      "name": "PENDING_CLAIM of the zero id",
+      "stage": "step 6",
+      "op": {"type": "PENDING_CLAIM", "pendingIds": ["0x0000000000000000000000000000000000000000000000000000000000000000"]},
+      "expect": {"code": "0x010D", "detail": 65537}
+    }
+  ]
+}

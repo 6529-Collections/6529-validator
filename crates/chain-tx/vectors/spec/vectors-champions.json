@@ -1,0 +1,3441 @@
+{
+ "about": "Rule version 17's vectors, P61's \"Founder-run champions\": CHAMPION_CREATE,\nSTORE_ROOT_SET and CHAMPION_UPDATE from champions.py, step 9's champion\nchecks, the daily cap, the freeze rule R, the daily champion pass, and the\nsection's changes to IDENTITY_JOIN, IDENTITY_MERGE and CONTROL_DUE. Writes\nvectors-champions.json.",
+ "belowSeventeen": {
+  "log": [
+   {
+    "admitted": false,
+    "appStateRoot": "0x3020122e183148795ca6030f169d4bbfd8411fc7d8d375b144347f8d9dbd0cb3",
+    "code": 263,
+    "detail": 0,
+    "name": "CHAMPION_CREATE at rule version 15",
+    "op": "CHAMPION_CREATE",
+    "principal": "A",
+    "records": 57,
+    "refusedAtStep": 1,
+    "signer": "A",
+    "step": 0,
+    "timeMs": 1796983200000,
+    "txId": "0xc5704e26f3e5d48abff1aa097939ee25c4581f77d19c91dabf630db6354b99ab"
+   },
+   {
+    "admitted": false,
+    "appStateRoot": "0x3020122e183148795ca6030f169d4bbfd8411fc7d8d375b144347f8d9dbd0cb3",
+    "code": 263,
+    "detail": 0,
+    "name": "CHAMPION_UPDATE at rule version 15",
+    "op": "CHAMPION_UPDATE",
+    "principal": "A",
+    "records": 57,
+    "refusedAtStep": 1,
+    "signer": "A",
+    "step": 1,
+    "timeMs": 1796983200000,
+    "txId": "0x6ce4475aee113e103dc34822254f3a4b55116a79aa3e28b85a5b0d7a3dcf990a"
+   },
+   {
+    "admitted": false,
+    "appStateRoot": "0x3020122e183148795ca6030f169d4bbfd8411fc7d8d375b144347f8d9dbd0cb3",
+    "code": 263,
+    "detail": 0,
+    "name": "STORE_ROOT_SET at rule version 15",
+    "op": "STORE_ROOT_SET",
+    "principal": "K",
+    "records": 57,
+    "refusedAtStep": 1,
+    "signer": "K",
+    "step": 2,
+    "timeMs": 1796983200000,
+    "txId": "0xd1c171b10403f943ff3b23214beb1db018bb0571bd8efbc49253f1922a40fbcf"
+   },
+   {
+    "admitted": false,
+    "appStateRoot": "0x3020122e183148795ca6030f169d4bbfd8411fc7d8d375b144347f8d9dbd0cb3",
+    "code": 263,
+    "detail": 0,
+    "name": "CHAMPION_CREATE at rule version 16",
+    "op": "CHAMPION_CREATE",
+    "principal": "A",
+    "records": 57,
+    "refusedAtStep": 1,
+    "signer": "A",
+    "step": 3,
+    "timeMs": 1796983200000,
+    "txId": "0x01009c1df02c178afefe7e325c507595e0973b053f1f0cc0d3e2f9eafa47fc19"
+   },
+   {
+    "admitted": false,
+    "appStateRoot": "0x3020122e183148795ca6030f169d4bbfd8411fc7d8d375b144347f8d9dbd0cb3",
+    "code": 263,
+    "detail": 0,
+    "name": "CHAMPION_UPDATE at rule version 16",
+    "op": "CHAMPION_UPDATE",
+    "principal": "A",
+    "records": 57,
+    "refusedAtStep": 1,
+    "signer": "A",
+    "step": 4,
+    "timeMs": 1796983200000,
+    "txId": "0x5d427cd7238dc0a6d89533ad7b1c996b01a625535c243d5342d46edc8bad826c"
+   },
+   {
+    "admitted": false,
+    "appStateRoot": "0x3020122e183148795ca6030f169d4bbfd8411fc7d8d375b144347f8d9dbd0cb3",
+    "code": 263,
+    "detail": 0,
+    "name": "STORE_ROOT_SET at rule version 16",
+    "op": "STORE_ROOT_SET",
+    "principal": "K",
+    "records": 57,
+    "refusedAtStep": 1,
+    "signer": "K",
+    "step": 5,
+    "timeMs": 1796983200000,
+    "txId": "0x208d362ae6c186de3c15751fd46c34c697a9a637e046793f816486896faf72f5"
+   }
+  ],
+  "principalAndReceivableVersions": [
+   1
+  ]
+ },
+ "body": {
+  "ce": "0x597804cc3e7fb875067934a95f09f7bfa61ffd590be3ab2362c9e1037c6775d00ad3655fe3ee499699a15c6bee5bda6700b167c890bfb78b87eec886bd7d87430000000000000002b5e3af16b1880000000000416fb9308fac9081393028e31b775d564fdc8bac7a338b1e3151f38b08b3672d0933a04ed73ab3f29ab209f2ecf83de6cca0dc210ff481a142c19604f384b4ad931b",
+  "consentDigest": "0xf2aa9f654690edc5a6a09fc20f5b90b64c8d5de00353b6e77a0576d0dcbd72ab",
+  "fields": {
+   "champion": "0x597804cc3e7fb875067934a95f09f7bfa61ffd590be3ab2362c9e1037c6775d0",
+   "charterHash": "0x0ad3655fe3ee499699a15c6bee5bda6700b167c890bfb78b87eec886bd7d8743",
+   "consent": "0x6fb9308fac9081393028e31b775d564fdc8bac7a338b1e3151f38b08b3672d0933a04ed73ab3f29ab209f2ecf83de6cca0dc210ff481a142c19604f384b4ad931b",
+   "dailyOutCap": 50000000000000000000
+  },
+  "hashStruct": "0x8da79f54497cdee4d8ab0e68bdacc288cf5a1ee522023d8f308c95b2bf6758ae"
+ },
+ "bodySignatures": [
+  {
+   "admitted": true,
+   "appStateRoot": "0x90aa51f6f5ab616082b0d463e799807881634270f9c0160d07e37827082dc13c",
+   "code": 0,
+   "detail": 0,
+   "name": "K marked",
+   "op": "CHAMPION_CREATE",
+   "openSet": "rule version 17",
+   "principal": "A",
+   "records": 60,
+   "returned": "0x597804cc3e7fb875067934a95f09f7bfa61ffd590be3ab2362c9e1037c6775d0",
+   "signer": "A",
+   "step": 0,
+   "timeMs": 1796983200000,
+   "txId": "0x11edb0b35bd8fb2d0448fbd68a7c52cf53bdbb0eb4aaa6e8fce9f45107efd1d1"
+  },
+  {
+   "admitted": false,
+   "appStateRoot": "0x90aa51f6f5ab616082b0d463e799807881634270f9c0160d07e37827082dc13c",
+   "body": "0x30581a261d5fa9b2a25a31d39baa2d41ad3fc58b780ac0120d98f6eda954096c0000000000000001000000000000000000000000000000000de0b6b3a764000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000100000182010100000000000000000000000028318db095bc92f4299abd0d181b0ce26ecb58ad2be5e8bdfc5755a5a06594a8dfe3cd7aaddec8f7017e511d72425cc3199e3c4b010000000000000000000000000000000100000000000000000de0b6b3a764000000000000000000000de0b6b3a7640000805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e000001a2648b9900000001a269b1f50000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000009feea917ccc9156711c3741b47a5f64e0dfdb7a07590b81655bbc6f66c15e682000000000000000000000000000000000000000000000001000000415a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a00000000",
+   "code": 266,
+   "detail": 393216,
+   "maker": "0x00000000000000000000000028318db095bc92f4299abd0d181b0ce26ecb58ad",
+   "name": "rule version 17: C fills K's signed listing, whose signed field is shut: 0x010A at step 6, before the body-signature rule",
+   "op": "ORDER_FILL",
+   "openSet": "rule version 17",
+   "principal": "zero",
+   "records": 60,
+   "refusedAtStep": 6,
+   "side": 1,
+   "signer": "C",
+   "step": 1,
+   "timeMs": 1796983200000
+  },
+  {
+   "admitted": false,
+   "appStateRoot": "0x90aa51f6f5ab616082b0d463e799807881634270f9c0160d07e37827082dc13c",
+   "body": "0x30581a261d5fa9b2a25a31d39baa2d41ad3fc58b780ac0120d98f6eda954096c0000000000000001000000000000000000000000000000000de0b6b3a764000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000100000182010100000000000000000000000028318db095bc92f4299abd0d181b0ce26ecb58ad2be5e8bdfc5755a5a06594a8dfe3cd7aaddec8f7017e511d72425cc3199e3c4b010000000000000000000000000000000100000000000000000de0b6b3a764000000000000000000000de0b6b3a7640000805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e000001a2648b9900000001a269b1f50000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000009feea917ccc9156711c3741b47a5f64e0dfdb7a07590b81655bbc6f66c15e682000000000000000000000000000000000000000000000001000000415a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a00000000",
+   "code": 12626,
+   "detail": 393216,
+   "maker": "0x00000000000000000000000028318db095bc92f4299abd0d181b0ce26ecb58ad",
+   "name": "tier 1: C fills K's signed listing: the body-signature rule refuses K's wallet, 0x3152 naming body field 6",
+   "op": "ORDER_FILL",
+   "openSet": "tier 1",
+   "principal": "zero",
+   "records": 60,
+   "refusedAtStep": 9,
+   "side": 1,
+   "signer": "C",
+   "step": 2,
+   "timeMs": 1796983200000
+  },
+  {
+   "appStateRoot": "0x90aa51f6f5ab616082b0d463e799807881634270f9c0160d07e37827082dc13c",
+   "body": "0x4652501067536becad9df27e74a463d91d2dea08bd579daf91d7a875819e8ec60000000000000001000000000000000000000000000000000de0b6b3a7640000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001000001820101000000000000000000000000264562e7be302556a28a382e4b3c01c5ca1981a52be5e8bdfc5755a5a06594a8dfe3cd7aaddec8f7017e511d72425cc3199e3c4b010000000000000000000000000000000100000000000000000de0b6b3a764000000000000000000000de0b6b3a7640000805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e000001a2648b9900000001a269b1f50000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000009feea917ccc9156711c3741b47a5f64e0dfdb7a07590b81655bbc6f66c15e682000000000000000000000000000000000000000000000001000000415a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a00000000",
+   "maker": "0x000000000000000000000000264562e7be302556a28a382e4b3c01c5ca1981a5",
+   "name": "tier 1: C fills E's signed listing, E's wallet no champion's: the body-signature rule passes",
+   "op": "ORDER_FILL",
+   "openSet": "tier 1",
+   "passesStep9": true,
+   "principal": "zero",
+   "records": 60,
+   "side": 1,
+   "signer": "C",
+   "step": 3,
+   "timeMs": 1796983200000
+  },
+  {
+   "admitted": false,
+   "appStateRoot": "0x90aa51f6f5ab616082b0d463e799807881634270f9c0160d07e37827082dc13c",
+   "body": "0x0ba3b0cc5c0d5ac3ac57ae6cec1479d3ba42b2e1c5f64ada723e368ddc8f8bb30000000000000001000000000000000000000000000000000de0b6b3a764000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000100000182010200000000000000000000000028318db095bc92f4299abd0d181b0ce26ecb58ad2be5e8bdfc5755a5a06594a8dfe3cd7aaddec8f7017e511d72425cc3199e3c4b010000000000000000000000000000000100000000000000000de0b6b3a764000000000000000000000de0b6b3a7640000805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e000001a2648b9900000001a269b1f50000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000009feea917ccc9156711c3741b47a5f64e0dfdb7a07590b81655bbc6f66c15e682000000000000000000000000000000000000000000000001000000415a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a00000000",
+   "code": 269,
+   "detail": 393216,
+   "maker": "0x00000000000000000000000028318db095bc92f4299abd0d181b0ce26ecb58ad",
+   "name": "tier 1: C fills K's signed buy order: only a listing can be signed, 0x010D at step 6, before the body-signature rule",
+   "op": "ORDER_FILL",
+   "openSet": "tier 1",
+   "principal": "zero",
+   "records": 60,
+   "refusedAtStep": 6,
+   "side": 2,
+   "signer": "C",
+   "step": 4,
+   "timeMs": 1796983200000
+  },
+  {
+   "appStateRoot": "0x90aa51f6f5ab616082b0d463e799807881634270f9c0160d07e37827082dc13c",
+   "bodyField": 7,
+   "bodySigner": "K",
+   "name": "rule version 17: CHANNEL_CLAIM with K's wallet as the voucher key: no value leaves K's address, the body-signature rule passes",
+   "op": "CHANNEL_CLAIM",
+   "openSet": "rule version 17",
+   "passesStep9": true,
+   "principal": "zero",
+   "records": 60,
+   "ruleOnly": true,
+   "signer": "P",
+   "step": 5,
+   "timeMs": 1796983200000
+  },
+  {
+   "appStateRoot": "0x90aa51f6f5ab616082b0d463e799807881634270f9c0160d07e37827082dc13c",
+   "bodyField": 3,
+   "bodySigner": "K",
+   "name": "rule version 17: CHANNEL_CLOSE_COOP with K's wallet as the voucher key, payerSig: the body-signature rule passes",
+   "op": "CHANNEL_CLOSE_COOP",
+   "openSet": "rule version 17",
+   "passesStep9": true,
+   "principal": "zero",
+   "records": 60,
+   "ruleOnly": true,
+   "signer": "P",
+   "step": 6,
+   "timeMs": 1796983200000
+  },
+  {
+   "appStateRoot": "0x90aa51f6f5ab616082b0d463e799807881634270f9c0160d07e37827082dc13c",
+   "bodyField": 4,
+   "bodySigner": "K",
+   "name": "rule version 17: CHANNEL_CLOSE_COOP with K's wallet as the provider, providerSig: the body-signature rule passes",
+   "op": "CHANNEL_CLOSE_COOP",
+   "openSet": "rule version 17",
+   "passesStep9": true,
+   "principal": "zero",
+   "records": 60,
+   "ruleOnly": true,
+   "signer": "C",
+   "step": 7,
+   "timeMs": 1796983200000
+  },
+  {
+   "appStateRoot": "0x90aa51f6f5ab616082b0d463e799807881634270f9c0160d07e37827082dc13c",
+   "bodyField": 9,
+   "bodySigner": "K",
+   "name": "rule version 17: SERVING_GRANT's signed form by K's wallet as the provider, sent by C: the body-signature rule passes",
+   "op": "SERVING_GRANT",
+   "openSet": "rule version 17",
+   "passesStep9": true,
+   "principal": "zero",
+   "records": 60,
+   "ruleOnly": true,
+   "signer": "C",
+   "step": 8,
+   "timeMs": 1796983200000
+  }
+ ],
+ "checks": [
+  {
+   "admitted": true,
+   "appStateRoot": "0xa279e87a78046d8333f67222fdc738c7ae22f11d58bf8158ae8b3ed6dc9fc935",
+   "code": 4111,
+   "detail": 65536,
+   "name": "CHAMPION_CREATE check 1: no Principal record",
+   "op": "CHAMPION_CREATE",
+   "principal": "A",
+   "records": 57,
+   "signer": "A",
+   "step": 0,
+   "timeMs": 1796983200000,
+   "txId": "0xb11ed48268e829a508fce915e30465ad163a9eb812ebe7e70630729c259815a4"
+  },
+  {
+   "admitted": true,
+   "appStateRoot": "0xa279e87a78046d8333f67222fdc738c7ae22f11d58bf8158ae8b3ed6dc9fc935",
+   "code": 4111,
+   "detail": 65536,
+   "name": "CHAMPION_CREATE check 1: a HELD identity",
+   "op": "CHAMPION_CREATE",
+   "principal": "A",
+   "records": 57,
+   "signer": "A",
+   "step": 1,
+   "timeMs": 1796983200000,
+   "txId": "0x4554369196c6c646eb5fe6bca12dee0a05644c557f6b07ac05a9cc4075d563cf"
+  },
+  {
+   "admitted": true,
+   "appStateRoot": "0xa279e87a78046d8333f67222fdc738c7ae22f11d58bf8158ae8b3ed6dc9fc935",
+   "code": 12627,
+   "detail": 65536,
+   "name": "CHAMPION_CREATE check 3: two wallets",
+   "op": "CHAMPION_CREATE",
+   "principal": "A",
+   "records": 57,
+   "signer": "A",
+   "step": 2,
+   "timeMs": 1796983200000,
+   "txId": "0x0c0b14cc89624f72b58f04fa52de6e0b26789e69cf70137684a3c16623d609af"
+  },
+  {
+   "admitted": true,
+   "appStateRoot": "0xa279e87a78046d8333f67222fdc738c7ae22f11d58bf8158ae8b3ed6dc9fc935",
+   "code": 12611,
+   "detail": 262144,
+   "name": "CHAMPION_CREATE check 4: the consent of another wallet",
+   "op": "CHAMPION_CREATE",
+   "principal": "A",
+   "records": 57,
+   "signer": "A",
+   "step": 3,
+   "timeMs": 1796983200000,
+   "txId": "0xddfc53c322e9af3a355a198c31514dd37c626cd2acd2f64d1eea25b359fb0aad"
+  },
+  {
+   "admitted": true,
+   "appStateRoot": "0xa279e87a78046d8333f67222fdc738c7ae22f11d58bf8158ae8b3ed6dc9fc935",
+   "code": 12611,
+   "detail": 262144,
+   "name": "CHAMPION_CREATE check 4: a consent over another charter",
+   "op": "CHAMPION_CREATE",
+   "principal": "A",
+   "records": 57,
+   "signer": "A",
+   "step": 4,
+   "timeMs": 1796983200000,
+   "txId": "0x9f9681a463c31b5ba93adb1d18777cf49ed1fe0d6f953c71bedc8ae53c44a15a"
+  },
+  {
+   "admitted": true,
+   "appStateRoot": "0xa279e87a78046d8333f67222fdc738c7ae22f11d58bf8158ae8b3ed6dc9fc935",
+   "code": 12611,
+   "detail": 262144,
+   "name": "CHAMPION_CREATE check 4: a consent whose v is 29",
+   "op": "CHAMPION_CREATE",
+   "principal": "A",
+   "records": 57,
+   "signer": "A",
+   "step": 5,
+   "timeMs": 1796983200000,
+   "txId": "0x2a01486c3c73f9f45f64c093a7c3c57ab05a1c94aaa0d08e1b9b4bc40f3d5362"
+  },
+  {
+   "admitted": true,
+   "appStateRoot": "0xedf8076cc824e16fba0d063214762fb02991e90506f921b636706eaa66ee5e31",
+   "code": 12611,
+   "detail": 65536,
+   "name": "CHAMPION_CREATE check 4: K's wallet has its own rules (1.29)",
+   "op": "CHAMPION_CREATE",
+   "principal": "A",
+   "records": 58,
+   "signer": "A",
+   "step": 6,
+   "timeMs": 1796983200000,
+   "txId": "0x11edb0b35bd8fb2d0448fbd68a7c52cf53bdbb0eb4aaa6e8fce9f45107efd1d1"
+  },
+  {
+   "admitted": true,
+   "appStateRoot": "0xedf8076cc824e16fba0d063214762fb02991e90506f921b636706eaa66ee5e31",
+   "code": 12611,
+   "detail": 65536,
+   "name": "CHAMPION_CREATE check 4: the policy is read before the consent",
+   "op": "CHAMPION_CREATE",
+   "principal": "A",
+   "records": 58,
+   "signer": "A",
+   "step": 7,
+   "timeMs": 1796983200000,
+   "txId": "0xddfc53c322e9af3a355a198c31514dd37c626cd2acd2f64d1eea25b359fb0aad"
+  },
+  {
+   "admitted": true,
+   "appStateRoot": "0xea1518a306eeb7251d208b422c0e11f20937f105d04eec5bd24e5b48c206dfb7",
+   "code": 12611,
+   "detail": 65536,
+   "name": "CHAMPION_CREATE check 4: K holds an identity policy (1.9)",
+   "op": "CHAMPION_CREATE",
+   "principal": "A",
+   "records": 58,
+   "signer": "A",
+   "step": 8,
+   "timeMs": 1796983200000,
+   "txId": "0x11edb0b35bd8fb2d0448fbd68a7c52cf53bdbb0eb4aaa6e8fce9f45107efd1d1"
+  },
+  {
+   "admitted": true,
+   "appStateRoot": "0xea1518a306eeb7251d208b422c0e11f20937f105d04eec5bd24e5b48c206dfb7",
+   "code": 12611,
+   "detail": 65536,
+   "name": "CHAMPION_CREATE check 4: K's identity policy is read before the consent",
+   "op": "CHAMPION_CREATE",
+   "principal": "A",
+   "records": 58,
+   "signer": "A",
+   "step": 9,
+   "timeMs": 1796983200000,
+   "txId": "0xddfc53c322e9af3a355a198c31514dd37c626cd2acd2f64d1eea25b359fb0aad"
+  },
+  {
+   "admitted": true,
+   "appStateRoot": "0x52250ffdcc6a4279722eb7eba3fd4d566b3b7ffa4bba97562eb6ca6bc3402fdc",
+   "code": 12629,
+   "detail": 65536,
+   "name": "CHAMPION_CREATE check 5: K's mergedFrom is not empty",
+   "op": "CHAMPION_CREATE",
+   "principal": "A",
+   "records": 57,
+   "signer": "A",
+   "step": 10,
+   "timeMs": 1796983200000,
+   "txId": "0x11edb0b35bd8fb2d0448fbd68a7c52cf53bdbb0eb4aaa6e8fce9f45107efd1d1"
+  },
+  {
+   "admitted": true,
+   "appStateRoot": "0x52250ffdcc6a4279722eb7eba3fd4d566b3b7ffa4bba97562eb6ca6bc3402fdc",
+   "code": 12611,
+   "detail": 262144,
+   "name": "CHAMPION_CREATE check 5 after the consent: another wallet's",
+   "op": "CHAMPION_CREATE",
+   "principal": "A",
+   "records": 57,
+   "signer": "A",
+   "step": 11,
+   "timeMs": 1796983200000,
+   "txId": "0xddfc53c322e9af3a355a198c31514dd37c626cd2acd2f64d1eea25b359fb0aad"
+  },
+  {
+   "admitted": true,
+   "appStateRoot": "0xe00ea2427a6328c1a494dc8f5180cf0c8887125005fd4c80748462d197deff37",
+   "code": 12629,
+   "detail": 65536,
+   "name": "CHAMPION_CREATE check 5: a merge runs into K",
+   "op": "CHAMPION_CREATE",
+   "principal": "A",
+   "records": 58,
+   "signer": "A",
+   "step": 12,
+   "timeMs": 1796983200000,
+   "txId": "0x11edb0b35bd8fb2d0448fbd68a7c52cf53bdbb0eb4aaa6e8fce9f45107efd1d1"
+  },
+  {
+   "admitted": true,
+   "appStateRoot": "0xe4c00725408148554198c5e9e7243460d344bd0196a396582be064d8202a009d",
+   "code": 0,
+   "detail": 0,
+   "name": "CHAMPION_CREATE: K marked",
+   "op": "CHAMPION_CREATE",
+   "principal": "A",
+   "records": 60,
+   "returned": "0x597804cc3e7fb875067934a95f09f7bfa61ffd590be3ab2362c9e1037c6775d0",
+   "signer": "A",
+   "step": 13,
+   "timeMs": 1796983200000,
+   "txId": "0x11edb0b35bd8fb2d0448fbd68a7c52cf53bdbb0eb4aaa6e8fce9f45107efd1d1"
+  },
+  {
+   "admitted": true,
+   "appStateRoot": "0xe4c00725408148554198c5e9e7243460d344bd0196a396582be064d8202a009d",
+   "code": 4099,
+   "detail": 65536,
+   "name": "CHAMPION_CREATE check 2: already a champion",
+   "op": "CHAMPION_CREATE",
+   "principal": "A",
+   "records": 60,
+   "signer": "A",
+   "step": 14,
+   "timeMs": 1796983200000,
+   "txId": "0x11edb0b35bd8fb2d0448fbd68a7c52cf53bdbb0eb4aaa6e8fce9f45107efd1d1"
+  },
+  {
+   "admitted": true,
+   "appStateRoot": "0xe4c00725408148554198c5e9e7243460d344bd0196a396582be064d8202a009d",
+   "code": 4111,
+   "detail": 65536,
+   "name": "CHAMPION_UPDATE check 1: no champion",
+   "op": "CHAMPION_UPDATE",
+   "principal": "A",
+   "records": 60,
+   "signer": "A",
+   "step": 15,
+   "timeMs": 1796983200000,
+   "txId": "0xa11ee329173f1dcdfaa0ab44ce37a1876b49ca065f20e1f2cae6d02374619b14"
+  },
+  {
+   "admitted": true,
+   "appStateRoot": "0xe4c00725408148554198c5e9e7243460d344bd0196a396582be064d8202a009d",
+   "code": 12625,
+   "detail": 65536,
+   "name": "CHAMPION_UPDATE check 2: not the founder",
+   "op": "CHAMPION_UPDATE",
+   "principal": "C",
+   "records": 60,
+   "signer": "C",
+   "step": 16,
+   "timeMs": 1796983200000,
+   "txId": "0x5360552a044fe102e59320ef42a1b1e9085d379a9fa7e89ecd28184562d943f8"
+  },
+  {
+   "admitted": true,
+   "appStateRoot": "0xe4c00725408148554198c5e9e7243460d344bd0196a396582be064d8202a009d",
+   "code": 4111,
+   "detail": 16908288,
+   "name": "STORE_ROOT_SET check 1: the principal is no champion",
+   "op": "STORE_ROOT_SET",
+   "principal": "C",
+   "records": 60,
+   "signer": "C",
+   "step": 17,
+   "timeMs": 1796983200000,
+   "txId": "0x4907bc47e72eae32c937410a276b39d9f36246f3559e39c1c8507ed950c07a67"
+  },
+  {
+   "admitted": true,
+   "appStateRoot": "0xe4c00725408148554198c5e9e7243460d344bd0196a396582be064d8202a009d",
+   "code": 4111,
+   "detail": 16908288,
+   "maxWork": 141900,
+   "name": "STORE_ROOT_SET at no champion, maxWork at the bound: check 1",
+   "op": "STORE_ROOT_SET",
+   "principal": "C",
+   "records": 60,
+   "signer": "C",
+   "step": 18,
+   "timeMs": 1796983200000,
+   "txId": "0x9f3de2351e2a0677ebf704e333e911cee84de15a6fb53be6f045bf77ef0dddef"
+  },
+  {
+   "admitted": false,
+   "appStateRoot": "0xe4c00725408148554198c5e9e7243460d344bd0196a396582be064d8202a009d",
+   "code": 4105,
+   "detail": 17694720,
+   "maxWork": 141899,
+   "name": "STORE_ROOT_SET at no champion, maxWork 1 below the bound",
+   "op": "STORE_ROOT_SET",
+   "principal": "C",
+   "records": 60,
+   "refusedAtStep": 9,
+   "signer": "C",
+   "step": 19,
+   "timeMs": 1796983200000,
+   "txId": "0xebef00c6fb6fe3df3be9421f4e27545f2a29f30b3cc363f201ab4ab3243d217a"
+  },
+  {
+   "admitted": false,
+   "appStateRoot": "0xe4c00725408148554198c5e9e7243460d344bd0196a396582be064d8202a009d",
+   "code": 4105,
+   "detail": 17694720,
+   "maxWork": 141899,
+   "name": "STORE_ROOT_SET at K, maxWork 1 below the bound",
+   "op": "STORE_ROOT_SET",
+   "principal": "K",
+   "records": 60,
+   "refusedAtStep": 9,
+   "signer": "K",
+   "step": 20,
+   "timeMs": 1796983200000,
+   "txId": "0xa989ceab34d8ba69fbefebeb00d8a9899bcd5bdb287503db3bb82611f66f126b"
+  },
+  {
+   "admitted": true,
+   "appStateRoot": "0x061ea66500ab4735525e19ca5490791c1352a2dc345312d7f698396974323643",
+   "championOf": "0x597804cc3e7fb875067934a95f09f7bfa61ffd590be3ab2362c9e1037c6775d0",
+   "code": 12619,
+   "detail": 196608,
+   "name": "STORE_ROOT_SET: a first root of version 2",
+   "netFall": 0,
+   "op": "STORE_ROOT_SET",
+   "principal": "K",
+   "records": 60,
+   "signer": "K",
+   "step": 21,
+   "timeMs": 1796983200000,
+   "txId": "0x7242292e6c5e5e78a4fa3ccc65d755b8ddb15eb1c9d187c4eff58bb445e3f026"
+  },
+  {
+   "admitted": true,
+   "appStateRoot": "0x3b1f4ca3f9ccc803ae2991ddf16b2e1b170d3ea6f1297c2b8a11483b9ad11c97",
+   "championOf": "0x597804cc3e7fb875067934a95f09f7bfa61ffd590be3ab2362c9e1037c6775d0",
+   "code": 0,
+   "detail": 0,
+   "name": "STORE_ROOT_SET: a first root",
+   "netFall": 0,
+   "op": "STORE_ROOT_SET",
+   "principal": "K",
+   "records": 61,
+   "signer": "K",
+   "step": 22,
+   "timeMs": 1796983200000,
+   "txId": "0x6e3e396dcd77e550eb2ac8f911be892cb7aaa5437b2c0fbc0581f136ae09aa50"
+  },
+  {
+   "admitted": true,
+   "appStateRoot": "0x8cb4a2c4221a3ad1ae5d5caeffcae1060eed3d1383055f08290440e2fc580da0",
+   "championOf": "0x597804cc3e7fb875067934a95f09f7bfa61ffd590be3ab2362c9e1037c6775d0",
+   "code": 12620,
+   "detail": 131072,
+   "name": "STORE_ROOT_SET check 2: other flags",
+   "netFall": 0,
+   "op": "STORE_ROOT_SET",
+   "principal": "K",
+   "records": 61,
+   "signer": "K",
+   "step": 23,
+   "timeMs": 1796986800000,
+   "txId": "0xca64a5813435d4b424cf38af86f3407bcd5718971923cf01720f0b6571399721"
+  },
+  {
+   "admitted": true,
+   "appStateRoot": "0xa355a8ff12fb5ce164aec5bd3bdd0fde10aa447839501829bccc1add7b34b2f1",
+   "championOf": "0x597804cc3e7fb875067934a95f09f7bfa61ffd590be3ab2362c9e1037c6775d0",
+   "code": 12619,
+   "detail": 196608,
+   "name": "STORE_ROOT_SET check 3: a version not the last plus 1",
+   "netFall": 0,
+   "op": "STORE_ROOT_SET",
+   "principal": "K",
+   "records": 61,
+   "signer": "K",
+   "step": 24,
+   "timeMs": 1796986800000,
+   "txId": "0x77a1a085cf3558d4fb2020f63cd8def45892c8cb1d115aa7e2ca877560d97b5b"
+  },
+  {
+   "admitted": true,
+   "appStateRoot": "0x6f079a9e64d30116ef194cbf0e684ccacb64377941441afd49d207c78b907a69",
+   "championOf": "0x597804cc3e7fb875067934a95f09f7bfa61ffd590be3ab2362c9e1037c6775d0",
+   "code": 12618,
+   "detail": 65536,
+   "name": "STORE_ROOT_SET check 4: a millisecond inside the hour",
+   "netFall": 0,
+   "op": "STORE_ROOT_SET",
+   "principal": "K",
+   "records": 61,
+   "signer": "K",
+   "step": 25,
+   "timeMs": 1796986799999,
+   "txId": "0x7242292e6c5e5e78a4fa3ccc65d755b8ddb15eb1c9d187c4eff58bb445e3f026"
+  },
+  {
+   "admitted": true,
+   "appStateRoot": "0xbea6d7665d4a3bda5d6c64d4f5cbe667a0817676d38258013eef1a30e81e28a6",
+   "championOf": "0x597804cc3e7fb875067934a95f09f7bfa61ffd590be3ab2362c9e1037c6775d0",
+   "code": 0,
+   "detail": 0,
+   "name": "STORE_ROOT_SET at the hour",
+   "netFall": 0,
+   "op": "STORE_ROOT_SET",
+   "principal": "K",
+   "records": 61,
+   "signer": "K",
+   "step": 26,
+   "timeMs": 1796986800000,
+   "txId": "0x7242292e6c5e5e78a4fa3ccc65d755b8ddb15eb1c9d187c4eff58bb445e3f026"
+  },
+  {
+   "admitted": false,
+   "appStateRoot": "0xbea6d7665d4a3bda5d6c64d4f5cbe667a0817676d38258013eef1a30e81e28a6",
+   "code": 525,
+   "detail": 16973824,
+   "name": "STORE_ROOT_SET by a session key of K: wallet-only",
+   "op": "STORE_ROOT_SET",
+   "principal": "K",
+   "records": 61,
+   "refusedAtStep": 5,
+   "session": true,
+   "signer": "K",
+   "step": 27,
+   "timeMs": 1796986800000,
+   "txId": "0x5cc385958bf865c30399cfb852eb696aadab8b8a044b81a4056d4ec1d32e2134"
+  },
+  {
+   "admitted": true,
+   "appStateRoot": "0xa9588be9b6f5c9af0a4bed974ae8c8de17806e3e8fea993c158debc331432200",
+   "body": {
+    "target": "L",
+    "value": 300
+   },
+   "code": 0,
+   "detail": 0,
+   "name": "RATING_SET by D of L, no champion: 300 REP, no branch",
+   "op": "RATING_SET",
+   "principal": "D",
+   "records": 62,
+   "signer": "D",
+   "step": 28,
+   "timeMs": 1796986800000
+  },
+  {
+   "admitted": true,
+   "appStateRoot": "0xf5e1c318d1732c4b8fb43667f5cf26973d926164ef3083e816bd4490960094ca",
+   "body": {
+    "target": "L",
+    "value": -200
+   },
+   "code": 0,
+   "detail": 0,
+   "name": "RATING_SET by E of L, no champion: -200 REP, no branch",
+   "op": "RATING_SET",
+   "principal": "E",
+   "records": 62,
+   "signer": "E",
+   "step": 29,
+   "timeMs": 1796986800000
+  },
+  {
+   "admitted": true,
+   "appStateRoot": "0x793bb099ebe07a0bd789bdb2ea7a4f4ed0092aa8fc7673e9a650d69059f25f53",
+   "code": 0,
+   "detail": 0,
+   "name": "CHAMPION_CREATE: L marked at a score of 100, R runs and freezes nothing",
+   "op": "CHAMPION_CREATE",
+   "principal": "A",
+   "records": 64,
+   "returned": "0x7af9825826b5ba6fedded79c93beaa358c835a5b16fbbfcfeb53a4e58666544a",
+   "signer": "A",
+   "step": 30,
+   "timeMs": 1796986800000,
+   "txId": "0xdfb27f9c0f46d46c3f664059521f94a391956372394df1a14dedf3d2cc2c4368"
+  },
+  {
+   "appStateRoot": "0x910add3950891774b69cf0c59c26b17240ee8b6582b578138bc9e0fe2f5be5f5",
+   "fromValue": 300,
+   "name": "the rating scan cuts D's rating of L from 300 to 100",
+   "op": "rating scan unit",
+   "rater": "D",
+   "records": 64,
+   "repTotal": -100,
+   "step": 31,
+   "target": "L",
+   "timeMs": 1796986800000,
+   "toValue": 100
+  },
+  {
+   "admitted": false,
+   "appStateRoot": "0x910add3950891774b69cf0c59c26b17240ee8b6582b578138bc9e0fe2f5be5f5",
+   "body": {
+    "amount": 1000000000000000000,
+    "to": "E"
+   },
+   "code": 12608,
+   "detail": 0,
+   "frozenBy": "score",
+   "name": "a champion never frozen with its score below zero: L's transfer, step 9 reads the live score and refuses, free, writing nothing",
+   "op": "BALANCE_TRANSFER",
+   "principal": "zero",
+   "records": 64,
+   "refusedAtStep": 9,
+   "signer": "L",
+   "step": 32,
+   "timeMs": 1796986800000
+  }
+ ],
+ "classes": {
+  "identity": [
+   {
+    "class": "none",
+    "op": "CHAMPION_CREATE",
+    "ruleVersion": 15
+   },
+   {
+    "class": "POLICY",
+    "op": "CHAMPION_CREATE",
+    "ruleVersion": 17
+   },
+   {
+    "class": "none",
+    "op": "STORE_ROOT_SET",
+    "ruleVersion": 15
+   },
+   {
+    "class": "none",
+    "op": "STORE_ROOT_SET",
+    "ruleVersion": 17
+   },
+   {
+    "class": "none",
+    "op": "CHAMPION_UPDATE",
+    "ruleVersion": 15
+   },
+   {
+    "class": "POLICY",
+    "op": "CHAMPION_UPDATE",
+    "ruleVersion": 17
+   }
+  ],
+  "pauseWithSoloStop": {
+   "class": "STOP",
+   "code": "0x0212",
+   "op": "CHAMPION_UPDATE, a pause alone",
+   "policy": "the default policy with soloStop P",
+   "policyCancelSameSigners": "admitted by the solo stop",
+   "result": "SIGNER_THRESHOLD",
+   "ruleMet": null,
+   "signers": [
+    "P"
+   ]
+  },
+  "wallet": [
+   {
+    "class": "POLICY",
+    "locked": false,
+    "op": "CHAMPION_CREATE",
+    "result": "SIGNER_THRESHOLD",
+    "ruleMet": "POLICY",
+    "signers": [
+     "P"
+    ]
+   },
+   {
+    "class": "POLICY",
+    "locked": false,
+    "op": "CHAMPION_CREATE",
+    "result": "SIGNER_THRESHOLD",
+    "ruleMet": "POLICY",
+    "signers": [
+     "B"
+    ]
+   },
+   {
+    "class": "POLICY",
+    "locked": false,
+    "op": "CHAMPION_CREATE",
+    "result": "admitted",
+    "ruleMet": "POLICY",
+    "signers": [
+     "P",
+     "B"
+    ]
+   },
+   {
+    "class": "POLICY",
+    "locked": true,
+    "op": "CHAMPION_CREATE",
+    "result": "SIGNER_THRESHOLD",
+    "ruleMet": "POLICY",
+    "signers": [
+     "P"
+    ]
+   },
+   {
+    "class": "POLICY",
+    "locked": true,
+    "op": "CHAMPION_CREATE",
+    "result": "admitted",
+    "ruleMet": "POLICY",
+    "signers": [
+     "P",
+     "B"
+    ]
+   },
+   {
+    "class": "EVERYDAY",
+    "locked": false,
+    "op": "STORE_ROOT_SET",
+    "result": "admitted",
+    "ruleMet": "EVERYDAY",
+    "signers": [
+     "P"
+    ]
+   },
+   {
+    "class": "EVERYDAY",
+    "locked": false,
+    "op": "STORE_ROOT_SET",
+    "result": "SIGNER_THRESHOLD",
+    "ruleMet": null,
+    "signers": [
+     "B"
+    ]
+   },
+   {
+    "class": "EVERYDAY",
+    "locked": false,
+    "op": "STORE_ROOT_SET",
+    "result": "admitted",
+    "ruleMet": "MONEY",
+    "signers": [
+     "P",
+     "B"
+    ]
+   },
+   {
+    "class": "EVERYDAY",
+    "locked": true,
+    "op": "STORE_ROOT_SET",
+    "result": "WALLET_LOCKED",
+    "ruleMet": "EVERYDAY",
+    "signers": [
+     "P"
+    ]
+   },
+   {
+    "class": "EVERYDAY",
+    "locked": true,
+    "op": "STORE_ROOT_SET",
+    "result": "admitted",
+    "ruleMet": "MONEY",
+    "signers": [
+     "P",
+     "B"
+    ]
+   },
+   {
+    "class": "STOP",
+    "locked": false,
+    "op": "CHAMPION_UPDATE, a pause alone",
+    "result": "SIGNER_THRESHOLD",
+    "ruleMet": null,
+    "signers": [
+     "P"
+    ]
+   },
+   {
+    "class": "STOP",
+    "locked": false,
+    "op": "CHAMPION_UPDATE, a pause alone",
+    "result": "admitted",
+    "ruleMet": "STOP",
+    "signers": [
+     "B"
+    ]
+   },
+   {
+    "class": "STOP",
+    "locked": false,
+    "op": "CHAMPION_UPDATE, a pause alone",
+    "result": "SIGNER_THRESHOLD",
+    "ruleMet": null,
+    "signers": [
+     "P",
+     "B"
+    ]
+   },
+   {
+    "class": "STOP",
+    "locked": true,
+    "op": "CHAMPION_UPDATE, a pause alone",
+    "result": "SIGNER_THRESHOLD",
+    "ruleMet": null,
+    "signers": [
+     "P"
+    ]
+   },
+   {
+    "class": "STOP",
+    "locked": true,
+    "op": "CHAMPION_UPDATE, a pause alone",
+    "result": "SIGNER_THRESHOLD",
+    "ruleMet": null,
+    "signers": [
+     "P",
+     "B"
+    ]
+   },
+   {
+    "class": "POLICY",
+    "locked": false,
+    "op": "CHAMPION_UPDATE, an unpause",
+    "result": "SIGNER_THRESHOLD",
+    "ruleMet": "POLICY",
+    "signers": [
+     "P"
+    ]
+   },
+   {
+    "class": "POLICY",
+    "locked": false,
+    "op": "CHAMPION_UPDATE, an unpause",
+    "result": "SIGNER_THRESHOLD",
+    "ruleMet": "POLICY",
+    "signers": [
+     "B"
+    ]
+   },
+   {
+    "class": "POLICY",
+    "locked": false,
+    "op": "CHAMPION_UPDATE, an unpause",
+    "result": "admitted",
+    "ruleMet": "POLICY",
+    "signers": [
+     "P",
+     "B"
+    ]
+   },
+   {
+    "class": "POLICY",
+    "locked": true,
+    "op": "CHAMPION_UPDATE, an unpause",
+    "result": "SIGNER_THRESHOLD",
+    "ruleMet": "POLICY",
+    "signers": [
+     "P"
+    ]
+   },
+   {
+    "class": "POLICY",
+    "locked": true,
+    "op": "CHAMPION_UPDATE, an unpause",
+    "result": "admitted",
+    "ruleMet": "POLICY",
+    "signers": [
+     "P",
+     "B"
+    ]
+   },
+   {
+    "class": "POLICY",
+    "locked": false,
+    "op": "CHAMPION_UPDATE, a new cap",
+    "result": "SIGNER_THRESHOLD",
+    "ruleMet": "POLICY",
+    "signers": [
+     "P"
+    ]
+   },
+   {
+    "class": "POLICY",
+    "locked": false,
+    "op": "CHAMPION_UPDATE, a new cap",
+    "result": "SIGNER_THRESHOLD",
+    "ruleMet": "POLICY",
+    "signers": [
+     "B"
+    ]
+   },
+   {
+    "class": "POLICY",
+    "locked": false,
+    "op": "CHAMPION_UPDATE, a new cap",
+    "result": "admitted",
+    "ruleMet": "POLICY",
+    "signers": [
+     "P",
+     "B"
+    ]
+   },
+   {
+    "class": "POLICY",
+    "locked": true,
+    "op": "CHAMPION_UPDATE, a new cap",
+    "result": "SIGNER_THRESHOLD",
+    "ruleMet": "POLICY",
+    "signers": [
+     "P"
+    ]
+   },
+   {
+    "class": "POLICY",
+    "locked": true,
+    "op": "CHAMPION_UPDATE, a new cap",
+    "result": "admitted",
+    "ruleMet": "POLICY",
+    "signers": [
+     "P",
+     "B"
+    ]
+   }
+  ],
+  "walletBelowSeventeen": {
+   "CHAMPION_CREATE": null,
+   "STORE_ROOT_SET": null
+  }
+ },
+ "constants": {
+  "MAX_STORES": 4,
+  "STORE_GAP_MS": 3600000,
+  "UNFREEZE_WAIT_MS": 604800000,
+  "dayMs": 86400000,
+  "maxFee": 500000000000000000
+ },
+ "encodings": {
+  "championAndFounder": {
+   "flags": "0x03",
+   "value": "0x010100020101000000000000000128318db095bc92f4299abd0d181b0ce26ecb58ad000000000000000000000000000000000100000000000000000003"
+  },
+  "founderV1": {
+   "value": "0x010100010101000000000000000180593fb2b48e40ac75eee059cbdc9c413c697bfa0000000000000000000000000000000001000000000000000000"
+  },
+  "founderV2": {
+   "flags": "0x02",
+   "value": "0x010100020101000000000000000180593fb2b48e40ac75eee059cbdc9c413c697bfa000000000000000000000000000000000100000000000000000002"
+  },
+  "malformed": [
+   {
+    "case": "Principal at schemaVersion 2 with flags 0",
+    "result": "0x0101",
+    "value": "0x010100020101000000000000000128318db095bc92f4299abd0d181b0ce26ecb58ad000000000000000000000000000000000100000000000000000000"
+   },
+   {
+    "case": "Receivable at schemaVersion 2 with flags 0",
+    "result": "0x0101",
+    "value": "0x0904000200"
+   },
+   {
+    "case": "Principal at schemaVersion 2 with bit 2, which no rule defines",
+    "result": "0x0101",
+    "value": "0x010100020101000000000000000128318db095bc92f4299abd0d181b0ce26ecb58ad000000000000000000000000000000000100000000000000000004"
+   },
+   {
+    "case": "Receivable at schemaVersion 2 with bit 2, which no rule defines",
+    "result": "0x0101",
+    "value": "0x0904000204"
+   }
+  ],
+  "principalV1": {
+   "header": "0x01010001",
+   "v1Fields": "0x0101000000000000000128318db095bc92f4299abd0d181b0ce26ecb58ad0000000000000000000000000000000001000000000000000000",
+   "value": "0x010100010101000000000000000128318db095bc92f4299abd0d181b0ce26ecb58ad0000000000000000000000000000000001000000000000000000"
+  },
+  "principalV2": {
+   "family": "0x0101",
+   "fields": {
+    "anchor": "0x28318db095bc92f4299abd0d181b0ce26ecb58ad",
+    "createdHeight": 1,
+    "flags": 1,
+    "grants": 0,
+    "handle": "",
+    "kind": 1,
+    "mergedFrom": [],
+    "mergedInto": "0x0000000000000000000000000000000000000000000000000000000000000000",
+    "nonceFloor": 0,
+    "reconcileDay": 0,
+    "sessionKeys": 0,
+    "status": 1,
+    "wallets": 1
+   },
+   "flags": "0x01",
+   "header": "0x01010002",
+   "schemaVersion": 2,
+   "v1Fields": "0x0101000000000000000128318db095bc92f4299abd0d181b0ce26ecb58ad0000000000000000000000000000000001000000000000000000",
+   "value": "0x010100020101000000000000000128318db095bc92f4299abd0d181b0ce26ecb58ad000000000000000000000000000000000100000000000000000001"
+  },
+  "receivableV1": {
+   "value": "0x09040001"
+  },
+  "receivableV2": {
+   "flags": "0x01",
+   "header": "0x09040002",
+   "value": "0x0904000201"
+  }
+ },
+ "identity": {
+  "controlDue": [
+   {
+    "case": "a JOIN into K, proposed before K was marked",
+    "reason": 11,
+    "ruleVersion": 17
+   },
+   {
+    "case": "a JOIN into K when K is no longer ACTIVE: reason 1 first",
+    "reason": 1,
+    "ruleVersion": 17
+   },
+   {
+    "case": "a JOIN into K that 1.40's table lapses with reason 5",
+    "reason": 11,
+    "ruleVersion": 17
+   },
+   {
+    "case": "a REMOVE of K's wallet: reason 8 as before",
+    "reason": 8,
+    "ruleVersion": 17
+   },
+   {
+    "case": "a JOIN into Q, still valid",
+    "reason": null,
+    "ruleVersion": 17
+   },
+   {
+    "case": "a JOIN into K under rule version 15's rule set",
+    "reason": null,
+    "ruleVersion": 15
+   }
+  ],
+  "join": [
+   {
+    "case": "IDENTITY_JOIN into K at rule version 17",
+    "result": [
+     12627,
+     0
+    ]
+   },
+   {
+    "case": "the same check under rule version 15's rule set, which reads no flag",
+    "result": [
+     0,
+     0
+    ]
+   },
+   {
+    "case": "IDENTITY_JOIN into Q",
+    "result": [
+     0,
+     0
+    ]
+   }
+  ],
+  "merge": [
+   {
+    "case": "Q merges into K",
+    "result": [
+     12627,
+     0
+    ]
+   },
+   {
+    "case": "K merges into Q",
+    "result": [
+     12627,
+     65536
+    ]
+   },
+   {
+    "case": "C merges into Q",
+    "result": [
+     0,
+     0
+    ]
+   },
+   {
+    "case": "A, K's founder, merges into Q: a founder as q",
+    "result": [
+     12628,
+     65536
+    ]
+   },
+   {
+    "case": "Q merges into A, K's founder: a founder as p",
+    "result": [
+     0,
+     0
+    ]
+   },
+   {
+    "case": "A merges into Q under rule version 15's rule set, which reads no flag",
+    "result": [
+     0,
+     0
+    ]
+   }
+  ]
+ },
+ "laggedPass": {
+  "final": {
+   "K": {
+    "charterHash": "0x0ad3655fe3ee499699a15c6bee5bda6700b167c890bfb78b87eec886bd7d8743",
+    "clearAtMs": 0,
+    "dailyOutCap": 50000000000000000000,
+    "founder": "0x4d5adc3f27fc7555963c98d4514fe3161f86ed62745b82dff242867a770e9354",
+    "frozenSinceMs": 1797206460000,
+    "outDay": 0,
+    "outToday": 0,
+    "paused": 0
+   },
+   "L": {
+    "charterHash": "0x0ad3655fe3ee499699a15c6bee5bda6700b167c890bfb78b87eec886bd7d8743",
+    "clearAtMs": 1797811260000,
+    "dailyOutCap": 50000000000000000000,
+    "founder": "0x4d5adc3f27fc7555963c98d4514fe3161f86ed62745b82dff242867a770e9354",
+    "frozenSinceMs": 1797120000000,
+    "outDay": 0,
+    "outToday": 0,
+    "paused": 0
+   },
+   "Q": {
+    "charterHash": "0x0ad3655fe3ee499699a15c6bee5bda6700b167c890bfb78b87eec886bd7d8743",
+    "clearAtMs": 0,
+    "dailyOutCap": 50000000000000000000,
+    "founder": "0x4d5adc3f27fc7555963c98d4514fe3161f86ed62745b82dff242867a770e9354",
+    "frozenSinceMs": 0,
+    "outDay": 0,
+    "outToday": 0,
+    "paused": 0
+   }
+  },
+  "log": [
+   {
+    "admitted": true,
+    "appStateRoot": "0x90aa51f6f5ab616082b0d463e799807881634270f9c0160d07e37827082dc13c",
+    "code": 0,
+    "detail": 0,
+    "name": "CHAMPION_CREATE of K",
+    "op": "CHAMPION_CREATE",
+    "principal": "A",
+    "records": 60,
+    "returned": "0x597804cc3e7fb875067934a95f09f7bfa61ffd590be3ab2362c9e1037c6775d0",
+    "signer": "A",
+    "step": 0,
+    "timeMs": 1796983200000,
+    "txId": "0x11edb0b35bd8fb2d0448fbd68a7c52cf53bdbb0eb4aaa6e8fce9f45107efd1d1"
+   },
+   {
+    "admitted": true,
+    "appStateRoot": "0xc8b063710ac9088c1ba9ab8793c144e9966b773e1a916039b3f4a42b71ae0e40",
+    "code": 0,
+    "detail": 0,
+    "name": "RATING_SET by D of K: -5, score 5",
+    "op": "RATING_SET",
+    "principal": "D",
+    "records": 61,
+    "returned": 0,
+    "signer": "D",
+    "step": 1,
+    "timeMs": 1796983200000
+   },
+   {
+    "admitted": true,
+    "appStateRoot": "0x4e88a7375bce9023c8e4b6d69463780688145f093aaa8feb48cb26162f760814",
+    "code": 0,
+    "detail": 0,
+    "name": "CHAMPION_CREATE of L",
+    "op": "CHAMPION_CREATE",
+    "principal": "A",
+    "records": 63,
+    "returned": "0x7af9825826b5ba6fedded79c93beaa358c835a5b16fbbfcfeb53a4e58666544a",
+    "signer": "A",
+    "step": 2,
+    "timeMs": 1796983200000,
+    "txId": "0xdfb27f9c0f46d46c3f664059521f94a391956372394df1a14dedf3d2cc2c4368"
+   },
+   {
+    "admitted": true,
+    "appStateRoot": "0xc4f8432a075f5f85651c0eabb4a7a54d70f436e51bc9e85e4271f7cd6d5a283d",
+    "code": 0,
+    "detail": 0,
+    "name": "RATING_SET by D of L: -5, score 5",
+    "op": "RATING_SET",
+    "principal": "D",
+    "records": 64,
+    "returned": 0,
+    "signer": "D",
+    "step": 3,
+    "timeMs": 1796983200000
+   },
+   {
+    "admitted": true,
+    "appStateRoot": "0xb6f1014d18a8a8e0c44f53f6526a6c581f81983d6cce494d1a3f8e286f926adf",
+    "code": 0,
+    "detail": 0,
+    "name": "CHAMPION_CREATE of Q",
+    "op": "CHAMPION_CREATE",
+    "principal": "A",
+    "records": 66,
+    "returned": "0x38ec91c96a25d60060a18245d02ec5680c7ea32b37acf12ea7901f78e711cc50",
+    "signer": "A",
+    "step": 4,
+    "timeMs": 1796983200000,
+    "txId": "0x4554369196c6c646eb5fe6bca12dee0a05644c557f6b07ac05a9cc4075d563cf"
+   },
+   {
+    "admitted": true,
+    "appStateRoot": "0xba0b032597b747558e7c38c5aaa98714d7fd46514a750c96ebf355f71cd19e65",
+    "code": 0,
+    "detail": 0,
+    "name": "RATING_SET by D of Q: -5, score 5",
+    "op": "RATING_SET",
+    "principal": "D",
+    "records": 67,
+    "returned": 0,
+    "signer": "D",
+    "step": 5,
+    "timeMs": 1796983200000
+   },
+   {
+    "appStateRoot": "0x117a253a5f7964c0f63c959be099f1ebbefbb5fdf8b21743b9c4e55da1b9d2e9",
+    "name": "TDH day 20799 applied",
+    "op": "TDH_DAILY_APPLY",
+    "records": 67,
+    "step": 6,
+    "timeMs": 1797033600000
+   },
+   {
+    "appStateRoot": "0x703e46d378cf8bc84c42807abf2ea46b259ae8773c682befb8fe73b1cb50312e",
+    "championScan": {
+     "count": 3,
+     "finishedDay": 20798,
+     "next": 2,
+     "scanDay": 20799
+    },
+    "name": "day D's rating scan finishes at 23:59:30; D's pass starts, one unit: Q at ChampionAt[2], score 5, no change",
+    "op": "champion pass",
+    "records": 67,
+    "step": 7,
+    "timeMs": 1797119970000,
+    "units": [
+     {
+      "case": 0,
+      "champion": "0x38ec91c96a25d60060a18245d02ec5680c7ea32b37acf12ea7901f78e711cc50"
+     }
+    ]
+   },
+   {
+    "appStateRoot": "0xded764f3dee0cceb37fd4ca5886c388e31f00509197227a6029531f63f2c69e6",
+    "name": "TDH day 20800 applied",
+    "op": "TDH_DAILY_APPLY",
+    "records": 67,
+    "step": 8,
+    "timeMs": 1797120000000
+   },
+   {
+    "appStateRoot": "0x16537ce00880e468c6dda9d67617713f536b57bfda411fdc9a0868d0d918e79b",
+    "championScan": {
+     "count": 3,
+     "finishedDay": 20798,
+     "next": 1,
+     "scanDay": 20799
+    },
+    "name": "D + 1 applied at 00:00, the pass under way: the unit for L reads D + 1's cap of 0, score -5, and L's freeze starts",
+    "op": "champion pass",
+    "records": 67,
+    "step": 9,
+    "timeMs": 1797120000000,
+    "units": [
+     {
+      "case": 1,
+      "champion": "0x7af9825826b5ba6fedded79c93beaa358c835a5b16fbbfcfeb53a4e58666544a"
+     }
+    ]
+   },
+   {
+    "appStateRoot": "0xb5fcd6b7d271b8405b39bde71386c5a5e430fcd050bf4eb0e2ad4c9352972009",
+    "championScan": {
+     "count": 3,
+     "finishedDay": 20799,
+     "next": 0,
+     "scanDay": 0
+    },
+    "name": "the unit for K, D + 1's cap of 10: no change; D's pass ends",
+    "op": "champion pass",
+    "records": 67,
+    "step": 10,
+    "timeMs": 1797120030000,
+    "units": [
+     {
+      "case": 0,
+      "champion": "0x597804cc3e7fb875067934a95f09f7bfa61ffd590be3ab2362c9e1037c6775d0"
+     }
+    ]
+   },
+   {
+    "appStateRoot": "0x4ee3790c611a43ce70dcf625e25f406e6c770703a69d45b6069549b6254a364a",
+    "name": "TDH day 20801 applied",
+    "op": "TDH_DAILY_APPLY",
+    "records": 67,
+    "step": 11,
+    "timeMs": 1797206400000
+   },
+   {
+    "appStateRoot": "0x4ee3790c611a43ce70dcf625e25f406e6c770703a69d45b6069549b6254a364a",
+    "championScan": {
+     "count": 3,
+     "finishedDay": 20799,
+     "next": 0,
+     "scanDay": 0
+    },
+    "name": "D + 2 applied while D + 1's rating scan runs: no pass starts until the rating scan has finished the day",
+    "op": "champion pass",
+    "records": 67,
+    "step": 12,
+    "timeMs": 1797206430000,
+    "units": []
+   },
+   {
+    "appStateRoot": "0xe1533eed8b4232062f0139f2ff580d09349bf313e46512e63207469997dcbd96",
+    "championScan": {
+     "count": 3,
+     "finishedDay": 20801,
+     "next": 0,
+     "scanDay": 0
+    },
+    "name": "the rating scan took D + 2; the next pass takes D + 2 in one block: Q no change, L back at 5 and its wait starts, K's freeze starts; D + 1 gets no pass of its own",
+    "op": "champion pass",
+    "records": 67,
+    "step": 13,
+    "timeMs": 1797206460000,
+    "units": [
+     {
+      "case": 0,
+      "champion": "0x38ec91c96a25d60060a18245d02ec5680c7ea32b37acf12ea7901f78e711cc50"
+     },
+     {
+      "case": 3,
+      "champion": "0x7af9825826b5ba6fedded79c93beaa358c835a5b16fbbfcfeb53a4e58666544a"
+     },
+     {
+      "case": 1,
+      "champion": "0x597804cc3e7fb875067934a95f09f7bfa61ffd590be3ab2362c9e1037c6775d0"
+     }
+    ]
+   }
+  ]
+ },
+ "networkId": "0x53929f81f84ac199d1155e0cff0ae25cc43ca45d7434abdabf675c583f1c02b5",
+ "persons": {
+  "A": {
+   "id": "0x4d5adc3f27fc7555963c98d4514fe3161f86ed62745b82dff242867a770e9354",
+   "wallet": "0x80593fb2b48e40ac75eee059cbdc9c413c697bfa"
+  },
+  "C": {
+   "id": "0x26b930d208b5a7574e6df0aaa5e49c02bc917a3fb76627388b7f9141d7e92a48",
+   "wallet": "0x45e5d5f799ead4cc9aff296b16ab674468007e4d"
+  },
+  "D": {
+   "id": "0xb90b334570ce181a196587503f340cb200ec18b7bfa52d16c167951a8af7ebf1",
+   "wallet": "0xc059105db8856d62fa40191815497fd88c633829"
+  },
+  "E": {
+   "id": "0x1b5c3617bb4971d5b3a68c2c0805fca5197b04d8ec14664970554496f32e9274",
+   "wallet": "0x264562e7be302556a28a382e4b3c01c5ca1981a5"
+  },
+  "F": {
+   "id": "0xcd340a6fee046313fc9c34703c536690b1606fe1a350119ef08e0efcfccb22f1",
+   "wallet": "0x21976a1f6b8f40a4b9298b4537971d1a5b130b93"
+  },
+  "K": {
+   "id": "0x597804cc3e7fb875067934a95f09f7bfa61ffd590be3ab2362c9e1037c6775d0",
+   "wallet": "0x28318db095bc92f4299abd0d181b0ce26ecb58ad"
+  },
+  "L": {
+   "id": "0x7af9825826b5ba6fedded79c93beaa358c835a5b16fbbfcfeb53a4e58666544a",
+   "wallet": "0x3ab3f44d05b581fb68d3ead22b73999430b58a13"
+  },
+  "M": {
+   "id": "0x64f05ec726196a72926e6d97c0f44b0b04f5f17fbdd92b40cadc886796d6a980",
+   "wallet": "0x9a2e226edc7c2144a334c7639ae9159f66c37670"
+  },
+  "N": {
+   "id": "0xe44ca78c1cf2fc6431451326091319eee109c49dd2ddbcd39df6068901ffde90",
+   "wallet": "0x498be9dd67c74b755b597168f493c4c175361940"
+  },
+  "P": {
+   "id": "0xe92e73634abd1e42c32de250f1180a580da043b1259c8b57283fb6a511ba8fb7",
+   "wallet": "0xa34fd15667e4d99fdc70538a5c5bca20f5c75d10"
+  },
+  "Q": {
+   "id": "0x38ec91c96a25d60060a18245d02ec5680c7ea32b37acf12ea7901f78e711cc50",
+   "wallet": "0xc50fdd12ad1d9d6e80a72a36dd10d2ff97f97dba"
+  }
+ },
+ "prices": {
+  "CHAMPION_CREATE": {
+   "admission": 151400,
+   "handlerWorstBytes": 504,
+   "leastMaxWork": 278400,
+   "opWork": 151400,
+   "step9Bound": 253200
+  },
+  "CHAMPION_UPDATE": {
+   "admission": 35400,
+   "handlerWorstBytes": 0,
+   "leastMaxWork": 137200,
+   "opWork": 35400,
+   "step9Bound": 137200
+  },
+  "STORE_ROOT_SET": {
+   "admission": 40100,
+   "handlerWorstBytes": 192,
+   "leastMaxWork": 151500,
+   "opWork": 30700,
+   "step9Bound": 141900
+  },
+  "championChecks": 9400,
+  "championChecksByRuleVersion": {
+   "17": {
+    "c": 9400,
+    "shared": 13100,
+    "zero": 13100
+   }
+  },
+  "championChecksPrincipalZero": 13100,
+  "passUnit": {
+   "records": 1,
+   "ru": 13100,
+   "sharedRecord": "ChampionScan"
+  },
+  "ratingBranch": 4700
+ },
+ "rule": [
+  {
+   "after": {
+    "clearAtMs": 0,
+    "frozenSinceMs": 1796983200000
+   },
+   "before": {
+    "clearAtMs": 0,
+    "frozenSinceMs": 0
+   },
+   "case": "not frozen, s below 0: a freeze starts",
+   "rCase": 1,
+   "s": -1,
+   "t": 1796983200000
+  },
+  {
+   "after": {
+    "clearAtMs": 0,
+    "frozenSinceMs": 0
+   },
+   "before": {
+    "clearAtMs": 0,
+    "frozenSinceMs": 0
+   },
+   "case": "not frozen, s at 0: nothing",
+   "rCase": 0,
+   "s": 0,
+   "t": 1796983200000
+  },
+  {
+   "after": {
+    "clearAtMs": 0,
+    "frozenSinceMs": 1796983199995
+   },
+   "before": {
+    "clearAtMs": 0,
+    "frozenSinceMs": 1796983199995
+   },
+   "case": "frozen, no wait, s below 0: nothing",
+   "rCase": 0,
+   "s": -1,
+   "t": 1796983200000
+  },
+  {
+   "after": {
+    "clearAtMs": 1797588000000,
+    "frozenSinceMs": 1796983199995
+   },
+   "before": {
+    "clearAtMs": 0,
+    "frozenSinceMs": 1796983199995
+   },
+   "case": "frozen, no wait, s at 0: the wait starts",
+   "rCase": 3,
+   "s": 0,
+   "t": 1796983200000
+  },
+  {
+   "after": {
+    "clearAtMs": 0,
+    "frozenSinceMs": 1796983199995
+   },
+   "before": {
+    "clearAtMs": 1796983200009,
+    "frozenSinceMs": 1796983199995
+   },
+   "case": "waiting, s below 0: the wait is reset",
+   "rCase": 2,
+   "s": -1,
+   "t": 1796983200000
+  },
+  {
+   "after": {
+    "clearAtMs": 1796983200009,
+    "frozenSinceMs": 1796983199995
+   },
+   "before": {
+    "clearAtMs": 1796983200009,
+    "frozenSinceMs": 1796983199995
+   },
+   "case": "waiting, s at 0: nothing",
+   "rCase": 0,
+   "s": 0,
+   "t": 1796983200000
+  },
+  {
+   "after": {
+    "clearAtMs": 1796983200000,
+    "frozenSinceMs": 1796983199995
+   },
+   "before": {
+    "clearAtMs": 1796983200000,
+    "frozenSinceMs": 1796983199995
+   },
+   "case": "the wait has passed (clearAtMs at t): not frozen; s at 0: nothing",
+   "rCase": 0,
+   "s": 0,
+   "t": 1796983200000
+  },
+  {
+   "after": {
+    "clearAtMs": 0,
+    "frozenSinceMs": 1796983200000
+   },
+   "before": {
+    "clearAtMs": 1796983200000,
+    "frozenSinceMs": 1796983199995
+   },
+   "case": "the wait has passed; s below 0: a new freeze",
+   "rCase": 1,
+   "s": -1,
+   "t": 1796983200000
+  }
+ ],
+ "ruleVersion": 17,
+ "sequence": {
+  "aiDifferences": [
+   {
+    "aiVector": null,
+    "difference": "P61's: an identity whose wallet never signed is marked; 6529 AI refuses it 0x3153",
+    "step": 3
+   },
+   {
+    "aiVector": 5,
+    "difference": "to W from C's wallet at principal zero; 6529 AI sends to c, recipientKind 1, at principal C",
+    "step": 6
+   },
+   {
+    "aiVector": 6,
+    "difference": "W's at principal zero; 6529 AI's at principal c from c's balance",
+    "step": 7
+   },
+   {
+    "aiVector": 8,
+    "difference": "W's at principal zero, admitted, and refused 0x3144 in its handler, charged; 6529 AI's at principal c, refused at step 9",
+    "step": 9
+   },
+   {
+    "aiVector": 9,
+    "difference": "W's at principal zero; 6529 AI's at principal c",
+    "step": 10
+   },
+   {
+    "aiVector": 10,
+    "difference": "0x3144 names header field 13, maxFee; 6529 AI gives detail 0",
+    "step": 11
+   },
+   {
+    "aiVector": 12,
+    "difference": "0x314A names field 1; 6529 AI gives detail 0",
+    "step": 13
+   },
+   {
+    "aiVector": 20,
+    "difference": "a STORE_ROOT_SET at principal c, which moves no money; 6529 AI's is a transfer at principal c from c's balance",
+    "step": 21
+   },
+   {
+    "aiVector": 22,
+    "difference": "to W from E's wallet at principal zero; 6529 AI sends to c, recipientKind 1, at principal E",
+    "step": 23
+   },
+   {
+    "aiVector": 26,
+    "difference": "0x3151 names field 1; 6529 AI gives detail 0",
+    "step": 27
+   },
+   {
+    "aiVector": 28,
+    "difference": "W's at principal zero; 6529 AI's at principal c",
+    "step": 29
+   },
+   {
+    "aiVector": 30,
+    "difference": "W's at principal zero; 6529 AI's at principal c",
+    "step": 31
+   }
+  ],
+  "aiSteps": 31,
+  "aiVectors": 30,
+  "final": {
+   "championAt": [
+    "0xe44ca78c1cf2fc6431451326091319eee109c49dd2ddbcd39df6068901ffde90",
+    "0x597804cc3e7fb875067934a95f09f7bfa61ffd590be3ab2362c9e1037c6775d0"
+   ],
+   "championK": {
+    "charterHash": "0xee4e13842c30de3e2b6a2a0176a6847bc479d342b0a46a18ff0debf353fb0bd5",
+    "clearAtMs": 0,
+    "dailyOutCap": 40000000000000000000,
+    "founder": "0x4d5adc3f27fc7555963c98d4514fe3161f86ed62745b82dff242867a770e9354",
+    "frozenSinceMs": 1798643880000,
+    "outDay": 20817,
+    "outToday": 4000000000000000000,
+    "paused": 0
+   },
+   "championN": {
+    "charterHash": "0x0ad3655fe3ee499699a15c6bee5bda6700b167c890bfb78b87eec886bd7d8743",
+    "clearAtMs": 0,
+    "dailyOutCap": 50000000000000000000,
+    "founder": "0x4d5adc3f27fc7555963c98d4514fe3161f86ed62745b82dff242867a770e9354",
+    "frozenSinceMs": 0,
+    "outDay": 0,
+    "outToday": 0,
+    "paused": 0
+   },
+   "championScan": {
+    "count": 2,
+    "finishedDay": 20810,
+    "next": 0,
+    "scanDay": 0
+   },
+   "storesK": {
+    "0": {
+     "cid": "0x015512207408e117b2a5e644a8ba478cce567ba280b365d666764f86c7f456830b9c5f58",
+     "flags": 0,
+     "sizeBytes": 4096,
+     "updatedMs": 1797686100000,
+     "version": 3
+    },
+    "1": {
+     "cid": "0x015512208fe8244c038a1a69be91be8e391950b466baf0ab4516969e54d5cdae6cef30fd",
+     "flags": 1,
+     "sizeBytes": 70000,
+     "updatedMs": 1797682500000,
+     "version": 2
+    }
+   }
+  },
+  "log": [
+   {
+    "admitted": true,
+    "appStateRoot": "0x3020122e183148795ca6030f169d4bbfd8411fc7d8d375b144347f8d9dbd0cb3",
+    "code": 12611,
+    "detail": 262144,
+    "name": "CHAMPION_CREATE with consent signed by another identity's wallet",
+    "op": "CHAMPION_CREATE",
+    "principal": "A",
+    "records": 57,
+    "signer": "A",
+    "step": 0,
+    "timeMs": 1796983200000,
+    "txId": "0xddfc53c322e9af3a355a198c31514dd37c626cd2acd2f64d1eea25b359fb0aad"
+   },
+   {
+    "admitted": true,
+    "appStateRoot": "0x3020122e183148795ca6030f169d4bbfd8411fc7d8d375b144347f8d9dbd0cb3",
+    "code": 12627,
+    "detail": 65536,
+    "name": "CHAMPION_CREATE of an identity with two wallets",
+    "op": "CHAMPION_CREATE",
+    "principal": "A",
+    "records": 57,
+    "signer": "A",
+    "step": 1,
+    "timeMs": 1796983200000,
+    "txId": "0x0c0b14cc89624f72b58f04fa52de6e0b26789e69cf70137684a3c16623d609af"
+   },
+   {
+    "admitted": true,
+    "after": {
+     "founderFlags": 2,
+     "founderVersion": 2,
+     "receivableN": {
+      "flags": 1
+     }
+    },
+    "appStateRoot": "0xc532f4b95422374f54306836c3498bfb1e128006deea9bee9f22d1bbb622a8c0",
+    "code": 0,
+    "detail": 0,
+    "name": "CHAMPION_CREATE of an identity whose wallet has never signed: the consent is its signature, and its Receivable is written at schemaVersion 2 (6529 AI refuses it 0x3153); A's Principal gains FOUNDER, schemaVersion 2",
+    "op": "CHAMPION_CREATE",
+    "principal": "A",
+    "records": 61,
+    "returned": "0xe44ca78c1cf2fc6431451326091319eee109c49dd2ddbcd39df6068901ffde90",
+    "signer": "A",
+    "step": 2,
+    "timeMs": 1796983200000,
+    "txId": "0xc6e801b47934942025f2d55d0c7f592c33cf345e50a6b5512df5fc457decb111"
+   },
+   {
+    "admitted": true,
+    "after": {
+     "champion": {
+      "charterHash": "0x0ad3655fe3ee499699a15c6bee5bda6700b167c890bfb78b87eec886bd7d8743",
+      "clearAtMs": 0,
+      "dailyOutCap": 50000000000000000000,
+      "founder": "0x4d5adc3f27fc7555963c98d4514fe3161f86ed62745b82dff242867a770e9354",
+      "frozenSinceMs": 0,
+      "outDay": 0,
+      "outToday": 0,
+      "paused": 0
+     },
+     "championScan": {
+      "count": 2,
+      "finishedDay": 20798,
+      "next": 0,
+      "scanDay": 0
+     },
+     "founderFlags": 2,
+     "principalVersion": 2,
+     "receivable": {
+      "flags": 1
+     }
+    },
+    "appStateRoot": "0x67f913b9c1b56e8d6cba4ba12b8ae7d2ea414e0f3c50abcf2e49e6a099d0049d",
+    "code": 0,
+    "detail": 0,
+    "name": "CHAMPION_CREATE by founder A of identity K, K's wallet consenting; A's Principal has FOUNDER already, from N's creation",
+    "op": "CHAMPION_CREATE",
+    "principal": "A",
+    "records": 63,
+    "returned": "0x597804cc3e7fb875067934a95f09f7bfa61ffd590be3ab2362c9e1037c6775d0",
+    "signer": "A",
+    "step": 3,
+    "timeMs": 1796983200000,
+    "txId": "0x11edb0b35bd8fb2d0448fbd68a7c52cf53bdbb0eb4aaa6e8fce9f45107efd1d1"
+   },
+   {
+    "admitted": true,
+    "appStateRoot": "0x67f913b9c1b56e8d6cba4ba12b8ae7d2ea414e0f3c50abcf2e49e6a099d0049d",
+    "code": 4099,
+    "detail": 65536,
+    "name": "CHAMPION_CREATE of K again",
+    "op": "CHAMPION_CREATE",
+    "principal": "A",
+    "records": 63,
+    "signer": "A",
+    "step": 4,
+    "timeMs": 1796983200000,
+    "txId": "0x11edb0b35bd8fb2d0448fbd68a7c52cf53bdbb0eb4aaa6e8fce9f45107efd1d1"
+   },
+   {
+    "admitted": true,
+    "after": {
+     "championWallet": 300000000000000000000
+    },
+    "appStateRoot": "0x7cd59b93ba7f0f8f4d154c6b6f2faa344f0facefc25f61070a3eca6f9d2dbf89",
+    "code": 0,
+    "detail": 0,
+    "name": "C's wallet sends 100 to the champion's wallet",
+    "op": "BALANCE_TRANSFER",
+    "principal": "zero",
+    "records": 63,
+    "signer": "C",
+    "step": 5,
+    "timeMs": 1796983500000
+   },
+   {
+    "admitted": true,
+    "after": {
+     "charterHash": "0x0ad3655fe3ee499699a15c6bee5bda6700b167c890bfb78b87eec886bd7d8743",
+     "clearAtMs": 0,
+     "dailyOutCap": 50000000000000000000,
+     "founder": "0x4d5adc3f27fc7555963c98d4514fe3161f86ed62745b82dff242867a770e9354",
+     "frozenSinceMs": 0,
+     "outDay": 20798,
+     "outToday": 10500000000000000000,
+     "paused": 0,
+     "repTotal": 0,
+     "tdh": 0
+    },
+    "appStateRoot": "0x3856d305933e63c340203b25938f504941bce66c0737ab521fff2aa352035fc2",
+    "championOf": "0x597804cc3e7fb875067934a95f09f7bfa61ffd590be3ab2362c9e1037c6775d0",
+    "code": 0,
+    "detail": 0,
+    "name": "the champion's wallet pays 10",
+    "netFall": 10000000000000000000,
+    "op": "BALANCE_TRANSFER",
+    "principal": "zero",
+    "records": 64,
+    "signer": "K",
+    "step": 6,
+    "timeMs": 1796983500000
+   },
+   {
+    "admitted": true,
+    "after": {
+     "charterHash": "0x0ad3655fe3ee499699a15c6bee5bda6700b167c890bfb78b87eec886bd7d8743",
+     "clearAtMs": 0,
+     "dailyOutCap": 50000000000000000000,
+     "founder": "0x4d5adc3f27fc7555963c98d4514fe3161f86ed62745b82dff242867a770e9354",
+     "frozenSinceMs": 0,
+     "outDay": 20798,
+     "outToday": 16000000000000000000,
+     "paused": 0,
+     "repTotal": 0,
+     "tdh": 0
+    },
+    "appStateRoot": "0xd21888fac8ff793e02b65e3fdcf428aeee9a5931452f6fd2c1842594ca7da9ae",
+    "championOf": "0x597804cc3e7fb875067934a95f09f7bfa61ffd590be3ab2362c9e1037c6775d0",
+    "code": 0,
+    "detail": 0,
+    "name": "the champion's wallet pays 5",
+    "netFall": 5000000000000000000,
+    "op": "BALANCE_TRANSFER",
+    "principal": "zero",
+    "records": 64,
+    "signer": "K",
+    "step": 7,
+    "timeMs": 1796983500000
+   },
+   {
+    "admitted": true,
+    "after": {
+     "championWallet": 285000000000000000000,
+     "charterHash": "0x0ad3655fe3ee499699a15c6bee5bda6700b167c890bfb78b87eec886bd7d8743",
+     "clearAtMs": 0,
+     "dailyOutCap": 50000000000000000000,
+     "founder": "0x4d5adc3f27fc7555963c98d4514fe3161f86ed62745b82dff242867a770e9354",
+     "frozenSinceMs": 0,
+     "outDay": 20798,
+     "outToday": 16500000000000000000,
+     "paused": 0,
+     "repTotal": 0,
+     "tdh": 0
+    },
+    "appStateRoot": "0xd1e0a4e3b39672e9ec5b42ab79341bdef633ce0b203bd04e0bd4f51d00ba9f7a",
+    "championOf": "0x597804cc3e7fb875067934a95f09f7bfa61ffd590be3ab2362c9e1037c6775d0",
+    "code": 12612,
+    "detail": 0,
+    "name": "16 sent today with fees; 33.5 and a base unit more: step 9 counts maxFee alone and admits it, and the handler's net fall passes the cap of 50, so it fails 0x3144, charged, its transfer undone and its maxFee counted (6529 AI refuses it at step 9)",
+    "netFall": 0,
+    "op": "BALANCE_TRANSFER",
+    "principal": "zero",
+    "records": 64,
+    "signer": "K",
+    "step": 8,
+    "timeMs": 1796983500000
+   },
+   {
+    "admitted": true,
+    "after": {
+     "charterHash": "0x0ad3655fe3ee499699a15c6bee5bda6700b167c890bfb78b87eec886bd7d8743",
+     "clearAtMs": 0,
+     "dailyOutCap": 50000000000000000000,
+     "founder": "0x4d5adc3f27fc7555963c98d4514fe3161f86ed62745b82dff242867a770e9354",
+     "frozenSinceMs": 0,
+     "outDay": 20798,
+     "outToday": 50000000000000000000,
+     "paused": 0,
+     "repTotal": 0,
+     "tdh": 0
+    },
+    "appStateRoot": "0x0ccaf64567783047068db4d1f894dab1a2592b470e6e2a63fd2b5f808197ebe8",
+    "championOf": "0x597804cc3e7fb875067934a95f09f7bfa61ffd590be3ab2362c9e1037c6775d0",
+    "code": 0,
+    "detail": 0,
+    "name": "exactly 50 with maxFee: 16.5 counted, 0.5 maxFee and a net fall of 33",
+    "netFall": 33000000000000000000,
+    "op": "BALANCE_TRANSFER",
+    "principal": "zero",
+    "records": 64,
+    "signer": "K",
+    "step": 9,
+    "timeMs": 1796983500000
+   },
+   {
+    "admitted": false,
+    "appStateRoot": "0x0ccaf64567783047068db4d1f894dab1a2592b470e6e2a63fd2b5f808197ebe8",
+    "code": 12612,
+    "detail": 17629184,
+    "name": "the cap reached: a store update's maxFee alone passes it",
+    "op": "STORE_ROOT_SET",
+    "principal": "K",
+    "records": 64,
+    "refusedAtStep": 9,
+    "signer": "K",
+    "step": 10,
+    "timeMs": 1796983500000,
+    "txId": "0x87ee16b4dffc2344b5e45d1fc78d9b7372776ead632c59e8bbd0da2463dbbdfd"
+   },
+   {
+    "admitted": true,
+    "after": {
+     "charterHash": "0x0ad3655fe3ee499699a15c6bee5bda6700b167c890bfb78b87eec886bd7d8743",
+     "clearAtMs": 0,
+     "dailyOutCap": 50000000000000000000,
+     "founder": "0x4d5adc3f27fc7555963c98d4514fe3161f86ed62745b82dff242867a770e9354",
+     "frozenSinceMs": 0,
+     "outDay": 20799,
+     "outToday": 500000000000000000,
+     "paused": 0,
+     "repTotal": 0,
+     "tdh": 0
+    },
+    "appStateRoot": "0xe9a40e8ceba59b9e3bfa89ee242379607349876be2460851958af4a5326de404",
+    "championOf": "0x597804cc3e7fb875067934a95f09f7bfa61ffd590be3ab2362c9e1037c6775d0",
+    "code": 0,
+    "detail": 0,
+    "name": "the next day: store 0, public, version 1",
+    "netFall": 0,
+    "op": "STORE_ROOT_SET",
+    "principal": "K",
+    "records": 65,
+    "signer": "K",
+    "step": 11,
+    "timeMs": 1797069900000,
+    "txId": "0x87ee16b4dffc2344b5e45d1fc78d9b7372776ead632c59e8bbd0da2463dbbdfd"
+   },
+   {
+    "admitted": true,
+    "appStateRoot": "0xc9d5ebe521634a1c28159fe4b965b87ae5b103d50056fc7c742f02f6bf03af1e",
+    "championOf": "0x597804cc3e7fb875067934a95f09f7bfa61ffd590be3ab2362c9e1037c6775d0",
+    "code": 12618,
+    "detail": 65536,
+    "name": "store 0, version 2, 30 minutes later",
+    "netFall": 0,
+    "op": "STORE_ROOT_SET",
+    "principal": "K",
+    "records": 65,
+    "signer": "K",
+    "step": 12,
+    "timeMs": 1797071700000,
+    "txId": "0xe4331d1f99ec61dda867d3dcd0768ac1c5b7d87baff771f2f2ff2881bcbf679a"
+   },
+   {
+    "admitted": true,
+    "appStateRoot": "0x0e97e4c9d3035b75fafc8dc2ebe01edad3a529968e5f826963a68a710c84f35e",
+    "championOf": "0x597804cc3e7fb875067934a95f09f7bfa61ffd590be3ab2362c9e1037c6775d0",
+    "code": 0,
+    "detail": 0,
+    "name": "store 0, version 2, exactly an hour after version 1",
+    "netFall": 0,
+    "op": "STORE_ROOT_SET",
+    "principal": "K",
+    "records": 65,
+    "signer": "K",
+    "step": 13,
+    "timeMs": 1797073500000,
+    "txId": "0xe4331d1f99ec61dda867d3dcd0768ac1c5b7d87baff771f2f2ff2881bcbf679a"
+   },
+   {
+    "admitted": true,
+    "appStateRoot": "0xc7b3b0e9eb1fe6e34f7ab8f6e6e11e02ac8c3b99590917219403ce09ba67c47a",
+    "championOf": "0x597804cc3e7fb875067934a95f09f7bfa61ffd590be3ab2362c9e1037c6775d0",
+    "code": 12620,
+    "detail": 131072,
+    "name": "store 0 marked encrypted, after a public first root",
+    "netFall": 0,
+    "op": "STORE_ROOT_SET",
+    "principal": "K",
+    "records": 65,
+    "signer": "K",
+    "step": 14,
+    "timeMs": 1797073500000,
+    "txId": "0x4b809d2446fdcc176f8ffff8f445b1e009d963fb8fdc65717b93ca4eb7f7cdfb"
+   },
+   {
+    "admitted": true,
+    "appStateRoot": "0x31272db0adb71e494071f011f5bc46f67d797a02a63b4c8d96dec82b1926941e",
+    "championOf": "0x597804cc3e7fb875067934a95f09f7bfa61ffd590be3ab2362c9e1037c6775d0",
+    "code": 0,
+    "detail": 0,
+    "name": "store 1, encrypted, version 1",
+    "netFall": 0,
+    "op": "STORE_ROOT_SET",
+    "principal": "K",
+    "records": 66,
+    "signer": "K",
+    "step": 15,
+    "timeMs": 1797073500000,
+    "txId": "0x9a15dc42ef0800755b34aed30364e1b9c1388bb336176cd91b2c67f299d62e10"
+   },
+   {
+    "admitted": false,
+    "appStateRoot": "0x31272db0adb71e494071f011f5bc46f67d797a02a63b4c8d96dec82b1926941e",
+    "code": 269,
+    "detail": 65536,
+    "name": "store 4: there are 4 stores, 0 to 3",
+    "op": "STORE_ROOT_SET",
+    "principal": "K",
+    "records": 66,
+    "refusedAtStep": 6,
+    "signer": "K",
+    "step": 16,
+    "timeMs": 1797073500000,
+    "txId": "0x9633c7a571c4d360c1dc34b96a98161f72862e7a52b3e5fcc5a2b4046ee448e4"
+   },
+   {
+    "admitted": true,
+    "after": {
+     "charterHash": "0x0ad3655fe3ee499699a15c6bee5bda6700b167c890bfb78b87eec886bd7d8743",
+     "clearAtMs": 0,
+     "dailyOutCap": 50000000000000000000,
+     "founder": "0x4d5adc3f27fc7555963c98d4514fe3161f86ed62745b82dff242867a770e9354",
+     "frozenSinceMs": 0,
+     "outDay": 20799,
+     "outToday": 2500000000000000000,
+     "paused": 0,
+     "repTotal": 3000,
+     "tdh": 0
+    },
+    "appStateRoot": "0x97a864d167613487bd4eaf0b1b677977ac27a765952b43e73e1ea937a05db349",
+    "code": 0,
+    "detail": 0,
+    "name": "RATING_SET by A: +3000 REP",
+    "op": "RATING_SET",
+    "principal": "A",
+    "records": 67,
+    "returned": 0,
+    "signer": "A",
+    "step": 17,
+    "timeMs": 1797074100000
+   },
+   {
+    "admitted": true,
+    "after": {
+     "charterHash": "0x0ad3655fe3ee499699a15c6bee5bda6700b167c890bfb78b87eec886bd7d8743",
+     "clearAtMs": 0,
+     "dailyOutCap": 50000000000000000000,
+     "founder": "0x4d5adc3f27fc7555963c98d4514fe3161f86ed62745b82dff242867a770e9354",
+     "frozenSinceMs": 0,
+     "outDay": 20799,
+     "outToday": 2500000000000000000,
+     "paused": 0,
+     "repTotal": 8000,
+     "tdh": 0
+    },
+    "appStateRoot": "0x2cd2e9c42386fc0d5071552fbefa3f1ce5514a14138475545227b3001616090b",
+    "code": 0,
+    "detail": 0,
+    "name": "RATING_SET by C: +5000 REP",
+    "op": "RATING_SET",
+    "principal": "C",
+    "records": 67,
+    "returned": 0,
+    "signer": "C",
+    "step": 18,
+    "timeMs": 1797074100000
+   },
+   {
+    "admitted": true,
+    "after": {
+     "charterHash": "0x0ad3655fe3ee499699a15c6bee5bda6700b167c890bfb78b87eec886bd7d8743",
+     "clearAtMs": 0,
+     "dailyOutCap": 50000000000000000000,
+     "founder": "0x4d5adc3f27fc7555963c98d4514fe3161f86ed62745b82dff242867a770e9354",
+     "frozenSinceMs": 1797074100000,
+     "outDay": 20799,
+     "outToday": 2500000000000000000,
+     "paused": 0,
+     "repTotal": -1000,
+     "tdh": 0
+    },
+    "appStateRoot": "0x7103b63f17f83cf20e0fbf10b5800a7d359ffff80c1a74cd8a7fc2375d767650",
+    "code": 0,
+    "detail": 0,
+    "name": "RATING_SET by D: -9000 REP",
+    "op": "RATING_SET",
+    "principal": "D",
+    "records": 67,
+    "returned": 1,
+    "signer": "D",
+    "step": 19,
+    "timeMs": 1797074100000
+   },
+   {
+    "admitted": false,
+    "appStateRoot": "0x7103b63f17f83cf20e0fbf10b5800a7d359ffff80c1a74cd8a7fc2375d767650",
+    "code": 12608,
+    "detail": 0,
+    "frozenBy": "record",
+    "name": "a frozen champion's store root, principal the champion",
+    "op": "STORE_ROOT_SET",
+    "principal": "K",
+    "records": 67,
+    "refusedAtStep": 9,
+    "signer": "K",
+    "step": 20,
+    "timeMs": 1797074100000,
+    "txId": "0x0805810d7718fb741f19ab392c0866c9f4c9962d5ccdaae1e3e7f722e804039f"
+   },
+   {
+    "admitted": false,
+    "appStateRoot": "0x7103b63f17f83cf20e0fbf10b5800a7d359ffff80c1a74cd8a7fc2375d767650",
+    "code": 12608,
+    "detail": 0,
+    "frozenBy": "record",
+    "name": "a frozen champion's wallet, principal zero",
+    "op": "BALANCE_TRANSFER",
+    "principal": "zero",
+    "records": 67,
+    "refusedAtStep": 9,
+    "signer": "K",
+    "step": 21,
+    "timeMs": 1797074100000
+   },
+   {
+    "admitted": true,
+    "after": {
+     "championWallet": 272000000000000000000
+    },
+    "appStateRoot": "0xa60b619b200fd2ed32a38b3260acad8bd889eea7e5d0282bbb8198260bcffb1f",
+    "code": 0,
+    "detail": 0,
+    "name": "E's wallet sends 20 to the frozen champion's wallet: it lands",
+    "op": "BALANCE_TRANSFER",
+    "principal": "zero",
+    "records": 67,
+    "signer": "E",
+    "step": 22,
+    "timeMs": 1797074100000
+   },
+   {
+    "admitted": true,
+    "after": {
+     "charterHash": "0x0ad3655fe3ee499699a15c6bee5bda6700b167c890bfb78b87eec886bd7d8743",
+     "clearAtMs": 1797682500000,
+     "dailyOutCap": 50000000000000000000,
+     "founder": "0x4d5adc3f27fc7555963c98d4514fe3161f86ed62745b82dff242867a770e9354",
+     "frozenSinceMs": 1797074100000,
+     "outDay": 20799,
+     "outToday": 2500000000000000000,
+     "paused": 0,
+     "repTotal": 1000,
+     "tdh": 0
+    },
+    "appStateRoot": "0x4bb2987cdea59329d44e5178a383b9858b391f2feca69deafea6c0d922f33839",
+    "code": 0,
+    "detail": 0,
+    "name": "RATING_SET by D: -7,000 REP, so REP is 1,000: the 7-day wait starts",
+    "op": "RATING_SET",
+    "principal": "D",
+    "records": 67,
+    "returned": 3,
+    "signer": "D",
+    "step": 23,
+    "timeMs": 1797077700000
+   },
+   {
+    "admitted": false,
+    "appStateRoot": "0x4bb2987cdea59329d44e5178a383b9858b391f2feca69deafea6c0d922f33839",
+    "code": 12608,
+    "detail": 0,
+    "frozenBy": "record",
+    "name": "a millisecond before the freeze ends",
+    "op": "STORE_ROOT_SET",
+    "principal": "K",
+    "records": 67,
+    "refusedAtStep": 9,
+    "signer": "K",
+    "step": 24,
+    "timeMs": 1797682499999,
+    "txId": "0xf7a25c748bf2357f183b52a8619c7cfa4db65e48ac9b5d07b0bd5f0c89d343be"
+   },
+   {
+    "admitted": true,
+    "after": {
+     "charterHash": "0x0ad3655fe3ee499699a15c6bee5bda6700b167c890bfb78b87eec886bd7d8743",
+     "clearAtMs": 1797682500000,
+     "dailyOutCap": 50000000000000000000,
+     "founder": "0x4d5adc3f27fc7555963c98d4514fe3161f86ed62745b82dff242867a770e9354",
+     "frozenSinceMs": 1797074100000,
+     "outDay": 20806,
+     "outToday": 500000000000000000,
+     "paused": 0,
+     "repTotal": 1000,
+     "tdh": 0
+    },
+    "appStateRoot": "0x7ded831ca3721cacc1b9fba3493afee477e81c519885f2b550c2c0dae8df37ce",
+    "championOf": "0x597804cc3e7fb875067934a95f09f7bfa61ffd590be3ab2362c9e1037c6775d0",
+    "code": 0,
+    "detail": 0,
+    "name": "at the freeze's end",
+    "netFall": 0,
+    "op": "STORE_ROOT_SET",
+    "principal": "K",
+    "records": 67,
+    "signer": "K",
+    "step": 25,
+    "timeMs": 1797682500000,
+    "txId": "0xf79ed8740611fe48bff001f911e08177718be10031703a582f13e699ecd671ce"
+   },
+   {
+    "admitted": true,
+    "appStateRoot": "0x7ded831ca3721cacc1b9fba3493afee477e81c519885f2b550c2c0dae8df37ce",
+    "code": 12625,
+    "detail": 65536,
+    "name": "CHAMPION_UPDATE by someone not the founder",
+    "op": "CHAMPION_UPDATE",
+    "principal": "C",
+    "records": 67,
+    "signer": "C",
+    "step": 26,
+    "timeMs": 1797686100000,
+    "txId": "0x5360552a044fe102e59320ef42a1b1e9085d379a9fa7e89ecd28184562d943f8"
+   },
+   {
+    "admitted": true,
+    "after": {
+     "charterHash": "0x0ad3655fe3ee499699a15c6bee5bda6700b167c890bfb78b87eec886bd7d8743",
+     "clearAtMs": 1797682500000,
+     "dailyOutCap": 50000000000000000000,
+     "founder": "0x4d5adc3f27fc7555963c98d4514fe3161f86ed62745b82dff242867a770e9354",
+     "frozenSinceMs": 1797074100000,
+     "outDay": 20806,
+     "outToday": 500000000000000000,
+     "paused": 1,
+     "repTotal": 1000,
+     "tdh": 0
+    },
+    "appStateRoot": "0xaf977ae81ba5b58207cbe171ded29732c7a669013f4be430be0d1974c03f2d9f",
+    "code": 0,
+    "detail": 0,
+    "name": "the founder pauses the champion",
+    "op": "CHAMPION_UPDATE",
+    "principal": "A",
+    "records": 67,
+    "signer": "A",
+    "step": 27,
+    "timeMs": 1797686100000,
+    "txId": "0xd4e7ae7e63172087280431e920b810ea767fb7ea3c7774ef385871fb9229e85c"
+   },
+   {
+    "admitted": false,
+    "appStateRoot": "0xaf977ae81ba5b58207cbe171ded29732c7a669013f4be430be0d1974c03f2d9f",
+    "code": 12624,
+    "detail": 0,
+    "name": "a paused champion's transfer",
+    "op": "BALANCE_TRANSFER",
+    "principal": "zero",
+    "records": 67,
+    "refusedAtStep": 9,
+    "signer": "K",
+    "step": 28,
+    "timeMs": 1797686100000
+   },
+   {
+    "admitted": true,
+    "after": {
+     "charterHash": "0xee4e13842c30de3e2b6a2a0176a6847bc479d342b0a46a18ff0debf353fb0bd5",
+     "clearAtMs": 1797682500000,
+     "dailyOutCap": 40000000000000000000,
+     "founder": "0x4d5adc3f27fc7555963c98d4514fe3161f86ed62745b82dff242867a770e9354",
+     "frozenSinceMs": 1797074100000,
+     "outDay": 20806,
+     "outToday": 500000000000000000,
+     "paused": 0,
+     "repTotal": 1000,
+     "tdh": 0
+    },
+    "appStateRoot": "0xffe50aa9fc12a8c096ac014a8c823dcdd6de279af33ca4954331428fec4bd7b6",
+    "code": 0,
+    "detail": 0,
+    "name": "the founder unpauses it, with a new charter and a cap of 40",
+    "op": "CHAMPION_UPDATE",
+    "principal": "A",
+    "records": 67,
+    "signer": "A",
+    "step": 29,
+    "timeMs": 1797686100000,
+    "txId": "0xd7187d13d7ed4a9894342304da048452ee8dab13d4ccfe561e12b1a464ab84cc"
+   },
+   {
+    "admitted": true,
+    "after": {
+     "charterHash": "0xee4e13842c30de3e2b6a2a0176a6847bc479d342b0a46a18ff0debf353fb0bd5",
+     "clearAtMs": 1797682500000,
+     "dailyOutCap": 40000000000000000000,
+     "founder": "0x4d5adc3f27fc7555963c98d4514fe3161f86ed62745b82dff242867a770e9354",
+     "frozenSinceMs": 1797074100000,
+     "outDay": 20806,
+     "outToday": 2000000000000000000,
+     "paused": 0,
+     "repTotal": 1000,
+     "tdh": 0
+    },
+    "appStateRoot": "0xa3c919c5c22dd40c5070e9822a2a880807ebe820a7ec0e45aa8ee194c9bc9ae2",
+    "championOf": "0x597804cc3e7fb875067934a95f09f7bfa61ffd590be3ab2362c9e1037c6775d0",
+    "code": 0,
+    "detail": 0,
+    "name": "the champion's transfer after the pause",
+    "netFall": 1000000000000000000,
+    "op": "BALANCE_TRANSFER",
+    "principal": "zero",
+    "records": 67,
+    "signer": "K",
+    "step": 30,
+    "timeMs": 1797686100000
+   },
+   {
+    "admitted": true,
+    "after": {
+     "charterHash": "0xee4e13842c30de3e2b6a2a0176a6847bc479d342b0a46a18ff0debf353fb0bd5",
+     "clearAtMs": 1797682500000,
+     "dailyOutCap": 40000000000000000000,
+     "founder": "0x4d5adc3f27fc7555963c98d4514fe3161f86ed62745b82dff242867a770e9354",
+     "frozenSinceMs": 1797074100000,
+     "outDay": 20806,
+     "outToday": 40000000000000000000,
+     "paused": 0,
+     "repTotal": 1000,
+     "tdh": 0
+    },
+    "appStateRoot": "0x71714534538f7e14018764474db7bc89b70a48417012c2a6586a7a555a9a89a2",
+    "championOf": "0x597804cc3e7fb875067934a95f09f7bfa61ffd590be3ab2362c9e1037c6775d0",
+    "code": 0,
+    "detail": 0,
+    "name": "the cap's equality at step 9: a store root whose maxFee alone reaches 40",
+    "netFall": 0,
+    "op": "STORE_ROOT_SET",
+    "principal": "K",
+    "records": 67,
+    "signer": "K",
+    "step": 31,
+    "timeMs": 1797686100000,
+    "txId": "0x163a9dc8f4f8d696e2809943c7f5b41136f6505f67d72118e3d538a60aca7960"
+   },
+   {
+    "admitted": false,
+    "appStateRoot": "0x71714534538f7e14018764474db7bc89b70a48417012c2a6586a7a555a9a89a2",
+    "code": 12612,
+    "detail": 17629184,
+    "name": "one base unit past the cap at step 9",
+    "op": "STORE_ROOT_SET",
+    "principal": "K",
+    "records": 67,
+    "refusedAtStep": 9,
+    "signer": "K",
+    "step": 32,
+    "timeMs": 1797686100000,
+    "txId": "0xbef2088382cf83d5ba9033d3f8a1458fb01b6fc3d7b8aaee239452b8079c3bc6"
+   },
+   {
+    "appStateRoot": "0x8f97aeb845f3bd2556e5ce5d5fe6043687f38201d30235d0b5f6dc7ce3a86d05",
+    "name": "TDH days 20799 to 20806 applied, each with its rating scan and its champion pass; R's cases [0]",
+    "op": "TDH days",
+    "records": 67,
+    "step": 33,
+    "timeMs": 1797686100000
+   },
+   {
+    "appStateRoot": "0x73aeba325ff6764e1d9ff33dcc5172b4162404108a0e9910d29d0cced3fb10ec",
+    "name": "TDH day 20807 applied",
+    "op": "TDH_DAILY_APPLY",
+    "records": 67,
+    "step": 34,
+    "timeMs": 1797772500000
+   },
+   {
+    "appStateRoot": "0x91133e25caeaaf644da108eb2d7cbeb6842decd312bf71f51e6e335ef339ea2f",
+    "name": "the rating scan cuts C's rating of K from 5000 to 2000",
+    "op": "rating scan unit",
+    "records": 67,
+    "repTotal": -2000,
+    "step": 35,
+    "timeMs": 1797772500000
+   },
+   {
+    "admitted": false,
+    "after": {
+     "charterHash": "0xee4e13842c30de3e2b6a2a0176a6847bc479d342b0a46a18ff0debf353fb0bd5",
+     "clearAtMs": 1797682500000,
+     "dailyOutCap": 40000000000000000000,
+     "founder": "0x4d5adc3f27fc7555963c98d4514fe3161f86ed62745b82dff242867a770e9354",
+     "frozenSinceMs": 1797074100000,
+     "outDay": 20806,
+     "outToday": 40000000000000000000,
+     "paused": 0,
+     "repTotal": -2000,
+     "tdh": 0
+    },
+    "appStateRoot": "0x2add02d26b962f849d73bfad0eb6ad02a3ea37e616f26aa20b3a8d1942e53604",
+    "code": 12608,
+    "detail": 0,
+    "frozenBy": "score",
+    "name": "the score below zero by the rating scan alone, the record not frozen: step 9 reads the live score and refuses, free, writing nothing",
+    "op": "BALANCE_TRANSFER",
+    "principal": "zero",
+    "records": 67,
+    "refusedAtStep": 9,
+    "signer": "K",
+    "step": 36,
+    "timeMs": 1797772500000
+   },
+   {
+    "after": {
+     "charterHash": "0xee4e13842c30de3e2b6a2a0176a6847bc479d342b0a46a18ff0debf353fb0bd5",
+     "clearAtMs": 0,
+     "dailyOutCap": 40000000000000000000,
+     "founder": "0x4d5adc3f27fc7555963c98d4514fe3161f86ed62745b82dff242867a770e9354",
+     "frozenSinceMs": 1797772560000,
+     "outDay": 20806,
+     "outToday": 40000000000000000000,
+     "paused": 0,
+     "repTotal": -2000,
+     "tdh": 0
+    },
+    "appStateRoot": "0xd7e5abf1d3bc5e640f76aa9bb01b14bfe9196e30b1f110a9b049d492d72354b4",
+    "championScan": {
+     "count": 2,
+     "finishedDay": 20807,
+     "next": 0,
+     "scanDay": 0
+    },
+    "name": "the day's champion pass runs R for N and K: K's freeze starts",
+    "op": "champion pass",
+    "records": 67,
+    "step": 37,
+    "timeMs": 1797772560000,
+    "units": [
+     {
+      "case": 1,
+      "champion": "0x597804cc3e7fb875067934a95f09f7bfa61ffd590be3ab2362c9e1037c6775d0"
+     },
+     {
+      "case": 0,
+      "champion": "0xe44ca78c1cf2fc6431451326091319eee109c49dd2ddbcd39df6068901ffde90"
+     }
+    ]
+   },
+   {
+    "admitted": true,
+    "after": {
+     "charterHash": "0xee4e13842c30de3e2b6a2a0176a6847bc479d342b0a46a18ff0debf353fb0bd5",
+     "clearAtMs": 1798380960000,
+     "dailyOutCap": 40000000000000000000,
+     "founder": "0x4d5adc3f27fc7555963c98d4514fe3161f86ed62745b82dff242867a770e9354",
+     "frozenSinceMs": 1797772560000,
+     "outDay": 20806,
+     "outToday": 40000000000000000000,
+     "paused": 0,
+     "repTotal": 0,
+     "tdh": 0
+    },
+    "appStateRoot": "0x733a42a7b39a89537ddbf4df46739e19e22b88f7803b83666b6ae57fe29f9314",
+    "code": 0,
+    "detail": 0,
+    "name": "RATING_SET by A: +5,000, so REP is 0: the wait starts",
+    "op": "RATING_SET",
+    "principal": "A",
+    "records": 67,
+    "returned": 3,
+    "signer": "A",
+    "step": 38,
+    "timeMs": 1797776160000
+   },
+   {
+    "admitted": true,
+    "after": {
+     "charterHash": "0xee4e13842c30de3e2b6a2a0176a6847bc479d342b0a46a18ff0debf353fb0bd5",
+     "clearAtMs": 0,
+     "dailyOutCap": 40000000000000000000,
+     "founder": "0x4d5adc3f27fc7555963c98d4514fe3161f86ed62745b82dff242867a770e9354",
+     "frozenSinceMs": 1797772560000,
+     "outDay": 20806,
+     "outToday": 40000000000000000000,
+     "paused": 0,
+     "repTotal": -100,
+     "tdh": 0
+    },
+    "appStateRoot": "0xbc3eebaf0f699f96594e9b31a11b57bb8ad2f7f04815dfdf188dc92b6be48e1e",
+    "code": 0,
+    "detail": 0,
+    "name": "RATING_SET by D: -7,100 inside the wait, REP -100: the wait is reset",
+    "op": "RATING_SET",
+    "principal": "D",
+    "records": 67,
+    "returned": 2,
+    "signer": "D",
+    "step": 39,
+    "timeMs": 1797862560000
+   },
+   {
+    "admitted": true,
+    "after": {
+     "charterHash": "0xee4e13842c30de3e2b6a2a0176a6847bc479d342b0a46a18ff0debf353fb0bd5",
+     "clearAtMs": 1798470960000,
+     "dailyOutCap": 40000000000000000000,
+     "founder": "0x4d5adc3f27fc7555963c98d4514fe3161f86ed62745b82dff242867a770e9354",
+     "frozenSinceMs": 1797772560000,
+     "outDay": 20806,
+     "outToday": 40000000000000000000,
+     "paused": 0,
+     "repTotal": 0,
+     "tdh": 0
+    },
+    "appStateRoot": "0xbada211be5de45bab99684c55ac20717fe6faa59c9edb9ade5ba9514373f99df",
+    "code": 0,
+    "detail": 0,
+    "name": "RATING_SET by F: +100, REP 0: the wait starts again from this block",
+    "op": "RATING_SET",
+    "principal": "F",
+    "records": 67,
+    "returned": 3,
+    "signer": "F",
+    "step": 40,
+    "timeMs": 1797866160000
+   },
+   {
+    "appStateRoot": "0x474c64c0783f2a8606bbeeb5ab6db2046f10dac8c95895faa3b3fd275259d511",
+    "name": "TDH days 20808 to 20808 applied, each with its rating scan and its champion pass; R's cases [0]",
+    "op": "TDH days",
+    "records": 67,
+    "step": 41,
+    "timeMs": 1797866160000
+   },
+   {
+    "appStateRoot": "0x118733081f82b94f80927322348e8db0fdadff6487a8f9eeef68bde45e74fd57",
+    "name": "TDH day 20809 applied",
+    "op": "TDH_DAILY_APPLY",
+    "records": 67,
+    "step": 42,
+    "timeMs": 1797952560000
+   },
+   {
+    "appStateRoot": "0x78ee21bd9c24429ffdcd27bf0f8e6f3a37eaf47e0ead05488d63821d6581149b",
+    "name": "the rating scan cuts A's rating of K from 5000 to 4000",
+    "op": "rating scan unit",
+    "records": 67,
+    "repTotal": -1000,
+    "step": 43,
+    "timeMs": 1797952560000
+   },
+   {
+    "after": {
+     "charterHash": "0xee4e13842c30de3e2b6a2a0176a6847bc479d342b0a46a18ff0debf353fb0bd5",
+     "clearAtMs": 0,
+     "dailyOutCap": 40000000000000000000,
+     "founder": "0x4d5adc3f27fc7555963c98d4514fe3161f86ed62745b82dff242867a770e9354",
+     "frozenSinceMs": 1797772560000,
+     "outDay": 20806,
+     "outToday": 40000000000000000000,
+     "paused": 0,
+     "repTotal": -1000,
+     "tdh": 0
+    },
+    "appStateRoot": "0x1792c4413fdf1b9166421b23365c15f11d0c3c1b2596216fb337789df131cce9",
+    "championScan": {
+     "count": 2,
+     "finishedDay": 20809,
+     "next": 0,
+     "scanDay": 0
+    },
+    "name": "the pass sees the dip inside the wait and resets it",
+    "op": "champion pass",
+    "records": 67,
+    "step": 44,
+    "timeMs": 1797952620000,
+    "units": [
+     {
+      "case": 2,
+      "champion": "0x597804cc3e7fb875067934a95f09f7bfa61ffd590be3ab2362c9e1037c6775d0"
+     },
+     {
+      "case": 0,
+      "champion": "0xe44ca78c1cf2fc6431451326091319eee109c49dd2ddbcd39df6068901ffde90"
+     }
+    ]
+   },
+   {
+    "appStateRoot": "0xd8256724f9b27e9023cd8c1069d4c12fa18d31e5c8513a9e075a6bc95da96c84",
+    "name": "TDH day 20810 applied",
+    "op": "TDH_DAILY_APPLY",
+    "records": 67,
+    "step": 45,
+    "timeMs": 1798039020000
+   },
+   {
+    "appStateRoot": "0xf3621b601f0504d1126e4a453ef34ea2ee9b1736b93b461697fccf8168a2555f",
+    "name": "the rating scan cuts D's rating of K from -7100 to -5000",
+    "op": "rating scan unit",
+    "records": 67,
+    "repTotal": 1100,
+    "step": 46,
+    "timeMs": 1798039020000
+   },
+   {
+    "after": {
+     "charterHash": "0xee4e13842c30de3e2b6a2a0176a6847bc479d342b0a46a18ff0debf353fb0bd5",
+     "clearAtMs": 1798643880000,
+     "dailyOutCap": 40000000000000000000,
+     "founder": "0x4d5adc3f27fc7555963c98d4514fe3161f86ed62745b82dff242867a770e9354",
+     "frozenSinceMs": 1797772560000,
+     "outDay": 20806,
+     "outToday": 40000000000000000000,
+     "paused": 0,
+     "repTotal": 1100,
+     "tdh": 0
+    },
+    "appStateRoot": "0xde6918845a7df58f265920bf3b0f56cb479c12fadb9bcd30c3337ed1d4d13fd8",
+    "championScan": {
+     "count": 2,
+     "finishedDay": 20810,
+     "next": 0,
+     "scanDay": 0
+    },
+    "name": "the next day's pass: the score is back at 1,100, and the wait starts from this block",
+    "op": "champion pass",
+    "records": 67,
+    "step": 47,
+    "timeMs": 1798039080000,
+    "units": [
+     {
+      "case": 3,
+      "champion": "0x597804cc3e7fb875067934a95f09f7bfa61ffd590be3ab2362c9e1037c6775d0"
+     },
+     {
+      "case": 0,
+      "champion": "0xe44ca78c1cf2fc6431451326091319eee109c49dd2ddbcd39df6068901ffde90"
+     }
+    ]
+   },
+   {
+    "admitted": false,
+    "appStateRoot": "0xde6918845a7df58f265920bf3b0f56cb479c12fadb9bcd30c3337ed1d4d13fd8",
+    "code": 12608,
+    "detail": 0,
+    "frozenBy": "record",
+    "name": "a millisecond before the restarted wait ends",
+    "op": "BALANCE_TRANSFER",
+    "principal": "zero",
+    "records": 67,
+    "refusedAtStep": 9,
+    "signer": "K",
+    "step": 48,
+    "timeMs": 1798643879999
+   },
+   {
+    "admitted": true,
+    "after": {
+     "charterHash": "0xee4e13842c30de3e2b6a2a0176a6847bc479d342b0a46a18ff0debf353fb0bd5",
+     "clearAtMs": 1798643880000,
+     "dailyOutCap": 40000000000000000000,
+     "founder": "0x4d5adc3f27fc7555963c98d4514fe3161f86ed62745b82dff242867a770e9354",
+     "frozenSinceMs": 1797772560000,
+     "outDay": 20817,
+     "outToday": 1500000000000000000,
+     "paused": 0,
+     "repTotal": 1100,
+     "tdh": 0
+    },
+    "appStateRoot": "0x13fab6eb33a94ef16e899a6b32c7f67d3fed6f2b233e7e9c4cf2963ecdb945aa",
+    "championOf": "0x597804cc3e7fb875067934a95f09f7bfa61ffd590be3ab2362c9e1037c6775d0",
+    "code": 0,
+    "detail": 0,
+    "name": "at its end",
+    "netFall": 1000000000000000000,
+    "op": "BALANCE_TRANSFER",
+    "principal": "zero",
+    "records": 67,
+    "signer": "K",
+    "step": 49,
+    "timeMs": 1798643880000
+   },
+   {
+    "admitted": true,
+    "after": {
+     "charterHash": "0xee4e13842c30de3e2b6a2a0176a6847bc479d342b0a46a18ff0debf353fb0bd5",
+     "clearAtMs": 1798643880000,
+     "dailyOutCap": 40000000000000000000,
+     "founder": "0x4d5adc3f27fc7555963c98d4514fe3161f86ed62745b82dff242867a770e9354",
+     "frozenSinceMs": 1797772560000,
+     "leftover": 3000000000000000000,
+     "outDay": 20817,
+     "outToday": 4000000000000000000,
+     "paused": 0,
+     "repTotal": 1100,
+     "tdh": 0
+    },
+    "appStateRoot": "0xff286daddbed26efd2ba729d850478ed841c140224e02a469544c539ff359d35",
+    "championOf": "0x597804cc3e7fb875067934a95f09f7bfa61ffd590be3ab2362c9e1037c6775d0",
+    "code": 0,
+    "detail": 0,
+    "name": "principal K sends 2 from its leftover of rule version 6: the fall of Balance[PRINCIPAL K] counts as the wallet's would",
+    "netFall": 2000000000000000000,
+    "op": "BALANCE_TRANSFER",
+    "principal": "K",
+    "records": 67,
+    "signer": "K",
+    "step": 50,
+    "timeMs": 1798643880000
+   },
+   {
+    "admitted": true,
+    "after": {
+     "charterHash": "0xee4e13842c30de3e2b6a2a0176a6847bc479d342b0a46a18ff0debf353fb0bd5",
+     "clearAtMs": 0,
+     "dailyOutCap": 40000000000000000000,
+     "founder": "0x4d5adc3f27fc7555963c98d4514fe3161f86ed62745b82dff242867a770e9354",
+     "frozenSinceMs": 1798643880000,
+     "outDay": 20817,
+     "outToday": 4000000000000000000,
+     "paused": 0,
+     "repTotal": -1000,
+     "tdh": 0
+    },
+    "appStateRoot": "0xf92a3e2ca7dc9a0edddfb3d8d100780d8af550d4b21b979dcbd530e354a5856a",
+    "code": 0,
+    "detail": 0,
+    "name": "PTDH_RATE in F's name, -2,000 on K: the branch runs R as RATING_SET's does, and K's freeze starts",
+    "op": "PTDH_RATE",
+    "principal": "F",
+    "records": 67,
+    "returned": 1,
+    "signer": "F",
+    "step": 51,
+    "timeMs": 1798643880000
+   },
+   {
+    "admitted": true,
+    "appStateRoot": "0xff4a3121ac39d8a4fb2915ea39f01c1e3732f96ce2dec1a3a3c08840dcfeab14",
+    "code": 0,
+    "detail": 0,
+    "name": "RATING_SET by C of Q, no champion: no branch",
+    "op": "RATING_SET",
+    "principal": "C",
+    "records": 68,
+    "signer": "C",
+    "step": 52,
+    "timeMs": 1798643880000
+   }
+  ]
+ },
+ "signers": [
+  {
+   "admitted": true,
+   "appStateRoot": "0x90aa51f6f5ab616082b0d463e799807881634270f9c0160d07e37827082dc13c",
+   "code": 0,
+   "detail": 0,
+   "name": "K marked",
+   "op": "CHAMPION_CREATE",
+   "principal": "A",
+   "records": 60,
+   "returned": "0x597804cc3e7fb875067934a95f09f7bfa61ffd590be3ab2362c9e1037c6775d0",
+   "signer": "A",
+   "step": 0,
+   "timeMs": 1796983200000,
+   "txId": "0x11edb0b35bd8fb2d0448fbd68a7c52cf53bdbb0eb4aaa6e8fce9f45107efd1d1"
+  },
+  {
+   "admitted": false,
+   "appStateRoot": "0x90aa51f6f5ab616082b0d463e799807881634270f9c0160d07e37827082dc13c",
+   "code": 12626,
+   "cosigners": [
+    "E",
+    "K"
+   ],
+   "detail": 33554435,
+   "name": "C's transfer with K's wallet as its second co-signer",
+   "op": "BALANCE_TRANSFER",
+   "principal": "zero",
+   "records": 60,
+   "refusedAtStep": 9,
+   "signer": "C",
+   "step": 1,
+   "timeMs": 1796983200000
+  },
+  {
+   "admitted": false,
+   "appStateRoot": "0x90aa51f6f5ab616082b0d463e799807881634270f9c0160d07e37827082dc13c",
+   "code": 12626,
+   "cosigners": [
+    "K"
+   ],
+   "detail": 33554434,
+   "name": "K's wallet as the first co-signer",
+   "op": "BALANCE_TRANSFER",
+   "principal": "zero",
+   "records": 60,
+   "refusedAtStep": 9,
+   "signer": "C",
+   "step": 2,
+   "timeMs": 1796983200000
+  },
+  {
+   "admitted": false,
+   "appStateRoot": "0x90aa51f6f5ab616082b0d463e799807881634270f9c0160d07e37827082dc13c",
+   "code": 12626,
+   "cosigners": [
+    "E",
+    "K"
+   ],
+   "detail": 33554436,
+   "name": "K's wallet as the second co-signer, in fee mode 2 after the sponsor's entry",
+   "op": "BALANCE_TRANSFER",
+   "principal": "zero",
+   "records": 60,
+   "refusedAtStep": 9,
+   "signer": "C",
+   "sponsor": "F",
+   "step": 3,
+   "timeMs": 1796983200000
+  },
+  {
+   "admitted": false,
+   "appStateRoot": "0x90aa51f6f5ab616082b0d463e799807881634270f9c0160d07e37827082dc13c",
+   "code": 12626,
+   "detail": 33554434,
+   "name": "K's wallet as a mode-2 sponsor",
+   "op": "BALANCE_TRANSFER",
+   "principal": "zero",
+   "records": 60,
+   "refusedAtStep": 9,
+   "signer": "C",
+   "sponsor": "K",
+   "step": 4,
+   "timeMs": 1796983200000
+  },
+  {
+   "admitted": true,
+   "appStateRoot": "0xc837eaaac58b63574d0e800514c7669a202d096b69fca59e49e6957697bb658a",
+   "code": 0,
+   "detail": 0,
+   "name": "the same transfer with another sponsor",
+   "op": "BALANCE_TRANSFER",
+   "principal": "zero",
+   "records": 60,
+   "signer": "C",
+   "sponsor": "F",
+   "step": 5,
+   "timeMs": 1796983200000
+  },
+  {
+   "admitted": true,
+   "appStateRoot": "0x03c20f096368636f622bb421320fecaa3f09f378dbff8ad07f8fe3256359edfa",
+   "championOf": "0x597804cc3e7fb875067934a95f09f7bfa61ffd590be3ab2362c9e1037c6775d0",
+   "code": 0,
+   "detail": 0,
+   "name": "K's wallet as entry 0, principal zero",
+   "netFall": 1000000000000000000,
+   "op": "BALANCE_TRANSFER",
+   "principal": "zero",
+   "records": 60,
+   "signer": "K",
+   "step": 6,
+   "timeMs": 1796983200000
+  },
+  {
+   "admitted": false,
+   "appStateRoot": "0x03c20f096368636f622bb421320fecaa3f09f378dbff8ad07f8fe3256359edfa",
+   "code": 12626,
+   "detail": 33554434,
+   "joiner": "K",
+   "name": "IDENTITY_JOIN into C with K's wallet as the JOINER, entry 1",
+   "op": "IDENTITY_JOIN",
+   "principal": "C",
+   "records": 60,
+   "refusedAtStep": 9,
+   "signer": "C",
+   "step": 7,
+   "timeMs": 1796983200000
+  },
+  {
+   "admitted": false,
+   "appStateRoot": "0x03c20f096368636f622bb421320fecaa3f09f378dbff8ad07f8fe3256359edfa",
+   "code": 12626,
+   "detail": 33554434,
+   "mergeSources": [
+    "K"
+   ],
+   "name": "IDENTITY_MERGE of K into C: K's wallet as the MERGE_SOURCE, entry 1",
+   "op": "IDENTITY_MERGE",
+   "principal": "C",
+   "records": 60,
+   "refusedAtStep": 9,
+   "signer": "C",
+   "step": 8,
+   "timeMs": 1796983200000
+  },
+  {
+   "admitted": false,
+   "appStateRoot": "0x03c20f096368636f622bb421320fecaa3f09f378dbff8ad07f8fe3256359edfa",
+   "code": 12626,
+   "cosigners": [
+    "M2"
+   ],
+   "detail": 33554435,
+   "mergeSources": [
+    "K"
+   ],
+   "name": "IDENTITY_MERGE into M: M's other wallet a co-signer, entry 1, and K's wallet the MERGE_SOURCE, entry 2",
+   "op": "IDENTITY_MERGE",
+   "principal": "M",
+   "records": 60,
+   "refusedAtStep": 9,
+   "signer": "M",
+   "step": 9,
+   "timeMs": 1796983200000
+  },
+  {
+   "admitted": false,
+   "appStateRoot": "0x03c20f096368636f622bb421320fecaa3f09f378dbff8ad07f8fe3256359edfa",
+   "code": 12626,
+   "detail": 33554434,
+   "name": "POLICY_SET at opVersion 2 of E's wallet, K's wallet as a NEW_SIGNER, entry 1",
+   "newSigners": [
+    "K"
+   ],
+   "op": "POLICY_SET",
+   "principal": "zero",
+   "records": 60,
+   "refusedAtStep": 9,
+   "signer": "E",
+   "step": 10,
+   "timeMs": 1796983200000
+  },
+  {
+   "admitted": false,
+   "appStateRoot": "0x03c20f096368636f622bb421320fecaa3f09f378dbff8ad07f8fe3256359edfa",
+   "code": 12626,
+   "cosigners": [
+    "F"
+   ],
+   "detail": 33554436,
+   "name": "POLICY_SET at opVersion 2 of E's wallet: F a co-signer, entry 1, M2 a NEW_SIGNER, entry 2, and K's wallet a NEW_SIGNER, entry 3, their key addresses ascending",
+   "newSigners": [
+    "M2",
+    "K"
+   ],
+   "op": "POLICY_SET",
+   "principal": "zero",
+   "records": 60,
+   "refusedAtStep": 9,
+   "signer": "E",
+   "step": 11,
+   "timeMs": 1796983200000
+  },
+  {
+   "admitted": false,
+   "appStateRoot": "0x03c20f096368636f622bb421320fecaa3f09f378dbff8ad07f8fe3256359edfa",
+   "body": {
+    "target": "A",
+    "value": 1
+   },
+   "code": 12626,
+   "detail": 33554434,
+   "grantOps": [
+    "RATING_SET"
+   ],
+   "name": "a session key of C's: a RATING_SET at principal C with K's wallet as its mode-2 sponsor, entry 1",
+   "op": "RATING_SET",
+   "principal": "C",
+   "records": 60,
+   "refusedAtStep": 9,
+   "session": true,
+   "signer": "C",
+   "sponsor": "K",
+   "step": 12,
+   "timeMs": 1796983200000
+  },
+  {
+   "admitted": false,
+   "appStateRoot": "0x03c20f096368636f622bb421320fecaa3f09f378dbff8ad07f8fe3256359edfa",
+   "body": {
+    "amount": 1000000000000000000,
+    "to": "E"
+   },
+   "code": 525,
+   "detail": 16973824,
+   "name": "a session key of C's: a transfer at principal C with K's wallet as its mode-2 sponsor, wallet-only, so refused at step 5 before the signer rule",
+   "op": "BALANCE_TRANSFER",
+   "principal": "C",
+   "records": 60,
+   "refusedAtStep": 5,
+   "session": true,
+   "signer": "C",
+   "sponsor": "K",
+   "step": 13,
+   "timeMs": 1796983200000
+  }
+ ],
+ "sizes": {
+  "Champion": 219,
+  "ChampionAt": 106,
+  "ChampionScan": 86,
+  "ChampionStore": {
+   "cid36": 164,
+   "cid64": 192
+  },
+  "principalFlagByte": 1,
+  "receivableV1": 90,
+  "receivableV2": 91
+ },
+ "stateRuPerByte": 50,
+ "step1": [
+  {
+   "code": 263,
+   "detail": 0,
+   "ruleVersion": 15
+  },
+  {
+   "code": 263,
+   "detail": 0,
+   "ruleVersion": 16
+  },
+  {
+   "code": 0,
+   "detail": 0,
+   "ruleVersion": 17
+  }
+ ],
+ "step5": [
+  {
+   "case": "a session key",
+   "result": [
+    525,
+    16973824
+   ]
+  },
+  {
+   "case": "principal zero",
+   "result": [
+    524,
+    16908288
+   ]
+  },
+  {
+   "case": "a bound wallet of p",
+   "result": [
+    0,
+    0
+   ]
+  }
+ ],
+ "step6": {
+  "CHAMPION_CREATE": [
+   {
+    "change": {
+     "champion": "0x0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "code": 269,
+    "detail": 65536
+   },
+   {
+    "change": {
+     "champion": "0x4d5adc3f27fc7555963c98d4514fe3161f86ed62745b82dff242867a770e9354"
+    },
+    "code": 269,
+    "detail": 65536
+   },
+   {
+    "change": {
+     "charterHash": "0x0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "code": 269,
+    "detail": 131072
+   },
+   {
+    "change": {
+     "dailyOutCap": 0
+    },
+    "code": 269,
+    "detail": 196608
+   },
+   {
+    "change": {
+     "consent": "0x6fb9308fac9081393028e31b775d564fdc8bac7a338b1e3151f38b08b3672d0933a04ed73ab3f29ab209f2ecf83de6cca0dc210ff481a142c19604f384b4ad93"
+    },
+    "code": 265,
+    "detail": 262144
+   },
+   {
+    "change": {
+     "consent": "0x"
+    },
+    "code": 265,
+    "detail": 262144
+   },
+   {
+    "change": {
+     "charterHash": "0x0000000000000000000000000000000000000000000000000000000000000000",
+     "dailyOutCap": 0
+    },
+    "code": 269,
+    "detail": 131072
+   },
+   {
+    "change": {},
+    "code": 0,
+    "detail": 0
+   },
+   {
+    "change": {
+     "dailyOutCap": 340282366920938463463374607431768211455
+    },
+    "code": 0,
+    "detail": 0
+   }
+  ],
+  "CHAMPION_UPDATE": [
+   {
+    "change": {
+     "champion": "0x0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "code": 269,
+    "detail": 65536
+   },
+   {
+    "change": {
+     "fields": 0
+    },
+    "code": 269,
+    "detail": 131072
+   },
+   {
+    "change": {
+     "fields": 8
+    },
+    "code": 269,
+    "detail": 131072
+   },
+   {
+    "change": {
+     "fields": 5,
+     "paused": 1
+    },
+    "code": 269,
+    "detail": 196608
+   },
+   {
+    "change": {
+     "charterHash": "0xee4e13842c30de3e2b6a2a0176a6847bc479d342b0a46a18ff0debf353fb0bd5"
+    },
+    "code": 269,
+    "detail": 196608
+   },
+   {
+    "change": {
+     "fields": 6,
+     "paused": 1
+    },
+    "code": 269,
+    "detail": 262144
+   },
+   {
+    "change": {
+     "dailyOutCap": 1
+    },
+    "code": 269,
+    "detail": 262144
+   },
+   {
+    "change": {
+     "paused": 2
+    },
+    "code": 269,
+    "detail": 327680
+   },
+   {
+    "change": {
+     "charterHash": "0xee4e13842c30de3e2b6a2a0176a6847bc479d342b0a46a18ff0debf353fb0bd5",
+     "fields": 1,
+     "paused": 1
+    },
+    "code": 269,
+    "detail": 327680
+   },
+   {
+    "change": {},
+    "code": 0,
+    "detail": 0
+   },
+   {
+    "change": {
+     "charterHash": "0xee4e13842c30de3e2b6a2a0176a6847bc479d342b0a46a18ff0debf353fb0bd5",
+     "dailyOutCap": 1,
+     "fields": 7,
+     "paused": 0
+    },
+    "code": 0,
+    "detail": 0
+   },
+   {
+    "change": {
+     "fields": 4,
+     "paused": 0
+    },
+    "code": 0,
+    "detail": 0
+   }
+  ],
+  "STORE_ROOT_SET": [
+   {
+    "change": {
+     "store": 4
+    },
+    "code": 269,
+    "detail": 65536
+   },
+   {
+    "change": {
+     "flags": 2
+    },
+    "code": 269,
+    "detail": 131072
+   },
+   {
+    "change": {
+     "version": 0
+    },
+    "code": 269,
+    "detail": 196608
+   },
+   {
+    "change": {
+     "cid": "0x"
+    },
+    "code": 273,
+    "detail": 262144
+   },
+   {
+    "change": {
+     "cid": "0x0155122000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "code": 273,
+    "detail": 262144
+   },
+   {
+    "change": {
+     "store": 4,
+     "version": 0
+    },
+    "code": 269,
+    "detail": 65536
+   },
+   {
+    "change": {},
+    "code": 0,
+    "detail": 0
+   },
+   {
+    "change": {
+     "flags": 1,
+     "store": 3,
+     "version": 4294967295
+    },
+    "code": 0,
+    "detail": 0
+   }
+  ]
+ },
+ "types": {
+  "ChampionConsent": {
+   "encodeType": "ChampionConsent(bytes32 champion,bytes32 founder,bytes32 charterHash,uint128 dailyOutCap)",
+   "typeHash": "0xb83ed4a59ff8bb9c4935eebb301e548a147f6389a51e17373940f53a8d0c6643"
+  },
+  "ChampionCreate": {
+   "encodeType": "ChampionCreate(TxHeader header,ChampionCreateBody body)ChampionCreateBody(bytes32 champion,bytes32 charterHash,uint128 dailyOutCap,bytes consent)TxHeader(uint32 ruleVersion,bytes32 principal,uint8 keyType,bytes32 keyId,bytes32 authRef,uint32 nonceLane,uint64 nonce,uint64 notBefore,uint64 expiresAt,uint64 ethRefNumber,bytes32 ethRefHash,uint8 feeMode,bytes32 sponsorRef,uint128 maxFee,uint64 maxWork,uint128 tipPerRU)",
+   "typeHash": "0x4b2461d35dfd8eab9a3cb6146b6330824aa4b597d7cd1047a005c590d2befa11"
+  },
+  "ChampionCreateBody": {
+   "encodeType": "ChampionCreateBody(bytes32 champion,bytes32 charterHash,uint128 dailyOutCap,bytes consent)",
+   "typeHash": "0xb23e7c795debbc5420b196f3b388c279bf805834524743add12cf2ee9942f3eb"
+  },
+  "ChampionUpdate": {
+   "encodeType": "ChampionUpdate(TxHeader header,ChampionUpdateBody body)ChampionUpdateBody(bytes32 champion,uint8 fields,bytes32 charterHash,uint128 dailyOutCap,uint8 paused)TxHeader(uint32 ruleVersion,bytes32 principal,uint8 keyType,bytes32 keyId,bytes32 authRef,uint32 nonceLane,uint64 nonce,uint64 notBefore,uint64 expiresAt,uint64 ethRefNumber,bytes32 ethRefHash,uint8 feeMode,bytes32 sponsorRef,uint128 maxFee,uint64 maxWork,uint128 tipPerRU)",
+   "typeHash": "0x46ee04cb32dfa22fb191f17b6fdf723487ab7cce6f3f014e6a7d5a2d48d7fb29"
+  },
+  "ChampionUpdateBody": {
+   "encodeType": "ChampionUpdateBody(bytes32 champion,uint8 fields,bytes32 charterHash,uint128 dailyOutCap,uint8 paused)",
+   "typeHash": "0x6a508ebdc3615d315264c491ca4f826ae785cedce4035c4e98c3d156fa6aa20a"
+  },
+  "StoreRootSet": {
+   "encodeType": "StoreRootSet(TxHeader header,StoreRootSetBody body)StoreRootSetBody(uint8 store,uint8 flags,uint32 version,bytes cid,uint64 sizeBytes)TxHeader(uint32 ruleVersion,bytes32 principal,uint8 keyType,bytes32 keyId,bytes32 authRef,uint32 nonceLane,uint64 nonce,uint64 notBefore,uint64 expiresAt,uint64 ethRefNumber,bytes32 ethRefHash,uint8 feeMode,bytes32 sponsorRef,uint128 maxFee,uint64 maxWork,uint128 tipPerRU)",
+   "typeHash": "0x9cc0a5c7898808d8c11aa1ad08a293b4bef39475d8edd52b7b9bbf48e356a971"
+  },
+  "StoreRootSetBody": {
+   "encodeType": "StoreRootSetBody(uint8 store,uint8 flags,uint32 version,bytes cid,uint64 sizeBytes)",
+   "typeHash": "0x4f8e31acac210782670f18cce331532badb40df72c087798582420788c977208"
+  }
+ }
+}

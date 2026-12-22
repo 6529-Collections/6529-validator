@@ -1,0 +1,20 @@
+{
+  "about": "Install after today's vote: when the page offers it (node-ui pages.js voteDueSoon) and when the app installs (crates/app update.rs vote_due, vote_out). One list for both, so the two never drift. day is 20765 (Sun 8 Nov 2026), t the seconds from its midnight UTC; keys are key outcomes [key, outcome, published seconds after midnight] in the record of the status's own day (record false: none); mine are this computer's keys (default 0xaa); out is vote_out for the day vote_day picks.",
+  "cases": [
+    { "name": "23:50, the next day's vote starts within 15 minutes", "t": -600, "state": "FINAL", "keys": [], "record": false, "due": true, "out": false },
+    { "name": "23:40, not yet; the day's own vote went out long ago", "t": -1200, "state": "FINAL", "keys": [], "due": false, "out": true },
+    { "name": "00:00:30, no record of the day yet", "t": 30, "state": "OPEN", "keys": [], "record": false, "due": true, "out": false },
+    { "name": "00:10, waiting for Ethereum", "t": 600, "state": "OPEN", "keys": [["0xaa", "PENDING", null]], "due": true, "out": false },
+    { "name": "00:10, closed", "t": 600, "state": "CLOSED", "keys": [["0xaa", "PENDING", null]], "due": true, "out": false },
+    { "name": "00:10, computing", "t": 600, "state": "COMPUTING", "keys": [["0xaa", "PENDING", null]], "due": true, "out": false },
+    { "name": "00:10, signed, sending", "t": 600, "state": "SIGNED", "keys": [["0xaa", "PENDING", null]], "due": true, "out": false },
+    { "name": "00:25, sent", "t": 1500, "state": "SIGNED", "keys": [["0xaa", "SIGNED", 1200]], "due": false, "out": true },
+    { "name": "00:25, passed over", "t": 1500, "state": "SIGNED", "keys": [["0xaa", "NOT_SIGNED", null]], "due": false, "out": true },
+    { "name": "00:25, another computer's key sent, not this one's", "t": 1500, "state": "SIGNED", "keys": [["0xbb", "SIGNED", 1200]], "due": true, "out": false },
+    { "name": "00:25, one of two keys here sent", "t": 1500, "state": "SIGNED", "keys": [["0xaa", "SIGNED", 1200], ["0xcc", "PENDING", null]], "mine": ["0xaa", "0xcc"], "due": true, "out": false },
+    { "name": "03:00, the day went on without this computer's keys", "t": 10800, "state": "FINAL", "keys": [], "due": false, "out": true },
+    { "name": "02:00, still not out, no longer offered", "t": 7200, "state": "OPEN", "keys": [["0xaa", "PENDING", null]], "due": false, "out": false },
+    { "name": "paused: nothing to wait for", "t": 600, "state": "OPEN", "keys": [["0xaa", "PENDING", null]], "paused": true, "due": false, "out": true },
+    { "name": "not a signer: nothing to wait for", "t": 600, "state": "OPEN", "keys": [["0xaa", "PENDING", null]], "role": "WATCHER", "due": false, "out": true }
+  ]
+}

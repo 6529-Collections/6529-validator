@@ -1,0 +1,28 @@
+{
+  "source": "6529's JSON-RPC server",
+  "request": {
+    "method": "eth_getBlockByNumber",
+    "params": [
+      "0x103fe59",
+      false
+    ]
+  },
+  "fetched_at": "2026-10-14T22:24:43+00:00",
+  "note": "Header fields of the result only; the transaction and withdrawal lists are dropped.",
+  "result": {
+    "number": "0x103fe59",
+    "hash": "0xad2d650acb18b394ac73d214e073f60a99b08dbbee5de33921ee56f4ce37d669",
+    "parentHash": "0x21ba34f32775eaca3d5d650f2ff67c2ea507642611b6d440ac8779074524bc7a",
+    "miner": "0x1f9090aae28b8a3dceadf281b0f12828e676c326",
+    "stateRoot": "0xe03216e37c626198234f4b10f175b4a3493db2516c148fd6f00eb15daefd7043",
+    "receiptsRoot": "0xf251ee2f20ef551c7e064bc78336e49fc3b83ad88ef399be8ba7fe4aefd98638",
+    "logsBloom": "0x0de73ad6d9855083f6523f4e9f1a5a61f8c978056804d8640129110056de8cba77121f3ab052aa5040a4df8a072f618403a311ccdecaf8155600599314afa88044241471d1ad982ded03c8eb71b6adb8a058e98d03ce0ff0c06add4ca8415d0e42524832beda3b2f7ddcf70ef95a1f41b0a25964033f3655b249d292e84ecc3cbe08e3d222e7c70105fc864d93e4e817e5199ca7c19185686e63c1500056202acb7b6f7ffd2b6f01905a7ff9113deed74c5e82d74de8a2cfa1e7ee5e430b7061428c44472c095cc97174c002802e754c42f3745240a6069697647c624a30e6603432be0bf0e4ae0e10d732a003a1142a9537588351bab36601cdb41ad9c2dd03",
+    "mixHash": "0x83ed63cc81ba14918d6cd5762df2f6327528aa29b571523971b6b1d2778c917c",
+    "gasLimit": "0x1c9c380",
+    "gasUsed": "0xd6135a",
+    "timestamp": "0x643809d7",
+    "extraData": "0x7273796e632d6275696c6465722e78797a",
+    "baseFeePerGas": "0x7c2ac1e2a",
+    "withdrawalsRoot": "0xe8e9a2aef734b537035c9b4377615692643a3cfbf33ac08f10d291a909b0006a"
+  }
+}

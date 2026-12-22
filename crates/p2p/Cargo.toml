@@ -1,0 +1,111 @@
+[package]
+name = "p2p"
+version = "0.31.18"
+description = "Validator v1's libp2p host: gossipsub topics, sync protocols, peer scoring, and the built-in Tor client"
+edition.workspace = true
+# arti-client 0.49 needs Rust 1.92 and libp2p 0.57 needs 1.88, above the
+# workspace's 1.85; the toolchain itself is pinned to 1.96.0.
+rust-version = "1.92"
+license.workspace = true
+publish.workspace = true
+
+[features]
+# Tor is built in and on by default (P53 section 8.1, VA19). Without it the
+# crate builds a clearnet-only host, for sentries and for measuring Arti's cost.
+default = ["tor"]
+tor = ["dep:arti-client", "dep:fs-mistrust", "dep:pwd-grp", "dep:tor-hsservice", "dep:tor-keymgr", "dep:tor-cell", "dep:tor-chanmgr", "dep:tor-config", "dep:tor-guardmgr", "dep:tor-proto", "dep:tor-rtcompat", "dep:safelog", "rustls/aws-lc-rs"]
+# Opt-in tests that bootstrap Arti against the live Tor network.
+tor-live-test = ["tor"]
+
+[dependencies]
+bytes = "=1.12.1"
+# The vote protocol reads a piece's vote message and committee
+# (chain_tx::consensus::CommitteeAggregate::decode, src/chain/votes.rs);
+# the tests also check the chain caps against every rule set.
+chain-tx = { path = "../chain-tx" }
+commit = { path = "../commit" }
+futures = "=0.3.34"
+futures-timer = "=3.0.3"
+libp2p = { version = "=0.57.0", default-features = false, features = ["tokio", "tcp", "quic", "dns", "noise", "yamux", "gossipsub", "request-response", "identify", "kad", "autonat", "relay", "dcutr", "ping", "macros", "ed25519", "websocket"] }
+# The port-443 listener's self-signed certificate (src/wss.rs): rcgen at
+# the pin libp2p's QUIC (libp2p-tls) already uses.
+rcgen = { version = "=0.13.2", default-features = false, features = ["crypto", "ring"] }
+tokio = { version = "=1.54.1", features = ["rt", "macros", "time", "sync"] }
+tracing = "=0.1.44"
+
+# Tor (Arti 2.9.0). rustls, not native-tls, so no OpenSSL on Linux; SQLite
+# (the directory cache) compiled in, so the binary needs no system library.
+arti-client = { version = "=0.49.0", optional = true, default-features = false, features = ["tokio", "rustls", "static-sqlite", "compression", "onion-service-client", "onion-service-service", "bridge-client", "pt-client", "vanguards"] }
+# Arti's TLS (rustls) needs a process-level crypto provider. This crate
+# installs aws-lc-rs (Arti's recommendation) when none is set: rustls cannot
+# pick one itself once another crate in the build enables its ring feature.
+# The WebSocket client's own configuration (src/wss.rs) uses ring, as the
+# WebSocket transport does.
+rustls = { version = "=0.23.46", default-features = false, features = ["ring", "std"] }
+# Arti's folder check (its errors name the folder and what is wrong, and
+# the same check finds what to tighten at start: src/tor/storage.rs).
+fs-mistrust = { version = "=0.16.1", optional = true }
+safelog = { version = "=0.10.1", optional = true }
+tor-cell = { version = "=0.49.0", optional = true }
+# Its proxy type, for `TorSettings::outbound_proxy` (Arti's
+# `channel.outbound_proxy`); arti-client does not re-export it.
+tor-chanmgr = { version = "=0.49.0", optional = true, default-features = false }
+# Their vanguard mode and its "explicit or auto" wrapper, for
+# `TorSettings::full_vanguards`; arti-client re-exports neither.
+tor-config = { version = "=0.49.0", optional = true }
+tor-guardmgr = { version = "=0.49.0", optional = true, default-features = false, features = ["vanguards"] }
+# restricted-discovery: a home onion service only the paired app can find
+# (P53 section 8.1). A stable feature of tor-hsservice (its `full` set);
+# arti-client's own re-export of it is the experimental one, not used here.
+tor-hsservice = { version = "=0.49.0", optional = true, features = ["restricted-discovery"] }
+# The keystore's selector, to make an onion service's key before its first
+# launch (`tor::service`); arti-client re-exports it only with its
+# experimental API.
+tor-keymgr = { version = "=0.49.0", optional = true, default-features = false }
+tor-proto = { version = "=0.49.0", optional = true }
+tor-rtcompat = { version = "=0.49.0", optional = true, default-features = false, features = ["tokio", "rustls"] }
+
+# This process's user, safely (the crate forbids unsafe code): who owns a
+# folder Arti refuses, and the name `chown` takes (src/tor/storage.rs). The
+# version fs-mistrust already uses.
+[target.'cfg(unix)'.dependencies]
+pwd-grp = { version = "=1.0.2", optional = true }
+
+[dev-dependencies]
+serde_json = "=1.0.157"
+tokio = { version = "=1.54.1", features = ["rt-multi-thread", "macros", "time", "sync", "signal", "test-util"] }
+# The version Arti's tor-netdoc uses, which has the Windows fix the workspace
+# once patched in; tests/platform.rs checks that fix.
+saturating-time = "=0.6.0"
+tracing-subscriber = { version = "=0.3.23", default-features = false, features = ["fmt", "env-filter", "std"] }
+# An onion address from a fresh key, for the live test of a dial to one no
+# service published (tests/tor_live.rs). The version Arti uses.
+tor-hscrypto = "=0.49.0"
+# Arti's state manager and test network, for the offline test of the
+# vanguard patch (tests/vanguards_patch.rs). The versions Arti uses.
+tor-persist = "=0.49.0"
+tor-netdir = { version = "=0.49.0", features = ["testing"] }
+# yamux itself, the vendored copy libp2p-yamux uses (root Cargo.toml's
+# [patch]), for tests/yamux_pings.rs: a connection's round-trip pings, read
+# off the wire, follow `Config::set_ping_interval`.
+yamux = "=0.14.1"
+
+[[test]]
+name = "tor_live"
+required-features = ["tor-live-test"]
+
+[[test]]
+name = "tor_measure"
+required-features = ["tor-live-test"]
+
+[[test]]
+name = "tor_probe_idle"
+required-features = ["tor-live-test"]
+
+[[test]]
+name = "tor_vanguards"
+required-features = ["tor-live-test"]
+
+[[test]]
+name = "tor_speed_arms"
+required-features = ["tor-live-test"]

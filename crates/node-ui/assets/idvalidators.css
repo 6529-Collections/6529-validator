@@ -1,0 +1,86 @@
+/* The identity page's Validators (idvalidators.js). Colours from app.css's
+   tokens, so light and dark follow the page. Text 12 px and up. */
+
+.idv .idv-head { margin: 0 0 12px; }
+.idv .idv-big { margin: 0; font-size: 20px; font-weight: 600; color: var(--ink-1); line-height: 1.3; }
+.idv .idv-cap { margin: 4px 0 0; font-size: 13px; color: var(--ink-3); }
+
+.idv .idv-list { list-style: none; margin: 0 0 16px; padding: 0; border-top: 1px solid var(--line); }
+.idv .idv-row { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.idv .idv-line { margin: 0; font-size: 14px; color: var(--ink-2); line-height: 1.45; }
+/* another identity's validators: the key's code, then its share */
+.idv .idv-keys .idv-line { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+/* the wallet named once, over its validators */
+.idv .idv-onwallet > .idv-meta { margin: 0 0 6px; }
+.idv .idv-code { font-family: var(--mono); color: var(--ink-1); }
+.idv .idv-meta { margin: 6px 0 0; display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; font-size: 12px; color: var(--ink-3); }
+.idv .idv-tag { display: inline-block; padding: 2px 8px; border-radius: var(--r-sq); border: 1px solid var(--you-edge); background: var(--you-tint); color: var(--you-ink); font-size: 12px; font-weight: 600; }
+
+.idv .idv-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 0 0 12px; }
+.idv .idv-stat { display: flex; flex-direction: column; gap: 4px; padding: 12px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--raised); min-width: 0; }
+.idv .idv-label { font-size: 12px; color: var(--ink-3); }
+.idv .idv-value { font-size: 18px; font-weight: 600; color: var(--ink-1); overflow-wrap: anywhere; }
+.idv .idv-sub { font-size: 13px; color: var(--ink-2); line-height: 1.4; }
+
+.idv .idp-coming + .idp-coming { margin-top: 6px; }
+.idv details.how { margin-top: 12px; }
+
+@media (max-width: 480px) {
+  .idv .idv-big { font-size: 18px; }
+  .idv .idv-stats { grid-template-columns: 1fr; }
+}
+/* a coming row just above the share and seat cards keeps a gap */
+.idv > .idp-coming { margin-bottom: 12px; }
+
+/* The share card's label and caption at 13 px or more, body contrast. */
+.idv .idv-label { font-size: max(13px, var(--fs-meta)); color: var(--ink-2); }
+.idv .idv-sub { font-size: max(13px, var(--fs-meta)); color: var(--ink-2); }
+
+/* The validator mark (idvalidators.js validatorMark): one quiet badge for
+   an identity that runs a validator, on its picture, on its ring and beside
+   this heading. A filled circle in the page's ink, a thin accent ring,
+   three linked nodes; "Runs a validator" on hover, focus and a tap. */
+.vmark-disc { fill: var(--ink-1); stroke: var(--you); }
+.vmark-link { stroke: var(--panel); stroke-linecap: round; }
+.vmark-node { fill: var(--panel); }
+/* the mark stays a dark disc with light nodes in the dark theme too, as
+   6529.io's does */
+:root[data-theme="dark"] .vmark-disc { fill: var(--panel); }
+:root[data-theme="dark"] .vmark-link { stroke: var(--ink-1); }
+:root[data-theme="dark"] .vmark-node { fill: var(--ink-1); }
+button.vmark { position: relative; display: inline-flex; flex: none; width: 20px; height: 20px; min-height: 0; padding: 0; margin: 0; border: 0; border-radius: 999px; background: none; color: inherit; cursor: pointer; }
+button.vmark:focus-visible { outline: 2px solid var(--you); outline-offset: 2px; }
+svg.vmark-svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.vmark-tip { display: none; position: absolute; z-index: 20; top: calc(100% + 8px); left: 50%; transform: translateX(-50%); padding: 6px 10px; border-radius: var(--r-md); background: var(--ink-1); color: var(--panel); font-size: var(--fs-label); line-height: var(--lh-label); font-weight: 600; white-space: nowrap; pointer-events: none; }
+button.vmark:hover > .vmark-tip, button.vmark:focus-visible > .vmark-tip, button.vmark.open > .vmark-tip { display: block; }
+/* closed with Esc, until the pointer or the focus leaves */
+button.vmark.shut > .vmark-tip, button.vmark.shut:hover > .vmark-tip, button.vmark.shut:focus-visible > .vmark-tip { display: none; }
+/* on the picture: at its lower right, over its edge, ringed in the page's surface */
+button.vmark.vmark-pfp { position: absolute; right: -5px; bottom: -5px; width: 24px; height: 24px; border-radius: 999px; box-shadow: 0 0 0 3px var(--surface); }
+button.vmark.vmark-pfp > .vmark-tip { left: 0; transform: none; }
+/* beside the Validators heading */
+.idp-hrow { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; }
+.idp-hrow > .idp-h { margin: 0; }
+button.vmark.vmark-h { width: 22px; height: 22px; }
+/* in the phone's tree of wallets: after the wallet's address, with a dot for each validator */
+.idt-addr { display: inline-flex; align-items: center; gap: 8px; }
+button.vmark.vmark-row { width: 18px; height: 18px; }
+.idt-sats { display: inline-flex; align-items: center; gap: 4px; }
+.idt-sats > i { display: block; width: 6px; height: 6px; border-radius: 999px; background: var(--you); }
+/* on the ring: the mark at the bead's lower right, a dot for each validator */
+.idr-sat { fill: var(--you); }
+.idr-satlink { stroke: var(--you); stroke-opacity: .55; stroke-width: 1.4; stroke-linecap: round; }
+/* the validator wallet's halo: the same blue, faint, so it reads at a glance
+   and stays quiet */
+.idr-runhalo { fill: var(--you); fill-opacity: .14; stroke: var(--you); stroke-opacity: .35; stroke-width: 1; }
+.vmark-g { cursor: default; }
+@media (max-width: 760px) {
+  button.vmark.vmark-pfp { width: 20px; height: 20px; right: -4px; bottom: -4px; box-shadow: 0 0 0 2px var(--surface); }
+}
+/* another identity with no validators: one line */
+.idv.idv-none .idv-head { margin: 0; }
+
+.idv-history { margin: 16px 0; }
+.idv-days { margin-top: 8px; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+details.idv-days.how summary { display: block; padding: 8px 0; font-size: 14px; }
+.idv-days .idv-code { white-space: normal; min-width: 0; }

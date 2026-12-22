@@ -1,0 +1,146 @@
+6529validator
+Copyright 2026 The 6529validator Authors
+
+The project's code is licensed under the Apache License, Version 2.0
+(LICENSE). The license grants no right to use 6529's names, logos or
+other marks beyond the uses described in section 6. The 6529 mark in
+packaging/icons/ comes from 6529.io's favicon, from public/favicon.svg
+and public/6529.svg in 6529seize-frontend.
+
+We use publicly available data to label locations and hosting providers.
+We claim no rights in the third-party data. Each source has its own
+terms. See crates/geo/DATA-LICENSES.md for sources, dates and credits.
+
+Third-party notices for this source tree
+
+The notes below identify the material in this repository. The last
+section covers components supplied separately. See docs/THIRD-PARTY.md
+for source references and license texts to keep with a distribution.
+
+tor-guardmgr 0.49.0 (vendor/tor-guardmgr) and tor-circmgr 0.49.0
+(vendor/tor-circmgr)
+  Copyright The Tor Project, Inc. Licensed MIT OR Apache-2.0.
+  This project uses Apache-2.0. It modified tor-guardmgr's src/lib.rs,
+  src/vanguards.rs and src/vanguards/set.rs and tor-circmgr's src/build.rs.
+  A Tor client without the state lock can maintain vanguards and use bridges.
+
+libp2p-gossipsub 0.50.0 (vendor/libp2p-gossipsub)
+  Copyright 2019 Parity Technologies (UK) Ltd.
+  Copyright 2020, 2025 Sigma Prime Pty Ltd.
+  Licensed MIT. This project modified the files under src/ to bound
+  PRUNE backoffs, look up IDONTWANT message IDs in a set, handle stream
+  errors, count RPC bytes and control how peers forward messages.
+
+libp2p-websocket 0.46.0 (vendor/libp2p-websocket)
+  Copyright 2017-2020 Parity Technologies (UK) Ltd. Licensed MIT.
+  This project modified src/tls.rs so callers can supply a TLS client
+  configuration when connecting to a bootstrap listener on port 443.
+
+yamux 0.14.1 (vendor/yamux) and libp2p-yamux 0.48.0 (vendor/libp2p-yamux)
+  Copyright 2018-2019 Parity Technologies (UK) Ltd. and 2023 Protocol Labs.
+  yamux is licensed Apache-2.0 OR MIT. This project uses Apache-2.0.
+  libp2p-yamux is licensed MIT. This project made the interval between
+  round-trip pings configurable in yamux's src/lib.rs, src/connection.rs,
+  src/connection/rtt.rs and src/connection/stream.rs and libp2p-yamux's
+  src/lib.rs.
+
+6529 AI payment test vectors (crates/chain-exec/src/handlers/ai_payments/wire.json)
+  Copyright 2026 The 6529 AI Authors
+  Licensed under Apache-2.0. This project adapted the examples from
+  parts A and C1 to keep seven payment bodies, their network and one
+  winning ticket's provider and digest.
+
+State and province codes and names (crates/geo/tables/states.tsv)
+  ISO 3166-2, International Organization for Standardization.
+  https://www.iso.org/iso-3166-country-codes.html
+
+GeoNames (crates/geo/tables/states.tsv)
+  Contains GeoNames data, geonames.org. Licensed CC BY 4.0.
+  https://www.geonames.org/
+  https://creativecommons.org/licenses/by/4.0/
+
+World Urbanization Prospects: The 2018 Revision (crates/geo/tables/metros.tsv)
+  United Nations, Department of Economic and Social Affairs, Population
+  Division (2018). World Urbanization Prospects: The 2018 Revision, Online
+  Edition. https://population.un.org/wup/. The project recorded
+  CC BY 3.0 IGO for a copy of the 2018 dataset. See the data credits
+  for the source and the limits of that check.
+  https://creativecommons.org/licenses/by/3.0/igo/
+  The table uses names and countries of urban agglomerations. This
+  project recorded states or provinces for areas in nine countries.
+
+Cloud regions (crates/geo/tables/cloud-regions.bin and cloud-regions.tsv)
+  Amazon Web Services, Google Cloud, Microsoft Azure, Oracle Cloud
+  Infrastructure, DigitalOcean, Linode/Akamai, Vultr, Hetzner and
+  Contabo publish address lists or geofeeds. See the source links in
+  crates/geo/tables/cloud-regions.json and crates/geo/DATA-LICENSES.md.
+
+Network providers (crates/geo/src/provider.rs)
+  The project chose short operator names and hosting classes for 36
+  networks. We checked each number against IPtoASN by Frank Denis and
+  IP to ASN Lite by DB-IP. See crates/geo/DATA-LICENSES.md for the files.
+  IPtoASN https://iptoasn.com/ (PDDL 1.0)
+  https://opendatacommons.org/licenses/pddl/1-0/
+  IP Geolocation by DB-IP https://db-ip.com/db/download/ip-to-asn-lite
+  https://creativecommons.org/licenses/by/4.0/
+
+Montserrat (crates/node-ui/assets/fonts/Montserrat-Variable.woff2)
+  Copyright 2011 The Montserrat Project Authors. Licensed under the SIL
+  Open Font License 1.1 (crates/node-ui/assets/fonts/OFL.txt). Unmodified.
+
+Source Code Pro (crates/node-ui/assets/fonts/SourceCodePro-Regular.woff2)
+  Copyright 2010, 2012 Adobe Systems Incorporated, with Reserved Font Name
+  "Source". Licensed under the SIL Open Font License 1.1
+  (crates/node-ui/assets/fonts/SourceCodePro-OFL.txt). Unmodified.
+
+Components supplied separately
+
+The following notices apply when the distribution includes these
+components. The repository includes license texts, version records and
+synthetic test data. The production databases, bridge program, SDK and
+installers come separately.
+
+DB-IP IP-to-Country Lite and IP-to-ASN Lite
+  IP Geolocation by DB-IP, https://db-ip.com. Licensed CC BY 4.0,
+  https://creativecommons.org/licenses/by/4.0/. Unmodified. See
+  packaging/geo-data.json for the month and SHA-256 digests.
+
+DB-IP IP-to-City Lite (optional)
+  IP Geolocation by DB-IP, https://db-ip.com. Licensed CC BY 4.0.
+  https://creativecommons.org/licenses/by/4.0/
+  This project's dbip-city-states.bin adapts IP-to-City Lite. It keeps
+  the country and first-level subdivision of networks in nine countries
+  and combines adjacent ranges with the same code. See
+  crates/geo/DATA-LICENSES.md.
+
+IPinfo Lite (optional)
+  IP address data is powered by IPinfo, https://ipinfo.io. Licensed
+  CC BY-SA 4.0. https://creativecommons.org/licenses/by-sa/4.0/
+  The download script keeps the original database unchanged.
+
+Microsoft WebView2 SDK 1.0.3650.58, WebView2LoaderStatic.lib
+  Copyright (C) Microsoft Corporation. All rights reserved.
+  Licensed under the BSD 3-Clause license (Microsoft.Web.WebView2
+  1.0.3650.58 on NuGet). The Windows app links the loader through
+  webview2-com-sys. See packaging/licenses/WebView2-SDK.txt.
+
+WiX Toolset 5.0.2 (Windows installers)
+  Copyright (c) .NET Foundation and contributors.
+  Microsoft Reciprocal License (MS-RL), packaging/licenses/MS-RL.txt.
+
+lyrebird 0.10.2 (Tor's bridge program)
+  Copyright The Tor Project and the authors of lyrebird and Snowflake.
+  A separate program built from the Tor Project's unmodified source at
+  tag 0.10.2, commit 0b5d00a0abb2ba558b242713be19a96b377a64fd, with
+  Go 1.26.12 (BSD-3-Clause) and the Go modules recorded in go.sum.
+  lyrebird includes BSD-2-Clause and BSD-3-Clause code and two files
+  under the GNU GPL version 3 or later (transports/meeklite/transport.go
+  and internal/x25519ell2/x25519ell2.go). The combined lyrebird program
+  is conveyed under the GPL version 3 or later. See packaging/transports.json
+  for the source archive record and docs/THIRD-PARTY.md for the notices.
+
+Rust crates from crates.io
+  Each keeps its own license. See Cargo.lock for versions and deny.toml
+  for the licenses the project allows. Keep the license texts, copyrights
+  and NOTICE files of the components you distribute. Packaged releases
+  collect these notices in THIRD-PARTY-LICENSES.

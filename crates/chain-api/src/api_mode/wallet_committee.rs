@@ -1,0 +1,84 @@
+//! The selected engine checks the completed committee proof before the
+//! outer wallet signs. This never creates an approval or submits a draft.
+use super::reads::ApiError;
+use super::{AskPlace, Hub, Views};
+use chain_node::read::ports::WalletQuery;
+use chain_tx::hash::{unhex, unhex32, B32};
+use node_api::hex::{h, h32};
+use serde_json::{json, Value};
+use std::sync::{
+    atomic::{AtomicBool, Ordering},
+    Arc, PoisonError,
+};
+
+pub type WalletAsk = Arc<dyn Fn(WalletQuery) -> bool + Send + Sync>;
+
+impl Hub {
+    pub fn set_wallet_check(&self, ask: WalletAsk) {
+        *self.wallet_check.write().unwrap_or_else(PoisonError::into_inner) = Some(ask);
+    }
+
+    fn committee_at(&self, views: &Views, unsigned: &str, candidate: B32) -> Option<Value> {
+        let point = views.head.at;
+        if self.views()?.head.at != point {
+            return None;
+        }
+        let ask = self.wallet_check.read().unwrap_or_else(PoisonError::into_inner).clone()?;
+        let place = AskPlace::take(&self.asks_waiting)?;
+        let gone = Arc::new(AtomicBool::new(false));
+        let (tx, rx) = std::sync::mpsc::sync_channel(1);
+        let query = WalletQuery {
+            head: point.root,
+            candidate,
+            raw_unsigned: unhex(unsigned)?,
+            gone: Arc::clone(&gone),
+            reply: Box::new(move |value| {
+                let _place = place;
+                let _ = tx.send(value);
+            }),
+        };
+        if !ask(query) {
+            return None;
+        }
+        let answer = rx.recv_timeout(std::time::Duration::from_millis(self.ask_wait_ms.load(Ordering::Relaxed)));
+        gone.store(true, Ordering::SeqCst);
+        let proof = answer.ok()??;
+        if self.views()?.head.at != point
+            || proof.parent_root() != point.root
+            || proof.slot() <= point.slot
+            || proof.candidate() != candidate
+        {
+            return None;
+        }
+        let roles: Vec<_> = proof.roles().iter().map(|role| json!({
+            "role": role.role(), "table": h32(&role.table()), "authority": h32(&role.authority()), "digest": h32(&role.digest()),
+            "seats": role.seats(), "holders": role.key_ids().len(), "mask": h(role.mask()),
+            "weight": role.weight(), "signers": role.signers(),
+            "term": role.term(), "attempt": role.attempt(), "day": role.day(),
+        })).collect();
+        Some(json!({
+            "parent": h32(&point.root), "slot": proof.slot().to_string(),
+            "candidate": h32(&candidate), "champion": h32(&proof.champion()),
+            "source": h32(&proof.source()), "roles": roles,
+        }))
+    }
+
+    pub(super) fn wallet_review(
+        &self,
+        views: &Views,
+        unsigned: Option<&Value>,
+        mut review: Value,
+    ) -> Result<Value, ApiError> {
+        let pair = (review["opType"].as_u64(), review["opVersion"].as_u64());
+        let phase = &review["typedData"]["message"]["body"]["phase"];
+        if pair == (Some(0x1112), Some(3)) || (pair == (Some(0x1103), Some(4)) && phase != 2 && phase != "2") {
+            let unavailable =
+                || ApiError::unavailable("Can't verify the committee at this head. Request a fresh review.");
+            let bytes = unsigned.unwrap_or(&review["unsigned"]).as_str().ok_or_else(unavailable)?;
+            let candidate = review["txId"].as_str().and_then(unhex32).ok_or_else(unavailable)?;
+            let proof = self.committee_at(views, bytes, candidate).ok_or_else(unavailable)?;
+            review["committee"] = proof;
+        }
+        Ok(review)
+    }
+}

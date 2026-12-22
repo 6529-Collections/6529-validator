@@ -1,0 +1,123 @@
+[package]
+name = "validator-app"
+version = "0.31.18"
+description = "The 6529 Validator app (docs/INSTALL.md, packaging/README.md): a native window with the validator's local page, a tray or menu-bar icon with today's state, Pause and Resume, Stop and Start of the service, Start at login. The validator itself stays the background service; this program only talks to it."
+edition.workspace = true
+rust-version = "1.90"
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "validator-app"
+path = "src/main.rs"
+
+# The app of a test-feed build (crates/releases, `test-feed`): it writes
+# TEST_FEED_MARK first in its log, and trusts the test release key beside
+# 6529's when it checks the release list before Install and Go back, as
+# the test-feed validator does.
+[features]
+test-feed = ["releases/test-feed"]
+
+[dependencies]
+# The pins the workspace already has.
+serde = { version = "=1.0.230", features = ["derive"] }
+serde_json = "=1.0.157"
+# The check that the page at run/api.json's address is this install's
+# validator before the token goes to it (src/api.rs, node-ui's identity,
+# B130): a random challenge and HMAC-SHA256, at the pins node-ui and keys
+# use, so the workspace's graph gains no crate.
+getrandom = "=0.2.17"
+hmac = "=0.12.1"
+sha2 = "=0.10.9"
+# 6529's signed release list, checked before Install and Go back with the
+# keys built into this release and the rules the updater applies
+# (src/list.rs). The validator's own crate, so the graph gains no crate.
+releases = { path = "../releases" }
+# keccak-256, for a release's software ID (P53 §7.5): the hash the
+# validator finds itself in the list by. Already in the graph (releases'
+# keys uses it).
+commit = { path = "../commit" }
+
+# The window, the web view and the tray (Tauri's libraries; Apache-2.0 OR
+# MIT): WebView2 on Windows, WKWebView on macOS. Windows and macOS only, so
+# no Linux build links GTK or WebKitGTK (deny.toml explains the two
+# advisories on that branch). tray-icon carries muda, the menus
+# (`tray_icon::menu`).
+[target.'cfg(any(windows, target_os = "macos"))'.dependencies]
+tao = { version = "=0.37.2", default-features = false, features = ["rwh_06"] }
+wry = { version = "=0.57.1", default-features = false, features = ["os-webview"] }
+tray-icon = { version = "=0.26.1", default-features = false }
+
+# The service's state (the pin crates/validator has), the UAC prompt, the
+# Run value, one app per session (windows-sys at the pin muda, tray-icon
+# and windows-service already use). WebView2's ProcessFailed event, to
+# mend a window whose web view failed (crate::mend): webview2-com and
+# windows-core at the pins wry uses, so the graph gains no crate. DWM's
+# cloak, for the windows tao and tray-icon make for themselves
+# (sys::quiet_helper_windows, B102). The clipboard, for Report a problem
+# and the Log view's copy (sys::copy_text: no web permission prompt).
+# WinTrust and CryptoAPI, for Update now's check of Setup.exe's Authenticode
+# signature (sys::authenticode_signer): features of the same pin.
+[target.'cfg(windows)'.dependencies]
+webview2-com = "=0.39.1"
+windows-core = "=0.62.2"
+windows-service = "=0.8.1"
+windows-sys = { version = "=0.61.2", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Dwm",
+    "Win32_System_DataExchange",
+    "Win32_System_Memory",
+    "Win32_Security",
+    "Win32_Security_Authorization",
+    "Win32_Security_Cryptography",
+    "Win32_Security_Cryptography_Catalog",
+    "Win32_Security_Cryptography_Sip",
+    "Win32_Security_WinTrust",
+    "Win32_System_Registry",
+    "Win32_System_Threading",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+# getuid, for launchd's gui/<uid> domain (the lock's pin). AppKit, for the
+# debug builds' QA keys (main.rs qa_key: Cmd and a key into the app's own
+# event queue), at the pins and with features tao and muda already use, so
+# the graph gains no crate.
+[target.'cfg(target_os = "macos")'.dependencies]
+libc = "=0.2.190"
+objc2 = "=0.6.5"
+objc2-foundation = { version = "=0.3.2", default-features = false, features = ["std", "NSDate", "NSGeometry", "NSProcessInfo", "NSString"] }
+objc2-app-kit = { version = "=0.3.2", default-features = false, features = [
+    "std",
+    "NSAlert",
+    "NSApplication",
+    "NSEvent",
+    "NSGraphicsContext",
+    "NSMenu",
+    "NSResponder",
+    "NSView",
+    "NSWindow",
+] }
+
+# The node's own types and its UI with the fake node: the app's reading of
+# the status, the API file and the login is tested against the real thing.
+[dev-dependencies]
+node-api = { path = "../node-api" }
+node-ui = { path = "../node-ui" }
+# Test lists signed with a throwaway key, as the updater's tests sign them,
+# and co-signed with the test post-quantum key (releases' test-utils).
+keys = { path = "../keys" }
+releases = { path = "../releases", features = ["test-utils"] }
+
+# The helper windows' tests: tao's paint message (RedrawWindow) to a window
+# of the test's own class; sizes in the screen's pixels, as the app sees
+# them (per-monitor DPI); the session and window station, so they skip
+# where there is no desktop (a CI runner that is a service, in session 0).
+[target.'cfg(windows)'.dev-dependencies]
+windows-sys = { version = "=0.61.2", features = [
+    "Win32_Graphics_Gdi",
+    "Win32_System_LibraryLoader",
+    "Win32_System_RemoteDesktop",
+    "Win32_System_StationsAndDesktops",
+    "Win32_UI_HiDpi",
+] }

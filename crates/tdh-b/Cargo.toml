@@ -1,0 +1,16 @@
+[package]
+name = "tdh-b"
+version = "0.31.18"
+description = "Program B: a clean-room TDH v1.4 (P26) with its P28 and P53 commitments, written from the specifications only"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+# Keccak-256 only. RISC Zero accelerates this crate's permutation.
+tiny-keccak = { version = "=2.0.2", features = ["keccak"] }
+
+[dev-dependencies]
+# Reads the conformance vectors. `arbitrary_precision` keeps uint256 token ids exact.
+serde_json = { version = "=1.0.157", features = ["arbitrary_precision"] }

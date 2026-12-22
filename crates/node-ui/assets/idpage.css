@@ -1,0 +1,451 @@
+/* The identity page (idpage.js): its sections, the "coming" row, and its
+   first three sections (idwho.js, idneeds.js, idstanding.js). The colours
+   are app.css's, so light and dark follow the page. No text under 12 px. */
+
+.idp { padding-bottom: 48px; }
+.idp-sec { margin-top: 32px; scroll-margin-top: 88px; }
+.idp-sec:first-child { margin-top: 24px; }
+/* another identity's page opens under Back: the banner right under it */
+.idp > .goback + .idp-sec { margin-top: 4px; }
+.idp-h { margin: 0 0 14px; font-size: 22px; line-height: 28px; font-weight: 600; letter-spacing: -0.012em; color: var(--ink-1); }
+.idp-h3 { margin: 0 0 10px; font-size: var(--fs-title); line-height: var(--lh-title); font-weight: 600; color: var(--ink-1); }
+.idp-card { padding: 20px 24px; }
+
+/* an item the chain doesn't carry yet: its words, then "Coming" */
+.idp-coming { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 8px 14px; border: 1px dashed var(--line-2); border-radius: var(--r-lg); color: var(--ink-3); font-size: var(--fs-meta); line-height: var(--lh-meta); }
+.idp-coming + .idp-coming { margin-top: 8px; }
+.idp-tag { flex: none; display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: var(--r-md); border: 1px solid var(--line-2); font-size: var(--fs-label); line-height: var(--lh-label); font-weight: 600; color: var(--ink-2); }
+.idp-failed { margin: 0; color: var(--ink-3); }
+
+/* a phone's short list of the sections */
+
+/* ------------------------------------------------ 1 Who this is */
+.idp-banner { height: 120px; border-radius: var(--r-lens); overflow: hidden; background: var(--raised); }
+svg.idp-bannersvg { display: block; width: 100%; height: 100%; }
+/* the picture over the banner's lower edge, the name and the rest under it */
+.idp-head { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; padding: 0 0 0 24px; margin-top: -64px; }
+.idp-pfpbox { position: relative; width: 128px; height: 128px; }
+.idp-pfp { width: 128px; height: 128px; box-sizing: border-box; border-radius: 16px; overflow: hidden; border: 4px solid var(--surface); background: var(--raised); }
+svg.idp-pfpsvg { display: block; width: 100%; height: 100%; }
+/* a picture or banner image the node checked (idwho.js looks), over the colours */
+img.idp-pfpimg { display: block; width: 100%; height: 100%; object-fit: cover; }
+.idp-banner { position: relative; }
+img.idp-bannerimg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
+.idp-docline { margin: 8px 0 0; }
+.idp-name { min-width: 0; padding-top: 0; }
+.idp-status { margin-bottom: 8px; }
+.idp-nameline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; min-width: 0; }
+.idp-h1 { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; overflow-wrap: anywhere; min-width: 0; }
+.idp-handle { min-width: 0; overflow-wrap: anywhere; }
+.idp-level { display: inline-flex; align-items: center; height: 32px; padding: 0 12px; border-radius: 999px; background: var(--you-tint); border: 1px solid var(--you-edge); color: var(--you-ink); font-size: var(--fs-meta); line-height: 20px; font-weight: 600; letter-spacing: 0; white-space: nowrap; }
+.idp-lw { font-weight: 500; margin-right: 4px; }
+.idp-class { margin: 8px 0 0; font-size: var(--fs-meta); line-height: var(--lh-meta); font-weight: 600; color: var(--ink-2); }
+/* the line under the name: its classification, then since when it is on
+   the chain and runs a validator, quieter */
+.idp-class .idp-since, .idp-class .idp-vsince { font-weight: 500; color: var(--ink-3); }
+.idp-bio { margin: 12px 0 0; max-width: var(--w-lede); font-size: var(--fs-title); line-height: var(--lh-title); color: var(--ink-2); overflow-wrap: anywhere; }
+/* About in one line; a longer one opens to the whole of it */
+details.idp-biofold > summary { display: flex; align-items: baseline; gap: 8px; list-style: none; cursor: pointer; }
+details.idp-biofold > summary::-webkit-details-marker { display: none; }
+.idp-biotext { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.idp-biomore { flex: none; font-size: var(--fs-meta); font-weight: 600; color: var(--you-ink); }
+details.idp-biofold[open] .idp-biotext { white-space: normal; }
+details.idp-biofold[open] .idp-biomore { display: none; }
+/* the whole About fits on its line: no More, nothing to open */
+details.idp-biofold.fits .idp-biomore { display: none; }
+details.idp-biofold.fits > summary { cursor: default; }
+/* the website, under About */
+.idp-meta { margin: 10px -4px 0; padding: 0 4px; overflow: hidden; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 22px; font-size: var(--fs-meta); line-height: var(--lh-meta); color: var(--ink-3); }
+.idp-site { position: relative; display: inline-flex; align-items: center; gap: 6px; min-width: 0; overflow-wrap: anywhere; }
+.idp-site > .g { flex: none; width: 16px; height: 16px; color: var(--ink-3); }
+.idp-site a { color: var(--ink-2); font-weight: 500; }
+.idp-site a:hover { color: var(--ink-1); }
+/* the NIC mark and an AI identity's robot, beside the level */
+.idp-marks { display: inline-flex; align-items: center; gap: 8px; }
+.idp-nic, .idp-robot { display: inline-flex; width: 28px; height: 28px; }
+.idp-nic svg, .idp-robot svg { width: 100%; height: 100%; }
+.idp-nic-shield { stroke: none; }
+.idp-nic-glyph { fill: none; stroke: var(--panel); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.nic-high .idp-nic-shield { fill: var(--holds); }
+.nic-accurate .idp-nic-shield { fill: var(--holds); opacity: .8; }
+.nic-probably .idp-nic-shield { fill: var(--wait); }
+.nic-unknown .idp-nic-shield { fill: var(--ink-4); }
+.nic-inaccurate .idp-nic-shield { fill: var(--fails); }
+.idp-robot-head { fill: var(--raised); stroke: var(--ink-2); stroke-width: 1.6; }
+.idp-robot-eye { fill: var(--ink-1); }
+.idp-robot-line { fill: none; stroke: var(--ink-2); stroke-width: 1.6; stroke-linecap: round; }
+.idp-acts { margin: 12px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: var(--fs-meta); line-height: var(--lh-meta); font-weight: 600; }
+.idp-dot { color: var(--ink-4); }
+/* the words and the ring side by side on a wide window */
+.idp-pair { display: grid; grid-template-columns: minmax(0, 1fr) 624px; gap: 32px; align-items: start; margin-top: 24px; }
+.idp-words { margin: 0; padding: 0 24px; display: grid; gap: 10px; align-content: start; min-width: 0; max-width: 820px; }
+.idp-details { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.idp-details li, .idp-web { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin: 0; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: var(--fs-meta); line-height: var(--lh-meta); }
+/* no rule under the card's last row */
+.idp-details:last-child > li:last-child, .idp-web:last-child { border-bottom: 0; }
+.idp-dname { flex: none; min-width: 96px; font-weight: 600; color: var(--ink-1); }
+.idp-dval, .idp-web .idsttext { flex: 1 1 0; min-width: 0; color: var(--ink-2); overflow-wrap: break-word; }
+.idp-dacts { display: inline-flex; gap: 12px; margin-left: auto; }
+.idp-dacts .idwact { margin-left: 0; min-height: 36px; }
+.idp-edit { margin-top: 4px; }
+/* the ring card in the header's right column: the ring drawn at its own
+   width (idwho.js RING_W, 520 + 2 x 16), its caption, then the wallets' line */
+.idhero.idp-ring { grid-template-columns: minmax(0, 1fr); gap: 0; align-self: start; margin-top: 20px; padding: 28px 16px 16px; }
+.idp-ringcap { margin: 0; text-align: center; font-size: var(--fs-meta); line-height: var(--lh-meta); font-weight: 600; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.idp-ring dl.idfacts.idp-facts { margin: 14px 0 0; padding: 12px 8px 0; border-left: 0; border-top: 1px solid var(--line); }
+.idp-ring dl.idfacts.idp-facts > div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 2px 10px; }
+.idp-ring dl.idfacts.idp-facts dt { margin: 0; }
+dl.idfacts dd.idp-count { font-size: var(--fs-title); line-height: var(--lh-title); }
+.idp-identity > .idp-words { margin-top: 0; }
+@media (max-width: 1100px) {
+  .idp-pair { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .idhero.idp-ring { grid-template-columns: minmax(0, 1fr); }
+  .idp-words { padding-right: 24px; max-width: 820px; }
+}
+
+/* ------------------------------------------------ 2 Anything that needs you */
+ul.idp-needs { list-style: none; margin: 0; padding: 6px 24px; border-color: var(--wait-edge); }
+.idp-need { display: flex; align-items: center; gap: 14px; min-height: 56px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: var(--fs-meta); line-height: var(--lh-meta); color: var(--ink-1); }
+.idp-need:last-child { border-bottom: 0; }
+.idp-need > .g { flex: none; width: 20px; height: 20px; color: var(--wait); }
+.idp-need.alert > .g { color: var(--fails); }
+.idp-needw { flex: 1 1 auto; min-width: 0; }
+.idp-need .btn { flex: none; }
+
+/* ------------------------------------------------ 3 Standing */
+.idp-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.idp-stat { display: grid; gap: 2px; padding: 14px 16px; border-radius: var(--r-xl); background: var(--surface); border: 1px solid var(--line); min-width: 0; }
+.idp-statl { font-size: var(--fs-label); line-height: var(--lh-label); font-weight: 600; color: var(--ink-3); }
+.idp-statv { font-size: 28px; line-height: 34px; font-weight: 600; letter-spacing: -0.02em; color: var(--ink-1); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.idp-statsub { font-size: var(--fs-meta); line-height: var(--lh-meta); color: var(--ink-3); }
+.idp-rate { margin-top: 12px; }
+.idp-next {
+  min-width: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums;
+  display: grid; margin-top: 16px; gap: 7px;
+}
+.idp-next .idp-mint { fill: #72ead2; color: #72ead2; }
+.idp-next .idp-violet { fill: #bda2ff; color: #bda2ff; }
+.idp-levelrow, .idp-key, .idp-modes, .idp-ticks {
+  display: flex; align-items: center; justify-content: space-between; gap: 5px 8px; flex-wrap: wrap;
+  font-size: 12px; font-weight: 600; color: var(--ink-1); line-height: 18px;
+}
+.idp-levelrow { align-items: baseline; color: var(--ink-2); }
+.idp-levelrow > b { color: var(--ink-1); font-size: 20px; line-height: 26px; }
+.idp-parts { width: 100%; height: 8px; border-radius: 4px; overflow: hidden; }
+.idp-parts rect + rect { stroke: var(--surface); stroke-width: 1px; vector-effect: non-scaling-stroke; }
+.idp-key > span { max-width: 100%; }
+.idp-key > span::before {
+  display: inline-block; content: ""; width: 7px; height: 7px;
+  border-radius: 50%; margin-right: 4px; background: #72ead2;
+}
+.idp-key > span:last-child::before { background: #bda2ff; }
+.idp-modes { border-top: 1px solid var(--line); padding-top: 7px; margin-top: 3px; }
+.idp-switch { display: flex; margin-left: auto; border-radius: 10px; background: var(--line); }
+.idp-next button {
+  border: 1px solid transparent; background: transparent; color: var(--ink-1);
+  font: inherit; font-weight: 600; min-width: 44px; min-height: 44px;
+  border-radius: 9px; padding: 0 9px; cursor: pointer;
+}
+.idp-next > button { justify-self: end; font-size: 12px; border-color: var(--line); }
+.idp-next > button:disabled { display: none; }
+.idp-next button:disabled { opacity: 0.5; cursor: default; }
+.idp-next button[aria-pressed="true"] { background: var(--you-tint); border-color: var(--you-edge); color: var(--you-ink); }
+.idp-plot { position: relative; height: 104px; }
+.idp-plot svg { width: 100%; height: 100%; display: block; }
+.idp-plot text { font-size: 12px; font-weight: 600; fill: var(--ink-2); }
+.idp-plot .future { fill: #69748c; }
+.idp-plot .past { fill: #7199d4; }
+.idp-plot .current { fill: var(--ink-2); }
+.idp-plot .focus { fill: var(--ink-1); }
+.idp-plot input[type="range"] {
+  position: absolute; inset: 0; height: 100%; width: 100%; min-width: 0;
+  margin: 0; opacity: 0; cursor: ew-resize; touch-action: pan-y;
+}
+.idp-plot:focus-within, .idp-next button:focus-visible { outline: 2px solid var(--ink-1); outline-offset: 2px; }
+.idp-ticks { color: var(--ink-2); }
+.idp-ticks b { padding: 1px 6px; background: #72ead229; border-radius: 5px; }
+.idp-pick { display: grid; grid-template-columns: auto minmax(0,1fr) auto; gap: 4px; align-items: center; border-top: 1px solid var(--line); padding-top: 3px; }
+.idp-pick button { font-size: 24px; }
+.idp-point { display: flex; justify-content: space-between; gap: 3px; flex-wrap: wrap; font-size: 12px; font-weight: 600; }
+.idp-point > * { max-width: 100%; }
+:root[data-theme="light"] .idp-key > span::before { background: #06725e; }
+:root[data-theme="light"] .idp-key > span:last-child::before { background: #643abb; }
+:root[data-theme="light"] .idp-next button[aria-pressed="true"] { color: #2945bd; }
+:root[data-theme="light"] .idp-next .idp-mint { fill: #06725e; color: #06725e; }
+:root[data-theme="light"] .idp-next .idp-violet { fill: #643abb; color: #643abb; }
+:root[data-theme="light"] .idp-plot .past { fill: #365fae; }
+:root[data-theme="light"] .idp-plot .future { fill: #596177; }
+.idp-repcats { margin-top: 24px; }
+table.idp-cats { width: 100%; border-collapse: collapse; font-size: var(--fs-meta); line-height: var(--lh-meta); }
+table.idp-cats th, table.idp-cats td { padding: 8px 0; border-bottom: 1px solid var(--line); text-align: left; font-weight: 500; color: var(--ink-1); }
+table.idp-cats thead th { font-size: var(--fs-label); line-height: var(--lh-label); font-weight: 600; color: var(--ink-3); }
+table.idp-cats .idp-num { text-align: right; font-variant-numeric: tabular-nums; padding-left: 16px; white-space: nowrap; }
+table.idp-cats .idp-dim { color: var(--ink-3); }
+details.idp-more { margin-top: 8px; }
+details.idp-more > summary { cursor: pointer; min-height: 40px; display: flex; align-items: center; font-size: var(--fs-meta); font-weight: 600; color: var(--ink-2); }
+.idp-givens { margin-top: 24px; display: grid; gap: 6px; }
+.idp-given { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; font-size: var(--fs-meta); line-height: var(--lh-meta); color: var(--ink-2); }
+.idp-given > .idp-statl { min-width: 48px; }
+.idp-givenv b { color: var(--ink-1); }
+
+@media (max-width: 760px) {
+  .idp-sec { margin-top: 32px; }
+  .idp-banner { height: 96px; }
+  .idp-head { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 0 4px; margin-top: -44px; }
+  .idp-pfp { width: 88px; height: 88px; border-radius: 12px; }
+  .idp-name { padding-top: 0; }
+  .idp-words { padding: 0 4px; }
+  .idp-pair { margin-top: 20px; }
+  .idp-card { padding: 16px; }
+  .idhero.idp-ring { padding: 20px 16px 12px; }
+  /* a word of a detail stays whole; Change and Remove move under it instead */
+  .idp-dval, .idp-web .idsttext { min-width: min-content; }
+  ul.idp-needs { padding: 4px 16px; }
+  /* the icon beside the words, the action under the words, inside the card */
+  .idp-need { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 8px 12px; align-items: start; }
+  .idp-need > .g { margin-top: 1px; }
+  .idp-need .btn { grid-column: 2; justify-self: start; width: auto; max-width: 100%; }
+  .idp-stats { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .idp-statv { font-size: 24px; line-height: 30px; }
+  .idp-dname { min-width: 0; flex-basis: 100%; }
+}
+
+/* Standing: REP by category's own total, its note, What these are */
+.idp-h3row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 10px; }
+.idp-h3row .idp-h3 { margin: 0; }
+table.idp-cats tr.idp-all th, table.idp-cats tr.idp-all td { font-weight: 600; }
+.idp-once { margin-top: 8px; }
+details.idp-what { margin-top: 20px; border-top: 1px solid var(--line); padding-top: 8px; }
+details.idp-what > summary { cursor: pointer; min-height: 40px; display: flex; align-items: center; font-size: var(--fs-meta); font-weight: 600; color: var(--ink-2); }
+details.idp-what dl { margin: 4px 0 0; display: grid; gap: 8px; }
+details.idp-what dl > div { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 12px; font-size: var(--fs-meta); line-height: var(--lh-meta); }
+details.idp-what dt { font-weight: 600; color: var(--ink-1); }
+details.idp-what dd { margin: 0; color: var(--ink-2); }
+/* the website's Change, a link, looks like the other details' Change */
+.idp-dacts a.idwact { color: var(--ink-3); font-weight: 500; text-decoration: none; }
+.idp-dacts a.idwact:hover { color: var(--ink-1); }
+.idp-dacts .idp-tag { align-self: center; }
+
+/* What needs you, short, beside the name (its full section follows) */
+/* section 1 as a grid: the needs card beside the name on a wide window,
+   after the ring on a phone */
+/* the header as a grid: the banner across, then the picture, name and
+   figures on the left with the ring card on the right; what needs you
+   across under both, above the tabs */
+.idp-who { display: grid; grid-template-columns: minmax(0, 1fr) 552px; column-gap: 32px; }
+.idp-who > * { grid-column: 1 / -1; min-width: 0; }
+.idp-who > .idp-banner { grid-row: 1; }
+.idp-who > .idp-head { grid-column: 1; grid-row: 2; }
+.idp-who > .idp-ring { grid-column: 2; grid-row: 2; }
+.idp-who > .idp-needsmini { grid-row: 3; }
+.idp-who > .idp-words { grid-row: 4; }
+.idp-needsmini { margin-top: 24px; padding: 12px 16px; border: 1px solid var(--wait-edge); border-radius: var(--r-xl); background: var(--wait-tint); font-size: var(--fs-meta); line-height: var(--lh-meta); }
+.idp-needsh { margin: 0 0 6px; font-size: var(--fs-meta); line-height: var(--lh-meta); font-weight: 600; color: var(--ink-1); }
+.idp-needsmini ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+/* each item: one line, then its one action in the right-hand column */
+.idp-needsmini li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 14px; color: var(--ink-1); }
+.idp-needsmini li .btn { width: auto; white-space: nowrap; }
+/* on a phone, how many things need you, under the header's links */
+.idp-needsjump { display: none; }
+@media (max-width: 760px) {
+  .idp-needsjump { display: block; margin: 12px 0 0; }
+  .idp-needsjump a { display: inline-flex; align-items: center; min-height: 36px; padding: 6px 14px; border: 1px solid var(--wait-edge); border-radius: 999px; background: var(--wait-tint); color: var(--ink-1); font-size: var(--fs-meta); font-weight: 600; text-decoration: none; }
+  /* each item's words across the card, its one action under them */
+  .idp-needsmini li { grid-template-columns: minmax(0, 1fr); }
+  .idp-needsmini li .btn { justify-self: start; }
+}
+
+/* the details: one row to open on a phone; always open on a wide window */
+details.idp-dfold > summary { display: none; }
+details.idp-dfold { display: grid; gap: 10px; }
+h3.idp-group { margin: 6px 0 0; font-size: var(--fs-label); line-height: var(--lh-label); font-weight: 600; color: var(--ink-3); }
+.idp-device { margin-left: 8px; }
+.idp-dnote { margin: 4px 0 0; }
+
+/* Coming soon: every section's coming items, one plain list */
+ul.idp-soonlist { list-style: none; margin: 0; padding: 0; display: grid; }
+ul.idp-soonlist li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: var(--fs-meta); line-height: var(--lh-meta); }
+ul.idp-soonlist li:last-child { border-bottom: 0; }
+.idp-soonw { color: var(--ink-1); }
+.idp-soons { color: var(--ink-3); }
+
+/* a narrower window: one column, the ring card (the tree) under the header,
+   then what needs you */
+@media (max-width: 1100px) {
+  .idp-who { grid-template-columns: minmax(0, 1fr); }
+  .idp-who > .idp-head, .idp-who > .idp-ring { grid-column: 1; }
+  .idp-who > .idp-ring { grid-row: 3; }
+  .idp-who > .idp-needsmini { grid-row: 4; margin-top: 16px; }
+  .idp-who > .idp-words { grid-row: 5; }
+  .idhero.idp-ring { padding: 20px 24px 16px; }
+  .idp-ring .idtree { display: flex; align-items: center; justify-content: center; gap: 24px; }
+  /* the tree has no space under it of its own, as the ring's drawing has */
+  .idp-ringcap { margin-top: 14px; }
+}
+@media (max-width: 760px) {
+  .idp-head { grid-template-columns: minmax(0, 1fr); }
+  /* the wallets beside the level, as on a wide window */
+  .idp-ring .idtree { display: flex; align-items: center; gap: 16px; }
+  .idp-ring .idt-top { flex: none; }
+  .idp-ring .idt-hub { width: 88px; height: 88px; }
+  .idp-ring .idt-hub b { font-size: 28px; line-height: 32px; }
+  .idp-ring .idt-stem { display: none; }
+  .idp-ring .idt-branch { flex: 1 1 auto; min-width: 0; }
+  .idp-ring .idtree ul { margin: 0; padding: 0; }
+  .idp-ring .idtree ul::before, .idp-ring .idtree li::before, .idp-ring .idtree li::after { display: none; }
+  .idp-ring .idtree li { padding: 6px 0 6px 30px; min-height: 0; }
+  .idp-ring .idt-node { left: 0; }
+  details.idp-dfold > summary { display: flex; align-items: center; justify-content: space-between; min-height: 48px; cursor: pointer; font-size: var(--fs-meta); font-weight: 600; color: var(--ink-1); }
+  details.idp-dfold[open] > summary { border-bottom: 1px solid var(--line); }
+  details.idp-dfold.card:not([open]) { padding-bottom: 0; }
+}
+
+/* One card for a whole section (sections whose body isn't a card already
+   add it): full width, as Standing and Wallets and money are. */
+.idp-seccard { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-lens); padding: 20px 24px; width: 100%; box-sizing: border-box; }
+@media (max-width: 760px) { .idp-seccard { padding: 16px; } }
+details.idp-dfold.card { padding: 4px 24px 16px; }
+@media (max-width: 760px) { details.idp-dfold.card { padding: 0 16px 12px; } }
+/* a quiet link beside the handle's own (Release your handle) */
+.idp-acts a.idp-quiet { color: var(--ink-3); font-weight: 500; }
+.idp-acts a.idp-quiet:hover { color: var(--ink-1); }
+/* the details card spans the page as the ring card does */
+.idp-identity > .idp-words { max-width: none; padding: 0; }
+
+/* the phone's closed details row: their names, and a mark to open */
+details.idp-dfold > summary .idp-chev { color: var(--ink-3); margin-left: 8px; font-size: 16px; }
+.idp-nobr { white-space: nowrap; }
+details.idp-dfold[open] > summary .idp-chev { transform: rotate(90deg); }
+
+/* On a phone the first screen holds the name, its figures and the wallet
+   tree with its caption; anything that needs you comes right after it:
+   less space above and around the head. */
+@media (max-width: 760px) {
+  .idp > .idp-who:first-child { margin-top: -24px; }
+  .idp > .goback { margin-bottom: 10px; }
+  .idp > .goback + .idp-sec { margin-top: 0; }
+  .idp-banner { height: 72px; }
+  .idp-head { margin-top: -36px; gap: 8px; }
+  .idp-pfp { width: 72px; height: 72px; }
+  .idp-pfpbox { width: 72px; height: 72px; }
+  .idp-pfp { border-radius: 12px; border-width: 3px; }
+  .idp-class { margin-top: 4px; }
+  .idp-bio { margin-top: 8px; font-size: var(--fs-meta); line-height: var(--lh-meta); }
+  .idp-meta { margin-top: 6px; }
+  .idp-acts { margin-top: 6px; }
+  .idhero.idp-ring { margin-top: 16px; padding: 14px 16px 12px; }
+  .idp-who > .idp-needsmini { margin-top: 12px; }
+  .idp-marks { gap: 6px; }
+  .idp-nic, .idp-robot { width: 24px; height: 24px; }
+}
+
+/* On a phone, each Coming soon row's section name goes under its item. */
+@media (max-width: 760px) {
+  ul.idp-soonlist li { flex-direction: column; align-items: flex-start; }
+}
+.idp-rate { margin: 12px 0 0; }
+
+/* The header in 6529.io's order: the level in a circle beside the name,
+   coloured by its band; then one row of figures under the name: TDH, NIC,
+   REP. */
+.idp-level.idp-levelc { width: 44px; height: 44px; padding: 0; justify-content: center; border: 0; border-radius: 999px; font-size: 18px; line-height: 1; font-weight: 700; color: #131316; }
+.idp-levelc.lv0 { background: #da8c60; }
+.idp-levelc.lv20 { background: #daac60; }
+.idp-levelc.lv40 { background: #dac660; }
+.idp-levelc.lv60 { background: #aabe68; }
+.idp-levelc.lv80 { background: #55b075; }
+dl.idp-statrow { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 14px 0 0; }
+dl.idp-statrow > div { min-width: 0; }
+dl.idp-statrow dt { font-size: var(--fs-label); line-height: var(--lh-label); font-weight: 600; color: var(--ink-3); }
+dl.idp-statrow dd { margin: 2px 0 0; display: grid; grid-template-columns: minmax(0, 1fr); }
+.idp-hstatv { font-size: 20px; line-height: 26px; font-weight: 700; color: var(--ink-1); white-space: normal; overflow-wrap: anywhere; }
+.idp-level.idp-levelc { min-width: max-content; }
+dl.idp-statrow small { font-size: 13px; line-height: 18px; color: var(--ink-3); }
+
+/* The tabs under the header, 6529.io's names: each opens its part of this
+   page. They stay under the top bar as the page scrolls, the part in view
+   marked; on a phone they scroll sideways in their own row. */
+nav.idp-tabs { position: sticky; top: 65px; z-index: 15; margin: 28px 0 0; background: var(--surface); border-bottom: 1px solid var(--line); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+nav.idp-tabs::-webkit-scrollbar { display: none; }
+nav.idp-tabs ul { display: flex; gap: 4px; list-style: none; margin: 0; padding: 0; width: max-content; }
+nav.idp-tabs a { display: inline-flex; align-items: center; min-height: 46px; padding: 0 14px; border-bottom: 2px solid transparent; font-size: var(--fs-meta); font-weight: 600; color: var(--ink-3); text-decoration: none; white-space: nowrap; }
+nav.idp-tabs a:hover { color: var(--ink-1); text-decoration: none; }
+nav.idp-tabs a.on { color: var(--ink-1); border-bottom-color: var(--you); }
+.idp-sec, #idp-identity, #idp-proxy { scroll-margin-top: 124px; }
+.idp-sec.idp-identity { margin-top: 20px; }
+@media (max-width: 760px) {
+  nav.idp-tabs { top: 57px; margin-top: 20px; }
+  nav.idp-tabs a { padding: 0 7px; }
+  nav.idp-tabs ul { gap: 0; }
+  .idp-tabsmore { width: 32px; }
+  .idp-sec, #idp-identity, #idp-proxy { scroll-margin-top: 116px; }
+  /* the header's "4 things need you" lands with the card under the top bar */
+  #idp-needs { scroll-margin-top: 72px; }
+  .idp-hstatv { font-size: 17px; line-height: 22px; }
+  .idp-level.idp-levelc { width: 40px; height: 40px; font-size: 16px; }
+}
+/* The link to Chain stays outside the owner's handle controls. */
+.idp-acts { align-items: start; column-gap: 20px; }
+.idp-acts a, .idp-manage summary { display: flex; align-items: center; min-height: 36px; }
+.idp-manage summary { color: var(--you); cursor: pointer; gap: 8px; }
+.idp-manage summary::-webkit-details-marker { display: none; }
+.idp-manage summary::after { content: ""; border: 5px solid transparent; border-bottom: none; border-top-color: currentColor; }
+.idp-manage[open] summary::after { transform: rotate(180deg); }
+.idp-manage[open] { padding-bottom: 4px; }
+/* Each separator stays with the item after it. */
+.idp-sub { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 18px; overflow: hidden; padding: 0 4px; margin-left: -4px; margin-right: -4px; }
+.idp-subw { position: relative; }
+.idp-subw > .idp-dot { position: absolute; left: -12px; top: 0; }
+/* On a narrow screen the same wallets form one row. Opening the row
+   shows each address with its roles and the validator mark. */
+.idp-walletmap, .idp-nowallets { display: none; }
+@media (max-width: 1100px) {
+  .idp-ring svg.idring, .idp-ringcap { display: none; }
+  .idhero.idp-ring { padding: 8px 12px; margin-top: 10px; }
+  .idp-walletmap, .idp-nowallets { display: block; }
+  .idp-walletmap summary { display: grid; align-content: center; min-height: 48px; cursor: pointer; list-style: none; position: relative; padding-right: 20px; }
+  .idp-walletmap summary::-webkit-details-marker { display: none; }
+  .idp-walletmap summary::after { content: ""; position: absolute; right: 4px; top: calc(50% - 6px); width: 8px; height: 8px; border-right: 2px solid var(--ink-2); border-bottom: 2px solid var(--ink-2); transform: rotate(45deg); }
+  .idp-walletmap[open] summary::after { transform: translateY(4px) rotate(225deg); }
+  .idp-walletline, .idp-roles { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; }
+  .idp-hub { display: grid; place-items: center; min-width: 44px; height: 44px; padding: 0 4px; border-radius: 50%; background: var(--raised); border: 1px solid var(--ink-3); font-size: 14px; font-weight: 700; }
+  .idp-beads { display: flex; flex: 1 1 auto; max-width: 128px; align-items: center; justify-content: space-between; position: relative; padding-left: 14px; margin-right: 14px; }
+  .idp-beads:not(:empty)::before { content: ""; position: absolute; left: 0; right: 0; height: 1px; background: var(--ink-3); }
+  .idp-bead, .idp-roles span::before { display: inline-block; position: relative; width: 13px; height: 13px; border-radius: 50%; border: 2px solid var(--ink-2); background: var(--panel); }
+  .idp-bead.prim, .idp-roles .prim::before { background: var(--ink-1); border-color: var(--ink-1); }
+  .idp-bead.mine, .idp-roles .mine::before { border-color: var(--you); box-shadow: 0 0 0 1px var(--you); }
+  .idp-orbit { position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); display: flex; justify-content: center; flex-wrap: wrap-reverse; width: 24px; gap: 2px; }
+  .idp-orbit i { width: 4px; height: 4px; background: var(--you); border-radius: 50%; }
+  .idp-beads.dense { flex-basis: 70%; max-width: 208px; }
+  .idp-walletmap[open] .idt-top { display: none; }
+  .idp-beads.dense .idp-bead { width: 9px; height: 9px; }
+  .idp-tally { white-space: nowrap; font-size: 13px; font-weight: 600; color: var(--ink-1); }
+  .idp-roles { gap: 4px 16px; color: var(--ink-2); font-size: 12px; line-height: 18px; }
+  .idp-roles span::before { content: ""; width: 10px; height: 10px; margin-right: 6px; vertical-align: middle; }
+  /* Keep the total below the wallets throughout the one-column layout. */
+  .idp-ring dl.idfacts.idp-facts { display: grid; grid-template-columns: minmax(0, 1fr); margin-top: 6px; padding: 6px 0 0; }
+  .idp-ring dl.idfacts.idp-facts:empty { display: none; }
+  .idp-ring .idp-balance dt { position: absolute; clip-path: inset(50%); }
+  dl.idfacts dd.idp-count { font-size: 13px; line-height: 18px; text-align: center; }
+}
+@media (max-width: 760px) {
+  .idp-class.idp-sub { font-size: 13px; line-height: 19px; }
+  .idp-class .idp-vsince { white-space: normal; }
+  .idp-h1.h1 { font-size: 26px; line-height: 32px; }
+  .idp-level.idp-levelc { height: 32px; width: 32px; font-size: 14px; }
+  dl.idp-statrow { gap: 4px 8px; }
+  .idp-hstatv { font-size: clamp(14px, 4.2vw, 17px); }
+}
+/* the tabs' box sticks under the top bar; on a phone, a fade and an arrow
+   at the right edge while tabs are past it */
+.idp-tabsbox { position: sticky; top: 65px; z-index: 15; margin: 28px 0 0; background: var(--surface); }
+.idp-tabsbox > nav.idp-tabs { position: static; margin: 0; }
+.idp-tabsmore { display: none; position: absolute; top: 0; right: 0; bottom: 1px; width: 48px; align-items: center; justify-content: flex-end; padding-right: 4px; font-size: 22px; font-weight: 600; color: var(--ink-2); background: linear-gradient(90deg, transparent, var(--surface) 60%); pointer-events: none; }
+.idp-tabsbox.more > .idp-tabsmore { display: flex; }
+@media (max-width: 760px) {
+  .idp-tabsbox { top: 57px; margin-top: 20px; }
+  /* on a phone the three figures still in one row, each its third, so the
+     ring comes up on the first screen */
+  dl.idp-statrow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 12px; margin-top: 10px; }
+  dl.idp-statrow small { font-size: var(--fs-label); line-height: var(--lh-label); }
+}

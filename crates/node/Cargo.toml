@@ -1,0 +1,88 @@
+[package]
+name = "node"
+version = "0.31.18"
+description = "The validator node (docs/node/ARCHITECTURE.md): the daily cycle's state machine, the store, the signer, the roster and weights, certificate assembly, reports, the publish outbox, the local API's state, and the devnet's weights"
+edition.workspace = true
+# eth's, through node-api.
+rust-version = "1.94.1"
+license.workspace = true
+publish.workspace = true
+
+# Lane node-core owns this crate (ARCHITECTURE.md, "Lane ownership").
+[dependencies]
+node-api = { path = "../node-api" }
+commit = { path = "../commit" }
+compare = { path = "../compare" }
+geo = { path = "../geo" }
+keys = { path = "../keys" }
+# The 6529 chain's engine (chain_engine): started beside the daily path,
+# which it never writes, and fed its TDH days (chain_days.rs); its rules
+# and BLS trait, and the local API's chain routes over it.
+chain-node = { path = "../chain-node" }
+chain-api = { path = "../chain-api" }
+chain-exec = { path = "../chain-exec" }
+chain-state = { path = "../chain-state" }
+chain-tx = { path = "../chain-tx" }
+# A devnet's chain genesis (devnet_chain.rs): chain-block's genesis files,
+# as the release's tools build them.
+chain-block = { path = "../chain-block" }
+# A devnet's champion signing service (chain_engine/champion_keys.rs), the
+# prototype's, run only where a devnet's genesis names a committee; and the
+# OS randomness its keys and pieces take, rand_core's, the crate's own pin.
+champion-keys = { path = "../champion-keys" }
+rand_core = { version = "=0.6.4", features = ["getrandom"] }
+protocol = { path = "../protocol" }
+tdh-core = { path = "../tdh-core" }
+serde = { version = "=1.0.230", features = ["derive"] }
+serde_json = "=1.0.157"
+getrandom = "=0.2.17"
+sha2 = "=0.10.9"
+# The node's day in the log, one line per step (ARCHITECTURE.md §2.10).
+tracing = "=0.1.44"
+# Welcome's machine row (UI-SPEC A3): memory and free disk on every OS,
+# Windows included, without unsafe code here. Already in the build through
+# Arti's tor-memquota; the same pin.
+sysinfo = { version = "=0.38.4", default-features = false, features = ["system", "disk"] }
+
+[features]
+# Test-only parts: the in-memory signer (KeystoreSigner::in_memory and
+# with_password). Node's own tests turn it on through the dev-dependency on
+# node below, so `cargo test -p node` needs no flag; no release builds it.
+test-support = []
+
+[dev-dependencies]
+# The crate itself with test-support, for its integration tests (the sim).
+node = { path = ".", features = ["test-support"] }
+# tests/simulation.rs signs an equivocating key's votes outside any signer
+# state (security review M3), as the protocol crate's tests do: blst directly,
+# and the key's scalar through keys' test-utils feature. The same pins.
+blst = "=0.3.17"
+keys = { path = "../keys", features = ["test-utils"] }
+# tests/truth.rs reads the node's log lines; tests/import_log_ops_stack.rs
+# reads them under the validator's own stack, its filter included.
+tracing-subscriber = { version = "=0.3.23", default-features = false, features = ["fmt", "env-filter", "std"] }
+# tests/history_serve.rs: a node on mainnet's data source (node-compute's
+# EthSource over a store eth writes, ethverify's fixtures) serves the history
+# over node-net's libp2p hosts to node-net's client; its Tor measurement
+# starts p2p's Arti clients on a tokio runtime. The same pins.
+node-compute = { path = "../node-compute" }
+node-net = { path = "../node-net" }
+p2p = { path = "../p2p" }
+eth = { path = "../eth" }
+ethverify = { path = "../ethverify" }
+tokio = { version = "=1.54.1", features = ["rt-multi-thread"] }
+# The state machines' property tests (sm/join.rs, sm/grantfetch): random
+# event sequences against each machine's invariants. Already in the lock
+# (alloy's and ruint's), with the same features.
+proptest = { version = "=1.12.0", default-features = false, features = ["std"] }
+# tests/sm_vectors_grants.rs makes grants of their facts alone for the
+# resolution vectors (protocol's test-utils feature).
+protocol = { path = "../protocol", features = ["test-utils"] }
+# chain_engine's tests start the engine on the test chain's genesis
+# (chain_block::testing).
+chain-block = { path = "../chain-block", features = ["test-chain"] }
+# ... and hand it the test chain's BLS, which is a NodeBls under chain-node's
+# test-chain feature.
+chain-node = { path = "../chain-node", features = ["test-chain"] }
+# tests/chain_four_nodes.rs: test wallets sign the genesis authorizations.
+chain-tx = { path = "../chain-tx", features = ["test-utils"] }

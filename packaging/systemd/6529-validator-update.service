@@ -1,0 +1,34 @@
+# The 6529 validator's automatic updater (Linux .deb), started by
+# 6529-validator-update.timer every 15 minutes.
+#
+# It runs the installed release's own program as root:
+# `validator update install-ready`. That checks again, from scratch, a
+# release the validator downloaded and checked (6529's signed list, the
+# file's size and SHA-256, the newest release this build may take, the day's
+# vote), then installs it with `dpkg -i` and watches the validator's health
+# for up to 10 minutes, going back to the release before if the new one
+# doesn't start. It never fetches anything itself.
+#
+# It is never the validator's own service: `validator run` waits under the
+# holder's Stop only when started by 6529-validator.service, and this unit
+# starts no `validator run`.
+#
+# The .deb's scripts never stop or restart this unit on an upgrade: an
+# automatic update runs that upgrade's dpkg from here, and stopping this unit
+# would end dpkg half way. Only the timer is enabled and started again.
+
+[Unit]
+Description=6529 Validator automatic update
+Documentation=https://6529.io/validator
+After=network-online.target time-sync.target 6529-validator.service
+ConditionPathExists=/usr/lib/6529-validator/validator
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/6529-validator/validator update install-ready --data-dir /var/lib/6529-validator
+# dpkg, then up to 10 minutes of the health watch, then a way back if needed.
+TimeoutStartSec=45min
+Nice=10
+# Its copy of the file, its state and its log are root's alone; it makes the
+# two files the validator reads (status.json, result.json) readable itself.
+UMask=0077

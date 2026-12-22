@@ -1,0 +1,256 @@
+# Cloud regions: the city each provider names for a region code of its
+# published address list (B78, the network D159: "a city or region for data
+# centers from the providers' own address lists"). The geo crate reads it
+# (src/region.rs) to say where a data-center validator runs, for example
+# "Frankfurt (eu-central-1)", on that validator's own pages. Facts only,
+# checked on 2026-11-04 against the providers' own pages:
+#
+#   aws           https://docs.aws.amazon.com/global-infrastructure/latest/regions/aws-regions.html
+#                 (GovCloud: https://docs.aws.amazon.com/govcloud-us/latest/UserGuide/whatis.html;
+#                 China: https://docs.amazonaws.cn/en_us/aws/latest/userguide/ARNs.html;
+#                 eusc-de-east-1: https://aws.amazon.com/blogs/aws/opening-the-aws-european-sovereign-cloud/)
+#   google_cloud  https://docs.cloud.google.com/compute/docs/regions-zones
+#   azure         https://learn.microsoft.com/en-us/azure/reliability/regions-list, with the
+#                 service-tag spellings of
+#                 https://learn.microsoft.com/en-us/azure/virtual-network/service-tags-overview
+#                 (germanywc for germanywestcentral)
+#   oracle        https://docs.oracle.com/en-us/iaas/Content/General/Concepts/regions.htm
+#                 and https://docs.oracle.com/en-us/iaas/Content/multicloud/regions.htm
+#
+# Columns: provider (geo::ProviderClass in snake case), code (as the
+# provider's list spells it), city (or the area the provider names when it
+# names no city; "-" when no page names one), country (ISO 3166-1 alpha-2,
+# "-" when unknown). A code in a list but not here is shown as the code
+# alone. scripts/cloud_regions.py --check lists the codes the providers'
+# lists hold that this table lacks.
+#
+# provider	code	city	country
+aws	us-east-1	Northern Virginia	US
+aws	us-east-2	Ohio	US
+aws	us-west-1	Northern California	US
+aws	us-west-2	Oregon	US
+aws	af-south-1	Cape Town	ZA
+aws	ap-east-1	Hong Kong	HK
+aws	ap-east-2	Taipei	TW
+aws	ap-northeast-1	Tokyo	JP
+aws	ap-northeast-2	Seoul	KR
+aws	ap-northeast-3	Osaka	JP
+aws	ap-south-1	Mumbai	IN
+aws	ap-south-2	Hyderabad	IN
+aws	ap-southeast-1	Singapore	SG
+aws	ap-southeast-2	Sydney	AU
+aws	ap-southeast-3	Jakarta	ID
+aws	ap-southeast-4	Melbourne	AU
+aws	ap-southeast-5	Malaysia	MY
+aws	ap-southeast-6	New Zealand	NZ
+aws	ap-southeast-7	Thailand	TH
+aws	ca-central-1	Central Canada	CA
+aws	ca-west-1	Calgary	CA
+aws	eu-central-1	Frankfurt	DE
+aws	eu-central-2	Zurich	CH
+aws	eu-north-1	Stockholm	SE
+aws	eu-south-1	Milan	IT
+aws	eu-south-2	Spain	ES
+aws	eu-west-1	Ireland	IE
+aws	eu-west-2	London	GB
+aws	eu-west-3	Paris	FR
+aws	il-central-1	Tel Aviv	IL
+aws	me-central-1	UAE	AE
+aws	me-south-1	Bahrain	BH
+aws	mx-central-1	Central Mexico	MX
+aws	sa-east-1	São Paulo	BR
+aws	us-gov-west-1	GovCloud US-West	US
+aws	us-gov-east-1	GovCloud US-East	US
+aws	cn-north-1	Beijing	CN
+aws	cn-northwest-1	Ningxia	CN
+aws	eusc-de-east-1	Brandenburg	DE
+aws	me-west-1	-	-
+aws	sa-west-1	-	-
+aws	us-south-1	-	US
+google_cloud	africa-south1	Johannesburg	ZA
+google_cloud	asia-east1	Changhua County	TW
+google_cloud	asia-east2	Hong Kong	HK
+google_cloud	asia-northeast1	Tokyo	JP
+google_cloud	asia-northeast2	Osaka	JP
+google_cloud	asia-northeast3	Seoul	KR
+google_cloud	asia-south1	Mumbai	IN
+google_cloud	asia-south2	Delhi	IN
+google_cloud	asia-southeast1	Jurong West	SG
+google_cloud	asia-southeast2	Jakarta	ID
+google_cloud	asia-southeast3	Bangkok	TH
+google_cloud	australia-southeast1	Sydney	AU
+google_cloud	australia-southeast2	Melbourne	AU
+google_cloud	europe-central2	Warsaw	PL
+google_cloud	europe-north1	Hamina	FI
+google_cloud	europe-north2	Stockholm	SE
+google_cloud	europe-southwest1	Madrid	ES
+google_cloud	europe-west1	St. Ghislain	BE
+google_cloud	europe-west2	London	GB
+google_cloud	europe-west3	Frankfurt	DE
+google_cloud	europe-west4	Eemshaven	NL
+google_cloud	europe-west6	Zurich	CH
+google_cloud	europe-west8	Milan	IT
+google_cloud	europe-west9	Paris	FR
+google_cloud	europe-west10	Berlin	DE
+google_cloud	europe-west12	Turin	IT
+google_cloud	me-central1	Doha	QA
+google_cloud	me-central2	Dammam	SA
+google_cloud	me-west1	Tel Aviv	IL
+google_cloud	northamerica-northeast1	Montréal	CA
+google_cloud	northamerica-northeast2	Toronto	CA
+google_cloud	northamerica-south1	Queretaro	MX
+google_cloud	southamerica-east1	Osasco	BR
+google_cloud	southamerica-west1	Santiago	CL
+google_cloud	us-central1	Council Bluffs	US
+google_cloud	us-east1	Moncks Corner	US
+google_cloud	us-east4	Ashburn	US
+google_cloud	us-east5	Columbus	US
+google_cloud	us-south1	Dallas	US
+google_cloud	us-west1	The Dalles	US
+google_cloud	us-west2	Los Angeles	US
+google_cloud	us-west3	Salt Lake City	US
+google_cloud	us-west4	Las Vegas	US
+google_cloud	europe-west15	-	-
+google_cloud	us-central2	-	US
+google_cloud	us-east7	-	US
+google_cloud	us-west8	-	US
+azure	australiacentral	Canberra	AU
+azure	australiacentral2	Canberra	AU
+azure	australiaeast	New South Wales	AU
+azure	australiasoutheast	Victoria	AU
+azure	austriaeast	Vienna	AT
+azure	belgiumcentral	Brussels	BE
+azure	brazilse	Rio	BR
+azure	brazilsouth	Sao Paulo State	BR
+azure	canadacentral	Toronto	CA
+azure	canadaeast	Quebec	CA
+azure	centralfrance	Paris	FR
+azure	centralindia	Pune	IN
+azure	centralus	Iowa	US
+azure	chilec	Santiago	CL
+azure	denmarkeast	Copenhagen	DK
+azure	eastasia	Hong Kong	HK
+azure	eastus	Virginia	US
+azure	eastus2	Virginia	US
+azure	germanyn	Berlin	DE
+azure	germanywc	Frankfurt	DE
+azure	indiasouthcentral	Hyderabad	IN
+azure	indonesiacentral	Jakarta	ID
+azure	israelcentral	Israel	IL
+azure	italynorth	Milan	IT
+azure	japaneast	Tokyo, Saitama	JP
+azure	japanwest	Osaka	JP
+azure	koreacentral	Seoul	KR
+azure	koreasouth	Busan	KR
+azure	malaysiawest	Kuala Lumpur	MY
+azure	mexicocentral	Querétaro State	MX
+azure	newzealandnorth	Auckland	NZ
+azure	northcentralus	Illinois	US
+azure	northeurope	Ireland	IE
+azure	norwaye	Norway	NO
+azure	norwayw	Norway	NO
+azure	polandcentral	Warsaw	PL
+azure	qatarcentral	Doha	QA
+# Saudi Arabia East checked against the Azure regions list on 2026-12-21.
+azure	saudiarabiaeast	Dammam	SA
+azure	southafricanorth	Johannesburg	ZA
+azure	southafricawest	Cape Town	ZA
+azure	southcentralus	Texas	US
+azure	southeastasia	Singapore	SG
+azure	southeastasia3	Johor Bahru	MY
+azure	southfrance	Marseille	FR
+azure	southindia	Chennai	IN
+azure	spaincentral	Madrid	ES
+azure	swedencentral	Gävle	SE
+azure	switzerlandn	Zurich	CH
+azure	switzerlandw	Geneva	CH
+azure	taiwannorth	Taipei	TW
+azure	uaecentral	Abu Dhabi	AE
+azure	uaenorth	Dubai	AE
+azure	uksouth	London	GB
+azure	ukwest	Cardiff	GB
+azure	westcentralus	Wyoming	US
+azure	westeurope	Netherlands	NL
+azure	westindia	Mumbai	IN
+azure	westus	California	US
+azure	westus2	Washington	US
+azure	westus3	Phoenix	US
+azure	brazilne	-	BR
+azure	centraluseuap	-	US
+azure	eastus2euap	-	US
+azure	eastus3	-	US
+azure	israelnorthwest	-	IL
+azure	jioindiacentral	-	IN
+azure	jioindiawest	-	IN
+azure	malaysiasouth	-	MY
+azure	northeastus5	-	US
+azure	northeurope2	-	-
+azure	southcentralus2	-	US
+azure	southeastus	-	US
+azure	southeastus3	-	US
+azure	southeastus5	-	US
+azure	southwestus	-	US
+azure	swedensouth	-	SE
+azure	taiwannorthwest	-	TW
+azure	usstagec	-	US
+azure	usstagee	-	US
+oracle	af-casablanca-1	Casablanca	MA
+oracle	af-johannesburg-1	Johannesburg	ZA
+oracle	ap-batam-1	Batam	ID
+oracle	ap-chuncheon-1	Chuncheon	KR
+oracle	ap-hyderabad-1	Hyderabad	IN
+oracle	ap-kulai-2	Kulai	MY
+oracle	ap-melbourne-1	Melbourne	AU
+oracle	ap-mumbai-1	Mumbai	IN
+oracle	ap-osaka-1	Osaka	JP
+oracle	ap-seoul-1	Seoul	KR
+oracle	ap-singapore-1	Singapore	SG
+oracle	ap-singapore-2	Singapore	SG
+oracle	ap-sydney-1	Sydney	AU
+oracle	ap-tokyo-1	Tokyo	JP
+oracle	ca-montreal-1	Montreal	CA
+oracle	ca-toronto-1	Toronto	CA
+oracle	eu-amsterdam-1	Amsterdam	NL
+oracle	eu-frankfurt-1	Frankfurt	DE
+oracle	eu-jovanovac-1	Jovanovac	RS
+oracle	eu-madrid-1	Madrid	ES
+oracle	eu-madrid-3	Madrid	ES
+oracle	eu-marseille-1	Marseille	FR
+oracle	eu-milan-1	Milan	IT
+oracle	eu-paris-1	Paris	FR
+oracle	eu-stockholm-1	Stockholm	SE
+oracle	eu-turin-1	Turin	IT
+oracle	eu-zurich-1	Zurich	CH
+oracle	il-jerusalem-1	Jerusalem	IL
+oracle	me-abudhabi-1	Abu Dhabi	AE
+oracle	me-dubai-1	Dubai	AE
+oracle	me-jeddah-1	Jeddah	SA
+oracle	me-riyadh-1	Riyadh	SA
+oracle	mx-monterrey-1	Monterrey	MX
+oracle	mx-queretaro-1	Queretaro	MX
+oracle	sa-bogota-1	Bogota	CO
+oracle	sa-santiago-1	Santiago	CL
+oracle	sa-saopaulo-1	Sao Paulo	BR
+oracle	sa-valparaiso-1	Valparaiso	CL
+oracle	sa-vinhedo-1	Vinhedo	BR
+oracle	uk-cardiff-1	Newport	GB
+oracle	uk-london-1	London	GB
+oracle	us-ashburn-1	Ashburn	US
+oracle	us-chicago-1	Chicago	US
+oracle	us-phoenix-1	Phoenix	US
+oracle	us-sanjose-1	San Jose	US
+oracle	ap-chennai-1	Chennai	IN
+oracle	ap-delhi-1	Delhi	IN
+oracle	eu-dublin-3	Dublin	IE
+oracle	sa-riodejaneiro-2	Rio de Janeiro	BR
+oracle	us-boardman-1	Boardman	US
+oracle	us-columbus-1	Columbus	US
+oracle	us-dallas-1	Dallas	US
+oracle	us-desmoines-1	Des Moines	US
+oracle	us-quincy-1	Quincy	US
+oracle	us-saltlake-2	Salt Lake City	US
+oracle	ap-kulai-1	Kulai	MY
+oracle	us-abilene-1	Abilene	US
+oracle	us-lenexa-1	Lenexa	US
+oracle	us-shawnee-1	Shawnee	US
+oracle	us-sanantonio-1	-	US

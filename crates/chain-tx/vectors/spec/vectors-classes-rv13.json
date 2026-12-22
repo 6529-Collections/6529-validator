@@ -1,0 +1,267 @@
+{
+ "members": {
+  "P": "0xf699bec209043d2548510cb451ff32c84490cdb3",
+  "B": "0xfa1967cf433377c3228bc0f541dcb0a9f676aa97",
+  "R": "0x59b0f1ea464e72b5b44ed1e9918ac4587ca1419f"
+ },
+ "kinds": {
+  "P": 1,
+  "B": 1,
+  "R": 3
+ },
+ "policy": "0x020000000301000000000000000000000000f699bec209043d2548510cb451ff32c84490cdb301000000000000000000000000fa1967cf433377c3228bc0f541dcb0a9f676aa970300000000000000000000000059b0f1ea464e72b5b44ed1e9918ac4587ca1419f000000120101000000000000000100010100000000000000010101020000000200010000000002010000000000000001000201000000000000000101020200000002000100000000020100000000000000010202020000000200030000000002030000000202040000000003010000000000000001010301000000000000000102030300000002000100000000040100000000000000010005010000000000000001010501000000000000000100050100000000000000010205020000000201020000000005030000000200030000000000000000000000056bc75e2d631000000007ff",
+ "fromRuleVersion": 13,
+ "ethProofs": [
+  {
+   "id": "EXTERNAL_CHECKPOINT_SUBMIT, P and B, POLICY's keys",
+   "ruleVersion": 13,
+   "opType": "0x0D01",
+   "signers": [
+    "P",
+    "B"
+   ],
+   "class": "POLICY",
+   "result": [
+    0,
+    0
+   ]
+  },
+  {
+   "id": "EXTERNAL_CHECKPOINT_SUBMIT, P alone, the everyday key: POLICY needs P and B",
+   "ruleVersion": 13,
+   "opType": "0x0D01",
+   "signers": [
+    "P"
+   ],
+   "class": "POLICY",
+   "result": [
+    530,
+    33554432
+   ]
+  },
+  {
+   "id": "EXTERNAL_INPUT_SUBMIT, P and B, POLICY's keys",
+   "ruleVersion": 13,
+   "opType": "0x0D02",
+   "signers": [
+    "P",
+    "B"
+   ],
+   "class": "POLICY",
+   "result": [
+    0,
+    0
+   ]
+  },
+  {
+   "id": "EXTERNAL_INPUT_SUBMIT, P alone, the everyday key: POLICY needs P and B",
+   "ruleVersion": 13,
+   "opType": "0x0D02",
+   "signers": [
+    "P"
+   ],
+   "class": "POLICY",
+   "result": [
+    530,
+    33554432
+   ]
+  }
+ ],
+ "batch": {
+  "currency": "0xe87f2e9eccf113d6277918422ca4b3340876b17a16b3b3a6280eae76527ae0ec",
+  "dailyLimit": "100000000000000000000",
+  "rows": [
+   {
+    "id": "within the bucket: P alone, EVERYDAY, the bucket charged the sum",
+    "ruleVersion": 18,
+    "opType": "0x0909",
+    "assetId": "0xe87f2e9eccf113d6277918422ca4b3340876b17a16b3b3a6280eae76527ae0ec",
+    "amounts": [
+     "3000000000000000000",
+     "4000000000000000000",
+     "5000000000000000000"
+    ],
+    "sum": "12000000000000000000",
+    "class": "EVERYDAY",
+    "locked": false,
+    "signers": [
+     "P"
+    ],
+    "rule": "EVERYDAY",
+    "result": [
+     0,
+     0
+    ],
+    "bucketAfter": "12000000000000000000"
+   },
+   {
+    "id": "over the bucket: P alone is refused",
+    "ruleVersion": 18,
+    "opType": "0x0909",
+    "assetId": "0xe87f2e9eccf113d6277918422ca4b3340876b17a16b3b3a6280eae76527ae0ec",
+    "amounts": [
+     "60000000000000000000",
+     "50000000000000000000"
+    ],
+    "sum": "110000000000000000000",
+    "class": "EVERYDAY",
+    "locked": false,
+    "signers": [
+     "P"
+    ],
+    "rule": "EVERYDAY",
+    "result": [
+     535,
+     131072
+    ]
+   },
+   {
+    "id": "over the bucket: P and B, MONEY",
+    "ruleVersion": 18,
+    "opType": "0x0909",
+    "assetId": "0xe87f2e9eccf113d6277918422ca4b3340876b17a16b3b3a6280eae76527ae0ec",
+    "amounts": [
+     "60000000000000000000",
+     "50000000000000000000"
+    ],
+    "sum": "110000000000000000000",
+    "class": "EVERYDAY",
+    "locked": false,
+    "signers": [
+     "P",
+     "B"
+    ],
+    "rule": "MONEY",
+    "result": [
+     0,
+     0
+    ]
+   },
+   {
+    "id": "within the bucket while W is locked: P alone is refused",
+    "ruleVersion": 18,
+    "opType": "0x0909",
+    "assetId": "0xe87f2e9eccf113d6277918422ca4b3340876b17a16b3b3a6280eae76527ae0ec",
+    "amounts": [
+     "3000000000000000000"
+    ],
+    "sum": "3000000000000000000",
+    "class": "EVERYDAY",
+    "locked": true,
+    "signers": [
+     "P"
+    ],
+    "rule": "EVERYDAY",
+    "result": [
+     534,
+     0
+    ]
+   },
+   {
+    "id": "while W is locked: P and B, MONEY",
+    "ruleVersion": 18,
+    "opType": "0x0909",
+    "assetId": "0xe87f2e9eccf113d6277918422ca4b3340876b17a16b3b3a6280eae76527ae0ec",
+    "amounts": [
+     "3000000000000000000"
+    ],
+    "sum": "3000000000000000000",
+    "class": "EVERYDAY",
+    "locked": true,
+    "signers": [
+     "P",
+     "B"
+    ],
+    "rule": "MONEY",
+    "result": [
+     0,
+     0
+    ]
+   },
+   {
+    "id": "another asset: MONEY, so P alone is refused",
+    "ruleVersion": 18,
+    "opType": "0x0909",
+    "assetId": "0x2f2ab945981d5e161714ed7b15ad732761be0d159f4b6cf821ea16a2462f671f",
+    "amounts": [
+     "3000000000000000000"
+    ],
+    "sum": "3000000000000000000",
+    "class": "MONEY",
+    "locked": false,
+    "signers": [
+     "P"
+    ],
+    "rule": "MONEY",
+    "result": [
+     530,
+     33554432
+    ]
+   },
+   {
+    "id": "another asset: P and B, MONEY",
+    "ruleVersion": 18,
+    "opType": "0x0909",
+    "assetId": "0x2f2ab945981d5e161714ed7b15ad732761be0d159f4b6cf821ea16a2462f671f",
+    "amounts": [
+     "3000000000000000000"
+    ],
+    "sum": "3000000000000000000",
+    "class": "MONEY",
+    "locked": false,
+    "signers": [
+     "P",
+     "B"
+    ],
+    "rule": "MONEY",
+    "result": [
+     0,
+     0
+    ]
+   },
+   {
+    "id": "a sum past 2^128 - 1: MONEY, so P alone is refused",
+    "ruleVersion": 18,
+    "opType": "0x0909",
+    "assetId": "0xe87f2e9eccf113d6277918422ca4b3340876b17a16b3b3a6280eae76527ae0ec",
+    "amounts": [
+     "170141183460469231731687303715884105728",
+     "170141183460469231731687303715884105728"
+    ],
+    "sum": "340282366920938463463374607431768211456",
+    "class": "MONEY",
+    "locked": false,
+    "signers": [
+     "P"
+    ],
+    "rule": "MONEY",
+    "result": [
+     530,
+     33554432
+    ]
+   },
+   {
+    "id": "a sum past 2^128 - 1: P and B, MONEY",
+    "ruleVersion": 18,
+    "opType": "0x0909",
+    "assetId": "0xe87f2e9eccf113d6277918422ca4b3340876b17a16b3b3a6280eae76527ae0ec",
+    "amounts": [
+     "170141183460469231731687303715884105728",
+     "170141183460469231731687303715884105728"
+    ],
+    "sum": "340282366920938463463374607431768211456",
+    "class": "MONEY",
+    "locked": false,
+    "signers": [
+     "P",
+     "B"
+    ],
+    "rule": "MONEY",
+    "result": [
+     0,
+     0
+    ]
+   }
+  ]
+ }
+}

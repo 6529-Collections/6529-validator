@@ -1,0 +1,80 @@
+[package]
+name = "eth"
+version = "0.31.18"
+description = "Validator v1's Ethereum ingestion through checked reads: a JSON-RPC and beacon-API client behind a transport trait, the light-client anchor, the cutoff, the receipt scan, era1 files against the pre-merge accumulator, a crash-safe store, the Manifold floor adapter and the canonical cycle input of TDH v1.4"
+edition.workspace = true
+# Not the workspace's 1.85: ethverify's pinned alloy-consensus and
+# alloy-eips 2.5.0 require Rust 1.94.1, the highest rust-version among this
+# crate's dependencies. tests/msrv.rs keeps the two in step.
+rust-version = "1.94.1"
+license.workspace = true
+publish.workspace = true
+
+[features]
+default = ["http"]
+# The HTTP transport: ureq over rustls (ring), gzip decoding, and for
+# direct calls the operating system's root certificates beside Mozilla's and
+# its HTTPS proxy (`direct`, B119). Without it the crate still builds and
+# tests offline; the caller supplies a `Transport` (for example a Tor
+# client).
+http = ["dep:ureq", "dep:webpki-root-certs", "dep:rustls-native-certs", "dep:windows-registry"]
+
+[dependencies]
+commit = { path = "../commit" }
+ethverify = { path = "../ethverify" }
+lightclient = { path = "../lightclient" }
+tdh-core = { path = "../tdh-core" }
+serde_json = "=1.0.157"
+# The Deserialize traits, for JSON-RPC answers read with each member named
+# once (rpc::parse_answer); the version geo and lightclient pin.
+serde = { version = "=1.0.230", default-features = false, features = ["std"] }
+# SHA-256 for the SSZ roots of the pre-merge accumulator (EIP-7643); the
+# version lightclient pins.
+sha2 = { version = "=0.10.9", default-features = false }
+# Snappy framing of era1 entries: BurntSushi's maintained codec, which
+# checks every chunk's CRC-32C. No dependencies.
+snap = "=1.1.2"
+ureq = { version = "=3.4.2", optional = true, default-features = false, features = ["rustls", "gzip"] }
+# Direct calls trust Mozilla's roots and the operating system's (B119: a
+# firewall that inspects TLS signs with a root the IT department installs
+# there). webpki-roots' certificates as DER, the same release, for ureq's
+# root list; rustls-native-certs reads the system store (Windows' ROOT
+# store, the macOS keychains' trust settings, the Linux CA bundle).
+webpki-root-certs = { version = "=1.0.11", optional = true }
+rustls-native-certs = { version = "=0.8.3", optional = true }
+
+# The system's HTTPS proxy on Windows (`direct`): Internet Options and
+# WinHTTP in the registry. The version the lockfile has (ipconfig's).
+[target.'cfg(windows)'.dependencies]
+windows-registry = { version = "=0.6.1", optional = true }
+
+[dev-dependencies]
+# The gzip bombs of tests/http_limits.rs (security review H1); the version
+# ureq's gzip decoding already pins.
+flate2 = "=1.1.10"
+# tests/corporate_network.rs: a firewall that inspects TLS, made up on
+# loopback: its own root and server certificates (libp2p-tls's rcgen) and a
+# TLS server (the rustls ureq uses).
+rcgen = "=0.13.2"
+rustls = { version = "=0.23.46", default-features = false, features = ["ring", "std", "tls12"] }
+
+# Sets SSL_CERT_FILE and HTTPS_PROXY for the whole test process, so it runs
+# as its own binary.
+[[test]]
+name = "corporate_network"
+required-features = ["http"]
+
+[[example]]
+name = "fetch_fixtures"
+required-features = ["http"]
+
+[[example]]
+name = "era1_fixture"
+
+[[example]]
+name = "dev_cycle"
+required-features = ["http"]
+
+[[example]]
+name = "measure"
+required-features = ["http"]

@@ -1,0 +1,2179 @@
+{
+ "about": "P61 \"Curation\", from rule version 18: step 1, step 6, the EIP-712 types, the four handlers on one tree, the counters at their bound, the order apps show, the prices, and the document's form. Test data only. Hex is 0x-prefixed; integers are JSON numbers.",
+ "step1": [
+  {
+   "ruleVersion": 16,
+   "code": 263,
+   "detail": 0
+  },
+  {
+   "ruleVersion": 17,
+   "code": 263,
+   "detail": 0
+  },
+  {
+   "ruleVersion": 18,
+   "code": 0,
+   "detail": 0
+  },
+  {
+   "ruleVersion": 19,
+   "code": 0,
+   "detail": 0
+  }
+ ],
+ "step6": [
+  {
+   "op": "CURATION_CREATE",
+   "change": {
+    "waveId": "0x0000000000000000000000000000000000000000000000000000000000000000"
+   },
+   "code": 269,
+   "detail": 65536
+  },
+  {
+   "op": "CURATION_CREATE",
+   "change": {
+    "expectedVersion": 0
+   },
+   "code": 265,
+   "detail": 131072
+  },
+  {
+   "op": "CURATION_CREATE",
+   "change": {
+    "curators": {
+     "groupId": "0x0000000000000000000000000000000000000000000000000000000000000000",
+     "version": 0
+    }
+   },
+   "code": 269,
+   "detail": 196608
+  },
+  {
+   "op": "CURATION_CREATE",
+   "change": {
+    "curators": {
+     "groupId": "0x0000000000000000000000000000000000000000000000000000000000000000",
+     "version": 2
+    }
+   },
+   "code": 269,
+   "detail": 196608
+  },
+  {
+   "op": "CURATION_CREATE",
+   "change": {
+    "metadataCid": "0x"
+   },
+   "code": 273,
+   "detail": 262144
+  },
+  {
+   "op": "CURATION_CREATE",
+   "change": {
+    "metadataCid": "0x0155122000000000000000000000000000000000000000000000000000000000000000"
+   },
+   "code": 273,
+   "detail": 262144
+  },
+  {
+   "op": "CURATION_CREATE",
+   "change": {
+    "waveId": "0x0000000000000000000000000000000000000000000000000000000000000000",
+    "metadataCid": "0x"
+   },
+   "code": 269,
+   "detail": 65536
+  },
+  {
+   "op": "CURATION_CREATE",
+   "change": {},
+   "code": 0,
+   "detail": 0
+  },
+  {
+   "op": "CURATION_CREATE",
+   "change": {
+    "orderKey": "0x00000000000000000000000000000000"
+   },
+   "code": 0,
+   "detail": 0
+  },
+  {
+   "op": "CURATION_CREATE",
+   "change": {
+    "curators": {
+     "groupId": "0x37c4fc41d405bd0d1fb729c39a2c9f4a59e2b4aede44e9aacda9eac2e4b16a23",
+     "version": 3
+    }
+   },
+   "code": 0,
+   "detail": 0
+  },
+  {
+   "op": "CURATION_REPLACE",
+   "change": {
+    "curationId": "0x0000000000000000000000000000000000000000000000000000000000000000"
+   },
+   "code": 269,
+   "detail": 65536
+  },
+  {
+   "op": "CURATION_REPLACE",
+   "change": {
+    "expectedVersion": 0
+   },
+   "code": 265,
+   "detail": 131072
+  },
+  {
+   "op": "CURATION_REPLACE",
+   "change": {
+    "curators": {
+     "groupId": "0x0000000000000000000000000000000000000000000000000000000000000000",
+     "version": 0
+    }
+   },
+   "code": 269,
+   "detail": 196608
+  },
+  {
+   "op": "CURATION_REPLACE",
+   "change": {
+    "metadataCid": "0x"
+   },
+   "code": 273,
+   "detail": 262144
+  },
+  {
+   "op": "CURATION_REPLACE",
+   "change": {},
+   "code": 0,
+   "detail": 0
+  },
+  {
+   "op": "CURATION_CLOSE",
+   "change": {
+    "curationId": "0x0000000000000000000000000000000000000000000000000000000000000000"
+   },
+   "code": 269,
+   "detail": 65536
+  },
+  {
+   "op": "CURATION_CLOSE",
+   "change": {
+    "expectedVersion": 0
+   },
+   "code": 265,
+   "detail": 131072
+  },
+  {
+   "op": "CURATION_CLOSE",
+   "change": {},
+   "code": 0,
+   "detail": 0
+  },
+  {
+   "op": "CURATION_ENTRY_SET",
+   "change": {
+    "curationId": "0x0000000000000000000000000000000000000000000000000000000000000000"
+   },
+   "code": 269,
+   "detail": 65536
+  },
+  {
+   "op": "CURATION_ENTRY_SET",
+   "change": {
+    "expectedCurationVersion": 0
+   },
+   "code": 265,
+   "detail": 131072
+  },
+  {
+   "op": "CURATION_ENTRY_SET",
+   "change": {
+    "itemId": "0x0000000000000000000000000000000000000000000000000000000000000000"
+   },
+   "code": 269,
+   "detail": 196608
+  },
+  {
+   "op": "CURATION_ENTRY_SET",
+   "change": {
+    "act": 0
+   },
+   "code": 266,
+   "detail": 262144
+  },
+  {
+   "op": "CURATION_ENTRY_SET",
+   "change": {
+    "act": 3
+   },
+   "code": 266,
+   "detail": 262144
+  },
+  {
+   "op": "CURATION_ENTRY_SET",
+   "change": {
+    "act": 2,
+    "expectedVersion": 0
+   },
+   "code": 265,
+   "detail": 327680
+  },
+  {
+   "op": "CURATION_ENTRY_SET",
+   "change": {
+    "act": 2,
+    "expectedVersion": 1,
+    "orderKey": "0x00000000000000000000000000000001"
+   },
+   "code": 269,
+   "detail": 393216
+  },
+  {
+   "op": "CURATION_ENTRY_SET",
+   "change": {
+    "act": 2,
+    "expectedVersion": 1,
+    "orderKey": "0x00000000000000000000000000000000"
+   },
+   "code": 0,
+   "detail": 0
+  },
+  {
+   "op": "CURATION_ENTRY_SET",
+   "change": {},
+   "code": 0,
+   "detail": 0
+  },
+  {
+   "op": "CURATION_ENTRY_SET",
+   "change": {
+    "expectedVersion": 7,
+    "orderKey": "0x00000000000000000000000000000000"
+   },
+   "code": 0,
+   "detail": 0
+  }
+ ],
+ "types": {
+  "CurationCreate": {
+   "encodeType": "CurationCreate(TxHeader header,CurationCreateBody body)CurationCreateBody(bytes32 waveId,uint32 expectedVersion,GroupRef curators,bytes metadataCid,bytes16 orderKey)GroupRef(bytes32 groupId,uint32 version)TxHeader(uint32 ruleVersion,bytes32 principal,uint8 keyType,bytes32 keyId,bytes32 authRef,uint32 nonceLane,uint64 nonce,uint64 notBefore,uint64 expiresAt,uint64 ethRefNumber,bytes32 ethRefHash,uint8 feeMode,bytes32 sponsorRef,uint128 maxFee,uint64 maxWork,uint128 tipPerRU)",
+   "typeHash": "0x03fba4e0d28017a1e9d21624ba763a1275bbef945c41f0e492cf425cf26fcba8"
+  },
+  "CurationCreateBody": {
+   "encodeType": "CurationCreateBody(bytes32 waveId,uint32 expectedVersion,GroupRef curators,bytes metadataCid,bytes16 orderKey)GroupRef(bytes32 groupId,uint32 version)",
+   "typeHash": "0x8eeab8962fce992456debe83a55dcdf04ea51a4c7a157d1809daa8235e34dc06"
+  },
+  "CurationReplace": {
+   "encodeType": "CurationReplace(TxHeader header,CurationReplaceBody body)CurationReplaceBody(bytes32 curationId,uint32 expectedVersion,GroupRef curators,bytes metadataCid,bytes16 orderKey)GroupRef(bytes32 groupId,uint32 version)TxHeader(uint32 ruleVersion,bytes32 principal,uint8 keyType,bytes32 keyId,bytes32 authRef,uint32 nonceLane,uint64 nonce,uint64 notBefore,uint64 expiresAt,uint64 ethRefNumber,bytes32 ethRefHash,uint8 feeMode,bytes32 sponsorRef,uint128 maxFee,uint64 maxWork,uint128 tipPerRU)",
+   "typeHash": "0x88fdb3cce453232961a69d7c4c03a94ae0e29a1504564972b6499a04b9bcb560"
+  },
+  "CurationReplaceBody": {
+   "encodeType": "CurationReplaceBody(bytes32 curationId,uint32 expectedVersion,GroupRef curators,bytes metadataCid,bytes16 orderKey)GroupRef(bytes32 groupId,uint32 version)",
+   "typeHash": "0x769ab07d3a1c1fce494b1c0c4718d49f7e0dbcfb9385295f4b6dfe5c662dee68"
+  },
+  "CurationClose": {
+   "encodeType": "CurationClose(TxHeader header,CurationCloseBody body)CurationCloseBody(bytes32 curationId,uint32 expectedVersion)TxHeader(uint32 ruleVersion,bytes32 principal,uint8 keyType,bytes32 keyId,bytes32 authRef,uint32 nonceLane,uint64 nonce,uint64 notBefore,uint64 expiresAt,uint64 ethRefNumber,bytes32 ethRefHash,uint8 feeMode,bytes32 sponsorRef,uint128 maxFee,uint64 maxWork,uint128 tipPerRU)",
+   "typeHash": "0xa39022a2c6a6e69bf04a289ab4c172eeb666867d6eeb37a3a1183117d6e581df"
+  },
+  "CurationCloseBody": {
+   "encodeType": "CurationCloseBody(bytes32 curationId,uint32 expectedVersion)",
+   "typeHash": "0x20c15818eb7923a0b57f7303d9471b3b54d28ce75e00ff3231eede45c1418232"
+  },
+  "CurationEntrySet": {
+   "encodeType": "CurationEntrySet(TxHeader header,CurationEntrySetBody body)CurationEntrySetBody(bytes32 curationId,uint32 expectedCurationVersion,bytes32 itemId,uint8 act,uint32 expectedVersion,bytes16 orderKey)TxHeader(uint32 ruleVersion,bytes32 principal,uint8 keyType,bytes32 keyId,bytes32 authRef,uint32 nonceLane,uint64 nonce,uint64 notBefore,uint64 expiresAt,uint64 ethRefNumber,bytes32 ethRefHash,uint8 feeMode,bytes32 sponsorRef,uint128 maxFee,uint64 maxWork,uint128 tipPerRU)",
+   "typeHash": "0x3228fba8da953dd10f3c9a4f3ca9f14a3c9a214342291100528faf3f06b61868"
+  },
+  "CurationEntrySetBody": {
+   "encodeType": "CurationEntrySetBody(bytes32 curationId,uint32 expectedCurationVersion,bytes32 itemId,uint8 act,uint32 expectedVersion,bytes16 orderKey)",
+   "typeHash": "0xa72d490f1b6f05e9815c4f9ee7ef0161ba344a43467821da6e40ed6f3b6a52e0"
+  }
+ },
+ "bodies": {
+  "CurationCreateBody": {
+   "fields": {
+    "waveId": "0xf02f333f4faf4d0e73c770fe0969b797c7c6692360a7f1407c052bc1b58df4ec",
+    "expectedVersion": 1,
+    "curators": {
+     "groupId": "0x37c4fc41d405bd0d1fb729c39a2c9f4a59e2b4aede44e9aacda9eac2e4b16a23",
+     "version": 0
+    },
+    "metadataCid": "0x015512207a2eb5b94885ca5b47ba3d3b24b91d43fca3c35dd2377bd46ec038a602ed421b",
+    "orderKey": "0x80000000000000000000000000000000"
+   },
+   "ce": "0xf02f333f4faf4d0e73c770fe0969b797c7c6692360a7f1407c052bc1b58df4ec0000000137c4fc41d405bd0d1fb729c39a2c9f4a59e2b4aede44e9aacda9eac2e4b16a230000000000000024015512207a2eb5b94885ca5b47ba3d3b24b91d43fca3c35dd2377bd46ec038a602ed421b80000000000000000000000000000000",
+   "hashStruct": "0x5d16fbeb275631b5bd32931b31cb0b39f3d0f7dae080da7625f4475029df7877"
+  },
+  "CurationReplaceBody": {
+   "fields": {
+    "curationId": "0x1521320cf7a0dc5683fd079167f5b5331322fc44d0ee2aef9994a2911b206eef",
+    "expectedVersion": 1,
+    "curators": {
+     "groupId": "0x37c4fc41d405bd0d1fb729c39a2c9f4a59e2b4aede44e9aacda9eac2e4b16a23",
+     "version": 0
+    },
+    "metadataCid": "0x015512205f725ab0819c499d25ff317d864ff02401659a664b43f0b110fd99531a087264",
+    "orderKey": "0x40000000000000000000000000000000"
+   },
+   "ce": "0x1521320cf7a0dc5683fd079167f5b5331322fc44d0ee2aef9994a2911b206eef0000000137c4fc41d405bd0d1fb729c39a2c9f4a59e2b4aede44e9aacda9eac2e4b16a230000000000000024015512205f725ab0819c499d25ff317d864ff02401659a664b43f0b110fd99531a08726440000000000000000000000000000000",
+   "hashStruct": "0xf4fdf0aa8fedf563a6622340bcee6bd3d76ac1f7e1500b402debae61c364cb51"
+  },
+  "CurationCloseBody": {
+   "fields": {
+    "curationId": "0x1521320cf7a0dc5683fd079167f5b5331322fc44d0ee2aef9994a2911b206eef",
+    "expectedVersion": 1
+   },
+   "ce": "0x1521320cf7a0dc5683fd079167f5b5331322fc44d0ee2aef9994a2911b206eef00000001",
+   "hashStruct": "0x938d11793149ac7a352ee21ec848258e39b1c65bb1d53616ec22ec597419f22d"
+  },
+  "CurationEntrySetBody": {
+   "fields": {
+    "curationId": "0x1521320cf7a0dc5683fd079167f5b5331322fc44d0ee2aef9994a2911b206eef",
+    "expectedCurationVersion": 1,
+    "itemId": "0xe8b87802614636dc00937d0342ed8ecd19615b43a304250df142e2637e3e2752",
+    "act": 1,
+    "expectedVersion": 0,
+    "orderKey": "0x80000000000000000000000000000000"
+   },
+   "ce": "0x1521320cf7a0dc5683fd079167f5b5331322fc44d0ee2aef9994a2911b206eef00000001e8b87802614636dc00937d0342ed8ecd19615b43a304250df142e2637e3e2752010000000080000000000000000000000000000000",
+   "hashStruct": "0x14fc63e4646791191ba90b82aa494f011927421e85363c4916b64fb8f422ebf6"
+  }
+ },
+ "handlers": {
+  "startRoot": "0xca85c377bc60bb13acefbae09c0409e8bce03a83c792f19ee07e7774eb90e8d6",
+  "principals": {
+   "M": "0xe3504799db19a360961cec07b537f9fe59e0489e8decda3a141fb74607d70e17",
+   "A": "0x7482c8f158d10edb61364c573263fc66d78bb02ed949a8988cf7bddb92a520ec",
+   "B": "0x826e9c374bfc44ee9aa3114bb9f243590a1afe157d6dbef923598e82e178ff02",
+   "B2": "0x4c8bf0d7cca14ee0827912d3e758072c77a26f76ccc503e11ecf84b7b383d6bb",
+   "O": "0xe89a962480f22df667ccc920c5bff97b24dd3e97cd8167cf13f71fca00d6dd16"
+  },
+  "curations": {
+   "c1": "0x49e00bd0099e7cad4dfce4a1ca93ba9836d07210e98a1fc5c398c01091e05e66",
+   "c2": "0x604dfe8feb6b31097d04d96a23cefde9d1317e83e76824012c90b1ca6ab721ea"
+  },
+  "grants": [
+   {
+    "afterStep": 29,
+    "by": "0xe3504799db19a360961cec07b537f9fe59e0489e8decda3a141fb74607d70e17",
+    "roleGrant": {
+     "scopeId": "0x634197fc5362ab05a297236ef2464fea4750cf2a29e86f2ce096d5a5c9b2e432",
+     "role": 3,
+     "member": "0x826e9c374bfc44ee9aa3114bb9f243590a1afe157d6dbef923598e82e178ff02",
+     "expiresAt": 0,
+     "expectedVersion": 0
+    },
+    "appStateRoot": "0x6843ca5a997363e3016b53516626d4aae259e31543ffa922c81f4d90bc2af81a"
+   },
+   {
+    "afterStep": 29,
+    "by": "0xe3504799db19a360961cec07b537f9fe59e0489e8decda3a141fb74607d70e17",
+    "roleGrant": {
+     "scopeId": "0x634197fc5362ab05a297236ef2464fea4750cf2a29e86f2ce096d5a5c9b2e432",
+     "role": 3,
+     "member": "0x4c8bf0d7cca14ee0827912d3e758072c77a26f76ccc503e11ecf84b7b383d6bb",
+     "expiresAt": 1797811201000,
+     "expectedVersion": 0
+    },
+    "appStateRoot": "0xf03f5f71a9f9cbec67eb59ec21a7d16d56de0a1415137e024e576f880febc353"
+   }
+  ],
+  "directWrites": [
+   "after step 35: entry 0xa42b20c46e45e77c59fb4b9f374b069c0bd188fcfd4919e68d2f9fd88e3861e2 DISQUALIFIED by a direct write",
+   "after step 36: the group's version 2, which drops A and includes O",
+   "after step 46: wave 1 CLOSED at version 2"
+  ],
+  "log": [
+   {
+    "step": 0,
+    "label": "create: no such wave",
+    "op": "CURATION_CREATE",
+    "principal": "0xe3504799db19a360961cec07b537f9fe59e0489e8decda3a141fb74607d70e17",
+    "body": {
+     "waveId": "0xa4dc6e0f76eff743bbf6599189c9016b9d8c03c24657fd30bbe9877311d98f0e",
+     "expectedVersion": 1,
+     "curators": {
+      "groupId": "0x05e7cefa2a0ccfed390caacc593d5262c0d41e53208f2f749ff1ec05a73d3b62",
+      "version": 0
+     },
+     "metadataCid": "0x01551220f8692854685fd17e7789794365317bf879f345fd83b05e84f5b333dd765e663c",
+     "orderKey": "0x80000000000000000000000000000000"
+    },
+    "code": 4098,
+    "detail": 65536,
+    "membershipReads": [],
+    "opWork": 49100,
+    "newStateBytes": 0,
+    "appStateRoot": "0xca85c377bc60bb13acefbae09c0409e8bce03a83c792f19ee07e7774eb90e8d6",
+    "records": 20
+   },
+   {
+    "step": 1,
+    "label": "create: a closed wave",
+    "op": "CURATION_CREATE",
+    "principal": "0xe3504799db19a360961cec07b537f9fe59e0489e8decda3a141fb74607d70e17",
+    "body": {
+     "waveId": "0xa7513c9602327d6aabf5ace072bf419913cb6e85b244130e3d87ba656cdb1520",
+     "expectedVersion": 2,
+     "curators": {
+      "groupId": "0x05e7cefa2a0ccfed390caacc593d5262c0d41e53208f2f749ff1ec05a73d3b62",
+      "version": 0
+     },
+     "metadataCid": "0x01551220f8692854685fd17e7789794365317bf879f345fd83b05e84f5b333dd765e663c",
+     "orderKey": "0x80000000000000000000000000000000"
+    },
+    "code": 9473,
+    "detail": 65536,
+    "membershipReads": [],
+    "opWork": 49100,
+    "newStateBytes": 0,
+    "appStateRoot": "0xca85c377bc60bb13acefbae09c0409e8bce03a83c792f19ee07e7774eb90e8d6",
+    "records": 20
+   },
+   {
+    "step": 2,
+    "label": "create: A curates but does not manage",
+    "op": "CURATION_CREATE",
+    "principal": "0x7482c8f158d10edb61364c573263fc66d78bb02ed949a8988cf7bddb92a520ec",
+    "body": {
+     "waveId": "0x634197fc5362ab05a297236ef2464fea4750cf2a29e86f2ce096d5a5c9b2e432",
+     "expectedVersion": 1,
+     "curators": {
+      "groupId": "0x05e7cefa2a0ccfed390caacc593d5262c0d41e53208f2f749ff1ec05a73d3b62",
+      "version": 0
+     },
+     "metadataCid": "0x01551220f8692854685fd17e7789794365317bf879f345fd83b05e84f5b333dd765e663c",
+     "orderKey": "0x80000000000000000000000000000000"
+    },
+    "code": 4100,
+    "detail": 65536,
+    "membershipReads": [
+     "RoleGrant"
+    ],
+    "opWork": 52800,
+    "newStateBytes": 0,
+    "appStateRoot": "0xca85c377bc60bb13acefbae09c0409e8bce03a83c792f19ee07e7774eb90e8d6",
+    "records": 20
+   },
+   {
+    "step": 3,
+    "label": "create: the wave's version is stale",
+    "op": "CURATION_CREATE",
+    "principal": "0xe3504799db19a360961cec07b537f9fe59e0489e8decda3a141fb74607d70e17",
+    "body": {
+     "waveId": "0x634197fc5362ab05a297236ef2464fea4750cf2a29e86f2ce096d5a5c9b2e432",
+     "expectedVersion": 2,
+     "curators": {
+      "groupId": "0x05e7cefa2a0ccfed390caacc593d5262c0d41e53208f2f749ff1ec05a73d3b62",
+      "version": 0
+     },
+     "metadataCid": "0x01551220f8692854685fd17e7789794365317bf879f345fd83b05e84f5b333dd765e663c",
+     "orderKey": "0x80000000000000000000000000000000"
+    },
+    "code": 4097,
+    "detail": 131072,
+    "membershipReads": [],
+    "opWork": 49100,
+    "newStateBytes": 0,
+    "appStateRoot": "0xca85c377bc60bb13acefbae09c0409e8bce03a83c792f19ee07e7774eb90e8d6",
+    "records": 20
+   },
+   {
+    "step": 4,
+    "label": "create: no such group",
+    "op": "CURATION_CREATE",
+    "principal": "0xe3504799db19a360961cec07b537f9fe59e0489e8decda3a141fb74607d70e17",
+    "body": {
+     "waveId": "0x634197fc5362ab05a297236ef2464fea4750cf2a29e86f2ce096d5a5c9b2e432",
+     "expectedVersion": 1,
+     "curators": {
+      "groupId": "0xcbe891353d3384233d7c24327325eafd6c001c750dbaf6fa0f5f8d44d3b0d545",
+      "version": 0
+     },
+     "metadataCid": "0x01551220f8692854685fd17e7789794365317bf879f345fd83b05e84f5b333dd765e663c",
+     "orderKey": "0x80000000000000000000000000000000"
+    },
+    "code": 9217,
+    "detail": 196608,
+    "membershipReads": [],
+    "opWork": 49100,
+    "newStateBytes": 0,
+    "appStateRoot": "0xca85c377bc60bb13acefbae09c0409e8bce03a83c792f19ee07e7774eb90e8d6",
+    "records": 20
+   },
+   {
+    "step": 5,
+    "label": "create: a pinned version the group never had",
+    "op": "CURATION_CREATE",
+    "principal": "0xe3504799db19a360961cec07b537f9fe59e0489e8decda3a141fb74607d70e17",
+    "body": {
+     "waveId": "0x634197fc5362ab05a297236ef2464fea4750cf2a29e86f2ce096d5a5c9b2e432",
+     "expectedVersion": 1,
+     "curators": {
+      "groupId": "0x05e7cefa2a0ccfed390caacc593d5262c0d41e53208f2f749ff1ec05a73d3b62",
+      "version": 2
+     },
+     "metadataCid": "0x01551220f8692854685fd17e7789794365317bf879f345fd83b05e84f5b333dd765e663c",
+     "orderKey": "0x80000000000000000000000000000000"
+    },
+    "code": 9217,
+    "detail": 196608,
+    "membershipReads": [],
+    "opWork": 49100,
+    "newStateBytes": 0,
+    "appStateRoot": "0xca85c377bc60bb13acefbae09c0409e8bce03a83c792f19ee07e7774eb90e8d6",
+    "records": 20
+   },
+   {
+    "step": 6,
+    "label": "create by the wave's controller",
+    "op": "CURATION_CREATE",
+    "principal": "0xe3504799db19a360961cec07b537f9fe59e0489e8decda3a141fb74607d70e17",
+    "body": {
+     "waveId": "0x634197fc5362ab05a297236ef2464fea4750cf2a29e86f2ce096d5a5c9b2e432",
+     "expectedVersion": 1,
+     "curators": {
+      "groupId": "0x05e7cefa2a0ccfed390caacc593d5262c0d41e53208f2f749ff1ec05a73d3b62",
+      "version": 0
+     },
+     "metadataCid": "0x01551220f8692854685fd17e7789794365317bf879f345fd83b05e84f5b333dd765e663c",
+     "orderKey": "0x80000000000000000000000000000000"
+    },
+    "code": 0,
+    "detail": 0,
+    "returned": "0x49e00bd0099e7cad4dfce4a1ca93ba9836d07210e98a1fc5c398c01091e05e66",
+    "membershipReads": [],
+    "opWork": 49100,
+    "newStateBytes": 236,
+    "appStateRoot": "0xa76c8551d0268402c18740821ab302846cf805a0863afd50916a23728b132a46",
+    "records": 21
+   },
+   {
+    "step": 7,
+    "label": "create a second, its group pinned at version 1",
+    "op": "CURATION_CREATE",
+    "principal": "0xe3504799db19a360961cec07b537f9fe59e0489e8decda3a141fb74607d70e17",
+    "body": {
+     "waveId": "0x634197fc5362ab05a297236ef2464fea4750cf2a29e86f2ce096d5a5c9b2e432",
+     "expectedVersion": 1,
+     "curators": {
+      "groupId": "0x05e7cefa2a0ccfed390caacc593d5262c0d41e53208f2f749ff1ec05a73d3b62",
+      "version": 1
+     },
+     "metadataCid": "0x0155122032ef9b5aaaa0c1fc7f8aede7b8cb7915786ef5b51273367049b136d9ffda1cc9",
+     "orderKey": "0x40000000000000000000000000000000"
+    },
+    "code": 0,
+    "detail": 0,
+    "returned": "0x604dfe8feb6b31097d04d96a23cefde9d1317e83e76824012c90b1ca6ab721ea",
+    "membershipReads": [],
+    "opWork": 49100,
+    "newStateBytes": 236,
+    "appStateRoot": "0x8f21a32ddf1ba6c748d6dd2f677a5414fc814d0666aef1439bb585b5e1c7a4c9",
+    "records": 22
+   },
+   {
+    "step": 8,
+    "label": "replace: no such curation",
+    "op": "CURATION_REPLACE",
+    "principal": "0xe3504799db19a360961cec07b537f9fe59e0489e8decda3a141fb74607d70e17",
+    "body": {
+     "curationId": "0xa4dc6e0f76eff743bbf6599189c9016b9d8c03c24657fd30bbe9877311d98f0e",
+     "expectedVersion": 1,
+     "curators": {
+      "groupId": "0x05e7cefa2a0ccfed390caacc593d5262c0d41e53208f2f749ff1ec05a73d3b62",
+      "version": 0
+     },
+     "metadataCid": "0x01551220f8692854685fd17e7789794365317bf879f345fd83b05e84f5b333dd765e663c",
+     "orderKey": "0x20000000000000000000000000000000"
+    },
+    "code": 4098,
+    "detail": 65536,
+    "membershipReads": [],
+    "opWork": 52800,
+    "newStateBytes": 0,
+    "appStateRoot": "0x8f21a32ddf1ba6c748d6dd2f677a5414fc814d0666aef1439bb585b5e1c7a4c9",
+    "records": 22
+   },
+   {
+    "step": 9,
+    "label": "replace: A curates but does not manage",
+    "op": "CURATION_REPLACE",
+    "principal": "0x7482c8f158d10edb61364c573263fc66d78bb02ed949a8988cf7bddb92a520ec",
+    "body": {
+     "curationId": "0x49e00bd0099e7cad4dfce4a1ca93ba9836d07210e98a1fc5c398c01091e05e66",
+     "expectedVersion": 1,
+     "curators": {
+      "groupId": "0x05e7cefa2a0ccfed390caacc593d5262c0d41e53208f2f749ff1ec05a73d3b62",
+      "version": 0
+     },
+     "metadataCid": "0x01551220f8692854685fd17e7789794365317bf879f345fd83b05e84f5b333dd765e663c",
+     "orderKey": "0x20000000000000000000000000000000"
+    },
+    "code": 4100,
+    "detail": 65536,
+    "membershipReads": [
+     "RoleGrant"
+    ],
+    "opWork": 56500,
+    "newStateBytes": 0,
+    "appStateRoot": "0x8f21a32ddf1ba6c748d6dd2f677a5414fc814d0666aef1439bb585b5e1c7a4c9",
+    "records": 22
+   },
+   {
+    "step": 10,
+    "label": "replace: stale",
+    "op": "CURATION_REPLACE",
+    "principal": "0xe3504799db19a360961cec07b537f9fe59e0489e8decda3a141fb74607d70e17",
+    "body": {
+     "curationId": "0x49e00bd0099e7cad4dfce4a1ca93ba9836d07210e98a1fc5c398c01091e05e66",
+     "expectedVersion": 2,
+     "curators": {
+      "groupId": "0x05e7cefa2a0ccfed390caacc593d5262c0d41e53208f2f749ff1ec05a73d3b62",
+      "version": 0
+     },
+     "metadataCid": "0x01551220f8692854685fd17e7789794365317bf879f345fd83b05e84f5b333dd765e663c",
+     "orderKey": "0x20000000000000000000000000000000"
+    },
+    "code": 4097,
+    "detail": 131072,
+    "membershipReads": [],
+    "opWork": 52800,
+    "newStateBytes": 0,
+    "appStateRoot": "0x8f21a32ddf1ba6c748d6dd2f677a5414fc814d0666aef1439bb585b5e1c7a4c9",
+    "records": 22
+   },
+   {
+    "step": 11,
+    "label": "replace: no such group",
+    "op": "CURATION_REPLACE",
+    "principal": "0xe3504799db19a360961cec07b537f9fe59e0489e8decda3a141fb74607d70e17",
+    "body": {
+     "curationId": "0x49e00bd0099e7cad4dfce4a1ca93ba9836d07210e98a1fc5c398c01091e05e66",
+     "expectedVersion": 1,
+     "curators": {
+      "groupId": "0xcbe891353d3384233d7c24327325eafd6c001c750dbaf6fa0f5f8d44d3b0d545",
+      "version": 0
+     },
+     "metadataCid": "0x01551220f8692854685fd17e7789794365317bf879f345fd83b05e84f5b333dd765e663c",
+     "orderKey": "0x20000000000000000000000000000000"
+    },
+    "code": 9217,
+    "detail": 196608,
+    "membershipReads": [],
+    "opWork": 52800,
+    "newStateBytes": 0,
+    "appStateRoot": "0x8f21a32ddf1ba6c748d6dd2f677a5414fc814d0666aef1439bb585b5e1c7a4c9",
+    "records": 22
+   },
+   {
+    "step": 12,
+    "label": "replace: nothing changes",
+    "op": "CURATION_REPLACE",
+    "principal": "0xe3504799db19a360961cec07b537f9fe59e0489e8decda3a141fb74607d70e17",
+    "body": {
+     "curationId": "0x49e00bd0099e7cad4dfce4a1ca93ba9836d07210e98a1fc5c398c01091e05e66",
+     "expectedVersion": 1,
+     "curators": {
+      "groupId": "0x05e7cefa2a0ccfed390caacc593d5262c0d41e53208f2f749ff1ec05a73d3b62",
+      "version": 0
+     },
+     "metadataCid": "0x01551220f8692854685fd17e7789794365317bf879f345fd83b05e84f5b333dd765e663c",
+     "orderKey": "0x80000000000000000000000000000000"
+    },
+    "code": 4108,
+    "detail": 0,
+    "membershipReads": [],
+    "opWork": 52800,
+    "newStateBytes": 0,
+    "appStateRoot": "0x8f21a32ddf1ba6c748d6dd2f677a5414fc814d0666aef1439bb585b5e1c7a4c9",
+    "records": 22
+   },
+   {
+    "step": 13,
+    "label": "replace: a new place among the wave's curations",
+    "op": "CURATION_REPLACE",
+    "principal": "0xe3504799db19a360961cec07b537f9fe59e0489e8decda3a141fb74607d70e17",
+    "body": {
+     "curationId": "0x49e00bd0099e7cad4dfce4a1ca93ba9836d07210e98a1fc5c398c01091e05e66",
+     "expectedVersion": 1,
+     "curators": {
+      "groupId": "0x05e7cefa2a0ccfed390caacc593d5262c0d41e53208f2f749ff1ec05a73d3b62",
+      "version": 0
+     },
+     "metadataCid": "0x01551220f8692854685fd17e7789794365317bf879f345fd83b05e84f5b333dd765e663c",
+     "orderKey": "0x20000000000000000000000000000000"
+    },
+    "code": 0,
+    "detail": 0,
+    "membershipReads": [],
+    "opWork": 52800,
+    "newStateBytes": 0,
+    "appStateRoot": "0x9a385fc8a25fbf0d3faa720a34190bce6daafcaa462bc46d21336393d857c563",
+    "records": 22
+   },
+   {
+    "step": 14,
+    "label": "set: no such curation",
+    "op": "CURATION_ENTRY_SET",
+    "principal": "0x7482c8f158d10edb61364c573263fc66d78bb02ed949a8988cf7bddb92a520ec",
+    "body": {
+     "curationId": "0xa4dc6e0f76eff743bbf6599189c9016b9d8c03c24657fd30bbe9877311d98f0e",
+     "expectedCurationVersion": 2,
+     "itemId": "0xea2ee87d3a706a42f1e56e403e68603b83b264c43f9bd78b0ed951c92915fea6",
+     "act": 1,
+     "expectedVersion": 0,
+     "orderKey": "0x000000000000000000000000000003e8"
+    },
+    "code": 4098,
+    "detail": 65536,
+    "membershipReads": [],
+    "opWork": 56900,
+    "newStateBytes": 0,
+    "appStateRoot": "0x9a385fc8a25fbf0d3faa720a34190bce6daafcaa462bc46d21336393d857c563",
+    "records": 22
+   },
+   {
+    "step": 15,
+    "label": "set: O is no curator",
+    "op": "CURATION_ENTRY_SET",
+    "principal": "0xe89a962480f22df667ccc920c5bff97b24dd3e97cd8167cf13f71fca00d6dd16",
+    "body": {
+     "curationId": "0x49e00bd0099e7cad4dfce4a1ca93ba9836d07210e98a1fc5c398c01091e05e66",
+     "expectedCurationVersion": 2,
+     "itemId": "0xea2ee87d3a706a42f1e56e403e68603b83b264c43f9bd78b0ed951c92915fea6",
+     "act": 1,
+     "expectedVersion": 0,
+     "orderKey": "0x000000000000000000000000000003e8"
+    },
+    "code": 4100,
+    "detail": 65536,
+    "membershipReads": [
+     "Group",
+     "GroupDef",
+     "RoleGrant"
+    ],
+    "opWork": 68000,
+    "newStateBytes": 0,
+    "appStateRoot": "0x9a385fc8a25fbf0d3faa720a34190bce6daafcaa462bc46d21336393d857c563",
+    "records": 22
+   },
+   {
+    "step": 16,
+    "label": "set: M manages the wave but is no curator",
+    "op": "CURATION_ENTRY_SET",
+    "principal": "0xe3504799db19a360961cec07b537f9fe59e0489e8decda3a141fb74607d70e17",
+    "body": {
+     "curationId": "0x49e00bd0099e7cad4dfce4a1ca93ba9836d07210e98a1fc5c398c01091e05e66",
+     "expectedCurationVersion": 2,
+     "itemId": "0xea2ee87d3a706a42f1e56e403e68603b83b264c43f9bd78b0ed951c92915fea6",
+     "act": 1,
+     "expectedVersion": 0,
+     "orderKey": "0x000000000000000000000000000003e8"
+    },
+    "code": 4100,
+    "detail": 65536,
+    "membershipReads": [
+     "Group",
+     "GroupDef",
+     "RoleGrant"
+    ],
+    "opWork": 68000,
+    "newStateBytes": 0,
+    "appStateRoot": "0x9a385fc8a25fbf0d3faa720a34190bce6daafcaa462bc46d21336393d857c563",
+    "records": 22
+   },
+   {
+    "step": 17,
+    "label": "set: the curation's version is stale",
+    "op": "CURATION_ENTRY_SET",
+    "principal": "0x7482c8f158d10edb61364c573263fc66d78bb02ed949a8988cf7bddb92a520ec",
+    "body": {
+     "curationId": "0x49e00bd0099e7cad4dfce4a1ca93ba9836d07210e98a1fc5c398c01091e05e66",
+     "expectedCurationVersion": 1,
+     "itemId": "0xea2ee87d3a706a42f1e56e403e68603b83b264c43f9bd78b0ed951c92915fea6",
+     "act": 1,
+     "expectedVersion": 0,
+     "orderKey": "0x000000000000000000000000000003e8"
+    },
+    "code": 4097,
+    "detail": 131072,
+    "membershipReads": [
+     "Group",
+     "GroupDef"
+    ],
+    "opWork": 64300,
+    "newStateBytes": 0,
+    "appStateRoot": "0x9a385fc8a25fbf0d3faa720a34190bce6daafcaa462bc46d21336393d857c563",
+    "records": 22
+   },
+   {
+    "step": 18,
+    "label": "set: no such entry",
+    "op": "CURATION_ENTRY_SET",
+    "principal": "0x7482c8f158d10edb61364c573263fc66d78bb02ed949a8988cf7bddb92a520ec",
+    "body": {
+     "curationId": "0x49e00bd0099e7cad4dfce4a1ca93ba9836d07210e98a1fc5c398c01091e05e66",
+     "expectedCurationVersion": 2,
+     "itemId": "0xa4dc6e0f76eff743bbf6599189c9016b9d8c03c24657fd30bbe9877311d98f0e",
+     "act": 1,
+     "expectedVersion": 0,
+     "orderKey": "0x000000000000000000000000000003e8"
+    },
+    "code": 4098,
+    "detail": 196608,
+    "membershipReads": [
+     "Group",
+     "GroupDef"
+    ],
+    "opWork": 64300,
+    "newStateBytes": 0,
+    "appStateRoot": "0x9a385fc8a25fbf0d3faa720a34190bce6daafcaa462bc46d21336393d857c563",
+    "records": 22
+   },
+   {
+    "step": 19,
+    "label": "set: an entry of another wave",
+    "op": "CURATION_ENTRY_SET",
+    "principal": "0x7482c8f158d10edb61364c573263fc66d78bb02ed949a8988cf7bddb92a520ec",
+    "body": {
+     "curationId": "0x49e00bd0099e7cad4dfce4a1ca93ba9836d07210e98a1fc5c398c01091e05e66",
+     "expectedCurationVersion": 2,
+     "itemId": "0x6e191dce6991314af6a0c0e3e779be766ae0b11f026a030c5a94c4d65091ce30",
+     "act": 1,
+     "expectedVersion": 0,
+     "orderKey": "0x000000000000000000000000000003e8"
+    },
+    "code": 9476,
+    "detail": 196608,
+    "membershipReads": [
+     "Group",
+     "GroupDef"
+    ],
+    "opWork": 64300,
+    "newStateBytes": 0,
+    "appStateRoot": "0x9a385fc8a25fbf0d3faa720a34190bce6daafcaa462bc46d21336393d857c563",
+    "records": 22
+   },
+   {
+    "step": 20,
+    "label": "set: a withdrawn entry",
+    "op": "CURATION_ENTRY_SET",
+    "principal": "0x7482c8f158d10edb61364c573263fc66d78bb02ed949a8988cf7bddb92a520ec",
+    "body": {
+     "curationId": "0x49e00bd0099e7cad4dfce4a1ca93ba9836d07210e98a1fc5c398c01091e05e66",
+     "expectedCurationVersion": 2,
+     "itemId": "0x0dec2051813b2875ab4069b8ccea8e4a9eec88bcc11124c03000eef528d7c8ed",
+     "act": 1,
+     "expectedVersion": 0,
+     "orderKey": "0x000000000000000000000000000003e8"
+    },
+    "code": 9737,
+    "detail": 196608,
+    "membershipReads": [
+     "Group",
+     "GroupDef"
+    ],
+    "opWork": 64300,
+    "newStateBytes": 0,
+    "appStateRoot": "0x9a385fc8a25fbf0d3faa720a34190bce6daafcaa462bc46d21336393d857c563",
+    "records": 22
+   },
+   {
+    "step": 21,
+    "label": "set: a disqualified entry",
+    "op": "CURATION_ENTRY_SET",
+    "principal": "0x7482c8f158d10edb61364c573263fc66d78bb02ed949a8988cf7bddb92a520ec",
+    "body": {
+     "curationId": "0x49e00bd0099e7cad4dfce4a1ca93ba9836d07210e98a1fc5c398c01091e05e66",
+     "expectedCurationVersion": 2,
+     "itemId": "0x30f4158601aa80a60eca1bc8b02b8077a9d982ea00f0480143b9683caff162ea",
+     "act": 1,
+     "expectedVersion": 0,
+     "orderKey": "0x000000000000000000000000000003e8"
+    },
+    "code": 9737,
+    "detail": 196608,
+    "membershipReads": [
+     "Group",
+     "GroupDef"
+    ],
+    "opWork": 64300,
+    "newStateBytes": 0,
+    "appStateRoot": "0x9a385fc8a25fbf0d3faa720a34190bce6daafcaa462bc46d21336393d857c563",
+    "records": 22
+   },
+   {
+    "step": 22,
+    "label": "set: an edited entry",
+    "op": "CURATION_ENTRY_SET",
+    "principal": "0x7482c8f158d10edb61364c573263fc66d78bb02ed949a8988cf7bddb92a520ec",
+    "body": {
+     "curationId": "0x49e00bd0099e7cad4dfce4a1ca93ba9836d07210e98a1fc5c398c01091e05e66",
+     "expectedCurationVersion": 2,
+     "itemId": "0x67037f231e1a0b8fa34e9666b95d82fce379a44ee9016f338247461b183b59b8",
+     "act": 1,
+     "expectedVersion": 0,
+     "orderKey": "0x000000000000000000000000000003e8"
+    },
+    "code": 9737,
+    "detail": 196608,
+    "membershipReads": [
+     "Group",
+     "GroupDef"
+    ],
+    "opWork": 64300,
+    "newStateBytes": 0,
+    "appStateRoot": "0x9a385fc8a25fbf0d3faa720a34190bce6daafcaa462bc46d21336393d857c563",
+    "records": 22
+   },
+   {
+    "step": 23,
+    "label": "set: an add that names a version",
+    "op": "CURATION_ENTRY_SET",
+    "principal": "0x7482c8f158d10edb61364c573263fc66d78bb02ed949a8988cf7bddb92a520ec",
+    "body": {
+     "curationId": "0x49e00bd0099e7cad4dfce4a1ca93ba9836d07210e98a1fc5c398c01091e05e66",
+     "expectedCurationVersion": 2,
+     "itemId": "0xea2ee87d3a706a42f1e56e403e68603b83b264c43f9bd78b0ed951c92915fea6",
+     "act": 1,
+     "expectedVersion": 1,
+     "orderKey": "0x000000000000000000000000000003e8"
+    },
+    "code": 4097,
+    "detail": 327680,
+    "membershipReads": [
+     "Group",
+     "GroupDef"
+    ],
+    "opWork": 64300,
+    "newStateBytes": 0,
+    "appStateRoot": "0x9a385fc8a25fbf0d3faa720a34190bce6daafcaa462bc46d21336393d857c563",
+    "records": 22
+   },
+   {
+    "step": 24,
+    "label": "add an ACTIVE entry, by A of the group",
+    "op": "CURATION_ENTRY_SET",
+    "principal": "0x7482c8f158d10edb61364c573263fc66d78bb02ed949a8988cf7bddb92a520ec",
+    "body": {
+     "curationId": "0x49e00bd0099e7cad4dfce4a1ca93ba9836d07210e98a1fc5c398c01091e05e66",
+     "expectedCurationVersion": 2,
+     "itemId": "0xea2ee87d3a706a42f1e56e403e68603b83b264c43f9bd78b0ed951c92915fea6",
+     "act": 1,
+     "expectedVersion": 0,
+     "orderKey": "0x000000000000000000000000000003e8"
+    },
+    "code": 0,
+    "detail": 0,
+    "returned": "added",
+    "membershipReads": [
+     "Group",
+     "GroupDef"
+    ],
+    "opWork": 64300,
+    "newStateBytes": 154,
+    "appStateRoot": "0x8596f7c8aa4c862a552df5df83a0e4af823f1aa3489c9677aa208795ec517d26",
+    "records": 23
+   },
+   {
+    "step": 25,
+    "label": "add it again: already there",
+    "op": "CURATION_ENTRY_SET",
+    "principal": "0x7482c8f158d10edb61364c573263fc66d78bb02ed949a8988cf7bddb92a520ec",
+    "body": {
+     "curationId": "0x49e00bd0099e7cad4dfce4a1ca93ba9836d07210e98a1fc5c398c01091e05e66",
+     "expectedCurationVersion": 2,
+     "itemId": "0xea2ee87d3a706a42f1e56e403e68603b83b264c43f9bd78b0ed951c92915fea6",
+     "act": 1,
+     "expectedVersion": 0,
+     "orderKey": "0x000000000000000000000000000003e8"
+    },
+    "code": 4097,
+    "detail": 327680,
+    "membershipReads": [
+     "Group",
+     "GroupDef"
+    ],
+    "opWork": 64300,
+    "newStateBytes": 0,
+    "appStateRoot": "0x8596f7c8aa4c862a552df5df83a0e4af823f1aa3489c9677aa208795ec517d26",
+    "records": 23
+   },
+   {
+    "step": 26,
+    "label": "add a WINNER entry",
+    "op": "CURATION_ENTRY_SET",
+    "principal": "0x7482c8f158d10edb61364c573263fc66d78bb02ed949a8988cf7bddb92a520ec",
+    "body": {
+     "curationId": "0x49e00bd0099e7cad4dfce4a1ca93ba9836d07210e98a1fc5c398c01091e05e66",
+     "expectedCurationVersion": 2,
+     "itemId": "0xa42b20c46e45e77c59fb4b9f374b069c0bd188fcfd4919e68d2f9fd88e3861e2",
+     "act": 1,
+     "expectedVersion": 0,
+     "orderKey": "0x000000000000000000000000000003e8"
+    },
+    "code": 0,
+    "detail": 0,
+    "returned": "added",
+    "membershipReads": [
+     "Group",
+     "GroupDef"
+    ],
+    "opWork": 64300,
+    "newStateBytes": 154,
+    "appStateRoot": "0x6fcf035cf717cfe0bc959eaa397060cb403ddde477953eb9f84d3a07c3bf5ff9",
+    "records": 24
+   },
+   {
+    "step": 27,
+    "label": "move: the same place",
+    "op": "CURATION_ENTRY_SET",
+    "principal": "0x7482c8f158d10edb61364c573263fc66d78bb02ed949a8988cf7bddb92a520ec",
+    "body": {
+     "curationId": "0x49e00bd0099e7cad4dfce4a1ca93ba9836d07210e98a1fc5c398c01091e05e66",
+     "expectedCurationVersion": 2,
+     "itemId": "0xea2ee87d3a706a42f1e56e403e68603b83b264c43f9bd78b0ed951c92915fea6",
+     "act": 1,
+     "expectedVersion": 1,
+     "orderKey": "0x000000000000000000000000000003e8"
+    },
+    "code": 4108,
+    "detail": 0,
+    "membershipReads": [
+     "Group",
+     "GroupDef"
+    ],
+    "opWork": 64300,
+    "newStateBytes": 0,
+    "appStateRoot": "0x6fcf035cf717cfe0bc959eaa397060cb403ddde477953eb9f84d3a07c3bf5ff9",
+    "records": 24
+   },
+   {
+    "step": 28,
+    "label": "move the ACTIVE entry after the WINNER",
+    "op": "CURATION_ENTRY_SET",
+    "principal": "0x7482c8f158d10edb61364c573263fc66d78bb02ed949a8988cf7bddb92a520ec",
+    "body": {
+     "curationId": "0x49e00bd0099e7cad4dfce4a1ca93ba9836d07210e98a1fc5c398c01091e05e66",
+     "expectedCurationVersion": 2,
+     "itemId": "0xea2ee87d3a706a42f1e56e403e68603b83b264c43f9bd78b0ed951c92915fea6",
+     "act": 1,
+     "expectedVersion": 1,
+     "orderKey": "0x000000000000000000000000000007d0"
+    },
+    "code": 0,
+    "detail": 0,
+    "returned": "moved",
+    "membershipReads": [
+     "Group",
+     "GroupDef"
+    ],
+    "opWork": 64300,
+    "newStateBytes": 0,
+    "appStateRoot": "0xe7a05e25b9b2caa7e09c4f7b1dbcd7897a54cf57028d9f25dbed9ece0e50da04",
+    "records": 24
+   },
+   {
+    "step": 29,
+    "label": "set: B, before its grant",
+    "op": "CURATION_ENTRY_SET",
+    "principal": "0x826e9c374bfc44ee9aa3114bb9f243590a1afe157d6dbef923598e82e178ff02",
+    "body": {
+     "curationId": "0x49e00bd0099e7cad4dfce4a1ca93ba9836d07210e98a1fc5c398c01091e05e66",
+     "expectedCurationVersion": 2,
+     "itemId": "0x6f9ac3816cea8cc577169cce87a4117fc6cb469fcb19bc0378f03ce6f15f3ef1",
+     "act": 1,
+     "expectedVersion": 0,
+     "orderKey": "0x000000000000000000000000000003e8"
+    },
+    "code": 4100,
+    "detail": 65536,
+    "membershipReads": [
+     "Group",
+     "GroupDef",
+     "RoleGrant"
+    ],
+    "opWork": 68000,
+    "newStateBytes": 0,
+    "appStateRoot": "0xe7a05e25b9b2caa7e09c4f7b1dbcd7897a54cf57028d9f25dbed9ece0e50da04",
+    "records": 24
+   },
+   {
+    "step": 30,
+    "label": "add by B, a CURATOR of the wave",
+    "op": "CURATION_ENTRY_SET",
+    "principal": "0x826e9c374bfc44ee9aa3114bb9f243590a1afe157d6dbef923598e82e178ff02",
+    "body": {
+     "curationId": "0x49e00bd0099e7cad4dfce4a1ca93ba9836d07210e98a1fc5c398c01091e05e66",
+     "expectedCurationVersion": 2,
+     "itemId": "0x6f9ac3816cea8cc577169cce87a4117fc6cb469fcb19bc0378f03ce6f15f3ef1",
+     "act": 1,
+     "expectedVersion": 0,
+     "orderKey": "0x000000000000000000000000000001f4"
+    },
+    "code": 0,
+    "detail": 0,
+    "returned": "added",
+    "membershipReads": [
+     "Group",
+     "GroupDef",
+     "RoleGrant"
+    ],
+    "opWork": 68000,
+    "newStateBytes": 154,
+    "appStateRoot": "0xcd71673c1ce0cd10fa2ab27894fbad92e0e68c9505fd15aeca47b0396bea480b",
+    "records": 27
+   },
+   {
+    "step": 31,
+    "label": "set: B2, whose grant has ended",
+    "op": "CURATION_ENTRY_SET",
+    "principal": "0x4c8bf0d7cca14ee0827912d3e758072c77a26f76ccc503e11ecf84b7b383d6bb",
+    "body": {
+     "curationId": "0x49e00bd0099e7cad4dfce4a1ca93ba9836d07210e98a1fc5c398c01091e05e66",
+     "expectedCurationVersion": 2,
+     "itemId": "0xbbe221bc789b3521547fb20a888db22abcfb3c3ab66b20c706d0d8c3aebdb2b3",
+     "act": 1,
+     "expectedVersion": 0,
+     "orderKey": "0x000000000000000000000000000003e8"
+    },
+    "code": 4100,
+    "detail": 65536,
+    "membershipReads": [
+     "Group",
+     "GroupDef",
+     "RoleGrant"
+    ],
+    "opWork": 68000,
+    "newStateBytes": 0,
+    "appStateRoot": "0xcd71673c1ce0cd10fa2ab27894fbad92e0e68c9505fd15aeca47b0396bea480b",
+    "records": 27
+   },
+   {
+    "step": 32,
+    "label": "add by B2 before its grant ends",
+    "op": "CURATION_ENTRY_SET",
+    "principal": "0x4c8bf0d7cca14ee0827912d3e758072c77a26f76ccc503e11ecf84b7b383d6bb",
+    "body": {
+     "curationId": "0x49e00bd0099e7cad4dfce4a1ca93ba9836d07210e98a1fc5c398c01091e05e66",
+     "expectedCurationVersion": 2,
+     "itemId": "0xbbe221bc789b3521547fb20a888db22abcfb3c3ab66b20c706d0d8c3aebdb2b3",
+     "act": 1,
+     "expectedVersion": 0,
+     "orderKey": "0x000000000000000000000000000007d0"
+    },
+    "code": 0,
+    "detail": 0,
+    "returned": "added",
+    "membershipReads": [
+     "Group",
+     "GroupDef",
+     "RoleGrant"
+    ],
+    "opWork": 68000,
+    "newStateBytes": 154,
+    "appStateRoot": "0x1d8d4db7b23e2b120ef46ee5fb277373a64fe85c2a798b657812d5ea27007ffa",
+    "records": 28
+   },
+   {
+    "step": 33,
+    "label": "remove: not in the curation",
+    "op": "CURATION_ENTRY_SET",
+    "principal": "0x7482c8f158d10edb61364c573263fc66d78bb02ed949a8988cf7bddb92a520ec",
+    "body": {
+     "curationId": "0x49e00bd0099e7cad4dfce4a1ca93ba9836d07210e98a1fc5c398c01091e05e66",
+     "expectedCurationVersion": 2,
+     "itemId": "0x0dec2051813b2875ab4069b8ccea8e4a9eec88bcc11124c03000eef528d7c8ed",
+     "act": 2,
+     "expectedVersion": 1,
+     "orderKey": "0x00000000000000000000000000000000"
+    },
+    "code": 4098,
+    "detail": 196608,
+    "membershipReads": [
+     "Group",
+     "GroupDef"
+    ],
+    "opWork": 64300,
+    "newStateBytes": 0,
+    "appStateRoot": "0x1d8d4db7b23e2b120ef46ee5fb277373a64fe85c2a798b657812d5ea27007ffa",
+    "records": 28
+   },
+   {
+    "step": 34,
+    "label": "remove: the entry's version is stale",
+    "op": "CURATION_ENTRY_SET",
+    "principal": "0x7482c8f158d10edb61364c573263fc66d78bb02ed949a8988cf7bddb92a520ec",
+    "body": {
+     "curationId": "0x49e00bd0099e7cad4dfce4a1ca93ba9836d07210e98a1fc5c398c01091e05e66",
+     "expectedCurationVersion": 2,
+     "itemId": "0xea2ee87d3a706a42f1e56e403e68603b83b264c43f9bd78b0ed951c92915fea6",
+     "act": 2,
+     "expectedVersion": 1,
+     "orderKey": "0x00000000000000000000000000000000"
+    },
+    "code": 4097,
+    "detail": 327680,
+    "membershipReads": [
+     "Group",
+     "GroupDef"
+    ],
+    "opWork": 64300,
+    "newStateBytes": 0,
+    "appStateRoot": "0x1d8d4db7b23e2b120ef46ee5fb277373a64fe85c2a798b657812d5ea27007ffa",
+    "records": 28
+   },
+   {
+    "step": 35,
+    "label": "remove the ACTIVE entry",
+    "op": "CURATION_ENTRY_SET",
+    "principal": "0x7482c8f158d10edb61364c573263fc66d78bb02ed949a8988cf7bddb92a520ec",
+    "body": {
+     "curationId": "0x49e00bd0099e7cad4dfce4a1ca93ba9836d07210e98a1fc5c398c01091e05e66",
+     "expectedCurationVersion": 2,
+     "itemId": "0xea2ee87d3a706a42f1e56e403e68603b83b264c43f9bd78b0ed951c92915fea6",
+     "act": 2,
+     "expectedVersion": 2,
+     "orderKey": "0x00000000000000000000000000000000"
+    },
+    "code": 0,
+    "detail": 0,
+    "returned": "removed",
+    "membershipReads": [
+     "Group",
+     "GroupDef"
+    ],
+    "opWork": 64300,
+    "newStateBytes": 0,
+    "appStateRoot": "0x09f4ce934ce603dcb12ce261e7dc0b2b15a94c24552c6c660353358e3a8e0ea3",
+    "records": 27
+   },
+   {
+    "step": 36,
+    "label": "move an entry disqualified after it was added",
+    "op": "CURATION_ENTRY_SET",
+    "principal": "0x7482c8f158d10edb61364c573263fc66d78bb02ed949a8988cf7bddb92a520ec",
+    "body": {
+     "curationId": "0x49e00bd0099e7cad4dfce4a1ca93ba9836d07210e98a1fc5c398c01091e05e66",
+     "expectedCurationVersion": 2,
+     "itemId": "0xa42b20c46e45e77c59fb4b9f374b069c0bd188fcfd4919e68d2f9fd88e3861e2",
+     "act": 1,
+     "expectedVersion": 1,
+     "orderKey": "0x00000000000000000000000000000bb8"
+    },
+    "code": 0,
+    "detail": 0,
+    "returned": "moved",
+    "membershipReads": [
+     "Group",
+     "GroupDef"
+    ],
+    "opWork": 64300,
+    "newStateBytes": 0,
+    "appStateRoot": "0x07d2ec3a0b0fb442d926d75bed380068e2f99c59c020756318c0e540fa1365c6",
+    "records": 27
+   },
+   {
+    "step": 37,
+    "label": "A, dropped by the group's version 2, on c1",
+    "op": "CURATION_ENTRY_SET",
+    "principal": "0x7482c8f158d10edb61364c573263fc66d78bb02ed949a8988cf7bddb92a520ec",
+    "body": {
+     "curationId": "0x49e00bd0099e7cad4dfce4a1ca93ba9836d07210e98a1fc5c398c01091e05e66",
+     "expectedCurationVersion": 2,
+     "itemId": "0xea2ee87d3a706a42f1e56e403e68603b83b264c43f9bd78b0ed951c92915fea6",
+     "act": 1,
+     "expectedVersion": 0,
+     "orderKey": "0x000000000000000000000000000003e8"
+    },
+    "code": 4100,
+    "detail": 65536,
+    "membershipReads": [
+     "Group",
+     "GroupDef",
+     "RoleGrant"
+    ],
+    "opWork": 68000,
+    "newStateBytes": 0,
+    "appStateRoot": "0x0f2444394fd825c30bfeca1ee2c171a4c6584c2dd1049992c6784da971f89ce5",
+    "records": 28
+   },
+   {
+    "step": 38,
+    "label": "A on c2, pinned at version 1",
+    "op": "CURATION_ENTRY_SET",
+    "principal": "0x7482c8f158d10edb61364c573263fc66d78bb02ed949a8988cf7bddb92a520ec",
+    "body": {
+     "curationId": "0x604dfe8feb6b31097d04d96a23cefde9d1317e83e76824012c90b1ca6ab721ea",
+     "expectedCurationVersion": 1,
+     "itemId": "0xea2ee87d3a706a42f1e56e403e68603b83b264c43f9bd78b0ed951c92915fea6",
+     "act": 1,
+     "expectedVersion": 0,
+     "orderKey": "0x000000000000000000000000000003e8"
+    },
+    "code": 0,
+    "detail": 0,
+    "returned": "added",
+    "membershipReads": [
+     "GroupDef"
+    ],
+    "opWork": 60600,
+    "newStateBytes": 154,
+    "appStateRoot": "0xc1a0aa5d659ffe3bc4261e45fb7ca7bb07e074c0f3f3faee1fe704a8387edd2c",
+    "records": 29
+   },
+   {
+    "step": 39,
+    "label": "O, added by version 2, on c1",
+    "op": "CURATION_ENTRY_SET",
+    "principal": "0xe89a962480f22df667ccc920c5bff97b24dd3e97cd8167cf13f71fca00d6dd16",
+    "body": {
+     "curationId": "0x49e00bd0099e7cad4dfce4a1ca93ba9836d07210e98a1fc5c398c01091e05e66",
+     "expectedCurationVersion": 2,
+     "itemId": "0xea2ee87d3a706a42f1e56e403e68603b83b264c43f9bd78b0ed951c92915fea6",
+     "act": 1,
+     "expectedVersion": 0,
+     "orderKey": "0x00000000000000000000000000000fa0"
+    },
+    "code": 0,
+    "detail": 0,
+    "returned": "added",
+    "membershipReads": [
+     "Group",
+     "GroupDef"
+    ],
+    "opWork": 64300,
+    "newStateBytes": 154,
+    "appStateRoot": "0xee6d810289d1e120e7c485d7e6b7eb0a9553ca43c6e2831ca34a072c061ffbe9",
+    "records": 30
+   },
+   {
+    "step": 40,
+    "label": "close: no such curation",
+    "op": "CURATION_CLOSE",
+    "principal": "0xe3504799db19a360961cec07b537f9fe59e0489e8decda3a141fb74607d70e17",
+    "body": {
+     "curationId": "0xa4dc6e0f76eff743bbf6599189c9016b9d8c03c24657fd30bbe9877311d98f0e",
+     "expectedVersion": 2
+    },
+    "code": 4098,
+    "detail": 65536,
+    "membershipReads": [],
+    "opWork": 44100,
+    "newStateBytes": 0,
+    "appStateRoot": "0xee6d810289d1e120e7c485d7e6b7eb0a9553ca43c6e2831ca34a072c061ffbe9",
+    "records": 30
+   },
+   {
+    "step": 41,
+    "label": "close: A curates but does not manage",
+    "op": "CURATION_CLOSE",
+    "principal": "0x7482c8f158d10edb61364c573263fc66d78bb02ed949a8988cf7bddb92a520ec",
+    "body": {
+     "curationId": "0x49e00bd0099e7cad4dfce4a1ca93ba9836d07210e98a1fc5c398c01091e05e66",
+     "expectedVersion": 2
+    },
+    "code": 4100,
+    "detail": 65536,
+    "membershipReads": [
+     "RoleGrant"
+    ],
+    "opWork": 47800,
+    "newStateBytes": 0,
+    "appStateRoot": "0xee6d810289d1e120e7c485d7e6b7eb0a9553ca43c6e2831ca34a072c061ffbe9",
+    "records": 30
+   },
+   {
+    "step": 42,
+    "label": "close: stale",
+    "op": "CURATION_CLOSE",
+    "principal": "0xe3504799db19a360961cec07b537f9fe59e0489e8decda3a141fb74607d70e17",
+    "body": {
+     "curationId": "0x49e00bd0099e7cad4dfce4a1ca93ba9836d07210e98a1fc5c398c01091e05e66",
+     "expectedVersion": 1
+    },
+    "code": 4097,
+    "detail": 131072,
+    "membershipReads": [],
+    "opWork": 44100,
+    "newStateBytes": 0,
+    "appStateRoot": "0xee6d810289d1e120e7c485d7e6b7eb0a9553ca43c6e2831ca34a072c061ffbe9",
+    "records": 30
+   },
+   {
+    "step": 43,
+    "label": "close",
+    "op": "CURATION_CLOSE",
+    "principal": "0xe3504799db19a360961cec07b537f9fe59e0489e8decda3a141fb74607d70e17",
+    "body": {
+     "curationId": "0x49e00bd0099e7cad4dfce4a1ca93ba9836d07210e98a1fc5c398c01091e05e66",
+     "expectedVersion": 2
+    },
+    "code": 0,
+    "detail": 0,
+    "membershipReads": [],
+    "opWork": 44100,
+    "newStateBytes": 0,
+    "appStateRoot": "0x800dd6bc439714fbc9e53b68164ea108ddb228efe584a77c4de678f9a2dcaae9",
+    "records": 30
+   },
+   {
+    "step": 44,
+    "label": "close: already closed",
+    "op": "CURATION_CLOSE",
+    "principal": "0xe3504799db19a360961cec07b537f9fe59e0489e8decda3a141fb74607d70e17",
+    "body": {
+     "curationId": "0x49e00bd0099e7cad4dfce4a1ca93ba9836d07210e98a1fc5c398c01091e05e66",
+     "expectedVersion": 3
+    },
+    "code": 9480,
+    "detail": 65536,
+    "membershipReads": [],
+    "opWork": 44100,
+    "newStateBytes": 0,
+    "appStateRoot": "0x800dd6bc439714fbc9e53b68164ea108ddb228efe584a77c4de678f9a2dcaae9",
+    "records": 30
+   },
+   {
+    "step": 45,
+    "label": "replace: closed",
+    "op": "CURATION_REPLACE",
+    "principal": "0xe3504799db19a360961cec07b537f9fe59e0489e8decda3a141fb74607d70e17",
+    "body": {
+     "curationId": "0x49e00bd0099e7cad4dfce4a1ca93ba9836d07210e98a1fc5c398c01091e05e66",
+     "expectedVersion": 3,
+     "curators": {
+      "groupId": "0x05e7cefa2a0ccfed390caacc593d5262c0d41e53208f2f749ff1ec05a73d3b62",
+      "version": 0
+     },
+     "metadataCid": "0x01551220f8692854685fd17e7789794365317bf879f345fd83b05e84f5b333dd765e663c",
+     "orderKey": "0x20000000000000000000000000000000"
+    },
+    "code": 9480,
+    "detail": 65536,
+    "membershipReads": [],
+    "opWork": 52800,
+    "newStateBytes": 0,
+    "appStateRoot": "0x800dd6bc439714fbc9e53b68164ea108ddb228efe584a77c4de678f9a2dcaae9",
+    "records": 30
+   },
+   {
+    "step": 46,
+    "label": "set: closed",
+    "op": "CURATION_ENTRY_SET",
+    "principal": "0xe89a962480f22df667ccc920c5bff97b24dd3e97cd8167cf13f71fca00d6dd16",
+    "body": {
+     "curationId": "0x49e00bd0099e7cad4dfce4a1ca93ba9836d07210e98a1fc5c398c01091e05e66",
+     "expectedCurationVersion": 3,
+     "itemId": "0x6f9ac3816cea8cc577169cce87a4117fc6cb469fcb19bc0378f03ce6f15f3ef1",
+     "act": 1,
+     "expectedVersion": 1,
+     "orderKey": "0x000000000000000000000000000003e8"
+    },
+    "code": 9480,
+    "detail": 65536,
+    "membershipReads": [],
+    "opWork": 56900,
+    "newStateBytes": 0,
+    "appStateRoot": "0x800dd6bc439714fbc9e53b68164ea108ddb228efe584a77c4de678f9a2dcaae9",
+    "records": 30
+   },
+   {
+    "step": 47,
+    "label": "set: the wave has closed",
+    "op": "CURATION_ENTRY_SET",
+    "principal": "0x7482c8f158d10edb61364c573263fc66d78bb02ed949a8988cf7bddb92a520ec",
+    "body": {
+     "curationId": "0x604dfe8feb6b31097d04d96a23cefde9d1317e83e76824012c90b1ca6ab721ea",
+     "expectedCurationVersion": 1,
+     "itemId": "0x6f9ac3816cea8cc577169cce87a4117fc6cb469fcb19bc0378f03ce6f15f3ef1",
+     "act": 1,
+     "expectedVersion": 0,
+     "orderKey": "0x000000000000000000000000000003e8"
+    },
+    "code": 9473,
+    "detail": 65536,
+    "membershipReads": [],
+    "opWork": 56900,
+    "newStateBytes": 0,
+    "appStateRoot": "0xd5eab1b1f6abe1ebd69ca23baa9995ae3ce15c7f2fcaf7ab3362962e22f8a3ae",
+    "records": 30
+   },
+   {
+    "step": 48,
+    "label": "replace: the wave has closed",
+    "op": "CURATION_REPLACE",
+    "principal": "0xe3504799db19a360961cec07b537f9fe59e0489e8decda3a141fb74607d70e17",
+    "body": {
+     "curationId": "0x604dfe8feb6b31097d04d96a23cefde9d1317e83e76824012c90b1ca6ab721ea",
+     "expectedVersion": 1,
+     "curators": {
+      "groupId": "0x05e7cefa2a0ccfed390caacc593d5262c0d41e53208f2f749ff1ec05a73d3b62",
+      "version": 1
+     },
+     "metadataCid": "0x01551220f8692854685fd17e7789794365317bf879f345fd83b05e84f5b333dd765e663c",
+     "orderKey": "0x20000000000000000000000000000000"
+    },
+    "code": 9473,
+    "detail": 65536,
+    "membershipReads": [],
+    "opWork": 52800,
+    "newStateBytes": 0,
+    "appStateRoot": "0xd5eab1b1f6abe1ebd69ca23baa9995ae3ce15c7f2fcaf7ab3362962e22f8a3ae",
+    "records": 30
+   },
+   {
+    "step": 49,
+    "label": "close: the wave has closed",
+    "op": "CURATION_CLOSE",
+    "principal": "0xe3504799db19a360961cec07b537f9fe59e0489e8decda3a141fb74607d70e17",
+    "body": {
+     "curationId": "0x604dfe8feb6b31097d04d96a23cefde9d1317e83e76824012c90b1ca6ab721ea",
+     "expectedVersion": 1
+    },
+    "code": 9473,
+    "detail": 65536,
+    "membershipReads": [],
+    "opWork": 44100,
+    "newStateBytes": 0,
+    "appStateRoot": "0xd5eab1b1f6abe1ebd69ca23baa9995ae3ce15c7f2fcaf7ab3362962e22f8a3ae",
+    "records": 30
+   }
+  ],
+  "order": {
+   "curationId": "0x49e00bd0099e7cad4dfce4a1ca93ba9836d07210e98a1fc5c398c01091e05e66",
+   "items": [
+    "0x6f9ac3816cea8cc577169cce87a4117fc6cb469fcb19bc0378f03ce6f15f3ef1",
+    "0xa42b20c46e45e77c59fb4b9f374b069c0bd188fcfd4919e68d2f9fd88e3861e2",
+    "0xbbe221bc789b3521547fb20a888db22abcfb3c3ab66b20c706d0d8c3aebdb2b3",
+    "0xea2ee87d3a706a42f1e56e403e68603b83b264c43f9bd78b0ed951c92915fea6"
+   ],
+   "keys": [
+    "0x000000000000000000000000000001f4",
+    "0x000000000000000000000000000003e8",
+    "0x000000000000000000000000000007d0",
+    "0x000000000000000000000000000007d0"
+   ]
+  }
+ },
+ "counters": {
+  "principal": "0xe3504799db19a360961cec07b537f9fe59e0489e8decda3a141fb74607d70e17",
+  "wave": "0x634197fc5362ab05a297236ef2464fea4750cf2a29e86f2ce096d5a5c9b2e432",
+  "curation": "0x018313bd4a9821c229b60ff22dbec19645b9b47329aa307b5d9418954924d053",
+  "items": {
+   "held": "0x1970c8531f6c63c376b962f8e66b0938f32f16eb90ffa0b794d9e3cfc2832fea",
+   "added": "0xee736981564c5413b8299175e31861316a68ba7b616a5e2258e919c8b50e7a6a"
+  },
+  "curationRecord": {
+   "waveId": "0x634197fc5362ab05a297236ef2464fea4750cf2a29e86f2ce096d5a5c9b2e432",
+   "version": 4294967295,
+   "curators": {
+    "groupId": "0x05e7cefa2a0ccfed390caacc593d5262c0d41e53208f2f749ff1ec05a73d3b62",
+    "version": 0
+   },
+   "metadataCid": "0x01551220961ef8d67e2c00bfa1c1c6c744c557daed3d8e185d1b0aec85b0fe6fe5f82be8",
+   "orderKey": "0x80000000000000000000000000000000",
+   "status": 1,
+   "entryCount": 4294967295,
+   "origin": 1
+  },
+  "heldRecord": {
+   "orderKey": "0x000000000000000000000000000003e8",
+   "version": 4294967295
+  },
+  "setup": "M controls wave 1 and is the one member of its curators' group; both items are ACTIVE entries of decision 1 of wave 1; the Curation and the held item's CurationEntry are direct writes",
+  "startRoot": "0x589c7aef5d22dad79e5c3ce178d0e7fb0acf7d88317b7113f865551631f13b0e",
+  "log": [
+   {
+    "step": 0,
+    "label": "close: the curation's version is 2^32 - 1",
+    "op": "CURATION_CLOSE",
+    "principal": "0xe3504799db19a360961cec07b537f9fe59e0489e8decda3a141fb74607d70e17",
+    "body": {
+     "curationId": "0x018313bd4a9821c229b60ff22dbec19645b9b47329aa307b5d9418954924d053",
+     "expectedVersion": 4294967295
+    },
+    "code": 4104,
+    "detail": 131072,
+    "membershipReads": [],
+    "opWork": 44100,
+    "newStateBytes": 0,
+    "appStateRoot": "0x589c7aef5d22dad79e5c3ce178d0e7fb0acf7d88317b7113f865551631f13b0e",
+    "records": 9
+   },
+   {
+    "step": 1,
+    "label": "replace: the curation's version is 2^32 - 1",
+    "op": "CURATION_REPLACE",
+    "principal": "0xe3504799db19a360961cec07b537f9fe59e0489e8decda3a141fb74607d70e17",
+    "body": {
+     "curationId": "0x018313bd4a9821c229b60ff22dbec19645b9b47329aa307b5d9418954924d053",
+     "expectedVersion": 4294967295,
+     "curators": {
+      "groupId": "0x05e7cefa2a0ccfed390caacc593d5262c0d41e53208f2f749ff1ec05a73d3b62",
+      "version": 0
+     },
+     "metadataCid": "0x01551220961ef8d67e2c00bfa1c1c6c744c557daed3d8e185d1b0aec85b0fe6fe5f82be8",
+     "orderKey": "0x40000000000000000000000000000000"
+    },
+    "code": 4104,
+    "detail": 131072,
+    "membershipReads": [],
+    "opWork": 52800,
+    "newStateBytes": 0,
+    "appStateRoot": "0x589c7aef5d22dad79e5c3ce178d0e7fb0acf7d88317b7113f865551631f13b0e",
+    "records": 9
+   },
+   {
+    "step": 2,
+    "label": "add: entryCount is 2^32 - 1",
+    "op": "CURATION_ENTRY_SET",
+    "principal": "0xe3504799db19a360961cec07b537f9fe59e0489e8decda3a141fb74607d70e17",
+    "body": {
+     "curationId": "0x018313bd4a9821c229b60ff22dbec19645b9b47329aa307b5d9418954924d053",
+     "expectedCurationVersion": 4294967295,
+     "itemId": "0xee736981564c5413b8299175e31861316a68ba7b616a5e2258e919c8b50e7a6a",
+     "act": 1,
+     "expectedVersion": 0,
+     "orderKey": "0x000000000000000000000000000007d0"
+    },
+    "code": 4104,
+    "detail": 0,
+    "membershipReads": [
+     "Group",
+     "GroupDef"
+    ],
+    "opWork": 64300,
+    "newStateBytes": 0,
+    "appStateRoot": "0x589c7aef5d22dad79e5c3ce178d0e7fb0acf7d88317b7113f865551631f13b0e",
+    "records": 9
+   },
+   {
+    "step": 3,
+    "label": "move: the item's version is 2^32 - 1",
+    "op": "CURATION_ENTRY_SET",
+    "principal": "0xe3504799db19a360961cec07b537f9fe59e0489e8decda3a141fb74607d70e17",
+    "body": {
+     "curationId": "0x018313bd4a9821c229b60ff22dbec19645b9b47329aa307b5d9418954924d053",
+     "expectedCurationVersion": 4294967295,
+     "itemId": "0x1970c8531f6c63c376b962f8e66b0938f32f16eb90ffa0b794d9e3cfc2832fea",
+     "act": 1,
+     "expectedVersion": 4294967295,
+     "orderKey": "0x00000000000000000000000000000bb8"
+    },
+    "code": 4104,
+    "detail": 327680,
+    "membershipReads": [
+     "Group",
+     "GroupDef"
+    ],
+    "opWork": 64300,
+    "newStateBytes": 0,
+    "appStateRoot": "0x589c7aef5d22dad79e5c3ce178d0e7fb0acf7d88317b7113f865551631f13b0e",
+    "records": 9
+   },
+   {
+    "step": 4,
+    "label": "remove the item at version 2^32 - 1",
+    "op": "CURATION_ENTRY_SET",
+    "principal": "0xe3504799db19a360961cec07b537f9fe59e0489e8decda3a141fb74607d70e17",
+    "body": {
+     "curationId": "0x018313bd4a9821c229b60ff22dbec19645b9b47329aa307b5d9418954924d053",
+     "expectedCurationVersion": 4294967295,
+     "itemId": "0x1970c8531f6c63c376b962f8e66b0938f32f16eb90ffa0b794d9e3cfc2832fea",
+     "act": 2,
+     "expectedVersion": 4294967295,
+     "orderKey": "0x00000000000000000000000000000000"
+    },
+    "code": 0,
+    "detail": 0,
+    "returned": "removed",
+    "membershipReads": [
+     "Group",
+     "GroupDef"
+    ],
+    "opWork": 64300,
+    "newStateBytes": 0,
+    "appStateRoot": "0xa7ec46a1c47b5fea5387ede47759f138808b852a252d8e574afadaa02854f8ba",
+    "records": 8
+   },
+   {
+    "step": 5,
+    "label": "add: entryCount is 2^32 - 2",
+    "op": "CURATION_ENTRY_SET",
+    "principal": "0xe3504799db19a360961cec07b537f9fe59e0489e8decda3a141fb74607d70e17",
+    "body": {
+     "curationId": "0x018313bd4a9821c229b60ff22dbec19645b9b47329aa307b5d9418954924d053",
+     "expectedCurationVersion": 4294967295,
+     "itemId": "0xee736981564c5413b8299175e31861316a68ba7b616a5e2258e919c8b50e7a6a",
+     "act": 1,
+     "expectedVersion": 0,
+     "orderKey": "0x000000000000000000000000000007d0"
+    },
+    "code": 0,
+    "detail": 0,
+    "returned": "added",
+    "membershipReads": [
+     "Group",
+     "GroupDef"
+    ],
+    "opWork": 64300,
+    "newStateBytes": 154,
+    "appStateRoot": "0x54e0f01fe0bd0331232ded43aafa85a807ae37caaaba45475492b11ca651907a",
+    "records": 9
+   }
+  ]
+ },
+ "between": [
+  {
+   "lo": 0,
+   "hi": 340282366920938463463374607431768211455,
+   "key": "0x7fffffffffffffffffffffffffffffff"
+  },
+  {
+   "lo": 1000,
+   "hi": 2000,
+   "key": "0x000000000000000000000000000005dc"
+  },
+  {
+   "lo": 1000,
+   "hi": 1001,
+   "key": null
+  },
+  {
+   "lo": 1000,
+   "hi": 1002,
+   "key": "0x000000000000000000000000000003e9"
+  }
+ ],
+ "price": {
+  "CURATION_CREATE": {
+   "opWork": 49100,
+   "admission": 304400
+  },
+  "CURATION_REPLACE": {
+   "opWork": 52800,
+   "admission": 308100
+  },
+  "CURATION_CLOSE": {
+   "opWork": 44100,
+   "admission": 299400
+  },
+  "CURATION_ENTRY_SET": {
+   "opWork": 56900,
+   "admission": 312200
+  },
+  "newStateBytes": {
+   "CURATION_CREATE with a 36-byte CID": 236,
+   "CURATION_CREATE with a 37-byte CID": 237,
+   "CURATION_REPLACE, a 37-byte CID for a 36-byte one": 1,
+   "CURATION_REPLACE, a 36-byte CID for a 37-byte one": 0,
+   "CURATION_ENTRY_SET's add": 154,
+   "CURATION_CLOSE": 0
+  }
+ },
+ "docs": {
+  "about": "Client conventions, not chain rules: the bytes apps write for a curation's document (docClass 17) and its raw CID, and the reader's checks in order. No node reads a document.",
+  "checks": [
+   "cid",
+   "utf8",
+   "json",
+   "object",
+   "canonical",
+   "member",
+   "v",
+   "kind",
+   "name",
+   "description"
+  ],
+  "written": [
+   {
+    "label": "a name alone",
+    "input": {
+     "name": "Best of the week",
+     "description": null
+    },
+    "document": "{\"kind\":\"curation\",\"name\":\"Best of the week\",\"v\":1}\n",
+    "documentBytes": "0x7b226b696e64223a226375726174696f6e222c226e616d65223a2242657374206f6620746865207765656b222c2276223a317d0a",
+    "size": 52,
+    "sha256": "0x9397346bc2703375f11c8adf4b8102cd633113b00759768f5622b29613d064cb",
+    "metadataCid": "0x015512209397346bc2703375f11c8adf4b8102cd633113b00759768f5622b29613d064cb",
+    "read": {
+     "name": "Best of the week",
+     "description": null
+    }
+   },
+   {
+    "label": "a name and a description",
+    "input": {
+     "name": "Best of the week",
+     "description": "Entries the curators pick each week."
+    },
+    "document": "{\"description\":\"Entries the curators pick each week.\",\"kind\":\"curation\",\"name\":\"Best of the week\",\"v\":1}\n",
+    "documentBytes": "0x7b226465736372697074696f6e223a22456e7472696573207468652063757261746f7273207069636b2065616368207765656b2e222c226b696e64223a226375726174696f6e222c226e616d65223a2242657374206f6620746865207765656b222c2276223a317d0a",
+    "size": 105,
+    "sha256": "0xa1d5e0cda39df25fc4211d28827134ee2b69b32f70e605e4dc77d1f877def905",
+    "metadataCid": "0x01551220a1d5e0cda39df25fc4211d28827134ee2b69b32f70e605e4dc77d1f877def905",
+    "read": {
+     "name": "Best of the week",
+     "description": "Entries the curators pick each week."
+    }
+   },
+   {
+    "label": "a name of 1 code unit",
+    "input": {
+     "name": "A",
+     "description": null
+    },
+    "document": "{\"kind\":\"curation\",\"name\":\"A\",\"v\":1}\n",
+    "documentBytes": "0x7b226b696e64223a226375726174696f6e222c226e616d65223a2241222c2276223a317d0a",
+    "size": 37,
+    "sha256": "0x120a8b7e8247cfe05a57d2faff13d2170cc5c6695a2f488e199bcee07a9d8e14",
+    "metadataCid": "0x01551220120a8b7e8247cfe05a57d2faff13d2170cc5c6695a2f488e199bcee07a9d8e14",
+    "read": {
+     "name": "A",
+     "description": null
+    }
+   },
+   {
+    "label": "a name of 50 code units in 49 characters",
+    "input": {
+     "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\ud83d\ude00",
+     "description": null
+    },
+    "document": "{\"kind\":\"curation\",\"name\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\ud83d\ude00\",\"v\":1}\n",
+    "documentBytes": "0x7b226b696e64223a226375726174696f6e222c226e616d65223a22616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161f09f9880222c2276223a317d0a",
+    "size": 88,
+    "sha256": "0x71a7365045765e360f14e0d61d0bf2194010a33ba44ef34b942225eed89dde4f",
+    "metadataCid": "0x0155122071a7365045765e360f14e0d61d0bf2194010a33ba44ef34b942225eed89dde4f",
+    "read": {
+     "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\ud83d\ude00",
+     "description": null
+    }
+   },
+   {
+    "label": "a quote in the name and a line break in the description",
+    "input": {
+     "name": "Caf\u00e9 \"picks\"",
+     "description": "First line\nSecond line"
+    },
+    "document": "{\"description\":\"First line\\nSecond line\",\"kind\":\"curation\",\"name\":\"Caf\u00e9 \\\"picks\\\"\",\"v\":1}\n",
+    "documentBytes": "0x7b226465736372697074696f6e223a224669727374206c696e655c6e5365636f6e64206c696e65222c226b696e64223a226375726174696f6e222c226e616d65223a22436166c3a9205c227069636b735c22222c2276223a317d0a",
+    "size": 91,
+    "sha256": "0x20b60ba4c60fcb0c8d9694db566448de9232477e71081e207a52bd4244de9e3e",
+    "metadataCid": "0x0155122020b60ba4c60fcb0c8d9694db566448de9232477e71081e207a52bd4244de9e3e",
+    "read": {
+     "name": "Caf\u00e9 \"picks\"",
+     "description": "First line\nSecond line"
+    }
+   },
+   {
+    "label": "an app's trim: spaces at both ends of the name, and a description of spaces only, not written",
+    "input": {
+     "name": "  Best of the week  ",
+     "description": "   "
+    },
+    "document": "{\"kind\":\"curation\",\"name\":\"Best of the week\",\"v\":1}\n",
+    "documentBytes": "0x7b226b696e64223a226375726174696f6e222c226e616d65223a2242657374206f6620746865207765656b222c2276223a317d0a",
+    "size": 52,
+    "sha256": "0x9397346bc2703375f11c8adf4b8102cd633113b00759768f5622b29613d064cb",
+    "metadataCid": "0x015512209397346bc2703375f11c8adf4b8102cd633113b00759768f5622b29613d064cb",
+    "read": {
+     "name": "Best of the week",
+     "description": null
+    }
+   },
+   {
+    "label": "a name trimmed of U+FEFF at its start and U+3000 at its end",
+    "input": {
+     "name": "\ufeffBest of the week\u3000",
+     "description": null
+    },
+    "document": "{\"kind\":\"curation\",\"name\":\"Best of the week\",\"v\":1}\n",
+    "documentBytes": "0x7b226b696e64223a226375726174696f6e222c226e616d65223a2242657374206f6620746865207765656b222c2276223a317d0a",
+    "size": 52,
+    "sha256": "0x9397346bc2703375f11c8adf4b8102cd633113b00759768f5622b29613d064cb",
+    "metadataCid": "0x015512209397346bc2703375f11c8adf4b8102cd633113b00759768f5622b29613d064cb",
+    "read": {
+     "name": "Best of the week",
+     "description": null
+    }
+   },
+   {
+    "label": "a description trimmed of spaces at both ends",
+    "input": {
+     "name": "Best of the week",
+     "description": "  Entries  "
+    },
+    "document": "{\"description\":\"Entries\",\"kind\":\"curation\",\"name\":\"Best of the week\",\"v\":1}\n",
+    "documentBytes": "0x7b226465736372697074696f6e223a22456e7472696573222c226b696e64223a226375726174696f6e222c226e616d65223a2242657374206f6620746865207765656b222c2276223a317d0a",
+    "size": 76,
+    "sha256": "0x8a686afaf8ca089322ae95ae3a733966b5f340d7ae36156ba2d2f7c7edbd106d",
+    "metadataCid": "0x015512208a686afaf8ca089322ae95ae3a733966b5f340d7ae36156ba2d2f7c7edbd106d",
+    "read": {
+     "name": "Best of the week",
+     "description": "Entries"
+    }
+   },
+   {
+    "label": "a control character, U+2028, < and &",
+    "input": {
+     "name": "Q&A <live>",
+     "description": "One\u001ftwo\u2028three"
+    },
+    "document": "{\"description\":\"One\\u001ftwo\u2028three\",\"kind\":\"curation\",\"name\":\"Q&A <live>\",\"v\":1}\n",
+    "documentBytes": "0x7b226465736372697074696f6e223a224f6e655c753030316674776fe280a87468726565222c226b696e64223a226375726174696f6e222c226e616d65223a22512641203c6c6976653e222c2276223a317d0a",
+    "size": 83,
+    "sha256": "0xb93584383028f7fa93b25d704a2ca336d63e0eb775430a2d17a8828497a71875",
+    "metadataCid": "0x01551220b93584383028f7fa93b25d704a2ca336d63e0eb775430a2d17a8828497a71875",
+    "read": {
+     "name": "Q&A <live>",
+     "description": "One\u001ftwo\u2028three"
+    }
+   },
+   {
+    "label": "a combining accent, kept as typed",
+    "input": {
+     "name": "Cafe\u0301",
+     "description": null
+    },
+    "document": "{\"kind\":\"curation\",\"name\":\"Cafe\u0301\",\"v\":1}\n",
+    "documentBytes": "0x7b226b696e64223a226375726174696f6e222c226e616d65223a2243616665cc81222c2276223a317d0a",
+    "size": 42,
+    "sha256": "0x68cfeef95d914257d1417b554ca609eabd4010188941a446041532cf789eb1e6",
+    "metadataCid": "0x0155122068cfeef95d914257d1417b554ca609eabd4010188941a446041532cf789eb1e6",
+    "read": {
+     "name": "Cafe\u0301",
+     "description": null
+    }
+   },
+   {
+    "label": "a name ending in U+0085, kept as typed",
+    "input": {
+     "name": "A\u0085",
+     "description": null
+    },
+    "document": "{\"kind\":\"curation\",\"name\":\"A\u0085\",\"v\":1}\n",
+    "documentBytes": "0x7b226b696e64223a226375726174696f6e222c226e616d65223a2241c285222c2276223a317d0a",
+    "size": 39,
+    "sha256": "0x6a3d29e131adcfb37a135e94a9929a99b96fdf8c39bf448ba14a9696dc53b0e1",
+    "metadataCid": "0x015512206a3d29e131adcfb37a135e94a9929a99b96fdf8c39bf448ba14a9696dc53b0e1",
+    "read": {
+     "name": "A\u0085",
+     "description": null
+    }
+   }
+  ],
+  "refused": [
+   {
+    "label": "a CID that names other bytes",
+    "documentBytes": "0x7b226b696e64223a226375726174696f6e222c226e616d65223a2241222c2276223a317d0a",
+    "metadataCid": "0x015512209397346bc2703375f11c8adf4b8102cd633113b00759768f5622b29613d064cb",
+    "refused": "cid"
+   },
+   {
+    "label": "bytes that are not UTF-8",
+    "documentBytes": "0x7b226b696e64223a226375726174696f6e222c226e616d65223a22ff222c2276223a317d0a",
+    "metadataCid": "0x0155122065b21833e1d34ef1f286f552257583198173db2accd53b0d4b23585a0b12a7dd",
+    "refused": "utf8"
+   },
+   {
+    "label": "not JSON: a trailing comma",
+    "documentBytes": "0x7b226b696e64223a226375726174696f6e222c226e616d65223a2241222c2276223a312c7d0a",
+    "metadataCid": "0x015512204356caed21a2d4da957e49ca322a08bf8eabb31c7d37d50a560e657ba23371c8",
+    "refused": "json"
+   },
+   {
+    "label": "not JSON: NaN",
+    "documentBytes": "0x7b226b696e64223a226375726174696f6e222c226e616d65223a2241222c2276223a4e614e7d0a",
+    "metadataCid": "0x01551220bcd64952737435b6848ac8664b2d6d71876ace36f8fb566ecabb55a72b8b0a8e",
+    "refused": "json"
+   },
+   {
+    "label": "not an object",
+    "documentBytes": "0x5b226375726174696f6e225d0a",
+    "metadataCid": "0x01551220fa33134986f6e3ee579b35029dceec0000ca7c57a93a6577d8755144157e689f",
+    "refused": "object"
+   },
+   {
+    "label": "the members in the order v, kind, name",
+    "documentBytes": "0x7b2276223a312c226b696e64223a226375726174696f6e222c226e616d65223a2241227d0a",
+    "metadataCid": "0x01551220618ee7b4c3935f03184c801189a9d6f55e83cb2cc696dbff383307adbf6e70de",
+    "refused": "canonical"
+   },
+   {
+    "label": "no newline",
+    "documentBytes": "0x7b226b696e64223a226375726174696f6e222c226e616d65223a2241222c2276223a317d",
+    "metadataCid": "0x01551220b5c17bea5ddfff59d3c0ef365bbbf9fd4f9e1ec579934807d3013cb7d4814ec4",
+    "refused": "canonical"
+   },
+   {
+    "label": "white space between members",
+    "documentBytes": "0x7b226b696e64223a20226375726174696f6e222c20226e616d65223a202241222c202276223a20317d0a",
+    "metadataCid": "0x015512202401c3aec64036c6aa6cb7a82c589fdd64de2f1dd098bfb73f109b4d8d823b54",
+    "refused": "canonical"
+   },
+   {
+    "label": "a letter as an escape",
+    "documentBytes": "0x7b226b696e64223a226375726174696f6e222c226e616d65223a225c7530303431222c2276223a317d0a",
+    "metadataCid": "0x01551220c4121ce9da12bba7463a8cdb21ea62069b163e6242d6fddf9173eb5838bbdc4f",
+    "refused": "canonical"
+   },
+   {
+    "label": "a lone surrogate",
+    "documentBytes": "0x7b226b696e64223a226375726174696f6e222c226e616d65223a225c7564383030222c2276223a317d0a",
+    "metadataCid": "0x015512205871f74a5850b81f92caf5582577852c5218a796b24484d8115848b57dab898e",
+    "refused": "canonical"
+   },
+   {
+    "label": "an unknown member",
+    "documentBytes": "0x7b226578747261223a2278222c226b696e64223a226375726174696f6e222c226e616d65223a2241222c2276223a317d0a",
+    "metadataCid": "0x015512207d26d167d936f11ae1942b65b4e47f95835d6a64eb1163c99a0bb6c2a6ae7859",
+    "refused": "member"
+   },
+   {
+    "label": "v 2",
+    "documentBytes": "0x7b226b696e64223a226375726174696f6e222c226e616d65223a2241222c2276223a327d0a",
+    "metadataCid": "0x01551220c76fc566d564de7731ad182390d076b6859a49f962620c1b3d241daf36f22cc2",
+    "refused": "v"
+   },
+   {
+    "label": "v the string \"1\"",
+    "documentBytes": "0x7b226b696e64223a226375726174696f6e222c226e616d65223a2241222c2276223a2231227d0a",
+    "metadataCid": "0x01551220f1b34a36acbc66e35daf920260387eb989a244783431556078ca78252dbf1744",
+    "refused": "v"
+   },
+   {
+    "label": "kind \"wave\"",
+    "documentBytes": "0x7b226b696e64223a2277617665222c226e616d65223a2241222c2276223a317d0a",
+    "metadataCid": "0x0155122063c35a36bf756d16a349bfb992ced6aa69b216a3280937ae23f3d06cf9b28816",
+    "refused": "kind"
+   },
+   {
+    "label": "a name of 0 code units",
+    "documentBytes": "0x7b226b696e64223a226375726174696f6e222c226e616d65223a22222c2276223a317d0a",
+    "metadataCid": "0x01551220aaa3538056446752abc5283c3c85e29fffd169d98508294b2803a7ad8e970025",
+    "refused": "name"
+   },
+   {
+    "label": "a name of 51 code units in 50 characters",
+    "documentBytes": "0x7b226b696e64223a226375726174696f6e222c226e616d65223a2261616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161f09f9880222c2276223a317d0a",
+    "metadataCid": "0x01551220bdd25b722f015dfacd07e4f96043401d354cd3a8013d46ae11d4c0a12ced8f30",
+    "refused": "name"
+   },
+   {
+    "label": "a name with a space at its start",
+    "documentBytes": "0x7b226b696e64223a226375726174696f6e222c226e616d65223a222041222c2276223a317d0a",
+    "metadataCid": "0x0155122017e664112925a94d838d386a4b2a3fff715b2f3b2a9d50e4c682216450c95868",
+    "refused": "name"
+   },
+   {
+    "label": "an empty description",
+    "documentBytes": "0x7b226465736372697074696f6e223a22222c226b696e64223a226375726174696f6e222c226e616d65223a2241222c2276223a317d0a",
+    "metadataCid": "0x015512205fbc5defd03cc9dc39877220d8aae35d1376fa460ea9c5dfd22e0d831434d48d",
+    "refused": "description"
+   },
+   {
+    "label": "a CID of another codec, json, over the same bytes",
+    "documentBytes": "0x7b226b696e64223a226375726174696f6e222c226e616d65223a2241222c2276223a317d0a",
+    "metadataCid": "0x0180041220120a8b7e8247cfe05a57d2faff13d2170cc5c6695a2f488e199bcee07a9d8e14",
+    "refused": "cid"
+   },
+   {
+    "label": "a byte order mark before the bytes",
+    "documentBytes": "0xefbbbf7b226b696e64223a226375726174696f6e222c226e616d65223a2241222c2276223a317d0a",
+    "metadataCid": "0x01551220c3d0051d4d9e954f5e89f8c5de4b73e37e052fae837374f430847a39f3cde6f8",
+    "refused": "utf8"
+   },
+   {
+    "label": "name twice",
+    "documentBytes": "0x7b226b696e64223a226375726174696f6e222c226e616d65223a2241222c226e616d65223a2242222c2276223a317d0a",
+    "metadataCid": "0x01551220f56035ed7c1b625a4ac6b4bfaea7153f846acf4d51f62fdfa0a9763182cf07b3",
+    "refused": "canonical"
+   },
+   {
+    "label": "v 1.0",
+    "documentBytes": "0x7b226b696e64223a226375726174696f6e222c226e616d65223a2241222c2276223a312e307d0a",
+    "metadataCid": "0x015512208e476597dd4bc6a252933525b084f99d89d20aea70d0b9f46c74f0070a57d3a1",
+    "refused": "canonical"
+   },
+   {
+    "label": "v an integer past 2^53",
+    "documentBytes": "0x7b226b696e64223a226375726174696f6e222c226e616d65223a2241222c2276223a393030373139393235343734303939337d0a",
+    "metadataCid": "0x015512207ff394e3649e8cea35bf4dad147b394add9c3e014503721cf61b3e767e5d9313",
+    "refused": "canonical"
+   },
+   {
+    "label": "two unknown members in RFC 8785's order",
+    "documentBytes": "0x7b226b696e64223a226375726174696f6e222c226e616d65223a2241222c2276223a312c22f09f9880223a2278222c22ee8080223a2279227d0a",
+    "metadataCid": "0x0155122006d48f528a78f03149ed79cb476ae6f68619412fdc8d0195f0ff7c4c4b7bf51b",
+    "refused": "member"
+   },
+   {
+    "label": "v true",
+    "documentBytes": "0x7b226b696e64223a226375726174696f6e222c226e616d65223a2241222c2276223a747275657d0a",
+    "metadataCid": "0x01551220350102259d363da5593be29f993479f32086e4e041a88836d6683ec12f6fde15",
+    "refused": "v"
+   },
+   {
+    "label": "no v",
+    "documentBytes": "0x7b226b696e64223a226375726174696f6e222c226e616d65223a2241227d0a",
+    "metadataCid": "0x01551220c6eee963cb3094f4be9f3d0f97749d034837b6c80f3bf8a1dac24432c310759b",
+    "refused": "v"
+   },
+   {
+    "label": "no kind",
+    "documentBytes": "0x7b226e616d65223a2241222c2276223a317d0a",
+    "metadataCid": "0x01551220e36cf3a5a0dba77c3804a9839fb179e6a8124e9770aee97fca3fed3eedad0c62",
+    "refused": "kind"
+   },
+   {
+    "label": "a name ending in U+00A0",
+    "documentBytes": "0x7b226b696e64223a226375726174696f6e222c226e616d65223a2241c2a0222c2276223a317d0a",
+    "metadataCid": "0x015512208588db841303035853e8aecd54de544c3d71934fbb2d1e37987acc2b6a25d13d",
+    "refused": "name"
+   },
+   {
+    "label": "a name null",
+    "documentBytes": "0x7b226b696e64223a226375726174696f6e222c226e616d65223a6e756c6c2c2276223a317d0a",
+    "metadataCid": "0x0155122049da451278d96a1f32e669f712ed5260c0a76e5b67cf13c1ec24524338604d31",
+    "refused": "name"
+   },
+   {
+    "label": "a name that is a number",
+    "documentBytes": "0x7b226b696e64223a226375726174696f6e222c226e616d65223a372c2276223a317d0a",
+    "metadataCid": "0x015512209a660051b0de1d4e7fe56a193a09929a66fd8b058734872a3f6412bfe4829a2a",
+    "refused": "name"
+   },
+   {
+    "label": "no name",
+    "documentBytes": "0x7b226b696e64223a226375726174696f6e222c2276223a317d0a",
+    "metadataCid": "0x0155122028e5de2b0e4c88085997e58f7b3e46a737b5fde79fb439f736d18b1ce7dd3f3b",
+    "refused": "name"
+   },
+   {
+    "label": "a description null",
+    "documentBytes": "0x7b226465736372697074696f6e223a6e756c6c2c226b696e64223a226375726174696f6e222c226e616d65223a2241222c2276223a317d0a",
+    "metadataCid": "0x015512204471feecd2b440df58aa464147f60676400fe2c498432e967c8d8616064f8830",
+    "refused": "description"
+   },
+   {
+    "label": "a description that is a number",
+    "documentBytes": "0x7b226465736372697074696f6e223a372c226b696e64223a226375726174696f6e222c226e616d65223a2241222c2276223a317d0a",
+    "metadataCid": "0x01551220dd78406c0d153e994cfcf33b91dc2d4f878689f1f79373c848131a627f2acacd",
+    "refused": "description"
+   },
+   {
+    "label": "a description ending in a space",
+    "documentBytes": "0x7b226465736372697074696f6e223a227820222c226b696e64223a226375726174696f6e222c226e616d65223a2241222c2276223a317d0a",
+    "metadataCid": "0x01551220b5dee8ca7bec72127f8d60b5fd7bae10930f0080e5cf72f051c60f599509aa84",
+    "refused": "description"
+   }
+  ]
+ }
+}

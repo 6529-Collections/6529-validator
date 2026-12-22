@@ -1,0 +1,1878 @@
+{
+ "approvalProve": {
+  "principalP": {
+   "body": {
+    "codeAt": 24000005,
+    "id": "0x10c38bc8b4b608d9713fc081309f2c4b6575708e4728321fa0eedffa3265a17f",
+    "kind": 1,
+    "number": 24000032,
+    "wallet": "0x38f1de86cf679faf3f0e949ea8964b47df7043e6"
+   },
+   "bodyEncodeType": "ApprovalProveBody(address wallet,uint8 kind,bytes32 id,uint64 number,uint64 codeAt)",
+   "bodyTypeHash": "0x0751f543670c52d462d08b7b8dfc8bd6c13a08d8e33e93feba3fb703c3df1fe6",
+   "ceBody": "0x38f1de86cf679faf3f0e949ea8964b47df7043e60110c38bc8b4b608d9713fc081309f2c4b6575708e4728321fa0eedffa3265a17f00000000016e362000000000016e3605",
+   "encodeType": "ApprovalProve(TxHeader header,ApprovalProveBody body)ApprovalProveBody(address wallet,uint8 kind,bytes32 id,uint64 number,uint64 codeAt)TxHeader(uint32 ruleVersion,bytes32 principal,uint8 keyType,bytes32 keyId,bytes32 authRef,uint32 nonceLane,uint64 nonce,uint64 notBefore,uint64 expiresAt,uint64 ethRefNumber,bytes32 ethRefHash,uint8 feeMode,bytes32 sponsorRef,uint128 maxFee,uint64 maxWork,uint128 tipPerRU)",
+   "feeAtFloors": {
+    "base": 3628800000000000,
+    "note": "a sender's next Nonce new (146 bytes), the record, its item's three queue records and the wallet's mark new",
+    "ruUsed": 193900
+   },
+   "header": {
+    "authRef": "0x0000000000000000000000000000000000000000000000000000000000000000",
+    "ethRefHash": "0x0000000000000000000000000000000000000000000000000000000000000000",
+    "ethRefNumber": 0,
+    "expiresAt": 1797393600000,
+    "feeMode": 3,
+    "keyId": "0x000000000000000000000000e7e0b3b254f4f0416057dc1c748fba99f07e0207",
+    "keyType": 1,
+    "maxFee": 1000000000000000000,
+    "maxWork": 198400,
+    "nonce": 0,
+    "nonceLane": 0,
+    "notBefore": 1797389400000,
+    "principal": "0xe2b624eb56672316a065253bb5b14bbf8235beb51d766302d2da570bbb5b6518",
+    "ruleVersion": 18,
+    "sponsorRef": "0x0000000000000000000000000000000000000000000000000000000000000000",
+    "tipPerRU": 0
+   },
+   "headerHash": "0x9fe93737983bf3ce0594e5480079dda7d5e9c7d076a0631afeeca54523eea4c7",
+   "leastMaxWork": 198400,
+   "op": "0x0128 APPROVAL_PROVE",
+   "opWork": 66600,
+   "payloadHash": "0x7889316608fae88d9ed88f3917ae36e5b674a5f608ea207025a68fb8397555de",
+   "signatures": [
+    {
+     "keyType": 1,
+     "proof": "0x",
+     "role": 0,
+     "sig": "0x979e88c3edb6c17defefea59a006c3b41e31b6f6995c64345382c7a47f5d12e91693fb5caf9a2189bae180165550e72f228532db36b117d8a8c145ea24f14f9f1c"
+    }
+   ],
+   "signedTx": "0x40010001f2da16732d8b1807cf341522824d9942be9c3d21def66ac1ee79610191c7dedf00000012e2b624eb56672316a065253bb5b14bbf8235beb51d766302d2da570bbb5b651801000000000000000000000000e7e0b3b254f4f0416057dc1c748fba99f07e020700000000000000000000000000000001a27cc1b7c0000001a27d01ce0000030000000000000000000de0b6b3a76400000000000000030700000000000000000000000000000000000128000138f1de86cf679faf3f0e949ea8964b47df7043e60110c38bc8b4b608d9713fc081309f2c4b6575708e4728321fa0eedffa3265a17f00000000016e362000000000016e360500000001000100000041979e88c3edb6c17defefea59a006c3b41e31b6f6995c64345382c7a47f5d12e91693fb5caf9a2189bae180165550e72f228532db36b117d8a8c145ea24f14f9f1c00000000",
+   "signers": [
+    {
+     "address": "0xe7e0b3b254f4f0416057dc1c748fba99f07e0207",
+     "keyType": 1,
+     "role": 0
+    }
+   ],
+   "sigsHash": "0x1f867468c4ef6b91ab752f24d17a03573ae590a4491d463c5252fdabe969ded3",
+   "size": 329,
+   "txId": "0x67b8d7c758905b7f96ff77e6670343d7bd8ebd2c23a6df35f7d949d29d637668",
+   "typeHash": "0xa2311255c8b6fe4f2a9732fcaab80243b810d7a29164f7724f8bc1146780d7cb"
+  },
+  "principalZero": {
+   "body": {
+    "codeAt": 24000005,
+    "id": "0x10c38bc8b4b608d9713fc081309f2c4b6575708e4728321fa0eedffa3265a17f",
+    "kind": 1,
+    "number": 24000032,
+    "wallet": "0x38f1de86cf679faf3f0e949ea8964b47df7043e6"
+   },
+   "bodyEncodeType": "ApprovalProveBody(address wallet,uint8 kind,bytes32 id,uint64 number,uint64 codeAt)",
+   "bodyTypeHash": "0x0751f543670c52d462d08b7b8dfc8bd6c13a08d8e33e93feba3fb703c3df1fe6",
+   "ceBody": "0x38f1de86cf679faf3f0e949ea8964b47df7043e60110c38bc8b4b608d9713fc081309f2c4b6575708e4728321fa0eedffa3265a17f00000000016e362000000000016e3605",
+   "encodeType": "ApprovalProve(TxHeader header,ApprovalProveBody body)ApprovalProveBody(address wallet,uint8 kind,bytes32 id,uint64 number,uint64 codeAt)TxHeader(uint32 ruleVersion,bytes32 principal,uint8 keyType,bytes32 keyId,bytes32 authRef,uint32 nonceLane,uint64 nonce,uint64 notBefore,uint64 expiresAt,uint64 ethRefNumber,bytes32 ethRefHash,uint8 feeMode,bytes32 sponsorRef,uint128 maxFee,uint64 maxWork,uint128 tipPerRU)",
+   "feeAtFloors": {
+    "base": 3628800000000000,
+    "note": "a sender's next Nonce new (146 bytes), the record, its item's three queue records and the wallet's mark new",
+    "ruUsed": 193900
+   },
+   "header": {
+    "authRef": "0x0000000000000000000000000000000000000000000000000000000000000000",
+    "ethRefHash": "0x0000000000000000000000000000000000000000000000000000000000000000",
+    "ethRefNumber": 0,
+    "expiresAt": 1797393600000,
+    "feeMode": 3,
+    "keyId": "0x000000000000000000000000e7e0b3b254f4f0416057dc1c748fba99f07e0207",
+    "keyType": 1,
+    "maxFee": 1000000000000000000,
+    "maxWork": 198400,
+    "nonce": 0,
+    "nonceLane": 0,
+    "notBefore": 1797389400000,
+    "principal": "0x0000000000000000000000000000000000000000000000000000000000000000",
+    "ruleVersion": 18,
+    "sponsorRef": "0x0000000000000000000000000000000000000000000000000000000000000000",
+    "tipPerRU": 0
+   },
+   "headerHash": "0x5d8043ae938d762a862a8232c19fad4bc305205c20a36be7a144df6cd0ed03fb",
+   "leastMaxWork": 198400,
+   "op": "0x0128 APPROVAL_PROVE",
+   "opWork": 66600,
+   "payloadHash": "0x7889316608fae88d9ed88f3917ae36e5b674a5f608ea207025a68fb8397555de",
+   "signatures": [
+    {
+     "keyType": 1,
+     "proof": "0x",
+     "role": 0,
+     "sig": "0x04934fa5d74956c3d98db795d2e10cd337c64c7f17d9f85a45719db69953efb11a1932d34c14b0d3361eb781cf0b0103ea106e41126ecdf1ec0a7da279b30cf31c"
+    }
+   ],
+   "signedTx": "0x40010001f2da16732d8b1807cf341522824d9942be9c3d21def66ac1ee79610191c7dedf00000012000000000000000000000000000000000000000000000000000000000000000001000000000000000000000000e7e0b3b254f4f0416057dc1c748fba99f07e020700000000000000000000000000000001a27cc1b7c0000001a27d01ce0000030000000000000000000de0b6b3a76400000000000000030700000000000000000000000000000000000128000138f1de86cf679faf3f0e949ea8964b47df7043e60110c38bc8b4b608d9713fc081309f2c4b6575708e4728321fa0eedffa3265a17f00000000016e362000000000016e36050000000100010000004104934fa5d74956c3d98db795d2e10cd337c64c7f17d9f85a45719db69953efb11a1932d34c14b0d3361eb781cf0b0103ea106e41126ecdf1ec0a7da279b30cf31c00000000",
+   "signers": [
+    {
+     "address": "0xe7e0b3b254f4f0416057dc1c748fba99f07e0207",
+     "keyType": 1,
+     "role": 0
+    }
+   ],
+   "sigsHash": "0x0333a8d5f2521a69118e76255db71d511a5e6e4b4b219bd361e67b84ee82ddde",
+   "size": 329,
+   "txId": "0xc6a58ac9ef2d896c1eff741a586bbe99c3366f23aa1fa030200d741825cba812",
+   "typeHash": "0xa2311255c8b6fe4f2a9732fcaab80243b810d7a29164f7724f8bc1146780d7cb"
+  }
+ },
+ "contract": {
+  "approvalFactsUntil": 1799971200,
+  "approvalsContract": "0x9636a7bd8fa653d9cb1a718b7ccceeb97215603e",
+  "create2": {
+   "deployer": "0x4e59b44847b379578588920ca78fbf26c0b4956c",
+   "initCodeHash": "0x0215b564ccdaa5cb5c6be4f4b2e5035e5ce135d1b8e3f4f8ff13f02c9f2e6e0d",
+   "salt": "0x66761a969285b0fe364b1b24a5abae9786a167a47ef141167c8f774b183b98a0",
+   "saltPreimage": "6529chain.approvals.v2"
+  },
+  "designatorFacts": 401539328,
+  "emptyCodeHash": "0xc5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470",
+  "ethApprovalLifetimeMs": 604800000,
+  "eventSignature": "Approved(address,bytes32,bytes32,uint56)",
+  "firstVersionTopic0": "0xbd9189285dd46303d473d615ccdbe081a34d3524861c59e294f002a06cb5c889",
+  "ruleSetChecks": [
+   {
+    "approvalsContract": "0x0000000000000000000000000000000000000000",
+    "case": "7 days, approvalsContract zero",
+    "ethApprovalLifetimeMs": 604800000,
+    "valid": true
+   },
+   {
+    "approvalsContract": "0x9636a7bd8fa653d9cb1a718b7ccceeb97215603e",
+    "case": "7 days, the contract's address",
+    "ethApprovalLifetimeMs": 604800000,
+    "valid": true
+   },
+   {
+    "approvalsContract": "0x9636a7bd8fa653d9cb1a718b7ccceeb97215603e",
+    "case": "30 days, the contract's address",
+    "ethApprovalLifetimeMs": 2592000000,
+    "valid": true
+   },
+   {
+    "approvalsContract": "0x0000000000000000000000000000000000000000",
+    "case": "a millisecond under 7 days",
+    "ethApprovalLifetimeMs": 604799999,
+    "valid": false
+   },
+   {
+    "approvalsContract": "0x0000000000000000000000000000000000000000",
+    "case": "a millisecond over 30 days",
+    "ethApprovalLifetimeMs": 2592000001,
+    "valid": false
+   },
+   {
+    "approvalsContract": "0x9b34487efdc7796998ab13635b832dd83b2b6b5e",
+    "case": "the first version's address",
+    "ethApprovalLifetimeMs": 604800000,
+    "valid": false
+   },
+   {
+    "approvalsContract": "0x0000000000000000000000000000000000000001",
+    "case": "any other address",
+    "ethApprovalLifetimeMs": 604800000,
+    "valid": false
+   }
+  ],
+  "ruleSetLifetimeRange": [
+   604800000,
+   2592000000
+  ],
+  "runtimeBytes": 1051,
+  "runtimeCodeHash": "0xe0bc0d94e4ca9c5759bde20769e2f010fdf3577258b778dd1d5c69d89657dcff",
+  "selectors": {
+   "approveProposal(bytes32,bytes32)": "0xde5d6bbc",
+   "approveTransaction(bytes32,bytes32,bytes32)": "0x766198c1",
+   "approveValidatorKeys(bytes32,bytes32)": "0xcde40bc4"
+  },
+  "topic0": "0x7ac92b0f559ea0dbfd17748c95df7aeec26ad0772a534a01ed73fb3266d76768"
+ },
+ "devnetNetworkId": "0x53929f81f84ac199d1155e0cff0ae25cc43ca45d7434abdabf675c583f1c02b5",
+ "facts": [
+  {
+   "class": "noCode",
+   "facts": 0,
+   "name": "no code"
+  },
+  {
+   "class": "delegation",
+   "facts": 401539328,
+   "name": "a delegation designator"
+  },
+  {
+   "class": "contract",
+   "facts": 2875228256,
+   "name": "a Safe v1.4.1 proxy"
+  },
+  {
+   "class": "contract",
+   "facts": 33423360,
+   "name": "one byte 0xfe"
+  },
+  {
+   "class": "contract",
+   "facts": 16777216,
+   "name": "one zero byte"
+  },
+  {
+   "class": "contract",
+   "facts": 39878656,
+   "name": "two bytes 0x6080"
+  },
+  {
+   "class": "impossible",
+   "facts": 6324320,
+   "name": "a length of zero with a non-zero prefix"
+  },
+  {
+   "class": "impossible",
+   "facts": 33423616,
+   "name": "a length of one with a non-zero second byte"
+  },
+  {
+   "class": "impossible",
+   "facts": 33423361,
+   "name": "a length of one with a non-zero third byte"
+  },
+  {
+   "class": "impossible",
+   "facts": 39878657,
+   "name": "a length of two with a non-zero third byte"
+  },
+  {
+   "class": "impossible",
+   "facts": 65995008,
+   "name": "three bytes 0xef0100"
+  },
+  {
+   "class": "impossible",
+   "facts": 418316544,
+   "name": "24 bytes beginning 0xef0100"
+  },
+  {
+   "class": "impossible",
+   "facts": 401539329,
+   "name": "23 bytes beginning 0xef0101"
+  },
+  {
+   "class": "impossible",
+   "facts": 32440320,
+   "name": "one byte 0xef"
+  },
+  {
+   "class": "impossible",
+   "facts": 2884567040,
+   "name": "a contract's length beginning 0xef"
+  },
+  {
+   "class": "impossible",
+   "facts": 72057596913156192,
+   "name": "a bit above bit 55"
+  }
+ ],
+ "fixture": {
+  "casesChecked": 12,
+  "codeFactsClasses": {
+   "a Safe v1.4.1 proxy": "contract",
+   "an EIP-7702 account: 23 bytes that begin 0xef0100": "delegation",
+   "code of 23 bytes that does not begin as a delegation does": "impossible",
+   "code of 24 bytes that begins as a delegation does": "impossible",
+   "code of one byte": "contract",
+   "code of three bytes that begin as a delegation does but is not 23 bytes long": "impossible",
+   "code of two bytes": "contract",
+   "no code: a key wallet, or a contract inside its constructor": "noCode"
+  },
+  "codeFactsExamplesChecked": 8,
+  "file": "fixtures/approvals-vectors.json",
+  "handlerMustSkipEventRoute": 13,
+  "handlerMustSkipWordLevel": {
+   "code facts with a bit set above bit 55": "0x00000000000000000000000000000000000000000000000001000000ab608060",
+   "code facts with a length of zero and a non-zero prefix": "0x0000000000000000000000000000000000000000000000000000000000608060"
+  },
+  "networks": [
+   "a 6529 devnet",
+   "the 6529 chain, launch k = 1"
+  ],
+  "sha256": "36b32bad2e1a08b93704cad8512497ec6360a198b517a816115d523c45eb916a",
+  "signersHashCasesChecked": 9,
+  "source": "the approvals contract's repository, commit 70251da, test/fixtures/approvals-vectors.json"
+ },
+ "keyType3Transfer": {
+  "approvalId": "0x10c38bc8b4b608d9713fc081309f2c4b6575708e4728321fa0eedffa3265a17f",
+  "body": {
+   "amount": 1000000000000000000,
+   "assetId": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+   "memo": "0x0000000000000000000000000000000000000000000000000000000000000000",
+   "recipient": "0x000000000000000000000000e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
+   "recipientKind": 2
+  },
+  "bodyEncodeType": "BalanceTransferBody(bytes32 assetId,uint128 amount,uint8 recipientKind,bytes32 recipient,bytes32 memo)",
+  "bodyTypeHash": "0x595c8527bef8ffdf71e9ea43862151ce4da510e16d2cb4cc4171a54b2df6f32f",
+  "calldata": "0x766198c1f2da16732d8b1807cf341522824d9942be9c3d21def66ac1ee79610191c7dedfd9365629941098a1c76ebb70e0a9b96c4f43fdfc70e4457ca011f6699aa93fb75655b252a3f6556714f880a8093cc1b3f7ae67e6b92169ffb8b578240c45f5e4",
+  "ceBody": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e00000000000000000de0b6b3a764000002000000000000000000000000e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e100",
+  "changeId": "0xd56c9f0f688923431a73cd1531aede849467df55b82a75814fea886bfacd5956",
+  "data": "0x00000000000000000000000000000000000000000000000000000000ab608060",
+  "encodeType": "BalanceTransfer(TxHeader header,BalanceTransferBody body)BalanceTransferBody(bytes32 assetId,uint128 amount,uint8 recipientKind,bytes32 recipient,bytes32 memo)TxHeader(uint32 ruleVersion,bytes32 principal,uint8 keyType,bytes32 keyId,bytes32 authRef,uint32 nonceLane,uint64 nonce,uint64 notBefore,uint64 expiresAt,uint64 ethRefNumber,bytes32 ethRefHash,uint8 feeMode,bytes32 sponsorRef,uint128 maxFee,uint64 maxWork,uint128 tipPerRU)",
+  "header": {
+   "authRef": "0x0000000000000000000000000000000000000000000000000000000000000000",
+   "ethRefHash": "0x0000000000000000000000000000000000000000000000000000000000000000",
+   "ethRefNumber": 0,
+   "expiresAt": 1797393600000,
+   "feeMode": 3,
+   "keyId": "0x00000000000000000000000038f1de86cf679faf3f0e949ea8964b47df7043e6",
+   "keyType": 3,
+   "maxFee": 1000000000000000000,
+   "maxWork": 400000,
+   "nonce": 0,
+   "nonceLane": 0,
+   "notBefore": 1797389400000,
+   "principal": "0x0000000000000000000000000000000000000000000000000000000000000000",
+   "ruleVersion": 18,
+   "sponsorRef": "0x0000000000000000000000000000000000000000000000000000000000000000",
+   "tipPerRU": 0
+  },
+  "headerHash": "0x81ec47dd1861701788731cf30a00580ce78edae6f1f06e4b87f9ad107f523bea",
+  "op": "0x0901 BALANCE_TRANSFER",
+  "payloadHash": "0xf54458e05029618f1d239e1b497677e09a278c1963ab0e12e7a09d788cef13c1",
+  "sigWork": 10700,
+  "sigWorkOfAKey": 90000,
+  "signatures": [
+   {
+    "keyType": 3,
+    "proof": "0x",
+    "role": 0,
+    "sig": "0x"
+   }
+  ],
+  "signedTx": "0x40010001f2da16732d8b1807cf341522824d9942be9c3d21def66ac1ee79610191c7dedf0000001200000000000000000000000000000000000000000000000000000000000000000300000000000000000000000038f1de86cf679faf3f0e949ea8964b47df7043e600000000000000000000000000000001a27cc1b7c0000001a27d01ce0000030000000000000000000de0b6b3a76400000000000000061a800000000000000000000000000000000009010001805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e00000000000000000de0b6b3a764000002000000000000000000000000e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1000000000100030000000000000000",
+  "signers": [
+   {
+    "address": "0x38f1de86cf679faf3f0e949ea8964b47df7043e6",
+    "keyType": 3,
+    "role": 0
+   }
+  ],
+  "signersEncoded": "0x000300000000000000000000000038f1de86cf679faf3f0e949ea8964b47df7043e6",
+  "signersHash": "0x5655b252a3f6556714f880a8093cc1b3f7ae67e6b92169ffb8b578240c45f5e4",
+  "sigsHash": "0xff56ecaa655fcc18e3baef191842bffe5e63048b0a68e3d2c934224bc02faf4f",
+  "size": 277,
+  "sizeWithKeyEntry": 342,
+  "slot": "0x84ecebd083f10fd8d7340988f32a11376c9e0e1a720ae53d0178193d64154540",
+  "topics": [
+   "0x7ac92b0f559ea0dbfd17748c95df7aeec26ad0772a534a01ed73fb3266d76768",
+   "0x00000000000000000000000038f1de86cf679faf3f0e949ea8964b47df7043e6",
+   "0xf2da16732d8b1807cf341522824d9942be9c3d21def66ac1ee79610191c7dedf",
+   "0xd56c9f0f688923431a73cd1531aede849467df55b82a75814fea886bfacd5956"
+  ],
+  "txId": "0xd9365629941098a1c76ebb70e0a9b96c4f43fdfc70e4457ca011f6699aa93fb7",
+  "typeHash": "0xe30b494b7056a6047105c25d54e7fc68f3883975146302c2568625e8a98c707d",
+  "word": "0x0000000000000000000000000000000000000000ab60806000000000016e3611"
+ },
+ "networkId": "0xf2da16732d8b1807cf341522824d9942be9c3d21def66ac1ee79610191c7dedf",
+ "parties": {
+  "A7": "0xecc5de399af107e2f47b7a332cc261de3a47c8fc",
+  "C": "0x38f1de86cf679faf3f0e949ea8964b47df7043e6",
+  "D": "0xd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3",
+  "F": "0xf0f1f2f3f4f5f6f7f8f9fafbfcfdfefff0f1f2f3",
+  "K": "0xe7e0b3b254f4f0416057dc1c748fba99f07e0207",
+  "M": "0x9a8f57df012d6acf8963bb205793d111da3876a7",
+  "M1": "0x7160ec1a43579280efa7c7899ecf66dec62a96dd",
+  "M2": "0xb9182a3a4dc0af66b81a1abc99ad250d42501934",
+  "N": "0x6538ca3cf17927e1ddb7a3dcff029d1277871ed9",
+  "R": "0xe1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
+  "S": "0xe343e8715440c4c537accde2730d729f1b357e3d44643420e8fff73b4fb16f85",
+  "approvalBlock": 24000017,
+  "blockTime": 1797390000000,
+  "gettingReadyHead": 24000005,
+  "header": 24000032,
+  "headerTime": 1797389400,
+  "p": "0xe2b624eb56672316a065253bb5b14bbf8235beb51d766302d2da570bbb5b6518",
+  "safeCodeHash": "0xd7d408ebcd99b2b70be43e20253d6d92a8ea8fab29bd3be7f55b10032331fb4c"
+ },
+ "prices": {
+  "approvalProveEnvelope": 25700,
+  "approvalProveFeeAtFloors": {
+   "base": 3628800000000000,
+   "note": "a sender's next Nonce new (146 bytes), the record, its item's three queue records and the wallet's mark new",
+   "ruUsed": 193900
+  },
+  "approvalProveHandlerState": 600,
+  "approvalProveLeastMaxWork": 198400,
+  "approvalProveOpWork": 66600,
+  "approvalProveReads": 7,
+  "approvalProvenEnd": 8700,
+  "envelopeState": {
+   "keyType3Entry0": 237,
+   "otherwise": 236
+  },
+  "floors": {
+   "perByte": 1600000000000,
+   "perRu": 16000000000
+  },
+  "proofSteps": {
+   "inputAdmission": 136900,
+   "inputLeastMaxWork": 282600,
+   "rule": "0x0D01 and 0x0D02 at 1.20's prices, by their bytes and nodes; from rule version 17 every 0x0D02 is admitted at 136,900 RU, its least maxWork 282,600 (5.4)"
+  },
+  "proposalApprove": {
+   "approverMarkBytes": 90,
+   "entriesAtTheCap": 43,
+   "entryFloors": [
+    {
+     "case": "the entry's 6,150,000 at stateRuPerByte 50",
+     "failures": [],
+     "maxTxWork": 6150000,
+     "ruleVersion": 18,
+     "stateRuPerByte": 50
+    },
+    {
+     "case": "the same at 51",
+     "failures": [],
+     "maxTxWork": 6150000,
+     "ruleVersion": 18,
+     "stateRuPerByte": 51
+    },
+    {
+     "case": "the same at 52, which 3.2 refuses anyway",
+     "failures": [
+      "maxTxWork at least 4,968,728 + 23,026 x stateRuPerByte, so the worst PROPOSAL_APPROVE fits with its approvers' marks (3.2, 1.36)"
+     ],
+     "maxTxWork": 6150000,
+     "ruleVersion": 18,
+     "stateRuPerByte": 52
+    },
+    {
+     "case": "the floor at 50",
+     "failures": [],
+     "maxTxWork": 6120028,
+     "ruleVersion": 18,
+     "stateRuPerByte": 50
+    },
+    {
+     "case": "1 below the floor at 50",
+     "failures": [
+      "maxTxWork at least 4,968,728 + 23,026 x stateRuPerByte, so the worst PROPOSAL_APPROVE fits with its approvers' marks (3.2, 1.36)"
+     ],
+     "maxTxWork": 6120027,
+     "ruleVersion": 18,
+     "stateRuPerByte": 50
+    },
+    {
+     "case": "the chain's 6,000,000 at 50",
+     "failures": [
+      "maxTxWork at least 4,968,728 + 23,026 x stateRuPerByte, so the worst PROPOSAL_APPROVE fits with its approvers' marks (3.2, 1.36)"
+     ],
+     "maxTxWork": 6000000,
+     "ruleVersion": 18,
+     "stateRuPerByte": 50
+    },
+    {
+     "case": "the chain's 6,000,000 at 50, the rule version before",
+     "failures": [],
+     "maxTxWork": 6000000,
+     "ruleVersion": 17,
+     "stateRuPerByte": 50
+    }
+   ],
+   "entryMaxTxWork": 6150000,
+   "floorAt50": 6120028,
+   "floorAt51": 6143054,
+   "floorFixed": 4968728,
+   "floorPerByte": 23026,
+   "marksAt50": 193500
+  },
+  "receivableBytes": {
+   "approvalSigner": 91,
+   "schemaVersion1": 90
+  },
+  "recordBytes": {
+   "EthApprovalProven": 162,
+   "Queue": 95,
+   "QueueBucket": 87,
+   "QueueItem32": 165
+  },
+  "sigWorkKeyType1": 90000,
+  "sigWorkKeyType3": 10700
+ },
+ "provenance": "Test data only: every key is keccak256 of a text label, every address comes from such a key, the fixture or CREATE2, and none is a real wallet but the Sepolia test calls'.",
+ "refusals": {
+  "approvalProve": [
+   {
+    "case": "1. ethInputFrozen is 1",
+    "code": "0x1105",
+    "detail": "0x00000000"
+   },
+   {
+    "case": "2. header H is not held",
+    "code": "0x1101",
+    "detail": "0x00040000"
+   },
+   {
+    "case": "2. H's timestamp at approvalFactsUntil",
+    "code": "0x2125",
+    "detail": "0x00040000"
+   },
+   {
+    "after": {
+     "ethApprovalProven": [
+      {
+       "changeId": "0xd56c9f0f688923431a73cd1531aede849467df55b82a75814fea886bfacd5956",
+       "codeAt": 24000005,
+       "ethBlock": 24000017,
+       "expiresMs": 1797994800000,
+       "facts": 2875228256,
+       "number": 24000032,
+       "wallet": "0x38f1de86cf679faf3f0e949ea8964b47df7043e6"
+      }
+     ],
+     "queue": [
+      {
+       "data": "0xd56c9f0f688923431a73cd1531aede849467df55b82a75814fea886bfacd5956",
+       "dueTime": 1797994800000,
+       "kind": "0x0F44",
+       "objectRef": "0x00000000000000000000000038f1de86cf679faf3f0e949ea8964b47df7043e6"
+      }
+     ],
+     "receivable": [
+      {
+       "address": "0x38f1de86cf679faf3f0e949ea8964b47df7043e6",
+       "value": "0x0904000202"
+      }
+     ]
+    },
+    "case": "2. H's timestamp a second before approvalFactsUntil: every check passes, recorded",
+    "code": "0x0000",
+    "detail": "0x00000000"
+   },
+   {
+    "case": "3. the slot is not proven at H",
+    "code": "0x1002",
+    "detail": "0x00040000"
+   },
+   {
+    "case": "3. another network's id: the slot this chain computes is not the one proven",
+    "code": "0x1002",
+    "detail": "0x00040000"
+   },
+   {
+    "case": "4. the slot proven empty",
+    "code": "0x1002",
+    "detail": "0x00030000"
+   },
+   {
+    "case": "4. an approval made without code: in withoutCode, which is never read; the withCode slot is empty",
+    "code": "0x1002",
+    "detail": "0x00030000"
+   },
+   {
+    "case": "5. a word with bit 120 set",
+    "code": "0x1102",
+    "detail": "0x00040000"
+   },
+   {
+    "case": "5. a word with bit 255 set",
+    "code": "0x1102",
+    "detail": "0x00040000"
+   },
+   {
+    "case": "5. B zero",
+    "code": "0x1102",
+    "detail": "0x00040000"
+   },
+   {
+    "case": "5. B above number",
+    "code": "0x1102",
+    "detail": "0x00040000"
+   },
+   {
+    "case": "5. B equal to number: on to check 6 and 7, which pass",
+    "code": "0x0000",
+    "detail": "0x00000000"
+   },
+   {
+    "case": "6. a delegation designator's facts",
+    "code": "0x2125",
+    "detail": "0x00010000"
+   },
+   {
+    "case": "6. facts no reviewed fork produces: a length of zero with a non-zero prefix",
+    "code": "0x2125",
+    "detail": "0x00010000"
+   },
+   {
+    "case": "6. facts no reviewed fork produces: three bytes 0xef0100",
+    "code": "0x2125",
+    "detail": "0x00010000"
+   },
+   {
+    "case": "6. facts no reviewed fork produces: a length of two with a non-zero third byte",
+    "code": "0x2125",
+    "detail": "0x00010000"
+   },
+   {
+    "case": "7. codeAt equal to B",
+    "code": "0x2125",
+    "detail": "0x00050000"
+   },
+   {
+    "case": "7. codeAt above B",
+    "code": "0x2125",
+    "detail": "0x00050000"
+   },
+   {
+    "case": "7. no account fact at codeAt",
+    "code": "0x1002",
+    "detail": "0x00050000"
+   },
+   {
+    "case": "7. an account with empty code at codeAt",
+    "code": "0x2125",
+    "detail": "0x00050000"
+   },
+   {
+    "case": "7. an account proven absent at codeAt",
+    "code": "0x2125",
+    "detail": "0x00050000"
+   },
+   {
+    "after": {
+     "ethApprovalProven": [],
+     "queue": [],
+     "receivable": [
+      {
+       "address": "0x38f1de86cf679faf3f0e949ea8964b47df7043e6",
+       "value": "0x09040001"
+      }
+     ]
+    },
+    "case": "8. the wallet signs by key, a v1 Receivable: writes nothing",
+    "code": "0x2128",
+    "detail": "0x00010000"
+   },
+   {
+    "after": {
+     "ethApprovalProven": [],
+     "queue": [],
+     "receivable": [
+      {
+       "address": "0x38f1de86cf679faf3f0e949ea8964b47df7043e6",
+       "value": "0x0904000201"
+      }
+     ]
+    },
+    "case": "8. the wallet signs by key, a champion's wallet's, bit 0: writes nothing",
+    "code": "0x2128",
+    "detail": "0x00010000"
+   },
+   {
+    "after": {
+     "ethApprovalProven": [
+      {
+       "changeId": "0xd56c9f0f688923431a73cd1531aede849467df55b82a75814fea886bfacd5956",
+       "codeAt": 24000005,
+       "ethBlock": 24000017,
+       "expiresMs": 1797994800000,
+       "facts": 2875228256,
+       "number": 24000032,
+       "wallet": "0x38f1de86cf679faf3f0e949ea8964b47df7043e6"
+      }
+     ],
+     "queue": [
+      {
+       "data": "0xd56c9f0f688923431a73cd1531aede849467df55b82a75814fea886bfacd5956",
+       "dueTime": 1797994800000,
+       "kind": "0x0F44",
+       "objectRef": "0x00000000000000000000000038f1de86cf679faf3f0e949ea8964b47df7043e6"
+      }
+     ],
+     "receivable": [
+      {
+       "address": "0x38f1de86cf679faf3f0e949ea8964b47df7043e6",
+       "value": "0x0904000202"
+      }
+     ]
+    },
+    "case": "every check passes: recorded, an APPROVAL_PROVEN_END queued",
+    "code": "0x0000",
+    "detail": "0x00000000"
+   },
+   {
+    "after": {
+     "ethApprovalProven": [
+      {
+       "changeId": "0xd56c9f0f688923431a73cd1531aede849467df55b82a75814fea886bfacd5956",
+       "codeAt": 24000005,
+       "ethBlock": 24000017,
+       "expiresMs": 1797994800000,
+       "facts": 2875228256,
+       "number": 24000032,
+       "wallet": "0x38f1de86cf679faf3f0e949ea8964b47df7043e6"
+      }
+     ],
+     "queue": [
+      {
+       "data": "0xd56c9f0f688923431a73cd1531aede849467df55b82a75814fea886bfacd5956",
+       "dueTime": 1797994800000,
+       "kind": "0x0F44",
+       "objectRef": "0x00000000000000000000000038f1de86cf679faf3f0e949ea8964b47df7043e6"
+      }
+     ],
+     "receivable": [
+      {
+       "address": "0x38f1de86cf679faf3f0e949ea8964b47df7043e6",
+       "value": "0x0904000202"
+      }
+     ]
+    },
+    "case": "the same proof again while the record lives: writes nothing",
+    "code": "0x0000",
+    "detail": "0x00000000"
+   },
+   {
+    "after": {
+     "ethApprovalProven": [
+      {
+       "changeId": "0xd56c9f0f688923431a73cd1531aede849467df55b82a75814fea886bfacd5956",
+       "codeAt": 24000005,
+       "ethBlock": 24000017,
+       "expiresMs": 1798599600000,
+       "facts": 2875228256,
+       "number": 24000032,
+       "wallet": "0x38f1de86cf679faf3f0e949ea8964b47df7043e6"
+      }
+     ],
+     "queue": [
+      {
+       "data": "0xd56c9f0f688923431a73cd1531aede849467df55b82a75814fea886bfacd5956",
+       "dueTime": 1797994800000,
+       "kind": "0x0F44",
+       "objectRef": "0x00000000000000000000000038f1de86cf679faf3f0e949ea8964b47df7043e6"
+      },
+      {
+       "data": "0xd56c9f0f688923431a73cd1531aede849467df55b82a75814fea886bfacd5956",
+       "dueTime": 1798599600000,
+       "kind": "0x0F44",
+       "objectRef": "0x00000000000000000000000038f1de86cf679faf3f0e949ea8964b47df7043e6"
+      }
+     ],
+     "receivable": [
+      {
+       "address": "0x38f1de86cf679faf3f0e949ea8964b47df7043e6",
+       "value": "0x0904000202"
+      }
+     ]
+    },
+    "case": "the same at the record's expiresMs: a new record and item",
+    "code": "0x0000",
+    "detail": "0x00000000"
+   }
+  ],
+  "approvalProveStep6": [
+   {
+    "case": "wallet zero",
+    "code": "0x010D",
+    "detail": "0x00010000"
+   },
+   {
+    "case": "kind 2",
+    "code": "0x010A",
+    "detail": "0x00020000"
+   },
+   {
+    "case": "kind 3",
+    "code": "0x010A",
+    "detail": "0x00020000"
+   },
+   {
+    "case": "id zero",
+    "code": "0x010D",
+    "detail": "0x00030000"
+   },
+   {
+    "case": "number zero",
+    "code": "0x010D",
+    "detail": "0x00040000"
+   },
+   {
+    "case": "codeAt zero",
+    "code": "0x010D",
+    "detail": "0x00050000"
+   },
+   {
+    "case": "the body as signed",
+    "code": "0x0000",
+    "detail": "0x00000000"
+   }
+  ],
+  "approvalProvenEnd": [
+   {
+    "acted": false,
+    "case": "the first item, whose record was written again with a later expiresMs: does nothing"
+   },
+   {
+    "acted": true,
+    "case": "the second item at its due time: deletes the record"
+   },
+   {
+    "acted": false,
+    "case": "the same item again: the record is gone, nothing"
+   },
+   {
+    "after": {
+     "ethApprovalProven": [],
+     "queue": [
+      {
+       "data": "0xd56c9f0f688923431a73cd1531aede849467df55b82a75814fea886bfacd5956",
+       "dueTime": 1797994800000,
+       "kind": "0x0F44",
+       "objectRef": "0x00000000000000000000000038f1de86cf679faf3f0e949ea8964b47df7043e6"
+      },
+      {
+       "data": "0xd56c9f0f688923431a73cd1531aede849467df55b82a75814fea886bfacd5956",
+       "dueTime": 1798599600000,
+       "kind": "0x0F44",
+       "objectRef": "0x00000000000000000000000038f1de86cf679faf3f0e949ea8964b47df7043e6"
+      }
+     ],
+     "receivable": [
+      {
+       "address": "0x38f1de86cf679faf3f0e949ea8964b47df7043e6",
+       "value": "0x0904000202"
+      }
+     ]
+    },
+    "case": "after the three"
+   }
+  ],
+  "firstApproval": [
+   {
+    "after": {
+     "ethApprovalProven": [],
+     "queue": [],
+     "receivable": []
+    },
+    "case": "F's code is not at G0, the head before its creation",
+    "code": "0x2125",
+    "detail": "0x00050000"
+   },
+   {
+    "after": {
+     "ethApprovalProven": [
+      {
+       "changeId": "0xd56c9f0f688923431a73cd1531aede849467df55b82a75814fea886bfacd5956",
+       "codeAt": 24000016,
+       "ethBlock": 24000017,
+       "expiresMs": 1797994800000,
+       "facts": 2875228256,
+       "number": 24000032,
+       "wallet": "0xf0f1f2f3f4f5f6f7f8f9fafbfcfdfefff0f1f2f3"
+      }
+     ],
+     "queue": [
+      {
+       "data": "0xd56c9f0f688923431a73cd1531aede849467df55b82a75814fea886bfacd5956",
+       "dueTime": 1797994800000,
+       "kind": "0x0F44",
+       "objectRef": "0x000000000000000000000000f0f1f2f3f4f5f6f7f8f9fafbfcfdfefff0f1f2f3"
+      }
+     ],
+     "receivable": [
+      {
+       "address": "0xf0f1f2f3f4f5f6f7f8f9fafbfcfdfefff0f1f2f3",
+       "value": "0x0904000202"
+      }
+     ]
+    },
+    "case": "F's code at B - 1, fetched at the head after its creation: recorded",
+    "code": "0x0000",
+    "detail": "0x00000000"
+   },
+   {
+    "case": "F created in block B itself: no code at B - 1, never counts",
+    "code": "0x2125",
+    "detail": "0x00050000"
+   },
+   {
+    "case": "nor at B",
+    "code": "0x2125",
+    "detail": "0x00050000"
+   }
+  ],
+  "oneWay": [
+   {
+    "case": "K's own transfer, keyType-1 entry 0, K's Receivable v1: admitted",
+    "code": "0x0000",
+    "detail": "0x00000000",
+    "signedTx": "0x40010001f2da16732d8b1807cf341522824d9942be9c3d21def66ac1ee79610191c7dedf00000012000000000000000000000000000000000000000000000000000000000000000001000000000000000000000000e7e0b3b254f4f0416057dc1c748fba99f07e020700000000000000000000000000000001a27cc1b7c0000001a27d01ce0000030000000000000000000de0b6b3a76400000000000000061a800000000000000000000000000000000009010001805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e00000000000000000de0b6b3a764000002000000000000000000000000e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1000000000100010000004174c8849dd77658065bd17826290e4ae89d4170df3829e32164f5dcc7a030d1821b8d3a67f8aab6307d13746c82bf1d7fabf2c5fbe488e0b8cc69dd9cd6f5ca881c00000000"
+   },
+   {
+    "case": "the same with K's Receivable carrying APPROVAL_SIGNER: 0x021A, item 1",
+    "code": "0x021A",
+    "detail": "0x02000001",
+    "signedTx": "0x40010001f2da16732d8b1807cf341522824d9942be9c3d21def66ac1ee79610191c7dedf00000012000000000000000000000000000000000000000000000000000000000000000001000000000000000000000000e7e0b3b254f4f0416057dc1c748fba99f07e020700000000000000000000000000000001a27cc1b7c0000001a27d01ce0000030000000000000000000de0b6b3a76400000000000000061a800000000000000000000000000000000009010001805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e00000000000000000de0b6b3a764000002000000000000000000000000e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1000000000100010000004174c8849dd77658065bd17826290e4ae89d4170df3829e32164f5dcc7a030d1821b8d3a67f8aab6307d13746c82bf1d7fabf2c5fbe488e0b8cc69dd9cd6f5ca881c00000000"
+   },
+   {
+    "case": "the same with approvalsContract zero, the gate closed: still 0x021A, item 1",
+    "code": "0x021A",
+    "detail": "0x02000001",
+    "signedTx": "0x40010001f2da16732d8b1807cf341522824d9942be9c3d21def66ac1ee79610191c7dedf00000012000000000000000000000000000000000000000000000000000000000000000001000000000000000000000000e7e0b3b254f4f0416057dc1c748fba99f07e020700000000000000000000000000000001a27cc1b7c0000001a27d01ce0000030000000000000000000de0b6b3a76400000000000000061a800000000000000000000000000000000009010001805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e00000000000000000de0b6b3a764000002000000000000000000000000e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1000000000100010000004174c8849dd77658065bd17826290e4ae89d4170df3829e32164f5dcc7a030d1821b8d3a67f8aab6307d13746c82bf1d7fabf2c5fbe488e0b8cc69dd9cd6f5ca881c00000000"
+   },
+   {
+    "case": "C's transfer, keyType-3 entry 0, its approval on record, C with no Receivable: admitted",
+    "code": "0x0000",
+    "detail": "0x00000000"
+   },
+   {
+    "case": "the same with C's Receivable carrying APPROVAL_SIGNER: admitted",
+    "code": "0x0000",
+    "detail": "0x00000000"
+   },
+   {
+    "case": "the same with C's Receivable v1: 0x021B, item 1",
+    "code": "0x021B",
+    "detail": "0x02000001"
+   },
+   {
+    "case": "the same with a champion's wallet's value, bit 0: 0x021B, item 1",
+    "code": "0x021B",
+    "detail": "0x02000001"
+   },
+   {
+    "case": "the shared transaction, C approving it, every Receivable absent: admitted",
+    "code": "0x0000",
+    "detail": "0x00000000"
+   },
+   {
+    "case": "the same with C's Receivable v1: 0x021B, item 2",
+    "code": "0x021B",
+    "detail": "0x02000002"
+   },
+   {
+    "case": "the same with K's carrying APPROVAL_SIGNER: 0x021A, item 1",
+    "code": "0x021A",
+    "detail": "0x02000001"
+   },
+   {
+    "case": "the same with M's, the wallet the role-8 entries act for: 0x021A, item 3",
+    "code": "0x021A",
+    "detail": "0x02000003"
+   },
+   {
+    "case": "the same with M2's, the second role-8 entry's key address: 0x021A, item 4",
+    "code": "0x021A",
+    "detail": "0x02000004"
+   },
+   {
+    "case": "M co-signing by approval, then its keys acting for it by key, no Receivable anywhere: the first entry sets M's way, 0x021A, item 3",
+    "code": "0x021A",
+    "detail": "0x02000003",
+    "signedTx": "0x40010001f2da16732d8b1807cf341522824d9942be9c3d21def66ac1ee79610191c7dedf00000012e343e8715440c4c537accde2730d729f1b357e3d44643420e8fff73b4fb16f8501000000000000000000000000e7e0b3b254f4f0416057dc1c748fba99f07e020700000000000000000000000000000001a27cc1b7c0000001a27d01ce0000030000000000000000000de0b6b3a76400000000000000061a800000000000000000000000000000000009010001805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e00000000000000000de0b6b3a764000002000000000000000000000000e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e10000000004000100000041c1e67991d0873ef5950b417a2fa675c211cb777a6ba02741fd132e6e52a5609d7af18ef4e811066b9bd2f91d55590affd7da536ee7989c4a1667f0f3e5adae651c00000000020300000000000000149a8f57df012d6acf8963bb205793d111da3876a7080100000041b196f79cc7181734c9f131e34d22589cc1b37b09783f96c2fb2aacb97e8c3824457a2c683dcf8698c74f82e5c1a33746034abc6e6c1fd5f57a09d0f68875b56e1b000000149a8f57df012d6acf8963bb205793d111da3876a7080100000041911b678a3e6d305c582fc08e9bd2b62b961f4f88b2eefebc992d97fa13302b5e77a7f2c512db95762105d2d5fe2bee9c744acd87b58f3130d8f697c3e6e4f3ca1c000000149a8f57df012d6acf8963bb205793d111da3876a7"
+   },
+   {
+    "after": {
+     "ethApprovalProven": [
+      {
+       "changeId": "0xd56c9f0f688923431a73cd1531aede849467df55b82a75814fea886bfacd5956",
+       "codeAt": 24000005,
+       "ethBlock": 24000017,
+       "expiresMs": 1797994800000,
+       "facts": 2875228256,
+       "number": 24000032,
+       "wallet": "0x38f1de86cf679faf3f0e949ea8964b47df7043e6"
+      }
+     ],
+     "queue": [
+      {
+       "data": "0xd56c9f0f688923431a73cd1531aede849467df55b82a75814fea886bfacd5956",
+       "dueTime": 1797994800000,
+       "kind": "0x0F44",
+       "objectRef": "0x00000000000000000000000038f1de86cf679faf3f0e949ea8964b47df7043e6"
+      }
+     ],
+     "receivable": [
+      {
+       "address": "0x38f1de86cf679faf3f0e949ea8964b47df7043e6",
+       "value": "0x0904000202"
+      }
+     ]
+    },
+    "case": "C's APPROVAL_PROVE: recorded, C marked",
+    "code": "0x0000",
+    "detail": "0x00000000"
+   },
+   {
+    "case": "a key signature for an address so marked, before the approved transaction runs: 0x021A, item 1",
+    "code": "0x021A",
+    "detail": "0x02000001",
+    "signedTx": "0x40010001f2da16732d8b1807cf341522824d9942be9c3d21def66ac1ee79610191c7dedf00000012000000000000000000000000000000000000000000000000000000000000000001000000000000000000000000e7e0b3b254f4f0416057dc1c748fba99f07e020700000000000000000000000000000001a27cc1b7c0000001a27d01ce0000030000000000000000000de0b6b3a76400000000000000061a800000000000000000000000000000000009010001805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e00000000000000000de0b6b3a764000002000000000000000000000000e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1000000000100010000004174c8849dd77658065bd17826290e4ae89d4170df3829e32164f5dcc7a030d1821b8d3a67f8aab6307d13746c82bf1d7fabf2c5fbe488e0b8cc69dd9cd6f5ca881c00000000"
+   }
+  ],
+  "oneWaySides": [
+   {
+    "case": "no Receivable",
+    "keyOutsideTheListRefused": false,
+    "side": null,
+    "value": null
+   },
+   {
+    "case": "v1",
+    "keyOutsideTheListRefused": false,
+    "side": "key",
+    "value": "0x09040001"
+   },
+   {
+    "case": "v2, CHAMPION_WALLET",
+    "keyOutsideTheListRefused": false,
+    "side": "key",
+    "value": "0x0904000201"
+   },
+   {
+    "case": "v2, APPROVAL_SIGNER",
+    "keyOutsideTheListRefused": true,
+    "side": "approval",
+    "value": "0x0904000202"
+   }
+  ],
+  "policyMembers": [
+   {
+    "address": "0x38f1de86cf679faf3f0e949ea8964b47df7043e6",
+    "case": "the envelope's write for C, a keyType-3 signer with no Receivable: schemaVersion 2, flags APPROVAL_SIGNER",
+    "keyWalletValue": "0x09040001",
+    "value": "0x0904000202"
+   },
+   {
+    "case": "p's POLICY_SET, a first policy naming K and C: C fails 0x2206, field 2, member 2",
+    "code": "0x2206",
+    "detail": "0x00020002"
+   },
+   {
+    "case": "p's RECOVERY_START, its policy naming K, naming K and C: C fails 0x2206, field 2, member 2",
+    "code": "0x2206",
+    "detail": "0x00020002"
+   },
+   {
+    "case": "S's POLICY_SET naming K and C: a shared account takes C",
+    "code": "0x0000",
+    "detail": "0x00000000"
+   },
+   {
+    "case": "p's POLICY_SET naming K and A7, proven by its key: admitted",
+    "code": "0x0000",
+    "detail": "0x00000000"
+   }
+  ],
+  "step5": [
+   {
+    "case": "APPROVAL_PROVE while approvalsContract is zero: step 1",
+    "code": "0x0107",
+    "detail": "0x00000000"
+   },
+   {
+    "case": "APPROVAL_PROVE under the rule version before: step 1",
+    "code": "0x0107",
+    "detail": "0x00000000"
+   },
+   {
+    "case": "APPROVAL_PROVE with approvalsContract set",
+    "code": "0x0000",
+    "detail": "0x00000000"
+   },
+   {
+    "case": "keyType 3 under the rule version before",
+    "code": "0x0204",
+    "detail": "0x01030000"
+   },
+   {
+    "case": "keyType 3 while approvalsContract is zero",
+    "code": "0x0204",
+    "detail": "0x01030000"
+   },
+   {
+    "case": "entry 0 of keyType 3, principal zero, on the list: IDENTITY_EXIT",
+    "code": "0x0000",
+    "detail": "0x00000000"
+   },
+   {
+    "case": "entry 0 of keyType 3, principal zero, on the list: DELEGATION_REVOKE",
+    "code": "0x0000",
+    "detail": "0x00000000"
+   },
+   {
+    "case": "entry 0 of keyType 3, principal zero, on the list: DELEGATION_RENOUNCE",
+    "code": "0x0000",
+    "detail": "0x00000000"
+   },
+   {
+    "case": "entry 0 of keyType 3, principal zero, on the list: BALANCE_TRANSFER",
+    "code": "0x0000",
+    "detail": "0x00000000"
+   },
+   {
+    "case": "entry 0 of keyType 3, principal zero, on the list: PENDING_CLAIM",
+    "code": "0x0000",
+    "detail": "0x00000000"
+   },
+   {
+    "case": "entry 0 of keyType 3, principal zero, not on the list: NONCE_SKIP",
+    "code": "0x0204",
+    "detail": "0x01030000"
+   },
+   {
+    "case": "entry 0 of keyType 3, principal zero, not on the list: POLICY_SET",
+    "code": "0x0204",
+    "detail": "0x01030000"
+   },
+   {
+    "case": "entry 0 of keyType 3, principal zero, not on the list: RECOVERY_START",
+    "code": "0x0204",
+    "detail": "0x01030000"
+   },
+   {
+    "case": "entry 0 of keyType 3, principal zero, not on the list: IDENTITY_CREATE",
+    "code": "0x0204",
+    "detail": "0x01030000"
+   },
+   {
+    "case": "entry 0 of keyType 3, principal zero, not on the list: CAPABILITY_GRANT",
+    "code": "0x0204",
+    "detail": "0x01030000"
+   },
+   {
+    "case": "entry 0 of keyType 3, principal zero, not on the list: DELEGATION_SET",
+    "code": "0x0204",
+    "detail": "0x01030000"
+   },
+   {
+    "case": "entry 0 of keyType 3, principal zero, not on the list: PROVIDER_REGISTER",
+    "code": "0x0204",
+    "detail": "0x01030000"
+   },
+   {
+    "case": "entry 0 of keyType 3, principal zero, not on the list: PROFILE_STATEMENT_SET",
+    "code": "0x0204",
+    "detail": "0x01030000"
+   },
+   {
+    "case": "entry 0 of keyType 3, principal zero, not on the list: PROFILE_REPLACE",
+    "code": "0x0204",
+    "detail": "0x01030000"
+   },
+   {
+    "case": "entry 0 of keyType 3, principal zero, not on the list: BATCH_TRANSFER",
+    "code": "0x0204",
+    "detail": "0x01030000"
+   },
+   {
+    "case": "entry 0 of keyType 3, principal zero, not on the list: EXTERNAL_CHECKPOINT_SUBMIT",
+    "code": "0x0204",
+    "detail": "0x01030000"
+   },
+   {
+    "case": "entry 0 of keyType 3, principal zero, not on the list: EXTERNAL_INPUT_SUBMIT",
+    "code": "0x0204",
+    "detail": "0x01030000"
+   },
+   {
+    "case": "entry 0 of keyType 3, principal zero, not on the list: APPROVAL_PROVE",
+    "code": "0x0204",
+    "detail": "0x01030000"
+   },
+   {
+    "case": "entry 0 of keyType 3 for a shared account: POLICY_SET",
+    "code": "0x0000",
+    "detail": "0x00000000"
+   },
+   {
+    "case": "entry 0 of keyType 3 for a shared account: RECOVERY_START",
+    "code": "0x0000",
+    "detail": "0x00000000"
+   },
+   {
+    "case": "entry 0 of keyType 3 for a shared account: POLICY_CANCEL",
+    "code": "0x0000",
+    "detail": "0x00000000"
+   },
+   {
+    "case": "entry 0 of keyType 3 for a shared account: NONCE_SKIP",
+    "code": "0x0000",
+    "detail": "0x00000000"
+   },
+   {
+    "case": "entry 0 of keyType 3 for a shared account: BALANCE_TRANSFER",
+    "code": "0x0000",
+    "detail": "0x00000000"
+   },
+   {
+    "case": "entry 0 of keyType 3 with a principal, not on the list: IDENTITY_EXIT",
+    "code": "0x0204",
+    "detail": "0x01030000"
+   },
+   {
+    "case": "entry 0 of keyType 3 with a principal, not on the list: SHARED_CREATE",
+    "code": "0x0204",
+    "detail": "0x01030000"
+   },
+   {
+    "case": "entry 0 of keyType 3 with a principal, not on the list: CAPABILITY_GRANT",
+    "code": "0x0204",
+    "detail": "0x01030000"
+   },
+   {
+    "case": "entry 0 of keyType 3 for a shared account's PENDING_CLAIM: header row 3 (0x0204), before row 2",
+    "code": "0x0204",
+    "detail": "0x01030000"
+   },
+   {
+    "case": "keyType 3 with a keyId that is not an address word",
+    "code": "0x010E",
+    "detail": "0x01040000"
+   },
+   {
+    "case": "keyType 3 with an authRef",
+    "code": "0x010E",
+    "detail": "0x01050000"
+   },
+   {
+    "case": "entry 0 of keyType 3, principal zero, in lane 15",
+    "code": "0x010E",
+    "detail": "0x01060000"
+   },
+   {
+    "case": "entry 0 of keyType 3, principal zero, in lane 14",
+    "code": "0x0000",
+    "detail": "0x00000000"
+   },
+   {
+    "case": "entry 0 of keyType 3 for a shared account, in lane 15",
+    "code": "0x0000",
+    "detail": "0x00000000"
+   },
+   {
+    "case": "entry 0 of keyType 3 with a sig",
+    "code": "0x010F",
+    "detail": "0x02000001"
+   },
+   {
+    "case": "entry 0 of keyType 3 with a proof, its address",
+    "code": "0x010F",
+    "detail": "0x02000001"
+   },
+   {
+    "case": "the transfer as signed",
+    "code": "0x0000",
+    "detail": "0x00000000"
+   },
+   {
+    "case": "a keyType-3 co-signer of a shared account's POLICY_SET",
+    "code": "0x0000",
+    "detail": "0x00000000"
+   },
+   {
+    "case": "a keyType-3 co-signer of a shared account's RECOVERY_START",
+    "code": "0x0000",
+    "detail": "0x00000000"
+   },
+   {
+    "case": "a keyType-3 co-signer of a shared account's POLICY_CANCEL",
+    "code": "0x0000",
+    "detail": "0x00000000"
+   },
+   {
+    "case": "a keyType-3 co-signer of a shared account's NONCE_SKIP",
+    "code": "0x0000",
+    "detail": "0x00000000"
+   },
+   {
+    "case": "a keyType-3 co-signer of a shared account's BALANCE_TRANSFER",
+    "code": "0x0000",
+    "detail": "0x00000000"
+   },
+   {
+    "case": "a keyType-3 co-signer of a shared account's PENDING_CLAIM: header row 2 (0x020C), before the signature list's rule",
+    "code": "0x020C",
+    "detail": "0x01020000"
+   },
+   {
+    "case": "a keyType-3 co-signer of a key wallet's own rules, principal zero: POLICY_SET",
+    "code": "0x0000",
+    "detail": "0x00000000"
+   },
+   {
+    "case": "a keyType-3 co-signer of a key wallet's own rules, principal zero: RECOVERY_START",
+    "code": "0x0000",
+    "detail": "0x00000000"
+   },
+   {
+    "case": "a keyType-3 co-signer of a key wallet's own rules, principal zero: POLICY_CANCEL",
+    "code": "0x0000",
+    "detail": "0x00000000"
+   },
+   {
+    "case": "a keyType-3 co-signer of a key wallet's own rules, principal zero: BALANCE_TRANSFER",
+    "code": "0x0000",
+    "detail": "0x00000000"
+   },
+   {
+    "case": "a keyType-3 co-signer of a key wallet's own rules, principal zero: PENDING_CLAIM",
+    "code": "0x0000",
+    "detail": "0x00000000"
+   },
+   {
+    "case": "a keyType-3 co-signer of a key wallet's own rules, principal zero, in lane 15",
+    "code": "0x0000",
+    "detail": "0x00000000"
+   },
+   {
+    "case": "a keyType-3 co-signer of a key wallet's own rules, principal zero: NONCE_SKIP: header row 2 (0x020C), before the signature list's rule",
+    "code": "0x020C",
+    "detail": "0x01020000"
+   },
+   {
+    "case": "a keyType-3 co-signer, not on the list: CAPABILITY_GRANT",
+    "code": "0x010F",
+    "detail": "0x02000002"
+   },
+   {
+    "case": "a keyType-3 co-signer, not on the list: IDENTITY_EXIT",
+    "code": "0x010F",
+    "detail": "0x02000002"
+   },
+   {
+    "case": "a keyType-3 co-signer, not on the list: DELEGATION_REVOKE",
+    "code": "0x010F",
+    "detail": "0x02000002"
+   },
+   {
+    "case": "a keyType-3 co-signer with a 19-byte proof",
+    "code": "0x010F",
+    "detail": "0x02000002"
+   },
+   {
+    "case": "a keyType-3 co-signer with the zero address",
+    "code": "0x010F",
+    "detail": "0x02000002"
+   },
+   {
+    "case": "a keyType-3 co-signer with a sig",
+    "code": "0x010F",
+    "detail": "0x02000002"
+   },
+   {
+    "case": "a keyType-3 co-signer while approvalsContract is zero",
+    "code": "0x010F",
+    "detail": "0x02000002"
+   },
+   {
+    "case": "a keyType-3 co-signer where no co-signer is admitted",
+    "code": "0x010F",
+    "detail": "0x02000002"
+   },
+   {
+    "case": "keyType 3 as a sponsor (role 1)",
+    "code": "0x010F",
+    "detail": "0x02000002"
+   },
+   {
+    "case": "keyType 3 as a JOINER (role 4)",
+    "code": "0x010F",
+    "detail": "0x02000002"
+   },
+   {
+    "case": "keyType 3 as a merge's entry (role 5)",
+    "code": "0x010F",
+    "detail": "0x02000002"
+   },
+   {
+    "case": "keyType 3 as a NEW_SIGNER (role 6)",
+    "code": "0x010F",
+    "detail": "0x02000002"
+   },
+   {
+    "case": "keyType 3 as a WALLET_COSIGNER (role 8)",
+    "code": "0x010F",
+    "detail": "0x02000002"
+   },
+   {
+    "case": "a role-8 entry after a keyType-3 entry 0: role 8 is not open",
+    "code": "0x010F",
+    "detail": "0x02000002"
+   },
+   {
+    "case": "a role-8 entry after a keyType-1 entry 0 and a keyType-3 co-signer",
+    "code": "0x0000",
+    "detail": "0x00000000"
+   },
+   {
+    "case": "a keyType-3 co-signer after a role-8 entry",
+    "code": "0x010F",
+    "detail": "0x02000003"
+   },
+   {
+    "case": "a session key's transaction carries no keyType-3 co-signer",
+    "code": "0x010F",
+    "detail": "0x02000002"
+   },
+   {
+    "case": "APPROVAL_PROVE as signed, principal zero",
+    "code": "0x0000",
+    "detail": "0x00000000"
+   },
+   {
+    "case": "APPROVAL_PROVE as signed, principal p",
+    "code": "0x0000",
+    "detail": "0x00000000"
+   },
+   {
+    "case": "APPROVAL_PROVE by a passkey wallet, keyType 5, principal zero: keyType 1 alone",
+    "code": "0x0204",
+    "detail": "0x01030000"
+   },
+   {
+    "case": "APPROVAL_PROVE by a passkey wallet, keyType 6, principal p: keyType 1 alone",
+    "code": "0x0204",
+    "detail": "0x01030000"
+   },
+   {
+    "case": "APPROVAL_PROVE with a keyType-5 co-signer, a key wallet's own rules: 0x010F, its item",
+    "code": "0x010F",
+    "detail": "0x02000002"
+   },
+   {
+    "case": "APPROVAL_PROVE with p and a role-8 entry of keyType 5: 0x010F, its item",
+    "code": "0x010F",
+    "detail": "0x02000002"
+   },
+   {
+    "case": "APPROVAL_PROVE with p and a role-8 entry of keyType 1",
+    "code": "0x0000",
+    "detail": "0x00000000"
+   },
+   {
+    "case": "EXTERNAL_CHECKPOINT_SUBMIT by a passkey wallet, keyType 5, principal zero: admitted",
+    "code": "0x0000",
+    "detail": "0x00000000"
+   },
+   {
+    "case": "EXTERNAL_INPUT_SUBMIT by a passkey wallet, keyType 6, principal p: admitted",
+    "code": "0x0000",
+    "detail": "0x00000000"
+   },
+   {
+    "case": "EXTERNAL_INPUT_SUBMIT with a keyType-5 co-signer, a key wallet's own rules: admitted",
+    "code": "0x0000",
+    "detail": "0x00000000"
+   },
+   {
+    "case": "EXTERNAL_CHECKPOINT_SUBMIT by a passkey wallet, keyType 5, principal zero, rule version 13: admitted",
+    "code": "0x0000",
+    "detail": "0x00000000"
+   },
+   {
+    "case": "EXTERNAL_INPUT_SUBMIT by a passkey wallet, keyType 6, principal p, rule version 13: admitted",
+    "code": "0x0000",
+    "detail": "0x00000000"
+   },
+   {
+    "case": "EXTERNAL_INPUT_SUBMIT with a keyType-5 co-signer, a key wallet's own rules, rule version 13: admitted",
+    "code": "0x0000",
+    "detail": "0x00000000"
+   },
+   {
+    "case": "a keyType-5 co-signer with an empty proof: step 5 takes it",
+    "code": "0x0000",
+    "detail": "0x00000000"
+   },
+   {
+    "case": "APPROVAL_PROVE by a session key with principal zero: its authRef",
+    "code": "0x010E",
+    "detail": "0x01050000"
+   },
+   {
+    "case": "APPROVAL_PROVE by a session key with principal p: wallet-only",
+    "code": "0x020D",
+    "detail": "0x01030000"
+   }
+  ],
+  "step8": [
+   {
+    "case": "no proven record",
+    "code": "0x020F",
+    "detail": "0x02000001"
+   },
+   {
+    "case": "a record whose expiresMs is the block's time",
+    "code": "0x020F",
+    "detail": "0x02000001"
+   },
+   {
+    "case": "a live record: admitted",
+    "code": "0x0000",
+    "detail": "0x00000000"
+   },
+   {
+    "case": "the same while ethInputFrozen is 1",
+    "code": "0x020F",
+    "detail": "0x02000001"
+   },
+   {
+    "case": "a shared account's transaction, C and D co-signing: both approvals",
+    "code": "0x0000",
+    "detail": "0x00000000"
+   },
+   {
+    "case": "the same with a keyType-5 co-signer whose proof is empty: 0x0215 KEY_DESC, its item, in pass 1",
+    "code": "0x0215",
+    "detail": "0x02000004"
+   },
+   {
+    "case": "the same txId with D swapped for F: the list's signersHash changes, the first keyType-3 entry fails",
+    "code": "0x020F",
+    "detail": "0x02000002"
+   },
+   {
+    "case": "the co-signers in the other order, with no approval of that list: pass 2 fails first",
+    "code": "0x020F",
+    "detail": "0x02000002"
+   },
+   {
+    "case": "the same with both approving that order: pass 3 refuses it, the co-signers must ascend",
+    "code": "0x010F",
+    "detail": "0x02000003"
+   },
+   {
+    "case": "a keyType-3 co-signer carrying entry 0's address, approved: pass 3, one key, one entry",
+    "code": "0x010F",
+    "detail": "0x02000002"
+   },
+   {
+    "case": "a shared account's transaction with a keyType-3 co-signer and two role-8 entries, C approving it",
+    "code": "0x0000",
+    "detail": "0x00000000"
+   },
+   {
+    "case": "the same txId with M's first key signing for N: signersHash changes, C's approval is not of this list",
+    "code": "0x020F",
+    "detail": "0x02000002"
+   },
+   {
+    "case": "the role-8 entries out of (wallet, key address) order, C approving that list: pass 3",
+    "code": "0x010F",
+    "detail": "0x02000004"
+   }
+  ],
+  "step9": [
+   {
+    "case": "entry 0 of keyType 3, its own account (principal zero)",
+    "code": "0x0000",
+    "detail": "0x00000000"
+   },
+   {
+    "case": "entry 0 of keyType 3 for an identity",
+    "code": "0x0205",
+    "detail": "0x02000001"
+   },
+   {
+    "case": "a keyType-3 co-signer for an identity",
+    "code": "0x0205",
+    "detail": "0x02000002"
+   },
+   {
+    "case": "entry 0 of keyType 3 for a shared account",
+    "code": "0x0000",
+    "detail": "0x00000000"
+   },
+   {
+    "case": "a keyType-3 co-signer for a shared account",
+    "code": "0x0000",
+    "detail": "0x00000000"
+   },
+   {
+    "case": "a keyType-3 co-signer of a key wallet's own rules (principal zero)",
+    "code": "0x0000",
+    "detail": "0x00000000"
+   },
+   {
+    "case": "APPROVAL_PROVE with principal zero",
+    "code": "0x0000",
+    "detail": "0x00000000"
+   },
+   {
+    "case": "APPROVAL_PROVE with an identity's principal",
+    "code": "0x0000",
+    "detail": "0x00000000"
+   },
+   {
+    "case": "APPROVAL_PROVE with a shared account's principal",
+    "code": "0x0205",
+    "detail": "0x01020000"
+   }
+  ],
+  "step9Order": [
+   {
+    "case": "a keyType-3 entry 0 for an identity, W co-signing: 0x0205, entry 0's item, before 0x3152",
+    "code": "0x0205",
+    "detail": "0x02000001"
+   },
+   {
+    "case": "the same for a shared account: 0x3152, W's item",
+    "code": "0x3152",
+    "detail": "0x02000002"
+   },
+   {
+    "case": "a keyType-1 entry 0 for an identity, W co-signing, then a keyType-3 co-signer: 0x0205 names the later entry, before W's 0x3152",
+    "code": "0x0205",
+    "detail": "0x02000003"
+   }
+  ],
+  "useUp": [
+   {
+    "after": {
+     "ethApprovalProven": [],
+     "queue": [],
+     "receivable": [
+      {
+       "address": "0x38f1de86cf679faf3f0e949ea8964b47df7043e6",
+       "value": "0x0904000202"
+      }
+     ]
+    },
+    "case": "the transfer executes: C's record is deleted and its Receivable written"
+   },
+   {
+    "case": "the same transaction again: its record is used",
+    "code": "0x020F",
+    "detail": "0x02000001"
+   }
+  ]
+ },
+ "sepolia": [
+  {
+   "block": 12310548,
+   "changeId": "0xb1009e9d8c2f7e39e43f2da943f788554a9c3a937488170be06f099645fadfeb",
+   "class": "noCode",
+   "data": "0x0000000000000000000000000000000000000000000000000000000000000000",
+   "facts": 0,
+   "id": "0x92ab0adb48a75695ee0caa8f96f6219995a758e76963a4f7492541dbd86635de",
+   "kind": 3,
+   "mappingRoot": 1,
+   "otherRootSlot": "0x01fd4ece0c32d0562a6528271bf794af6a56775918adbfa3857552ba9d2e4f49",
+   "readOnChain": false,
+   "slot": "0xfa851e2da77ff02131b25277d6f535900506466e07948df6f2129821fbb10429",
+   "topics": [
+    "0x7ac92b0f559ea0dbfd17748c95df7aeec26ad0772a534a01ed73fb3266d76768",
+    "0x00000000000000000000000026a3f4505145b5e6164260cc868e50ddd9863697",
+    "0x53929f81f84ac199d1155e0cff0ae25cc43ca45d7434abdabf675c583f1c02b5",
+    "0xb1009e9d8c2f7e39e43f2da943f788554a9c3a937488170be06f099645fadfeb"
+   ],
+   "wallet": "0x26a3f4505145b5e6164260cc868e50ddd9863697",
+   "what": "a key wallet calls approveProposal directly",
+   "word": "0x0000000000000000000000000000000000000000000000000000000000bbd814"
+  },
+  {
+   "block": 12310550,
+   "changeId": "0xbac0ef1616f8b55aac91a9a3e6fa14e887de3537db30477be308acea5006b186",
+   "class": "contract",
+   "data": "0x00000000000000000000000000000000000000000000000000000000ab608060",
+   "facts": 2875228256,
+   "id": "0xab74f17a952ca3e413d56f19822c4d5fd1181fc964a6eb22aacfa07399c5065f",
+   "kind": 1,
+   "mappingRoot": 0,
+   "otherRootSlot": "0x0f8c4e71fb59bf2c4f7255b1c1bfc865027288f078b89f91f9e2970def851a29",
+   "readOnChain": true,
+   "slot": "0x46a5cf65cae21f711f57cff440305fd200398ce5edaef350c45899dcf693e722",
+   "topics": [
+    "0x7ac92b0f559ea0dbfd17748c95df7aeec26ad0772a534a01ed73fb3266d76768",
+    "0x0000000000000000000000002ac836ee061fadf0d94f9a3c3c9f5a021229b80b",
+    "0x53929f81f84ac199d1155e0cff0ae25cc43ca45d7434abdabf675c583f1c02b5",
+    "0xbac0ef1616f8b55aac91a9a3e6fa14e887de3537db30477be308acea5006b186"
+   ],
+   "wallet": "0x2ac836ee061fadf0d94f9a3c3c9f5a021229b80b",
+   "what": "the test Safe calls approveTransaction",
+   "word": "0x0000000000000000000000000000000000000000ab6080600000000000bbd816"
+  },
+  {
+   "block": 12310551,
+   "changeId": "0x736692fa8d526016b72f00c2d76058e6bd162e18f27f4fdc36b040f6587dd670",
+   "class": "contract",
+   "data": "0x00000000000000000000000000000000000000000000000000000000ab608060",
+   "facts": 2875228256,
+   "id": "0x43f7546abc3b66e3882c96238e57ae975be62ff30e9681d1005961311d118635",
+   "kind": 2,
+   "mappingRoot": 0,
+   "otherRootSlot": "0x77a39ac5f0e81fa139dbcb39ff0a43dea4afd2cb80e84ffd4dc37f0877f09a46",
+   "readOnChain": false,
+   "slot": "0xd5e40858461ab4e62afa6fbab0676911a85798fa82651a3c07e76d73ca845e83",
+   "topics": [
+    "0x7ac92b0f559ea0dbfd17748c95df7aeec26ad0772a534a01ed73fb3266d76768",
+    "0x0000000000000000000000002ac836ee061fadf0d94f9a3c3c9f5a021229b80b",
+    "0x53929f81f84ac199d1155e0cff0ae25cc43ca45d7434abdabf675c583f1c02b5",
+    "0x736692fa8d526016b72f00c2d76058e6bd162e18f27f4fdc36b040f6587dd670"
+   ],
+   "wallet": "0x2ac836ee061fadf0d94f9a3c3c9f5a021229b80b",
+   "what": "the test Safe calls approveValidatorKeys",
+   "word": "0x0000000000000000000000000000000000000000ab6080600000000000bbd817"
+  },
+  {
+   "block": 12310552,
+   "changeId": "0x0ebf0944878459e13ce50ae019cd77a0a472c7a30d55e2b3c67ad9275a73a989",
+   "class": "contract",
+   "data": "0x00000000000000000000000000000000000000000000000000000000ab608060",
+   "facts": 2875228256,
+   "id": "0xf2fd36ece11f19af42fedf9bd58fe5c9c24825bb9300dd87add28d67d360f994",
+   "kind": 3,
+   "mappingRoot": 0,
+   "otherRootSlot": "0x737e86f453c08008db21fbd2664690c78fb29e6fafa2020c648695fcc12f6c6b",
+   "readOnChain": false,
+   "slot": "0x6001d117209c56063836df68c2c9ac56455f91428d0771c8da2f57733aed56cc",
+   "topics": [
+    "0x7ac92b0f559ea0dbfd17748c95df7aeec26ad0772a534a01ed73fb3266d76768",
+    "0x0000000000000000000000002ac836ee061fadf0d94f9a3c3c9f5a021229b80b",
+    "0x53929f81f84ac199d1155e0cff0ae25cc43ca45d7434abdabf675c583f1c02b5",
+    "0x0ebf0944878459e13ce50ae019cd77a0a472c7a30d55e2b3c67ad9275a73a989"
+   ],
+   "wallet": "0x2ac836ee061fadf0d94f9a3c3c9f5a021229b80b",
+   "what": "the test Safe calls approveProposal",
+   "word": "0x0000000000000000000000000000000000000000ab6080600000000000bbd818"
+  }
+ ],
+ "sharedTransaction": {
+  "approvalId": "0xeedf635569103dea79399260620e8ce002d596c609b06a6ddd5054075521665d",
+  "body": {
+   "amount": 1000000000000000000,
+   "assetId": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+   "memo": "0x0000000000000000000000000000000000000000000000000000000000000000",
+   "recipient": "0x000000000000000000000000e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
+   "recipientKind": 2
+  },
+  "bodyEncodeType": "BalanceTransferBody(bytes32 assetId,uint128 amount,uint8 recipientKind,bytes32 recipient,bytes32 memo)",
+  "bodyTypeHash": "0x595c8527bef8ffdf71e9ea43862151ce4da510e16d2cb4cc4171a54b2df6f32f",
+  "ceBody": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e00000000000000000de0b6b3a764000002000000000000000000000000e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e100",
+  "changeId": "0xdf4cef01f852173fc51400d45e234c9f3c590bbe926e4ee8f070e8b983da4771",
+  "encodeType": "BalanceTransfer(TxHeader header,BalanceTransferBody body)BalanceTransferBody(bytes32 assetId,uint128 amount,uint8 recipientKind,bytes32 recipient,bytes32 memo)TxHeader(uint32 ruleVersion,bytes32 principal,uint8 keyType,bytes32 keyId,bytes32 authRef,uint32 nonceLane,uint64 nonce,uint64 notBefore,uint64 expiresAt,uint64 ethRefNumber,bytes32 ethRefHash,uint8 feeMode,bytes32 sponsorRef,uint128 maxFee,uint64 maxWork,uint128 tipPerRU)",
+  "header": {
+   "authRef": "0x0000000000000000000000000000000000000000000000000000000000000000",
+   "ethRefHash": "0x0000000000000000000000000000000000000000000000000000000000000000",
+   "ethRefNumber": 0,
+   "expiresAt": 1797393600000,
+   "feeMode": 3,
+   "keyId": "0x000000000000000000000000e7e0b3b254f4f0416057dc1c748fba99f07e0207",
+   "keyType": 1,
+   "maxFee": 1000000000000000000,
+   "maxWork": 400000,
+   "nonce": 0,
+   "nonceLane": 0,
+   "notBefore": 1797389400000,
+   "principal": "0xe343e8715440c4c537accde2730d729f1b357e3d44643420e8fff73b4fb16f85",
+   "ruleVersion": 18,
+   "sponsorRef": "0x0000000000000000000000000000000000000000000000000000000000000000",
+   "tipPerRU": 0
+  },
+  "headerHash": "0xddfe667267d31aece017f3ed94deaede94f7a082a4e1211567698c227c59f4dc",
+  "messages": [
+   "0xf4cc7ed042ee5be943366f3893f3c969ee42ec62dfd8ae63e9414a284fc0110e",
+   null,
+   "0x08a77510c71730805ca9d8fc19206f050f2f0487e66f6ab223efc6dd31e8d9ed",
+   "0x08a77510c71730805ca9d8fc19206f050f2f0487e66f6ab223efc6dd31e8d9ed"
+  ],
+  "op": "0x0901 BALANCE_TRANSFER",
+  "payloadHash": "0xf54458e05029618f1d239e1b497677e09a278c1963ab0e12e7a09d788cef13c1",
+  "signatures": [
+   {
+    "keyType": 1,
+    "proof": "0x",
+    "role": 0,
+    "sig": "0xc1e67991d0873ef5950b417a2fa675c211cb777a6ba02741fd132e6e52a5609d7af18ef4e811066b9bd2f91d55590affd7da536ee7989c4a1667f0f3e5adae651c"
+   },
+   {
+    "keyType": 3,
+    "proof": "0x38f1de86cf679faf3f0e949ea8964b47df7043e6",
+    "role": 2,
+    "sig": "0x"
+   },
+   {
+    "keyType": 1,
+    "proof": "0x9a8f57df012d6acf8963bb205793d111da3876a7",
+    "role": 8,
+    "sig": "0xb196f79cc7181734c9f131e34d22589cc1b37b09783f96c2fb2aacb97e8c3824457a2c683dcf8698c74f82e5c1a33746034abc6e6c1fd5f57a09d0f68875b56e1b"
+   },
+   {
+    "keyType": 1,
+    "proof": "0x9a8f57df012d6acf8963bb205793d111da3876a7",
+    "role": 8,
+    "sig": "0x911b678a3e6d305c582fc08e9bd2b62b961f4f88b2eefebc992d97fa13302b5e77a7f2c512db95762105d2d5fe2bee9c744acd87b58f3130d8f697c3e6e4f3ca1c"
+   }
+  ],
+  "signedTx": "0x40010001f2da16732d8b1807cf341522824d9942be9c3d21def66ac1ee79610191c7dedf00000012e343e8715440c4c537accde2730d729f1b357e3d44643420e8fff73b4fb16f8501000000000000000000000000e7e0b3b254f4f0416057dc1c748fba99f07e020700000000000000000000000000000001a27cc1b7c0000001a27d01ce0000030000000000000000000de0b6b3a76400000000000000061a800000000000000000000000000000000009010001805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e00000000000000000de0b6b3a764000002000000000000000000000000e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e10000000004000100000041c1e67991d0873ef5950b417a2fa675c211cb777a6ba02741fd132e6e52a5609d7af18ef4e811066b9bd2f91d55590affd7da536ee7989c4a1667f0f3e5adae651c000000000203000000000000001438f1de86cf679faf3f0e949ea8964b47df7043e6080100000041b196f79cc7181734c9f131e34d22589cc1b37b09783f96c2fb2aacb97e8c3824457a2c683dcf8698c74f82e5c1a33746034abc6e6c1fd5f57a09d0f68875b56e1b000000149a8f57df012d6acf8963bb205793d111da3876a7080100000041911b678a3e6d305c582fc08e9bd2b62b961f4f88b2eefebc992d97fa13302b5e77a7f2c512db95762105d2d5fe2bee9c744acd87b58f3130d8f697c3e6e4f3ca1c000000149a8f57df012d6acf8963bb205793d111da3876a7",
+  "signers": [
+   {
+    "address": "0xe7e0b3b254f4f0416057dc1c748fba99f07e0207",
+    "keyType": 1,
+    "role": 0
+   },
+   {
+    "address": "0x38f1de86cf679faf3f0e949ea8964b47df7043e6",
+    "keyType": 3,
+    "role": 2
+   },
+   {
+    "address": "0x7160ec1a43579280efa7c7899ecf66dec62a96dd",
+    "keyType": 1,
+    "role": 8,
+    "wallet": "0x9a8f57df012d6acf8963bb205793d111da3876a7"
+   },
+   {
+    "address": "0xb9182a3a4dc0af66b81a1abc99ad250d42501934",
+    "keyType": 1,
+    "role": 8,
+    "wallet": "0x9a8f57df012d6acf8963bb205793d111da3876a7"
+   }
+  ],
+  "signersEncoded": "0x0001000000000000000000000000e7e0b3b254f4f0416057dc1c748fba99f07e0207020300000000000000000000000038f1de86cf679faf3f0e949ea8964b47df7043e608010000000000000000000000007160ec1a43579280efa7c7899ecf66dec62a96dd0000000000000000000000009a8f57df012d6acf8963bb205793d111da3876a70801000000000000000000000000b9182a3a4dc0af66b81a1abc99ad250d425019340000000000000000000000009a8f57df012d6acf8963bb205793d111da3876a7",
+  "signersHash": "0xb92eccc57d8a802ec73f0055112a669fd70173285ef7b709ffad642373db7191",
+  "sigsHash": "0xa4cd006aefee6dd716a55b93535438fd035f0e5d5f6d254abfad20f8765a96a6",
+  "size": 562,
+  "txId": "0xf4cc7ed042ee5be943366f3893f3c969ee42ec62dfd8ae63e9414a284fc0110e",
+  "typeHash": "0xe30b494b7056a6047105c25d54e7fc68f3883975146302c2568625e8a98c707d",
+  "withFirstKeyForN": {
+   "signatures": [
+    {
+     "keyType": 1,
+     "proof": "0x",
+     "role": 0,
+     "sig": "0xc1e67991d0873ef5950b417a2fa675c211cb777a6ba02741fd132e6e52a5609d7af18ef4e811066b9bd2f91d55590affd7da536ee7989c4a1667f0f3e5adae651c"
+    },
+    {
+     "keyType": 3,
+     "proof": "0x38f1de86cf679faf3f0e949ea8964b47df7043e6",
+     "role": 2,
+     "sig": "0x"
+    },
+    {
+     "keyType": 1,
+     "proof": "0x6538ca3cf17927e1ddb7a3dcff029d1277871ed9",
+     "role": 8,
+     "sig": "0x3a5d4ed069d2150b86936b7089e9bf3b6c8a1fe128f4a619c7f7d056a86664b514de187b29a31f976dc25a384468ca13f9df8f847ad98fa5910e524195005eea1b"
+    },
+    {
+     "keyType": 1,
+     "proof": "0x9a8f57df012d6acf8963bb205793d111da3876a7",
+     "role": 8,
+     "sig": "0x911b678a3e6d305c582fc08e9bd2b62b961f4f88b2eefebc992d97fa13302b5e77a7f2c512db95762105d2d5fe2bee9c744acd87b58f3130d8f697c3e6e4f3ca1c"
+    }
+   ],
+   "signersHash": "0xb34a4d62e2592d1452aa86f9a86053b8edca69dd1b367aa5a7b43d0efc789792"
+  }
+ },
+ "sizes": {
+  "approvalProveWithOneSignature": 329,
+  "keyType3CosignerSaves": 45,
+  "keyType3Entry0Saves": 65
+ }
+}

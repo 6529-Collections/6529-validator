@@ -1,0 +1,576 @@
+{
+ "about": "P61, Pools: the class of each operation for a wallet with a policy (1.29's class step), at the opening rule version, on the default policy (a limit of 100), with the currency in `context`. Each case is step 9's class judgement alone; the operation's own checks follow. A body names its type's fields. A detail is P40's uint32: (field << 16) | item, the signature list field 0x200.",
+ "context": {
+  "policy": "vectors-passkeys.json policy.default: P (WALLET) the everyday key, B (WALLET), R (HELPER); EVERYDAY P alone, MONEY ALL [P, B], POLICY ANY [ALL [P, B], ALL [P, R]], RECOVERY ANY [B, R], STOP ANY [B, ALL [P, R]]; dailyLimit 100, recoveryDelayDays 7",
+  "dailyLimit": "100000000000000000000",
+  "everydayReserve": "1000000000000000000",
+  "walletBalance": "1000000000000000000000",
+  "headerFee": "0",
+  "maxFee": "0",
+  "timeMs": 1764720000000,
+  "bucketAtMs": 1764720000000,
+  "currencyAsset": "0xcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+ },
+ "poolClasses": [
+  {
+   "id": "POOL_CREATE: MONEY, P alone refused",
+   "ruleVersion": 19,
+   "opType": "0x1501",
+   "policy": true,
+   "signers": [
+    "P"
+   ],
+   "locked": false,
+   "body": {
+    "assetA": "0xcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "assetB": "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+    "amountA": "10000000000000000000",
+    "amountB": "5000000000000000000",
+    "feeBps": "30"
+   },
+   "class": "MONEY",
+   "detail": 33554432,
+   "expect": "0x0212"
+  },
+  {
+   "id": "POOL_CREATE: MONEY, B alone refused",
+   "ruleVersion": 19,
+   "opType": "0x1501",
+   "policy": true,
+   "signers": [
+    "B"
+   ],
+   "locked": false,
+   "body": {
+    "assetA": "0xcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "assetB": "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+    "amountA": "10000000000000000000",
+    "amountB": "5000000000000000000",
+    "feeBps": "30"
+   },
+   "class": "MONEY",
+   "detail": 33554432,
+   "expect": "0x0212"
+  },
+  {
+   "id": "POOL_CREATE: MONEY, P and B",
+   "ruleVersion": 19,
+   "opType": "0x1501",
+   "policy": true,
+   "signers": [
+    "P",
+    "B"
+   ],
+   "locked": false,
+   "body": {
+    "assetA": "0xcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "assetB": "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+    "amountA": "10000000000000000000",
+    "amountB": "5000000000000000000",
+    "feeBps": "30"
+   },
+   "class": "MONEY",
+   "expect": "passesClassStep"
+  },
+  {
+   "id": "POOL_CREATE: MONEY, P and B while W is locked: the lock holds no MONEY operation",
+   "ruleVersion": 19,
+   "opType": "0x1501",
+   "policy": true,
+   "signers": [
+    "P",
+    "B"
+   ],
+   "locked": true,
+   "body": {
+    "assetA": "0xcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "assetB": "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+    "amountA": "10000000000000000000",
+    "amountB": "5000000000000000000",
+    "feeBps": "30"
+   },
+   "class": "MONEY",
+   "expect": "passesClassStep"
+  },
+  {
+   "id": "POOL_CREATE: P, B and R: a helper signs none of them (0x0205 naming its entry)",
+   "ruleVersion": 19,
+   "opType": "0x1501",
+   "policy": true,
+   "signers": [
+    "P",
+    "B",
+    "R"
+   ],
+   "locked": false,
+   "body": {
+    "assetA": "0xcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "assetB": "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+    "amountA": "10000000000000000000",
+    "amountB": "5000000000000000000",
+    "feeBps": "30"
+   },
+   "class": "MONEY",
+   "detail": 33554435,
+   "expect": "0x0205"
+  },
+  {
+   "id": "POOL_ADD_LIQUIDITY: MONEY, P alone refused",
+   "ruleVersion": 19,
+   "opType": "0x1502",
+   "policy": true,
+   "signers": [
+    "P"
+   ],
+   "locked": false,
+   "body": {
+    "poolId": "0xb0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0",
+    "maxA": "10000000000000000000",
+    "maxB": "5000000000000000000",
+    "minShares": "1"
+   },
+   "class": "MONEY",
+   "detail": 33554432,
+   "expect": "0x0212"
+  },
+  {
+   "id": "POOL_ADD_LIQUIDITY: MONEY, B alone refused",
+   "ruleVersion": 19,
+   "opType": "0x1502",
+   "policy": true,
+   "signers": [
+    "B"
+   ],
+   "locked": false,
+   "body": {
+    "poolId": "0xb0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0",
+    "maxA": "10000000000000000000",
+    "maxB": "5000000000000000000",
+    "minShares": "1"
+   },
+   "class": "MONEY",
+   "detail": 33554432,
+   "expect": "0x0212"
+  },
+  {
+   "id": "POOL_ADD_LIQUIDITY: MONEY, P and B",
+   "ruleVersion": 19,
+   "opType": "0x1502",
+   "policy": true,
+   "signers": [
+    "P",
+    "B"
+   ],
+   "locked": false,
+   "body": {
+    "poolId": "0xb0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0",
+    "maxA": "10000000000000000000",
+    "maxB": "5000000000000000000",
+    "minShares": "1"
+   },
+   "class": "MONEY",
+   "expect": "passesClassStep"
+  },
+  {
+   "id": "POOL_ADD_LIQUIDITY: MONEY, P and B while W is locked: the lock holds no MONEY operation",
+   "ruleVersion": 19,
+   "opType": "0x1502",
+   "policy": true,
+   "signers": [
+    "P",
+    "B"
+   ],
+   "locked": true,
+   "body": {
+    "poolId": "0xb0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0",
+    "maxA": "10000000000000000000",
+    "maxB": "5000000000000000000",
+    "minShares": "1"
+   },
+   "class": "MONEY",
+   "expect": "passesClassStep"
+  },
+  {
+   "id": "POOL_ADD_LIQUIDITY: P, B and R: a helper signs none of them (0x0205 naming its entry)",
+   "ruleVersion": 19,
+   "opType": "0x1502",
+   "policy": true,
+   "signers": [
+    "P",
+    "B",
+    "R"
+   ],
+   "locked": false,
+   "body": {
+    "poolId": "0xb0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0",
+    "maxA": "10000000000000000000",
+    "maxB": "5000000000000000000",
+    "minShares": "1"
+   },
+   "class": "MONEY",
+   "detail": 33554435,
+   "expect": "0x0205"
+  },
+  {
+   "id": "POOL_REMOVE_LIQUIDITY: EVERYDAY, P alone",
+   "ruleVersion": 19,
+   "opType": "0x1503",
+   "policy": true,
+   "signers": [
+    "P"
+   ],
+   "locked": false,
+   "body": {
+    "poolId": "0xb0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0",
+    "shares": "7000000000000000000",
+    "minA": "0",
+    "minB": "0"
+   },
+   "class": "EVERYDAY",
+   "expect": "passesClassStep"
+  },
+  {
+   "id": "POOL_REMOVE_LIQUIDITY with the whole bucket used: P alone, no bucket charged",
+   "ruleVersion": 19,
+   "opType": "0x1503",
+   "policy": true,
+   "signers": [
+    "P"
+   ],
+   "locked": false,
+   "body": {
+    "poolId": "0xb0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0",
+    "shares": "7000000000000000000",
+    "minA": "0",
+    "minB": "0"
+   },
+   "class": "EVERYDAY",
+   "bucketUsed": "100000000000000000000",
+   "expect": "passesClassStep"
+  },
+  {
+   "id": "POOL_REMOVE_LIQUIDITY, W holding no more than everydayReserve: P alone, no payment",
+   "ruleVersion": 19,
+   "opType": "0x1503",
+   "policy": true,
+   "signers": [
+    "P"
+   ],
+   "locked": false,
+   "body": {
+    "poolId": "0xb0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0",
+    "shares": "7000000000000000000",
+    "minA": "0",
+    "minB": "0"
+   },
+   "class": "EVERYDAY",
+   "walletBalance": "1000000000000000000",
+   "expect": "passesClassStep"
+  },
+  {
+   "id": "POOL_REMOVE_LIQUIDITY, W locked: P alone 0x0216",
+   "ruleVersion": 19,
+   "opType": "0x1503",
+   "policy": true,
+   "signers": [
+    "P"
+   ],
+   "locked": true,
+   "body": {
+    "poolId": "0xb0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0",
+    "shares": "7000000000000000000",
+    "minA": "0",
+    "minB": "0"
+   },
+   "class": "EVERYDAY",
+   "detail": 0,
+   "expect": "0x0216"
+  },
+  {
+   "id": "POOL_REMOVE_LIQUIDITY, W locked: P and B meet MONEY",
+   "ruleVersion": 19,
+   "opType": "0x1503",
+   "policy": true,
+   "signers": [
+    "P",
+    "B"
+   ],
+   "locked": true,
+   "body": {
+    "poolId": "0xb0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0",
+    "shares": "7000000000000000000",
+    "minA": "0",
+    "minB": "0"
+   },
+   "class": "EVERYDAY",
+   "expect": "passesClassStep"
+  },
+  {
+   "id": "POOL_REMOVE_LIQUIDITY: B alone does not meet EVERYDAY",
+   "ruleVersion": 19,
+   "opType": "0x1503",
+   "policy": true,
+   "signers": [
+    "B"
+   ],
+   "locked": false,
+   "body": {
+    "poolId": "0xb0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0",
+    "shares": "7000000000000000000",
+    "minA": "0",
+    "minB": "0"
+   },
+   "class": "EVERYDAY",
+   "detail": 33554432,
+   "expect": "0x0212"
+  },
+  {
+   "id": "POOL_REMOVE_LIQUIDITY: R signs none of them (0x0205 naming its entry)",
+   "ruleVersion": 19,
+   "opType": "0x1503",
+   "policy": true,
+   "signers": [
+    "R"
+   ],
+   "locked": false,
+   "body": {
+    "poolId": "0xb0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0",
+    "shares": "7000000000000000000",
+    "minA": "0",
+    "minB": "0"
+   },
+   "class": "EVERYDAY",
+   "detail": 33554433,
+   "expect": "0x0205"
+  },
+  {
+   "id": "POOL_SWAP of 30 of the currency in: an EVERYDAY payment, P alone",
+   "ruleVersion": 19,
+   "opType": "0x1504",
+   "policy": true,
+   "signers": [
+    "P"
+   ],
+   "locked": false,
+   "body": {
+    "poolId": "0xb0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0",
+    "assetIn": "0xcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "amountIn": "30000000000000000000",
+    "minOut": "1"
+   },
+   "class": "EVERYDAY",
+   "expect": "passesClassStep"
+  },
+  {
+   "id": "POOL_SWAP of 30 of the currency, W locked: P alone 0x0216",
+   "ruleVersion": 19,
+   "opType": "0x1504",
+   "policy": true,
+   "signers": [
+    "P"
+   ],
+   "locked": true,
+   "body": {
+    "poolId": "0xb0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0",
+    "assetIn": "0xcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "amountIn": "30000000000000000000",
+    "minOut": "1"
+   },
+   "class": "EVERYDAY",
+   "detail": 0,
+   "expect": "0x0216"
+  },
+  {
+   "id": "POOL_SWAP of 30 of the currency, W locked: P and B meet MONEY",
+   "ruleVersion": 19,
+   "opType": "0x1504",
+   "policy": true,
+   "signers": [
+    "P",
+    "B"
+   ],
+   "locked": true,
+   "body": {
+    "poolId": "0xb0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0",
+    "assetIn": "0xcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "amountIn": "30000000000000000000",
+    "minOut": "1"
+   },
+   "class": "EVERYDAY",
+   "expect": "passesClassStep"
+  },
+  {
+   "id": "POOL_SWAP of 101 of the currency: over the bucket, 0x0217 naming amountIn, body field 3",
+   "ruleVersion": 19,
+   "opType": "0x1504",
+   "policy": true,
+   "signers": [
+    "P"
+   ],
+   "locked": false,
+   "body": {
+    "poolId": "0xb0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0",
+    "assetIn": "0xcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "amountIn": "101000000000000000000",
+    "minOut": "1"
+   },
+   "class": "EVERYDAY",
+   "detail": 196608,
+   "expect": "0x0217"
+  },
+  {
+   "id": "POOL_SWAP of 30 of the currency when 80 of the bucket is used: 0x0217 naming amountIn",
+   "ruleVersion": 19,
+   "opType": "0x1504",
+   "policy": true,
+   "signers": [
+    "P"
+   ],
+   "locked": false,
+   "body": {
+    "poolId": "0xb0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0",
+    "assetIn": "0xcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "amountIn": "30000000000000000000",
+    "minOut": "1"
+   },
+   "class": "EVERYDAY",
+   "bucketUsed": "80000000000000000000",
+   "detail": 196608,
+   "expect": "0x0217"
+  },
+  {
+   "id": "POOL_SWAP of 30 of the currency, W holding 29 above everydayReserve: past the reserve, 0x0217 naming amountIn",
+   "ruleVersion": 19,
+   "opType": "0x1504",
+   "policy": true,
+   "signers": [
+    "P"
+   ],
+   "locked": false,
+   "body": {
+    "poolId": "0xb0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0",
+    "assetIn": "0xcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "amountIn": "30000000000000000000",
+    "minOut": "1"
+   },
+   "class": "EVERYDAY",
+   "walletBalance": "30000000000000000000",
+   "detail": 196608,
+   "expect": "0x0217"
+  },
+  {
+   "id": "POOL_SWAP of 101 of the currency: P and B meet MONEY, any amount",
+   "ruleVersion": 19,
+   "opType": "0x1504",
+   "policy": true,
+   "signers": [
+    "P",
+    "B"
+   ],
+   "locked": false,
+   "body": {
+    "poolId": "0xb0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0",
+    "assetIn": "0xcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "amountIn": "101000000000000000000",
+    "minOut": "1"
+   },
+   "class": "EVERYDAY",
+   "expect": "passesClassStep"
+  },
+  {
+   "id": "POOL_SWAP of 30 of the currency: B alone does not meet EVERYDAY",
+   "ruleVersion": 19,
+   "opType": "0x1504",
+   "policy": true,
+   "signers": [
+    "B"
+   ],
+   "locked": false,
+   "body": {
+    "poolId": "0xb0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0",
+    "assetIn": "0xcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "amountIn": "30000000000000000000",
+    "minOut": "1"
+   },
+   "class": "EVERYDAY",
+   "detail": 33554432,
+   "expect": "0x0212"
+  },
+  {
+   "id": "POOL_SWAP: R signs none of them (0x0205 naming its entry)",
+   "ruleVersion": 19,
+   "opType": "0x1504",
+   "policy": true,
+   "signers": [
+    "R"
+   ],
+   "locked": false,
+   "body": {
+    "poolId": "0xb0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0",
+    "assetIn": "0xcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "amountIn": "30000000000000000000",
+    "minOut": "1"
+   },
+   "class": "EVERYDAY",
+   "detail": 33554433,
+   "expect": "0x0205"
+  },
+  {
+   "id": "POOL_SWAP of another asset in: MONEY, P alone refused",
+   "ruleVersion": 19,
+   "opType": "0x1504",
+   "policy": true,
+   "signers": [
+    "P"
+   ],
+   "locked": false,
+   "body": {
+    "poolId": "0xb0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0",
+    "assetIn": "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+    "amountIn": "30000000000000000000",
+    "minOut": "1"
+   },
+   "class": "MONEY",
+   "detail": 33554432,
+   "expect": "0x0212"
+  },
+  {
+   "id": "POOL_SWAP of another asset in: MONEY, P and B",
+   "ruleVersion": 19,
+   "opType": "0x1504",
+   "policy": true,
+   "signers": [
+    "P",
+    "B"
+   ],
+   "locked": false,
+   "body": {
+    "poolId": "0xb0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0",
+    "assetIn": "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+    "amountIn": "30000000000000000000",
+    "minOut": "1"
+   },
+   "class": "MONEY",
+   "expect": "passesClassStep"
+  },
+  {
+   "id": "POOL_SWAP of another asset in, W locked: P and B, the lock holds no MONEY operation",
+   "ruleVersion": 19,
+   "opType": "0x1504",
+   "policy": true,
+   "signers": [
+    "P",
+    "B"
+   ],
+   "locked": true,
+   "body": {
+    "poolId": "0xb0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0",
+    "assetIn": "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+    "amountIn": "30000000000000000000",
+    "minOut": "1"
+   },
+   "class": "MONEY",
+   "expect": "passesClassStep"
+  }
+ ]
+}

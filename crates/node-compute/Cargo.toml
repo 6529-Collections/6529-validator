@@ -1,0 +1,40 @@
+[package]
+name = "node-compute"
+version = "0.31.18"
+description = "The node's Ethereum source and computation (docs/node/ARCHITECTURE.md): checked reads through the eth crate (full check, D130's agreed history, OWN_NODE and VERIFIED), the devnet's replay of recorded cycles, and TDH v1.4 with the dual run of tdh-core and tdh-b (D125)"
+edition.workspace = true
+# eth's: ethverify's pinned alloy crates require Rust 1.94.1.
+rust-version = "1.94.1"
+license.workspace = true
+publish.workspace = true
+
+# Lane dual-checked owns this crate (ARCHITECTURE.md, "Lane ownership").
+[dependencies]
+node-api = { path = "../node-api" }
+commit = { path = "../commit" }
+eth = { path = "../eth" }
+ethverify = { path = "../ethverify" }
+keys = { path = "../keys" }
+lightclient = { path = "../lightclient" }
+protocol = { path = "../protocol" }
+tdh-b = { path = "../tdh-b" }
+tdh-core = { path = "../tdh-core" }
+serde = { version = "=1.0.230", features = ["derive"] }
+serde_json = "=1.0.157"
+# The source's log lines.
+tracing = "=0.1.44"
+flate2 = "=1.1.10"
+sha2 = { version = "=0.10.9", default-features = false }
+
+[dev-dependencies]
+# The full_check example's transport: zstd answers from an own node (Reth
+# offers zstd, gzip and br; zstd is about 15% smaller than gzip on receipts
+# and cheap for the server). The versions already in the lockfile.
+ureq = { version = "=3.4.2", default-features = false, features = ["rustls", "gzip"] }
+zstd = { version = "=0.14.3", default-features = false }
+# The full_check example's allocator: hundreds of threads parsing receipts
+# JSON contend on the Windows process heap; mimalloc's per-thread heaps do
+# not. The example only; the validator binary keeps the system allocator.
+mimalloc = { version = "=0.1.48", default-features = false }
+# Property tests of the state machines (sm); the version already in the lockfile.
+proptest = { version = "=1.12.0", default-features = false, features = ["std"] }

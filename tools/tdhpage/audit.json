@@ -1,0 +1,660 @@
+[
+  {
+    "id": "6",
+    "title": "Raw logs and decoded transfers",
+    "sections": [
+      "2",
+      "3.1",
+      "3.2",
+      "4.2",
+      "5.2",
+      "10"
+    ],
+    "summary": "The validator can read raw logs or events already decoded. Compare field types, log positions and decoded transfers before you compare the final result.",
+    "entries": [
+      {
+        "name": "computeCycleFromSource_decoded",
+        "question": "If all logs are already decoded, does reading them again give the same result?"
+      },
+      {
+        "name": "computeCycle_typed",
+        "question": "Does a result require a valid type for each field, including every registry value?"
+      },
+      {
+        "name": "computeCycleFromSource_typed",
+        "question": "Do the checks cover raw logs outside the day’s count and all the block times?"
+      }
+    ]
+  },
+  {
+    "id": "8",
+    "title": "The cutoff block",
+    "sections": [
+      "4.1",
+      "4.2"
+    ],
+    "summary": "The block before midnight needs its immediate successor. If the successor is missing or still awaits finality, the pair cannot establish the cutoff. Strictly increasing timestamps rule out a second qualifying pair.",
+    "entries": [
+      {
+        "name": "cutoff_ok",
+        "question": "After checking the order, which header can the validator return?"
+      },
+      {
+        "name": "cutoff_sound",
+        "question": "Does the selected header have a finalized successor at or after midnight?"
+      },
+      {
+        "name": "cutoff_unique",
+        "question": "Can two different headers both meet the cutoff conditions?"
+      },
+      {
+        "name": "cutoffOf_boundary",
+        "question": "How does the day number set the midnight boundary in seconds?"
+      },
+      {
+        "name": "cycleDay_ok",
+        "question": "What dates have a valid day number?"
+      }
+    ]
+  },
+  {
+    "id": "4",
+    "title": "Order and duplicate entries",
+    "sections": [
+      "3.1",
+      "3.2",
+      "3.3",
+      "6.1"
+    ],
+    "summary": "Logs can arrive in different orders. A validator checks their positions and sorts them before counting. Its result must not depend on which reply arrived first.",
+    "entries": [
+      {
+        "name": "canonicalTransfers_perm",
+        "question": "Can a different delivery order change the sorted transfers?"
+      },
+      {
+        "name": "oneLog_of_neighbours",
+        "question": "When do checks on neighboring entries suffice to check a whole log?"
+      },
+      {
+        "name": "canonicalTransfers_oneLog",
+        "question": "Do all transfers from one log share its contract, sender and receiver?"
+      },
+      {
+        "name": "keptEvents_perm",
+        "question": "Does changing the input order change which consolidation events remain?"
+      },
+      {
+        "name": "checkPositions_perm",
+        "question": "Can a different order change the result of the checks on log positions?"
+      },
+      {
+        "name": "checkInputTypes_perm",
+        "question": "Do the type checks depend on the order of the three input lists?"
+      },
+      {
+        "name": "computeCycle_perm",
+        "question": "Does reordering decoded input change the day’s result or the error?"
+      },
+      {
+        "name": "mapM_perm",
+        "question": "If a step can fail, can reordering the items change whether it succeeds for every item?"
+      },
+      {
+        "name": "checkLogTypes_perm",
+        "question": "Can a different order affect the type check for raw logs?"
+      },
+      {
+        "name": "checkLogPositions_perm",
+        "question": "Does the check for duplicate positions depend on which raw log arrives first?"
+      },
+      {
+        "name": "logBlocks_perm",
+        "question": "Does the set of blocks to read depend on the order of the logs?"
+      },
+      {
+        "name": "checkSelected_perm",
+        "question": "Does the header check accept the same blocks in any input order?"
+      },
+      {
+        "name": "checkRawOrDecoded_perm",
+        "question": "Can reordering disguise a log supplied in both raw and decoded form?"
+      },
+      {
+        "name": "decodeLogs_perm",
+        "question": "Do the same raw logs give the same decoded entries in any order?"
+      },
+      {
+        "name": "decode_perm",
+        "question": "What happens when a mix of raw and decoded inputs changes order?"
+      },
+      {
+        "name": "computeCycleFromSource_perm",
+        "question": "Does reordering a complete source change whether it gives a result?"
+      }
+    ]
+  },
+  {
+    "id": "7",
+    "title": "Wallets grouped by reciprocal links",
+    "sections": [
+      "6.1",
+      "6.2",
+      "6.3",
+      "6.4"
+    ],
+    "summary": "These checks cover the grouping that starts from links on Ethereum. Each pair has to link both ways. A fourth wallet needs the date check too. A membership list uses a separate rule.",
+    "entries": [
+      {
+        "name": "clusters_spec",
+        "question": "Does every group meet the size, link and date rules?"
+      },
+      {
+        "name": "pairState_rows",
+        "question": "Which registrations supply the times on a pair’s record?"
+      },
+      {
+        "name": "keptEvents_ok",
+        "question": "Does every retained event meet the selection and time limits?"
+      },
+      {
+        "name": "buildClusterMap_spec",
+        "question": "Do the limits still hold after the validator builds the wallet lookup?"
+      },
+      {
+        "name": "computeCycle_clusters",
+        "question": "Do the groups in a completed day meet the limits in its registry?"
+      },
+      {
+        "name": "computeCycle_before_activation",
+        "question": "Can an account have four wallets before the change to the date rule?"
+      }
+    ]
+  },
+  {
+    "id": "9",
+    "title": "Which cards and seasons count",
+    "sections": [
+      "5.1",
+      "5.2",
+      "5.4"
+    ],
+    "summary": "Age determines when a Meme or Gradient counts. Supply and the claim limit determine the edition. The open season does not yet increase the boost.",
+    "entries": [
+      {
+        "name": "isEligible_aged",
+        "question": "Is the time of the first mint enough to decide when a Meme or Gradient counts?"
+      },
+      {
+        "name": "isEligible_nextgen",
+        "question": "Does each NextGen token count from its mint?"
+      },
+      {
+        "name": "effectiveEdition_ge_floor",
+        "question": "When the claim limit applies, is the edition at least the capped floor?"
+      },
+      {
+        "name": "effectiveEdition_ge_minted",
+        "question": "Can the edition fall below the adjusted mint count?"
+      },
+      {
+        "name": "effectiveEdition_above_threshold",
+        "question": "What is the edition when the claim floor does not apply?"
+      },
+      {
+        "name": "seasonList_length",
+        "question": "How many season starts has the eligible Meme count reached?"
+      },
+      {
+        "name": "seasonList_ids",
+        "question": "Do season numbers follow the order of the starts?"
+      },
+      {
+        "name": "seasonList_start",
+        "question": "Does each season start on its listed card?"
+      },
+      {
+        "name": "seasonList_stop",
+        "question": "Where does a season end when the registry lists a later start?"
+      },
+      {
+        "name": "boostable_spec",
+        "question": "Which seasons count toward the boost?"
+      }
+    ]
+  },
+  {
+    "id": "stack",
+    "title": "The order in which copies arrive",
+    "sections": [
+      "7.1"
+    ],
+    "summary": "A wallet keeps copies in the order it received them. Sending copies removes the ones at the end first. A copy can arrive from a linked wallet with an earlier holding date.",
+    "entries": [
+      {
+        "name": "toList_push",
+        "question": "Does adding copies put their arrival times at the end of the list?"
+      },
+      {
+        "name": "takeLast_some",
+        "question": "Does removing the last copies preserve their order and the rest of the list?"
+      },
+      {
+        "name": "takeLast_none",
+        "question": "When does taking copies from a wallet fail?"
+      }
+    ]
+  },
+  {
+    "id": "1",
+    "title": "Net changes within a transaction",
+    "sections": [
+      "7.1"
+    ],
+    "summary": "A round trip can leave a wallet’s balance unchanged. The order of movements inside a valid transaction must not decide which copies keep their days. The last five questions explore other pairing rules.",
+    "entries": [
+      {
+        "name": "netMovements_netChange",
+        "question": "Does pairing preserve every address’s net change, including the burn addresses?"
+      },
+      {
+        "name": "netMovements_oneWay",
+        "question": "Can one address both send and receive the same card after netting?"
+      },
+      {
+        "name": "netMovements_token",
+        "question": "Do the paired movements keep the same token?"
+      },
+      {
+        "name": "netPairs_eq_of_net",
+        "question": "Do the changes alone determine how senders and receivers pair up?"
+      },
+      {
+        "name": "applyTransfer_of_effect",
+        "question": "Which parts of a transfer can affect the lists of arrival times?"
+      },
+      {
+        "name": "applyTransfer_local",
+        "question": "Does replaying a transfer need the lists for other cards?"
+      },
+      {
+        "name": "applyTransfer_frame",
+        "question": "Which cards keep their lists unchanged after a transfer?"
+      },
+      {
+        "name": "replay_project",
+        "question": "Can a validator replay the history of one card on its own?"
+      },
+      {
+        "name": "net_invariance",
+        "question": "With the same time and transaction hash, do equal net changes give equal arrival lists?"
+      },
+      {
+        "name": "netTransaction_single",
+        "question": "What does netting do to a transaction with one transfer?"
+      },
+      {
+        "name": "replay_invariance",
+        "question": "If each transaction has the same effect, does replaying them in order give the same lists?"
+      },
+      {
+        "name": "replayHoldings_invariance",
+        "question": "Do matching net changes preserve a full day’s holdings after the input checks?"
+      },
+      {
+        "name": "netChange_perm",
+        "question": "Does the order of transfers affect an address’s net change?"
+      },
+      {
+        "name": "netChange_add_outAndBack",
+        "question": "Does adding a transfer out and back affect an address’s net change?"
+      },
+      {
+        "name": "reorder_invariance",
+        "question": "When both orders pass the input checks, can reordering change the arrival lists?"
+      },
+      {
+        "name": "roundTrip_invariance",
+        "question": "When both inputs pass, can adding a round trip change the arrival lists?"
+      },
+      {
+        "name": "firstRule_reorder",
+        "question": "What can go wrong if the order of transfers decides how senders and receivers pair up?"
+      },
+      {
+        "name": "firstRule_sinks",
+        "question": "What happens if the pairing rule treats a burn and a mint differently?"
+      },
+      {
+        "name": "firstRule_trigger",
+        "question": "Why would netting only some transactions make a round trip matter?"
+      },
+      {
+        "name": "firstRule_insert",
+        "question": "Can adding an early round trip change which copies keep their days under an order-dependent rule?"
+      },
+      {
+        "name": "firstRule_mintBurn",
+        "question": "Can a mint and a burn split a move between wallets in one account under that rule?"
+      }
+    ]
+  },
+  {
+    "id": "2",
+    "title": "Copies received and sent",
+    "sections": [
+      "3.4",
+      "7.1"
+    ],
+    "summary": "The balance check runs on the original transfers. After that, netting preserves the number of copies in each ordinary wallet. The two burn addresses have separate rules for outgoing transfers.",
+    "entries": [
+      {
+        "name": "run_netTransactions",
+        "question": "After the original transfers pass the balance check, do the paired transfers pass it too?"
+      },
+      {
+        "name": "replay_ok",
+        "question": "When can the validator replay a transaction without taking too many copies from a wallet?"
+      },
+      {
+        "name": "netting_keeps_sizes",
+        "question": "Does netting preserve the number of copies in each ordinary wallet?"
+      },
+      {
+        "name": "held_eq_inflow_sub_outflow",
+        "question": "Does each ordinary wallet’s final balance equal the copies it received minus those it sent?"
+      }
+    ]
+  },
+  {
+    "id": "3",
+    "title": "Wallet records and account totals",
+    "sections": [
+      "6.5",
+      "7.3",
+      "8.5",
+      "8.7",
+      "9"
+    ],
+    "summary": "Each wallet’s copies, whole days and base contribute to one account. The account gets its own boost. The network totals include the burn addresses.",
+    "entries": [
+      {
+        "name": "cycleTotals_eq",
+        "question": "Are the day’s totals the sums across all accounts, including the burn addresses?"
+      },
+      {
+        "name": "computeCycle_totals",
+        "question": "Does the final total also meet the size limit?"
+      },
+      {
+        "name": "tableOf_getD",
+        "question": "Which entry does a lookup return for a card in a record?"
+      },
+      {
+        "name": "tableOf_sum",
+        "question": "Does summing the table agree with adding its entries?"
+      },
+      {
+        "name": "makeRecord_ok",
+        "question": "Does a new record carry its table and its sums together?"
+      },
+      {
+        "name": "computeRecords_identity_sums",
+        "question": "Does each account include the copies, whole days and base of its wallets exactly once?"
+      },
+      {
+        "name": "computeCycle_identity_sums",
+        "question": "Do these sums still match in the completed day?"
+      },
+      {
+        "name": "computeRecords_wallet_identity",
+        "question": "Does each wallet record belong to exactly one account?"
+      }
+    ]
+  },
+  {
+    "id": "5a",
+    "title": "Signing weight and the cap",
+    "sections": [
+      "w-for"
+    ],
+    "summary": "For the questions below, suppose the cap applies to every party. The validator exempts the two Network accounts. A bound for the simpler case cannot establish the result with exemptions.",
+    "entries": [
+      {
+        "name": "capLevel_eq",
+        "question": "Do both ways of expressing the cap give the same level?"
+      },
+      {
+        "name": "waterFill_spec",
+        "question": "With at least six parties, how many can reach the cap?"
+      },
+      {
+        "name": "level_bound",
+        "question": "How high can the cap be as a fraction of the counted weight?"
+      },
+      {
+        "name": "cap_bound",
+        "question": "Does the bound hold for each party when the cap applies to every party?"
+      },
+      {
+        "name": "largestRemainder_sum",
+        "question": "Do the integer shares from the largest remainder method add back to the amount?"
+      },
+      {
+        "name": "largestRemainder_slice",
+        "question": "Does each share differ from its rounded-down value by at most one?"
+      },
+      {
+        "name": "groupSplit_sum",
+        "question": "Does dividing a group’s weight preserve its total?"
+      },
+      {
+        "name": "partySlices_sum",
+        "question": "Does dividing a party’s weight among its keys preserve the total?"
+      },
+      {
+        "name": "roster_total",
+        "question": "Do all key shares add up to the counted total when each account has a positive share?"
+      },
+      {
+        "name": "roster_cap",
+        "question": "Does the cap still hold after dividing the weight among keys?"
+      },
+      {
+        "name": "live_hasKeys",
+        "question": "Does every account that counts have a valid authorized key?"
+      },
+      {
+        "name": "roster_cap_live",
+        "question": "With at least six active parties, what bound holds if the cap applies to them all?"
+      },
+      {
+        "name": "sixPasses_six",
+        "question": "Which example needs six passes through the cap calculation?"
+      },
+      {
+        "name": "sixPasses_level",
+        "question": "What level does the sixth pass give in that example?"
+      },
+      {
+        "name": "fivePasses_wrong",
+        "question": "How does stopping after five passes change it?"
+      }
+    ]
+  },
+  {
+    "id": "5b",
+    "title": "Exclusions and retained evidence",
+    "sections": [
+      "w-for"
+    ],
+    "summary": "An incident records when an exclusion starts and how long it lasts. Dropping old evidence must preserve exclusions. Consider two incidents 700 days apart.",
+    "entries": [
+      {
+        "name": "steps_keep_exclusions",
+        "question": "Can later evidence shorten an existing exclusion?"
+      },
+      {
+        "name": "steps_prefix",
+        "question": "Can a new incident change an earlier incident’s start or length?"
+      },
+      {
+        "name": "step_joins",
+        "question": "When does new evidence belong to an earlier incident?"
+      },
+      {
+        "name": "step_during_exclusion",
+        "question": "Can evidence proved during an exclusion start another incident?"
+      },
+      {
+        "name": "step_opens_after",
+        "question": "How long after an exclusion can the next one start?"
+      },
+      {
+        "name": "ladder_values",
+        "question": "What gives an exclusion a length of 30, 365 or 1,461 days?"
+      },
+      {
+        "name": "batch_order",
+        "question": "Does the order of faults proved on one day change the incidents?"
+      },
+      {
+        "name": "pruned_recompute_shortens",
+        "question": "Why can recalculating from the evidence still on hand end an exclusion early?"
+      },
+      {
+        "name": "prune_excluded",
+        "question": "Has each removed record’s exclusion already ended?"
+      },
+      {
+        "name": "step_prune",
+        "question": "Can dropping old records affect the next decision?"
+      },
+      {
+        "name": "steps_prune",
+        "question": "Can it affect a later sequence of decisions?"
+      },
+      {
+        "name": "run_eq_prune",
+        "question": "How do the retained records compare with keeping the whole history?"
+      },
+      {
+        "name": "pruning_keeps_exclusions",
+        "question": "Do current and future exclusions survive the removal of old records?"
+      },
+      {
+        "name": "pruning_keeps_records",
+        "question": "Does each remaining incident keep its original dates and length?"
+      },
+      {
+        "name": "pruneExample_kept_records",
+        "question": "What remains after two incidents 700 days apart and a cleanup on day 768?"
+      }
+    ]
+  },
+  {
+    "id": "10",
+    "title": "The registry hash and rule identifier",
+    "sections": [
+      "10"
+    ],
+    "summary": "An encoding gives each field a place in the input to the hash. Reasoning from equal hashes to equal records requires a separate assumption about collisions.",
+    "entries": [
+      {
+        "name": "registryHash_eq",
+        "question": "Which fields and tag go into the registry hash?"
+      },
+      {
+        "name": "tdhRuleId_eq",
+        "question": "How does the rule identifier combine the version hash and the registry hash?"
+      },
+      {
+        "name": "registryHash_binds",
+        "question": "If the hash has no collision, does one registry hash fix one record?"
+      },
+      {
+        "name": "tdhRuleId_binds",
+        "question": "Under the same assumption, does one rule identifier fix both input hashes?"
+      },
+      {
+        "name": "abi_nat_inj",
+        "question": "Can two unsigned values in range share an encoded word?"
+      },
+      {
+        "name": "intWord_inj",
+        "question": "What unique word represents each signed integer in range?"
+      },
+      {
+        "name": "abi_int_inj",
+        "question": "Does the signed encoding distinguish negative values from positive ones?"
+      },
+      {
+        "name": "abi_list_perm",
+        "question": "Can the order of the values change the encoding of a list that is sorted first?"
+      },
+      {
+        "name": "abi_list_order",
+        "question": "What does an encoded list tell you about the order of its values?"
+      }
+    ]
+  },
+  {
+    "id": "11",
+    "title": "Daily lists of wallet links and changes",
+    "sections": [
+      "6.1",
+      "6.2"
+    ],
+    "summary": "One list records confirmed pairs. Another records the wallets that acted during the day. These questions take the two days’ wallet lists as inputs. Checking the roots of those lists is a separate step.",
+    "entries": [
+      {
+        "name": "dayLists_ok",
+        "question": "Which checks must every delegation event through the cutoff pass before the lists exist?"
+      },
+      {
+        "name": "dayLists_untimed",
+        "question": "Does a missing time invalidate the lists even for a discarded event?"
+      },
+      {
+        "name": "dayLists_late",
+        "question": "What if an event in an included block has a time after the cutoff?"
+      },
+      {
+        "name": "dayLists_positions",
+        "question": "Can two events have the same position?"
+      },
+      {
+        "name": "dayLists_perm",
+        "question": "Do the same events give the same lists in any order?"
+      },
+      {
+        "name": "dayLists_actors",
+        "question": "Which wallets registered or revoked a link since the previous cutoff?"
+      },
+      {
+        "name": "dayLists_actors_sorted",
+        "question": "Does each acting wallet appear once, in address order?"
+      },
+      {
+        "name": "dayLists_registered",
+        "question": "How many distinct wallets received a registration, and which 16 does the list retain?"
+      },
+      {
+        "name": "dayLists_revoked",
+        "question": "Which 16 addresses does the list retain for revocations?"
+      },
+      {
+        "name": "dayLists_pairs",
+        "question": "Do confirmed pairs appear even when the group size keeps them apart?"
+      },
+      {
+        "name": "dayChanges_first",
+        "question": "What does the change list contain on the first day?"
+      },
+      {
+        "name": "dayChanges_later",
+        "question": "Which addresses with a record on either day belong in the next change list?"
+      }
+    ]
+  }
+]

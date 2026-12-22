@@ -1,0 +1,18 @@
+# Starts the 6529 validator's automatic updater
+# (6529-validator-update.service): 5 minutes after boot, then every 15
+# minutes, each start up to a minute later at random so a network's
+# validators don't all look at once. A run still going when the next is due
+# is left to finish.
+
+[Unit]
+Description=6529 Validator automatic update, every 15 minutes
+Documentation=https://6529.io/validator
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=15min
+RandomizedDelaySec=60
+Unit=6529-validator-update.service
+
+[Install]
+WantedBy=timers.target

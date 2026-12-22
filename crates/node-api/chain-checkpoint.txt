@@ -1,0 +1,12 @@
+# This release's 6529 chain checkpoint (CHAIN-SPEC 2.7, hook 9), embedded in
+# the validator at build time (node_api::release::CHAIN_CHECKPOINT_TEXT).
+# A new or long-off validator walks the chain down from it, restarts a store
+# older than 144 h from it, and fetches the TDH lists of the days at or below
+# it. One line:
+#
+#   networkId:epoch:slot:root:tdhDay:time
+#
+# Written at the cut from the release's own node, with the history checkpoint:
+#
+#   python3 -I packaging/scripts/chain_checkpoint.py write --data-dir DIR
+0xf2da16732d8b1807cf341522824d9942be9c3d21def66ac1ee79610191c7dedf:13610:108880:0xaba5143c34b35d8e2b6b0cb6e61b4931a2b4f6e8fe3be5f9b84847d895a440c1:20808:1797837600000

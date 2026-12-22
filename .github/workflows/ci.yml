@@ -1,0 +1,217 @@
+name: Validator
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: validator-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_INCREMENTAL: "0"
+  CARGO_PROFILE_DEV_DEBUG: "0"
+  CARGO_PROFILE_TEST_DEBUG: "0"
+
+jobs:
+  repository:
+    name: Repository
+    if: github.event.repository.visibility == 'public'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Require one history and no submodules
+        shell: bash
+        run: |
+          test "$(git rev-parse --is-shallow-repository)" = false
+          roots=$(git rev-list --max-parents=0 HEAD)
+          test "$(wc -w <<<"$roots")" -eq 1
+          git ls-files --stage | awk '$1 == "160000" {exit 1}'
+      - name: Check files before building
+        run: |
+          python3 -I -B scripts/scrub_check.py --self-test
+          python3 -I -B scripts/scrub_check.py --strict
+          python3 -I -B scripts/check_writing.py --summary
+      - name: Compare the rule tables and TDH help with their sources
+        run: |
+          python3 -I -B scripts/check_registry.py
+          python3 -I -B scripts/check_registry.py --self-test
+          python3 -I -B scripts/rule_parameters.py --check
+          python3 -I -B scripts/check_vectors.py --self-test
+          python3 -I -B crates/compare/tests/fixtures/generate.py --check
+          node scripts/check_upload_header.mjs
+          python3 -I -B crates/geo/scripts/cloud_regions.py --self-test
+          python3 -I -B crates/geo/scripts/replay_cloud_regions.py --self-test
+          python3 -I -B scripts/check_docs.py --self-test
+          python3 -I -B tools/tdhpage/build.py --check
+          python3 -I -B tools/tdhpage/test_build.py
+      - name: Resolve the workspace with the committed lockfile
+        run: cargo metadata --locked --format-version 1 > "$RUNNER_TEMP/metadata.json"
+      - name: Check the workflow rules
+        shell: bash
+        run: |
+          python3.12 -m venv "$RUNNER_TEMP/yaml"
+          echo 'PyYAML==6.0.3 --hash=sha256:ba1cc08a7ccde2d2ec775841541641e4548226580ab850948cbfda66a1befcdc' > "$RUNNER_TEMP/yaml.txt"
+          "$RUNNER_TEMP/yaml/bin/python" -I -m pip install --disable-pip-version-check --no-deps --only-binary=:all: --require-hashes -r "$RUNNER_TEMP/yaml.txt"
+          "$RUNNER_TEMP/yaml/bin/python" -I scripts/check_workflows.py --self-test
+          "$RUNNER_TEMP/yaml/bin/python" -I scripts/check_workflows.py
+
+  test:
+    name: Workspace (${{ matrix.os }})
+    needs: repository
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 300
+    env:
+      RUST_TEST_THREADS: "4"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Keep build paths short on Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: '"CARGO_TARGET_DIR=$(Join-Path $env:RUNNER_TEMP t)" >> $env:GITHUB_ENV'
+      - name: Show the Rust compiler
+        run: rustup show active-toolchain
+      - name: Require Node.js 22 or later for the page tests
+        run: node -e "if (Number(process.versions.node.split('.')[0]) < 22) process.exit(1)"
+      - name: Test the workspace
+        id: workspace-tests
+        env:
+          P2P_DELIVERY_SIMS: skip
+        run: cargo test --workspace --locked --no-fail-fast
+      - name: p2p delivery simulations, alone, one test at a time
+        if: ${{ !cancelled() && steps.workspace-tests.outcome != 'skipped' }}
+        timeout-minutes: 90
+        env:
+          P2P_DELIVERY_SIMS: run
+        run: cargo test --workspace --locked --test chain_home_delivery -- --test-threads=1 --nocapture
+
+  build:
+    name: Build and lint
+    needs: repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check formatting
+        shell: bash
+        run: |
+          for package in commit compare lightclient ethverify ethverify-b tdh-b keys protocol eth geo p2p validator node-api node node-net node-compute node-outbound node-ui releases service-sm validator-app chain-tx chain-state chain-econ chain-exec; do
+            cargo fmt -p "$package" -- --check
+          done
+      - name: Check the normal build and all test targets
+        run: |
+          cargo check --workspace --locked
+          cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Check all transaction forms and run the Rule 19 block tests
+        shell: bash
+        run: |
+          cargo test --locked -p chain-tx --test operation_guide | tee "$RUNNER_TEMP/guide.log"
+          grep -Fx 'test each_current_form_appears_once_with_its_name_and_first_rule ... ok' "$RUNNER_TEMP/guide.log"
+          cargo test --locked -p chain-block --features test-chain --test rule19_capacity --test rule19_standing --test rule19_switch | tee "$RUNNER_TEMP/rule19.log"
+          test "$(grep -Ec '^test result: ok\. [1-9][0-9]* passed; 0 failed;' "$RUNNER_TEMP/rule19.log")" -eq 3
+      - name: Check the validator without test features
+        shell: bash
+        run: |
+          tree=$(cargo tree --locked -p validator -e normal,build -f '{p} {f}' --prefix none)
+          grep -q '^node v' <<<"$tree"
+          if grep -E '^(node|node-outbound|releases|validator) v.* (.*,)?(test-support|test-feed)(,| |$)' <<<"$tree"; then
+            echo 'A test feature reached the validator build.'
+            exit 1
+          fi
+      - name: Build the validator and check its version
+        shell: bash
+        run: |
+          cargo build --release --locked -p validator
+          target/release/validator --version --json > "$RUNNER_TEMP/version.json"
+          python3 -I - "$RUNNER_TEMP/version.json" <<'PY'
+          import json, os, sys
+          from pathlib import Path
+          data = json.loads(Path(sys.argv[1]).read_bytes())
+          expected = {"build": "development", "release": "0.31.18", "tdh_rule_version": "tdh-v1.4",
+                      "commit": os.environ["GITHUB_SHA"], "chain_genesis": None}
+          for field, value in expected.items():
+              if data[field] != value:
+                  raise SystemExit(f"Unexpected {field} in the source build")
+          if "test_feed" in data:
+              raise SystemExit("The validator trusts a test release key")
+          PY
+      - name: Check the approval list with release optimizations
+        shell: bash
+        run: |
+          case_name=approvals::tests::a_release_build_uses_the_list_handed_on
+          cargo test -p chain-exec --release --locked --lib -- --exact "$case_name" | tee "$RUNNER_TEMP/approval.log"
+          grep -Fx "test $case_name ... ok" "$RUNNER_TEMP/approval.log"
+
+  vectors:
+    name: TDH vectors
+    needs: repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Require all 108 TDH results
+        shell: bash
+        run: |
+          cargo run --locked -q -p tdh-core --bin tdh-vectors -- vectors/tdh | tee "$RUNNER_TEMP/valid.log"
+          grep -Eq '^Summary: 108 of 108 vectors passed, 0 failed \([1-9][0-9]* checks\)\.$' "$RUNNER_TEMP/valid.log"
+      - name: Require a vector error on each of the 17 malformed files
+        shell: bash
+        run: |
+          status=0
+          cargo run --locked -q -p tdh-core --bin tdh-vectors -- vectors/tdh-no-vector > "$RUNNER_TEMP/invalid.log" || status=$?
+          cat "$RUNNER_TEMP/invalid.log"
+          test "$status" -eq 1
+          test "$(grep -c '^      FAIL: vector error: ' "$RUNNER_TEMP/invalid.log")" -eq 17
+          grep -Fx 'Summary: 0 of 17 vectors passed, 17 failed (17 checks).' "$RUNNER_TEMP/invalid.log"
+
+  dependencies:
+    name: cargo-deny
+    needs: repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check dependency sources, licenses and advisories
+        run: |
+          cargo install cargo-deny --version =0.20.2 --locked
+          cargo deny --locked check sources licenses
+          cargo deny --locked check advisories bans
+
+  checks:
+    name: Validator checks
+    if: always() && github.event.repository.visibility == 'public'
+    needs: [repository, test, build, vectors, dependencies]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require every job to pass
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          python3 -I - <<'PY'
+          import json, os
+          jobs = json.loads(os.environ["RESULTS"])
+          if set(jobs) != {"repository", "test", "build", "vectors", "dependencies"}:
+              raise SystemExit("Expected all five checks")
+          for job, details in jobs.items():
+              if details["result"] != "success":
+                  raise SystemExit(f"{job} ended with {details['result']}")
+          PY

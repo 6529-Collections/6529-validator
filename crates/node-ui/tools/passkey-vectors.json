@@ -1,0 +1,1211 @@
+{
+ "p256": {
+  "rfc6979": {
+   "d": "0xc9afa9d845ba75166b5c215767b1d6934e50c3db36e89b127b8a622b120f6721",
+   "Qx": "0x60fed4ba255a9d31c961eb74c6356d68c049b8923b61fa6ce669622e60f29fb6",
+   "Qy": "0x7903fe1008b8bc99a41ae9e95628bc64f2f1b20c2d7e9f5177a3c294d4462299",
+   "signatures": [
+    {
+     "message": "sample",
+     "k": "0xa6e3c57dd01abe90086538398355dd4c3b17aa873382b0f24d6129493d8aad60",
+     "r": "0xefd48b2aacb6a8fd1140dd9cd45e81d69d2c877b56aaf991c34d0ea84eaf3716",
+     "s": "0xf7cb1c942d657c41d436c7a1b6e29f65f3e900dbb9aff4064dc4ab2f843acda8",
+     "lowS": "0x0834e36ad29a83bf2bc9385e491d6099c8fdf9d1ed67aa7ea5f51f93782857a9",
+     "highS": true
+    },
+    {
+     "message": "test",
+     "k": "0xd16b6ae827f17175e040871a1c7ec3500192c4c92677336ec2537acaee0008e0",
+     "r": "0xf1abb023518351cd71d881567b1ea663ed3efcf6c5132b354f28d3b0b7d38367",
+     "s": "0x19f4113742a2b14bd25926b49c649155f267e60d3814b4c0cc84250e46f0083",
+     "lowS": "0x019f4113742a2b14bd25926b49c649155f267e60d3814b4c0cc84250e46f0083",
+     "highS": false
+    }
+   ]
+  }
+ },
+ "keyAddresses": {
+  "points": [
+   {
+    "keyType": 5,
+    "keyDesc": "0x03eb6a4b548eef3409a68dd853330900b39a8369f963b969fd0fbb07636f116b7f",
+    "keyAddress": "0x6f47fc982fb562dce155aaa0d9a1a4d615ca2c2b"
+   },
+   {
+    "keyType": 6,
+    "rpId": "6529.io",
+    "req": 1,
+    "keyDesc": "0x03eb6a4b548eef3409a68dd853330900b39a8369f963b969fd0fbb07636f116b7f0107363532392e696f",
+    "keyAddress": "0x7bb1c275f671b6121e9c5b83c457cf1b0a072527"
+   },
+   {
+    "keyType": 6,
+    "rpId": "localhost",
+    "req": 1,
+    "keyDesc": "0x03eb6a4b548eef3409a68dd853330900b39a8369f963b969fd0fbb07636f116b7f01096c6f63616c686f7374",
+    "keyAddress": "0x1f8c2ef063f201201dd49b6dd5a162c686d036be"
+   },
+   {
+    "keyType": 6,
+    "rpId": "6529.io",
+    "req": 0,
+    "keyDesc": "0x03eb6a4b548eef3409a68dd853330900b39a8369f963b969fd0fbb07636f116b7f0007363532392e696f",
+    "keyAddress": "0x1c84678921beebd0b2e5439e2eef211748c04109"
+   }
+  ],
+  "h": {
+   "keyType": 5,
+   "H": "0x31164f693e882659175278361f27e121b97dbf2c533b3c6cfd40fb41f75f8dc1",
+   "abiEncode": "0x0928b0519a7742fdd3961de3a45b23c4ca553c7787d34a88514c7b4c7f49638b00000000000000000000000000000000000000000000000000000000000000050000000000000000000000000000000000000000000000000000000000000060000000000000000000000000000000000000000000000000000000000000002103eb6a4b548eef3409a68dd853330900b39a8369f963b969fd0fbb07636f116b7f00000000000000000000000000000000000000000000000000000000000000"
+  },
+  "keyType1": {
+   "note": "keyType 1's key address is its Ethereum address, unchanged",
+   "address": "0xb567cfd4018bf170b29fe11d9a78a026c6337769"
+  }
+ },
+ "recoveryCode": {
+  "raw": "0xd8770d644654597f35e26b7226fc8a27",
+  "code": "V1VGTS26AHCQYDF2DDS2DZ4A4WC4",
+  "shown": "V1VG TS26 AHCQ YDF2 DDS2 DZ4A 4WC4",
+  "check": "C4",
+  "d": "0x8f8e1ff0069c52cc365cf0c5384fd937d93039b21f2d1c8e2addb04ffd48920e",
+  "keyDesc5": "0x027ad1270bddb0eef17bb8735dbc57868302163eefcf2cd76785c4ab6211ca9d82",
+  "keyAddress": "0xfa1967cf433377c3228bc0f541dcb0a9f676aa97",
+  "typedBack": [
+   {
+    "id": "as printed",
+    "typed": "V1VG TS26 AHCQ YDF2 DDS2 DZ4A 4WC4",
+    "accepted": true,
+    "why": ""
+   },
+   {
+    "id": "lower case, no spaces",
+    "typed": "v1vgts26ahcqydf2dds2dz4a4wc4",
+    "accepted": true,
+    "why": ""
+   },
+   {
+    "id": "O for 0 and l for 1",
+    "typed": "VlVGTS26AHCQYDF2DDS2DZ4A4WC4",
+    "accepted": true,
+    "why": ""
+   },
+   {
+    "id": "one character mistyped: the check refuses it",
+    "typed": "V1VGTT26AHCQYDF2DDS2DZ4A4WC4",
+    "accepted": false,
+    "why": "the check characters"
+   },
+   {
+    "id": "27 characters",
+    "typed": "V1VGTS26AHCQYDF2DDS2DZ4A4WC",
+    "accepted": false,
+    "why": "28 Crockford characters"
+   }
+  ]
+ },
+ "keyType5": [
+  {
+   "id": "prefix 0x02, the recovery code",
+   "txId": "0x86b358a43021735b29d13e9b9594364577e922a7495c595a809aed898dd42c54",
+   "message": "e = SHA-256(txId) = 0x89c718fc91c5b53c43ba13a5ddfb63b36c695816004dfc74ac30a093aa109eea",
+   "sig": "0xe0e8b3d0eb8d75ef53ce3de6f10d0b1d13f2d34b67c6be6156767bcda69e1e36262c66f7ed443b22c160aa3846e79fcfd03bfc54d9c9dc5e52a7fa47f754939c",
+   "proof": "0x027ad1270bddb0eef17bb8735dbc57868302163eefcf2cd76785c4ab6211ca9d82",
+   "expect": {
+    "keyAddress": "0xfa1967cf433377c3228bc0f541dcb0a9f676aa97"
+   }
+  },
+  {
+   "id": "prefix 0x03, device key 0",
+   "txId": "0x7621f5b77bd9a64800d0e77ab10dd6672bebb137febb06f574a1361fff4e98d9",
+   "message": "e = SHA-256(txId) = 0xc4fa0e775c0944ec63a6cfcccf27c3dedbdc026411cf0cadf390dddd2ddfa0f1",
+   "sig": "0xdbafcbb2c8805ed5f287364c280a0d4d271cc3a276d98b92f38e8fb3bf3f7a8a34a113c40c88a3027052469c66bf23acc65140df8c698c6e4e2de7b843ba81b3",
+   "proof": "0x03fac6910b7fdfac21e0d2428d44cfe220318af2b6a66bb17ae53103837cd9f531",
+   "expect": {
+    "keyAddress": "0x1ca919a14f44aa389224a3681d9216c82d677a83"
+   }
+  }
+ ],
+ "keyType6": [
+  {
+   "id": "Safari, form 0, https 6529.io, synced",
+   "txId": "0x52dc49643bf63136b01d35d5a7f3e3b9f4477c772a97a1ae1f35c03d9cd043a0",
+   "sig": "0xcbcf5aca7274d644a1532013d069358e93a50468eb477d5888c66056e222a2db6473c749cf07ac57ba5b64e766d7433f6485220bd59a6d9786f8c57e86380914",
+   "proof": "0x0000002a02165d83fab6d8385e1715561f1f9dd0d85e300fd8a9c9ff44992f4ad63de84c600107363532392e696f1d0000000000000000000000000000017d",
+   "clientDataJSON": "{\"type\":\"webauthn.get\",\"challenge\":\"UtxJZDv2MTawHTXVp_PjufRHfHcql6GuHzXAPZzQQ6A\",\"origin\":\"https://6529.io\"}",
+   "authenticatorData": "0x2a6da6f2a563a8f22768d1b1ba81137b5800da0722750873f195a4f2c04583391d00000000",
+   "expect": {
+    "keyAddress": "0xf699bec209043d2548510cb451ff32c84490cdb3"
+   }
+  },
+  {
+   "id": "Chrome, form 1, https 6529.io",
+   "txId": "0xb60ce5b91d740b626ef56c3171320d583c7cfac61da274471b98bc0cd955875a",
+   "sig": "0x3c51d8568108ef202a3b28a99441027b4b744a019caf804ed97b489b4902e0823c24d979776d2c8a48a4ce75cd7867f89eece4433d36f9dacd6e7ff7e5081359",
+   "proof": "0x0000002a02165d83fab6d8385e1715561f1f9dd0d85e300fd8a9c9ff44992f4ad63de84c600107363532392e696f1d0000000001000000000000000000017d",
+   "clientDataJSON": "{\"type\":\"webauthn.get\",\"challenge\":\"tgzluR10C2Ju9WwxcTINWDx8-sYdonRHG5i8DNlVh1o\",\"origin\":\"https://6529.io\",\"crossOrigin\":false}",
+   "authenticatorData": "0x2a6da6f2a563a8f22768d1b1ba81137b5800da0722750873f195a4f2c04583391d00000000",
+   "expect": {
+    "keyAddress": "0xf699bec209043d2548510cb451ff32c84490cdb3"
+   }
+  },
+  {
+   "id": "Chrome, form 1, its extra member in the tail",
+   "txId": "0x7b30b54fda32df1f603c2848975f1086142073c8b2967b1013ecd382528b5bfe",
+   "sig": "0xa58b7e9d6ddb9fa26453d8edb29c6fc03e56a5bc58bf96bb9278f8ca03c7a5d839d8093658e6c3c8e98c439b14f7f2ea3ab48b8e4838b3e7593c8a226b3c8819",
+   "proof": "0x0000002a02165d83fab6d8385e1715561f1f9dd0d85e300fd8a9c9ff44992f4ad63de84c600107363532392e696f1d00000000010000000000000000006e2c226f746865725f6b6579735f63616e5f62655f61646465645f68657265223a22646f206e6f7420636f6d7061726520636c69656e74446174614a534f4e20616761696e737420612074656d706c6174652e205365652068747470733a2f2f676f6f2e676c2f796162506578227d",
+   "clientDataJSON": "{\"type\":\"webauthn.get\",\"challenge\":\"ezC1T9oy3x9gPChIl18QhhQgc8iylnsQE-zTglKLW_4\",\"origin\":\"https://6529.io\",\"crossOrigin\":false,\"other_keys_can_be_added_here\":\"do not compare clientDataJSON against a template. See https://goo.gl/yabPex\"}",
+   "authenticatorData": "0x2a6da6f2a563a8f22768d1b1ba81137b5800da0722750873f195a4f2c04583391d00000000",
+   "expect": {
+    "keyAddress": "0xf699bec209043d2548510cb451ff32c84490cdb3"
+   }
+  },
+  {
+   "id": "validator app, http://localhost:3101, Windows Hello, device-bound, signCount 12",
+   "txId": "0x442a3fd546df4e75e7490c089441e7501e1da05f6a8f0c79f448e3552682b42f",
+   "sig": "0x008762799037d0561a73c5b33dd3ebcc1860c44c2e22af676fe6c4459bc185c751ffa50a72fd268653c3f7f2869eeadd69c7133dea24f1f151abc2cbba4b01c7",
+   "proof": "0x0000002c03fd3bb1aaf61e63a9a2bdb045e523540aaa70cbe9a26993f04c191d991e1210de01096c6f63616c686f7374050000000c010c1d00000000000000017d",
+   "clientDataJSON": "{\"type\":\"webauthn.get\",\"challenge\":\"RCo_1UbfTnXnSQwIlEHnUB4doF9qjwx59EjjVSaCtC8\",\"origin\":\"http://localhost:3101\",\"crossOrigin\":false}",
+   "authenticatorData": "0x49960de5880e8c687434170f6476605b8fe4aeb9a28632c7995cf3ba831d9763050000000c",
+   "expect": {
+    "keyAddress": "0x1bc61ecda50a5d256e1e25b4c119312680bea8ff"
+   }
+  },
+  {
+   "id": "http://localhost, port 0",
+   "txId": "0x2bfc23b0ea5a4c4d7d92501e1dc398d887014ea3df80273a3942149e28a4a9fb",
+   "sig": "0xf42c48ff1a2341c71f23afa3c09a6bc72c7bc0a0550de62ee140d3982e10a86673de48757ffac1cb67eb16158a883d2c8fa2fb9d294528064945daef1d07d269",
+   "proof": "0x0000002c03fd3bb1aaf61e63a9a2bdb045e523540aaa70cbe9a26993f04c191d991e1210de01096c6f63616c686f7374050000000001000000000000000000017d",
+   "clientDataJSON": "{\"type\":\"webauthn.get\",\"challenge\":\"K_wjsOpaTE19klAeHcOY2IcBTqPfgCc6OUIUniikqfs\",\"origin\":\"http://localhost\",\"crossOrigin\":false}",
+   "authenticatorData": "0x49960de5880e8c687434170f6476605b8fe4aeb9a28632c7995cf3ba831d97630500000000",
+   "expect": {
+    "keyAddress": "0x1bc61ecda50a5d256e1e25b4c119312680bea8ff"
+   }
+  },
+  {
+   "id": "security key without UV, req 0",
+   "txId": "0xafd6ae79c095f5a5d670ac34e9bb13790147465891c759734c57575e9b762737",
+   "sig": "0xd1a9d504cdd5a5a2d11af03c43ed460d8feab93ae12a02d3b62374cc862dfa1e253cace4e6b6e142ad7ba33a520a6270851b26f12018657d77349c415bd76b40",
+   "proof": "0x0000002a0304c777e3df42f892da80e530cfb88d2cbf1627e6600b5585d4119cbfb6496d6f0007363532392e696f010000005801000000000000000000017d",
+   "clientDataJSON": "{\"type\":\"webauthn.get\",\"challenge\":\"r9auecCV9aXWcKw06bsTeQFHRliRx1lzTFdXXpt2Jzc\",\"origin\":\"https://6529.io\",\"crossOrigin\":false}",
+   "authenticatorData": "0x2a6da6f2a563a8f22768d1b1ba81137b5800da0722750873f195a4f2c04583390100000058",
+   "expect": {
+    "keyAddress": "0x92d018b9c91d769fdfb9e79873c75f9a736a1571"
+   }
+  },
+  {
+   "id": "reserved flag bits 1 and 5 set: ignored",
+   "txId": "0x7241fb471d3ded7cb4c94b060e60702067aba3f6e5d3d483598d6b747dd49dde",
+   "sig": "0x131f028cd709d9dc339eba1777495ea8857da33fbbd3ed28f19b1f0fd9c58a0b3e623cb1350309f659724dbd04eb77407e90d914f3e312c47ffa30ac35f7bc4f",
+   "proof": "0x0000002a02165d83fab6d8385e1715561f1f9dd0d85e300fd8a9c9ff44992f4ad63de84c600107363532392e696f3f0000000001000000000000000000017d",
+   "clientDataJSON": "{\"type\":\"webauthn.get\",\"challenge\":\"ckH7Rx097Xy0yUsGDmBwIGero_bl09SDWY1rdH3Und4\",\"origin\":\"https://6529.io\",\"crossOrigin\":false}",
+   "authenticatorData": "0x2a6da6f2a563a8f22768d1b1ba81137b5800da0722750873f195a4f2c04583393f00000000",
+   "expect": {
+    "keyAddress": "0xf699bec209043d2548510cb451ff32c84490cdb3"
+   }
+  },
+  {
+   "id": "an Android-style extra member in the tail",
+   "txId": "0xb27788b8d2b7842b56d6e1cfee88fe7736157aec9800ed2105969e85bb8eb5df",
+   "sig": "0x49e8f7362357b45244dd4366513350c538635c04ca37bd6722f30234209c67ff7b0ba06f70d113d9e7749296c62b6657ba38aed0cd6928c863f10ce5dd572f08",
+   "proof": "0x0000002a02165d83fab6d8385e1715561f1f9dd0d85e300fd8a9c9ff44992f4ad63de84c600107363532392e696f1d00000000010000000000000000002b2c22616e64726f69645061636b6167654e616d65223a22636f6d2e616e64726f69642e6368726f6d65227d",
+   "clientDataJSON": "{\"type\":\"webauthn.get\",\"challenge\":\"sneIuNK3hCtW1uHP7oj-dzYVeuyYAO0hBZaehbuOtd8\",\"origin\":\"https://6529.io\",\"crossOrigin\":false,\"androidPackageName\":\"com.android.chrome\"}",
+   "authenticatorData": "0x2a6da6f2a563a8f22768d1b1ba81137b5800da0722750873f195a4f2c04583391d00000000",
+   "expect": {
+    "keyAddress": "0xf699bec209043d2548510cb451ff32c84490cdb3"
+   }
+  },
+  {
+   "id": "a batch of 8, the most",
+   "batch": [
+    "0x232c8871657898f8ff6b1ec8a9fb874fdf0cf3d3cbf3d3707d23471453d1f035",
+    "0x80e02b1a8bf996822acc9643c33fd6f66519089cb10707d227ce765739e31bcd",
+    "0x83d61fd86c83579c5c64f2ee43a1c41495d7d1d6926340ef89c907d7d702e657",
+    "0x892e2ec4aec09284292cf9cff4662f176b39126629ccc7af2e39a358ebf36b2d",
+    "0xa643f7d3f26b4898e0bf00d2b81cfa63cc0c5c8fa1fad24b244bcb053c282ed4",
+    "0xa85fbadbdf9ec0703016e39df48e016fb1dc40d0b4e6f53f4bcfaa456a2528b4",
+    "0xdb8c5c4a06b97c6b8b725486205403ffe3bc7c080bc7c991842defb19e4313c5",
+    "0xecab7bd755ab678d4e9443b9fa029c62e75f814fa53a2859869cf2bdb56b820c"
+   ],
+   "challenge": "0xa6c5d34eb599b1f018e5467ca6f60386356cd08f3bbdafe2cc869b70b9647d7f",
+   "sig": "0x2ac9e0952d8bda1c2eedad80b9806466b3ddf2bdbb5e473bc032c23db39d0930130428a75b11999d83b2a3d90d89466bfce8876f84dd376d32a8a88ab0a0f53e",
+   "proof": "0x0000002a02165d83fab6d8385e1715561f1f9dd0d85e300fd8a9c9ff44992f4ad63de84c600107363532392e696f1d0000000001000000000008232c8871657898f8ff6b1ec8a9fb874fdf0cf3d3cbf3d3707d23471453d1f03580e02b1a8bf996822acc9643c33fd6f66519089cb10707d227ce765739e31bcd83d61fd86c83579c5c64f2ee43a1c41495d7d1d6926340ef89c907d7d702e657892e2ec4aec09284292cf9cff4662f176b39126629ccc7af2e39a358ebf36b2da643f7d3f26b4898e0bf00d2b81cfa63cc0c5c8fa1fad24b244bcb053c282ed4a85fbadbdf9ec0703016e39df48e016fb1dc40d0b4e6f53f4bcfaa456a2528b4db8c5c4a06b97c6b8b725486205403ffe3bc7c080bc7c991842defb19e4313c5ecab7bd755ab678d4e9443b9fa029c62e75f814fa53a2859869cf2bdb56b820c000000017d",
+   "clientDataJSON": "{\"type\":\"webauthn.get\",\"challenge\":\"psXTTrWZsfAY5UZ8pvYDhjVs0I87va_izIabcLlkfX8\",\"origin\":\"https://6529.io\",\"crossOrigin\":false}",
+   "each": [
+    {
+     "txId": "0x232c8871657898f8ff6b1ec8a9fb874fdf0cf3d3cbf3d3707d23471453d1f035",
+     "expect": {
+      "keyAddress": "0xf699bec209043d2548510cb451ff32c84490cdb3"
+     }
+    },
+    {
+     "txId": "0x80e02b1a8bf996822acc9643c33fd6f66519089cb10707d227ce765739e31bcd",
+     "expect": {
+      "keyAddress": "0xf699bec209043d2548510cb451ff32c84490cdb3"
+     }
+    },
+    {
+     "txId": "0x83d61fd86c83579c5c64f2ee43a1c41495d7d1d6926340ef89c907d7d702e657",
+     "expect": {
+      "keyAddress": "0xf699bec209043d2548510cb451ff32c84490cdb3"
+     }
+    },
+    {
+     "txId": "0x892e2ec4aec09284292cf9cff4662f176b39126629ccc7af2e39a358ebf36b2d",
+     "expect": {
+      "keyAddress": "0xf699bec209043d2548510cb451ff32c84490cdb3"
+     }
+    },
+    {
+     "txId": "0xa643f7d3f26b4898e0bf00d2b81cfa63cc0c5c8fa1fad24b244bcb053c282ed4",
+     "expect": {
+      "keyAddress": "0xf699bec209043d2548510cb451ff32c84490cdb3"
+     }
+    },
+    {
+     "txId": "0xa85fbadbdf9ec0703016e39df48e016fb1dc40d0b4e6f53f4bcfaa456a2528b4",
+     "expect": {
+      "keyAddress": "0xf699bec209043d2548510cb451ff32c84490cdb3"
+     }
+    },
+    {
+     "txId": "0xdb8c5c4a06b97c6b8b725486205403ffe3bc7c080bc7c991842defb19e4313c5",
+     "expect": {
+      "keyAddress": "0xf699bec209043d2548510cb451ff32c84490cdb3"
+     }
+    },
+    {
+     "txId": "0xecab7bd755ab678d4e9443b9fa029c62e75f814fa53a2859869cf2bdb56b820c",
+     "expect": {
+      "keyAddress": "0xf699bec209043d2548510cb451ff32c84490cdb3"
+     }
+    }
+   ]
+  },
+  {
+   "id": "a batch of 3: one assertion signs three transactions",
+   "batch": [
+    "0x5391276aa902cc54bd1971a51524392f9b62e83b23a8246fa9a415d66ed59aeb",
+    "0x6d515091ceda05df02d8798c2e6abea81bea8de6eacb124b32c3ab5ec628abfc",
+    "0xf291d7c87d5257773bf23ef866cb9fce8fd671dd4a43074604f8cb69d2128b48"
+   ],
+   "challenge": "0x95bdb71a9e2e49857e954176df3a452ac259c52ae58f19064d494f90e1073786",
+   "sig": "0x7c6a1ee11892a4ac1624384a1d644544f7a9d0e56be8127f1b0939f352840d331469ea1c7af3376fa704eaa046095a93968d0ef3b81c02451db0627401502c2c",
+   "proof": "0x0000002a02165d83fab6d8385e1715561f1f9dd0d85e300fd8a9c9ff44992f4ad63de84c600107363532392e696f1d00000000010000000000035391276aa902cc54bd1971a51524392f9b62e83b23a8246fa9a415d66ed59aeb6d515091ceda05df02d8798c2e6abea81bea8de6eacb124b32c3ab5ec628abfcf291d7c87d5257773bf23ef866cb9fce8fd671dd4a43074604f8cb69d2128b48000000017d",
+   "clientDataJSON": "{\"type\":\"webauthn.get\",\"challenge\":\"lb23Gp4uSYV-lUF23zpFKsJZxSrljxkGTUlPkOEHN4Y\",\"origin\":\"https://6529.io\",\"crossOrigin\":false}",
+   "each": [
+    {
+     "txId": "0x5391276aa902cc54bd1971a51524392f9b62e83b23a8246fa9a415d66ed59aeb",
+     "expect": {
+      "keyAddress": "0xf699bec209043d2548510cb451ff32c84490cdb3"
+     }
+    },
+    {
+     "txId": "0x6d515091ceda05df02d8798c2e6abea81bea8de6eacb124b32c3ab5ec628abfc",
+     "expect": {
+      "keyAddress": "0xf699bec209043d2548510cb451ff32c84490cdb3"
+     }
+    },
+    {
+     "txId": "0xf291d7c87d5257773bf23ef866cb9fce8fd671dd4a43074604f8cb69d2128b48",
+     "expect": {
+      "keyAddress": "0xf699bec209043d2548510cb451ff32c84490cdb3"
+     }
+    }
+   ]
+  }
+ ],
+ "refusals": [
+  {
+   "id": "high s",
+   "keyType": 5,
+   "txId": "0xbfbcdd3f95e4a55419f6cb241cb65d1f0b687c47077b02e19d568cbe38f25fda",
+   "sig": "0x8bb151dfd1ed857fa960dbf70ccd9c5f934aa87a99fed62939e69c84495c1abab7b2c37041490e1fba1e67182cc94f7e840402c75090a9d76a44934f697aa7e9",
+   "proof": "0x02165d83fab6d8385e1715561f1f9dd0d85e300fd8a9c9ff44992f4ad63de84c60",
+   "expect": {
+    "code": "0x0202",
+    "detail": "0x02000001",
+    "why": "high s"
+   }
+  },
+  {
+   "id": "bad prefix 0x04",
+   "keyType": 5,
+   "txId": "0xbfbcdd3f95e4a55419f6cb241cb65d1f0b687c47077b02e19d568cbe38f25fda",
+   "sig": "0x8bb151dfd1ed857fa960dbf70ccd9c5f934aa87a99fed62939e69c84495c1aba484d3c8ebeb6f1e145e198e7d336b08138e2f7e65686f4ad8975377392e87d68",
+   "proof": "0x04165d83fab6d8385e1715561f1f9dd0d85e300fd8a9c9ff44992f4ad63de84c60",
+   "expect": {
+    "code": "0x0215",
+    "detail": "0x02000001",
+    "why": "length or prefix"
+   }
+  },
+  {
+   "id": "x off the curve (x = 1)",
+   "keyType": 5,
+   "txId": "0xbfbcdd3f95e4a55419f6cb241cb65d1f0b687c47077b02e19d568cbe38f25fda",
+   "sig": "0x8bb151dfd1ed857fa960dbf70ccd9c5f934aa87a99fed62939e69c84495c1aba484d3c8ebeb6f1e145e198e7d336b08138e2f7e65686f4ad8975377392e87d68",
+   "proof": "0x020000000000000000000000000000000000000000000000000000000000000001",
+   "expect": {
+    "code": "0x0215",
+    "detail": "0x02000001",
+    "why": "x is not on the curve"
+   }
+  },
+  {
+   "id": "x = p",
+   "keyType": 5,
+   "txId": "0xbfbcdd3f95e4a55419f6cb241cb65d1f0b687c47077b02e19d568cbe38f25fda",
+   "sig": "0x8bb151dfd1ed857fa960dbf70ccd9c5f934aa87a99fed62939e69c84495c1aba484d3c8ebeb6f1e145e198e7d336b08138e2f7e65686f4ad8975377392e87d68",
+   "proof": "0x03ffffffff00000001000000000000000000000000ffffffffffffffffffffffff",
+   "expect": {
+    "code": "0x0215",
+    "detail": "0x02000001",
+    "why": "x not below p"
+   }
+  },
+  {
+   "id": "proof of 34 bytes",
+   "keyType": 5,
+   "txId": "0xbfbcdd3f95e4a55419f6cb241cb65d1f0b687c47077b02e19d568cbe38f25fda",
+   "sig": "0x8bb151dfd1ed857fa960dbf70ccd9c5f934aa87a99fed62939e69c84495c1aba484d3c8ebeb6f1e145e198e7d336b08138e2f7e65686f4ad8975377392e87d68",
+   "proof": "0x02165d83fab6d8385e1715561f1f9dd0d85e300fd8a9c9ff44992f4ad63de84c6000",
+   "expect": {
+    "code": "0x0215",
+    "detail": "0x02000001",
+    "why": "proof of 33 bytes"
+   }
+  },
+  {
+   "id": "another transaction's signature",
+   "keyType": 5,
+   "txId": "0xbfbcdd3f95e4a55419f6cb241cb65d1f0b687c47077b02e19d568cbe38f25fda",
+   "sig": "0x968059059107adcff09176a916a30f919145faa5324391a568d4104e150f9eed32ce042920f663595d0e6a58c7d224334ef3ec0aa02d241500ed7074fe070137",
+   "proof": "0x02165d83fab6d8385e1715561f1f9dd0d85e300fd8a9c9ff44992f4ad63de84c60",
+   "expect": {
+    "code": "0x0201",
+    "detail": "0x02000001",
+    "why": "ECDSA"
+   }
+  },
+  {
+   "id": "r = 0",
+   "keyType": 6,
+   "txId": "0xbfbcdd3f95e4a55419f6cb241cb65d1f0b687c47077b02e19d568cbe38f25fda",
+   "sig": "0x00000000000000000000000000000000000000000000000000000000000000000bdad73e9a226ad1ad8920509d5c343af3505abc0353474cdda0e7cb4d274daa",
+   "proof": "0x0000002a02165d83fab6d8385e1715561f1f9dd0d85e300fd8a9c9ff44992f4ad63de84c600107363532392e696f050000000001000000000000000000017d",
+   "expect": {
+    "code": "0x0201",
+    "detail": "0x02000001",
+    "why": "r or s out of range"
+   }
+  },
+  {
+   "id": "UP clear",
+   "keyType": 6,
+   "txId": "0xbfbcdd3f95e4a55419f6cb241cb65d1f0b687c47077b02e19d568cbe38f25fda",
+   "sig": "0xa41fd76dd40bbc4062a581a6341d3fd04decb61325b4481179b8b6335beede0922b01515d8b0496805bf628bd8b44302bb2ae482377fdf3ebe066b34205d22e4",
+   "proof": "0x0000002a02165d83fab6d8385e1715561f1f9dd0d85e300fd8a9c9ff44992f4ad63de84c600107363532392e696f040000000001000000000000000000017d",
+   "expect": {
+    "code": "0x0211",
+    "detail": "0x02000001",
+    "why": "flags"
+   }
+  },
+  {
+   "id": "UV clear with req bit 0 set",
+   "keyType": 6,
+   "txId": "0xbfbcdd3f95e4a55419f6cb241cb65d1f0b687c47077b02e19d568cbe38f25fda",
+   "sig": "0xf12f96e1970545fcc62d49f4585b471e71aac55df720b4fdcb886d4aff28603f3b695a1ca7ede030a80cddb170fb8ce6fddd5eaa3a8e4cb394f70161f16bbf25",
+   "proof": "0x0000002a02165d83fab6d8385e1715561f1f9dd0d85e300fd8a9c9ff44992f4ad63de84c600107363532392e696f010000000001000000000000000000017d",
+   "expect": {
+    "code": "0x0211",
+    "detail": "0x02000001",
+    "why": "flags"
+   }
+  },
+  {
+   "id": "AT set",
+   "keyType": 6,
+   "txId": "0xbfbcdd3f95e4a55419f6cb241cb65d1f0b687c47077b02e19d568cbe38f25fda",
+   "sig": "0x8473b6d4dd2db81b5f4778a4c086394a6dc504455259932eb0e83ce9ed7a0a58777c4d8be542e39d707516a446b6843e0a5c0ff1496aaed9fb6538a5dd692ba4",
+   "proof": "0x0000002a02165d83fab6d8385e1715561f1f9dd0d85e300fd8a9c9ff44992f4ad63de84c600107363532392e696f450000000001000000000000000000017d",
+   "expect": {
+    "code": "0x0211",
+    "detail": "0x02000001",
+    "why": "flags"
+   }
+  },
+  {
+   "id": "ED set",
+   "keyType": 6,
+   "txId": "0xbfbcdd3f95e4a55419f6cb241cb65d1f0b687c47077b02e19d568cbe38f25fda",
+   "sig": "0x070881516f7f34a1d563a5d89f88b2e5603397dc3df704be9b9bf71b1220594778639cab7e8d31d275ec4b8764284dc1df15f949196c90eac943b9b96131f4fe",
+   "proof": "0x0000002a02165d83fab6d8385e1715561f1f9dd0d85e300fd8a9c9ff44992f4ad63de84c600107363532392e696f850000000001000000000000000000017d",
+   "expect": {
+    "code": "0x0211",
+    "detail": "0x02000001",
+    "why": "flags"
+   }
+  },
+  {
+   "id": "req 2",
+   "keyType": 6,
+   "txId": "0xbfbcdd3f95e4a55419f6cb241cb65d1f0b687c47077b02e19d568cbe38f25fda",
+   "sig": "0xd4cee57d74fff17d6236a1c61eb3b6e8044055b4bb15f99d3e8d73be20bb7fab0bdad73e9a226ad1ad8920509d5c343af3505abc0353474cdda0e7cb4d274daa",
+   "proof": "0x0000002a02165d83fab6d8385e1715561f1f9dd0d85e300fd8a9c9ff44992f4ad63de84c600207363532392e696f050000000001000000000000000000017d",
+   "expect": {
+    "code": "0x0215",
+    "detail": "0x02000001",
+    "why": "req bits 1-7 not zero"
+   }
+  },
+  {
+   "id": "tail with \"origin\"",
+   "keyType": 6,
+   "txId": "0xbfbcdd3f95e4a55419f6cb241cb65d1f0b687c47077b02e19d568cbe38f25fda",
+   "sig": "0x14d2b21728bae6e073a14ecc10de0641eef152601726809e00b73e163b8b1e3e36667630db46249a2d13bb9ff06d7fc1db986f6858a3f20e27f9b3a7b7097b63",
+   "proof": "0x0000002a02165d83fab6d8385e1715561f1f9dd0d85e300fd8a9c9ff44992f4ad63de84c600107363532392e696f050000000001000000000000000000262c226f726967696e223a2268747470733a2f2f656c736577686572652e6578616d706c65227d",
+   "expect": {
+    "code": "0x0210",
+    "detail": "0x02000001",
+    "why": "form or tail"
+   }
+  },
+  {
+   "id": "tail with \"crossOrigin\"",
+   "keyType": 6,
+   "txId": "0xbfbcdd3f95e4a55419f6cb241cb65d1f0b687c47077b02e19d568cbe38f25fda",
+   "sig": "0xe5ca93d52f0da0f08214f60c952f50a2ac0acfb32331ca4f49ed52f8cc4571550c7e6b6c86896211e0652b5d60de6cf682d3c52fb39a235b38412f3a6ea72fdc",
+   "proof": "0x0000002a02165d83fab6d8385e1715561f1f9dd0d85e300fd8a9c9ff44992f4ad63de84c600107363532392e696f050000000001000000000000000000142c2263726f73734f726967696e223a747275657d",
+   "expect": {
+    "code": "0x0210",
+    "detail": "0x02000001",
+    "why": "form or tail"
+   }
+  },
+  {
+   "id": "tail with \"type\"",
+   "keyType": 6,
+   "txId": "0xbfbcdd3f95e4a55419f6cb241cb65d1f0b687c47077b02e19d568cbe38f25fda",
+   "sig": "0xfc72bae8c77f94782942a56a847ff74c02617aa9c9bfaa76a116261ad60394e81525a129ad8c23a603e107e813d557dceeff563eaa9b12a43212093d699f7f05",
+   "proof": "0x0000002a02165d83fab6d8385e1715561f1f9dd0d85e300fd8a9c9ff44992f4ad63de84c600107363532392e696f0500000000010000000000000000001a2c2274797065223a22776562617574686e2e637265617465227d",
+   "expect": {
+    "code": "0x0210",
+    "detail": "0x02000001",
+    "why": "form or tail"
+   }
+  },
+  {
+   "id": "a backslash in the tail: \"\\u006frigin\" spells origin",
+   "keyType": 6,
+   "txId": "0xbfbcdd3f95e4a55419f6cb241cb65d1f0b687c47077b02e19d568cbe38f25fda",
+   "sig": "0x20006e4fe531bc2f5e46f7ad2fb5a8b6aa08ccd969c131ec5c3a4405c17cd4cd49e9e8e7aaaa23efcc778d9047049322405169facecfa6b475ac79fbaf08fa71",
+   "proof": "0x0000002a02165d83fab6d8385e1715561f1f9dd0d85e300fd8a9c9ff44992f4ad63de84c600107363532392e696f0500000000010000000000000000002b2c225c7530303666726967696e223a2268747470733a2f2f656c736577686572652e6578616d706c65227d",
+   "expect": {
+    "code": "0x0210",
+    "detail": "0x02000001",
+    "why": "form or tail"
+   }
+  },
+  {
+   "id": "161-byte tail",
+   "keyType": 6,
+   "txId": "0xbfbcdd3f95e4a55419f6cb241cb65d1f0b687c47077b02e19d568cbe38f25fda",
+   "sig": "0x7c521c3b47d34745af097bac2427e28439b42a2e065f39fc258170385ecfc3266fd8be5fda5e025789b1d3b98700c80e0b4802ef5c04410ba40859f45639b051",
+   "proof": "0x0000002a02165d83fab6d8385e1715561f1f9dd0d85e300fd8a9c9ff44992f4ad63de84c600107363532392e696f050000000001000000000000000000a12c2278223a22616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161227d",
+   "expect": {
+    "code": "0x0210",
+    "detail": "0x02000001",
+    "why": "tail outside 1-160 bytes"
+   }
+  },
+  {
+   "id": "byte 0x7F in the tail",
+   "keyType": 6,
+   "txId": "0xbfbcdd3f95e4a55419f6cb241cb65d1f0b687c47077b02e19d568cbe38f25fda",
+   "sig": "0x58074657e425723c757fda03b78d29a5e37fcf005151d5577ac63b985a3ab952548c31399dec742c5673107a77115e35a628d20860eb203caf8de053fffe6227",
+   "proof": "0x0000002a02165d83fab6d8385e1715561f1f9dd0d85e300fd8a9c9ff44992f4ad63de84c600107363532392e696f050000000001000000000000000000092c2278223a227f227d",
+   "expect": {
+    "code": "0x0210",
+    "detail": "0x02000001",
+    "why": "form or tail"
+   }
+  },
+  {
+   "id": "tail not ending in }",
+   "keyType": 6,
+   "txId": "0xbfbcdd3f95e4a55419f6cb241cb65d1f0b687c47077b02e19d568cbe38f25fda",
+   "sig": "0x937a440a9bbac7217184fd8b1b0717627098e4cb3a1f5d2f824afe9da1f854a7724d02f0fa940aafd740616a192cff8dfc5fea610ce6149232adb57212c61470",
+   "proof": "0x0000002a02165d83fab6d8385e1715561f1f9dd0d85e300fd8a9c9ff44992f4ad63de84c600107363532392e696f050000000001000000000000000000062c2278223a31",
+   "expect": {
+    "code": "0x0210",
+    "detail": "0x02000001",
+    "why": "form or tail"
+   }
+  },
+  {
+   "id": "form 2",
+   "keyType": 6,
+   "txId": "0xbfbcdd3f95e4a55419f6cb241cb65d1f0b687c47077b02e19d568cbe38f25fda",
+   "sig": "0xd2b08e96e20f570f317de4ad65fdd7d13d28277b88b22cb0ea1f3d18cc83721460a2a21083ba4543fa1faa0b1402d6fb8cc7cc9bda9bcafa2690da221a037ba3",
+   "proof": "0x0000002a02165d83fab6d8385e1715561f1f9dd0d85e300fd8a9c9ff44992f4ad63de84c600107363532392e696f050000000002000000000000000000017d",
+   "expect": {
+    "code": "0x0210",
+    "detail": "0x02000001",
+    "why": "form or tail"
+   }
+  },
+  {
+   "id": "a subdomain's page using the parent rpId",
+   "keyType": 6,
+   "txId": "0xbfbcdd3f95e4a55419f6cb241cb65d1f0b687c47077b02e19d568cbe38f25fda",
+   "sig": "0xabbbd4072b9483b69080de9bc5dd5f91028419d12f46b6d8b8ac878edbbc74d74b026041518d90c3c24c2f95904bb89031d35a2ea59ce060d021ea9f03d4fc1e",
+   "proof": "0x0000002a02165d83fab6d8385e1715561f1f9dd0d85e300fd8a9c9ff44992f4ad63de84c600107363532392e696f050000000001000000000000000000017d",
+   "expect": {
+    "code": "0x0201",
+    "detail": "0x02000001",
+    "why": "ECDSA"
+   }
+  },
+  {
+   "id": "a port on an https rpId",
+   "keyType": 6,
+   "txId": "0xbfbcdd3f95e4a55419f6cb241cb65d1f0b687c47077b02e19d568cbe38f25fda",
+   "sig": "0xd4cee57d74fff17d6236a1c61eb3b6e8044055b4bb15f99d3e8d73be20bb7fab0bdad73e9a226ad1ad8920509d5c343af3505abc0353474cdda0e7cb4d274daa",
+   "proof": "0x0000002a02165d83fab6d8385e1715561f1f9dd0d85e300fd8a9c9ff44992f4ad63de84c600107363532392e696f05000000000101bb00000000000000017d",
+   "expect": {
+    "code": "0x0210",
+    "detail": "0x02000001",
+    "why": "a port on an https rpId"
+   }
+  },
+  {
+   "id": "localhost port 80: port 0 is http's one encoding",
+   "keyType": 6,
+   "txId": "0xbfbcdd3f95e4a55419f6cb241cb65d1f0b687c47077b02e19d568cbe38f25fda",
+   "sig": "0xc20f993b5a286ab85c89604b563160fd5d0cd566b0ef1253dfb33fcbc67d3ea771352dfce0dc4aa890687b820c4c23d505c60a4d528a97a4f4c5ffeb72462cf2",
+   "proof": "0x0000002c02165d83fab6d8385e1715561f1f9dd0d85e300fd8a9c9ff44992f4ad63de84c6001096c6f63616c686f7374050000000001005000000000000000017d",
+   "expect": {
+    "code": "0x0210",
+    "detail": "0x02000001",
+    "why": "localhost port 80"
+   }
+  },
+  {
+   "id": "rpId in upper case",
+   "keyType": 6,
+   "txId": "0xbfbcdd3f95e4a55419f6cb241cb65d1f0b687c47077b02e19d568cbe38f25fda",
+   "sig": "0xbd1fdfadf6106548e322f46c9f50461092ea5a4b137ca2161f37862574aaacce04cf3e57bcdb3e0ed61908df9dfd4a56bb13c7d0073600464ed69cee3dc124be",
+   "proof": "0x0000002a02165d83fab6d8385e1715561f1f9dd0d85e300fd8a9c9ff44992f4ad63de84c600107363532392e494f050000000001000000000000000000017d",
+   "expect": {
+    "code": "0x0215",
+    "detail": "0x02000001",
+    "why": "rpId grammar"
+   }
+  },
+  {
+   "id": "rpId with a label ending in -",
+   "keyType": 6,
+   "txId": "0xbfbcdd3f95e4a55419f6cb241cb65d1f0b687c47077b02e19d568cbe38f25fda",
+   "sig": "0xe719219abdb51f188fdf5cc4f06cfb8c042aa944ab209cd1d235db53e5ff35433d29fb79dd769be14dd7141ed36d362b6a9ea618456f0f32cbed753fdf7661db",
+   "proof": "0x0000002d02165d83fab6d8385e1715561f1f9dd0d85e300fd8a9c9ff44992f4ad63de84c60010a782d2e363532392e696f050000000001000000000000000000017d",
+   "expect": {
+    "code": "0x0215",
+    "detail": "0x02000001",
+    "why": "rpId grammar"
+   }
+  },
+  {
+   "id": "a batch without this txId",
+   "keyType": 6,
+   "txId": "0xbfbcdd3f95e4a55419f6cb241cb65d1f0b687c47077b02e19d568cbe38f25fda",
+   "sig": "0x64c4f911f10327dfc1f58434b42fee49ffa3f1af6d48477461f09a70a0db132d13eee1d2e8ee5ea74f5e214d6079affcc588385246599b9287cee3867eb40bbc",
+   "proof": "0x0000002a02165d83fab6d8385e1715561f1f9dd0d85e300fd8a9c9ff44992f4ad63de84c600107363532392e696f0500000000010000000000032acfee5c58a02a80a5380cc83731ce53be6dc50d886f9234e4231bc1f0bcc4a87f11f2bb9365c6fcf40979e9abd6a59bd4792b965a81f20d191433906903303398afe41b0455bf4a996c99ab56482ae83f1e159035caacdf8672ad3c19419661000000017d",
+   "expect": {
+    "code": "0x0210",
+    "detail": "0x02000001",
+    "why": "batch"
+   }
+  },
+  {
+   "id": "a batch not ascending",
+   "keyType": 6,
+   "txId": "0xbfbcdd3f95e4a55419f6cb241cb65d1f0b687c47077b02e19d568cbe38f25fda",
+   "sig": "0x2831cc170f3c08395788d15d22688cc49f6d837129cfc53cc1de6817002848aa228db4d4f41a57b830bf256e1eafe919846e16401ee93babadb140c28a2de11b",
+   "proof": "0x0000002a02165d83fab6d8385e1715561f1f9dd0d85e300fd8a9c9ff44992f4ad63de84c600107363532392e696f0500000000010000000000037f11f2bb9365c6fcf40979e9abd6a59bd4792b965a81f20d19143390690330332acfee5c58a02a80a5380cc83731ce53be6dc50d886f9234e4231bc1f0bcc4a8bfbcdd3f95e4a55419f6cb241cb65d1f0b687c47077b02e19d568cbe38f25fda000000017d",
+   "expect": {
+    "code": "0x0210",
+    "detail": "0x02000001",
+    "why": "batch"
+   }
+  },
+  {
+   "id": "a batch of one",
+   "keyType": 6,
+   "txId": "0xbfbcdd3f95e4a55419f6cb241cb65d1f0b687c47077b02e19d568cbe38f25fda",
+   "sig": "0xf681a26ab2cccbe23857a71a69742e2be69143e4727c16aad25f1050047db1690eca4d7593c5879ab1cfbf7848d79f6963406cacfaa891b6db6201ef8285a57d",
+   "proof": "0x0000002a02165d83fab6d8385e1715561f1f9dd0d85e300fd8a9c9ff44992f4ad63de84c600107363532392e696f050000000001000000000001bfbcdd3f95e4a55419f6cb241cb65d1f0b687c47077b02e19d568cbe38f25fda000000017d",
+   "expect": {
+    "code": "0x0210",
+    "detail": "0x02000001",
+    "why": "batch"
+   }
+  },
+  {
+   "id": "keyDesc6 of 35 bytes",
+   "keyType": 6,
+   "txId": "0xbfbcdd3f95e4a55419f6cb241cb65d1f0b687c47077b02e19d568cbe38f25fda",
+   "sig": "0x8bb151dfd1ed857fa960dbf70ccd9c5f934aa87a99fed62939e69c84495c1aba484d3c8ebeb6f1e145e198e7d336b08138e2f7e65686f4ad8975377392e87d68",
+   "proof": "0x0000002302165d83fab6d8385e1715561f1f9dd0d85e300fd8a9c9ff44992f4ad63de84c600100050000000001000000000000000000017d",
+   "expect": {
+    "code": "0x0215",
+    "detail": "0x02000001",
+    "why": "key description length"
+   }
+  },
+  {
+   "id": "keyDesc6 of 100 bytes",
+   "keyType": 6,
+   "txId": "0xbfbcdd3f95e4a55419f6cb241cb65d1f0b687c47077b02e19d568cbe38f25fda",
+   "sig": "0x8bb151dfd1ed857fa960dbf70ccd9c5f934aa87a99fed62939e69c84495c1aba484d3c8ebeb6f1e145e198e7d336b08138e2f7e65686f4ad8975377392e87d68",
+   "proof": "0x0000006402165d83fab6d8385e1715561f1f9dd0d85e300fd8a9c9ff44992f4ad63de84c6001416161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161050000000001000000000000000000017d",
+   "expect": {
+    "code": "0x0215",
+    "detail": "0x02000001",
+    "why": "key description length"
+   }
+  },
+  {
+   "id": "rpIdLen 8 before a 7-byte rpId",
+   "keyType": 6,
+   "txId": "0xbfbcdd3f95e4a55419f6cb241cb65d1f0b687c47077b02e19d568cbe38f25fda",
+   "sig": "0x8bb151dfd1ed857fa960dbf70ccd9c5f934aa87a99fed62939e69c84495c1aba484d3c8ebeb6f1e145e198e7d336b08138e2f7e65686f4ad8975377392e87d68",
+   "proof": "0x0000002a02165d83fab6d8385e1715561f1f9dd0d85e300fd8a9c9ff44992f4ad63de84c600108363532392e696f050000000001000000000000000000017d",
+   "expect": {
+    "code": "0x0215",
+    "detail": "0x02000001",
+    "why": "rpId grammar"
+   }
+  },
+  {
+   "id": "a 3-byte proof",
+   "keyType": 6,
+   "txId": "0xbfbcdd3f95e4a55419f6cb241cb65d1f0b687c47077b02e19d568cbe38f25fda",
+   "sig": "0x8bb151dfd1ed857fa960dbf70ccd9c5f934aa87a99fed62939e69c84495c1aba484d3c8ebeb6f1e145e198e7d336b08138e2f7e65686f4ad8975377392e87d68",
+   "proof": "0x000000",
+   "expect": {
+    "code": "0x0215",
+    "detail": "0x02000001",
+    "why": "no key description"
+   }
+  },
+  {
+   "id": "9 batch ids",
+   "keyType": 6,
+   "txId": "0xbfbcdd3f95e4a55419f6cb241cb65d1f0b687c47077b02e19d568cbe38f25fda",
+   "sig": "0x8bb151dfd1ed857fa960dbf70ccd9c5f934aa87a99fed62939e69c84495c1aba484d3c8ebeb6f1e145e198e7d336b08138e2f7e65686f4ad8975377392e87d68",
+   "proof": "0x0000002a02165d83fab6d8385e1715561f1f9dd0d85e300fd8a9c9ff44992f4ad63de84c600107363532392e696f05000000000100000000000985591b36466cc4e010c93386fe449dc25b87807305facccedfc1a5fbc34eb8e158e7cc174818cbcf8bbed2d7b5be63299a2ec7b0d30ec4dd4a7b71074e8155920750eede7f1a6507389e9cceb42530c2e3d13908acb3d26eff3c3722684576e42a60b844a8fee13be969c166ba7cb859e5e98c0fc738dd529b3133979fdd48a1f1615e885d89df4cd86e78968cd9ba0d084b9d344dac0e17a00c4e400fe24fe6d464f44413289ab45a190eabedf835d4e0e8057830b016975d47a0f760fcf2d3e0454ce1f0b9ab47fae9c3fbce94374e058c822d842cd30f1bb0c8dd95f382c321252476f7a7e290d9503f86c3b9197355586454dd83f5242ced69843ac372d1148c0b8a09196f4fae6fcf20c57570c979db3e95c150c8483a3c15c388302406000000017d",
+   "expect": {
+    "code": "0x0210",
+    "detail": "0x02000001",
+    "why": "more than 8 batch ids"
+   }
+  },
+  {
+   "id": "an empty tail",
+   "keyType": 6,
+   "txId": "0xbfbcdd3f95e4a55419f6cb241cb65d1f0b687c47077b02e19d568cbe38f25fda",
+   "sig": "0x8bb151dfd1ed857fa960dbf70ccd9c5f934aa87a99fed62939e69c84495c1aba484d3c8ebeb6f1e145e198e7d336b08138e2f7e65686f4ad8975377392e87d68",
+   "proof": "0x0000002a02165d83fab6d8385e1715561f1f9dd0d85e300fd8a9c9ff44992f4ad63de84c600107363532392e696f05000000000100000000000000000000",
+   "expect": {
+    "code": "0x0210",
+    "detail": "0x02000001",
+    "why": "tail outside 1-160 bytes"
+   }
+  },
+  {
+   "id": "a byte after the tail",
+   "keyType": 6,
+   "txId": "0xbfbcdd3f95e4a55419f6cb241cb65d1f0b687c47077b02e19d568cbe38f25fda",
+   "sig": "0x8bb151dfd1ed857fa960dbf70ccd9c5f934aa87a99fed62939e69c84495c1aba484d3c8ebeb6f1e145e198e7d336b08138e2f7e65686f4ad8975377392e87d68",
+   "proof": "0x0000002a02165d83fab6d8385e1715561f1f9dd0d85e300fd8a9c9ff44992f4ad63de84c600107363532392e696f050000000001000000000000000000017d00",
+   "expect": {
+    "code": "0x0210",
+    "detail": "0x02000001",
+    "why": "trailing bytes"
+   }
+  },
+  {
+   "id": "signCount changed after signing",
+   "keyType": 6,
+   "txId": "0xbfbcdd3f95e4a55419f6cb241cb65d1f0b687c47077b02e19d568cbe38f25fda",
+   "sig": "0xbdb91dd70ca2366e5b3e90deef8a33be2ed5658880f18a8792f69fec827a02e63a6aab1e99b530d0a63445f94766139fa2283e8a87a6206aef80769632f72873",
+   "proof": "0x0000002a02165d83fab6d8385e1715561f1f9dd0d85e300fd8a9c9ff44992f4ad63de84c600107363532392e696f050000000201000000000000000000017d",
+   "expect": {
+    "code": "0x0201",
+    "detail": "0x02000001",
+    "why": "ECDSA"
+   }
+  }
+ ],
+ "everyday": [
+  {
+   "id": "no record yet: 40 passes",
+   "dailyLimit": "100000000000000000000",
+   "used": "0",
+   "atMs": 0,
+   "t": 1764720000000,
+   "amount": "40000000000000000000",
+   "refill": "100000000000000000000",
+   "usedNow": "0",
+   "expect": "passes",
+   "record": [
+    "40000000000000000000",
+    1764720000000
+   ]
+  },
+  {
+   "id": "the same slot: 61 more is over the limit",
+   "dailyLimit": "100000000000000000000",
+   "used": "40000000000000000000",
+   "atMs": 1764720000000,
+   "t": 1764720000000,
+   "amount": "61000000000000000000",
+   "refill": "0",
+   "usedNow": "40000000000000000000",
+   "expect": "0x0217",
+   "record": null
+  },
+  {
+   "id": "all 100 used; 6 hours later 25 has refilled and 25 passes",
+   "dailyLimit": "100000000000000000000",
+   "used": "100000000000000000000",
+   "atMs": 1764720000000,
+   "t": 1764741600000,
+   "amount": "25000000000000000000",
+   "refill": "25000000000000000000",
+   "usedNow": "75000000000000000000",
+   "expect": "passes",
+   "record": [
+    "100000000000000000000",
+    1764741600000
+   ]
+  },
+  {
+   "id": "one base unit more fails",
+   "dailyLimit": "100000000000000000000",
+   "used": "100000000000000000000",
+   "atMs": 1764741600000,
+   "t": 1764741600000,
+   "amount": "1",
+   "refill": "0",
+   "usedNow": "100000000000000000000",
+   "expect": "0x0217",
+   "record": null
+  },
+  {
+   "id": "1 ms refills dailyLimit / 86,400,000, rounded down",
+   "dailyLimit": "100000000000000000000",
+   "used": "100000000000000000000",
+   "atMs": 1764720000000,
+   "t": 1764720000001,
+   "amount": "1157407407407",
+   "refill": "1157407407407",
+   "usedNow": "99999998842592592593",
+   "expect": "passes",
+   "record": [
+    "100000000000000000000",
+    1764720000001
+   ]
+  },
+  {
+   "id": "one base unit above the 1 ms refill fails",
+   "dailyLimit": "100000000000000000000",
+   "used": "100000000000000000000",
+   "atMs": 1764720000000,
+   "t": 1764720000001,
+   "amount": "1157407407408",
+   "refill": "1157407407407",
+   "usedNow": "99999998842592592593",
+   "expect": "0x0217",
+   "record": null
+  },
+  {
+   "id": "24 hours later the whole limit is back",
+   "dailyLimit": "100000000000000000000",
+   "used": "100000000000000000000",
+   "atMs": 1764720000000,
+   "t": 1764806400000,
+   "amount": "100000000000000000000",
+   "refill": "100000000000000000000",
+   "usedNow": "0",
+   "expect": "passes",
+   "record": [
+    "100000000000000000000",
+    1764806400000
+   ]
+  },
+  {
+   "id": "400 days later: a day or more since the payment, the bucket is full",
+   "dailyLimit": "100000000000000000000",
+   "used": "100000000000000000000",
+   "atMs": 1764720000000,
+   "t": 1799280000000,
+   "amount": "100000000000000000000",
+   "refill": "100000000000000000000",
+   "usedNow": "0",
+   "expect": "passes",
+   "record": [
+    "100000000000000000000",
+    1799280000000
+   ]
+  },
+  {
+   "id": "the limit lowered to 10 after 100 was used: 12 hours later the bucket is still over it",
+   "dailyLimit": "10000000000000000000",
+   "used": "100000000000000000000",
+   "atMs": 1764720000000,
+   "t": 1764763200000,
+   "amount": "1",
+   "refill": "5000000000000000000",
+   "usedNow": "95000000000000000000",
+   "expect": "0x0217",
+   "record": null
+  },
+  {
+   "id": "the lowered limit, 24 hours after the payment: full, 10 passes",
+   "dailyLimit": "10000000000000000000",
+   "used": "100000000000000000000",
+   "atMs": 1764720000000,
+   "t": 1764806400000,
+   "amount": "10000000000000000000",
+   "refill": "10000000000000000000",
+   "usedNow": "0",
+   "expect": "passes",
+   "record": [
+    "10000000000000000000",
+    1764806400000
+   ]
+  },
+  {
+   "id": "never more than the limit in one payment",
+   "dailyLimit": "100000000000000000000",
+   "used": "0",
+   "atMs": 0,
+   "t": 1764720000000,
+   "amount": "100000000000000000001",
+   "refill": "100000000000000000000",
+   "usedNow": "0",
+   "expect": "0x0217",
+   "record": null
+  },
+  {
+   "id": "dailyLimit 2^96 - 1 after 400 days: the product dailyLimit x elapsed stays below 2^128",
+   "dailyLimit": "79228162514264337593543950335",
+   "refill": "79228162514264337593543950335",
+   "expect": "passes"
+  },
+  {
+   "id": "the reserve: 100.5 held, paying 99.4 with a 0.1 fee keeps 1",
+   "dailyLimit": "100000000000000000000",
+   "used": "0",
+   "atMs": 0,
+   "t": 1764720000000,
+   "amount": "99400000000000000000",
+   "refill": "100000000000000000000",
+   "usedNow": "0",
+   "expect": "passes",
+   "record": [
+    "99400000000000000000",
+    1764720000000
+   ],
+   "balance": "100500000000000000000",
+   "fee": "100000000000000000",
+   "everydayReserve": "1000000000000000000"
+  },
+  {
+   "id": "the reserve: paying 99.5 would leave 0.9",
+   "dailyLimit": "100000000000000000000",
+   "used": "0",
+   "atMs": 0,
+   "t": 1764720000000,
+   "amount": "99500000000000000000",
+   "refill": "100000000000000000000",
+   "usedNow": "0",
+   "expect": "0x0217",
+   "record": null,
+   "balance": "100500000000000000000",
+   "fee": "100000000000000000",
+   "everydayReserve": "1000000000000000000"
+  }
+ ],
+ "signUpBatch": {
+  "batch": [
+   "0x2c0e96e000172f8c8a47ebc54cc84ad8d7cac231df83dce336e308f68a3fc27a",
+   "0x7096dcf0d8009c420cf9c0af3fcf0066d6f041adadb25a5570393a2b0f10a46e",
+   "0x942a07829d5e885e26eca39c95e00b5ae78b582a7d775d3856d56588b555a256"
+  ],
+  "clientDataJSON": "{\"type\":\"webauthn.get\",\"challenge\":\"565OwPecRG90bu8ptKB71FhWyE8WrhzDvZ7O21yIca4\",\"origin\":\"https://6529.io\",\"crossOrigin\":false}",
+  "wallet": "0xf699bec209043d2548510cb451ff32c84490cdb3",
+  "identity": "0x15538933c369af98bc8b857f11a7f16884252302b8a2fb68769f51fcbb8caff0",
+  "identityCreateTxId": "0x7096dcf0d8009c420cf9c0af3fcf0066d6f041adadb25a5570393a2b0f10a46e",
+  "order": [
+   "0x2c0e96e000172f8c8a47ebc54cc84ad8d7cac231df83dce336e308f68a3fc27a",
+   "0x7096dcf0d8009c420cf9c0af3fcf0066d6f041adadb25a5570393a2b0f10a46e",
+   "0x942a07829d5e885e26eca39c95e00b5ae78b582a7d775d3856d56588b555a256"
+  ]
+ },
+ "source": {
+  "file": "vectors-passkeys.json",
+  "sha256": "9ade7974856e779e0ecc0615979817fbea50b48fa160b90bd80e81cff47c2337",
+  "mtimeUtc": "2026-11-30 13:39:01",
+  "spec": "validator 0.31.18"
+ },
+ "policies": {
+  "default": {
+   "version": 2,
+   "members": [
+    {
+     "kind": 1,
+     "id": "0x000000000000000000000000f699bec209043d2548510cb451ff32c84490cdb3"
+    },
+    {
+     "kind": 1,
+     "id": "0x000000000000000000000000fa1967cf433377c3228bc0f541dcb0a9f676aa97"
+    },
+    {
+     "kind": 3,
+     "id": "0x00000000000000000000000059b0f1ea464e72b5b44ed1e9918ac4587ca1419f"
+    }
+   ],
+   "nodes": [
+    {
+     "class": 1,
+     "op": 1,
+     "inputs": [],
+     "arg": "0x00"
+    },
+    {
+     "class": 1,
+     "op": 1,
+     "inputs": [],
+     "arg": "0x01"
+    },
+    {
+     "class": 1,
+     "op": 2,
+     "inputs": [
+      0,
+      1
+     ],
+     "arg": "0x"
+    },
+    {
+     "class": 2,
+     "op": 1,
+     "inputs": [],
+     "arg": "0x00"
+    },
+    {
+     "class": 2,
+     "op": 1,
+     "inputs": [],
+     "arg": "0x01"
+    },
+    {
+     "class": 2,
+     "op": 2,
+     "inputs": [
+      0,
+      1
+     ],
+     "arg": "0x"
+    },
+    {
+     "class": 2,
+     "op": 1,
+     "inputs": [],
+     "arg": "0x02"
+    },
+    {
+     "class": 2,
+     "op": 2,
+     "inputs": [
+      0,
+      3
+     ],
+     "arg": "0x"
+    },
+    {
+     "class": 2,
+     "op": 3,
+     "inputs": [
+      2,
+      4
+     ],
+     "arg": "0x"
+    },
+    {
+     "class": 3,
+     "op": 1,
+     "inputs": [],
+     "arg": "0x01"
+    },
+    {
+     "class": 3,
+     "op": 1,
+     "inputs": [],
+     "arg": "0x02"
+    },
+    {
+     "class": 3,
+     "op": 3,
+     "inputs": [
+      0,
+      1
+     ],
+     "arg": "0x"
+    },
+    {
+     "class": 4,
+     "op": 1,
+     "inputs": [],
+     "arg": "0x00"
+    },
+    {
+     "class": 5,
+     "op": 1,
+     "inputs": [],
+     "arg": "0x01"
+    },
+    {
+     "class": 5,
+     "op": 1,
+     "inputs": [],
+     "arg": "0x00"
+    },
+    {
+     "class": 5,
+     "op": 1,
+     "inputs": [],
+     "arg": "0x02"
+    },
+    {
+     "class": 5,
+     "op": 2,
+     "inputs": [
+      1,
+      2
+     ],
+     "arg": "0x"
+    },
+    {
+     "class": 5,
+     "op": 3,
+     "inputs": [
+      0,
+      3
+     ],
+     "arg": "0x"
+    }
+   ],
+   "dailyLimit": "100000000000000000000",
+   "recoveryDelayDays": 7,
+   "soloStop": 255
+  },
+  "twoSigners": {
+   "version": 2,
+   "members": [
+    {
+     "kind": 1,
+     "id": "0x000000000000000000000000f699bec209043d2548510cb451ff32c84490cdb3"
+    },
+    {
+     "kind": 1,
+     "id": "0x000000000000000000000000fa1967cf433377c3228bc0f541dcb0a9f676aa97"
+    }
+   ],
+   "nodes": [
+    {
+     "class": 1,
+     "op": 1,
+     "inputs": [],
+     "arg": "0x00"
+    },
+    {
+     "class": 1,
+     "op": 1,
+     "inputs": [],
+     "arg": "0x01"
+    },
+    {
+     "class": 1,
+     "op": 2,
+     "inputs": [
+      0,
+      1
+     ],
+     "arg": "0x"
+    },
+    {
+     "class": 2,
+     "op": 1,
+     "inputs": [],
+     "arg": "0x00"
+    },
+    {
+     "class": 2,
+     "op": 1,
+     "inputs": [],
+     "arg": "0x01"
+    },
+    {
+     "class": 2,
+     "op": 2,
+     "inputs": [
+      0,
+      1
+     ],
+     "arg": "0x"
+    },
+    {
+     "class": 3,
+     "op": 1,
+     "inputs": [],
+     "arg": "0x01"
+    },
+    {
+     "class": 4,
+     "op": 1,
+     "inputs": [],
+     "arg": "0x00"
+    },
+    {
+     "class": 5,
+     "op": 1,
+     "inputs": [],
+     "arg": "0x00"
+    },
+    {
+     "class": 5,
+     "op": 1,
+     "inputs": [],
+     "arg": "0x01"
+    },
+    {
+     "class": 5,
+     "op": 2,
+     "inputs": [
+      0,
+      1
+     ],
+     "arg": "0x"
+    }
+   ],
+   "dailyLimit": "100000000000000000000",
+   "recoveryDelayDays": 7,
+   "soloStop": 0
+  }
+ }
+}

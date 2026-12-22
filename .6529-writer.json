@@ -1,0 +1,31 @@
+{
+  "writer": "0.10.2",
+  "default_voice": "technical",
+  "voices": {
+    "tools/tdhpage/calculation.md": "technical",
+    "vectors/**/*.md": "developer",
+    "AGENTS.md": "developer",
+    "CONTRIBUTING.md": "developer",
+    ".github/**/*.md": "developer",
+    "crates/**/*.md": "developer",
+    "tools/**/*.md": "developer",
+    "scripts/**/*.md": "developer",
+    "docs/development.md": "developer"
+  },
+  "include": [
+    "**/*.md"
+  ],
+  "json": [
+    {
+      "files": [
+        "tools/tdhpage/audit.json"
+      ],
+      "fields": {
+        "title": "technical",
+        "summary": "technical",
+        "name": "technical",
+        "question": "technical"
+      }
+    }
+  ]
+}

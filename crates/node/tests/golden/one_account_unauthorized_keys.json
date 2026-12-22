@@ -1,0 +1,33 @@
+{
+  "_source": "54fd4a9d1: release/0.31.5 (b786abe15) and the family pack recorders, written with ONE_ACCOUNT_WRITE=1",
+  "account_keys": [],
+  "grants": [],
+  "keys": [
+    {
+      "auth_version": null,
+      "authorized_by": null,
+      "certificates": 0,
+      "counted_lately": false,
+      "counts_from_day": null,
+      "counts_from_settled": null,
+      "excluded_until": null,
+      "first_signed_day": null,
+      "first_signed_sure": false,
+      "granted_for": null,
+      "key": {
+        "account": null,
+        "created_unix": 0,
+        "key_id": "0xf5964b3a84fbd8802e3ae32416a84420486cd49695693e5b5649b502550159c2",
+        "label": null,
+        "pubkey": "0xae131ba121cd054e775b02e92b8d55d19f2e93c03a83e9619e3e5935ae1b2f632ed5401d36cce56aa641f58c0362d72c"
+      },
+      "last_signed_day": null,
+      "listed_since_day": null,
+      "listed_since_settled": null,
+      "share": null,
+      "standing": "NONE",
+      "streak_days": 0,
+      "weight": null
+    }
+  ]
+}

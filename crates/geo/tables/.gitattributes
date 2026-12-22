@@ -1,0 +1,2 @@
+# The cloud region table is binary; never convert line endings (B78).
+*.bin binary

@@ -1,0 +1,27 @@
+name: Writing
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: writing-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  writing:
+    name: writing
+    if: github.event.repository.visibility == 'public'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check the writing rules
+        run: test -s .6529-writer.json
+      - uses: 6529-Collections/6529-writer@c4367d585cea663be630b97356a8654455a3b3ab # v0.10.2
+        with:
+          mode: all

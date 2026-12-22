@@ -1,0 +1,1641 @@
+space	number	name	doc	section	status
+module	0x01	Identity and profiles	P40	3.1	assigned
+error	0x2101-0x21FF	RANGE: module 0x01 errors (Identity and profiles)	P40	3.1	range-rule
+module	0x02	Keys and nonces	P40	3.1	assigned
+error	0x2201-0x22FF	RANGE: module 0x02 errors (Keys and nonces)	P40	3.1	range-rule
+module	0x03	Capabilities	P40	3.1	assigned
+error	0x2301-0x23FF	RANGE: module 0x03 errors (Capabilities)	P40	3.1	range-rule
+module	0x04	Groups and roles	P40	3.1	assigned
+error	0x2401-0x24FF	RANGE: module 0x04 errors (Groups and roles)	P40	3.1	range-rule
+module	0x05	Waves and moderation	P40	3.1	assigned
+error	0x2501-0x25FF	RANGE: module 0x05 errors (Waves and moderation)	P40	3.1	range-rule
+module	0x06	Decisions: creation, pauses, submissions, results, votes, archiving	P40	3.1	assigned
+error	0x2601-0x26FF	RANGE: module 0x06 errors (Decisions: creation, pauses, submissions, results, votes, archiving)	P40	3.1	range-rule
+module	0x07	Ratings	P40	3.1	assigned
+error	0x2701-0x27FF	RANGE: module 0x07 errors (Ratings)	P40	3.1	range-rule
+module	0x08	xTDH	P40	3.1	assigned
+error	0x2801-0x28FF	RANGE: module 0x08 errors (xTDH)	P40	3.1	range-rule
+module	0x09	Money	P40	3.1	assigned
+error	0x2901-0x29FF	RANGE: module 0x09 errors (Money)	P40	3.1	range-rule
+module	0x0A	Sponsorship	P40	3.1	assigned
+error	0x2A01-0x2AFF	RANGE: module 0x0A errors (Sponsorship)	P40	3.1	range-rule
+module	0x0B	Escrow	P40	3.1	assigned
+error	0x2B01-0x2BFF	RANGE: module 0x0B errors (Escrow)	P40	3.1	range-rule
+module	0x0C	Validators	P40	3.1	assigned
+error	0x2C01-0x2CFF	RANGE: module 0x0C errors (Validators)	P40	3.1	range-rule
+module	0x0D	External inputs and outbox	P40	3.1	assigned
+error	0x2D01-0x2DFF	RANGE: module 0x0D errors (External inputs and outbox)	P40	3.1	range-rule
+module	0x0E	Protocol change	P40	3.1	assigned
+error	0x2E01-0x2EFF	RANGE: module 0x0E errors (Protocol change)	P40	3.1	range-rule
+module	0x0F	System transactions, transitions and queue items	P40	3.1	assigned
+module	0x01-0x0F	RULE: module byte m is 0x01-0x0F	P40	3.1	range-rule
+opType	0xmm01-0xmm3F	RULE: operations of every phase; index assigned when the schema is written, Phase 1 takes the lowest; other P24 operations take the next free index of their module (3.3)	P40	3.1, 3.3	range-rule
+opType	0xmm40-0xmmEF	RULE: reserved	P40	3.1	range-rule
+opType	0xmmF0-0xmmFF	RULE: pseudo-operations (capability rights that are never transactions)	P40	3.1	range-rule
+error	0x(20+m)01-0x(20+m)FF	RULE: errors of module m = 0x2000 + (m << 8) + k, k = 0x01-0xFF	P40	3.1	range-rule
+opType	0x0101	IDENTITY_CREATE	P40	3.2	assigned
+opType	0x0102	PROFILE_REPLACE	P40	3.2	assigned
+opType	0x0103	HANDLE_CLAIM	P40	3.2	assigned
+opType	0x0104	ACCOUNT_CONTROL_CHANGE	P40	3.2	assigned
+opType	0x0201	NONCE_SKIP	P40	3.2	assigned
+opType	0x0301	CAPABILITY_GRANT	P40	3.2	assigned
+opType	0x0302	CAPABILITY_ACCEPT	P40	3.2	assigned
+opType	0x0303	CAPABILITY_REVOKE	P40	3.2	assigned
+opType	0x0401	GROUP_CREATE	P40	3.2	assigned
+opType	0x0402	GROUP_REPLACE	P40	3.2	assigned
+opType	0x0403	ROLE_GRANT	P40	3.2	assigned
+opType	0x0404	ROLE_REVOKE	P40	3.2	assigned
+opType	0x0501	WAVE_CREATE	P40	3.2	assigned
+opType	0x0502	WAVE_POLICY_REPLACE	P40	3.2	assigned
+opType	0x0503	WAVE_CLOSE	P40	3.2	assigned
+opType	0x0504	MODERATION_DECIDE	P40	3.2	assigned
+opType	0x0601	WAVE_PAUSE_SET	P40	3.2	assigned
+opType	0x0602	WAVE_PAUSE_REMOVE	P40	3.2	assigned
+opType	0x0603	DECISION_OPEN	P40	3.2	assigned
+opType	0x0604	SUBMISSION_CREATE	P40	3.2	assigned
+opType	0x0605	SUBMISSION_WITHDRAW	P40	3.2	assigned
+opType	0x0606	VOTE_SET	P40	3.2	assigned
+opType	0x0610	DECISION_CREATE	P40	3.2	assigned
+opType	0x0611	DECISION_ARCHIVE	P40	3.2	assigned
+opType	0x0701	RATING_SET	P40	3.2	assigned
+opType	0x0901	BALANCE_TRANSFER	P40	3.2	assigned
+opType	0x0A01	FEE_SPONSOR_SET	P40	3.2	assigned
+opType	0x0A02	FEE_SPONSOR_REVOKE	P40	3.2	assigned
+opType	0x0C01	VMSG:VALIDATOR_ENROLL (Readiness)	P40	3.2	assigned
+opType	0x0C02	VALIDATOR_CONFIGURE (no native transaction; registry events)	P40	3.2	assigned
+opType	0x0C03	VMSG:VALIDATOR_EXIT (Exit)	P40	3.2	assigned
+opType	0x0C04	MISBEHAVIOR_SUBMIT	P40	3.2	assigned
+opType	0x0E01	PROTOCOL_UPGRADE_SCHEDULE	P40	3.2	assigned
+opType	0x0E02	PROTOCOL_UPGRADE_CANCEL	P40	3.2	assigned
+opType	0x05F0	PSEUDO:DISCUSS (P33 discussion right in a KEY grant; stored in Phase 1, used from Phase 2)	P40	3.3	assigned
+opType	0x0C05	VMSG:UPGRADE_SIGNAL	P40	3.3, 11.1	assigned
+opType	0x0C06	VMSG:PARTICIPATION_PROOF (only if O7 adopts P30's F-pool alternative)	P40	3.3	reserved
+opType	0x0D01	EXTERNAL_CHECKPOINT_SUBMIT (Phase 1 only without P27)	P40	1.1, 3.3	reserved
+opType	0x0D02	EXTERNAL_INPUT_SUBMIT (Phase 1 only without P27)	P40	1.1, 3.3	reserved
+opType	0x0F01	SYSTX:BLOCK_CONTEXT (system-transaction kind and transition)	P40	3.3, 12	assigned
+opType	0x0F02	SYSTX:ETH_UPDATE	P40	3.3	assigned
+opType	0x0F03	SYSTX:PQ_ATTEST (only under K5)	P40	3.3	reserved
+opType	0x0F1D	TRANSITION:XTDH_CAPACITY_APPLY (Phase 2 transition)	P40	3.3	reserved
+opType	0x0F11	TRANSITION:TDH_DAILY_APPLY	P40	3.3, 12	assigned
+opType	0x0F12	TRANSITION:ETH_REFERENCE_ADVANCE	P40	3.3, 12	assigned
+opType	0x0F13	TRANSITION:ETH_CYCLE_ACCEPT	P40	3.3, 12	assigned
+opType	0x0F14	TRANSITION:ETH_INPUT_FREEZE	P40	3.3, 12	assigned
+opType	0x0F15	TRANSITION:IDENTITY_RECONCILE	P40	3.3, 12	assigned
+opType	0x0F16	TRANSITION:CREDIT_RECONCILE	P40	3.3, 12	assigned
+opType	0x0F17	TRANSITION:VALIDATOR_SET_ACTIVATE	P40	3.3, 12	assigned
+opType	0x0F18	TRANSITION:REWARD_AND_FEE_SETTLE	P40	3.3, 12	assigned
+opType	0x0F19	TRANSITION:RESULT_OPEN_SCHEDULED	P40	3.3, 12	assigned
+opType	0x0F1A	TRANSITION:RESULT_SETTLE	P40	3.3, 12	assigned
+opType	0x0F1B	TRANSITION:EXPIRY_APPLY	P40	3.3, 12	assigned
+opType	0x0F1C	TRANSITION:PROTOCOL_UPGRADE_ACTIVATE	P40	3.3, 12	assigned
+opType	0x0F31	QUEUE:GRANT_END	P40	3.3, 5.6	assigned
+opType	0x0F32	QUEUE:HANDLE_COOLDOWN_END	P40	3.3, 5.6	assigned
+opType	0x0F33	QUEUE:NAMESPACE_CLEANUP	P40	3.3, 5.6	assigned
+opType	0x0F34	QUEUE:SPONSOR_END	P40	3.3, 5.6	assigned
+opType	0x0F35	QUEUE:ENTRY_RELEASE	P40	3.3, 5.6	assigned
+opType	0x0F36	QUEUE:DECISION_DISPOSITION	P40	3.3, 5.6	assigned
+opType	0x0F37	QUEUE:OCCURRENCE	P40	3.3, 5.6	assigned
+schemaId	0x4001	SignedTx v1	P40	3.4	assigned
+schemaId	0x4002	ValidatorMessage v1	P40	3.4	assigned
+schemaId	0x4003	SystemTx v1 (a uint16 kind of 3.3, then its body)	P40	3.4	assigned
+schemaId	0x0001-0x11FF	RULE: state families use schema IDs 0x0001-0x11FF (citing P31 4.1)	P40	3.4	range-rule
+schemaId	0x39xx	RULE: P39 genesis files, 0x3901 onward	P40	3.4	range-rule
+schemaId	0x40xx	RULE: P40 takes 0x40xx	P40	3.4	range-rule
+objectKind	0x0101	PRINCIPAL	P40	3.5	assigned
+objectKind	0x0102	ADDRESS (scopes only)	P40	3.5	assigned
+objectKind	0x0301	CAPABILITY	P40	3.5	assigned
+objectKind	0x0401	GROUP	P40	3.5	assigned
+objectKind	0x0501	WAVE	P40	3.5	assigned
+objectKind	0x0509	PRIVATE_GROUP (family PrivateGroup)	P40	3.5	assigned
+objectKind	0x0601	DECISION	P40	3.5	assigned
+objectKind	0x0603	ENTRY	P40	3.5	assigned
+objectKind	0x060A	RESULT	P40	3.5	assigned
+objectKind	0x0680	AWARD	P40	3.5	assigned
+objectKind	0x0902	ASSET	P40	3.5	assigned
+objectKind	0x0A01	SPONSOR_ALLOWANCE	P40	3.5	assigned
+objectKind	0xmmmm (= family ID)	RULE: objectKind is the P31 family ID of the record that holds the object	P40	3.5	range-rule
+objectKind	0xmm80-0xmmFF	RULE: kinds with no family use 0xmm80-0xmmFF of their module	P40	3.5	range-rule
+error	0x0000	RANGE: Success	P40	4.1	range-rule
+error	0x0100-0x01FF	RANGE: Inadmissible: encoding, domain and schema	P40	4.1	range-rule
+error	0x0200-0x02FF	RANGE: Inadmissible: authentication and signer resolution	P40	4.1	range-rule
+error	0x0300-0x037F	RANGE: Inadmissible: envelope state	P40	4.1	range-rule
+error	0x0380-0x03FF	RANGE: Mempool policy only; never a block verdict	P40	4.1	range-rule
+error	0x0400-0x04FF	RANGE: Refused validator message or system transaction (new)	P40	4.1	range-rule
+error	0x1000-0x10FF	RANGE: Failed: generic	P40	4.1	range-rule
+error	0x1100-0x11FF	RANGE: Failed: external evidence	P40	4.1	range-rule
+error	0x2100-0x2EFF	RANGE: Failed: per module (0x20 + m)	P40	4.1	range-rule
+error	0xF000-0xFFFF	RANGE: System fault: the node halts (P30 PD6)	P40	4.1	range-rule
+error	0x0000	OK	P40	4.2	assigned
+error	0x0101	MALFORMED	P40	4.2	assigned
+error	0x0102	TRAILING_BYTES	P40	4.2	assigned
+error	0x0103	OVERSIZE	P40	4.2	assigned
+error	0x0104	WRONG_NETWORK	P40	4.2	assigned
+error	0x0105	UNKNOWN_SCHEMA	P40	4.2	assigned
+error	0x0106	UNKNOWN_OP	P40	4.2	assigned
+error	0x0107	UNKNOWN_VERSION	P40	4.2	assigned
+error	0x0108	RULE_VERSION_NOT_ACCEPTED	P40	4.2	assigned
+error	0x0109	FIELD_BOUND	P40	4.2	assigned
+error	0x010A	BAD_ENUM	P40	4.2	assigned
+error	0x010B	BAD_TEXT	P40	4.2	assigned
+error	0x010C	UNSORTED_SET	P40	4.2	assigned
+error	0x010D	FIELD_RULE	P40	4.2	assigned
+error	0x010E	HEADER_RULE	P40	4.2	assigned
+error	0x010F	SIGNATURE_LIST	P40	4.2	assigned
+error	0x0110	SYSTEM_TYPE	P40	4.2	assigned
+error	0x0111	BAD_CID	P40	4.2	assigned
+error	0x0201	BAD_SIGNATURE	P40	4.2	assigned
+error	0x0202	NONCANONICAL_SIGNATURE	P40	4.2	assigned
+error	0x0203	KEY_CLASS	P40	4.2	assigned
+error	0x0204	KEY_TYPE_NOT_ALLOWED	P40	4.2	assigned
+error	0x0205	KEY_NOT_BOUND	P40	4.2	assigned
+error	0x0206	KEY_REVOKED	P40	4.2	assigned
+error	0x0207	GRANT_INACTIVE	P40	4.2	assigned
+error	0x0208	OP_NOT_GRANTED	P40	4.2	assigned
+error	0x0209	PRINCIPAL_INACTIVE	P40	4.2	assigned
+error	0x020A	PRINCIPAL_RECONCILING	P40	4.2	assigned
+error	0x020B	PROXY_KEY_NOT_ALLOWED	P40	4.2	assigned
+error	0x020C	PRE_IDENTITY_OP	P40	4.2	assigned
+error	0x020D	WALLET_ONLY_OP	P40	4.2	assigned
+error	0x020E	NAMESPACE_NOT_OWN	P40	4.2	assigned
+error	0x020F	CONTRACT_PROOF_INVALID	P40	4.2	assigned
+error	0x0210	WEBAUTHN_CLIENT_DATA	P40	4.2	reserved
+error	0x0211	WEBAUTHN_FLAGS	P40	4.2	reserved
+error	0x0210	WEBAUTHN_CLIENT_DATA	P61	Passkeys and native wallets: rule version 9, B	assigned
+error	0x0211	WEBAUTHN_FLAGS	P61	Passkeys and native wallets: rule version 9, B	assigned
+error	0x0215	KEY_DESC	P61	Passkeys and native wallets: rule version 9, B	assigned
+error	0x0216	WALLET_LOCKED	P61	Passkeys and native wallets: rule version 9, B	assigned
+error	0x0217	OVER_DAILY_LIMIT	P61	Passkeys and native wallets: rule version 9, B	assigned
+error	0x0218	LOCK_REFUSED	P61	Passkeys and native wallets: rule version 9, B	assigned
+error	0x2212	POLICY_ON_MEMBER	P61	Passkeys and native wallets: rule version 9, B	assigned
+error	0x0301	NONCE	P40	4.2	assigned
+error	0x0302	NOT_YET_VALID	P40	4.2	assigned
+error	0x0303	EXPIRED	P40	4.2	assigned
+error	0x0304	VALIDITY_TOO_LONG	P40	4.2	assigned
+error	0x0305	FEE_UNCOVERED	P40	4.2	assigned
+error	0x0306	SPONSOR_INVALID	P40	4.2	assigned
+error	0x0307	SPONSOR_CAP	P40	4.2	assigned
+error	0x0308	SPONSOR_NOT_ELIGIBLE	P40	4.2	assigned
+error	0x0309	FEE_MODE_NOT_ALLOWED	P40	4.2	assigned
+error	0x030A	WORK_TOO_HIGH	P40	4.2	assigned
+error	0x030B	BLOCK_WORK_FULL	P40	4.2	assigned
+error	0x030C	BLOCK_LIMIT	P40	4.2	assigned
+error	0x0381	NONCE_WINDOW	P40	4.2	assigned
+error	0x0382	PENDING_CAP	P40	4.2	assigned
+error	0x0383	REPLACEMENT_UNDERPRICED	P40	4.2	assigned
+error	0x0384	UNDERPRICED	P40	4.2	assigned
+error	0x0385	MEMPOOL_TTL	P40	4.2	assigned
+error	0x0401	VMSG_KEY_UNKNOWN	P40	4.2	assigned
+error	0x0402	VMSG_DUPLICATE	P40	4.2	assigned
+error	0x0403	VMSG_EPOCH	P40	4.2	assigned
+error	0x0404	VMSG_BLOCK_HASH	P40	4.2	assigned
+error	0x0405	VMSG_DELISTED	P40	4.2	assigned
+error	0x0406	VMSG_BAD_SIGNATURE	P40	4.2	assigned
+error	0x0407	VMSG_BLOCK_LIMIT	P40	4.2	assigned
+error	0x0408	VMSG_EXIT_RECORDED	P40	4.2	assigned
+error	0x0409	VMSG_KEY_TYPE	P40	4.2	assigned
+error	0x0410	SYSTEM_TX_MISMATCH	P40	4.2	assigned
+error	0x0411	ETH_UPDATE_INVALID	P40	4.2	assigned
+error	0x1001	STALE_VERSION	P40	4.2	assigned
+error	0x1002	NOT_FOUND	P40	4.2	assigned
+error	0x1003	ALREADY_EXISTS	P40	4.2	assigned
+error	0x1004	NOT_AUTHORIZED_FOR_OBJECT	P40	4.2	assigned
+error	0x1005	OUT_OF_SCOPE	P40	4.2	assigned
+error	0x1006	LIMIT	P40	4.2	assigned
+error	0x1007	INSUFFICIENT_BALANCE	P40	4.2	assigned
+error	0x1008	ARITHMETIC	P40	4.2	assigned
+error	0x1009	WORK_EXHAUSTED	P40	4.2	assigned
+error	0x100A	DEPOSIT_UNPAID	P40	4.2	assigned
+error	0x100B	FROZEN	P40	4.2	assigned
+error	0x100C	NO_CHANGE	P40	4.2	assigned
+error	0x100D	OVER_GRANT_BUDGET	P40	4.2	assigned
+error	0x100E	EXPIRED_AT_EXECUTION	P40	4.2	assigned
+error	0x100F	TARGET_INACTIVE	P40	4.2	assigned
+error	0x1010	NOT_ANCHOR	P40	4.2	assigned
+error	0x1011	ALLOWANCE_INSUFFICIENT	P40	4.2	assigned
+error	0x1101	STALE_REFERENCE	P40	4.2	assigned
+error	0x1102	INVALID_PROOF	P40	4.2	assigned
+error	0x1103	ALREADY_CONSUMED	P40	4.2	assigned
+error	0x1104	CYCLE_NOT_APPLIED	P40	4.2	assigned
+error	0x1105	INPUT_FROZEN	P40	4.2	assigned
+error	0xF001	INVARIANT	P40	4.2	assigned
+error	0xF002	SYSTEM_OVERFLOW	P40	4.2	assigned
+error	0xF003	MISSING_STATE	P40	4.2	assigned
+error	0xF004	CONSERVATION	P40	4.2	assigned
+error	0x2101	ADDRESS_BOUND	P40	4.3	assigned
+error	0x2102	CLUSTER_BOUND	P40	4.3	assigned
+error	0x2103	HANDLE_TAKEN	P40	4.3	assigned
+error	0x2104	HANDLE_RESERVED	P40	4.3	assigned
+error	0x2105	LEGACY_UNKNOWN	P40	4.3	assigned
+error	0x2106	LEGACY_SIGNER	P40	4.3	assigned
+error	0x2107	LEGACY_EXPIRED	P40	4.3	assigned
+error	0x2108	ANCHOR_NOT_BOUND	P40	4.3	assigned
+error	0x2201	SKIP_RANGE	P40	4.3	assigned
+error	0x2202	KEY_NOT_ACTIVE	P40	4.3	assigned
+error	0x2203	KEY_RESERVED	P40	4.3	assigned
+error	0x2204	KEY_ALREADY_ENROLLED	P40	4.3	assigned
+error	0x2301	SESSION_KEY_LIMIT	P40	4.3	assigned
+error	0x2302	GRANT_LIMIT	P40	4.3	assigned
+error	0x2303	GRANT_NOT_OFFERED	P40	4.3	assigned
+error	0x2304	GRANT_NOT_LIVE	P40	4.3	assigned
+error	0x2305	CUTOFF_NOT_ALLOWED	P40	4.3	assigned
+error	0x2306	GRANT_DELAY_REQUIRED	P40	4.3	reserved
+error	0x2401	GROUP_NOT_FOUND	P40	4.3	assigned
+error	0x2402	ROLE_EXCEEDS_ISSUER	P40	4.3	assigned
+error	0x2501	WAVE_CLOSED	P40	4.3	assigned
+error	0x2502	CAP_LOWERED	P40	4.3	assigned
+error	0x2503	DESIGNATED	P40	4.3	assigned
+error	0x2505	DECISION_LIMIT	P40	4.3	assigned
+error	0x2506	DECISIONS_LIVE	P40	4.3	assigned
+error	0x2504	SUBJECT_NOT_IN_WAVE	P40	4.3	assigned
+error	0x2601	RESULT_PENDING	P40	4.3	assigned
+error	0x2602	VOTING_CLOSED	P40	4.3	assigned
+error	0x2603	OVER_CREDIT	P40	4.3	assigned
+error	0x2604	NEGATIVE_FORBIDDEN	P40	4.3	assigned
+error	0x2605	ENTRY_LIMIT	P40	4.3	assigned
+error	0x2606	DECISION_NOT_OPEN	P40	4.3	assigned
+error	0x2607	DECISION_NOT_DRAFT	P40	4.3	assigned
+error	0x2608	PARTICIPATION_CLOSED	P40	4.3	assigned
+error	0x2609	ENTRY_NOT_ACTIVE	P40	4.3	assigned
+error	0x260A	NOT_ELIGIBLE	P40	4.3	assigned
+error	0x260B	OVER_CAP	P40	4.3	assigned
+error	0x260C	VOTE_OUT_OF_RANGE	P40	4.3	assigned
+error	0x260D	VOTE_LIMIT	P40	4.3	assigned
+error	0x260E	BUDGET_SCOPE_MISMATCH	P40	4.3	assigned
+error	0x260F	SCHEDULE_IN_PAST	P40	4.3	assigned
+error	0x2610	PAUSE_IN_PAST	P40	4.3	assigned
+error	0x2611	PAUSE_ENDED	P40	4.3	assigned
+error	0x2612	PAUSE_START_IMMUTABLE	P40	4.3	assigned
+error	0x2613	PAUSE_LIMIT	P40	4.3	assigned
+error	0x2614	CREDIT_STALE	P40	4.3	assigned
+error	0x2615	ACTIVE_ENTRY_LIMIT	P40	4.3	assigned
+error	0x2616	ENTRY_NOT_IN_DECISION	P40	4.3	assigned
+error	0x2701	SELF_RATING	P40	4.3	assigned
+error	0x2702	OVER_RATING_BUDGET	P40	4.3	assigned
+error	0x2703	CATEGORY_NOT_FOUND	P40	4.3	assigned
+error	0x2704	RATING_LIMIT	P40	4.3	assigned
+error	0x2901	SELF_TRANSFER	P40	4.3	assigned
+error	0x2A01	ALLOWANCE_NOT_LIVE	P40	4.3	assigned
+error	0x2C01	NOT_IN_ROSTER	P40	4.3	assigned
+error	0x2C02	NOT_CONFLICTING	P40	4.3	assigned
+error	0x2C03	FAULT_RECORDED	P40	4.3	assigned
+error	0x2C04	EVIDENCE_TOO_OLD	P40	4.3	assigned
+error	0x2E01	RULE_VERSION_ORDER	P40	4.3	assigned
+error	0x2E02	LEAD_TIME	P40	4.3	assigned
+error	0x2E03	ALREADY_SCHEDULED	P40	4.3	assigned
+error	0x2E04	APPROVAL_INVALID	P40	4.3	assigned
+error	0x2E05	CANCEL_TOO_LATE	P40	4.3	assigned
+family	0x0001	Meta	P31	4.2	assigned
+family	0x0002	BlockHash	P31	4.2	assigned
+family	0x0101	Principal	P31	4.2	assigned
+family	0x0102	AddressBinding	P31	4.2	assigned
+family	0x0103	PrincipalAddress	P31	4.2	assigned
+family	0x0104	Profile	P31	4.2	assigned
+family	0x0105	Handle	P31	4.2	assigned
+family	0x0106	Statement	P31	4.2	assigned
+family	0x0107	ControlPolicy	P31	4.2	assigned
+family	0x0108	LegacyId	P31	4.2	assigned
+family	0x0201	SessionKey	P31	4.2	assigned
+family	0x0202	Nonce	P31	4.2	assigned
+family	0x0203	ReservedKey	P31	4.2	assigned
+family	0x0204	KeyHistory	P31	4.2	assigned
+family	0x0205	MlsDevice	P31	4.2	assigned
+family	0x0301	Capability	P31	4.2	assigned
+family	0x0401	Group	P31	4.2	assigned
+family	0x0402	GroupDef	P31	4.2	assigned
+family	0x0403	RoleGrant	P31	4.2	assigned
+family	0x0501	Wave	P31	4.2	assigned
+family	0x0502	WavePolicy	P31	4.2	assigned
+family	0x0503	KeyEpoch	P31	4.2	assigned
+family	0x0504	Curation	P31	4.2	assigned
+family	0x0505	CurationEntry	P31	4.2	assigned
+family	0x0506	Moderation	P31	4.2	assigned
+family	0x0507	Pin	P31	4.2	assigned
+family	0x0508	Publication	P31	4.2	assigned
+family	0x0509	PrivateGroup	P31	4.2	assigned
+family	0x050A	ProposalEntry	P31	4.2	assigned
+family	0x0601	Decision	P31	4.2	assigned
+family	0x0602	Pause	P31	4.2	assigned
+family	0x0603	Entry	P31	4.2	assigned
+family	0x0604	EntryHistory	P31	4.2	assigned
+family	0x0605	AuthorEntries	P31	4.2	assigned
+family	0x0606	DecisionEntry	P31	4.2	assigned
+family	0x0607	Vote	P31	4.2	assigned
+family	0x0608	VoteByEntry	P31	4.2	assigned
+family	0x0609	VoterBudget	P31	4.2	assigned
+family	0x060A	Result	P31	4.2	assigned
+family	0x060B	Poll	P31	4.2	assigned
+family	0x060C	PollBallot	P31	4.2	assigned
+family	0x060D	DecisionPolicy	P31	4.2	assigned
+family	0x0701	Rating	P31	4.2	assigned
+family	0x0702	RatingByTarget	P31	4.2	assigned
+family	0x0703	RaterBudget	P31	4.2	assigned
+family	0x0704	RatingTotal	P31	4.2	assigned
+family	0x0705	Category	P31	4.2	assigned
+family	0x0801	XtdhSource	P31	4.2	assigned
+family	0x0802	XtdhGrant	P31	4.2	assigned
+family	0x0803	XtdhTranche	P31	4.2	assigned
+family	0x0804	XtdhCheckpoint	P31	4.2	assigned
+family	0x0901	Balance	P31	4.2	assigned
+family	0x0902	Asset	P31	4.2	assigned
+family	0x0903	SpendAllowance	P31	4.2	assigned
+family	0x0A01	SponsorAllowance	P31	4.2	assigned
+family	0x0A02	SponsorUse	P31	4.2	assigned
+family	0x0A03	FeeAllowanceUse	P31	4.2	assigned
+family	0x0A04	GenesisQuota	P31	4.2	assigned
+family	0x0A05	FeeMarket	P31	4.2	assigned
+family	0x0B01	Escrow	P31	4.2	assigned
+family	0x0B02	DeliveryJob	P31	4.2	assigned
+family	0x0C01	RegistryRecord	P31	4.2	assigned
+family	0x0C02	OperatorKey	P31	4.2	assigned
+family	0x0C03	KeyStatus	P31	4.2	assigned
+family	0x0C04	Suspension	P31	4.2	assigned
+family	0x0C05	EpochRoster	P31	4.2	assigned
+family	0x0C06	RosterSource	P31	4.2	assigned
+family	0x0C07	RewardAccrual	P31	4.2	assigned
+family	0x0C08	Evidence	P31	4.2	assigned
+family	0x0D01	TdhIdentity	P31	4.2	assigned
+family	0x0D02	TdhWallet	P31	4.2	assigned
+family	0x0D03	TdhExport	P31	4.2	assigned
+family	0x0D04	TdhCardSet	P31	4.2	assigned
+family	0x0E01	EthHeader	P31	4.2	assigned
+family	0x0E02	EthCycle	P31	4.2	assigned
+family	0x0E03	EthConsumed	P31	4.2	assigned
+family	0x0E04	StepUse	P31	4.2	assigned
+family	0x0E05	EthInput	P31	4.2	assigned
+family	0x0F01	OutboxAction	P31	4.2	assigned
+family	0x1001	Params	P31	4.2	assigned
+family	0x1002	Upgrade	P31	4.2	assigned
+family	0x1003	Migration	P31	4.2	assigned
+family	0x1101	Queue	P31	4.2	assigned
+family	0x1102	QueueItem	P31	4.2	assigned
+family	0x1103	WorkCursor	P31	4.2	assigned
+family	0x0C09	EvidenceStage (Phase 2 chunked evidence staging)	P31	4.2	reserved
+family	0x0C0A	EvidenceChunk (Phase 2 chunked evidence staging)	P31	4.2	reserved
+familyGroup	0x00	meta (Meta, BlockHash)	P31	4.1, 4.2	assigned
+familyGroup	0x01	identity and profiles (Principal ... LegacyId)	P31	4.1, 4.2	assigned
+familyGroup	0x02	keys and nonces (SessionKey, Nonce, ReservedKey, KeyHistory, MlsDevice)	P31	4.1, 4.2	assigned
+familyGroup	0x03	capabilities (Capability)	P31	4.1, 4.2	assigned
+familyGroup	0x04	groups and roles (Group, GroupDef, RoleGrant)	P31	4.1, 4.2	assigned
+familyGroup	0x05	waves (Wave, WavePolicy, KeyEpoch, Curation, Moderation, Pin, Publication, PrivateGroup, ProposalEntry)	P31	4.1, 4.2	assigned
+familyGroup	0x06	decisions (Decision ... DecisionPolicy)	P31	4.1, 4.2	assigned
+familyGroup	0x07	ratings	P31	4.1, 4.2	assigned
+familyGroup	0x08	xTDH	P31	4.1, 4.2	assigned
+familyGroup	0x09	money (Balance, Asset, SpendAllowance)	P31	4.1, 4.2	assigned
+familyGroup	0x0A	sponsorship and fee allowance (SponsorAllowance ... FeeMarket)	P31	4.1, 4.2	assigned
+familyGroup	0x0B	escrow (Escrow, DeliveryJob)	P31	4.1, 4.2	assigned
+familyGroup	0x0C	registration (validators); the only group under registrationRoot, every other group under appStateRoot (4.1, 4.2)	P31	4.1, 4.2	assigned
+familyGroup	0x0D	TDH (TdhIdentity, TdhWallet, TdhExport, TdhCardSet)	P31	4.1, 4.2	assigned
+familyGroup	0x0E	Ethereum inputs (EthHeader, EthCycle, EthConsumed, StepUse, EthInput)	P31	4.1, 4.2	assigned
+familyGroup	0x0F	outbox (OutboxAction)	P31	4.1, 4.2	assigned
+familyGroup	0x10	rules (Params, Upgrade, Migration)	P31	4.1, 4.2	assigned
+familyGroup	0x11	work (Queue, QueueItem, WorkCursor)	P31	4.1, 4.2	assigned
+principalKind	1	PERSON	P31	4.3	assigned
+principalKind	2	COMMUNITY	P31	4.3	assigned
+principalKind	3	SYSTEM	P31	4.3	assigned
+error	0x0000	RANGE: Success	P31	6.6	range-rule
+error	0x0100-0x01FF	RANGE: Inadmissible: encoding and domain	P31	6.6	range-rule
+error	0x0200-0x02FF	RANGE: Inadmissible: authentication	P31	6.6	range-rule
+error	0x0300-0x03FF	RANGE: Inadmissible: envelope state	P31	6.6	range-rule
+error	0x1000-0x10FF	RANGE: Failed: generic	P31	6.6	range-rule
+error	0x1100-0x11FF	RANGE: Failed: external evidence	P31	6.6	range-rule
+error	0x2100-0x2EFF	RANGE: Failed: per family group	P31	6.6	range-rule
+error	0xF000-0xFFFF	RANGE: System faults; the node halts	P31	6.6	range-rule
+error	0x2101-0x21FF	RANGE: family group identity errors	P31	6.6	range-rule
+error	0x2201-0x22FF	RANGE: family group keys errors	P31	6.6	range-rule
+error	0x2301-0x23FF	RANGE: family group capabilities errors	P31	6.6	range-rule
+error	0x2401-0x24FF	RANGE: family group groups errors	P31	6.6	range-rule
+error	0x2501-0x25FF	RANGE: family group waves errors	P31	6.6	range-rule
+error	0x2601-0x26FF	RANGE: family group decisions errors	P31	6.6	range-rule
+error	0x2701-0x27FF	RANGE: family group ratings errors	P31	6.6	range-rule
+error	0x2801-0x28FF	RANGE: family group xTDH errors	P31	6.6	range-rule
+error	0x2901-0x29FF	RANGE: family group money errors	P31	6.6	range-rule
+error	0x2A01-0x2AFF	RANGE: family group sponsorship errors	P31	6.6	range-rule
+error	0x2B01-0x2BFF	RANGE: family group escrow errors	P31	6.6	range-rule
+error	0x2C01-0x2CFF	RANGE: family group registration errors	P31	6.6	range-rule
+error	0x2D01-0x2DFF	RANGE: family group outbox errors	P31	6.6	range-rule
+error	0x2E01-0x2EFF	RANGE: family group upgrades errors	P31	6.6	range-rule
+opType	0x0105	POLICY_SET	P61	1.3, 1.9	assigned
+opType	0x0106	RECOVERY_START	P61	1.3, 1.9	assigned
+opType	0x0108	PROPOSAL_CREATE	P61	1.3, 1.12	assigned
+opType	0x0109	PROPOSAL_APPROVE	P61	1.3, 1.12	assigned
+opType	0x010A	SHARED_CREATE	P61	1.3, 1.9	assigned
+opType	0x010B	POLICY_CANCEL	P61	1.3, 1.9	assigned
+opType	0x010C	PROPOSAL_EXECUTE	P61	1.3, 1.12	assigned
+opType	0x010D	IDENTITY_KEEP	P61	1.3, 5.7	assigned
+opType	0x010E	IDENTITY_LEAVE	P61	1.3, 5.7	assigned
+opType	0x0902	PAYOUT_SET	P61	1.3, 1.11	assigned
+opType	0x0903	PENDING_CLAIM	P61	1.3, 1.10	assigned
+opType	0x0904	AWARD_DELIVERY_SET	P61	1.3, 1.13	assigned
+opType	0x0905	AWARD_CLAIM	P61	1.3, 1.13	assigned
+opType	0x0107	SAFE_LINK (later rule version; needs Ethereum inputs)	P61	C.1, C.2	reserved
+opType	0x0F3C	QUEUE:PENDING_EXPIRE	P61	1.10, 4.4, 5.8	assigned
+opType	0x0F3D	QUEUE:PROPOSAL_END	P61	1.12, 4.4, 5.8	assigned
+opType	0x0F3E	QUEUE:PROPOSAL_PURGE	P61	1.12, 4.4, 5.8	assigned
+opType	0x0F3F	QUEUE:KEEP_DUE	P61	5.7, 4.4, 5.8	assigned
+opType	0x0F38	QUEUE:AI_CHANNEL_SETTLE	P61	4.4, 6529 AI's paid channels (rule version 15)	assigned
+opType	0x0F39-0x0F3B	QUEUE:6529 AI queue items (with the queue its rule version adds)	P61	4.4, 6-9 item 9	reserved
+opType	0x1001-0x103F	6529 AI module 0x10 'Inference' operations	P61	6-9 item 9	reserved
+opType	0x1015	CHANNEL_REQUEST_POST (6529 AI request for bids with its terms)	P61	6-9 item 9	reserved
+opType	0x1020	ANCHOR_POST	P61	Champion records D275, namespace 3 only rv19	assigned
+opType	0x1020	ANCHOR_POST (other forms)	P61	D275, all other forms	reserved
+opType	0x10F0-0x10F2	PSEUDO:6529 AI off-chain bid, voucher and receipt rights (hook 18); refused in rule version 1	P61	1.2, 6-9 item 9	reserved
+module	0x10	Inference (6529 AI)	P61	0, 1.17, 2.4, 6-9 item 9	assigned
+error	0x3001-0x30FF	RANGE: 6529 AI module 0x10 errors	P61	6-9 item 9	reserved
+familyGroup	0x12	AI families (6529 AI)	P61	0, 1.17, 4.3, 6-9 item 9	assigned
+family	0x0003	NumberCounter	P61	1.6, 4.3	assigned
+family	0x0004	NumberToId	P61	1.6, 4.3	assigned
+family	0x0005	IdToNumber	P61	1.6, 4.3	assigned
+family	0x0109	AccountPolicy	P61	4.3	assigned
+family	0x010B	Proposal	P61	4.3	assigned
+family	0x010C	Approval	P61	4.3	assigned
+family	0x010E	ApprovalAt	P61	4.3	assigned
+family	0x010F	ProposalCount	P61	4.3	assigned
+family	0x010D	BindingScan	P61	4.3	assigned
+family	0x010A	BoundAt	P61	4.3	assigned
+family	0x0110	Hold	P61	4.3	assigned
+family	0x0111	Keep	P61	4.3	assigned
+family	0x0112	Left	P61	4.3	assigned
+family	0x0113	MergeWork	P61	4.3	assigned
+family	0x0130	FeeSpend	P61	1.9, 4.3	assigned
+family	0x0304	AuthGrantSeen	P61	4.3	assigned
+family	0x0706	RatingAt	P61	4.3	assigned
+family	0x0707	RaterAt	P61	4.3	assigned
+family	0x0708	RatingScan	P61	4.3	assigned
+family	0x0709	RatingReduce	P61	4.3	assigned
+family	0x0904	Receivable	P61	4.3	assigned
+family	0x0905	Pending	P61	4.3	assigned
+family	0x0906	PendingCount	P61	4.3	assigned
+family	0x0907	PayoutRoute	P61	4.3	assigned
+family	0x0A06	FeeShare	P61	4.3	assigned
+family	0x0A07	FeeShares	P61	4.3	assigned
+family	0x0A05	FeeMarket	P61	4.3, 6.2	assigned
+feeResource	1	TXS bytes	P61	3.2, 6.1	assigned
+feeResource	2	TXS RU	P61	3.2, 6.1	assigned
+family	0x0D03	TdhDay	P61	4.3	assigned
+family	0x0D05	TdhTally	P61	4.3, 8.10	assigned
+family	0x0D06	TdhHistTally	P61	4.3, 8.10	assigned
+family	0x0D07	TdhKeyRoot	P61	4.3, 8.10	assigned
+family	0x0D08	TdhPassed	P61	4.3, 8.10	assigned
+family	0x0D09	TdhHistory	P61	4.3, 8.10	assigned
+family	0x0D0A	TdhRound	P61	4.3, 8.10	assigned
+family	0x0D0B	TdhKeyAt	P61	4.3, 8.10	assigned
+family	0x0D0C	TdhClean	P61	4.3, 8.10	assigned
+family	0x1104	QueueBucket	P61	4.3	assigned
+family	0x0C10	RandaoState	P61	4.3	assigned
+family	0x0C11	RandaoMix	P61	4.3	assigned
+family	0x0908	SafeLink (C.1; 4.3 calls it 'the Safe mirror')	P61	4.3, C.1	reserved
+family	0x0910	SettleCursor	P61	4.3, 7.5	assigned
+family	0x0911	AwardDay	P61	4.3, 7.2	assigned
+family	0x0912	KeyDay	P61	4.3, 7.2	assigned
+family	0x0913	KeyDayAt	P61	4.3, 7.2	assigned
+family	0x0914	SettleAccount	P61	4.3, 7.3	assigned
+family	0x0915	SettleAccountAt	P61	4.3, 7.3	assigned
+family	0x0916	Bucket	P61	4.3, 7.3, 7.6	assigned
+family	0x0917	BucketAt	P61	4.3, 7.3	assigned
+family	0x0918	Incident	P61	4.3, 7.2	assigned
+family	0x0919	AwardDelivery	P61	4.3, 1.13	assigned
+family	0x091A	CurrencySwitch	P61	4.3, 3.6	assigned
+family	0x091B	SettleRange	P61	4.3, 7.5	assigned
+family	0x091C	DaySplits	P61	4.3, 7.5	assigned
+family	0x091D	OffRosterAt	P61	4.3, 7.5	assigned
+family	0x091E	OffRosterAccount	P61	4.3, 7.5	assigned
+family	0x091F	OffRosterWalk	P61	4.3, 7.5	assigned
+family	0x0920	VestEntries	P61	4.3, 7.4	assigned
+family	0x0921	ForfeitEntries	P61	4.3, 7.4	assigned
+family	0x0922	AttestDay	P61	4.3, 7.2	assigned
+family	0x0923	KeyAttestAt	P61	4.3, 7.2	assigned
+family	0x0924	KeyAttest	P61	4.3, 7.2	assigned
+family	0x0928	MarkClean	P61	4.3, 7.2, 7.5	assigned
+family	0x0C12	ValidatorAuth	P61	4.3, 8.1	assigned
+family	0x0C13	KeyAuth	P61	4.3, 8.1	assigned
+family	0x0C14	KeyAuthAt	P61	4.3, 8.1	assigned
+family	0x0C15	CandidateAt	P61	4.3, 8.1	assigned
+family	0x0C16	RosterScan	P61	4.3, 8.1	assigned
+family	0x0C17	Roster	P61	4.3, 8.1	assigned
+family	0x0C18	Checkpoint	P61	4.3, 8.4	assigned
+family	0x0C19	Participation	P61	4.3, 8.3	assigned
+family	0x0C1A	Finality	P61	4.3, 8.4	assigned
+family	0x0C1B	FaultDay	P61	4.3, 8.5	assigned
+family	0x0C1C	FaultRaise	P61	4.3, 8.5	assigned
+family	0x0C1D	ForeignKey	P61	4.3, 8.5	assigned
+family	0x0C1E	EvidencePart	P61	4.3, 8.5	assigned
+family	0x0C1F	StagedAt	P61	4.3, 8.5	assigned
+family	0x0C20	StagedScan	P61	4.3, 8.5	assigned
+family	0x0C21	AccountKeys	P61	4.3, 8.1	assigned
+family	0x0C22	LapseSweep	P61	4.3, 8.1	assigned
+family	0x0C23	LapseBits	P61	4.3, 8.1	assigned
+family	0x0C24	AuthSource	P61	4.3, 8.1	assigned
+family	0x0C25-0x0C2F	consensus objects, later (section 8)	P61	4.3	reserved
+family	0x0C00-0x0CFF	RULE: families 0x0C00-0x0CFF are in the registration tree, every other family in the app tree	P61	4.2	range-rule
+objectKind	0x010B	PROPOSAL (proposalId = ObjectId(txId, 0, 0x010B) of PROPOSAL_CREATE; family Proposal)	P61	1.12	assigned
+objectKind	0x0905	PENDING (pendingId = DerivedId(sender, nextSeq, 0x0905); family Pending)	P61	1.10	assigned
+principalKind	2	SHARED (shared account)	P61	1.3, 1.9	assigned
+holderKind	1	PRINCIPAL	P61	1.6	assigned
+holderKind	2	ADDRESS	P61	1.6	assigned
+holderKind	3	UNVESTED	P61	1.6	assigned
+holderKind	4	FEE_ACCRUAL	P61	1.6	assigned
+holderKind	5	ESCROW	P61	1.6, Escrow, Fee sponsors (rule version 11), 6529 NFT market: rule version 14	assigned
+holderKind	6	BOND (6529 AI provider bond)	P61	1.6	reserved
+holderKind	7	CHANNEL	P61	1.6, 6529 AI's paid channels (rule version 15)	assigned
+holderKind	8	PAYER_DEPOSIT	P61	1.6	reserved
+holderKind	9	TICKET_RESERVE	P61	1.6	reserved
+holderKind	10	AUDIT_POOL	P61	1.6	reserved
+holderKind	11	SYSTEM	P61	1.6	assigned
+holderKind	12	AUDITOR_BOND	P61	1.6	reserved
+holderKind	13	CHALLENGE_DEPOSIT	P61	1.6	reserved
+holderKind	14	APPEAL_DEPOSIT	P61	1.6	reserved
+holderKind	15	PENDING	P61	1.6	assigned
+holderKind	27	CLAIMABLE	P61	1.6, 1.13	assigned
+numberKind	1	PRINCIPAL	P61	1.6	assigned
+numberKind	2	ASSET	P61	1.6	assigned
+numberKind	3	ADDRESS	P61	1.6	assigned
+numberKind	4	REP_CATEGORY	P61	1.6	assigned
+numberKind	5	BOUND_ADDRESS	P61	1.6	assigned
+numberKind	6	SESSION_KEY	P61	1.6	assigned
+numberKind	7	GRANT	P61	1.6	assigned
+numberKind	8	WAVE	P61	1.6, 1.15	assigned
+numberKind	9	DECISION	P61	1.6, 1.15	assigned
+numberKind	10	ENTRY	P61	1.6, 1.15	assigned
+numberKind	11	PROVIDER (6529 AI PROVIDER_REGISTER)	P61	1.6, 1.17	assigned
+numberKind	13	MODEL (6529 AI MODEL_REGISTER)	P61	1.6, 6529 AI's model list (rule version 12)	assigned
+objectKind	0x1201	modelId = DerivedId(keccak256(MODEL_REGISTER body CE), 0, 0x1201): MODEL, family ModelEntry	P61	6529 AI's model list (rule version 12)	assigned
+scheduleKey	0x0101	slotMs	P61	3.2	assigned
+scheduleKey	0x0102	slotsPerEpoch	P61	3.2	assigned
+scheduleKey	0x0103	blockSendMs	P61	3.2	assigned
+scheduleKey	0x0104	voteDeadlineMs	P61	3.2	assigned
+scheduleKey	0x0105	backupDelayMs	P61	3.2, 8.2	assigned
+scheduleKey	0x0201	blockMaxBytes	P61	3.2	assigned
+scheduleKey	0x0202	blockMaxHomeBytes	P61	3.2	assigned
+scheduleKey	0x0203	paddedVoteBytes	P61	3.2	assigned
+scheduleKey	0x0204	maxTxBytes	P61	3.2	assigned
+scheduleKey	0x0205	consensusReserveBytes	P61	3.2	assigned
+scheduleKey	0x0211-0x021C	sectionCap.1 to sectionCap.12 (0x0218 is section 8's, 6529 AI)	P61	3.2	assigned
+scheduleKey	0x0301	holdMs	P61	3.2, 6.5	assigned
+scheduleKey	0x0302	aggregateForwardBound	P61	3.2	assigned
+scheduleKey	0x0303	voteMsgsPerVoteMessage	P61	3.2	assigned
+scheduleKey	0x0304	voteMessagesPerCommittee	P61	3.2	assigned
+scheduleKey	0x0305	blockTopicDegree	P61	3.2	assigned
+scheduleKey	0x0306	txTopicDegree	P61	3.2	assigned
+scheduleKey	0x0307	blockPushCount	P61	3.2	assigned
+scheduleKey	0x0308	sessionClientsPerHome	P61	3.2	assigned
+scheduleKey	0x0309	voteSubnets	P61	3.2	assigned
+scheduleKey	0x030A	holdRandomWaitMs	P61	3.2, 6.5	assigned
+scheduleKey	0x030B	txTopicMaxItems	P61	3.2, 3.5	assigned
+scheduleKey	0x030C	txTopicMaxBytes	P61	3.2, 3.5	assigned
+scheduleKey	0x0401	committeeCap	P61	3.2	assigned
+scheduleKey	0x0402	maxCommitteesPerSlot	P61	3.2	assigned
+scheduleKey	0x0403	minVoteWeight	P61	3.2	assigned
+scheduleKey	0x0404	voteInclusionEpochs	P61	3.2	assigned
+scheduleKey	0x0405	maxValidatorKeysPerAccount	P61	3.2	assigned
+scheduleKey	0x0501	forkChoiceVersion	P61	3.2	assigned
+scheduleKey	0x0502	proposerBoostPct	P61	3.2	assigned
+scheduleKey	0x0503	finalityNum	P61	3.2	assigned
+scheduleKey	0x0504	finalityDen	P61	3.2	assigned
+scheduleKey	0x0505	floorNum	P61	3.2	assigned
+scheduleKey	0x0506	floorDen	P61	3.2	assigned
+scheduleKey	0x0507	activeWindowMs	P61	3.2	assigned
+scheduleKey	0x0508	leaseMs	P61	3.2	assigned
+scheduleKey	0x0509	capBps	P61	3.2	assigned
+scheduleKey	0x050A	capMinParties	P61	3.2	assigned
+scheduleKey	0x050B	proposerBoostWindowBps	P61	3.2	assigned
+scheduleKey	0x0601	minTxRuleVersion	P61	3.2	assigned
+scheduleKey	0x0602	maxValidityMs	P61	3.2	assigned
+scheduleKey	0x0603	maxTxWork	P61	3.2	assigned
+scheduleKey	0x0604	nonceWindow	P61	3.2	assigned
+scheduleKey	0x0605	maxSessionLifetimeMs	P61	3.2	assigned
+scheduleKey	0x0606	maxSessionKeys	P61	3.2	assigned
+scheduleKey	0x0607	maxGrants	P61	3.2	assigned
+scheduleKey	0x0608	maxRatingsPerRater	P61	3.2	assigned
+scheduleKey	0x0609	maxVoteAbs	P61	3.2	assigned
+scheduleKey	0x060A	handleCooldownMs	P61	3.2	assigned
+scheduleKey	0x060B	handleAdoptionWindowMs	P61	3.2	assigned
+scheduleKey	0x060C	pendingExpiryMs	P61	3.2	assigned
+scheduleKey	0x060D	maxPendingPerSender	P61	3.2	assigned
+scheduleKey	0x060E	maxPendingPerRecipient	P61	3.2	assigned
+scheduleKey	0x060F	maxPayoutRecipients	P61	3.2	assigned
+scheduleKey	0x0610	maxPayoutCredits	P61	3.2	assigned
+scheduleKey	0x0611	recoveryDelayMs	P61	3.2	assigned
+scheduleKey	0x0614	maxSharedMembers	P61	3.2	assigned
+scheduleKey	0x0615	policyDelayMs	P61	3.2	assigned
+scheduleKey	0x0616	maxProposalMs	P61	3.2	assigned
+scheduleKey	0x0617	maxOpenProposals	P61	3.2	assigned
+scheduleKey	0x0618	seniorDays	P61	3.2	assigned
+scheduleKey	0x0619	keepWaitMs	P61	3.2	assigned
+scheduleKey	0x061A	maxMergedAliases	P61	3.2	assigned
+scheduleKey	0x0640	maxRepReads	P61	3.2	assigned
+scheduleKey	0x0650	policyFeePerDay	P61	1.9, 3.2	assigned
+scheduleKey	0x0612	minPendingAmount	P61	3.2	assigned
+scheduleKey	0x0613	maxWalletsPerIdentity	P61	3.2	assigned
+scheduleKey	0x0701	byteRu	P61	3.2	assigned
+scheduleKey	0x0702	stateRuPerByte	P61	3.2	assigned
+scheduleKey	0x0711	feeResource.1	P61	3.2, 6.1	assigned
+scheduleKey	0x0712	feeResource.2	P61	3.2, 6.1	assigned
+scheduleKey	0x0801	systemWorkBps	P61	3.2	assigned
+scheduleKey	0x0802	systemChunkItems	P61	3.2	assigned
+scheduleKey	0x0901	issuanceRule	P61	3.2	assigned
+scheduleKey	0x0902	issuanceStartDay	P61	3.2	assigned
+scheduleKey	0x0903	proposerShareBps	P61	3.2	assigned
+scheduleKey	0x0904	vestDivisor	P61	3.2	assigned
+scheduleKey	0x0905	vestDust	P61	3.2	assigned
+scheduleKey	0x0906	feesVest	P61	3.2	assigned
+scheduleKey	0x0907	payoutCreditFee	P61	3.2, 7.5	assigned
+scheduleKey	0x0908	maxSettleCredits	P61	3.2, 7.5	assigned
+scheduleKey	0x0909	currencyAsset	P61	3.2, 3.6	assigned
+scheduleKey	0x090A	offRosterSettleDays	P61	3.2, 7.5	assigned
+scheduleKey	0x090B	offRosterWorkBps	P61	3.2, 7.5	assigned
+scheduleKey	0x090C	vestRule	P61	3.2, 7.4	assigned
+scheduleKey	0x0406	maxRosterKeys	P61	3.2, 8.1	assigned
+scheduleKey	0x0407	rosterFixMs	P61	3.2, 8.1	assigned
+scheduleKey	0x0408	faultWindowDays	P61	3.2, 8.5	assigned
+scheduleKey	0x0409	incidentLadder	P61	3.2, 8.5	assigned
+scheduleKey	0x040A	faultExclusionFrom	P61	3.2, 8.5	assigned
+scheduleKey	0x040B	safetyExclusion	P61	3.2, 8.5	assigned
+scheduleKey	0x040C	proposerWindowEpochs	P61	3.2, 8.2	assigned
+scheduleKey	0x0A01	tdhApplyFromMs	P61	3.2	assigned
+scheduleKey	0x0A02	randaoKeepMs	P61	3.2	assigned
+scheduleKey	0x0A03	bodyRetentionFloorDays	P61	3.2	assigned
+scheduleKey	0x0A04	tdhAgreeMode	P61	3.2, 8.10	assigned
+scheduleKey	0x0A05	tdhPendingDays	P61	3.2, 8.10	assigned
+scheduleKey	0x0A06	tdhAttestItemsMax	P61	3.2, 8.10	assigned
+scheduleKey	0x0A07	tdhAttestKeysMax	P61	3.2, 8.10	assigned
+scheduleKey	0x0A08	tdhFloorNum	P61	3.2, 8.10	assigned
+scheduleKey	0x0A09	tdhFloorDen	P61	3.2, 8.10	assigned
+systemKind	1	TDH_DAILY_APPLY (SystemItem in the SYSTEM body section)	P61	5.3	assigned
+systemKind	2-65535	RULE: other SystemItem kinds reserved	P61	5.3	range-rule
+schemaId	0x4101	SignedBlockHeader	P61	2.2, B	assigned
+schemaId	0x4102	BlockBody	P61	2.4, B	assigned
+schemaId	0x4103	Block	P61	2.4, B	assigned
+schemaId	0x4110	RuleParams	P61	3.2, B	assigned
+schemaId	0x4111	ScheduleFile	P61	3.3, B	assigned
+schemaId	0x4112	ListSchedule	P61	3.3, B	assigned
+schemaId	0x4113	Reservations	P61	4.7, B	assigned
+schemaId	0x4114	StateProof	P61	4.6, B	assigned
+schemaId	0x4115	CheckpointCertificate	P61	8.4, B	assigned
+schemaId	0x4116	RosterFile	P61	8.1, 4.7, B	assigned
+schemaId	0x4117	AuthPoolItem (network-only)	P61	6.5, B	assigned
+schemaId	0x4118	FaultPoolItem (network-only)	P61	6.5, B	assigned
+schemaId	0x4119	EvidenceBundle (network-only)	P61	6.5, 8.5, B	assigned
+schemaId	0x411A	EvidenceAnnounce (network-only)	P61	6.5, B	assigned
+schemaId	0x411B	Identities	P61	4.7, 1.14, B	assigned
+schemaId	0x411D	Waves	P61	4.7, 1.15, B	assigned
+schemaId	0x411E	HandleFix	P61	4.7, B	assigned
+schemaId	0x41xx	RULE: P61 takes 0x41xx	P61	B	range-rule
+error	0x0212	SIGNER_THRESHOLD	P61	1.9, B	assigned
+error	0x0213	TIP_NEEDS_MONEY	P61	1.9, B	assigned
+error	0x0214	FEE_ALLOWANCE_SPENT	P61	1.9, B	assigned
+error	0x0412	TDH_APPLY_INVALID	P61	5.3, B	assigned
+error	0x0413	VOTE_DAY_CLOSED	P61	7.3, 2.8, 8.3, B	assigned
+error	0x0414	VOTE_SLOT_ZERO	P61	7.3, 2.8, 8.3, B	assigned
+error	0x0415	SLOT_NOT_ABOVE_PARENT	P61	2.8, 2.2, B	assigned
+error	0x0416	HEADER_FIELD	P61	2.8, 2.2, B	assigned
+error	0x0417	EXECUTION_MISMATCH	P61	2.8, 2.2, B	assigned
+error	0x0418	TDH_ATTEST_ROUND	P61	8.10, B	assigned
+error	0x0419	TDH_ATTEST_WINDOW	P61	8.10, B	assigned
+error	0x041A	TDH_ATTEST_DAY_NOT_STARTED	P61	8.10, B	assigned
+error	0x041B	TDH_ATTEST_SIGNER	P61	8.10, B	assigned
+error	0x041C	TDH_ATTEST_SIGNATURE	P61	8.10, B	assigned
+error	0x041D	TDH_ATTEST_ROOT_HELD	P61	8.10, B	assigned
+error	0x041E	TDH_ATTEST_NOTHING_NEW	P61	8.10, B	assigned
+error	0x041F	TDH_ATTEST_ITEMS	P61	8.10, B	assigned
+error	0x0420	TDH_ATTEST_KEYS	P61	8.10, B	assigned
+error	0x0421	SYSTEM_ORDER	P61	8.10, 2.4, B	assigned
+error	0x0422	TDH_APPLY_NOT_PASSED	P61	8.10, 5.3, B	assigned
+error	0x0423	TDH_APPLY_WITH_AUTH	P61	8.10, 5.3, B	assigned
+error	0x0305	FEE_UNCOVERED	P61	6.3	assigned
+error	0x030B	BLOCK_WORK_FULL	P61	6.3	assigned
+error	0x0383	REPLACEMENT_UNDERPRICED	P61	6.5	assigned
+error	0x2206	MEMBER_UNPROVEN	P61	1.9, B	assigned
+error	0x2207	TOO_MANY_PROPOSALS	P61	1.12, B	assigned
+error	0x2208	PROPOSAL_CLOSED	P61	1.12, B	assigned
+error	0x2209	REP_NOT_SETTLED	P61	1.12, B	assigned
+error	0x220A	NOT_PROPOSAL_MODE	P61	1.12, B	assigned
+error	0x220B	CREATOR_NOT_ELIGIBLE	P61	1.12, B	assigned
+error	0x220C	PROPOSAL_APPROVAL_INVALID	P61	1.12, B	assigned
+error	0x220D	RULE_NOT_MET	P61	1.12, B	assigned
+error	0x220E	MEMBER_NOT_BOUND	P61	1.9, B	assigned
+error	0x220F	RECOVERY_PENDING	P61	1.9, B	assigned
+error	0x2210	POLICY_NOT_DIRECT	P61	1.9, B	assigned
+error	0x2211	WEAKENING_PENDING	P61	1.9, B	assigned
+error	0x2705	REDUCTION_UNDER_WAY	P61	5.5, B	assigned
+error	0x210A	TDH_NOT_APPLIED	P61	1.12, 5.5, B	assigned
+error	0x2902	PENDING_LIMIT	P61	1.10, B	assigned
+error	0x2903	NOT_PENDING_RECIPIENT	P61	1.10, B	assigned
+error	0x2906	PENDING_TOO_SMALL	P61	1.10, B	assigned
+error	0x2907	CLAIM_CREDITS_EXCEEDED	P61	1.13, B	assigned
+error	0x2904	PAYOUT_CYCLE	P61	1.11, B	assigned
+error	0x2905	PAYOUT_KEY_NOT_OWN	P61	1.11, B	assigned
+error	0x2109	IDENTITY_HELD	P61	5.7, B	assigned
+error	0x210B	KEEP_CLOSED	P61	5.7, B	assigned
+error	0x210C	MERGED	P61	5.7, B	assigned
+error	0x2C05	VOTE_WINDOW	P61	8.3, B	assigned
+error	0x2C06	VOTE_CHECKPOINTS	P61	8.3, B	assigned
+error	0x2C07	VOTE_ROSTER	P61	8.3, B	assigned
+error	0x2C08	VOTE_COUNTS	P61	8.3, B	assigned
+error	0x2C09	VOTE_REPEATED	P61	8.3, B	assigned
+error	0x2C0A	VOTE_SIGNATURE	P61	8.3, B	assigned
+error	0x2C0B	NOT_PROPOSER	P61	8.2, B	assigned
+error	0x2C0C	RANDAO_REVEAL	P61	2.8, 8.2, B	assigned
+error	0x2C10	AUTH_KIND	P61	8.1, B	assigned
+error	0x2C11	AUTH_KEYS	P61	8.1, B	assigned
+error	0x2C12	AUTH_POP	P61	8.1, 8.5, B	assigned
+error	0x2C13	AUTH_ACCOUNT	P61	8.1, B	assigned
+error	0x2C14	AUTH_VERSION	P61	8.1, B	assigned
+error	0x2C15	AUTH_DAY	P61	8.1, B	assigned
+error	0x2C16	AUTH_NO_TDH	P61	8.1, B	assigned
+error	0x2C17	KEY_NAMED	P61	8.1, B	assigned
+error	0x2C18	KEY_CHANGED	P61	8.1, B	assigned
+error	0x2C19	AUTH_GRANT_SEEN	P61	8.1, B	assigned
+error	0x2C1A	KEY_BARRED	P61	8.1, 8.5, B	assigned
+error	0x2C1B	AUTH_LIST_FULL	P61	8.1, B	assigned
+error	0x2C1C	AUTH_GRANT_CLOSED	P61	8.1, B	assigned
+error	0x2C1D	REJOIN_DAY	P61	8.1, B	assigned
+error	0x2C1E	REJOIN_KEY	P61	8.1, B	assigned
+error	0x2C1F	REJOIN_NOT_DUE	P61	8.1, B	assigned
+error	0x2C20	FAULT_KIND	P61	8.5, B	assigned
+error	0x2C21	PROPOSAL_FORM	P61	8.5, B	assigned
+error	0x2C22	PROPOSAL_SIGNATURE	P61	8.5, B	assigned
+error	0x2C23	STAGED_FORM	P61	8.5, B	assigned
+error	0x2C24	STAGED_HELD	P61	8.5, B	assigned
+error	0x2C25	DESC_INCOMPLETE	P61	8.5, B	assigned
+error	0x2C26	STAGED_LIMIT	P61	8.5, B	assigned
+error	0x2C27	GENESIS_FILES	P61	8.1, B	assigned
+error	0x2C28	AUTH_REF_BLOCK	P61	8.1, B	assigned
+keyType	1	secp256k1 (Ethereum wallet or session key)	P28	7.8	assigned
+keyType	2	Ed25519 session key (ZIP-215)	P28	7.8	assigned
+keyType	3	contract wallet (ERC-1271 / Safe proof, path 2)	P28	7.8	assigned
+keyType	4	GROUP_EPOCH (P35 private group's MLS epoch key, Ed25519)	P28	7.8	assigned
+keyType	5	p256 (device key; enabled only if the owner adopts WM1)	P28	7.8	reserved
+keyType	6	webauthn_p256 (passkey; enabled only if the owner adopts WM1)	P28	7.8	reserved
+keyType	5	p256 (wallet signer: a raw P-256 key)	P61	Passkeys and native wallets: rule version 9	assigned
+keyType	6	webauthn_p256 (wallet signer: a passkey)	P61	Passkeys and native wallets: rule version 9	assigned
+opType	0x0140	WALLET_LOCK	P61	Passkeys and native wallets: rule version 9	assigned
+family	0x0131	EverydaySpend	P61	4.3, Passkeys and native wallets: rule version 9	assigned
+scheduleKey	0x0690	everydayReserve	P61	3.2, Passkeys and native wallets: rule version 9	assigned
+scheduleKey	0x0695	handleFixFileHash	P61	3.2, Handle corrections: rule version 13	assigned
+keyType	7+	RULE: reserved for post-quantum user keys and BLS; each a rule-version change	P28	7.8	range-rule
+keyType	1	CONSENSUS:secp256k1eth	P28	6.1	assigned
+keyType	2	CONSENSUS:secp256k1	P28	6.1	assigned
+keyType	3	CONSENSUS:ed25519	P28	6.1	assigned
+keyType	4	CONSENSUS:bls12_381	P28	6.1	assigned
+keyType	5	CONSENSUS:ml_dsa_65 (P30 K4, K5)	P28	6.1	reserved
+schemaId	0x3901	GenesisNetwork (network.ce, file 1)	P39	3.1	assigned
+schemaId	0x3902	GenesisEthAnchor (eth-anchor.ce, file 2)	P39	3.2	assigned
+schemaId	0x390B	GenesisMonetary (monetary.ce, file 11)	P39	3.7	assigned
+family	0x1301	EvAddress	P49	4.4	proposed
+family	0x1302	EvIdentity	P49	4.4	proposed
+family	0x1303	EvResult (EvDecision before D171)	P49	4.4	proposed
+family	0x1304	EvStanding (EvResult before D171)	P49	4.4	proposed
+family	0x1305	EvOrg	P49	4.4	proposed
+family	0x1306	EvLink	P49	4.4	proposed
+family	0x1307	EvAdoption	P49	4.4	proposed
+family	0x1308	EvParam	P49	4.4	proposed
+familyGroup	0x13	export view (Ev* families)	P49	4.3, 4.4, 14.2	proposed
+familyGroup	0x15	P43 native organization families (Org, OrgRule, ...), once numbered	P49	4.4, 14.2	proposed
+schemaId	0x5301	Vote (validator P2P object)	P53	7.1	proposed
+schemaId	0x5302	Grant (validator P2P object)	P53	7.1	proposed
+schemaId	0x5303	Certificate (validator P2P object)	P53	7.1	proposed
+schemaId	0x5304	CycleReport (validator P2P object)	P53	7.1	proposed
+schemaId	0x5305	CompareReport (validator P2P object)	P53	7.1	proposed
+schemaId	0x5306	Evidence (validator P2P object)	P53	7.1	proposed
+schemaId	0x5307	Roster (validator P2P object)	P53	7.1	proposed
+schemaId	0x5308	TProof (validator P2P object)	P53	7.1	proposed
+schemaId	0x5310-0x531F	Sync requests and responses (validator P2P object)	P53	7.1	proposed
+schemaId	0x5320-0x532F	Control messages (validator P2P object)	P53	7.1	proposed
+schemaId	0x53xx	RULE: P53's own range (provisional)	P53	7.1	range-rule
+opType	0x0610	COMPETITION_CREATE (old name; D170 renamed it DECISION_CREATE)	README	D170	assigned
+opType	0x0611	COMPETITION_ARCHIVE (old name; D170 renamed it DECISION_ARCHIVE)	README	D170	assigned
+opType	0x0F19	TRANSITION:DECISION_OPEN_SCHEDULED (old name; D170 renamed it RESULT_OPEN_SCHEDULED)	README	D170	assigned
+opType	0x0F1A	TRANSITION:DECISION_SETTLE (old name; D170 renamed it RESULT_SETTLE)	README	D170	assigned
+family	0x0601	Competition (old name; D170 renamed it Decision)	README	D170	assigned
+family	0x060A	Decision (old name; D170 renamed it Result)	README	D170	assigned
+family	0x060D	CompetitionPolicy (old name; D170 renamed it DecisionPolicy)	README	D170	assigned
+error	0x2601	DECISION_PENDING (old name; D170 renamed it RESULT_PENDING)	README	D170	assigned
+opType	0x010F	IDENTITY_JOIN	P61	1.3, 1.14	assigned
+opType	0x0110	IDENTITY_REMOVE	P61	1.3, 1.14	assigned
+opType	0x0120	DELEGATION_SET	P61	1.3, 1.14	assigned
+opType	0x0121	DELEGATION_REVOKE	P61	1.3, 1.14	assigned
+family	0x0114	LeftAt	P61	4.3, 1.14	assigned
+family	0x0115	IdentityImport	P61	4.3, 1.14	assigned
+family	0x0116	XtdhStanding	P61	4.3, 1.14	assigned
+family	0x0117	MembershipLog	P61	4.3, 1.14	assigned
+family	0x0118	MembershipDay	P61	4.3, 1.14	assigned
+family	0x0119	IdentitySwitch	P61	4.3, 1.14	assigned
+family	0x0120	Delegation	P61	4.3, 1.14	assigned
+family	0x0121	DelegationByDelegate	P61	4.3, 1.14	assigned
+family	0x0122	DelegationByCollection	P61	4.3, 1.14	assigned
+error	0x210D	IMPORT_RUNNING	P61	1.14, B	assigned
+error	0x210E	REJOIN_WAIT	P61	1.14, B	assigned
+error	0x210F	IDENTITY_FULL	P61	1.14, B	assigned
+error	0x2110	LAST_WALLET	P61	1.14, B	assigned
+error	0x2111	NOT_IN_IDENTITY	P61	1.14, B	assigned
+error	0x2112	REMOVE_NOT_SELF	P61	1.14, B	assigned
+error	0x2120	DELEGATION_ABSENT	P61	1.14, B	assigned
+error	0x2121	NOT_DELEGATOR	P61	1.14, B	assigned
+scheduleKey	0x061B	importFileHash	P61	3.2, 1.14	assigned
+scheduleKey	0x061C	rejoinWaitMs	P61	3.2, 1.14	assigned
+scheduleKey	0x061D	importRecordsPerBlock	P61	3.2, 1.14	assigned
+opType	0x0607	POLL_CREATE	P61	1.3, 1.16	assigned
+opType	0x0608	POLL_BALLOT_SET	P61	1.3, 1.16	assigned
+opType	0x0609	SETTLEMENT_REQUEST	P61	1.3, 1.16	assigned
+opType	0x060A	VOTE_RELEASE	P61	1.3, 1.16	assigned
+family	0x0404	GroupMember	P61	4.3, 1.15	assigned
+family	0x050B	WavesImport	P61	4.3, 1.15	assigned
+family	0x060E	VoteAt	P61	4.3, 1.16	assigned
+family	0x060F	VoterAt	P61	4.3, 1.16	assigned
+family	0x0610	DecisionEntryAt	P61	4.3, 1.16	assigned
+family	0x0611	VoteReduce	P61	4.3, 1.16	assigned
+family	0x0612	VoteScan	P61	4.3, 1.16	assigned
+family	0x0613	PollCount	P61	4.3, 1.16	assigned
+family	0x0614	PauseAt	P61	4.3, 1.16	assigned
+opType	0x060B	DECISION_EXPORT_SET	P61	1.3, Decision export	assigned
+opType	0x060C	SUBMISSION_EDIT	P61	1.3, Submission edits rv17	assigned
+family	0x0615	DecisionExport	P61	4.3, Decision export	assigned
+family	0x0616	DecisionExportHead	P61	4.3, Decision export	assigned
+family	0x0617	EntryEditedTo	P61	4.3, Submission edits rv17	assigned
+family	0x070A	RaterCount	P61	4.3, 1.15	assigned
+objectKind	0x060B	POLL	P61	1.16	assigned
+error	0x2507	WAVES_IMPORT_RUNNING	P61	1.15, B	assigned
+error	0x2617	POLL_CLOSED	P61	1.16, B	assigned
+error	0x2618	POLL_CHOICES	P61	1.16, B	assigned
+error	0x2619	POLL_NOT_ELIGIBLE	P61	1.16, B	assigned
+error	0x261A	POLL_LIMIT	P61	1.16, B	assigned
+error	0x261B	RESULT_NOT_DUE	P61	1.16, B	assigned
+error	0x261C	VOTES_REDUCING	P61	1.16, B	assigned
+error	0x261E	EDIT_WINDOW_CLOSED	P61	Submission edits rv17, B	assigned
+opType	0x1101	CHAMPION_CREATE	P61	1.3, Founder-run champions rv17	assigned
+opType	0x1134	STORE_ROOT_SET	P61	1.3, Founder-run champions rv17	assigned
+opType	0x1135	CHAMPION_UPDATE	P61	1.3, Founder-run champions rv17	assigned
+family	0x1401	Champion	P61	4.3, Founder-run champions rv17	assigned
+family	0x1423	ChampionStore	P61	4.3, Founder-run champions rv17	assigned
+family	0x1425	ChampionAt	P61	4.3, Founder-run champions rv17	assigned
+family	0x1426	ChampionScan	P61	4.3, Founder-run champions rv17	assigned
+error	0x3140	CHAMPION_FROZEN	P61	Founder-run champions rv17, B	assigned
+error	0x3143	CONSENT	P61	Founder-run champions rv17, B	assigned
+error	0x3144	DAILY_OUT	P61	Founder-run champions rv17, B	assigned
+error	0x314A	STORE_GAP	P61	Founder-run champions rv17, B	assigned
+error	0x314B	STORE_VERSION	P61	Founder-run champions rv17, B	assigned
+error	0x314C	STORE_FLAG	P61	Founder-run champions rv17, B	assigned
+error	0x3150	CHAMPION_PAUSED	P61	Founder-run champions rv17, B	assigned
+error	0x3151	NOT_FOUNDER	P61	Founder-run champions rv17, B	assigned
+error	0x3152	CHAMPION_SIGNER	P61	Founder-run champions rv17, B	assigned
+error	0x3153	CHAMPION_WALLET	P61	Founder-run champions rv17, B	assigned
+error	0x3154	FOUNDER_MERGE	P61	Founder-run champions rv17, B	assigned
+error	0x3155	CHAMPION_MERGED	P61	Founder-run champions rv17, B	assigned
+opType	0x1136	CHAMPION_LIST	P61	1.3, Champion key creation on the chain rv18	assigned
+opType	0x1137	CHAMPION_RELEASE	P61	1.3, Champion key creation on the chain rv18	assigned
+family	0x1427	ChampionRelease	P61	4.3, Champion key creation on the chain rv18	assigned
+family	0x1428	ChampionTermKey	P61	4.3, Champion key creation on the chain rv18	assigned
+family	0x1429	ChampionListLast	P61	4.3, Champion key creation on the chain rv18	assigned
+error	0x3156	CHAMPION_RELEASED	P61	Champion key creation on the chain rv18, B	assigned
+error	0x3157	NOT_RELEASED	P61	Champion key creation on the chain rv18, B	assigned
+error	0x3158	TERM_CLOSED	P61	Champion key creation on the chain rv18, B	assigned
+error	0x3159	LIST_SENDER	P61	Champion key creation on the chain rv18, B	assigned
+error	0x315A	LIST_SENT	P61	Champion key creation on the chain rv18, B	assigned
+error	0x315B	SIGNED_BEFORE_KEYS	P61	Champion key creation on the chain rv18, B	assigned
+scheduleKey	0x0660	wavesImportFileHash	P61	3.2, 1.15	assigned
+scheduleKey	0x0661	maxDecisionsPerWave	P61	3.2, 1.16	assigned
+scheduleKey	0x0662	maxEntriesPerAuthor	P61	3.2, 1.16	assigned
+scheduleKey	0x0663	minGapMs	P61	3.2, 1.16	assigned
+scheduleKey	0x0664	maxGapMs	P61	3.2, 1.16	assigned
+scheduleKey	0x0665	maxTimeLockMs	P61	3.2, 1.16	assigned
+scheduleKey	0x0666	maxLivePauses	P61	3.2, 1.16	assigned
+scheduleKey	0x0667	maxActiveEntries	P61	3.2, 1.16	assigned
+scheduleKey	0x0668	maxVotesPerVoter	P61	3.2, 1.16	assigned
+scheduleKey	0x090D	awardWalkDaysMax	P61	3.2, 7.5	assigned
+opType	0x0210	MLS_DEVICE_SET	P61	Messaging devices and records	assigned
+opType	0x0211	MLS_DEVICE_REMOVE	P61	Messaging devices and records	assigned
+error	0x2230	DEVICE_OUTLIVES_KEY	P61	Messaging devices and records	assigned
+error	0x2231	DEVICE_LIFETIME	P61	Messaging devices and records	assigned
+error	0x2232	DEVICE_WALLET_FIELD	P61	Messaging devices and records	assigned
+module	0x1A	Records (provisional)	P61	Messaging devices and records	reserved
+opType	0x1A01	RECORD_APPEND	P61	Messaging devices and records	reserved
+opType	0x1A02	RECORD_CORRECT	P61	Messaging devices and records	reserved
+familyGroup	0x1D	Records (provisional)	P61	Messaging devices and records	reserved
+family	0x1D01	Record	P61	Messaging devices and records	reserved
+objectKind	0x1D01	RECORD	P61	Messaging devices and records	reserved
+error	0x3A01	RECORD_ABSENT	P61	Messaging devices and records	reserved
+error	0x3A02	RECORD_NOT_LIVE	P61	Messaging devices and records	reserved
+opType	0x0510	PRIVATE_GROUP_CREATE	P61	Private groups	assigned
+opType	0x0511	KEY_EPOCH_COMMIT	P61	Private groups	assigned
+opType	0x0512	KEY_EPOCH_PROPOSAL	P61	Private groups	assigned
+opType	0x0513	KEY_EPOCH_REPAIR	P61	Private groups	assigned
+opType	0x0514	PRIVATE_GROUP_RESTART	P61	Private groups	assigned
+opType	0x0515	PRIVATE_GROUP_PAYER_SET	P61	Private groups	assigned
+family	0x050C	WaveGroup	P61	Private groups	assigned
+family	0x050D	GroupMark	P61	Private groups	assigned
+error	0x2510	PRIVATE_GROUP_ABSENT	P61	Private groups	assigned
+error	0x2511	PRIVATE_GROUP_RESTARTED	P61	Private groups	assigned
+error	0x2512	WAVE_HAS_GROUP	P61	Private groups	assigned
+error	0x2513	EPOCH_MISMATCH	P61	Private groups	assigned
+error	0x2514	REF_SLOT_STALE	P61	Private groups	assigned
+error	0x2515	COMMIT_WINDOW_FULL	P61	Private groups	assigned
+error	0x2516	PROPOSAL_INDEX	P61	Private groups	assigned
+error	0x2517	REPAIR_TARGET	P61	Private groups	assigned
+error	0x2518	REPAIR_NOT_ALLOWED	P61	Private groups	assigned
+error	0x2519	GROUP_RATE	P61	Private groups	assigned
+error	0x251A	KEY_SOURCE	P61	Private groups	assigned
+error	0x251B	GROUP_DAY_CAP	P61	Private groups	assigned
+error	0x251C	GROUP_PAYER_INACTIVE	P61	Private groups	assigned
+error	0x251D	GROUP_CAP_ASSET	P61	Private groups	assigned
+error	0x251E	GROUP_NOT_PUBLIC	P61	Private groups	assigned
+error	0x251F	JOINER_NOT_READER	P61	Private groups	assigned
+error	0x2520	REWIND_TOO_DEEP	P61	Private groups	assigned
+error	0x2521	GROUP_PAY_ENDED	P61	Private groups	assigned
+opType	0x0112	IDENTITY_EXIT	P61	Identity extras (rule version 10)	assigned
+opType	0x0122	DELEGATION_MANAGER_SET	P61	Identity extras (rule version 10)	assigned
+opType	0x0123	DELEGATION_MANAGER_REVOKE	P61	Identity extras (rule version 10)	assigned
+opType	0x0124	DELEGATION_RENOUNCE	P61	Identity extras (rule version 10)	assigned
+opType	0x0130	HANDLE_RELEASE	P61	Identity extras (rule version 10)	assigned
+error	0x2122	NOT_MANAGER	P61	Identity extras (rule version 10)	assigned
+error	0x2123	DELEGATION_TERM	P61	Identity extras (rule version 10)	assigned
+error	0x2124	PRIMARY_NOT_BOUND	P61	Identity extras (rule version 10)	assigned
+family	0x0133	HandleTakeBack	P61	4.3, Identity extras (rule version 10)	assigned
+opType	0x1004	PROVIDER_REGISTER	P61	1.3, 1.17	assigned
+opType	0x1005	PROVIDER_UPDATE	P61	1.3, 1.17	assigned
+opType	0x1009	SERVING_GRANT	P61	1.3, 1.17	assigned
+family	0x1202	Provider	P61	4.3, 1.17	assigned
+family	0x1203	ServingKey	P61	4.3, 1.17	assigned
+family	0x1211	ServingKeyOwner	P61	4.3, 1.17	assigned
+error	0x3008	SERVING_KEY	P61	1.17, B	assigned
+error	0x3043	BAD_PATH_OR_SIG	P61	1.17, B	assigned
+error	0x305C	STATUS	P61	1.17, B	assigned
+opType	0x0801	PTDH_GRANT	P61	Proxy TDH: rule version 10	assigned
+opType	0x0802	PTDH_REVOKE	P61	Proxy TDH: rule version 10	assigned
+opType	0x0803	PTDH_END_SET	P61	Proxy TDH: rule version 10	assigned
+opType	0x0804	PTDH_RATE	P61	Proxy TDH: rule version 10	assigned
+opType	0x0805-0x080F	left for proxy TDH's later operations	P61	Proxy TDH: rule version 10	reserved
+error	0x2801	PTDH_CAP	P61	Proxy TDH: rule version 10	assigned
+error	0x2802	PTDH_GRANT_ABSENT	P61	Proxy TDH: rule version 10	assigned
+error	0x2803	PTDH_NOT_GRANTEE	P61	Proxy TDH: rule version 10	assigned
+error	0x2804	PTDH_OUT_OF_SCOPE	P61	Proxy TDH: rule version 10	assigned
+error	0x2805	PTDH_LAPSED	P61	Proxy TDH: rule version 10	assigned
+error	0x2806	PTDH_GRANT_USED	P61	Proxy TDH: rule version 10	assigned
+error	0x2807	PTDH_NOT_LIVE	P61	Proxy TDH: rule version 10	assigned
+error	0x2808	PTDH_NOT_PARTY	P61	Proxy TDH: rule version 10	assigned
+error	0x2809	PTDH_SCOPE_TARGET	P61	Proxy TDH: rule version 10	assigned
+error	0x280A	PTDH_SCOPE_OVERLAP	P61	Proxy TDH: rule version 10	assigned
+error	0x280B	PTDH_TOO_MANY	P61	Proxy TDH: rule version 10	assigned
+error	0x280C	PTDH_END_DAY	P61	Proxy TDH: rule version 10	assigned
+error	0x280D	PTDH_SELF_GRANT	P61	Proxy TDH: rule version 10	assigned
+error	0x280E	PTDH_GRANTEE_KIND	P61	Proxy TDH: rule version 10	assigned
+error	0x280F	PTDH_REDUCTION_UNDER_WAY	P61	Proxy TDH: rule version 10	assigned
+error	0x2810	PTDH_RATING_NOT_OURS	P61	Proxy TDH: rule version 10	assigned
+error	0x2811	PTDH_VOTES_NOT_OPEN	P61	Proxy TDH: rule version 10	assigned
+error	0x2812	PTDH_CAP_REP	P61	Proxy TDH: rule version 10	assigned
+error	0x2813	PTDH_CAP_NIC	P61	Proxy TDH: rule version 10	assigned
+error	0x2814	PTDH_CAP_WAVE_REP	P61	Proxy TDH: rule version 10	assigned
+error	0x2815-0x283F	left for proxy TDH's later codes	P61	Proxy TDH: rule version 10	reserved
+family	0x0810	PtdhScope	P61	Proxy TDH: rule version 10	assigned
+family	0x0811	PtdhGrant	P61	Proxy TDH: rule version 10	assigned
+family	0x0812	PtdhGrantAt	P61	Proxy TDH: rule version 10	assigned
+family	0x0813	PtdhByGrantee	P61	Proxy TDH: rule version 10	assigned
+family	0x0814	PtdhOut	P61	Proxy TDH: rule version 10	assigned
+family	0x0815	PtdhIn	P61	Proxy TDH: rule version 10	assigned
+family	0x0816	PtdhHolder	P61	Proxy TDH: rule version 10	assigned
+family	0x0817	PtdhNarrowAt	P61	Proxy TDH: rule version 10	assigned
+family	0x0818	PtdhList	P61	Proxy TDH: rule version 10	assigned
+family	0x0819	PtdhListCount	P61	Proxy TDH: rule version 10	assigned
+family	0x081A	PtdhGrantorAt	P61	Proxy TDH: rule version 10	assigned
+family	0x081B	PtdhScan	P61	Proxy TDH: rule version 10	assigned
+family	0x081C	PtdhReduce	P61	Proxy TDH: rule version 10	assigned
+family	0x081D	LentCut	P61	Proxy TDH: rule version 10	assigned
+family	0x081E	LentCutAt	P61	Proxy TDH: rule version 10	assigned
+objectKind	0x0811	PTDH_GRANT	P61	Proxy TDH: rule version 10	assigned
+scheduleKey	0x0680	maxGranteesPerTx	P61	Proxy TDH: rule version 10	assigned
+scheduleKey	0x0681	maxGrantsPerGrantor	P61	Proxy TDH: rule version 10	assigned
+scheduleKey	0x0682	maxScopeItems	P61	Proxy TDH: rule version 10	assigned
+scheduleKey	0x0683	maxNarrowScopes	P61	Proxy TDH: rule version 10	assigned
+scheduleKey	0x0684	maxRevokesPerTx	P61	Proxy TDH: rule version 10	assigned
+scheduleKey	0x0685	minGrantAmount	P61	Proxy TDH: rule version 10	assigned
+scheduleKey	0x0686	grantScanWaitMs	P61	Proxy TDH: rule version 10	assigned
+scheduleKey	0x0687-0x068F	left for proxy TDH's later keys	P61	Proxy TDH: rule version 10	reserved
+error	0x290E	SIGNED_BEFORE_HOLD	P61	Held transfers (rule version 11), 1.5, B	assigned
+scheduleKey	0x065C	heldFromRuleVersion	P61	3.2, Held transfers (rule version 11)	assigned
+opType	0x140C	ORDER_CREATE	P61	6529 NFT market: rule version 14	assigned
+opType	0x140D	ORDER_CANCEL	P61	6529 NFT market: rule version 14	assigned
+opType	0x140E	ORDER_FILL	P61	6529 NFT market: rule version 14	assigned
+opType	0x0F87	QUEUE:ORDER_END	P61	6529 NFT market: rule version 14	assigned
+family	0x1705	Order	P61	6529 NFT market: rule version 14	assigned
+family	0x1706	MakerOrders	P61	6529 NFT market: rule version 14	assigned
+family	0x1729	Fill	P61	6529 NFT market: rule version 14	assigned
+family	0x172A	FillList	P61	6529 NFT market: rule version 14	assigned
+family	0x172B	FillListAt	P61	6529 NFT market: rule version 14	assigned
+objectKind	0x1705	ORDER	P61	6529 NFT market: rule version 14	assigned
+objectKind	0x1729	FILL	P61	6529 NFT market: rule version 14	assigned
+error	0x3407	SELF_FILL	P61	6529 NFT market: rule version 14	assigned
+error	0x3409	ORDER_CURRENCY	P61	6529 NFT market: rule version 14	assigned
+error	0x340A	ORDER_QUANTITY	P61	6529 NFT market: rule version 14	assigned
+error	0x3432	ORDER_NOT_STARTED	P61	6529 NFT market: rule version 14	assigned
+error	0x3433	ORDER_PRIVATE	P61	6529 NFT market: rule version 14	assigned
+error	0x3435	FILL_LIMIT	P61	6529 NFT market: rule version 14	assigned
+error	0x3449	FILL_HELD	P61	6529 NFT market: rule version 14	assigned
+scheduleKey	0x1003	maxOpenOrdersPerMaker	P61	3.2, 6529 NFT market: rule version 14	assigned
+scheduleKey	0x1004	maxOrderMs	P61	3.2, 6529 NFT market: rule version 14	assigned
+systemKind	5	ETH_EVENTS (SystemItem in the SYSTEM body section)	P61	Listed contracts on the Ethereum input	assigned
+family	0x0E06	EthLine	P61	Listed contracts on the Ethereum input	assigned
+family	0x0E0B	EthLineOf	P61	Listed contracts on the Ethereum input	assigned
+family	0x0E11	EthDeliver	P61	Listed contracts on the Ethereum input	assigned
+family	0x0F01	OutboxEntry (P31's OutboxAction, with new fields)	P61	Outbox	assigned
+family	0x0F03	OutboxState	P61	Outbox	assigned
+family	0x0F05	OutboxRegister	P61	Outbox	assigned
+familyGroup	0x16	Bridge and Ethereum assets (BridgeLine, BridgeTransfer, BridgeContract, BridgeState, BridgeSkip)	P61	Bridge	assigned
+family	0x1601	BridgeLine	P61	Bridge	assigned
+family	0x1602	BridgeTransfer	P61	Bridge	assigned
+family	0x1603	BridgeContract	P61	Bridge	assigned
+family	0x1605	BridgeState	P61	Bridge	assigned
+family	0x1606	BridgeSkip	P61	Bridge	assigned
+opType	0x1301	BRIDGE_LOCK	P61	Bridge	assigned
+opType	0x1302	BRIDGE_BURN	P61	Bridge	assigned
+opType	0x1304	BRIDGE_REFUND	P61	Bridge	assigned
+opType	0x0F78	QUEUE:OUTBOX_END	P61	Outbox	assigned
+holderKind	21	BRIDGE_LOCK	P61	Bridge	assigned
+error	0x042B	ETH_EVENTS_HEAD	P61	Listed contracts on the Ethereum input	assigned
+error	0x042C	ETH_EVENTS_FORM	P61	Listed contracts on the Ethereum input	assigned
+error	0x042D	ETH_EVENTS_LINK	P61	Listed contracts on the Ethereum input	assigned
+error	0x042E	ETH_EVENTS_ITEMS	P61	Listed contracts on the Ethereum input	assigned
+error	0x2D41	ETH_LINE_STATE	P61	Listed contracts on the Ethereum input	assigned
+error	0x2D01	OUTBOX_FULL	P61	Outbox	assigned
+error	0x2D08	REGISTER_NOT_LIVE	P61	Outbox	assigned
+error	0x3301	LINE_CLOSED	P61	Bridge	assigned
+error	0x3302	BRIDGE_CAP	P61	Bridge	assigned
+error	0x3303	BELOW_MINIMUM	P61	Bridge	assigned
+error	0x3304	WRONG_LINE_KIND	P61	Bridge	assigned
+error	0x3305	NOT_EXPIRED	P61	Bridge	assigned
+error	0x3307	CONTRACT_NOT_LIVE	P61	Bridge	assigned
+scheduleKey	0x120A	maxEthLines	P61	Listed contracts on the Ethereum input	assigned
+scheduleKey	0x120B	ethLineProofMs	P61	Listed contracts on the Ethereum input	assigned
+scheduleKey	0x1221-0x1240	ethLine.1 to ethLine.32	P61	Listed contracts on the Ethereum input	assigned
+scheduleKey	0x0F45	outboxValueRegister	P61	Outbox	assigned
+scheduleKey	0x0F48	outboxEndTries	P61	Outbox	assigned
+scheduleKey	0x0F20	bridgeWindowSec	P61	Bridge	assigned
+scheduleKey	0x0F21	maxBridgeLines	P61	Bridge	assigned
+scheduleKey	0x0F22	maxLineContracts	P61	Bridge	assigned
+scheduleKey	0x0F26	bridgeMinDivisor	P61	Bridge	assigned
+scheduleKey	0x0F61-0x0F68	bridgeLine.1 to bridgeLine.8	P61	Bridge	assigned
+scheduleKey	0x0F71-0x0F78	bridgeLineContracts.1 to bridgeLineContracts.8	P61	Bridge	assigned
+ethLineRole	4	ASSET_ESCROW	P61	Listed contracts on the Ethereum input	assigned
+ethLineRole	5	W6529_GATEWAY	P61	Listed contracts on the Ethereum input	assigned
+ethLineRole	6	CONSUMPTION_REGISTER	P61	Listed contracts on the Ethereum input	assigned
+opType	0x0D09	DECISION_EXPORT	P61	Decision export and delivery jobs	assigned
+opType	0x0D0A	DELIVERY_JOB_FUND	P61	Decision export and delivery jobs	assigned
+opType	0x0D0B	DELIVERY_FEE_CLAIM	P61	Decision export and delivery jobs	assigned
+opType	0x0D0C	DELIVERY_JOB_SETTLE	P61	Decision export and delivery jobs	assigned
+opType	0x0F79	QUEUE:DELIVERY_JOB_END	P61	Decision export and delivery jobs	assigned
+family	0x0F08	ResultExport	P61	Decision export and delivery jobs	assigned
+family	0x0F09	EntryJobs	P61	Decision export and delivery jobs	assigned
+principalKind	8	WAVE	P61	Decision export and delivery jobs	assigned
+scheduleKey	0x0F40	outboxWindowMinSec	P61	Decision export and delivery jobs	assigned
+scheduleKey	0x0F41	outboxWindowMaxSec	P61	Decision export and delivery jobs	assigned
+scheduleKey	0x0F42	outboxNoticeMaxSec	P61	Decision export and delivery jobs	assigned
+scheduleKey	0x0F46	outboxOpenRegister	P61	Decision export and delivery jobs	assigned
+scheduleKey	0x0F49	exportClaimWindowMs	P61	Decision export and delivery jobs	assigned
+scheduleKey	0x0F4A	deliveryOpen	P61	Decision export and delivery jobs	assigned
+scheduleKey	0x0F4B	exportNoticeMinSec	P61	Decision export and delivery jobs	assigned
+family	0x0925	SwitchJobs	P61	3.6, Decision export and delivery jobs	assigned
+error	0x2D0E	EXPORT_NOT_SET	P61	Decision export and delivery jobs	assigned
+error	0x2D0F	RESULT_NOT_EXPORTABLE	P61	Decision export and delivery jobs	assigned
+error	0x2D10	RESULT_EXPORTED	P61	Decision export and delivery jobs	assigned
+error	0x2D11	JOB_EXISTS	P61	Decision export and delivery jobs	assigned
+error	0x2D12	JOBS_FULL	P61	Decision export and delivery jobs	assigned
+error	0x2D13	JOB_STATE	P61	Decision export and delivery jobs	assigned
+error	0x2D14	NOT_RELAYER	P61	Decision export and delivery jobs	assigned
+error	0x2D15	RELAYER_NOT_BOUND	P61	Decision export and delivery jobs	assigned
+error	0x2D16	ENTRY_PENDING	P61	Decision export and delivery jobs	assigned
+error	0x2D17	ENTRY_CLOSED	P61	Decision export and delivery jobs	assigned
+scheduleKey	0x065D	handleMinTdh	P61	3.2, rule version 8's handle claims	assigned
+scheduleKey	0x065E	handleClaimWaitMs	P61	3.2, rule version 8's handle claims	assigned
+scheduleKey	0x065F	handleSeasonDays	P61	3.2, rule version 8's handle claims	assigned
+error	0x2130	HANDLE_TOO_SHORT	P61	rule version 8's handle claims, B	assigned
+error	0x2131	HANDLE_CLAIM_WAIT	P61	rule version 8's handle claims, B	assigned
+error	0x2132	HANDLE_TDH_LOW	P61	rule version 8's handle claims, B	assigned
+family	0x0132	HandleClaimAt	P61	4.3, rule version 8's handle claims	assigned
+opType	0x0113	IDENTITY_MERGE	P61	1.3, identity merges (rule version 10)	assigned
+opType	0x0114	IDENTITY_MERGE_STEP	P61	1.3, identity merges (rule version 10)	assigned
+family	0x011B	MergeDueAt	P61	4.3, identity merges (rule version 10)	assigned
+family	0x011C	MergeDueQueue	P61	4.3, identity merges (rule version 10)	assigned
+objectKind	0x0113	MERGE (mergeId = ObjectId(txId, 0, 0x0113) of IDENTITY_MERGE; family MergeWork)	P61	identity merges (rule version 10)	assigned
+error	0x2113	MERGE_OVER_CAP	P61	identity merges (rule version 10), B	assigned
+error	0x2114	MERGE_RUNNING	P61	identity merges (rule version 10), B	assigned
+error	0x2115	MERGE_NOT_ALL_SIGNED	P61	identity merges (rule version 10), B	assigned
+error	0x2118	MERGE_TDH_LENT	P61	identity merges (rule version 10), B	assigned
+opType	0x0B01	ESCROW_CREATE	P61	Escrow (rule version 11)	assigned
+opType	0x0B02	ESCROW_FUND	P61	Escrow (rule version 11)	assigned
+opType	0x0B03	ESCROW_RELEASE	P61	Escrow (rule version 11)	assigned
+opType	0x0B04	ESCROW_REFUND	P61	Escrow (rule version 11)	assigned
+opType	0x0B05	ESCROW_CANCEL	P61	Escrow (rule version 11)	assigned
+opType	0x0F40	QUEUE:ESCROW_END	P61	Escrow (rule version 11)	assigned
+objectKind	0x0B01	ESCROW	P61	Escrow (rule version 11)	assigned
+error	0x2B01	ESCROW_TERMINAL	P61	Escrow (rule version 11), B	assigned
+error	0x2B02	OVERBOOKED	P61	Escrow (rule version 11), B	assigned
+error	0x2B03	ESCROW_NOT_FUNDED	P61	Escrow (rule version 11), B	assigned
+error	0x2B04	ESCROW_NOT_DUE	P61	Escrow (rule version 11), B	assigned
+error	0x2B05	ESCROW_CONDITION_UNMET	P61	Escrow (rule version 11), B	assigned
+error	0x2B06	ESCROW_PAST_DEADLINE	P61	Escrow (rule version 11), B	assigned
+error	0x2B07	ESCROW_ASSET_RETIRED	P61	Escrow (rule version 11), B	assigned
+scheduleKey	0x0651	maxSponsorMs	P61	3.2, Fee sponsors (rule version 11)	assigned
+scheduleKey	0x0652	sponsorFailStrikes	P61	3.2, Fee sponsors (rule version 11)	assigned
+scheduleKey	0x0653	maxEscrowMs	P61	3.2, Escrow (rule version 11)	assigned
+scheduleKey	0x0655	escrowSettleMarginMs	P61	3.2, Escrow (rule version 11)	assigned
+scheduleKey	0x0656	escrowEndRetries	P61	3.2, Escrow (rule version 11)	assigned
+opType	0x0F45	QUEUE:CONTROL_DUE	P61	Identity control rule: rule version 11	assigned
+family	0x011D	ControlChange	P61	Identity control rule: rule version 11	assigned
+family	0x011E	ControlPending	P61	Identity control rule: rule version 11	assigned
+error	0x2116	NOT_SENIOR	P61	Identity control rule: rule version 11	assigned
+error	0x2117	CHANGE_LIMIT	P61	Identity control rule: rule version 11	assigned
+scheduleKey	0x061E	memberChangeDelayMs	P61	Identity control rule: rule version 11	assigned
+opType	0x1401	ASSET_CREATE	P61	Created assets: rule version 12	assigned
+opType	0x1402	ASSET_MINT	P61	Created assets: rule version 12	assigned
+opType	0x1403	ASSET_BURN	P61	Created assets: rule version 12	assigned
+family	0x1701	AssetMeta	P61	4.3, Created assets: rule version 12	assigned
+error	0x290D	TEST_ASSET_TRANSFER	P61	Created assets: rule version 12, B	assigned
+error	0x3401	ASSET_KIND	P61	Created assets: rule version 12, B	assigned
+error	0x3402	SUPPLY_CAP	P61	Created assets: rule version 12, B	assigned
+error	0x340E	TEST_ASSET	P61	Created assets: rule version 12, B	assigned
+scheduleKey	0x1005	assetCreateFee	P61	3.2, Created assets: rule version 12	assigned
+opType	0x1405	COLLECTION_CREATE	P61	6529 NFT basics: rule version 12	assigned
+opType	0x1407	WORK_CREATE	P61	6529 NFT basics: rule version 12	assigned
+opType	0x1408	NFT_MINT	P61	6529 NFT basics: rule version 12	assigned
+opType	0x1409	NFT_TRANSFER	P61	6529 NFT basics: rule version 12	assigned
+opType	0x140A	NFT_BURN	P61	6529 NFT basics: rule version 12	assigned
+opType	0x1410	CREATOR_ACCEPT	P61	6529 NFT basics: rule version 12	assigned
+opType	0x1411	CLASS_ADD	P61	6529 NFT basics: rule version 12	assigned
+family	0x1702	Collection	P61	4.3, 6529 NFT basics: rule version 12	assigned
+family	0x1703	Work	P61	4.3, 6529 NFT basics: rule version 12	assigned
+family	0x1704	Holding	P61	4.3, 6529 NFT basics: rule version 12	assigned
+family	0x1710	Class	P61	4.3, 6529 NFT basics: rule version 12	assigned
+family	0x1711	Unit	P61	4.3, 6529 NFT basics: rule version 12	assigned
+family	0x1712	Covenant	P61	4.3, 6529 NFT basics: rule version 12	assigned
+family	0x1715	Split	P61	4.3, 6529 NFT basics: rule version 12	assigned
+family	0x1716	Owned	P61	4.3, 6529 NFT basics: rule version 12	assigned
+family	0x1717	OriginalSeal	P61	4.3, 6529 NFT basics: rule version 12	assigned
+objectKind	0x1702	COLLECTION	P61	6529 NFT basics: rule version 12	assigned
+objectKind	0x1703	WORK	P61	6529 NFT basics: rule version 12	assigned
+numberKind	20	COLLECTION	P61	1.6, 6529 NFT basics: rule version 12	assigned
+numberKind	21	WORK	P61	1.6, 6529 NFT basics: rule version 12	assigned
+error	0x3404	COLLECTION_LOCKED	P61	6529 NFT basics: rule version 12, B	assigned
+error	0x3405	INSUFFICIENT_HOLDING	P61	6529 NFT basics: rule version 12, B	assigned
+error	0x3408	NFT_SELF_TRANSFER	P61	6529 NFT basics: rule version 12, B	assigned
+error	0x3410	WORK_NOT_OPEN	P61	6529 NFT basics: rule version 12, B	assigned
+error	0x3411	WORK_RETIRED	P61	6529 NFT basics: rule version 12, B	assigned
+error	0x3412	POWER_NOT_HELD	P61	6529 NFT basics: rule version 12, B	assigned
+error	0x3413	COVENANT_BANNED	P61	6529 NFT basics: rule version 12, B	assigned
+error	0x3414	CLASS_CLOSED	P61	6529 NFT basics: rule version 12, B	assigned
+error	0x3417	PRICE_MISMATCH	P61	6529 NFT basics: rule version 12, B	assigned
+error	0x341A	UNIT_STATE	P61	6529 NFT basics: rule version 12, B	assigned
+error	0x341C	ORIGINAL_USED	P61	6529 NFT basics: rule version 12, B	assigned
+error	0x341D	CLASS_RULE	P61	6529 NFT basics: rule version 12, B	assigned
+error	0x341E	MINT_NOT_AUTHORIZED	P61	6529 NFT basics: rule version 12, B	assigned
+error	0x3422	FLOOR_UNMET	P61	6529 NFT basics: rule version 12, B	assigned
+error	0x3424	DRAFT_EXPIRED	P61	6529 NFT basics: rule version 12, B	assigned
+scheduleKey	0x1001	maxMintRecipients	P61	3.2, 6529 NFT basics: rule version 12	assigned
+scheduleKey	0x1002	maxRoyaltyBps	P61	3.2, 6529 NFT basics: rule version 12	assigned
+scheduleKey	0x1006	collectionCreateFee	P61	3.2, 6529 NFT basics: rule version 12	assigned
+scheduleKey	0x1010	maxWorkCreators	P61	3.2, 6529 NFT basics: rule version 12	assigned
+scheduleKey	0x1011	maxWorkClasses	P61	3.2, 6529 NFT basics: rule version 12	assigned
+scheduleKey	0x1012	maxSplitRecipients	P61	3.2, 6529 NFT basics: rule version 12	assigned
+scheduleKey	0x1013	maxMintUnits	P61	3.2, 6529 NFT basics: rule version 12	assigned
+scheduleKey	0x1017	draftLifeMs	P61	3.2, 6529 NFT basics: rule version 12	assigned
+scheduleKey	0x1018	workCreateFee	P61	3.2, 6529 NFT basics: rule version 12	assigned
+scheduleKey	0x1019	maxWindowMs	P61	3.2, 6529 NFT basics: rule version 12	assigned
+opType	0x1413	RECEIPT_ACCEPT	P61	6529 NFT basics: rule version 12	assigned
+opType	0x0F86	QUEUE:RECEIPT_END	P61	4.4, 6529 NFT basics: rule version 12	assigned
+family	0x1713	Receipt	P61	4.3, 6529 NFT basics: rule version 12	assigned
+family	0x1714	ReceiptCount	P61	4.3, 6529 NFT basics: rule version 12	assigned
+objectKind	0x1713	RECEIPT	P61	6529 NFT basics: rule version 12	assigned
+error	0x341B	RECEIPT_LIMIT	P61	6529 NFT basics: rule version 12, B	assigned
+error	0x3423	RECEIPT_EXPIRED	P61	6529 NFT basics: rule version 12, B	assigned
+error	0x3425	SPLIT_UNSIGNED	P61	6529 NFT basics: rule version 12, B	assigned
+scheduleKey	0x1014	maxReceiptsPerRecipient	P61	3.2, 6529 NFT basics: rule version 12	assigned
+scheduleKey	0x1015	maxReceiptsPerSender	P61	3.2, 6529 NFT basics: rule version 12	assigned
+scheduleKey	0x1016	receiptExpiryMs	P61	3.2, 6529 NFT basics: rule version 12	assigned
+error	0x0219	WALLET_POLICY_UNREADABLE	P61	1.9, 1.29, Records and work (rule version 12)	assigned
+opType	0x0141	VALIDATOR_SEAT_SET	P61	Identity validator seat: rule version 12	assigned
+family	0x0134	ValidatorSeat	P61	Identity validator seat: rule version 12	assigned
+family	0x013C	HandleFixImport	P61	Handle corrections: rule version 13	assigned
+family	0x0C27	FenceScan	P61	Identity validator seat: rule version 12	assigned
+error	0x2213	SEAT_NEEDS_POLICY	P61	Identity validator seat: rule version 12	assigned
+error	0x2C29	AUTH_KEY_FENCED	P61	Identity validator seat: rule version 12	assigned
+opType	0x1001	MODEL_REGISTER	P61	1.3, 6529 AI's model list (rule version 12)	assigned
+opType	0x1002	MODEL_WITHDRAW	P61	1.3, 6529 AI's model list (rule version 12)	assigned
+family	0x1201	ModelEntry	P61	4.3, 6529 AI's model list (rule version 12)	assigned
+opType	0x1010	CHANNEL_OPEN	P61	1.3, 6529 AI's paid channels (rule version 15)	assigned
+opType	0x1012	CHANNEL_CLAIM	P61	1.3, 6529 AI's paid channels (rule version 15)	assigned
+opType	0x1013	CHANNEL_CLOSE_COOP	P61	1.3, 6529 AI's paid channels (rule version 15)	assigned
+family	0x1204	Channel	P61	4.3, 6529 AI's paid channels (rule version 15)	assigned
+objectKind	0x1204	channelId = ObjectId(txId, 0, 0x1204) of its CHANNEL_OPEN: CHANNEL, family Channel	P61	6529 AI's paid channels (rule version 15)	assigned
+scheduleKey	0x0B60	CH_MIN_DEPOSIT	P61	3.2, 6529 AI's paid channels (rule version 15)	assigned
+scheduleKey	0x0B61	CH_MAX_DEPOSIT	P61	3.2, 6529 AI's paid channels (rule version 15)	assigned
+scheduleKey	0x0B63	CH_MIN_LIFETIME	P61	3.2, 6529 AI's paid channels (rule version 15)	assigned
+scheduleKey	0x0B64	CH_MAX_LIFETIME	P61	3.2, 6529 AI's paid channels (rule version 15)	assigned
+scheduleKey	0x0B65	CH_GRACE	P61	3.2, 6529 AI's paid channels (rule version 15)	assigned
+error	0x3016	BAD_EXPIRY	P61	6529 AI's paid channels (rule version 15)	assigned
+error	0x3021	CHANNEL_STATE	P61	6529 AI's paid channels (rule version 15)	assigned
+error	0x3022	BAD_VOUCHER_SIG	P61	6529 AI's paid channels (rule version 15)	assigned
+error	0x3023	OVER_DEPOSIT	P61	6529 AI's paid channels (rule version 15)	assigned
+error	0x3027	VOUCHER_EARLY	P61	6529 AI's paid channels (rule version 15)	assigned
+error	0x3028	OFFER_NOT_MADE	P61	6529 AI's paid channels (rule version 15)	assigned
+error	0x3029	PAY_KEY_OF_PROVIDER	P61	6529 AI's paid channels (rule version 15)	assigned
+opType	0x0909	BATCH_TRANSFER	P61	Batch payments	assigned
+opType	0x0D01	EXTERNAL_CHECKPOINT_SUBMIT	P61	Reading Ethereum by proof (rule version 13)	assigned
+opType	0x0D02	EXTERNAL_INPUT_SUBMIT	P61	Reading Ethereum by proof (rule version 13)	assigned
+opType	0x0F80	QUEUE:ETH_PROOF_END	P61	Reading Ethereum by proof (rule version 13)	assigned
+systemKind	4	ETH_HEAD_ATTEST (SystemItem in the SYSTEM body section)	P61	Ethereum input (rule version 13)	assigned
+family	0x0E07	EthStep	P61	Reading Ethereum by proof (rule version 13)	assigned
+family	0x0E08	EthAccount	P61	Reading Ethereum by proof (rule version 13)	assigned
+family	0x0E09	EthSlot	P61	Reading Ethereum by proof (rule version 13)	assigned
+family	0x0E0A	EthLog	P61	Reading Ethereum by proof (rule version 13)	assigned
+family	0x0E0C	EthLeaf	P61	Reading Ethereum by proof (rule version 13)	assigned
+family	0x0E0D	EthTally	P61	Ethereum input (rule version 13)	assigned
+family	0x0E0E	EthRound	P61	Ethereum input (rule version 13)	assigned
+family	0x0E0F	EthRootAt	P61	Ethereum input (rule version 13)	assigned
+family	0x0E10	EthClean	P61	Ethereum input (rule version 13)	assigned
+error	0x0424	ETH_ATTEST_HEAD	P61	Ethereum input (rule version 13)	assigned
+error	0x0425	ETH_ATTEST_ROUND	P61	Ethereum input (rule version 13)	assigned
+error	0x0426	ETH_ATTEST_SIGNER	P61	Ethereum input (rule version 13)	assigned
+error	0x0427	ETH_ATTEST_SIGNATURE	P61	Ethereum input (rule version 13)	assigned
+error	0x0428	ETH_ATTEST_NOTHING_NEW	P61	Ethereum input (rule version 13)	assigned
+error	0x0429	ETH_ATTEST_ITEMS	P61	Ethereum input (rule version 13)	assigned
+error	0x042A	ETH_ATTEST_FULL	P61	Ethereum input (rule version 13)	assigned
+error	0x2D40	ETH_FORMAT_UNKNOWN	P61	Reading Ethereum by proof (rule version 13)	assigned
+scheduleKey	0x1201	ethStart	P61	Ethereum input (rule version 13)	assigned
+scheduleKey	0x1202	ethMinAgeMs	P61	Ethereum input (rule version 13)	assigned
+scheduleKey	0x1203	ethKnownUntil	P61	Ethereum input (rule version 13)	assigned
+scheduleKey	0x1206	ethHeaderKeepMs	P61	Ethereum input (rule version 13)	assigned
+scheduleKey	0x1207	ethProofKeepMs	P61	Reading Ethereum by proof (rule version 13)	assigned
+scheduleKey	0x1208	maxEthStepBytes	P61	Reading Ethereum by proof (rule version 13)	assigned
+scheduleKey	0x1209	ethInputFrozen	P61	Ethereum input (rule version 13)	assigned
+scheduleKey	0x120E	ethChainId	P61	Ethereum input (rule version 13)	assigned
+scheduleKey	0x120F	ethGridBlocks	P61	Ethereum input (rule version 13)	assigned
+scheduleKey	0x1210	ethAttestWindow	P61	Ethereum input (rule version 13)	assigned
+scheduleKey	0x1211	ethAttestItemsMax	P61	Ethereum input (rule version 13)	assigned
+opType	0x0142	PAYMENT_HOLD	P61	Delayed large payments (rule version 17)	assigned
+opType	0x0F41	QUEUE:HOLD_END	P61	Delayed large payments (rule version 17)	assigned
+family	0x0135	HeldPayments	P61	4.3, Delayed large payments (rule version 17)	assigned
+family	0x0136	MoneySpend	P61	4.3, Delayed large payments (rule version 17)	assigned
+family	0x0137	PendingStarters	P61	4.3, Delayed large payments (rule version 17)	assigned
+error	0x042F	OVER_WINDOW	P61	Delayed large payments (rule version 17)	assigned
+error	0x0430	HOLD_FULL	P61	Delayed large payments (rule version 17)	assigned
+error	0x0431	HOLD_EXISTS	P61	Delayed large payments (rule version 17)	assigned
+error	0x0432	NOT_A_PAYMENT	P61	Delayed large payments (rule version 17)	assigned
+error	0x0433	NO_SUCH_HOLD	P61	Delayed large payments (rule version 17)	assigned
+error	0x0434	ETH_INPUT_INVALID	P61	tx-catalog D.4.2, the ETH item's checks	proposed
+error	0x0435	ETH_INPUT_MISMATCH	P61	tx-catalog D.4.3, a node's own reading	proposed
+scheduleKey	0x0691	holdWindowFactor	P61	3.2, Delayed large payments (rule version 17)	assigned
+scheduleKey	0x0692	holdDelayMs	P61	3.2, Delayed large payments (rule version 17)	assigned
+scheduleKey	0x0693	holdLifeMs	P61	3.2, Delayed large payments (rule version 17)	assigned
+family	0x0139	CoSpend	P61	4.3, Co-signing through a wallet's own rules (rule version 17)	assigned
+scheduleKey	0x0694	walletCosignFromRuleVersion	P61	3.2, Co-signing through a wallet's own rules (rule version 17)	assigned
+opType	0x0131	PROFILE_STATEMENT_SET	P61	1.3, Profile statements	assigned
+opType	0x0132	PROFILE_STATEMENT_REMOVE	P61	1.3, Profile statements	assigned
+family	0x0106	Statement	P61	4.3, Profile statements	assigned
+objectKind	0x0106	STATEMENT	P61	Profile statements	assigned
+family	0x013A	ProposalAction	P61	4.3, Shared account rule changes by proposal (rule version 15)	assigned
+family	0x013B	ApprovalKeys	P61	4.3, Shared account rule changes by proposal (rule version 15)	assigned
+scheduleKey	0x0649	proposalFormsFromRuleVersion	P61	3.2, Shared account rule changes by proposal (rule version 15)	assigned
+error	0x2215	APPROVAL_FORM	P61	Shared account rule changes by proposal (rule version 15)	assigned
+error	0x2216	APPROVAL_NOT_OWN	P61	The network account and the Main Stage, B	assigned
+error	0x2217	KEY_IN_USE	P61	Shared account rule changes by proposal (rule version 15)	assigned
+error	0x2D09	ACTION_OUT_OF_BOUNDS	P61	tx-catalog N3.9; Shared account rule changes by proposal (rule version 15)	assigned
+opType	0x0128	APPROVAL_PROVE	P61	1.3, 6529 Approvals v2 on Ethereum (rule version 18)	assigned
+opType	0x0F44	QUEUE:APPROVAL_PROVEN_END	P61	4.4, 5.8, 6529 Approvals v2 on Ethereum (rule version 18)	assigned
+family	0x0129	EthApprovalProven	P61	4.3, 6529 Approvals v2 on Ethereum (rule version 18)	assigned
+error	0x2125	APPROVER_NOT_COUNTED	P61	6529 Approvals v2 on Ethereum (rule version 18), B	assigned
+error	0x021A	KEY_ON_APPROVAL_WALLET	P61	1.5, 8.1, 6529 Approvals v2 on Ethereum (rule version 18), B	assigned
+error	0x021B	APPROVAL_ON_KEY_WALLET	P61	1.5, 6529 Approvals v2 on Ethereum (rule version 18), B	assigned
+error	0x2128	APPROVER_SIGNS_BY_KEY	P61	6529 Approvals v2 on Ethereum (rule version 18), B	assigned
+scheduleKey	0x0639	ethApprovalLifetimeMs	P61	3.2, 6529 Approvals v2 on Ethereum (rule version 18)	assigned
+scheduleKey	0x063A	approvalsContract	P61	3.2, 6529 Approvals v2 on Ethereum (rule version 18)	assigned
+scheduleKey	0x063B	approvalFactsUntil	P61	3.2, 6529 Approvals v2 on Ethereum (rule version 18)	assigned
+opType	0x0505	CURATION_CREATE	P61	1.3, Curation	assigned
+opType	0x0506	CURATION_REPLACE	P61	1.3, Curation	assigned
+opType	0x0507	CURATION_CLOSE	P61	1.3, Curation	assigned
+opType	0x0508	CURATION_ENTRY_SET	P61	1.3, Curation	assigned
+opType	0x0509	CURATION_POST_SET	P61	Public posts	assigned
+family	0x050E	CurationPost	P61	Public posts	assigned
+error	0x2508	CURATION_CLOSED	P61	Curation, B	assigned
+objectKind	0x0504	CURATION	P61	Curation	assigned
+opType	0x1406	POWER_RENOUNCE	P61	1.3, 6529 NFT content changes: rule version 18	assigned
+opType	0x140B	CONTENT_SET	P61	1.3, 6529 NFT content changes: rule version 18	assigned
+opType	0x1415	POWER_CANCEL	P61	1.3, 6529 NFT content changes: rule version 18	assigned
+opType	0x1430	CONTENT_ACCEPT	P61	1.3, 6529 NFT content changes: rule version 18	assigned
+family	0x171A	Standing	P61	6529 NFT content changes: rule version 18	assigned
+family	0x1736	ContentVersion	P61	6529 NFT content changes: rule version 18	assigned
+family	0x1737	HoldingVersion	P61	6529 NFT content changes: rule version 18	assigned
+family	0x1739	Care	P61	6529 NFT content changes: rule version 18	assigned
+error	0x341F	ACT_NOT_PENDING	P61	6529 NFT content changes: rule version 18, B	assigned
+error	0x3420	CANCEL_SAME_WALLET	P61	6529 NFT content changes: rule version 18, B	assigned
+error	0x3450	MODE_RULE	P61	6529 NFT content changes: rule version 18, B	assigned
+error	0x3451	OFFER_EARLY	P61	6529 NFT content changes: rule version 18, B	assigned
+error	0x3452	VERSION_RANGE	P61	6529 NFT content changes: rule version 18, B	assigned
+keyType	24	WALLET_DELEGATE (wallet signer: a contract wallet's delegate)	P61	1.4, A contract wallet's delegate (rule version 19)	assigned
+opType	0x0126	WALLET_DELEGATE_SET	P61	1.3, A contract wallet's delegate (rule version 19)	assigned
+opType	0x0127	WALLET_DELEGATE_RENOUNCE	P61	1.3, A contract wallet's delegate (rule version 19)	assigned
+family	0x012A	WalletDelegate	P61	4.3, A contract wallet's delegate (rule version 19)	assigned
+family	0x0138	PendingTerms	P61	4.3, A contract wallet's delegate (rule version 19)	assigned
+opType	0x0F47	QUEUE:POLICY_DUE	P61	4.4, 5.8, A contract wallet's delegate (rule version 19)	assigned
+error	0x211A	NOT_DELEGATE	P61	A contract wallet's delegate (rule version 19), B	assigned
+error	0x211B	NO_DELEGATE	P61	A contract wallet's delegate (rule version 19), B	assigned
+error	0x2218	RULE_NEEDS_KEY	P61	1.9, A contract wallet's delegate (rule version 19), B	assigned
+error	0x2C2A	AUTH_VERSION_FAR	P61	8.1, A contract wallet's delegate (rule version 19), B	assigned
+opType	0x1501	POOL_CREATE	P61	Pools	assigned
+opType	0x1502	POOL_ADD_LIQUIDITY	P61	Pools	assigned
+opType	0x1503	POOL_REMOVE_LIQUIDITY	P61	Pools	assigned
+opType	0x1504	POOL_SWAP	P61	Pools	assigned
+family	0x1801	Pool	P61	4.3, Pools	assigned
+family	0x1802	PoolPair	P61	4.3, Pools	assigned
+family	0x1803	Swap	P61	4.3, Pools	assigned
+family	0x1804	SwapList	P61	4.3, Pools	assigned
+family	0x1805	SwapListAt	P61	4.3, Pools	assigned
+objectKind	0x1801	POOL	P61	Pools	assigned
+holderKind	23	POOL_RESERVE	P61	1.6, Pools	assigned
+holderKind	24	POOL_LOCKED	P61	1.6, Pools	assigned
+error	0x3501	ASSET_NOT_POOLABLE	P61	Pools, B	assigned
+error	0x3502	SLIPPAGE	P61	Pools, B	assigned
+error	0x3503	LIQUIDITY_TOO_LOW	P61	Pools, B	assigned
+error	0x3504	ASSET_NOT_IN_POOL	P61	Pools, B	assigned
+error	0x3505	TEST_POOL	P61	Pools, B	assigned
+error	0x3506	SWAP_HELD	P61	Pools, B	assigned
+scheduleKey	0x1007	poolCreateFee	P61	3.2, Pools	assigned
+scheduleKey	0x1009	minLiquidity	P61	3.2, Pools	assigned
+opType	0x0D08	MAIN_STAGE_SET	P61	The network account and the Main Stage	assigned
+family	0x013D	NetworkVotes	P61	4.3, The network account and the Main Stage	assigned
+family	0x0F06	MainStage	P61	4.3, The network account and the Main Stage	assigned
+error	0x2214	APPROVAL_SIGNERS	P61	The network account and the Main Stage, B	assigned
+error	0x2D0C	DESIGNATION_SAME	P61	The network account and the Main Stage, B	assigned
+scheduleKey	0x0643	networkSlowNum	P61	3.2, The network account and the Main Stage	assigned
+scheduleKey	0x0644	networkSlowDen	P61	3.2, The network account and the Main Stage	assigned
+scheduleKey	0x0645	networkDelayMs	P61	3.2, The network account and the Main Stage	assigned
+scheduleKey	0x0646	networkProposeBps	P61	3.2, The network account and the Main Stage	assigned
+opType	0x0906	SPEND_ALLOWANCE_SET	P61	tx-catalog 0x0906	assigned
+opType	0x0907	SPEND_ALLOWANCE_REVOKE	P61	tx-catalog 0x0907	assigned
+opType	0x0908	ALLOWANCE_TRANSFER	P61	tx-catalog 0x0908	assigned
+opType	0x0F46	QUEUE:ALLOWANCE_END	P61	tx-catalog 0x0F46	assigned
+opType	0x1420	ORDER_CANCEL_ALL	P61	tx-catalog 0x1420	assigned
+opType	0x1421	BATCH_FILL	P61	tx-catalog 0x1421	assigned
+opType	0x1440	RIGHT_GRANT	P61	tx-catalog 0x1440	assigned
+opType	0x1441	RIGHT_END	P61	tx-catalog 0x1441	assigned
+opType	0x1464	ATTESTOR_SET_CREATE	P61	tx-catalog 0x1464	assigned
+scheduleKey	0x1027	maxBatchFills	P61	Catalogue B.6 or NF2 or NF4 or NF6	assigned
+scheduleKey	0x1040	maxGrantsPerUnit	P61	Catalogue B.6 or NF2 or NF4 or NF6	assigned
+scheduleKey	0x1041	maxGrantMs	P61	Catalogue B.6 or NF2 or NF4 or NF6	assigned
+scheduleKey	0x1068	maxSetMembers	P61	Catalogue B.6 or NF2 or NF4 or NF6	assigned
+scheduleKey	0x0654	maxAllowanceMs	P61	Catalogue B.6 or NF2 or NF4 or NF6	assigned
+error	0x345D	SEED_PENDING	P61	Catalogue B.6 or NF2 or NF4 or NF6	assigned
+error	0x3470	RIGHT_NOT_GRANTABLE	P61	Catalogue B.6 or NF2 or NF4 or NF6	assigned
+error	0x3471	RIGHT_TAKEN	P61	Catalogue B.6 or NF2 or NF4 or NF6	assigned
+error	0x3472	NFT_GRANT_LIMIT	P61	Catalogue B.6 or NF2 or NF4 or NF6	assigned
+error	0x3473	GRANT_FIXED	P61	Catalogue B.6 or NF2 or NF4 or NF6	assigned
+error	0x3476	VOTE_ASSIGNED	P61	Catalogue B.6 or NF2 or NF4 or NF6	assigned
+error	0x3478	TERM_RANGE	P61	Catalogue B.6 or NF2 or NF4 or NF6	assigned
+error	0x348D	BOUND_NO_HOLD	P61	Catalogue B.6 or NF2 or NF4 or NF6	assigned
+error	0x34B9	SET_SHAPE	P61	Catalogue B.6 or NF2 or NF4 or NF6	assigned
+error	0x3436	BATCH_EMPTY	P61	Catalogue B.6 or NF2 or NF4 or NF6	assigned
+error	0x3430	ORDER_DEAD	P61	Catalogue B.6 or NF2 or NF4 or NF6	assigned
+error	0x2908	SPEND_ALLOWANCE_EXPIRED	P61	Catalogue B.6 or NF2 or NF4 or NF6	assigned
+error	0x2909	SPEND_ALLOWANCE_EXCEEDED	P61	Catalogue B.6 or NF2 or NF4 or NF6	assigned
+error	0x290B	SPEND_ALLOWANCE_EXTENDED	P61	Catalogue B.6 or NF2 or NF4 or NF6	assigned
+error	0x290C	SPEND_ALLOWANCE_LIMIT	P61	Catalogue B.6 or NF2 or NF4 or NF6	assigned
+family	0x1741	ClassTerms	P61	Catalogue B.6 or NF2 or NF4 or NF6	assigned
+family	0x1742	UnitRights	P61	Catalogue B.6 or NF2 or NF4 or NF6	assigned
+family	0x1749	WalletPoolCollection	P61	Catalogue B.6 or NF2 or NF4 or NF6	assigned
+family	0x174A	WalletHoldingBook	P61	Catalogue B.6 or NF2 or NF4 or NF6	assigned
+family	0x1767	AttestorSet	P61	Catalogue B.6 or NF2 or NF4 or NF6	assigned
+error	0x2B08	HASHLOCK_NOT_RECIPIENT	P61	Catalogue overlay	assigned
+error	0x2B09	HASHLOCK_CLOSED	P61	Catalogue overlay	assigned
+error	0x2B0A	HASHLOCK_PREIMAGE	P61	Catalogue overlay	assigned
+error	0x2B0B	HASHLOCK_NOT_DUE	P61	Catalogue overlay	assigned
+error	0x2B0C	HASHLOCK_ASSET	P61	Catalogue overlay	assigned
+error	0x3421	OFFER_NOT_READY	P61	Catalogue overlay	assigned
+error	0x343D	SALE_OPEN	P61	Catalogue overlay	assigned
+error	0x3475	HOLD_FIXED	P61	Catalogue overlay	assigned
+family	0x0B03	HashLock	P61	Catalogue overlay	assigned
+family	0x1722	Sale	P61	Catalogue overlay	assigned
+family	0x1724	OpenSales	P61	Catalogue overlay	assigned
+family	0x1740	UnitHold	P61	Catalogue overlay	assigned
+objectKind	0x0B03	HASHLOCK	P61	Catalogue overlay	assigned
+opType	0x0B06	HASHLOCK_CREATE	P61	Catalogue overlay	assigned
+opType	0x0B07	HASHLOCK_CLAIM	P61	Catalogue overlay	assigned
+opType	0x0B08	HASHLOCK_REFUND	P61	Catalogue overlay	assigned
+opType	0x0F43	QUEUE:HASHLOCK_END	P61	Catalogue overlay	assigned
+opType	0x1404	ASSET_CONFIGURE	P61	Catalogue overlay	assigned
+opType	0x1412	CLASS_CLOSE	P61	Catalogue overlay	assigned
+opType	0x1414	RECEIPT_REFUSE	P61	Catalogue overlay	assigned
+opType	0x1416	CONTROL_OFFER	P61	Catalogue overlay	assigned
+opType	0x1417	CONTROL_ACCEPT	P61	Catalogue overlay	assigned
+opType	0x1442	LOCK	P61	Catalogue overlay	assigned
+opType	0x1443	UNLOCK	P61	Catalogue overlay	assigned
+scheduleKey	0x1042	maxLockMs	P61	Catalogue overlay	assigned
+family	0x0B04	PersonalLock	P61	Identity hashlocks	assigned
+family	0x1212	ChannelCommitment	P61	Wallet payment limits	assigned
+family	0x1213	WalletCommitment	P61	Wallet payment limits	assigned
+family	0x1214	PayerConversion	P61	Wallet payment limits	assigned
+error	0x3026	PAYER_CAP	P61	Wallet payment limits	assigned
+error	0x2B10	STANDING_FIELD	P61	Catalogue overlay	assigned
+error	0x2B11	CONDITION_INVALID	P61	Catalogue overlay	assigned
+error	0x2B12	STORE_INVALID	P61	Catalogue overlay	assigned
+error	0x2B13	STANDING_LIMIT	P61	Catalogue overlay	assigned
+error	0x2B14	STANDING_STATE	P61	Catalogue overlay	assigned
+error	0x2B15	SEAT_TAKEN	P61	Catalogue overlay	assigned
+error	0x2B16	ALREADY_IN	P61	Catalogue overlay	assigned
+error	0x2B17	CONDITION_FALSE	P61	Catalogue overlay	assigned
+error	0x2B18	PROOF_INVALID	P61	Catalogue overlay	assigned
+error	0x2B19	NOT_DUE	P61	Catalogue overlay	assigned
+error	0x2B1A	HOLDING_LAPSED	P61	Catalogue overlay	assigned
+error	0x2B1D	MOVE_TOO_SOON	P61	Catalogue overlay	assigned
+error	0x2B1E	ATTESTATION_INVALID	P61	Catalogue overlay	assigned
+error	0x2B20	VERSION_MISMATCH	P61	Catalogue overlay	assigned
+error	0x2B21	SERVING_REQUIRED	P61	Catalogue overlay	assigned
+error	0x2B22	NOT_PARTICIPANT	P61	Catalogue overlay	assigned
+error	0x2B28	STORE_CLOSED	P61	Catalogue overlay	assigned
+error	0x2B29	NOT_SETTLED	P61	Catalogue overlay	assigned
+error	0x2B2A	STANDING_ASSET_RETIRED	P61	Catalogue overlay	assigned
+error	0x2B2B	SEAT_FREE	P61	Catalogue overlay	assigned
+error	0x2B2C	REVEAL_BUDGET	P61	Catalogue overlay	assigned
+error	0x2B2D	STORE_IN_USE	P61	Catalogue overlay	assigned
+error	0x3011	PROVIDER_UNDERBONDED	P61	Catalogue overlay	assigned
+error	0x3013	PROVIDER_EXITING	P61	Catalogue overlay	assigned
+error	0x3015	DEPOSIT_BOUNDS	P61	Catalogue overlay	assigned
+error	0x3017	VOUCHER_KEYS	P61	Catalogue overlay	assigned
+error	0x3025	KEY_REMOVED	P61	Catalogue overlay	assigned
+error	0x3052	WITHDRAW_PENDING	P61	Catalogue overlay	assigned
+error	0x3056	DEPOSIT_STATE	P61	Catalogue overlay	assigned
+error	0x3057	TICKET_LOSES	P61	Catalogue overlay	assigned
+error	0x3058	TICKET_USED	P61	Catalogue overlay	assigned
+error	0x305A	TICKET_EXPIRED	P61	Catalogue overlay	assigned
+error	0x343A	RESALE_NOT_LOWER	P61	Catalogue overlay	assigned
+error	0x343C	RESALE_SIGNERS	P61	Catalogue overlay	assigned
+error	0x3453	MACHINE_RULE	P61	Catalogue overlay	assigned
+error	0x3454	STATE_MISMATCH	P61	Catalogue overlay	assigned
+error	0x3455	TRIGGER_UNMET	P61	Catalogue overlay	assigned
+error	0x3456	DRAFT_ORDER	P61	Catalogue overlay	assigned
+error	0x3457	BLOB_PROOF	P61	Catalogue overlay	assigned
+error	0x3458	BLOB_RETIRED	P61	Catalogue overlay	assigned
+error	0x3459	BLOB_INCOMPLETE	P61	Catalogue overlay	assigned
+error	0x345A	SCRIPT_RULE	P61	Catalogue overlay	assigned
+error	0x3461	ENDOW_DRAWER	P61	Catalogue overlay	assigned
+error	0x3462	ENDOW_BOUND	P61	Catalogue overlay	assigned
+error	0x3463	ATTEST_DUPLICATE	P61	Catalogue overlay	assigned
+error	0x3464	ATTEST_LIST_FULL	P61	Catalogue overlay	assigned
+error	0x3465	ATTEST_SLOT	P61	Catalogue overlay	assigned
+error	0x3466	ATTEST_OUTRANKED	P61	Catalogue overlay	assigned
+error	0x3467	ATTEST_FIXED	P61	Catalogue overlay	assigned
+error	0x3468	ATTEST_LANE	P61	Catalogue overlay	assigned
+error	0x3469	CLAIM_NOT_ALLOWED	P61	Catalogue overlay	assigned
+error	0x346A	ATTEST_DEAD	P61	Catalogue overlay	assigned
+error	0x3481	VAULT_NOT_EMPTY	P61	Catalogue overlay	assigned
+error	0x3483	RECIPE_RULE	P61	Catalogue overlay	assigned
+error	0x3484	RECIPE_CLOSED	P61	Catalogue overlay	assigned
+error	0x3485	RECIPE_SAME_WORK	P61	Catalogue overlay	assigned
+error	0x3486	CITE_LICENSE	P61	Catalogue overlay	assigned
+error	0x3487	DERIVE_SHARE	P61	Catalogue overlay	assigned
+error	0x348E	DRAFT_FIXED	P61	Catalogue overlay	assigned
+error	0x34B8	SET_APPROVAL	P61	Catalogue overlay	assigned
+error	0x34BA	NO_TWIN	P61	Catalogue overlay	assigned
+error	0x34BB	SEAL_STATE	P61	Catalogue overlay	assigned
+error	0x34BC	CUSTODY_TERM	P61	Catalogue overlay	assigned
+error	0x34BE	SEAL_NOT_DUE	P61	Catalogue overlay	assigned
+error	0x34BF	SEAL_MISMATCH	P61	Catalogue overlay	assigned
+family	0x0B10	StandingPay	P61	Catalogue overlay	assigned
+family	0x0B11	Seat	P61	Catalogue overlay	assigned
+family	0x0B12	SeatOf	P61	Catalogue overlay	assigned
+family	0x0B13	Store	P61	Catalogue overlay	assigned
+family	0x0B14	StoreHolding	P61	Catalogue overlay	assigned
+family	0x0B15	DaySeeds	P61	Catalogue overlay	assigned
+family	0x0B16	SeedCursor	P61	Catalogue overlay	assigned
+family	0x0B17	ProvenDay	P61	Catalogue overlay	assigned
+family	0x0B18	Participant	P61	Catalogue overlay	assigned
+family	0x0B19	ParticipantOf	P61	Catalogue overlay	assigned
+family	0x0B1A	StandingRetirement	P61	Catalogue overlay	assigned
+family	0x1215	ProviderBond	P61	Catalogue overlay	assigned
+family	0x1216	ChannelPayKeys	P61	Catalogue overlay	assigned
+family	0x1217	PaymentRetireHead	P61	Catalogue overlay	assigned
+family	0x1218	PaymentRetireLink	P61	Catalogue overlay	assigned
+family	0x1219	DepositEscrow	P61	Catalogue overlay	assigned
+family	0x121A	RedeemedTicket	P61	Catalogue overlay	assigned
+family	0x1243	HaltClock	P61	Catalogue overlay	assigned
+family	0x1404	RunnerOptIn	P61	Catalogue overlay	assigned
+family	0x140B	Watcher	P61	Catalogue overlay	assigned
+family	0x140C	Executor	P61	Catalogue overlay	assigned
+family	0x142A	FounderResignation	P61	Catalogue overlay	assigned
+family	0x1730	Blob	P61	Catalogue overlay	assigned
+family	0x1731	BlobChunk	P61	Catalogue overlay	assigned
+family	0x1732	ScriptSet	P61	Catalogue overlay	assigned
+family	0x1735	Machine	P61	Catalogue overlay	assigned
+family	0x1738	Count	P61	Catalogue overlay	assigned
+family	0x173A	ConsEvent	P61	Catalogue overlay	assigned
+family	0x173B	Attestation	P61	Catalogue overlay	assigned
+family	0x173C	AttestList	P61	Catalogue overlay	assigned
+family	0x173D	AttestBy	P61	Catalogue overlay	assigned
+family	0x173E	Catalogue	P61	Catalogue overlay	assigned
+family	0x173F	CatalogueAt	P61	Catalogue overlay	assigned
+family	0x1745	Compose	P61	Catalogue overlay	assigned
+family	0x1746	Recipe	P61	Catalogue overlay	assigned
+family	0x1747	Citations	P61	Catalogue overlay	assigned
+family	0x1768	ClassWorld	P61	Catalogue overlay	assigned
+family	0x1769	Custody	P61	Catalogue overlay	assigned
+family	0x1770	BlobAt	P61	Catalogue overlay	assigned
+numberKind	0x000E	STANDING	P61	Catalogue overlay	assigned
+numberKind	0x000F	STORE	P61	Catalogue overlay	assigned
+objectKind	0x0B10	STANDING	P61	Catalogue overlay	assigned
+objectKind	0x0B13	STORE	P61	Catalogue overlay	assigned
+objectKind	0x1739	CARE	P61	Catalogue overlay	assigned
+objectKind	0x173B	ATTESTATION	P61	Catalogue overlay	assigned
+opType	0x0B10	STANDING_OPEN	P61	Catalogue overlay	assigned
+opType	0x0B11	STANDING_TOPUP	P61	Catalogue overlay	assigned
+opType	0x0B12	STANDING_STOP	P61	Catalogue overlay	assigned
+opType	0x0B13	STANDING_JOIN	P61	Catalogue overlay	assigned
+opType	0x0B14	STORE_PROVE	P61	Catalogue overlay	assigned
+opType	0x0B15	STANDING_CLAIM	P61	Catalogue overlay	assigned
+opType	0x0B16	STANDING_LEAVE	P61	Catalogue overlay	assigned
+opType	0x0B17	STORE_CREATE	P61	Catalogue overlay	assigned
+opType	0x0B18	STORE_MOVE	P61	Catalogue overlay	assigned
+opType	0x0F3A	QUEUE:AI_BOND_RELEASE	P61	Catalogue overlay	assigned
+opType	0x0F3B	QUEUE:AI_DEPOSIT_SETTLE	P61	Catalogue overlay	assigned
+opType	0x0F48	QUEUE:STANDING_CLOSE	P61	Catalogue overlay	assigned
+opType	0x0F49	QUEUE:STANDING_PURGE	P61	Catalogue overlay	assigned
+opType	0x0F53	QUEUE:AI_TICKET_EXPIRE	P61	Catalogue overlay	assigned
+opType	0x1006	PROVIDER_BOND_ADD	P61	Catalogue overlay	assigned
+opType	0x1007	PROVIDER_EXIT	P61	Catalogue overlay	assigned
+opType	0x1008	PROVIDER_BOND_WITHDRAW	P61	Catalogue overlay	assigned
+opType	0x1011	CHANNEL_TOPUP	P61	Catalogue overlay	assigned
+opType	0x1014	CHANNEL_CLOSE_START	P61	Catalogue overlay	assigned
+opType	0x1016	PAY_KEYS_UPDATE	P61	Catalogue overlay	assigned
+opType	0x1018	DEPOSIT_FUND	P61	Catalogue overlay	assigned
+opType	0x1019	DEPOSIT_UNLOCK	P61	Catalogue overlay	assigned
+opType	0x101A	DEPOSIT_WITHDRAW	P61	Catalogue overlay	assigned
+opType	0x101B	TICKET_REDEEM	P61	Catalogue overlay	assigned
+opType	0x1108	FOUNDER_RESIGN	P61	Catalogue overlay	assigned
+opType	0x110A	RUNNER_OPT_IN	P61	Catalogue overlay	assigned
+opType	0x110B	WATCHER_REGISTER	P61	Catalogue overlay	assigned
+opType	0x110C	EXECUTOR_REGISTER	P61	Catalogue overlay	assigned
+opType	0x1427	RESALE_LOWER	P61	Catalogue overlay	assigned
+opType	0x1431	STATE_FIRE	P61	Catalogue overlay	assigned
+opType	0x1432	MACHINE_SET	P61	Catalogue overlay	assigned
+opType	0x1433	SCRIPT_SET	P61	Catalogue overlay	assigned
+opType	0x1434	BLOB_PUT	P61	Catalogue overlay	assigned
+opType	0x1437	CONSERVE	P61	Catalogue overlay	assigned
+opType	0x1438	ENDOW_PAY	P61	Catalogue overlay	assigned
+opType	0x1439	ENDOW_DRAW	P61	Catalogue overlay	assigned
+opType	0x143A	ATTEST	P61	Catalogue overlay	assigned
+opType	0x143B	ATTEST_REVOKE	P61	Catalogue overlay	assigned
+opType	0x143C	ATTEST_ACCEPT	P61	Catalogue overlay	assigned
+opType	0x143D	CATALOGUE_SET	P61	Catalogue overlay	assigned
+opType	0x143E	INDIVIDUATE	P61	Catalogue overlay	assigned
+opType	0x144B	RECIPE_RUN	P61	Catalogue overlay	assigned
+opType	0x144C	COMPOSE_DECLARE	P61	Catalogue overlay	assigned
+opType	0x144D	RECIPE_DECLARE	P61	Catalogue overlay	assigned
+opType	0x144E	CITE	P61	Catalogue overlay	assigned
+opType	0x1465	CUSTODY_ATTEST	P61	Catalogue overlay	assigned
+opType	0x1466	SEAL_OPEN	P61	Catalogue overlay	assigned
+scheduleKey	0x0803	deadlineWorkBps	P61	Catalogue overlay	assigned
+scheduleKey	0x0804	reclaimItemsMax	P61	Catalogue overlay	assigned
+scheduleKey	0x0B6F	GAP_MIN_MS	P61	Catalogue overlay	assigned
+scheduleKey	0x0D01	standingMaxSeats	P61	Catalogue overlay	assigned
+scheduleKey	0x0D02	standingMinDays	P61	Catalogue overlay	assigned
+scheduleKey	0x0D03	standingNoticeDays	P61	Catalogue overlay	assigned
+scheduleKey	0x0D04	standingNoticeMaxDays	P61	Catalogue overlay	assigned
+scheduleKey	0x0D05	standingNoticeBytesPerDay	P61	Catalogue overlay	assigned
+scheduleKey	0x0D06	standingClaimWindowDays	P61	Catalogue overlay	assigned
+scheduleKey	0x0D09	standingMaxNodes	P61	Catalogue overlay	assigned
+scheduleKey	0x0D0A	standingWindowDays	P61	Catalogue overlay	assigned
+scheduleKey	0x0D0B	standingSwapDays	P61	Catalogue overlay	assigned
+scheduleKey	0x0D0C	maxParticipants	P61	Catalogue overlay	assigned
+scheduleKey	0x0D0D	storeAuditDays	P61	Catalogue overlay	assigned
+scheduleKey	0x0D0E	storeJoinOpenings	P61	Catalogue overlay	assigned
+scheduleKey	0x0D0F	storeAuditOpenings	P61	Catalogue overlay	assigned
+scheduleKey	0x0D11	storeSeedKeepDays	P61	Catalogue overlay	assigned
+scheduleKey	0x0D12	storeMinBytes	P61	Catalogue overlay	assigned
+scheduleKey	0x0D13	storeMaxBytes	P61	Catalogue overlay	assigned
+scheduleKey	0x0D14	storeMoveMinDays	P61	Catalogue overlay	assigned
+scheduleKey	0x0D16	maxAttesters	P61	Catalogue overlay	assigned
+scheduleKey	0x0D17	storeRevealShareBps	P61	Catalogue overlay	assigned
+scheduleKey	0x0D18	standingSeedLeadMs	P61	Catalogue overlay	assigned
+scheduleKey	0x1030	maxMachineStates	P61	Catalogue overlay	assigned
+scheduleKey	0x1031	maxMachineTransitions	P61	Catalogue overlay	assigned
+scheduleKey	0x1032	maxScriptBytes	P61	Catalogue overlay	assigned
+scheduleKey	0x1033	maxLibraryBytes	P61	Catalogue overlay	assigned
+scheduleKey	0x1034	maxScriptDeps	P61	Catalogue overlay	assigned
+scheduleKey	0x1035	maxAttestBodyBytes	P61	Catalogue overlay	assigned
+scheduleKey	0x1036	maxAttestSlots	P61	Catalogue overlay	assigned
+scheduleKey	0x1039	maxMirrors	P61	Catalogue overlay	assigned
+scheduleKey	0x103B	endowDrawBps	P61	Catalogue overlay	assigned
+scheduleKey	0x103C	endowDrawGapMs	P61	Catalogue overlay	assigned
+scheduleKey	0x103D	endowHolderAgeMs	P61	Catalogue overlay	assigned
+scheduleKey	0x1048	maxSlotsPerWork	P61	Catalogue overlay	assigned
+scheduleKey	0x1049	maxRecipesPerWork	P61	Catalogue overlay	assigned
+scheduleKey	0x104A	maxRecipeInputs	P61	Catalogue overlay	assigned
+scheduleKey	0x104B	maxRecipeOutputs	P61	Catalogue overlay	assigned
+scheduleKey	0x104D	maxCitations	P61	Catalogue overlay	assigned
+scheduleKey	0x1069	custodyMaxMs	P61	Catalogue overlay	assigned
+opType	0x0702	MIXED_REQUEST	P61	Mixed requests D272 rv19	assigned
+opType	0x1103	CHAMPION_ACT	P61	Champions rv19	assigned
+opType	0x1106	CHARTER_AMEND	P61	Champions rv19	assigned
+opType	0x1107	CONSTITUTION_AMEND	P61	Champions rv19	assigned
+opType	0x110D	MANDATE_SET	P61	Champions rv19	assigned
+opType	0x1110	CHAMPION_DISSOLVE	P61	Champions rv19	assigned
+opType	0x1112	KEY_COMMITTEE_RESHARE	P61	Champions rv19	assigned
+opType	0x1113	CHAMPION_VOTE	P61	Champions rv19	assigned
+opType	0x1114	CHAMPION_FINDING	P61	Champion findings D276 and D277 rv19	assigned
+opType	0x1446	BIND_RELEASE	P61	Binding release NF4.4, D192 and D263 rv19	assigned
+family	0x1205	Anchor	P61	Champion records D275, namespace 3 only rv19	assigned
+family	0x140F	Mandate	P61	Champions rv19	assigned

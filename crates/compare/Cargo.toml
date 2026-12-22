@@ -1,0 +1,34 @@
+[package]
+name = "compare"
+version = "0.31.18"
+description = "Comparison with 6529.io's TDH for validator v1: the typed blind gate, strict upload parsers behind it, Arweave fetching that verifies the uploader's signed transaction, field comparison, the classification ladder with the legacy order emulation for T1, and TDH_CLEAN"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+default = []
+# A blocking HTTPS client (ureq with rustls and the webpki roots) for the
+# opt-in API source, the manual run and live tests. The default build ships
+# no HTTP client: the binary plugs its own `Fetcher` (Tor) into the crate.
+http = ["dep:ureq"]
+
+[dependencies]
+tdh-core = { path = "../tdh-core" }
+commit = { path = "../commit" }
+ureq = { version = "=3.4.2", optional = true, default-features = false, features = ["rustls"] }
+
+[dev-dependencies]
+# Compile-fail tests of the blind gate against the compiler's exact errors
+# (tests/compile_fail.rs), on stable. Pinned; rust-version 1.85, as ours.
+trybuild = "=1.0.118"
+# The gzip-bomb test of `http::read_capped` (security review H1): gzip
+# decoding on, as in the node, where the eth crate's ureq turns it on, and
+# the encoder for the bomb (the version ureq's gzip already pins).
+ureq = { version = "=3.4.2", default-features = false, features = ["rustls", "gzip"] }
+flate2 = "=1.1.10"
+
+[[example]]
+name = "manual-compare"
+path = "examples/manual_compare.rs"

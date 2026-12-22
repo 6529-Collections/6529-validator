@@ -1,0 +1,40 @@
+[package]
+name = "releases"
+version = "0.31.18"
+description = "The signed list of validator releases (docs/releases-feed.md): its format, the check of 6529's signature with the key built into each release, the order of versions, the envelope peers pass it in, and what a running build makes of it. Pure: no I/O"
+edition.workspace = true
+# keys' (std::fs::File::lock).
+rust-version = "1.89"
+license.workspace = true
+publish.workspace = true
+
+# `test-feed` builds a validator for testing automatic updates on real
+# machines: it trusts the test key TEST_FEED_KEY beside 6529's, and the test
+# co-signature key TEST_FEED_PQ_KEY beside 6529's, and says so in
+# `validator --version` (TEST_FEED_MARK). The ECDSA key's secret stays
+# outside every repository. No release may carry it:
+# packaging/scripts/no_test_feed.py fails a release folder whose programs
+# hold the mark or either key's bytes.
+#
+# `test-utils` gives other crates' tests co-signed test lists (src/testing.rs:
+# the post-quantum co-signature with the test key from a public seed). Only
+# dev-dependencies turn it on, and it changes nothing a build trusts.
+[features]
+test-feed = []
+test-utils = []
+
+# Every version is pinned exactly, as the workspace pins them. The crate
+# reads no file, clock or network: the node and the CLI hand it bytes and
+# the time.
+[dependencies]
+keys = { path = "../keys" }
+# The update verdict's one type (serde only).
+service-sm = { path = "../service-sm" }
+serde = { version = "=1.0.230", features = ["derive"] }
+serde_json = "=1.0.157"
+sha2 = "=0.10.9"
+# The post-quantum co-signature (src/pq.rs): ML-DSA-87 from aws-lc-rs, with
+# the features rustls already turns on, and its signature's base64. Both
+# are in the workspace's graph already, so it gains no crate.
+aws-lc-rs = { version = "=1.18.2", default-features = false, features = ["aws-lc-sys", "prebuilt-nasm"] }
+base64 = { version = "=0.22.1", default-features = false, features = ["alloc"] }

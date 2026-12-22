@@ -1,0 +1,90 @@
+{
+  "about": "The cloud region table the geo crate compiles in (src/region.rs); scripts/cloud_regions.py builds it from each provider's own list at a release cut.",
+  "built": "2026-12-21",
+  "bytes": 2642297,
+  "format": 1,
+  "sha256": "58a776375886880831caaad9924987d8ccc060cbeb7c1f69523b24b060ae59af",
+  "sources": [
+    {
+      "bytes": 2782303,
+      "prefixes": 17251,
+      "provider": "aws",
+      "ranges": 5684,
+      "sha256": "db33eafe106bae279ca1186fa7faf629eb67e3e7a003c3b7c29ae7e9114497b3",
+      "terms": "No licence is stated for the list. AWS publishes it so customers can identify AWS traffic and allow or deny it (https://docs.aws.amazon.com/vpc/latest/userguide/aws-ip-ranges.html).",
+      "url": "https://ip-ranges.amazonaws.com/ip-ranges.json"
+    },
+    {
+      "bytes": 119575,
+      "prefixes": 1125,
+      "provider": "google_cloud",
+      "ranges": 1021,
+      "sha256": "c6f726f35c1cfbedf7ef049f9b290e1ab3c036b73e59de63b4a2a90e9eee9344",
+      "terms": "No licence is stated for the list. Google describes it as the customer-usable external ranges of Google Cloud (https://docs.cloud.google.com/compute/docs/faq).",
+      "url": "https://www.gstatic.com/ipranges/cloud.json"
+    },
+    {
+      "bytes": 4511266,
+      "prefixes": 15795,
+      "provider": "azure",
+      "ranges": 12480,
+      "sha256": "511f57b354e0ff652915f03a6d0d1470729466c9d38f80cf02d44239aa06216c",
+      "terms": "No licence is stated for the list. Microsoft publishes it weekly for on-premises firewall configuration; the download page links Microsoft's site terms (https://www.microsoft.com/en-us/download/details.aspx?id=56519).",
+      "url": "https://download.microsoft.com/download/7/1/d/71d86715-5596-4529-9b13-da13a5de5b63/ServiceTags_Public_20261214.json"
+    },
+    {
+      "bytes": 237283,
+      "prefixes": 1345,
+      "provider": "oracle",
+      "ranges": 1147,
+      "sha256": "bdc10ca34197a36a44b3176b3c2542f86662fd5a0e55de021a91df00ba38001c",
+      "terms": "No licence is stated for the list. Oracle publishes it so customers can allow traffic to these ranges (https://docs.oracle.com/en-us/iaas/Content/General/Concepts/addressranges.htm).",
+      "url": "https://docs.oracle.com/en-us/iaas/tools/public_ip_ranges.json"
+    },
+    {
+      "bytes": 53563,
+      "prefixes": 1243,
+      "provider": "digitalocean",
+      "ranges": 667,
+      "sha256": "be3e98fa8452cc3d4d883f3a92a4fd5cfdb2ac7f7365cc6a5adf87cc702877fd",
+      "terms": "No licence is stated for the list. An RFC 8805 geofeed, self-published by DigitalOcean for geolocation.",
+      "url": "https://digitalocean.com/geo/google.csv"
+    },
+    {
+      "bytes": 193018,
+      "prefixes": 5513,
+      "provider": "linode_akamai",
+      "ranges": 428,
+      "sha256": "58184f200dc4f7be68df44183abfa5692ad4092c2697c8d2baf397e7cd8f64b2",
+      "terms": "No licence is stated for the list. An RFC 8805 geofeed, self-published by Linode/Akamai for geolocation.",
+      "url": "https://geoip.linode.com/"
+    },
+    {
+      "bytes": 21193,
+      "prefixes": 498,
+      "provider": "vultr",
+      "ranges": 440,
+      "sha256": "df40b16f8d2f85ca258c3a32fa3e578768f764cc6f4f64417d4b72c2da757d74",
+      "terms": "No licence is stated for the list. An RFC 8805 geofeed, self-published by Vultr (Constant) for geolocation.",
+      "url": "https://geofeed.constant.com/"
+    },
+    {
+      "bytes": 7531172,
+      "prefixes": 170073,
+      "provider": "hetzner",
+      "ranges": 73218,
+      "sha256": "9f56ff2267c855e0e6ea6af8f698734afac38fd59fe573b1eee3680456d1d34c",
+      "terms": "No licence is stated for the list. An RFC 8805 geofeed, self-published by Hetzner for geolocation and named in its RIPE objects.",
+      "url": "https://www.hetzner.com/geofeed.csv"
+    },
+    {
+      "bytes": 23799,
+      "prefixes": 562,
+      "provider": "contabo",
+      "ranges": 403,
+      "sha256": "6e5e972b073f0073bab8bb41e970ffbd2bfaa6f502c1c9972e27f47e90a0625e",
+      "terms": "No licence is stated for the list. An RFC 8805 geofeed, self-published by Contabo for geolocation and named in its RIPE objects.",
+      "url": "https://geofeed.contabo.de/geofeed.csv"
+    }
+  ]
+}

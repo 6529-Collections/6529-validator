@@ -1,0 +1,39 @@
+# What the pinned spec (the release) has after the first chain's table's last row, rule version 18, that no
+# row of ours runs yet, as far as our checks compare it: 1.8's v1Admission cases of operations our code
+# doesn't define, the result codes and SystemItem kinds check_registry compares with the spec's tables
+# both ways, and the jointCommit cases of those rule versions. Each row names the claims file's section
+# (crates/chain-tx/vectors/spec/claims-specs.tsv; 3.2 for the jointCommit cases) and the rule version the
+# pinned spec opens it at (vectors/spec/openings.py's SECTIONS, or the section's own name, "Submission
+# edits rv17"; a jointCommit case's own ruleVersion), or none for a number it opens at no rule version
+# yet: a reserved claim (the records' codes, which wait for a rule version to open them) or one it holds
+# for the Ethereum item's checks.
+#
+# Not listed: the other operations of rule versions 17 and 18, which have no v1Admission case. At rule
+# version 18 all the assigned operations are ours.
+# 6529 Approvals v2's APPROVAL_PROVE (0x0128) and its codes KEY_ON_APPROVAL_WALLET, APPROVAL_ON_KEY_WALLET,
+# APPROVER_NOT_COUNTED and APPROVER_SIGNS_BY_KEY (0x021A, 0x021B, 0x2125, 0x2128), assigned, are ours: its
+# contract is unset, so our admission refuses it 0x0107 at step 1, as the pin's 1.3 does below the
+# rule version that opens it. SUBMISSION_EDIT (0x060C), at rule version 17, is ours: row 17 runs it,
+# and step 1 refuses it 0x0107 where a rule set doesn't run it, as the pin's 1.3 does.
+# MLS_DEVICE_SET and MLS_DEVICE_REMOVE are ours, below.
+# CHAMPION_RELEASE (0x1137) and CHAMPION_LIST (0x1136) are proposed. Our table leaves both shut
+# through rule version 18. Admission refuses both at step 1 with 0x0107. Their definitions remain
+# covered below the proposed opening, independently of which rule version eventually opens them.
+# Rule version 18 opens BATCH_TRANSFER (0x0909), MLS_DEVICE_SET and MLS_DEVICE_REMOVE (0x0210,
+# 0x0211), DECISION_EXPORT_SET (0x060B), DECISION_EXPORT, DELIVERY_JOB_FUND, DELIVERY_FEE_CLAIM
+# and DELIVERY_JOB_SETTLE (0x0D09-0x0D0C), and the operations for curation and content changes.
+# Below 18, admission refuses each with 0x0107 at step 1. The operation numbers and result codes
+# for these families are assigned and checked against the pinned registry.
+#
+# Readers: scripts/check_registry.py (the numbers), tests/rule_version_1.rs (1.8's v1Admission, the
+# opTypes), tests/commit_joint.rs (the jointCommit cases: those above the table's last row, and the
+# listed ones, skipped). Each fails once a listed number is ours or a listed row's rule version is a row of
+# the table, and check_registry fails on a listed row whose name, section or rule version isn't the
+# pinned spec's, or, with none, whose claims row is assigned. A row that opens a listed section takes
+# its rows out, but for those listed none, which stay until the spec assigns them.
+#
+# space	number	name	section	ruleVersion
+error	0x3A01	RECORD_ABSENT	Messaging devices and records	none
+error	0x3A02	RECORD_NOT_LIVE	Messaging devices and records	none
+error	0x0434	ETH_INPUT_INVALID	tx-catalog D.4.2, the ETH item's checks	none
+error	0x0435	ETH_INPUT_MISMATCH	tx-catalog D.4.3, a node's own reading	none

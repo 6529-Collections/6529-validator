@@ -1,0 +1,81 @@
+{
+  "description": "P61 (CHAIN-SPEC) section 8.1's possession proofs for the one authorization. Test keys only.",
+  "source": {
+    "release": "0.31.18",
+    "file": "vectors.json",
+    "kept": "Section \"8\". The cases are the authorization's pops, its limitedKey authorization, the keyMove authorization, and the refusal \"a possession proof for another wallet\". Each case's \"from\" names its place. The extract adds each key's index, keying material and keyId, from bls-signatures.json at the same commit and appendix A's rule. The refused case's wallet and proof are read from its AUTH item. No source file holds description, digest (the formula in words), keygen, networkIdNote, or the refused case's signedFor, the reference's test wallet \"another wallet\" (vectors_consensus.py)."
+  },
+  "digest": "popDigest = H(\"6529.ChainKeyPoP.v1\", bytes32 NETWORK_ID, bytes32 keyId, address wallet) (P61 section 8.1, appendix B)",
+  "tag": "6529.ChainKeyPoP.v1",
+  "tagHash": "0x5ae9408b92f46d37045a1363c922c53fa041e29ca7731b6a99f3f4255ce8e0b7",
+  "dstPop": "BLS_POP_BLS12381G2_XMD:SHA-256_SSWU_RO_POP_",
+  "keygen": "Test key i is IETF KeyGen (draft-irtf-cfrg-bls-signature-05 section 2.3, salt BLS-SIG-KEYGEN-SALT-, empty key_info) over keccak256(\"P61 test validator key i\") (P61 appendix A)",
+  "networkId": "0x25e6b17a932ef0ac9ee3d4931c7fa43f6a90758493f8939617d28dbfe043a070",
+  "networkIdNote": "Chain 2's NETWORK_ID (P61 section 1.1)",
+  "accepted": [
+    {
+      "from": "\"8\".authorization.pops[0]",
+      "key": 12,
+      "ikmLabel": "P61 test validator key 12",
+      "ikm": "0x928d49c83534312a72b2a5c4325e5c7ec140dc540797c37c86f4c83bcc2fd081",
+      "pubkey": "0xa548406501be9d3d6f821f3860bae90b9e2e9bc20fb8a458ffdd20022084b9c5aa80a523f9d4ec033ffdca93adaebe8d",
+      "keyId": "0xdca1580ca74e93a162267d1419806326115cfc9f6bad2d15a03bf631cb0b989f",
+      "wallet": "0x83820c7a6555fae2e8566d5c87690a90414b18e0",
+      "digest": "0xbc47c2262e8511d425e259ebd1190ef3e8753e85e219c2b1ba341d0a5e27c78a",
+      "pop": "0xb588d323ae1772d8ea73b775cd5dd6ece5f4d34f6aa5d02abd57939b38fc93a9a2b9ea97a53b23c17cf16d500d29864605e1379903e1ab819af2dfb46373d4f11d489b63a6f040d8b85e572a3e4f0fb73baebed5ffedc5a4a985b50c46cff2fb"
+    },
+    {
+      "from": "\"8\".authorization.pops[1]",
+      "key": 13,
+      "ikmLabel": "P61 test validator key 13",
+      "ikm": "0x006326f8a45858202a0515b864e827c257c3db7310e312c459b4798761e63e17",
+      "pubkey": "0xab9ac955215d9fab6ed64fae0116850e4f9404b0b6890286ffca5e722cbb99381f0cdd357152efe1804530ca86842ed7",
+      "keyId": "0xc65ac58c2d0d561b221c68f7cc84b72d0567347f19710519efa38291c1209919",
+      "wallet": "0x83820c7a6555fae2e8566d5c87690a90414b18e0",
+      "digest": "0xe52eb378725161e4e85d0b302152a8705a48019f3890402152833254bd13a631",
+      "pop": "0x96dcc1803703eaa89ab61f6e42ae5018df16acf898f169a942fa8f616458bc3faaf70037fc6e19259ca09e7ab47d232007aaceb52d39d35eae87afe72cf81f20b69bb1af41591cbb884e682f600c9e902e3cb54ea5ff1d8f8f13b3d11722dd02"
+    },
+    {
+      "from": "\"8\".authorization.limitedKey.authorization.keys[0]",
+      "key": 14,
+      "ikmLabel": "P61 test validator key 14",
+      "ikm": "0xd02724ee462f000cfa6df4cb37e1a442d87753adbfa529f1b0175f1f46e6d8dd",
+      "pubkey": "0x97a106deb39199765337905c3568b84d6afda986651338ad4d9dbce784ae0297a090bc89d7cb7e447e7464129e62199d",
+      "keyId": "0x4727ab5f7e600fd98a7fd1a0483ffbf49a6ccc9ed4e9224d74a845955f09c039",
+      "wallet": "0xa1e60bac9d58603a6bc74959fc25c21df6ced022",
+      "digest": "0x00fa77d01e802bb6c5b08d81312e01c83238604042ea4883b0516bd9e5c850c0",
+      "pop": "0x814314bc1db720922aa8cd9978b4c44cfd45478cad302b090ba3b3be725ae0eed16f34aaf60705e6312367ce9b7ed1c80d164180024584cccce7803f223655e441d18eb8c330ca6da5f57986da4025d11ff3e57dee1386958d6868bed76089d2"
+    },
+    {
+      "from": "\"8\".keyMove.authorization.keys[0]",
+      "key": 18,
+      "ikmLabel": "P61 test validator key 18",
+      "ikm": "0xa96617ee666d9cfe75d14149531125938a2e8a23d230e327ed79132c9f339c02",
+      "pubkey": "0xa8446458bd795dd67535e5e0fadaa4589d4f2a94d863e6f43f55f75fa29c39eae1577acee0c846393d9ca031dd2182ae",
+      "keyId": "0xb3c0f41b7e96fd602148795a4459ff28fee671c504ea261f1c256768111a070c",
+      "wallet": "0xcc3443c12ef29d6ff9545c067f66d90c5d1712c9",
+      "digest": "0x0204d11d5a9f5dd3e31c7accd9de13f78bf0ba993f9936201117cd65558dcfa0",
+      "pop": "0x8d9e8b5eeffde08a17cb38463334c90b43b378022b5d5a09699ba34ea0cc07f5470f78723a9c2452a14081502b15298c15de9fbf833532e84509b37fcb143ffa81b86124da1e92d1cb063a793f6b1a3d0187c969da3596014d4b35f646cd9a87"
+    }
+  ],
+  "refused": [
+    {
+      "from": "\"8\".authorization.refusals[\"a possession proof for another wallet\"]",
+      "key": 12,
+      "ikmLabel": "P61 test validator key 12",
+      "ikm": "0x928d49c83534312a72b2a5c4325e5c7ec140dc540797c37c86f4c83bcc2fd081",
+      "pubkey": "0xa548406501be9d3d6f821f3860bae90b9e2e9bc20fb8a458ffdd20022084b9c5aa80a523f9d4ec033ffdca93adaebe8d",
+      "keyId": "0xdca1580ca74e93a162267d1419806326115cfc9f6bad2d15a03bf631cb0b989f",
+      "wallet": "0x83820c7a6555fae2e8566d5c87690a90414b18e0",
+      "digest": "0xbc47c2262e8511d425e259ebd1190ef3e8753e85e219c2b1ba341d0a5e27c78a",
+      "pop": "0x9249a1e61383aa434b7ec4f95f40fb074f1dc95147ddea62736dccc96eb7b0d607eefd9b180a7f9e4fd2f0225c4db04d0cce1df9ddd49c58116e7b95fe951eba57f932eee422c85f09bc58ed2175a9bde730408f8c43f1481701563cf7dd3858",
+      "refusal": {
+        "code": 11282,
+        "name": "AUTH_POP",
+        "detail": 458753
+      },
+      "signedFor": "0x7ec922a80518d9cda9743ac9fae16e0966328440",
+      "signedDigest": "0x1f98668b432dc87c9b845060b2a7cd8c6d90c4a3226b7a06d915f008ae755c57"
+    }
+  ]
+}

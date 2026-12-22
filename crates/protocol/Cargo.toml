@@ -1,0 +1,31 @@
+[package]
+name = "protocol"
+version = "0.31.18"
+description = "Validator v1 protocol: CE messages, grant resolution, the lease, the 19.99% cap, the roster, votes, certificates, the exclusion ladder and the T proofs on the network. Deterministic, no I/O, no clock"
+edition.workspace = true
+# The same as keys, which it depends on (std::fs::File::lock, 1.89).
+rust-version = "1.89"
+license.workspace = true
+publish.workspace = true
+
+# Deterministic: no I/O and no clock. Every time is passed in by the caller.
+[dependencies]
+keys = { path = "../keys" }
+commit = { path = "../commit" }
+
+[features]
+# Tests only: `grants::ValidGrant::from_facts` makes a grant of the facts
+# resolution reads, unsigned, for the resolution vectors (crates/node's
+# tests). Only dev-dependencies enable it.
+test-utils = []
+
+[dev-dependencies]
+sha2 = "=0.10.9"
+# The tests play every validator, equivocators included, so they sign votes
+# with blst directly, reading each key's scalar through keys' test-utils
+# feature; the crates themselves sign votes only through
+# keys::signer::SignerState. The same pin and feature as keys.
+blst = { version = "=0.3.17", features = ["portable"] }
+keys = { path = "../keys", features = ["test-utils"] }
+# The Lean model's certificate vectors (tests/sm_vectors_certificate.rs).
+serde_json = "=1.0.157"

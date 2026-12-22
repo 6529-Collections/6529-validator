@@ -1,0 +1,17 @@
+# A release's genesis files: the roster and left-out hold real wallet
+# addresses, so none is committed. The release build names their folder in
+# GENESIS_SLOT_DIR; the tree commits genesis.hashes alone (build.rs).
+network-id
+roster
+schedule
+left-out
+# The identity import's Identities v1 file (P61 1.14): 6529.io's wallet
+# lists, handles and ratings at the freeze, never committed.
+identities
+# The waves import's Waves v1 file (P61 1.15): 6529.io's groups with
+# their member lists (wallet addresses among them), public waves,
+# decisions, entries, votes, results, polls and wave REP at the freeze,
+# never committed.
+waves
+# Corrections are inputs to packaged validators only.
+handleFixes-*

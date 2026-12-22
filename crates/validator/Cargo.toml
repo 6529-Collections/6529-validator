@@ -1,0 +1,139 @@
+[package]
+name = "validator"
+version = "0.31.18"
+description = "The validator binary: init, keygen, grant, run, status, verify cert, vectors, devnet, service, and compute (one cycle's TDH v1.4 from Ethereum with the cycle root, for the daily side-by-side run of D132)"
+edition.workspace = true
+# eth's: ethverify's pinned alloy crates require Rust 1.94.1.
+rust-version = "1.94.1"
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "validator"
+path = "src/main.rs"
+
+# A validator for testing automatic updates: it trusts the test release
+# key too, and `--version` says so (crates/releases, `test-feed`). Its
+# release check also takes a local feed, plain http from this computer
+# (`releases::local_feed`, node-outbound's `test-feed`). Never in a release:
+# packaging/scripts/no_test_feed.py fails a folder that holds one.
+[features]
+test-feed = ["releases/test-feed", "node-outbound/test-feed"]
+
+# Lane cli owns [dependencies]; lane packaging owns build.rs and the
+# [target.'cfg(windows)'.dependencies] section, if it needs one
+# (ARCHITECTURE.md, "Lane ownership").
+[dependencies]
+commit = { path = "../commit" }
+eth = { path = "../eth" }
+ethverify = { path = "../ethverify" }
+lightclient = { path = "../lightclient" }
+tdh-core = { path = "../tdh-core" }
+# `validator compute --wallet-list`: the day's TDH wallet list in the
+# genesis tools' one form (chain_block::genesis::forms).
+chain-block = { path = "../chain-block", features = ["forms"] }
+chain-exec = { path = "../chain-exec" }
+# `validator identity`: a REP category's id and a session key's id, as the
+# chain derives them.
+chain-tx = { path = "../chain-tx" }
+# The node (docs/node/ARCHITECTURE.md).
+node-api = { path = "../node-api" }
+node = { path = "../node" }
+# The 6529 chain's genesis and rules, for the vote transport's schedule
+# (src/chain.rs).
+chain-node = { path = "../chain-node" }
+node-compute = { path = "../node-compute" }
+node-net = { path = "../node-net" }
+node-outbound = { path = "../node-outbound" }
+node-ui = { path = "../node-ui" }
+keys = { path = "../keys" }
+protocol = { path = "../protocol" }
+p2p = { path = "../p2p" }
+tdh-b = { path = "../tdh-b" }
+# The release check (docs/releases-feed.md): the signed list's format and
+# check, and the compare crate's Fetcher trait the outbound fetcher implements.
+releases = { path = "../releases" }
+compare = { path = "../compare" }
+# The pins the workspace already has (eth's serde_json and sha2, ureq's flate2).
+serde_json = "=1.0.157"
+sha2 = { version = "=0.10.9", default-features = false }
+# Already in the lock (RustCrypto, beside sha2): a Windows service's own SID,
+# which icacls takes in every language (service.rs, service_sid).
+sha1 = { version = "=0.10.7", default-features = false }
+flate2 = "=1.1.10"
+# The CLI (lane cli), at the workspace's pins: JSON of the local API and the
+# grant drafts (serde), the keystore password from OS randomness
+# (getrandom, zeroize), the run's runtime for the shared Tor client and
+# Ctrl-C (tokio), and logs (tracing, tracing-subscriber).
+serde = { version = "=1.0.230", features = ["derive"] }
+getrandom = "=0.2.17"
+zeroize = "=1.9.1"
+tokio = { version = "=1.54.1", features = ["rt-multi-thread", "macros", "time", "sync", "signal"] }
+tracing = "=0.1.44"
+tracing-subscriber = { version = "=0.3.23", default-features = false, features = ["fmt", "env-filter", "std"] }
+# New (MIT OR Apache-2.0, no dependencies without default features): the
+# grant's typed data as a terminal QR code (`grant draft --qr`).
+qrcode = { version = "=0.14.1", default-features = false }
+# Already in the lock (Unlicense OR MIT, through serde_with; with its
+# jiff-core, jiff-tzdb-platform and jiff-tzdb, no new lock entries): the local
+# time beside UTC in `validator status`, as the page writes it (round 6:
+# "Times are UTC only"). In place of chrono, which RUSTSEC-2026-0543 marks
+# unmaintained. tz-system finds this computer's zone (`TZ`, /etc/localtime,
+# or Windows' zone mapped to its IANA name); tzdb-zoneinfo reads the
+# system's zone files, for a `TZ=Area/City`; tzdb-bundle-platform builds
+# the zone data in on Windows only, which has no copy of its own.
+jiff = { version = "=0.2.38", default-features = false, features = ["std", "tz-system", "tzdb-zoneinfo", "tzdb-bundle-platform"] }
+
+# The tests' release lists, co-signed with the test post-quantum key
+# (releases' test-utils): every list this release takes carries one.
+[dev-dependencies]
+releases = { path = "../releases", features = ["test-utils"] }
+
+# The updater on Linux runs as root (src/updater/linux.rs: geteuid). In the
+# lock already, at the pin the workspace uses.
+[target.'cfg(unix)'.dependencies]
+libc = "=0.2.190"
+
+# Lane packaging: `validator service run`, the entry point the Windows
+# service manager starts (src/service.rs). MIT OR Apache-2.0; its only new
+# dependency is itself (windows-sys, widestring and bitflags are in the lock).
+[target.'cfg(windows)'.dependencies]
+windows-service = "=0.8.1"
+# The Service Control Manager's delayed-start flag, read from the registry
+# through Windows' API in safe Rust, never a program's translated words (in
+# the lock already; the pin windows-rs' own crates use).
+windows-registry = "=0.6.1"
+# The updater's calls to Windows (src/updater/windows.rs), at the pin the
+# workspace has. WinTrust and CryptoAPI check Setup.exe's Authenticode
+# signature, with the features the app uses for the same check. The others
+# test the token, make the updater's folder with its permissions and read
+# them, set the process's policy on links, and find and open the app again
+# in each user's session after an install, and list the members of the
+# local Administrators group (NetManagement). NtCreateFile (Wdk) opens a file
+# the validator wrote with no reparse point followed below its data folder,
+# on a Windows whose version (RtlGetVersion) knows how. The service wrapper
+# (src/service/job.rs) starts `validator run` suspended in a job object
+# (JobObjects) and lets its one thread run (ToolHelp finds it). Power holds
+# the request that keeps the PC awake while plugged in (src/keepawake.rs).
+windows-sys = { version = "=0.61.2", features = [
+    "Wdk_Foundation",
+    "Wdk_Storage_FileSystem",
+    "Wdk_System_SystemServices",
+    "Win32_Foundation",
+    "Win32_NetworkManagement_NetManagement",
+    "Win32_Security",
+    "Win32_Security_Authorization",
+    "Win32_Security_Cryptography",
+    "Win32_Security_Cryptography_Catalog",
+    "Win32_Security_Cryptography_Sip",
+    "Win32_Security_WinTrust",
+    "Win32_Storage_FileSystem",
+    "Win32_System_Diagnostics_ToolHelp",
+    "Win32_System_Environment",
+    "Win32_System_IO",
+    "Win32_System_JobObjects",
+    "Win32_System_Power",
+    "Win32_System_RemoteDesktop",
+    "Win32_System_SystemInformation",
+    "Win32_System_Threading",
+] }

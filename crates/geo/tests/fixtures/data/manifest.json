@@ -1,0 +1,62 @@
+{
+  "format": 1,
+  "generator": "6529validator crates/geo/scripts/fetch_data.py",
+  "files": {
+    "aws-ip-ranges.json": {
+      "sha256": "6d5c3011b1dde78acdd5c6727ae2c1f84602f4177db009ddf75da7ccfbf0bf36",
+      "bytes": 593,
+      "source": "tests/fixtures/gen (synthetic, documentation ranges only)",
+      "retrieved": "2026-10-01T00:00:00Z",
+      "licence": "Apache-2.0 (this repository's test data; no third-party data)"
+    },
+    "azure-service-tags.json": {
+      "sha256": "38c2644488c442f3436485aaab313d03f9bc5a86116ba54690a27bbc16be2dda",
+      "bytes": 849,
+      "source": "tests/fixtures/gen (synthetic, documentation ranges only)",
+      "retrieved": "2026-10-01T00:00:00Z",
+      "licence": "Apache-2.0 (this repository's test data; no third-party data)"
+    },
+    "dbip-asn-lite.mmdb": {
+      "sha256": "66d4ef026fe2f5de9eeca2fdc80145fb32ecc35be94e38ccfa493da4b30c3586",
+      "bytes": 1874,
+      "source": "tests/fixtures/gen (synthetic, documentation ranges only)",
+      "retrieved": "2026-10-01T00:00:00Z",
+      "licence": "Apache-2.0 (this repository's test data; no third-party data)"
+    },
+    "dbip-city-states.bin": {
+      "sha256": "fc419f9b18b67c8bc7510c68553a7164498ad9bf9f80f9b00af3caecb785ffc8",
+      "bytes": 211,
+      "source": "scripts/fetch_data.py from tests/fixtures/dbip-city-lite-fixture.mmdb (synthetic)",
+      "retrieved": "2026-10-01T00:00:00Z",
+      "licence": "Apache-2.0 (this repository's test data; no third-party data)"
+    },
+    "dbip-country-lite.mmdb": {
+      "sha256": "6d9b84a7701baa59c58d26e495579034ecab9475fcaf8cd4474463c0f9416636",
+      "bytes": 2082,
+      "source": "tests/fixtures/gen (synthetic, documentation ranges only)",
+      "retrieved": "2026-10-01T00:00:00Z",
+      "licence": "Apache-2.0 (this repository's test data; no third-party data)"
+    },
+    "google-cloud.json": {
+      "sha256": "ac23e22be91293aeb67d008ea80d29a70326fa4481dc5855fbc2efe6d2e61946",
+      "bytes": 188,
+      "source": "tests/fixtures/gen (synthetic, documentation ranges only)",
+      "retrieved": "2026-10-01T00:00:00Z",
+      "licence": "Apache-2.0 (this repository's test data; no third-party data)"
+    },
+    "ipinfo-lite.mmdb": {
+      "sha256": "90afbd18ba48c84d291230d5ef9b1ae1a78b8ff7b890477c8fb55e41f2bcdbe3",
+      "bytes": 2349,
+      "source": "tests/fixtures/gen (synthetic, documentation ranges only)",
+      "retrieved": "2026-10-01T00:00:00Z",
+      "licence": "Apache-2.0 (this repository's test data; no third-party data)"
+    },
+    "oracle-public-ip-ranges.json": {
+      "sha256": "1008b651ac5e1e4ab2454725672132f97e835196f4fb292f76c436a4d9ae4383",
+      "bytes": 186,
+      "source": "tests/fixtures/gen (synthetic, documentation ranges only)",
+      "retrieved": "2026-10-01T00:00:00Z",
+      "licence": "Apache-2.0 (this repository's test data; no third-party data)"
+    }
+  }
+}

@@ -1,0 +1,174 @@
+{
+  "description": "P61 (CHAIN-SPEC) proposalDigest and randaoDigest (section 2.3) and the chain's voteDigest (section 8.3), with the BLS signatures test keys make over them. Test keys only.",
+  "source": {
+    "release": "0.31.18",
+    "file": "vectors.json",
+    "kept": "Section \"2\" blocks 1 to 3 and blsChecks, section \"8\" votes, and the tags. Each case's \"from\" names its place. The extract adds each key's index, keying material and keyId, from bls-signatures.json at the same commit and appendix A's rule, and, for the vote's piece and item, the test key and count of each signer, read through section \"8\" genesis's roster of the vote's day. No source file holds description, digests (the formulas in words), keygen or networkIdNote."
+  },
+  "digests": {
+    "proposalDigest": "H(\"6529.ChainProposal.v1\", bytes32 NETWORK_ID, uint64 slot, bytes32 blockRoot)",
+    "randaoDigest": "H(\"6529.ChainRandao.v1\", bytes32 NETWORK_ID, uint64 epoch)",
+    "voteDigest": "H(\"6529.ChainVote.v1\", bytes32 NETWORK_ID, uint64 slot, bytes32 head, uint64 source.epoch, bytes32 source.root, uint64 target.epoch, bytes32 target.root, bytes32 rosterRoot)"
+  },
+  "tags": {
+    "6529.ChainProposal.v1": "0x3ea3b8a5ac233b80a4cb75a881bcc9b5859f3a43fdf94f8f239701be86530241",
+    "6529.ChainRandao.v1": "0xadafbcb4a157cb9e6ced00a5592a8f39c106f517dc1b31573564b37c1b1e992a",
+    "6529.ChainVote.v1": "0x21df8e6721c81e4ae343d6982dbf08bad6315b0a2ccaa5ac3ed85a781c8264ab"
+  },
+  "dst": "BLS_SIG_BLS12381G2_XMD:SHA-256_SSWU_RO_POP_",
+  "keygen": "Test key i is IETF KeyGen (draft-irtf-cfrg-bls-signature-05 section 2.3, salt BLS-SIG-KEYGEN-SALT-, empty key_info) over keccak256(\"P61 test validator key i\") (P61 appendix A)",
+  "networkId": "0x25e6b17a932ef0ac9ee3d4931c7fa43f6a90758493f8939617d28dbfe043a070",
+  "networkIdNote": "Chain 2's NETWORK_ID (P61 section 1.1)",
+  "blocks": [
+    {
+      "key": 0,
+      "ikmLabel": "P61 test validator key 0",
+      "ikm": "0x790a1ca9f17f87094793d1b0099bd9a772e7117bb46c24ea0147bde3505e3734",
+      "pubkey": "0xb803e6d4e1f2b9cbdc71e08b5bf4d812ec62275ce28e26df4b6a3913019fda238aff66174574f5b9e46657b4923e16e3",
+      "keyId": "0x9f761e0fb625be7eb2a016719dad7cb8dc34eaaa10103a1e9a914247a66bc588",
+      "from": "\"2\".block1",
+      "slot": 121,
+      "epoch": 15,
+      "blockRoot": "0x673da5dc318b1d9b9d1a90951fe5e122fb5c90f5e98f508856af5d436d5547c4",
+      "proposalDigest": "0x7a132e78b68cdda8f1dd7398847ea8ea2685dd6250a56978e0d28d25966d55b2",
+      "signature": "0xa185c1c028ba727d5888688325153b90e93709629b15639352282091ac2b85094f59daa06e3c7a85a3fcb8ed5b3538990cc11056f55d0f378087d92fc30e1a71e73db0360f22d90b5dd9bc2e40eaf22797235b53cad1a2935a8627a282feb5f8",
+      "randaoDigest": "0x790ff03747c4da64c6fd2bc06520a08e23616d0d09f0bbb91b0ebe829189a112",
+      "randaoReveal": "0xb57609a19d8b688fa214999287eb8a656feddebbeeb4fbe6418ae150aa4da32cd77002dbd5c13630f26ff7138cca79cf03afcd3a9def28fbce2c4bba0f32616f09da226d2ce38abcfe6418fa19b5925be492f283a2bbd12580ba20360912e83a"
+    },
+    {
+      "key": 1,
+      "ikmLabel": "P61 test validator key 1",
+      "ikm": "0x32dc99b9ca8f126ed6a47088132a22a03399f0b5eb4ba893dbe16c4ff609314c",
+      "pubkey": "0xafc830ee0f5b8cabc3bef147825235bf4b4f32a5c65d0f998cd26c6d36d3dc77cde37316bf55aa22c12bd7347b6c6998",
+      "keyId": "0xc6fc22bf3b005ffe6e19cbd6edf16bb6d35596efe226a45cfa12ca90dc7be536",
+      "from": "\"2\".block2",
+      "slot": 123,
+      "epoch": 15,
+      "blockRoot": "0x9af7d4d979afb3972540e75d73b1219a5a0aecd46ea9701cf2ba4769050819ab",
+      "proposalDigest": "0x72ad752fdba2523b9612deef4348025d82fc60ae0caefb334c999c533587548b",
+      "signature": "0x90b15370c9f4e6a6d06a4cecdd41fb490201fdafc08fab9d6e800b148cebbc77770dc703f02665af1a84a3c661719a810b0b6cad03b5c9815c48884e4ffdb69010ee515959dd0cedb6c1427972c164edd46003d68f3a85fc43bd0aab31604909",
+      "randaoDigest": "0x790ff03747c4da64c6fd2bc06520a08e23616d0d09f0bbb91b0ebe829189a112",
+      "randaoReveal": "0x8c36120de5d4cf58f5f00ba81de3720df851d9333714ef93491766280cf25ab6141639c697660ff94f4e35ff53de2ea9020defb059f1bc0b06eacc49bf39f8e2139f21a079c7fdeb50d388b9b7648bf09df6cd0dcd4b200dc4fb0eab8ae39104"
+    },
+    {
+      "key": 2,
+      "ikmLabel": "P61 test validator key 2",
+      "ikm": "0x39a583458648f7a01a0910fb4d6257c00a28701cfc0adc1e0cce1b73b3b28b89",
+      "pubkey": "0x8b54425f3f12bbdba19b9e6d36cc150167c6b7570a28f5ebcfbb48381c920a7c5c87ae3f1ba00404d14c5733c6b28d06",
+      "keyId": "0xac13a74505cb5654a7a432a3a8e589560a7cda8a982b9bfdc3080944460e95cf",
+      "from": "\"2\".block3",
+      "slot": 137,
+      "epoch": 17,
+      "blockRoot": "0xbdb37726f6ec036942ccc775f63251ca3d9b12b77428e82f60b0da45e870a70e",
+      "proposalDigest": "0x7f0d636f9904408002720728fa0c426add767a59995d34200fda323d73d5d129",
+      "signature": "0xb4b3dd2529161c6bb3ebbf5870b0171b4a9bc1406ced939bf13e9f0a6058786bf8fc09cd8a9948551a16d31b6e4a0f380995420dbd4e174b217a48af4353e4b34f892a2c5a26fcf2cfde4604c5595885ede458df1cb0a4a100062c2ae4a40926",
+      "randaoDigest": "0x89313fbcaac4dd8efa353255c7512b2b00c567ee31f138b5cdc47300c09538a7",
+      "randaoReveal": "0x82d0d58a159252538be0f75d713d0c138f329484ee722949eec05206e6e05ac32c91d8b429eb7e018ffb87ffecb31461027438631097805ac759982731c2ee587d99b51af7de527ea4b5cc98d421df1600a985a001e6a5142ca3a169f5276d68"
+    }
+  ],
+  "blsChecks": [
+    {
+      "from": "\"2\".blsChecks[0]",
+      "name": "block 2's signature",
+      "key": 1,
+      "publicKey": "0xafc830ee0f5b8cabc3bef147825235bf4b4f32a5c65d0f998cd26c6d36d3dc77cde37316bf55aa22c12bd7347b6c6998",
+      "digest": "0x72ad752fdba2523b9612deef4348025d82fc60ae0caefb334c999c533587548b",
+      "signature": "0x90b15370c9f4e6a6d06a4cecdd41fb490201fdafc08fab9d6e800b148cebbc77770dc703f02665af1a84a3c661719a810b0b6cad03b5c9815c48884e4ffdb69010ee515959dd0cedb6c1427972c164edd46003d68f3a85fc43bd0aab31604909",
+      "valid": true
+    },
+    {
+      "from": "\"2\".blsChecks[1]",
+      "name": "block 2's digest signed by test key 0",
+      "key": 1,
+      "publicKey": "0xafc830ee0f5b8cabc3bef147825235bf4b4f32a5c65d0f998cd26c6d36d3dc77cde37316bf55aa22c12bd7347b6c6998",
+      "digest": "0x72ad752fdba2523b9612deef4348025d82fc60ae0caefb334c999c533587548b",
+      "signature": "0xaff6fa946faf35f80009bf0399beb8bd5f68400007d3608e0003e3964a4540a60573ab97fe3fb990b8f11038ac47b72003d9de75baa5300cbf8c17ebaf19c6ab9239f5d68c81723fa0b97412f0476a87986d95ac00de0dff082d5a5e6841f6df",
+      "valid": false
+    },
+    {
+      "from": "\"2\".blsChecks[2]",
+      "name": "block 2's reveal",
+      "key": 1,
+      "publicKey": "0xafc830ee0f5b8cabc3bef147825235bf4b4f32a5c65d0f998cd26c6d36d3dc77cde37316bf55aa22c12bd7347b6c6998",
+      "digest": "0x790ff03747c4da64c6fd2bc06520a08e23616d0d09f0bbb91b0ebe829189a112",
+      "signature": "0x8c36120de5d4cf58f5f00ba81de3720df851d9333714ef93491766280cf25ab6141639c697660ff94f4e35ff53de2ea9020defb059f1bc0b06eacc49bf39f8e2139f21a079c7fdeb50d388b9b7648bf09df6cd0dcd4b200dc4fb0eab8ae39104",
+      "valid": true
+    },
+    {
+      "from": "\"2\".blsChecks[3]",
+      "name": "a reveal for the next epoch",
+      "key": 1,
+      "publicKey": "0xafc830ee0f5b8cabc3bef147825235bf4b4f32a5c65d0f998cd26c6d36d3dc77cde37316bf55aa22c12bd7347b6c6998",
+      "digest": "0x790ff03747c4da64c6fd2bc06520a08e23616d0d09f0bbb91b0ebe829189a112",
+      "signature": "0x990b0feef93666abf4f2445bd4473367f70ca455665276e25b25bfbddec21156ea52fa2b005dfc8d25b5c6d656c1906f17ba965266267049e22621d7df62c07717c8507c1f1fe8988b63b23e4bf36e33c074c0bba33950326b49fc8e9ed879a8",
+      "valid": false
+    }
+  ],
+  "vote": {
+    "from": "\"8\".votes",
+    "vote": {
+      "slot": 1,
+      "head": "0xf4cb584eafbcf8b4da76c25c53ab91138df85d7bbf4f54322585deeab816dc52",
+      "source": {
+        "epoch": 0,
+        "root": "0x0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "target": {
+        "epoch": 0,
+        "root": "0x2cb0d7af2a3d289c3cdca6bff3e09e51c4abbe85d595b521639049bd900249de"
+      },
+      "rosterRoot": "0x6768c75466dfd1a175b6e4b848ccf4e840b55a981e690180ae51deab69136feb"
+    },
+    "digest": "0x6f4383b6654bc5b4fe5db48da0ecae9d19e561dcf907ffde8e5a5078d7c5cad4",
+    "piece": {
+      "from": "\"8\".votes.piece",
+      "signers": [
+        [
+          10,
+          1
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          6,
+          1
+        ]
+      ],
+      "signature": "0x89eff47fb9da76dfc38989e6a6daac3d2a6748fd8245e0143a99cd16f90bc633b5756652e22d33d8d70db515d6f751dc02d2f0bd239bef2445dbf84bba83af6c032bd09aa778e856c0d5a7de3d21467cd8823bc3c2fac8fbb391e9725d356aca",
+      "keySum": "0xa105c29c0ada22c43d30e55c6724ad76f9b32b2d86245d134c250058d209fce42b758b4f023e95e0e838cac41cef4029"
+    },
+    "item": {
+      "from": "\"8\".votes.item",
+      "signers": [
+        [
+          10,
+          3
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          6,
+          1
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          7,
+          2
+        ],
+        [
+          2,
+          1
+        ]
+      ],
+      "signature": "0x8d4c036d06556a9074030488d81a7885860feffe0c1bc45aca7f5b07d26abe26435b38095d066905bad18d514faae29a150078c45ebbfba9307d2b6c6939c8b04209f078649d29e95a389d6b89c8525865304407bb180116c151d19941c9a4dd",
+      "keySum": "0x99a5dfb4742353e709fbb7c32de001147fbcb4f7a2327fe32c12542c1ab19ade217d5755847af9e49cba9b8666289e4e"
+    }
+  }
+}

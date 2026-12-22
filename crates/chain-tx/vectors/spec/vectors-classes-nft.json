@@ -1,0 +1,971 @@
+{
+ "about": "P61, 6529 NFT basics: rule version 12 (1.22): the class of each operation for a wallet with a policy (1.29's class step), on the default policy (a limit of 100). Each case is step 9's class judgement alone; the operation's own checks follow, and at rule version 12 a RECEIPT_ACCEPT with a fee above 0 is then refused 0x3417. A detail is P40's uint32: (field << 16) | item, the signature list field 0x200. identityClasses: the class of the five signed for p under an identity's policy (1.9), MONEY, with the result step 9's signer check gives under a policy whose MONEY rule is any 2 of p's bound wallets A, B and C and whose POLICY rule is all three.",
+ "context": {
+  "policy": "vectors-passkeys.json policy.default: P (WALLET) the everyday key, B (WALLET), R (HELPER); EVERYDAY P alone, MONEY ALL [P, B], POLICY ANY [ALL [P, B], ALL [P, R]], RECOVERY ANY [B, R], STOP ANY [B, ALL [P, R]]; dailyLimit 100, recoveryDelayDays 7",
+  "dailyLimit": "100000000000000000000",
+  "everydayReserve": "1000000000000000000",
+  "walletBalance": "1000000000000000000000",
+  "headerFee": "0",
+  "maxFee": "0",
+  "timeMs": 1764720000000,
+  "bucketAtMs": 1764720000000
+ },
+ "nftClasses": [
+  {
+   "id": "COLLECTION_CREATE: MONEY, P alone refused",
+   "ruleVersion": 12,
+   "opType": "0x1405",
+   "policy": true,
+   "signers": [
+    "P"
+   ],
+   "locked": false,
+   "body": {},
+   "class": "MONEY",
+   "detail": 33554432,
+   "expect": "0x0212"
+  },
+  {
+   "id": "COLLECTION_CREATE: MONEY, B alone refused",
+   "ruleVersion": 12,
+   "opType": "0x1405",
+   "policy": true,
+   "signers": [
+    "B"
+   ],
+   "locked": false,
+   "body": {},
+   "class": "MONEY",
+   "detail": 33554432,
+   "expect": "0x0212"
+  },
+  {
+   "id": "COLLECTION_CREATE: MONEY, P and B",
+   "ruleVersion": 12,
+   "opType": "0x1405",
+   "policy": true,
+   "signers": [
+    "P",
+    "B"
+   ],
+   "locked": false,
+   "body": {},
+   "class": "MONEY",
+   "expect": "passesClassStep"
+  },
+  {
+   "id": "COLLECTION_CREATE: MONEY, P and B while W is locked: the lock holds no MONEY operation",
+   "ruleVersion": 12,
+   "opType": "0x1405",
+   "policy": true,
+   "signers": [
+    "P",
+    "B"
+   ],
+   "locked": true,
+   "body": {},
+   "class": "MONEY",
+   "expect": "passesClassStep"
+  },
+  {
+   "id": "COLLECTION_CREATE: P, B and R: a helper signs none of them (0x0205 naming its entry)",
+   "ruleVersion": 12,
+   "opType": "0x1405",
+   "policy": true,
+   "signers": [
+    "P",
+    "B",
+    "R"
+   ],
+   "locked": false,
+   "body": {},
+   "class": "MONEY",
+   "detail": 33554435,
+   "expect": "0x0205"
+  },
+  {
+   "id": "WORK_CREATE: MONEY, P alone refused",
+   "ruleVersion": 12,
+   "opType": "0x1407",
+   "policy": true,
+   "signers": [
+    "P"
+   ],
+   "locked": false,
+   "body": {},
+   "class": "MONEY",
+   "detail": 33554432,
+   "expect": "0x0212"
+  },
+  {
+   "id": "WORK_CREATE: MONEY, B alone refused",
+   "ruleVersion": 12,
+   "opType": "0x1407",
+   "policy": true,
+   "signers": [
+    "B"
+   ],
+   "locked": false,
+   "body": {},
+   "class": "MONEY",
+   "detail": 33554432,
+   "expect": "0x0212"
+  },
+  {
+   "id": "WORK_CREATE: MONEY, P and B",
+   "ruleVersion": 12,
+   "opType": "0x1407",
+   "policy": true,
+   "signers": [
+    "P",
+    "B"
+   ],
+   "locked": false,
+   "body": {},
+   "class": "MONEY",
+   "expect": "passesClassStep"
+  },
+  {
+   "id": "WORK_CREATE: MONEY, P and B while W is locked: the lock holds no MONEY operation",
+   "ruleVersion": 12,
+   "opType": "0x1407",
+   "policy": true,
+   "signers": [
+    "P",
+    "B"
+   ],
+   "locked": true,
+   "body": {},
+   "class": "MONEY",
+   "expect": "passesClassStep"
+  },
+  {
+   "id": "WORK_CREATE: P, B and R: a helper signs none of them (0x0205 naming its entry)",
+   "ruleVersion": 12,
+   "opType": "0x1407",
+   "policy": true,
+   "signers": [
+    "P",
+    "B",
+    "R"
+   ],
+   "locked": false,
+   "body": {},
+   "class": "MONEY",
+   "detail": 33554435,
+   "expect": "0x0205"
+  },
+  {
+   "id": "NFT_MINT: MONEY, P alone refused",
+   "ruleVersion": 12,
+   "opType": "0x1408",
+   "policy": true,
+   "signers": [
+    "P"
+   ],
+   "locked": false,
+   "body": {},
+   "class": "MONEY",
+   "detail": 33554432,
+   "expect": "0x0212"
+  },
+  {
+   "id": "NFT_MINT: MONEY, B alone refused",
+   "ruleVersion": 12,
+   "opType": "0x1408",
+   "policy": true,
+   "signers": [
+    "B"
+   ],
+   "locked": false,
+   "body": {},
+   "class": "MONEY",
+   "detail": 33554432,
+   "expect": "0x0212"
+  },
+  {
+   "id": "NFT_MINT: MONEY, P and B",
+   "ruleVersion": 12,
+   "opType": "0x1408",
+   "policy": true,
+   "signers": [
+    "P",
+    "B"
+   ],
+   "locked": false,
+   "body": {},
+   "class": "MONEY",
+   "expect": "passesClassStep"
+  },
+  {
+   "id": "NFT_MINT: MONEY, P and B while W is locked: the lock holds no MONEY operation",
+   "ruleVersion": 12,
+   "opType": "0x1408",
+   "policy": true,
+   "signers": [
+    "P",
+    "B"
+   ],
+   "locked": true,
+   "body": {},
+   "class": "MONEY",
+   "expect": "passesClassStep"
+  },
+  {
+   "id": "NFT_MINT: P, B and R: a helper signs none of them (0x0205 naming its entry)",
+   "ruleVersion": 12,
+   "opType": "0x1408",
+   "policy": true,
+   "signers": [
+    "P",
+    "B",
+    "R"
+   ],
+   "locked": false,
+   "body": {},
+   "class": "MONEY",
+   "detail": 33554435,
+   "expect": "0x0205"
+  },
+  {
+   "id": "CREATOR_ACCEPT: MONEY, P alone refused",
+   "ruleVersion": 12,
+   "opType": "0x1410",
+   "policy": true,
+   "signers": [
+    "P"
+   ],
+   "locked": false,
+   "body": {},
+   "class": "MONEY",
+   "detail": 33554432,
+   "expect": "0x0212"
+  },
+  {
+   "id": "CREATOR_ACCEPT: MONEY, B alone refused",
+   "ruleVersion": 12,
+   "opType": "0x1410",
+   "policy": true,
+   "signers": [
+    "B"
+   ],
+   "locked": false,
+   "body": {},
+   "class": "MONEY",
+   "detail": 33554432,
+   "expect": "0x0212"
+  },
+  {
+   "id": "CREATOR_ACCEPT: MONEY, P and B",
+   "ruleVersion": 12,
+   "opType": "0x1410",
+   "policy": true,
+   "signers": [
+    "P",
+    "B"
+   ],
+   "locked": false,
+   "body": {},
+   "class": "MONEY",
+   "expect": "passesClassStep"
+  },
+  {
+   "id": "CREATOR_ACCEPT: MONEY, P and B while W is locked: the lock holds no MONEY operation",
+   "ruleVersion": 12,
+   "opType": "0x1410",
+   "policy": true,
+   "signers": [
+    "P",
+    "B"
+   ],
+   "locked": true,
+   "body": {},
+   "class": "MONEY",
+   "expect": "passesClassStep"
+  },
+  {
+   "id": "CREATOR_ACCEPT: P, B and R: a helper signs none of them (0x0205 naming its entry)",
+   "ruleVersion": 12,
+   "opType": "0x1410",
+   "policy": true,
+   "signers": [
+    "P",
+    "B",
+    "R"
+   ],
+   "locked": false,
+   "body": {},
+   "class": "MONEY",
+   "detail": 33554435,
+   "expect": "0x0205"
+  },
+  {
+   "id": "CLASS_ADD: MONEY, P alone refused",
+   "ruleVersion": 12,
+   "opType": "0x1411",
+   "policy": true,
+   "signers": [
+    "P"
+   ],
+   "locked": false,
+   "body": {},
+   "class": "MONEY",
+   "detail": 33554432,
+   "expect": "0x0212"
+  },
+  {
+   "id": "CLASS_ADD: MONEY, B alone refused",
+   "ruleVersion": 12,
+   "opType": "0x1411",
+   "policy": true,
+   "signers": [
+    "B"
+   ],
+   "locked": false,
+   "body": {},
+   "class": "MONEY",
+   "detail": 33554432,
+   "expect": "0x0212"
+  },
+  {
+   "id": "CLASS_ADD: MONEY, P and B",
+   "ruleVersion": 12,
+   "opType": "0x1411",
+   "policy": true,
+   "signers": [
+    "P",
+    "B"
+   ],
+   "locked": false,
+   "body": {},
+   "class": "MONEY",
+   "expect": "passesClassStep"
+  },
+  {
+   "id": "CLASS_ADD: MONEY, P and B while W is locked: the lock holds no MONEY operation",
+   "ruleVersion": 12,
+   "opType": "0x1411",
+   "policy": true,
+   "signers": [
+    "P",
+    "B"
+   ],
+   "locked": true,
+   "body": {},
+   "class": "MONEY",
+   "expect": "passesClassStep"
+  },
+  {
+   "id": "CLASS_ADD: P, B and R: a helper signs none of them (0x0205 naming its entry)",
+   "ruleVersion": 12,
+   "opType": "0x1411",
+   "policy": true,
+   "signers": [
+    "P",
+    "B",
+    "R"
+   ],
+   "locked": false,
+   "body": {},
+   "class": "MONEY",
+   "detail": 33554435,
+   "expect": "0x0205"
+  },
+  {
+   "id": "NFT_TRANSFER: MONEY, P alone refused",
+   "ruleVersion": 12,
+   "opType": "0x1409",
+   "policy": true,
+   "signers": [
+    "P"
+   ],
+   "locked": false,
+   "body": {},
+   "class": "MONEY",
+   "detail": 33554432,
+   "expect": "0x0212"
+  },
+  {
+   "id": "NFT_TRANSFER: MONEY, B alone refused",
+   "ruleVersion": 12,
+   "opType": "0x1409",
+   "policy": true,
+   "signers": [
+    "B"
+   ],
+   "locked": false,
+   "body": {},
+   "class": "MONEY",
+   "detail": 33554432,
+   "expect": "0x0212"
+  },
+  {
+   "id": "NFT_TRANSFER: MONEY, P and B",
+   "ruleVersion": 12,
+   "opType": "0x1409",
+   "policy": true,
+   "signers": [
+    "P",
+    "B"
+   ],
+   "locked": false,
+   "body": {},
+   "class": "MONEY",
+   "expect": "passesClassStep"
+  },
+  {
+   "id": "NFT_TRANSFER: MONEY, P and B while W is locked: the lock holds no MONEY operation",
+   "ruleVersion": 12,
+   "opType": "0x1409",
+   "policy": true,
+   "signers": [
+    "P",
+    "B"
+   ],
+   "locked": true,
+   "body": {},
+   "class": "MONEY",
+   "expect": "passesClassStep"
+  },
+  {
+   "id": "NFT_TRANSFER: P, B and R: a helper signs none of them (0x0205 naming its entry)",
+   "ruleVersion": 12,
+   "opType": "0x1409",
+   "policy": true,
+   "signers": [
+    "P",
+    "B",
+    "R"
+   ],
+   "locked": false,
+   "body": {},
+   "class": "MONEY",
+   "detail": 33554435,
+   "expect": "0x0205"
+  },
+  {
+   "id": "NFT_BURN: MONEY, P alone refused",
+   "ruleVersion": 12,
+   "opType": "0x140A",
+   "policy": true,
+   "signers": [
+    "P"
+   ],
+   "locked": false,
+   "body": {},
+   "class": "MONEY",
+   "detail": 33554432,
+   "expect": "0x0212"
+  },
+  {
+   "id": "NFT_BURN: MONEY, B alone refused",
+   "ruleVersion": 12,
+   "opType": "0x140A",
+   "policy": true,
+   "signers": [
+    "B"
+   ],
+   "locked": false,
+   "body": {},
+   "class": "MONEY",
+   "detail": 33554432,
+   "expect": "0x0212"
+  },
+  {
+   "id": "NFT_BURN: MONEY, P and B",
+   "ruleVersion": 12,
+   "opType": "0x140A",
+   "policy": true,
+   "signers": [
+    "P",
+    "B"
+   ],
+   "locked": false,
+   "body": {},
+   "class": "MONEY",
+   "expect": "passesClassStep"
+  },
+  {
+   "id": "NFT_BURN: MONEY, P and B while W is locked: the lock holds no MONEY operation",
+   "ruleVersion": 12,
+   "opType": "0x140A",
+   "policy": true,
+   "signers": [
+    "P",
+    "B"
+   ],
+   "locked": true,
+   "body": {},
+   "class": "MONEY",
+   "expect": "passesClassStep"
+  },
+  {
+   "id": "NFT_BURN: P, B and R: a helper signs none of them (0x0205 naming its entry)",
+   "ruleVersion": 12,
+   "opType": "0x140A",
+   "policy": true,
+   "signers": [
+    "P",
+    "B",
+    "R"
+   ],
+   "locked": false,
+   "body": {},
+   "class": "MONEY",
+   "detail": 33554435,
+   "expect": "0x0205"
+  },
+  {
+   "id": "RECEIPT_ACCEPT with fee 0: EVERYDAY, P alone",
+   "ruleVersion": 12,
+   "opType": "0x1413",
+   "policy": true,
+   "signers": [
+    "P"
+   ],
+   "locked": false,
+   "body": {
+    "receiptId": "0x0505050505050505050505050505050505050505050505050505050505050505",
+    "fee": "0"
+   },
+   "class": "EVERYDAY",
+   "expect": "passesClassStep"
+  },
+  {
+   "id": "RECEIPT_ACCEPT with fee 0, W locked: P alone, the lock does not hold it",
+   "ruleVersion": 12,
+   "opType": "0x1413",
+   "policy": true,
+   "signers": [
+    "P"
+   ],
+   "locked": true,
+   "body": {
+    "receiptId": "0x0505050505050505050505050505050505050505050505050505050505050505",
+    "fee": "0"
+   },
+   "class": "EVERYDAY",
+   "expect": "passesClassStep"
+  },
+  {
+   "id": "RECEIPT_ACCEPT with fee 0: B alone does not meet EVERYDAY",
+   "ruleVersion": 12,
+   "opType": "0x1413",
+   "policy": true,
+   "signers": [
+    "B"
+   ],
+   "locked": false,
+   "body": {
+    "receiptId": "0x0505050505050505050505050505050505050505050505050505050505050505",
+    "fee": "0"
+   },
+   "class": "EVERYDAY",
+   "detail": 33554432,
+   "expect": "0x0212"
+  },
+  {
+   "id": "RECEIPT_ACCEPT with fee 0: P and B meet MONEY",
+   "ruleVersion": 12,
+   "opType": "0x1413",
+   "policy": true,
+   "signers": [
+    "P",
+    "B"
+   ],
+   "locked": false,
+   "body": {
+    "receiptId": "0x0505050505050505050505050505050505050505050505050505050505050505",
+    "fee": "0"
+   },
+   "class": "EVERYDAY",
+   "expect": "passesClassStep"
+  },
+  {
+   "id": "RECEIPT_ACCEPT with fee 0: R signs none of them (0x0205 naming its entry)",
+   "ruleVersion": 12,
+   "opType": "0x1413",
+   "policy": true,
+   "signers": [
+    "R"
+   ],
+   "locked": false,
+   "body": {
+    "receiptId": "0x0505050505050505050505050505050505050505050505050505050505050505",
+    "fee": "0"
+   },
+   "class": "EVERYDAY",
+   "detail": 33554433,
+   "expect": "0x0205"
+  },
+  {
+   "id": "RECEIPT_ACCEPT with a fee of 3 within the bucket: an EVERYDAY payment, P alone",
+   "ruleVersion": 12,
+   "opType": "0x1413",
+   "policy": true,
+   "signers": [
+    "P"
+   ],
+   "locked": false,
+   "body": {
+    "receiptId": "0x0505050505050505050505050505050505050505050505050505050505050505",
+    "fee": "3000000000000000000"
+   },
+   "class": "EVERYDAY",
+   "expect": "passesClassStep"
+  },
+  {
+   "id": "RECEIPT_ACCEPT with a fee of 3, W locked: P alone 0x0216, the lock holds a payment",
+   "ruleVersion": 12,
+   "opType": "0x1413",
+   "policy": true,
+   "signers": [
+    "P"
+   ],
+   "locked": true,
+   "body": {
+    "receiptId": "0x0505050505050505050505050505050505050505050505050505050505050505",
+    "fee": "3000000000000000000"
+   },
+   "class": "EVERYDAY",
+   "detail": 0,
+   "expect": "0x0216"
+  },
+  {
+   "id": "RECEIPT_ACCEPT with a fee of 3, W locked: P and B meet MONEY",
+   "ruleVersion": 12,
+   "opType": "0x1413",
+   "policy": true,
+   "signers": [
+    "P",
+    "B"
+   ],
+   "locked": true,
+   "body": {
+    "receiptId": "0x0505050505050505050505050505050505050505050505050505050505050505",
+    "fee": "3000000000000000000"
+   },
+   "class": "EVERYDAY",
+   "expect": "passesClassStep"
+  },
+  {
+   "id": "RECEIPT_ACCEPT with a fee of 101, over the bucket: 0x0217 naming fee, body field 2",
+   "ruleVersion": 12,
+   "opType": "0x1413",
+   "policy": true,
+   "signers": [
+    "P"
+   ],
+   "locked": false,
+   "body": {
+    "receiptId": "0x0505050505050505050505050505050505050505050505050505050505050505",
+    "fee": "101000000000000000000"
+   },
+   "class": "EVERYDAY",
+   "detail": 131072,
+   "expect": "0x0217"
+  },
+  {
+   "id": "RECEIPT_ACCEPT with a fee of 101: P and B meet MONEY, any amount",
+   "ruleVersion": 12,
+   "opType": "0x1413",
+   "policy": true,
+   "signers": [
+    "P",
+    "B"
+   ],
+   "locked": false,
+   "body": {
+    "receiptId": "0x0505050505050505050505050505050505050505050505050505050505050505",
+    "fee": "101000000000000000000"
+   },
+   "class": "EVERYDAY",
+   "expect": "passesClassStep"
+  },
+  {
+   "id": "RECEIPT_ACCEPT with a fee of 3 when 98 of the bucket is used: 0x0217 naming fee",
+   "ruleVersion": 12,
+   "opType": "0x1413",
+   "policy": true,
+   "signers": [
+    "P"
+   ],
+   "locked": false,
+   "body": {
+    "receiptId": "0x0505050505050505050505050505050505050505050505050505050505050505",
+    "fee": "3000000000000000000"
+   },
+   "class": "EVERYDAY",
+   "bucketUsed": "98000000000000000000",
+   "detail": 131072,
+   "expect": "0x0217"
+  },
+  {
+   "id": "RECEIPT_ACCEPT with a fee of 3 within the bucket, W holding 2 above everydayReserve: past the reserve, 0x0217 naming fee",
+   "ruleVersion": 12,
+   "opType": "0x1413",
+   "policy": true,
+   "signers": [
+    "P"
+   ],
+   "locked": false,
+   "body": {
+    "receiptId": "0x0505050505050505050505050505050505050505050505050505050505050505",
+    "fee": "3000000000000000000"
+   },
+   "class": "EVERYDAY",
+   "walletBalance": "3000000000000000000",
+   "detail": 131072,
+   "expect": "0x0217"
+  },
+  {
+   "id": "RECEIPT_ACCEPT with a fee of 3, W holding 3 above everydayReserve: it fits",
+   "ruleVersion": 12,
+   "opType": "0x1413",
+   "policy": true,
+   "signers": [
+    "P"
+   ],
+   "locked": false,
+   "body": {
+    "receiptId": "0x0505050505050505050505050505050505050505050505050505050505050505",
+    "fee": "3000000000000000000"
+   },
+   "class": "EVERYDAY",
+   "walletBalance": "4000000000000000000",
+   "expect": "passesClassStep"
+  },
+  {
+   "id": "WORK_CREATE at rule version 14, under the heir rule: its class stays rule version 12's",
+   "ruleVersion": 14,
+   "opType": "0x1407",
+   "policy": true,
+   "signers": [
+    "P",
+    "B"
+   ],
+   "locked": false,
+   "body": {},
+   "class": "MONEY",
+   "expect": "passesClassStep"
+  },
+  {
+   "id": "CLASS_ADD at rule version 14, under the heir rule: its class stays rule version 12's",
+   "ruleVersion": 14,
+   "opType": "0x1411",
+   "policy": true,
+   "signers": [
+    "P",
+    "B"
+   ],
+   "locked": false,
+   "body": {},
+   "class": "MONEY",
+   "expect": "passesClassStep"
+  },
+  {
+   "id": "CREATOR_ACCEPT at rule version 14, under the heir rule: its class stays rule version 12's",
+   "ruleVersion": 14,
+   "opType": "0x1410",
+   "policy": true,
+   "signers": [
+    "P",
+    "B"
+   ],
+   "locked": false,
+   "body": {},
+   "class": "MONEY",
+   "expect": "passesClassStep"
+  },
+  {
+   "id": "NFT_MINT at rule version 14, under the heir rule: its class stays rule version 12's",
+   "ruleVersion": 14,
+   "opType": "0x1408",
+   "policy": true,
+   "signers": [
+    "P",
+    "B"
+   ],
+   "locked": false,
+   "body": {},
+   "class": "MONEY",
+   "expect": "passesClassStep"
+  },
+  {
+   "id": "NFT_TRANSFER at rule version 14, under the heir rule: its class stays rule version 12's",
+   "ruleVersion": 14,
+   "opType": "0x1409",
+   "policy": true,
+   "signers": [
+    "P",
+    "B"
+   ],
+   "locked": false,
+   "body": {},
+   "class": "MONEY",
+   "expect": "passesClassStep"
+  },
+  {
+   "id": "RECEIPT_ACCEPT with fee 0 at rule version 14, under the heir rule: its class stays rule version 12's",
+   "ruleVersion": 14,
+   "opType": "0x1413",
+   "policy": true,
+   "signers": [
+    "P"
+   ],
+   "locked": false,
+   "body": {
+    "receiptId": "0x0505050505050505050505050505050505050505050505050505050505050505",
+    "fee": "0"
+   },
+   "class": "EVERYDAY",
+   "expect": "passesClassStep"
+  }
+ ],
+ "identityClasses": {
+  "identity": "0xfd4fa11d378cbb260469505aeadcd210caf4a5d3cf24034093c991d336510beb",
+  "wallets": {
+   "A": "0xa47928ce4724fc84a148cf3ff8527f9f8afb8b97",
+   "B": "0x80fbe6ad352ebfeeb12e3bff60a508d1b493629f",
+   "C": "0x5fbbc76720a85cd2421f88358f4eaf22077bc513"
+  },
+  "policy": "0x010000000301000000000000000000000000a47928ce4724fc84a148cf3ff8527f9f8afb8b970100000000000000000000000080fbe6ad352ebfeeb12e3bff60a508d1b493629f010000000000000000000000005fbbc76720a85cd2421f88358f4eaf22077bc5130000000801010000000000000001000101000000000000000101010100000000000000010201040000000300010200000001020201000000000000000100020100000000000000010102010000000000000001020204000000030001020000000103",
+  "rows": [
+   {
+    "id": "COLLECTION_CREATE for p: MONEY, A alone refused",
+    "ruleVersion": 12,
+    "opType": "0x1405",
+    "signers": [
+     "A"
+    ],
+    "class": "MONEY",
+    "result": [
+     530,
+     33554432
+    ]
+   },
+   {
+    "id": "COLLECTION_CREATE for p: MONEY, A and B pass",
+    "ruleVersion": 12,
+    "opType": "0x1405",
+    "signers": [
+     "A",
+     "B"
+    ],
+    "class": "MONEY",
+    "result": [
+     0,
+     0
+    ]
+   },
+   {
+    "id": "WORK_CREATE for p: MONEY, A alone refused",
+    "ruleVersion": 12,
+    "opType": "0x1407",
+    "signers": [
+     "A"
+    ],
+    "class": "MONEY",
+    "result": [
+     530,
+     33554432
+    ]
+   },
+   {
+    "id": "WORK_CREATE for p: MONEY, A and B pass",
+    "ruleVersion": 12,
+    "opType": "0x1407",
+    "signers": [
+     "A",
+     "B"
+    ],
+    "class": "MONEY",
+    "result": [
+     0,
+     0
+    ]
+   },
+   {
+    "id": "NFT_MINT for p: MONEY, A alone refused",
+    "ruleVersion": 12,
+    "opType": "0x1408",
+    "signers": [
+     "A"
+    ],
+    "class": "MONEY",
+    "result": [
+     530,
+     33554432
+    ]
+   },
+   {
+    "id": "NFT_MINT for p: MONEY, A and B pass",
+    "ruleVersion": 12,
+    "opType": "0x1408",
+    "signers": [
+     "A",
+     "B"
+    ],
+    "class": "MONEY",
+    "result": [
+     0,
+     0
+    ]
+   },
+   {
+    "id": "CREATOR_ACCEPT for p: MONEY, A alone refused",
+    "ruleVersion": 12,
+    "opType": "0x1410",
+    "signers": [
+     "A"
+    ],
+    "class": "MONEY",
+    "result": [
+     530,
+     33554432
+    ]
+   },
+   {
+    "id": "CREATOR_ACCEPT for p: MONEY, A and B pass",
+    "ruleVersion": 12,
+    "opType": "0x1410",
+    "signers": [
+     "A",
+     "B"
+    ],
+    "class": "MONEY",
+    "result": [
+     0,
+     0
+    ]
+   },
+   {
+    "id": "CLASS_ADD for p: MONEY, A alone refused",
+    "ruleVersion": 12,
+    "opType": "0x1411",
+    "signers": [
+     "A"
+    ],
+    "class": "MONEY",
+    "result": [
+     530,
+     33554432
+    ]
+   },
+   {
+    "id": "CLASS_ADD for p: MONEY, A and B pass",
+    "ruleVersion": 12,
+    "opType": "0x1411",
+    "signers": [
+     "A",
+     "B"
+    ],
+    "class": "MONEY",
+    "result": [
+     0,
+     0
+    ]
+   }
+  ]
+ }
+}

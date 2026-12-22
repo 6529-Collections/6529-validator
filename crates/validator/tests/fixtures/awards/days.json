@@ -1,0 +1,65 @@
+{
+  "account": "0x7b2c00000000000000000000000000000000009d10",
+  "days": [
+    {
+      "day": 20779,
+      "date": "2026-11-22",
+      "currency": "$fake6529",
+      "award": {
+        "total": "13482840000000000000000",
+        "blocks_part": "6612000000000000000000",
+        "votes_part": "6870840000000000000000"
+      },
+      "blocks": 42,
+      "released": "1308050000000000000000",
+      "fees": "31000000000000000",
+      "forfeited": "0",
+      "credit_fees": "0",
+      "vesting_after": "124594794500000000000000",
+      "settled_height": 4612,
+      "final": true,
+      "off_ms": 0,
+      "paid_day": 20780
+    },
+    {
+      "day": 20778,
+      "date": "2026-11-21",
+      "currency": "$fake6529",
+      "award": {
+        "total": "12904510000000000000000",
+        "blocks_part": "6320000000000000000000",
+        "votes_part": "6584510000000000000000"
+      },
+      "blocks": 40,
+      "released": "1164670000000000000000",
+      "fees": "0",
+      "forfeited": "0",
+      "credit_fees": "0",
+      "vesting_after": "112420004500000000000000",
+      "settled_height": 4520,
+      "final": true,
+      "off_ms": 7500000,
+      "paid_day": 20779
+    },
+    {
+      "day": 20777,
+      "date": "2026-11-20",
+      "currency": "$fake6529",
+      "award": {
+        "total": "9120000000000000000000",
+        "blocks_part": "3900000000000000000000",
+        "votes_part": "5220000000000000000000"
+      },
+      "blocks": null,
+      "released": "1063330000000000000000",
+      "fees": "0",
+      "forfeited": "0",
+      "credit_fees": "0",
+      "vesting_after": "100680164500000000000000",
+      "settled_height": 4431,
+      "final": true,
+      "off_ms": null,
+      "paid_day": 20778
+    }
+  ]
+}

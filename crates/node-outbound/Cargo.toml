@@ -1,0 +1,62 @@
+[package]
+name = "node-outbound"
+version = "0.31.18"
+description = "Every outbound HTTP call of the node (docs/node/ARCHITECTURE.md): the route per server (direct, or through the built-in Tor client), HTTP over Arti streams with DNS through the exit and isolation per server, the eth crate's Transport, the compare crate's Fetcher, and the comparison with 6529.io"
+edition.workspace = true
+# eth's: ethverify's pinned alloy crates require Rust 1.94.1.
+rust-version = "1.94.1"
+license.workspace = true
+publish.workspace = true
+
+[features]
+default = []
+# Opt-in tests against public Ethereum servers through the live Tor network
+# (tests/tor_live.rs). The leak test reads Arti's consensus, which only its
+# experimental API exposes; nothing else is built with it.
+tor-live-test = ["arti-client/experimental-api"]
+# A test-feed build's release check (crates/releases, `test-feed`): plain
+# http to the URLs the validator allows (`OutboundFetcher::with_plain_http`,
+# its local feed). Only the validator's own `test-feed` turns it on; a
+# release build has none of it.
+test-feed = []
+
+# Lane tor-eth owns this crate (ARCHITECTURE.md, "Lane ownership").
+[dependencies]
+node-api = { path = "../node-api" }
+compare = { path = "../compare" }
+eth = { path = "../eth" }
+p2p = { path = "../p2p" }
+protocol = { path = "../protocol" }
+# The pins the workspace already has (p2p's Arti, eth's ureq, p2p's tokio
+# and futures). Arti: its stream preferences, isolation tokens and data
+# streams; the client itself is p2p's (one per process).
+arti-client = { version = "=0.49.0", default-features = false, features = ["tokio", "rustls", "onion-service-client"] }
+futures = "=0.3.34"
+tokio = { version = "=1.54.1", features = ["sync", "io-util"] }
+# HTTP/1.1 over the Tor stream: ureq's connector API, so TLS (rustls with
+# the webpki roots), gzip, body limits and keep-alive are exactly what the
+# direct transport (eth::HttpTransport) does.
+ureq = { version = "=3.4.2", default-features = false, features = ["rustls", "gzip"] }
+
+[dev-dependencies]
+tokio = { version = "=1.54.1", features = ["rt-multi-thread", "macros", "net", "time", "sync", "io-util"] }
+# The gzip bombs of the body-limit tests (security review H1); the version
+# ureq's gzip decoding already pins.
+flate2 = "=1.1.10"
+serde_json = "=1.0.157"
+lightclient = { path = "../lightclient" }
+# The server qualification (examples/qualify_servers.rs) checks receipts,
+# transactions and proofs against their roots.
+ethverify = { path = "../ethverify" }
+# The comparator's tests: TDH v1.4 results from the conformance vectors,
+# rendered as uploads by the compare crate's own test helpers.
+tdh-core = { path = "../tdh-core" }
+# The live leak test reads relays' addresses from Arti's consensus and its
+# fallback directories (feature tor-live-test). No default features: Arti's
+# own are enough, so nothing is rebuilt.
+tor-linkspec = { version = "=0.49.0", default-features = false }
+tor-dircommon = { version = "=0.49.0", default-features = false }
+
+[[test]]
+name = "tor_live"
+required-features = ["tor-live-test"]

@@ -1,0 +1,7 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc ffa04edf4b26804a6b56e0c9a7f605aac2b94b26bfb268c66dab3d5877e30170 # shrinks to began = 1000, behind = 0, runs = [(15, Up, Vote { day: 1, closes: 154800, final_at: 156600, input: false, computed_at: None, root: None, not_signed: None, keys: [], paused: false, agreed: [], signer_refused: false }), (15, Silent, Vote { day: 1, closes: 154800, final_at: 156600, input: false, computed_at: None, root: None, not_signed: None, keys: [], paused: false, agreed: [], signer_refused: false })]
