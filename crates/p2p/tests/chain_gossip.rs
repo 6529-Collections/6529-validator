@@ -852,8 +852,9 @@ async fn fresh_identities_cannot_fill_the_block_window() {
 ///
 /// The count of lists over b's rate decides the graylist (about 900 of
 /// them), so it is made independent of how fast this machine runs. a sends
-/// at most half its queue at a time and waits for b to count each batch.
-/// This tests b's rate limit without filling a's send queue. b takes one
+/// at most half its queue at a time. Wait for a's sends and b's counts.
+/// b also counts refused control messages and repeated copies, so b's
+/// counts alone cannot show that a's queue has drained. b takes one
 /// list a second after its first 8, so all but a few are over its rate. a
 /// sends until it is graylisted, at most 1,300 lists. At the defaults (50
 /// a second, and a's queue overrun by a fast loop) the count depended on
@@ -867,7 +868,18 @@ async fn chain_traffic_alone_never_costs_the_daily_mesh() {
         let tx = &mut c.chain.as_mut().unwrap().tx;
         (tx.per_sec, tx.burst, tx.slow_start_burst) = (1, 8, 8);
     });
-    let a = spawn_chain(|_| {});
+    // Only these lists travel from a to b on the chain. Give each one a
+    // distinct length so even a second send of a list counts just once.
+    let lengths = Arc::new(Mutex::new(HashSet::new()));
+    let heard = lengths.clone();
+    let to = b.id;
+    let a = spawn_chain(|c| {
+        c.chain.as_ref().unwrap().budget.set_on_send(move |peer, bytes| {
+            if *peer == to {
+                heard.lock().unwrap().insert(bytes);
+            }
+        });
+    });
     a.dial(&b).await;
     chain_mesh(&b.handle, &[a.id]).await;
     chain_mesh(&a.handle, &[b.id]).await;
@@ -883,17 +895,20 @@ async fn chain_traffic_alone_never_costs_the_daily_mesh() {
         assert!(sent < LIMIT, "a not graylisted after {sent} lists: {:?}", chain_stats(hb, ida).await);
         let end = (sent + u32::from(BATCH)).min(LIMIT);
         for n in sent..end {
-            let item = [&[ACCEPT][..], &n.to_be_bytes(), &[0x40, 0x01]].concat();
+            let mut item = [&[ACCEPT][..], &n.to_be_bytes(), &[0x40, 0x01]].concat();
+            item.resize(item.len() + n as usize, 0x40);
             a.handle.publish_chain(ChainTopic::Tx, encode_list(&[item])).await.expect("a publishes to b");
         }
         sent = end;
         let deadline = tokio::time::Instant::now() + DEADLINE;
         loop {
             let c = chain_stats(hb, ida).await;
-            if c.accepted + c.rate_limited + c.dropped + c.ignored >= u64::from(sent) || graylisted().await {
+            let sent_once = lengths.lock().unwrap().len();
+            let counted = c.accepted + c.rate_limited + c.dropped + c.ignored;
+            if (sent_once == sent as usize && counted >= u64::from(sent)) || graylisted().await {
                 break;
             }
-            assert!(tokio::time::Instant::now() < deadline, "b counted {c:?} of a's {sent} lists");
+            assert!(tokio::time::Instant::now() < deadline, "a sent {sent_once} of {sent} lists, b counted {c:?}");
             tokio::time::sleep(Duration::from_millis(20)).await;
         }
     }
