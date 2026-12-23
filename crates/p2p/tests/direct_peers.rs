@@ -51,6 +51,12 @@ async fn busy_sentry(direct: Vec<PeerId>) -> (Node, Vec<Node>) {
         sentry.handle.mesh_peers(Topic::Votes).await.unwrap().len() == MESH_N_HIGH
     })
     .await;
+    // A full mesh accounts for only 12 of the 16 publishers. Each spoke
+    // must also have received the sentry's subscription before it can publish.
+    common::eventually("all spokes see the sentry's vote subscription", || {
+        spokes.iter().all(|s| s.seen.lock().unwrap().subscribed.contains(&(sentry.id, Topic::Votes)))
+    })
+    .await;
     (sentry, spokes)
 }
 
