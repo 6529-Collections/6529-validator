@@ -143,9 +143,33 @@ cargo test --locked --offline -p chain-block --features test-chain --test rule19
 ~~~
 
 The [workspace checks](../.github/workflows/ci.yml) cover Linux, macOS
-and Windows. They run the peer delivery simulations separately with one
-test thread because timing matters in those cases. The commands above
-leave those simulations, installation, updates and live voting untested.
+and Windows. Each platform runs the workspace and the peer delivery
+simulations on separate machines. Run both to check a change to block
+delivery. The examples below use a POSIX shell.
+
+~~~sh
+P2P_DELIVERY_SIMS=skip cargo test --workspace --locked --offline --no-fail-fast
+~~~
+
+Run the [delivery simulations](../crates/p2p/tests/chain_home_delivery.rs)
+on an idle machine. The simulation runs hundreds of peers in real time.
+Use the same compiler settings as the delivery job.
+
+~~~sh
+CARGO_PROFILE_TEST_OPT_LEVEL=2 \
+CARGO_PROFILE_TEST_DEBUG_ASSERTIONS=true \
+CARGO_PROFILE_TEST_OVERFLOW_CHECKS=true \
+P2P_DELIVERY_SIMS=run \
+cargo test --workspace --locked --offline --test chain_home_delivery -- --test-threads=1 --nocapture
+~~~
+
+Read the `VERDICT` line for each scenario. If the machine took too long
+to wake a task, the simulation rejects the measurement. Run it again
+on an idle machine. If a scenario fails on an idle machine within the
+timing limits, investigate the failed assertion.
+
+Neither command tests a live installation, an upgrade on an operator’s
+machine or voting on the network.
 
 Other checks need additional inputs.
 

@@ -16,10 +16,16 @@ ACTIONS = {
     "writer": "6529-Collections/6529-writer@c4367d585cea663be630b97356a8654455a3b3ab",
 }
 JOBS = {
-    "ci.yml": {"repository", "test", "build", "vectors", "dependencies", "checks"},
+    "ci.yml": {"repository", "test", "delivery", "build", "vectors", "dependencies", "checks"},
     "writing.yml": {"writing"},
 }
 SYSTEMS = ["ubuntu-latest", "macos-latest", "windows-latest"]
+DELIVERY = "cargo test --workspace --locked --test chain_home_delivery"
+DELIVERY_ENV = {
+    "CARGO_PROFILE_TEST_OPT_LEVEL": "2",
+    "CARGO_PROFILE_TEST_DEBUG_ASSERTIONS": "true",
+    "CARGO_PROFILE_TEST_OVERFLOW_CHECKS": "true",
+}
 PUBLIC = "github.event.repository.visibility == 'public'"
 
 
@@ -39,11 +45,12 @@ class Workflow(yaml.BaseLoader):
 
 def check_job(name, job):
     keys = {"name", "runs-on", "timeout-minutes", "steps", "if", "needs"}
-    if name == "test":
+    if name in {"test", "delivery"}:
         keys.update({"strategy", "env"})
         require(job["strategy"] == {"fail-fast": "false", "matrix": {"os": SYSTEMS}}, "test systems")
         require(job["runs-on"] == "${{ matrix.os }}", "test runner")
-        require(job["env"] == {"RUST_TEST_THREADS": "4"}, "test environment")
+        expected = {"RUST_TEST_THREADS": "4"} if name == "test" else DELIVERY_ENV
+        require(job["env"] == expected, f"{name} environment")
     else:
         require(job["runs-on"] == "ubuntu-24.04", f"{name} runner")
     require(job.keys() <= keys, f"{name} job options")
@@ -72,18 +79,27 @@ def check_job(name, job):
         steps = steps[:-1]
 
     require(steps, f"{name} has no checks")
+    if name == "test":
+        workspace = [step for step in steps if step.get("id") == "workspace-tests"]
+        require(len(workspace) == 1, "one workspace step")
+        require(workspace[0]["run"] == "cargo test --workspace --locked --no-fail-fast", "workspace tests")
+        require(workspace[0].get("env") == {"P2P_DELIVERY_SIMS": "skip"}, "workspace environment")
+    elif name == "delivery":
+        runs = [step.get("run") for step in steps if "chain_home_delivery" in step.get("run", "")]
+        require(runs == [DELIVERY + " --no-run", DELIVERY + " -- --test-threads=1 --nocapture"], "delivery tests")
+        require(steps[-1].get("run") == runs[-1], "run delivery tests last")
+        require(steps[-1].get("env") == {"P2P_DELIVERY_SIMS": "run"}, "delivery environment")
+        require(steps[-1].get("timeout-minutes") == "90", "delivery timeout")
+
     for step in steps:
         allowed = {"name", "run", "shell"}
-        if name == "test":
-            if step.get("id") == "workspace-tests":
-                allowed.update({"id", "env"})
-                require(step["env"] == {"P2P_DELIVERY_SIMS": "skip"}, "workspace environment")
-            elif "chain_home_delivery" in step["run"]:
-                allowed.update({"if", "env", "timeout-minutes"})
-                require(step["env"] == {"P2P_DELIVERY_SIMS": "run"}, "delivery environment")
-            elif step.get("shell") == "pwsh":
-                allowed.add("if")
-                require(step["if"] == "runner.os == 'Windows'", "Windows condition")
+        if name == "test" and step.get("id") == "workspace-tests":
+            allowed.update({"id", "env"})
+        elif name == "delivery" and step is steps[-1]:
+            allowed.update({"env", "timeout-minutes"})
+        elif name in {"test", "delivery"} and step.get("shell") == "pwsh":
+            allowed.add("if")
+            require(step["if"] == "runner.os == 'Windows'", "Windows condition")
         if name == "checks":
             allowed.add("env")
         require(step.keys() <= allowed, f"{name} step options")
@@ -117,7 +133,15 @@ def self_test(sources):
         ("run: rustup show active-toolchain", "run: echo ${{ github.head_ref }}"),
         ("needs: repository", "needs: test"),
         (", dependencies]", "]"),
+        (", delivery, build", ", build"),
+        ('CARGO_PROFILE_TEST_DEBUG_ASSERTIONS: "true"', 'CARGO_PROFILE_TEST_DEBUG_ASSERTIONS: "false"'),
+        ('CARGO_PROFILE_TEST_OVERFLOW_CHECKS: "true"', 'CARGO_PROFILE_TEST_OVERFLOW_CHECKS: "false"'),
         ("P2P_DELIVERY_SIMS: run", "P2P_DELIVERY_SIMS: skip"),
+        ("--test-threads=1 --nocapture", "--test-threads=2 --nocapture"),
+        ("--test-threads=1 --nocapture", "--test-threads=1 --nocapture --skip under_strangers"),
+        ("--no-fail-fast", "--no-run"),
+        ("        timeout-minutes: 90", "        if: false\n        timeout-minutes: 90"),
+        ("        timeout-minutes: 90", "        continue-on-error: true\n        timeout-minutes: 90"),
         ("mode: all", "mode: changed"),
         (ACTIONS["writer"], "6529-Collections/6529-writer@main"),
     ]

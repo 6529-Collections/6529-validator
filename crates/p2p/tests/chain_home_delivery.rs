@@ -2939,83 +2939,60 @@ async fn with_racks_announcing_to_a_sample_the_arrival_bound_fails() {
     .await;
 }
 
-/// CI runs these simulations once a job, on every system its test job runs
-/// on, in a step of their own: `P2P_DELIVERY_SIMS=run`, one test at a time.
-/// The step that runs the workspace's tests sets `skip` and carries the id
-/// the simulations' step reads. Not a simulation: it reads ci.yml and runs
-/// in the workspace step. It holds the simulations' step to its exact
-/// lines, so any edit to it fails here, read by someone, rather than
-/// dropping the simulations without a sound: a renamed id,
-/// `continue-on-error`, `|| true`, `--skip`, another `if:`. It also refuses
-/// a matrix `exclude:` and `continue-on-error` anywhere in the job.
+/// Run every scenario on each platform in an independent job. Pin the
+/// commands and conditions so a skipped test cannot look like a pass.
+/// This contract runs in both the workspace and the delivery suite.
 #[test]
 fn ci_runs_the_simulations_alone_once_a_job_on_every_system() {
+    fn read_job<'a>(ci: &'a str, name: &str) -> Vec<&'a str> {
+        let lines: Vec<_> = ci
+            .lines()
+            .skip_while(|line| *line != name)
+            .skip(1)
+            .take_while(|line| line.is_empty() || line.starts_with("   "))
+            .filter(|line| !line.trim().is_empty() && !line.trim_start().starts_with('#'))
+            .collect();
+        for required in [
+            "    needs: repository",
+            "      fail-fast: false",
+            "        os: [ubuntu-latest, macos-latest, windows-latest]",
+            "    runs-on: ${{ matrix.os }}",
+        ] {
+            assert!(lines.contains(&required), "{name} needs {required}");
+        }
+        for line in &lines {
+            assert!(!line.starts_with("    if:"), "{name} has a condition");
+            let key = line.trim_start().trim_start_matches("- ");
+            assert!(!key.starts_with("exclude:") && !key.starts_with("continue-on-error:"), "{name} has {line}");
+        }
+        assert_eq!(lines.iter().filter(|line| line.contains(SIMS)).count(), 1, "{name} sets {SIMS} once");
+        lines
+    }
+
     let ci = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../.github/workflows/ci.yml"))
         .expect("ci.yml");
-    // The test job's lines up to the next job (two spaces in), without its
-    // comments and blank lines.
-    let job: Vec<&str> = ci
-        .lines()
-        .skip_while(|l| *l != "  test:")
-        .skip(1)
-        .take_while(|l| l.is_empty() || l.starts_with("   "))
-        .filter(|l| !l.trim().is_empty() && !l.trim_start().starts_with('#'))
-        .collect();
-    assert!(job.contains(&"        os: [ubuntu-latest, macos-latest, windows-latest]"), "the test job's systems");
-    for key in ["exclude:", "continue-on-error:"] {
-        assert!(!job.iter().any(|l| l.trim_start().starts_with(key)), "the test job has {key}");
-    }
-    // An `if:` on the job would drop it, simulations and all, on a system.
-    // The one it may carry leaves pull requests out, on every system alike:
-    // our own runners take none (scripts/check_workflows.py).
-    assert!(
-        job.iter().filter(|l| l.starts_with("    if:")).all(|l| *l == "    if: github.event_name != 'pull_request'"),
-        "the test job has an if: other than the pull request one"
-    );
-    let step_env = format!("          {SIMS}: ");
-    assert!(job.iter().all(|l| !l.contains(SIMS) || l.starts_with(&step_env)), "{SIMS} is set outside a step's env");
-    // Its steps, each from its "- " line.
-    let mut steps: Vec<Vec<&str>> = Vec::new();
-    for l in &job {
-        if l.starts_with("      - ") {
-            steps.push(Vec::new());
-        }
-        if let Some(s) = steps.last_mut() {
-            s.push(l);
-        }
-    }
-    let has = |s: &[&str], what: &str| s.iter().any(|l| l.contains(what));
-    // The simulations' step, line for line.
-    let own: Vec<usize> = (0..steps.len())
-        .filter(|&i| has(&steps[i], "--test chain_home_delivery") || has(&steps[i], &format!("{SIMS}: run")))
-        .collect();
-    assert_eq!(own.len(), 1, "one step runs the simulations");
-    let expected = [
+    let workspace = read_job(&ci, "  test:");
+    let delivery = read_job(&ci, "  delivery:");
+    assert!(workspace.ends_with(&[
+        "      - name: Test the workspace",
+        "        id: workspace-tests",
+        "        env:",
+        "          P2P_DELIVERY_SIMS: skip",
+        "        run: cargo test --workspace --locked --no-fail-fast",
+    ]));
+    // Build before measuring. Neither step may filter a scenario or ignore a failure.
+    assert!(delivery.ends_with(&[
+        "      - name: Build the delivery tests before timing them",
+        "        run: cargo test --workspace --locked --test chain_home_delivery --no-run",
         "      - name: p2p delivery simulations, alone, one test at a time",
-        "        if: ${{ !cancelled() && steps.workspace-tests.outcome != 'skipped' }}",
         "        timeout-minutes: 90",
         "        env:",
         "          P2P_DELIVERY_SIMS: run",
         "        run: cargo test --workspace --locked --test chain_home_delivery -- --test-threads=1 --nocapture",
-    ];
-    assert_eq!(steps[own[0]], expected, "the simulations' step, exactly");
-    // The workspace step, before it: the id its `if:` reads, and `skip`.
-    let ids: Vec<usize> = (0..steps.len()).filter(|&i| has(&steps[i], "id: workspace-tests")).collect();
-    assert_eq!(ids.len(), 1, "one step carries id: workspace-tests");
-    let workspace = &steps[ids[0]];
-    assert!(ids[0] < own[0], "the workspace step comes before the simulations' step");
-    assert!(workspace.contains(&"        id: workspace-tests"), "{workspace:?}");
-    // An `if:` there would skip it, and with it the simulations, on a
-    // system; as the step's first key it shares the "- " line.
-    fn step_key(l: &str) -> &str {
-        l.strip_prefix("      - ").or_else(|| l.strip_prefix("        ")).unwrap_or(l)
-    }
-    assert!(!workspace.iter().any(|l| step_key(l).starts_with("if:")), "the workspace step has an if: {workspace:?}");
-    assert!(has(workspace, "run: cargo test --workspace --locked --no-fail-fast"), "{workspace:?}");
-    // Every step that runs the workspace's tests leaves the simulations out.
-    for s in steps.iter().filter(|s| has(s, "cargo test --workspace") && !has(s, "--test chain_home_delivery")) {
-        assert!(s.contains(&format!("          {SIMS}: skip").as_str()), "the simulations run inside {s:?}");
-    }
+    ]));
+    assert_eq!(workspace.iter().filter(|line| line.contains("cargo test --workspace")).count(), 1);
+    assert_eq!(delivery.iter().filter(|line| line.contains("cargo test --workspace")).count(), 2);
+    assert!(ci.lines().any(|line| line == "    needs: [repository, test, delivery, build, vectors, dependencies]"));
 }
 
 /// The lag verdict ([`Lag::too_loaded`]): one wake-up past
