@@ -852,14 +852,15 @@ async fn fresh_identities_cannot_fill_the_block_window() {
 ///
 /// The count of lists over b's rate decides the graylist (about 900 of
 /// them), so it is made independent of how fast this machine runs. a sends
-/// lists 25 at a time and waits for b to have counted each batch, so none
-/// is lost in a's own queue (32). b takes one list a second after its first
-/// 8, so all but a few are over its rate however slowly they arrive. a
+/// at most half its queue at a time and waits for b to count each batch.
+/// This tests b's rate limit without filling a's send queue. b takes one
+/// list a second after its first 8, so all but a few are over its rate. a
 /// sends until it is graylisted, at most 1,300 lists. At the defaults (50
 /// a second, and a's queue overrun by a fast loop) the count depended on
 /// the machine's load, and the test failed under it.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn chain_traffic_alone_never_costs_the_daily_mesh() {
+    const LIMIT: u32 = 1_300;
     let b = spawn_chain(|c| {
         c.ignore_flood_threshold = 0.0;
         c.ignore_flood_threshold_unproven = 0.0;
@@ -876,16 +877,16 @@ async fn chain_traffic_alone_never_costs_the_daily_mesh() {
     let (hb, ida) = (&b.handle, a.id);
     let graylisted =
         move || async move { hb.chain_peer_score(ida).await.unwrap().is_some_and(|s| s < SCORE_GRAYLIST_THRESHOLD) };
-    // 25 lists at a time, each batch counted at b before the next, until a
-    // is graylisted on the chain (b then counts none of a's messages).
+    // Once a is graylisted on the chain, b counts none of a's messages.
     let mut sent = 0u32;
     while !graylisted().await {
-        assert!(sent < 1_300, "a not graylisted after {sent} lists: {:?}", chain_stats(hb, ida).await);
-        for n in sent..sent + 25 {
+        assert!(sent < LIMIT, "a not graylisted after {sent} lists: {:?}", chain_stats(hb, ida).await);
+        let end = (sent + u32::from(BATCH)).min(LIMIT);
+        for n in sent..end {
             let item = [&[ACCEPT][..], &n.to_be_bytes(), &[0x40, 0x01]].concat();
             a.handle.publish_chain(ChainTopic::Tx, encode_list(&[item])).await.expect("a publishes to b");
         }
-        sent += 25;
+        sent = end;
         let deadline = tokio::time::Instant::now() + DEADLINE;
         loop {
             let c = chain_stats(hb, ida).await;
