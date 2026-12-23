@@ -361,6 +361,10 @@ const LAG_MIN_WAKEUPS: usize = 1_000;
 /// count of the last phase: the probe's verdict reads that stretch.
 static BLOCKS_GOING: AtomicBool = AtomicBool::new(false);
 
+/// Diagnostic only. The counter starts at zero and advances once for
+/// each publish. Only one simulation holds ONE_AT_A_TIME.
+static PUBLISH_NUMBER: AtomicU64 = AtomicU64::new(0);
+
 /// Holds [`BLOCKS_GOING`] set while it lives. A run that panics while the
 /// blocks go drops it first, before the hosts it made earlier, so the time
 /// they take to drop is not read as a stall while the blocks went.
@@ -368,6 +372,7 @@ struct BlocksGoing;
 
 impl BlocksGoing {
     fn start() -> BlocksGoing {
+        PUBLISH_NUMBER.store(0, Ordering::Relaxed);
         BLOCKS_GOING.store(true, Ordering::Relaxed);
         BlocksGoing
     }
@@ -430,12 +435,30 @@ impl LagProbe {
         let on = Arc::new(AtomicBool::new(true));
         let o = on.clone();
         let task = tokio::spawn(async move {
+            let start = Instant::now();
+            let mut worst = Duration::ZERO;
+            let mut position = None;
             let mut late = Vec::new();
             while o.load(Ordering::Relaxed) {
                 let asked = Instant::now();
                 tokio::time::sleep(PROBE_SLEEP).await;
                 let over = asked.elapsed().saturating_sub(PROBE_SLEEP);
-                late.push((BLOCKS_GOING.load(Ordering::Relaxed), over.as_secs_f64() * 1_000.0));
+                let going = BLOCKS_GOING.load(Ordering::Relaxed);
+                late.push((going, over.as_secs_f64() * 1_000.0));
+                if going && over > worst {
+                    worst = over;
+                    position = Some((asked.duration_since(start), PUBLISH_NUMBER.load(Ordering::Relaxed)));
+                }
+            }
+            // Keep formatting and output outside the sampling interval.
+            if let Some((at, block)) = position {
+                let workers = tokio::runtime::Handle::current().metrics().num_workers();
+                println!(
+                    "Slowest sleep while blocks went: requested at +{:.3} s, {:.3} ms late, \
+                     publish number at wake {block}, {workers} runtime workers",
+                    at.as_secs_f64(),
+                    worst.as_secs_f64() * 1_000.0,
+                );
             }
             late
         });
@@ -2151,6 +2174,7 @@ async fn run(
             let published = Instant::now();
             block_number += 1;
             *clock.block.lock().unwrap() = (published, block_number);
+            PUBLISH_NUMBER.store(block_number, Ordering::Relaxed);
             proposer.handle.publish_chain(ChainTopic::Block, data.clone()).await.unwrap();
             if i == 0 {
                 for (_, h, _, _) in homes.iter().skip(vote_n).take(votes_sent.div_ceil(blocks)) {
@@ -2677,7 +2701,12 @@ fn assert_the_bar(report: &Report) {
 /// reported rather than asserted: with 4 blocks a phase it read short link
 /// clocks and came out high, and at 8 an assert at 2 s would fail about 5
 /// to 33% of CI runs across the three systems with nothing wrong.
-#[tokio::test(flavor = "multi_thread", worker_threads = 8)]
+///
+/// The longest run repeatedly stalled with eight workers on the smaller
+/// macOS runner. Let Tokio size that pool to the available CPUs. Every
+/// home, voter, block and lag sample still runs on the same runtime.
+#[cfg_attr(target_os = "macos", tokio::test(flavor = "multi_thread"))]
+#[cfg_attr(not(target_os = "macos"), tokio::test(flavor = "multi_thread", worker_threads = 8))]
 async fn every_home_gets_each_block_from_its_two_kept_racks_within_its_vote_deadline() {
     simulation(async {
         let mut phases = bar_phases(&SEEDS);
