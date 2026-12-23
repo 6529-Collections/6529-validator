@@ -2702,12 +2702,22 @@ fn assert_the_bar(report: &Report) {
 /// clocks and came out high, and at 8 an assert at 2 s would fail about 5
 /// to 33% of CI runs across the three systems with nothing wrong.
 ///
-/// The longest run repeatedly stalled with eight workers on the smaller
-/// macOS runner. Let Tokio size that pool to the available CPUs. Every
-/// home, voter, block and lag sample still runs on the same runtime.
-#[cfg_attr(target_os = "macos", tokio::test(flavor = "multi_thread"))]
-#[cfg_attr(not(target_os = "macos"), tokio::test(flavor = "multi_thread", worker_threads = 8))]
-async fn every_home_gets_each_block_from_its_two_kept_racks_within_its_vote_deadline() {
+/// A block can wake thousands of fetches together. On the smaller macOS
+/// runners, let Tokio size its worker pool to the available CPUs and check
+/// for timers and I/O every eight task polls instead of the default 61.
+/// Homes, voters and the lag probe all share that scheduler.
+#[test]
+fn every_home_gets_each_block_from_its_two_kept_racks_within_its_vote_deadline() {
+    let mut runtime = tokio::runtime::Builder::new_multi_thread();
+    if cfg!(target_os = "macos") {
+        runtime.event_interval(8);
+    } else {
+        runtime.worker_threads(8);
+    }
+    runtime.enable_all().build().expect("delivery runtime").block_on(two_kept_racks());
+}
+
+async fn two_kept_racks() {
     simulation(async {
         let mut phases = bar_phases(&SEEDS);
         phases.extend(SEEDS.iter().map(|&seed| Phase { timed: true, n: 1_000, rho: 0.16, seed }));
