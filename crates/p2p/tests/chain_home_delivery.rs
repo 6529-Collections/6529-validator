@@ -945,14 +945,14 @@ fn spawn_with(cfg: HostConfig, addr: Multiaddr, budget: ChainBudget, link: Optio
     let (host, handle, mut events) = Host::new(cfg, AcceptAll).expect("host");
     let id = host.local_peer_id();
     host.spawn();
-    let blocks: BlockTimes = Arc::default();
+    let blocks: BlockTimes = Arc::new(Mutex::new(HashMap::with_capacity(BAR_BLOCKS)));
     let mut chain = events.take_chain().expect("a chain");
     let (h, b) = (handle.clone(), blocks.clone());
     tokio::spawn(async move {
         while let Some(e) = chain.recv().await {
             let Event::ChainMessage(m) = e else { continue };
             if m.topic == ChainTopic::Block {
-                b.lock().unwrap().entry(m.data.clone()).or_insert(m.received);
+                b.lock().unwrap().entry(m.data).or_insert(m.received);
             }
             let _ = h.chain_verdict(m.id, Validation::Accept).await;
         }
@@ -2280,6 +2280,15 @@ async fn run(
         }
         pr.flood_refused = refused as f64 / n_floods as f64;
         report.phases.push(pr);
+
+        // All readers of this phase's arrival times have finished. Each
+        // block carries a unique number, so no later phase looks it up.
+        // Keep the network running but stop each host from retaining and
+        // rehashing every earlier 16 KiB payload as its table grows.
+        let racks = all.iter().copied().chain([&proposer]);
+        for node in racks.chain(homes.iter().map(|(_, h, _, _)| h)) {
+            node.blocks.lock().unwrap().clear();
+        }
     }
     drop(going);
     // A home that lost a rack late gets the time to be back and keep it
