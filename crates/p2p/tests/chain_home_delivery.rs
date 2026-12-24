@@ -52,7 +52,8 @@
 //!
 //! **N.** N = 100 runs as it is: 100 homes on each measured rack, real
 //! hosts on the memory transport. N = 1,000 keeps them and models the
-//! other 900 on each rack's queue. Each modelled home replays links drawn
+//! other 900 on each rack's queue. A modelled home uses one peer ID with
+//! both racks throughout a run. Each modelled home replays links drawn
 //! as a real one's and hears each rack's announcement at that rack's next
 //! heartbeat (a phase drawn once a block), a leg later. It asks a rack a
 //! leg after that, unless it has the block by then: with two racks
@@ -1126,6 +1127,7 @@ impl RackSeen {
 /// when the home first has the block, from either rack. When this rack's
 /// copy came, if it was sent, and whether the cap refused it.
 async fn fetch_from(
+    peer: PeerId,
     rack: RackSeen,
     link: Replay,
     kept: bool,
@@ -1133,7 +1135,6 @@ async fn fetch_from(
     got: Arc<Mutex<Option<Instant>>>,
     queued: Arc<Mutex<Vec<f64>>>,
 ) -> (Option<Instant>, bool) {
-    let peer = PeerId::random();
     let announced = rack.announced(&link);
     tokio::time::sleep_until(announced.into()).await;
     if got.lock().unwrap().is_some_and(|g| g <= Instant::now()) {
@@ -1173,6 +1174,27 @@ async fn fetch_from(
 /// the cap refused it.
 type Fetched = (Option<f64>, usize, usize);
 
+struct ModelledHome {
+    peer: PeerId,
+    links: Vec<Replay>,
+}
+
+/// Keep each home's identity across blocks and link draws. Generating a
+/// peer per request can charge 4,500 different peers in five blocks
+/// per rack at N = 1,000, even though the same 900 modelled homes are asking.
+fn modelled_peers(phases: &[Phase], with_lite: bool) -> Vec<(bool, Vec<PeerId>)> {
+    let n = phases.iter().map(Phase::modelled).max().unwrap_or_default();
+    [true, false]
+        .into_iter()
+        .filter(|&full| full || with_lite)
+        .map(|full| (full, (0..n).map(|_| PeerId::random()).collect()))
+        .collect()
+}
+
+fn draw_homes(peers: &[PeerId], phase: Phase, mut links: impl FnMut() -> Vec<Replay>) -> Vec<ModelledHome> {
+    peers[..phase.modelled()].iter().map(|&peer| ModelledHome { peer, links: links() }).collect()
+}
+
 /// A modelled home's fetch of one block, as its homes keep racks: with
 /// [`Keep::Two`] from each of its two racks at once, otherwise from the
 /// rack whose announcement comes first only; `kept` if its racks keep it.
@@ -1180,7 +1202,7 @@ async fn modelled_fetch(
     keep: Keep,
     kept: bool,
     racks: Vec<RackSeen>,
-    links: Vec<Replay>,
+    ModelledHome { peer, links }: ModelledHome,
     id: Arc<Vec<u8>>,
     published: Instant,
     queued: Arc<Mutex<Vec<f64>>>,
@@ -1194,7 +1216,7 @@ async fn modelled_fetch(
     };
     let fetches: Vec<_> = pairs
         .into_iter()
-        .map(|(r, l)| tokio::spawn(fetch_from(r, l, kept, id.clone(), got.clone(), queued.clone())))
+        .map(|(r, l)| tokio::spawn(fetch_from(peer, r, l, kept, id.clone(), got.clone(), queued.clone())))
         .collect();
     let (mut copies, mut refused) = (0, 0);
     let mut first: Option<Instant> = None;
@@ -1217,7 +1239,7 @@ async fn modelled_homes(
     kept: bool,
     racks: Vec<(BlockTimes, ChainBudget, Duration)>,
     data: Vec<u8>,
-    links: Vec<Vec<Replay>>,
+    homes: Vec<ModelledHome>,
     published: Instant,
     queued: Arc<Mutex<Vec<f64>>>,
 ) -> Vec<Fetched> {
@@ -1230,15 +1252,15 @@ async fn modelled_homes(
                 break t;
             }
             if Instant::now() > deadline {
-                return vec![(None, 0, 0); links.len()];
+                return vec![(None, 0, 0); homes.len()];
             }
             tokio::time::sleep(Duration::from_millis(10)).await;
         };
         seen.push(RackSeen { has, budget, phase });
     }
-    let fetches: Vec<_> = links
+    let fetches: Vec<_> = homes
         .into_iter()
-        .map(|l| tokio::spawn(modelled_fetch(keep, kept, seen.clone(), l, id.clone(), published, queued.clone())))
+        .map(|h| tokio::spawn(modelled_fetch(keep, kept, seen.clone(), h, id.clone(), published, queued.clone())))
         .collect();
     let mut out = Vec::new();
     for f in fetches {
@@ -2145,6 +2167,7 @@ async fn run(
     // no block back.
     let mut votes = Vec::new();
     let mut block_number = 0u64;
+    let classes = modelled_peers(phases, with_lite);
     let going = BlocksGoing::start();
     for (i, &phase) in phases.iter().enumerate() {
         clock.timed.store(phase.timed, Ordering::Relaxed);
@@ -2194,10 +2217,7 @@ async fn run(
             // The modelled homes on each class's racks, at N = 1,000.
             let mut runs = Vec::new();
             if phase.modelled() > 0 {
-                for class_full in [true, false] {
-                    if !with_lite && !class_full {
-                        continue;
-                    }
+                for &(class_full, ref peers) in &classes {
                     let racks: Vec<_> = modelled_racks(class_full)
                         .into_iter()
                         .map(|r| {
@@ -2205,9 +2225,9 @@ async fn run(
                             (r.blocks.clone(), r.budget.clone(), beat)
                         })
                         .collect();
-                    let links: Vec<Vec<Replay>> = (0..phase.modelled()).map(|_| draw(class_full, &mut rng)).collect();
+                    let modelled = draw_homes(peers, phase, || draw(class_full, &mut rng));
                     let task =
-                        modelled_homes(keep, keeps, racks, data.clone(), links, published, report.queued.clone());
+                        modelled_homes(keep, keeps, racks, data.clone(), modelled, published, report.queued.clone());
                     runs.push((class_full, tokio::spawn(task)));
                 }
             }
@@ -2654,6 +2674,27 @@ fn phases_at(n: usize, rho: f64, seeds: &[u64]) -> Vec<Phase> {
 /// N = 1,000 at rho 0.12 on `seeds`, by time and per round.
 fn bar_phases(seeds: &[u64]) -> Vec<Phase> {
     phases_at(1_000, 0.12, seeds)
+}
+
+#[test]
+fn modelled_homes_keep_distinct_peer_ids_when_the_population_changes() {
+    let phases = [100, 1_000, 250, 1_000].map(|n| Phase { timed: true, n, rho: 0.12, seed: 1 });
+    let classes = modelled_peers(&phases, true);
+    assert_eq!(classes.len(), 2);
+    assert!(classes[0].0);
+    assert!(!classes[1].0);
+    let mut ids = std::collections::HashSet::new();
+    for (_, peers) in &classes {
+        assert_eq!(peers.len(), 900);
+        assert!(peers.iter().all(|p| ids.insert(*p)));
+        for phase in phases {
+            let draw = draw_homes(peers, phase, Vec::new);
+            assert_eq!(draw.len(), phase.modelled());
+            assert!(draw.iter().map(|home| home.peer).eq(peers.iter().take(draw.len()).copied()));
+        }
+    }
+    assert_eq!(modelled_peers(&phases, false).len(), 1);
+    assert!(modelled_peers(&phases[..1], false)[0].1.is_empty());
 }
 
 /// The bar, on every phase at rho 0.12: at most 1% of homes miss any vote
