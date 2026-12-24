@@ -852,21 +852,34 @@ async fn fresh_identities_cannot_fill_the_block_window() {
 ///
 /// The count of lists over b's rate decides the graylist (about 900 of
 /// them), so it is made independent of how fast this machine runs. a sends
-/// lists 25 at a time and waits for b to have counted each batch, so none
-/// is lost in a's own queue (32). b takes one list a second after its first
-/// 8, so all but a few are over its rate however slowly they arrive. a
+/// at most half its queue at a time. Wait for a's sends and b's counts.
+/// b also counts refused control messages and repeated copies, so b's
+/// counts alone cannot show that a's queue has drained. b takes one
+/// list a second after its first 8, so all but a few are over its rate. a
 /// sends until it is graylisted, at most 1,300 lists. At the defaults (50
 /// a second, and a's queue overrun by a fast loop) the count depended on
 /// the machine's load, and the test failed under it.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn chain_traffic_alone_never_costs_the_daily_mesh() {
+    const LIMIT: u32 = 1_300;
     let b = spawn_chain(|c| {
         c.ignore_flood_threshold = 0.0;
         c.ignore_flood_threshold_unproven = 0.0;
         let tx = &mut c.chain.as_mut().unwrap().tx;
         (tx.per_sec, tx.burst, tx.slow_start_burst) = (1, 8, 8);
     });
-    let a = spawn_chain(|_| {});
+    // Only these lists travel from a to b on the chain. Give each one a
+    // distinct length so even a second send of a list counts just once.
+    let lengths = Arc::new(Mutex::new(HashSet::new()));
+    let heard = lengths.clone();
+    let to = b.id;
+    let a = spawn_chain(|c| {
+        c.chain.as_ref().unwrap().budget.set_on_send(move |peer, bytes| {
+            if *peer == to {
+                heard.lock().unwrap().insert(bytes);
+            }
+        });
+    });
     a.dial(&b).await;
     chain_mesh(&b.handle, &[a.id]).await;
     chain_mesh(&a.handle, &[b.id]).await;
@@ -876,23 +889,26 @@ async fn chain_traffic_alone_never_costs_the_daily_mesh() {
     let (hb, ida) = (&b.handle, a.id);
     let graylisted =
         move || async move { hb.chain_peer_score(ida).await.unwrap().is_some_and(|s| s < SCORE_GRAYLIST_THRESHOLD) };
-    // 25 lists at a time, each batch counted at b before the next, until a
-    // is graylisted on the chain (b then counts none of a's messages).
+    // Once a is graylisted on the chain, b counts none of a's messages.
     let mut sent = 0u32;
     while !graylisted().await {
-        assert!(sent < 1_300, "a not graylisted after {sent} lists: {:?}", chain_stats(hb, ida).await);
-        for n in sent..sent + 25 {
-            let item = [&[ACCEPT][..], &n.to_be_bytes(), &[0x40, 0x01]].concat();
+        assert!(sent < LIMIT, "a not graylisted after {sent} lists: {:?}", chain_stats(hb, ida).await);
+        let end = (sent + u32::from(BATCH)).min(LIMIT);
+        for n in sent..end {
+            let mut item = [&[ACCEPT][..], &n.to_be_bytes(), &[0x40, 0x01]].concat();
+            item.resize(item.len() + n as usize, 0x40);
             a.handle.publish_chain(ChainTopic::Tx, encode_list(&[item])).await.expect("a publishes to b");
         }
-        sent += 25;
+        sent = end;
         let deadline = tokio::time::Instant::now() + DEADLINE;
         loop {
             let c = chain_stats(hb, ida).await;
-            if c.accepted + c.rate_limited + c.dropped + c.ignored >= u64::from(sent) || graylisted().await {
+            let sent_once = lengths.lock().unwrap().len();
+            let counted = c.accepted + c.rate_limited + c.dropped + c.ignored;
+            if (sent_once == sent as usize && counted >= u64::from(sent)) || graylisted().await {
                 break;
             }
-            assert!(tokio::time::Instant::now() < deadline, "b counted {c:?} of a's {sent} lists");
+            assert!(tokio::time::Instant::now() < deadline, "a sent {sent_once} of {sent} lists, b counted {c:?}");
             tokio::time::sleep(Duration::from_millis(20)).await;
         }
     }

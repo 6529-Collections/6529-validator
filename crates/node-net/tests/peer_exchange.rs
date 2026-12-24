@@ -410,7 +410,8 @@ fn a_relays_answers_draw_on_its_send_budget() {
 #[test]
 fn a_rack_without_the_relay_role_refuses_a_stranger() {
     let rack = memory_node("plain-rack");
-    let r = relay_node("plain-relay", 4, vec![]);
+    // The tests share an address map. The chain-first home uses onion 4.
+    let r = relay_node("plain-relay", 2, vec![]);
     let y = memory_node("plain-stranger");
     y.dial(&rack);
     y.dial(&r);

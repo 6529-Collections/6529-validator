@@ -52,7 +52,8 @@
 //!
 //! **N.** N = 100 runs as it is: 100 homes on each measured rack, real
 //! hosts on the memory transport. N = 1,000 keeps them and models the
-//! other 900 on each rack's queue. Each modelled home replays links drawn
+//! other 900 on each rack's queue. A modelled home uses one peer ID with
+//! both racks throughout a run. Each modelled home replays links drawn
 //! as a real one's and hears each rack's announcement at that rack's next
 //! heartbeat (a phase drawn once a block), a leg later. It asks a rack a
 //! leg after that, unless it has the block by then: with two racks
@@ -361,6 +362,10 @@ const LAG_MIN_WAKEUPS: usize = 1_000;
 /// count of the last phase: the probe's verdict reads that stretch.
 static BLOCKS_GOING: AtomicBool = AtomicBool::new(false);
 
+/// Diagnostic only. The counter starts at zero and advances once for
+/// each publish. Only one simulation holds ONE_AT_A_TIME.
+static PUBLISH_NUMBER: AtomicU64 = AtomicU64::new(0);
+
 /// Holds [`BLOCKS_GOING`] set while it lives. A run that panics while the
 /// blocks go drops it first, before the hosts it made earlier, so the time
 /// they take to drop is not read as a stall while the blocks went.
@@ -368,6 +373,7 @@ struct BlocksGoing;
 
 impl BlocksGoing {
     fn start() -> BlocksGoing {
+        PUBLISH_NUMBER.store(0, Ordering::Relaxed);
         BLOCKS_GOING.store(true, Ordering::Relaxed);
         BlocksGoing
     }
@@ -430,12 +436,30 @@ impl LagProbe {
         let on = Arc::new(AtomicBool::new(true));
         let o = on.clone();
         let task = tokio::spawn(async move {
+            let start = Instant::now();
+            let mut worst = Duration::ZERO;
+            let mut position = None;
             let mut late = Vec::new();
             while o.load(Ordering::Relaxed) {
                 let asked = Instant::now();
                 tokio::time::sleep(PROBE_SLEEP).await;
                 let over = asked.elapsed().saturating_sub(PROBE_SLEEP);
-                late.push((BLOCKS_GOING.load(Ordering::Relaxed), over.as_secs_f64() * 1_000.0));
+                let going = BLOCKS_GOING.load(Ordering::Relaxed);
+                late.push((going, over.as_secs_f64() * 1_000.0));
+                if going && over > worst {
+                    worst = over;
+                    position = Some((asked.duration_since(start), PUBLISH_NUMBER.load(Ordering::Relaxed)));
+                }
+            }
+            // Keep formatting and output outside the sampling interval.
+            if let Some((at, block)) = position {
+                let workers = tokio::runtime::Handle::current().metrics().num_workers();
+                println!(
+                    "Slowest sleep while blocks went: requested at +{:.3} s, {:.3} ms late, \
+                     publish number at wake {block}, {workers} runtime workers",
+                    at.as_secs_f64(),
+                    worst.as_secs_f64() * 1_000.0,
+                );
             }
             late
         });
@@ -945,14 +969,14 @@ fn spawn_with(cfg: HostConfig, addr: Multiaddr, budget: ChainBudget, link: Optio
     let (host, handle, mut events) = Host::new(cfg, AcceptAll).expect("host");
     let id = host.local_peer_id();
     host.spawn();
-    let blocks: BlockTimes = Arc::default();
+    let blocks: BlockTimes = Arc::new(Mutex::new(HashMap::with_capacity(BAR_BLOCKS)));
     let mut chain = events.take_chain().expect("a chain");
     let (h, b) = (handle.clone(), blocks.clone());
     tokio::spawn(async move {
         while let Some(e) = chain.recv().await {
             let Event::ChainMessage(m) = e else { continue };
             if m.topic == ChainTopic::Block {
-                b.lock().unwrap().entry(m.data.clone()).or_insert(m.received);
+                b.lock().unwrap().entry(m.data).or_insert(m.received);
             }
             let _ = h.chain_verdict(m.id, Validation::Accept).await;
         }
@@ -1103,6 +1127,7 @@ impl RackSeen {
 /// when the home first has the block, from either rack. When this rack's
 /// copy came, if it was sent, and whether the cap refused it.
 async fn fetch_from(
+    peer: PeerId,
     rack: RackSeen,
     link: Replay,
     kept: bool,
@@ -1110,7 +1135,6 @@ async fn fetch_from(
     got: Arc<Mutex<Option<Instant>>>,
     queued: Arc<Mutex<Vec<f64>>>,
 ) -> (Option<Instant>, bool) {
-    let peer = PeerId::random();
     let announced = rack.announced(&link);
     tokio::time::sleep_until(announced.into()).await;
     if got.lock().unwrap().is_some_and(|g| g <= Instant::now()) {
@@ -1150,6 +1174,27 @@ async fn fetch_from(
 /// the cap refused it.
 type Fetched = (Option<f64>, usize, usize);
 
+struct ModelledHome {
+    peer: PeerId,
+    links: Vec<Replay>,
+}
+
+/// Keep each home's identity across blocks and link draws. Generating a
+/// peer per request can charge 4,500 different peers in five blocks
+/// per rack at N = 1,000, even though the same 900 modelled homes are asking.
+fn modelled_peers(phases: &[Phase], with_lite: bool) -> Vec<(bool, Vec<PeerId>)> {
+    let n = phases.iter().map(Phase::modelled).max().unwrap_or_default();
+    [true, false]
+        .into_iter()
+        .filter(|&full| full || with_lite)
+        .map(|full| (full, (0..n).map(|_| PeerId::random()).collect()))
+        .collect()
+}
+
+fn draw_homes(peers: &[PeerId], phase: Phase, mut links: impl FnMut() -> Vec<Replay>) -> Vec<ModelledHome> {
+    peers[..phase.modelled()].iter().map(|&peer| ModelledHome { peer, links: links() }).collect()
+}
+
 /// A modelled home's fetch of one block, as its homes keep racks: with
 /// [`Keep::Two`] from each of its two racks at once, otherwise from the
 /// rack whose announcement comes first only; `kept` if its racks keep it.
@@ -1157,7 +1202,7 @@ async fn modelled_fetch(
     keep: Keep,
     kept: bool,
     racks: Vec<RackSeen>,
-    links: Vec<Replay>,
+    ModelledHome { peer, links }: ModelledHome,
     id: Arc<Vec<u8>>,
     published: Instant,
     queued: Arc<Mutex<Vec<f64>>>,
@@ -1171,7 +1216,7 @@ async fn modelled_fetch(
     };
     let fetches: Vec<_> = pairs
         .into_iter()
-        .map(|(r, l)| tokio::spawn(fetch_from(r, l, kept, id.clone(), got.clone(), queued.clone())))
+        .map(|(r, l)| tokio::spawn(fetch_from(peer, r, l, kept, id.clone(), got.clone(), queued.clone())))
         .collect();
     let (mut copies, mut refused) = (0, 0);
     let mut first: Option<Instant> = None;
@@ -1194,7 +1239,7 @@ async fn modelled_homes(
     kept: bool,
     racks: Vec<(BlockTimes, ChainBudget, Duration)>,
     data: Vec<u8>,
-    links: Vec<Vec<Replay>>,
+    homes: Vec<ModelledHome>,
     published: Instant,
     queued: Arc<Mutex<Vec<f64>>>,
 ) -> Vec<Fetched> {
@@ -1207,15 +1252,15 @@ async fn modelled_homes(
                 break t;
             }
             if Instant::now() > deadline {
-                return vec![(None, 0, 0); links.len()];
+                return vec![(None, 0, 0); homes.len()];
             }
             tokio::time::sleep(Duration::from_millis(10)).await;
         };
         seen.push(RackSeen { has, budget, phase });
     }
-    let fetches: Vec<_> = links
+    let fetches: Vec<_> = homes
         .into_iter()
-        .map(|l| tokio::spawn(modelled_fetch(keep, kept, seen.clone(), l, id.clone(), published, queued.clone())))
+        .map(|h| tokio::spawn(modelled_fetch(keep, kept, seen.clone(), h, id.clone(), published, queued.clone())))
         .collect();
     let mut out = Vec::new();
     for f in fetches {
@@ -2122,6 +2167,7 @@ async fn run(
     // no block back.
     let mut votes = Vec::new();
     let mut block_number = 0u64;
+    let classes = modelled_peers(phases, with_lite);
     let going = BlocksGoing::start();
     for (i, &phase) in phases.iter().enumerate() {
         clock.timed.store(phase.timed, Ordering::Relaxed);
@@ -2151,6 +2197,7 @@ async fn run(
             let published = Instant::now();
             block_number += 1;
             *clock.block.lock().unwrap() = (published, block_number);
+            PUBLISH_NUMBER.store(block_number, Ordering::Relaxed);
             proposer.handle.publish_chain(ChainTopic::Block, data.clone()).await.unwrap();
             if i == 0 {
                 for (_, h, _, _) in homes.iter().skip(vote_n).take(votes_sent.div_ceil(blocks)) {
@@ -2170,10 +2217,7 @@ async fn run(
             // The modelled homes on each class's racks, at N = 1,000.
             let mut runs = Vec::new();
             if phase.modelled() > 0 {
-                for class_full in [true, false] {
-                    if !with_lite && !class_full {
-                        continue;
-                    }
+                for &(class_full, ref peers) in &classes {
                     let racks: Vec<_> = modelled_racks(class_full)
                         .into_iter()
                         .map(|r| {
@@ -2181,9 +2225,9 @@ async fn run(
                             (r.blocks.clone(), r.budget.clone(), beat)
                         })
                         .collect();
-                    let links: Vec<Vec<Replay>> = (0..phase.modelled()).map(|_| draw(class_full, &mut rng)).collect();
+                    let modelled = draw_homes(peers, phase, || draw(class_full, &mut rng));
                     let task =
-                        modelled_homes(keep, keeps, racks, data.clone(), links, published, report.queued.clone());
+                        modelled_homes(keep, keeps, racks, data.clone(), modelled, published, report.queued.clone());
                     runs.push((class_full, tokio::spawn(task)));
                 }
             }
@@ -2280,6 +2324,15 @@ async fn run(
         }
         pr.flood_refused = refused as f64 / n_floods as f64;
         report.phases.push(pr);
+
+        // All readers of this phase's arrival times have finished. Each
+        // block carries a unique number, so no later phase looks it up.
+        // Keep the network running but stop each host from retaining and
+        // rehashing every earlier 16 KiB payload as its table grows.
+        let racks = all.iter().copied().chain([&proposer]);
+        for node in racks.chain(homes.iter().map(|(_, h, _, _)| h)) {
+            node.blocks.lock().unwrap().clear();
+        }
     }
     drop(going);
     // A home that lost a rack late gets the time to be back and keep it
@@ -2623,6 +2676,27 @@ fn bar_phases(seeds: &[u64]) -> Vec<Phase> {
     phases_at(1_000, 0.12, seeds)
 }
 
+#[test]
+fn modelled_homes_keep_distinct_peer_ids_when_the_population_changes() {
+    let phases = [100, 1_000, 250, 1_000].map(|n| Phase { timed: true, n, rho: 0.12, seed: 1 });
+    let classes = modelled_peers(&phases, true);
+    assert_eq!(classes.len(), 2);
+    assert!(classes[0].0);
+    assert!(!classes[1].0);
+    let mut ids = std::collections::HashSet::new();
+    for (_, peers) in &classes {
+        assert_eq!(peers.len(), 900);
+        assert!(peers.iter().all(|p| ids.insert(*p)));
+        for phase in phases {
+            let draw = draw_homes(peers, phase, Vec::new);
+            assert_eq!(draw.len(), phase.modelled());
+            assert!(draw.iter().map(|home| home.peer).eq(peers.iter().take(draw.len()).copied()));
+        }
+    }
+    assert_eq!(modelled_peers(&phases, false).len(), 1);
+    assert!(modelled_peers(&phases[..1], false)[0].1.is_empty());
+}
+
 /// The bar, on every phase at rho 0.12: at most 1% of homes miss any vote
 /// class at 2.1 ns, the P95 arrival is within P53 8.7's bound
 /// ([`bound_ms`]), and the parent-and-child margin at P99 is at least 2 s.
@@ -2668,8 +2742,23 @@ fn assert_the_bar(report: &Report) {
 /// reported rather than asserted: with 4 blocks a phase it read short link
 /// clocks and came out high, and at 8 an assert at 2 s would fail about 5
 /// to 33% of CI runs across the three systems with nothing wrong.
-#[tokio::test(flavor = "multi_thread", worker_threads = 8)]
-async fn every_home_gets_each_block_from_its_two_kept_racks_within_its_vote_deadline() {
+///
+/// A block can wake thousands of fetches together. On the smaller macOS
+/// runners, let Tokio size its worker pool to the available CPUs and check
+/// for timers and I/O every eight task polls instead of the default 61.
+/// Homes, voters and the lag probe all share that scheduler.
+#[test]
+fn every_home_gets_each_block_from_its_two_kept_racks_within_its_vote_deadline() {
+    let mut runtime = tokio::runtime::Builder::new_multi_thread();
+    if cfg!(target_os = "macos") {
+        runtime.event_interval(8);
+    } else {
+        runtime.worker_threads(8);
+    }
+    runtime.enable_all().build().expect("delivery runtime").block_on(two_kept_racks());
+}
+
+async fn two_kept_racks() {
     simulation(async {
         let mut phases = bar_phases(&SEEDS);
         phases.extend(SEEDS.iter().map(|&seed| Phase { timed: true, n: 1_000, rho: 0.16, seed }));
@@ -2939,83 +3028,60 @@ async fn with_racks_announcing_to_a_sample_the_arrival_bound_fails() {
     .await;
 }
 
-/// CI runs these simulations once a job, on every system its test job runs
-/// on, in a step of their own: `P2P_DELIVERY_SIMS=run`, one test at a time.
-/// The step that runs the workspace's tests sets `skip` and carries the id
-/// the simulations' step reads. Not a simulation: it reads ci.yml and runs
-/// in the workspace step. It holds the simulations' step to its exact
-/// lines, so any edit to it fails here, read by someone, rather than
-/// dropping the simulations without a sound: a renamed id,
-/// `continue-on-error`, `|| true`, `--skip`, another `if:`. It also refuses
-/// a matrix `exclude:` and `continue-on-error` anywhere in the job.
+/// Run every scenario on each platform in an independent job. Pin the
+/// commands and conditions so a skipped test cannot look like a pass.
+/// This contract runs in both the workspace and the delivery suite.
 #[test]
 fn ci_runs_the_simulations_alone_once_a_job_on_every_system() {
+    fn read_job<'a>(ci: &'a str, name: &str) -> Vec<&'a str> {
+        let lines: Vec<_> = ci
+            .lines()
+            .skip_while(|line| *line != name)
+            .skip(1)
+            .take_while(|line| line.is_empty() || line.starts_with("   "))
+            .filter(|line| !line.trim().is_empty() && !line.trim_start().starts_with('#'))
+            .collect();
+        for required in [
+            "    needs: repository",
+            "      fail-fast: false",
+            "        os: [ubuntu-latest, macos-latest, windows-latest]",
+            "    runs-on: ${{ matrix.os }}",
+        ] {
+            assert!(lines.contains(&required), "{name} needs {required}");
+        }
+        for line in &lines {
+            assert!(!line.starts_with("    if:"), "{name} has a condition");
+            let key = line.trim_start().trim_start_matches("- ");
+            assert!(!key.starts_with("exclude:") && !key.starts_with("continue-on-error:"), "{name} has {line}");
+        }
+        assert_eq!(lines.iter().filter(|line| line.contains(SIMS)).count(), 1, "{name} sets {SIMS} once");
+        lines
+    }
+
     let ci = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../.github/workflows/ci.yml"))
         .expect("ci.yml");
-    // The test job's lines up to the next job (two spaces in), without its
-    // comments and blank lines.
-    let job: Vec<&str> = ci
-        .lines()
-        .skip_while(|l| *l != "  test:")
-        .skip(1)
-        .take_while(|l| l.is_empty() || l.starts_with("   "))
-        .filter(|l| !l.trim().is_empty() && !l.trim_start().starts_with('#'))
-        .collect();
-    assert!(job.contains(&"        os: [ubuntu-latest, macos-latest, windows-latest]"), "the test job's systems");
-    for key in ["exclude:", "continue-on-error:"] {
-        assert!(!job.iter().any(|l| l.trim_start().starts_with(key)), "the test job has {key}");
-    }
-    // An `if:` on the job would drop it, simulations and all, on a system.
-    // The one it may carry leaves pull requests out, on every system alike:
-    // our own runners take none (scripts/check_workflows.py).
-    assert!(
-        job.iter().filter(|l| l.starts_with("    if:")).all(|l| *l == "    if: github.event_name != 'pull_request'"),
-        "the test job has an if: other than the pull request one"
-    );
-    let step_env = format!("          {SIMS}: ");
-    assert!(job.iter().all(|l| !l.contains(SIMS) || l.starts_with(&step_env)), "{SIMS} is set outside a step's env");
-    // Its steps, each from its "- " line.
-    let mut steps: Vec<Vec<&str>> = Vec::new();
-    for l in &job {
-        if l.starts_with("      - ") {
-            steps.push(Vec::new());
-        }
-        if let Some(s) = steps.last_mut() {
-            s.push(l);
-        }
-    }
-    let has = |s: &[&str], what: &str| s.iter().any(|l| l.contains(what));
-    // The simulations' step, line for line.
-    let own: Vec<usize> = (0..steps.len())
-        .filter(|&i| has(&steps[i], "--test chain_home_delivery") || has(&steps[i], &format!("{SIMS}: run")))
-        .collect();
-    assert_eq!(own.len(), 1, "one step runs the simulations");
-    let expected = [
+    let workspace = read_job(&ci, "  test:");
+    let delivery = read_job(&ci, "  delivery:");
+    assert!(workspace.ends_with(&[
+        "      - name: Test the workspace",
+        "        id: workspace-tests",
+        "        env:",
+        "          P2P_DELIVERY_SIMS: skip",
+        "        run: cargo test --workspace --locked --no-fail-fast",
+    ]));
+    // Build before measuring. Neither step may filter a scenario or ignore a failure.
+    assert!(delivery.ends_with(&[
+        "      - name: Build the delivery tests before timing them",
+        "        run: cargo test --workspace --locked --test chain_home_delivery --no-run",
         "      - name: p2p delivery simulations, alone, one test at a time",
-        "        if: ${{ !cancelled() && steps.workspace-tests.outcome != 'skipped' }}",
         "        timeout-minutes: 90",
         "        env:",
         "          P2P_DELIVERY_SIMS: run",
         "        run: cargo test --workspace --locked --test chain_home_delivery -- --test-threads=1 --nocapture",
-    ];
-    assert_eq!(steps[own[0]], expected, "the simulations' step, exactly");
-    // The workspace step, before it: the id its `if:` reads, and `skip`.
-    let ids: Vec<usize> = (0..steps.len()).filter(|&i| has(&steps[i], "id: workspace-tests")).collect();
-    assert_eq!(ids.len(), 1, "one step carries id: workspace-tests");
-    let workspace = &steps[ids[0]];
-    assert!(ids[0] < own[0], "the workspace step comes before the simulations' step");
-    assert!(workspace.contains(&"        id: workspace-tests"), "{workspace:?}");
-    // An `if:` there would skip it, and with it the simulations, on a
-    // system; as the step's first key it shares the "- " line.
-    fn step_key(l: &str) -> &str {
-        l.strip_prefix("      - ").or_else(|| l.strip_prefix("        ")).unwrap_or(l)
-    }
-    assert!(!workspace.iter().any(|l| step_key(l).starts_with("if:")), "the workspace step has an if: {workspace:?}");
-    assert!(has(workspace, "run: cargo test --workspace --locked --no-fail-fast"), "{workspace:?}");
-    // Every step that runs the workspace's tests leaves the simulations out.
-    for s in steps.iter().filter(|s| has(s, "cargo test --workspace") && !has(s, "--test chain_home_delivery")) {
-        assert!(s.contains(&format!("          {SIMS}: skip").as_str()), "the simulations run inside {s:?}");
-    }
+    ]));
+    assert_eq!(workspace.iter().filter(|line| line.contains("cargo test --workspace")).count(), 1);
+    assert_eq!(delivery.iter().filter(|line| line.contains("cargo test --workspace")).count(), 2);
+    assert!(ci.lines().any(|line| line == "    needs: [repository, test, delivery, build, vectors, dependencies]"));
 }
 
 /// The lag verdict ([`Lag::too_loaded`]): one wake-up past
