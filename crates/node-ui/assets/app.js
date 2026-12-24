@@ -592,13 +592,12 @@ const onTab = (on) => (on === "cert" ? "home" : on);
 function topbar(T, d) {
   const O = machine(S);
   const st = S.status;
-  // Always now, on this machine's own calendar (a viewed
-  // day's date beside the current time).
-  // Lost touch: the clock stops at the last answer, said as such
-  // (a clock that kept ticking beside "Lost touch").
-  const clockWords = () => [h("b", { id: "clockdate" }, localDate(S.now())), " ", h("span", { id: "clocktime" }, S.lost ? lastHeard() : clockText(S.now()))];
+  // The date, time and width follow one instant. After losing contact,
+  // keep the date of the last answer even if midnight has passed.
+  const clockAt = S.lost && S.fetchedAt ? Math.floor(S.fetchedAt / 1000) : S.now();
+  const clockWords = () => [h("b", { id: "clockdate" }, localDate(clockAt)), " ", h("span", { id: "clocktime" }, S.lost ? lastHeard(clockAt) : clockText(clockAt))];
   // As wide as its widest words: UTC alone, or this computer's time too.
-  const clock = st ? h("div", { class: utcHere() ? "clock" : "clock local" }, clockWords()) : null;
+  const clock = st ? h("div", { class: utcHere(clockAt) ? "clock" : "clock local" }, clockWords()) : null;
   const day = st ? st.today : null;
   // One rose element per screen: no nav dot while a rose banner says it. The urgent-update strip outranks the deadline's.
   // The deadline needs the holder once a newer release is listed (pages.js
@@ -1356,9 +1355,18 @@ function runMotion(view) {
 function tick() {
   const el = document.getElementById("clocktime");
   if (!el || !S.status || S.lost) return;
-  el.textContent = clockText(S.now());
+  const now = S.now();
+  el.textContent = clockText(now);
   const dt = document.getElementById("clockdate");
-  if (dt) dt.textContent = localDate(S.now());
+  if (dt) dt.textContent = localDate(now);
+  const box = el.closest && el.closest(".clock");
+  if (box) {
+    const local = !utcHere(now);
+    if (box.classList.contains("local") !== local) {
+      box.classList.toggle("local", local);
+      fitSoon();
+    }
+  }
   // the menu's copy of the time (a phone's bar has no room for it)
   const mc = document.querySelector(".menuclock > span");
   if (mc && dt) mc.replaceChildren(dt.cloneNode(true), el.cloneNode(true));
@@ -1368,8 +1376,8 @@ function tick() {
 // "Last heard 14:05 UTC": the stopped clock while the validator doesn't
 // answer, by the page's one rule for times (B134: it was this computer's
 // time whatever the setting).
-function lastHeard() {
-  return S.fetchedAt ? `Last heard ${clockText(Math.floor(S.fetchedAt / 1000))}` : "Not answering";
+function lastHeard(at) {
+  return S.fetchedAt ? `Last heard ${clockText(at)}` : "Not answering";
 }
 
 // The node's restart warning in this system's words (the

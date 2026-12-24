@@ -6,10 +6,12 @@
 //
 //   node --test crates/node-ui/tools/update10.test.mjs
 
-import { test } from "node:test";
-import assert from "node:assert/strict";
-import { installDom, textOf, all } from "./dom.mjs";
-import { DAY, ACCOUNT, rec, grant, status, state, actions } from "./fixtures.mjs";
+process.env.TZ = "America/New_York";
+
+const { test } = await import("node:test");
+const assert = (await import("node:assert/strict")).default;
+const { installDom, textOf, all } = await import("./dom.mjs");
+const { DAY, ACCOUNT, rec, grant, status, state, actions } = await import("./fixtures.mjs");
 
 const { store } = installDom();
 const L = await import("../assets/lib.js");
@@ -98,6 +100,6 @@ test("urgent with a deadline: the date in its own clear line; without one, as so
   assert.equal(textOf(all(P.update(plain, actions()).main, ".lede")[0]), "Fixes a slow start. Install it as soon as you can.");
   // the date in this computer's time when the holder chose it (B134)
   L.setLocalTime(true);
-  assert.match(V.updateStep(due), /^Install it before \w{3} \d{1,2} Nov, \d\d:\d\d (your time \(00:00 UTC\)|UTC)\./);
+  assert.equal(V.updateStep(due), "Install it before Sat 7 Nov, 19:00 your time (Sun 00:00 UTC).");
   L.setLocalTime(false);
 });

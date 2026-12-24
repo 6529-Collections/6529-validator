@@ -5,10 +5,12 @@
 //
 //   node --test crates/node-ui/tools/rc9.test.mjs
 
-import { test } from "node:test";
-import assert from "node:assert/strict";
-import { installDom, textOf, all } from "./dom.mjs";
-import { DAY, ACCOUNT, rec, grant, status, state, actions, cert, outcome } from "./fixtures.mjs";
+process.env.TZ = "America/New_York";
+
+const { test } = await import("node:test");
+const assert = (await import("node:assert/strict")).default;
+const { installDom, textOf, all } = await import("./dom.mjs");
+const { DAY, ACCOUNT, rec, grant, status, state, actions, cert, outcome } = await import("./fixtures.mjs");
 
 const { store } = installDom();
 const L = await import("../assets/lib.js");
@@ -135,7 +137,7 @@ test("Today: 'Signed today at 00:17 UTC' over the headline once this computer si
   assert.ok(fkids.findIndex((c) => /yourpart/.test(c)) > fkids.findIndex((c) => /display/.test(c)), fkids.join(" | "));
   // with this computer's time chosen: both, as every time on the page
   L.setLocalTime(true);
-  assert.match(top(S), /^Signed today at \d\d:\d\d (your time \(00:17 UTC\)|UTC)$/);
+  assert.equal(top(S), "Signed today at 19:17 your time (Sat 00:17 UTC)");
   L.setLocalTime(false);
   // a page not signed in gets no time (the API blanks it)
   assert.equal(top(signedDay({ at: null, inCert: false })), "Signed today");

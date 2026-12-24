@@ -4,7 +4,7 @@
 // cards. Every number comes from the local API; nothing is invented.
 
 import { dayLine, chainDayOf, chainBar, chainPending, chainCatchingUp, ownAgrees, rosterOf, todaySteps } from "./dayline.js";
-import { appTalks, tellApp, appSaysSaves, whenAppSaved, h, icon, rich, fmt, pct, ord, plural, short, tdhShort, keyCode, dayDate, dayRel, here, hereUtc, hhmm, hhmmUtc, spanHere, DAY, btn, cmdline, store, copyText, phase, opClass, localDay, whenHere, relDay, relAt, hereFrom, nb, localDate, shellWord, howBox, helpHref, helpLink, sendChecked, isoDate, nothingToDo, bridgesHow, utcHere, getJson } from "./lib.js";
+import { appTalks, tellApp, appSaysSaves, whenAppSaved, h, icon, rich, fmt, pct, ord, plural, short, tdhShort, keyCode, dayDate, dayRel, here, hereUtc, hhmm, hhmmUtc, spanHere, DAY, btn, cmdline, store, copyText, phase, opClass, localDay, localTimeShown, whenHere, relDay, relAt, hereFrom, nb, localDate, shellWord, howBox, helpHref, helpLink, sendChecked, isoDate, nothingToDo, bridgesHow, shortTime, getJson } from "./lib.js";
 import { whatsNewCard, autoLastCard } from "./notes.js";
 import { keyNameOf } from "./lib.js";
 import { rootName, rosetteSvg, keycode } from "./picture.js";
@@ -736,7 +736,7 @@ export function eventsFold(S) {
   if (!ev.length) return null;
   return h("details.ways.mt12.evfold", { "data-key": "events" }, h("summary", "Details"),
     h("ul.list.tight.events.mt8", ev.map((e) => h("li", { class: e.level === "error" ? "bad" : e.level === "warn" ? "warn" : "" },
-      h("span.cap.mono", `${hhmm(Math.floor(e.unix_ms / 1000))}${utcHere() ? " UTC" : ""}`), h("span", e.text)))));
+      h("span.cap.mono", shortTime(Math.floor(e.unix_ms / 1000))), h("span", e.text)))));
 }
 // A bridge, with its article: "a Snowflake bridge", "an obfs4 bridge",
 // "your own bridges".
@@ -3964,8 +3964,9 @@ export function onionWords(S) {
   }
   const at = ot.last_restart_unix;
   if (at == null) return `${base} It restarted its Tor connection${next != null ? ` and won't restart it again before ${here(next)}` : ""}.`;
-  return next != null ? `${base} It restarted its Tor connection at ${hhmm(at)} and won't restart it again before ${here(next)}.`
-    : `${base} It restarted its Tor connection at ${here(at)}, and keeps trying.`;
+  if (next == null) return `${base} It restarted its Tor connection at ${here(at)}, and keeps trying.`;
+  const atWords = localTimeShown() && new Date(at * 1000).getTimezoneOffset() !== new Date(next * 1000).getTimezoneOffset() ? here(at) : hhmm(at);
+  return `${base} It restarted its Tor connection at ${atWords} and won't restart it again before ${here(next)}.`;
 }
 
 // At 0 peers: what to do, and where. The node needs one

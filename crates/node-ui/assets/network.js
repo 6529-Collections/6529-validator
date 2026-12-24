@@ -15,7 +15,7 @@
 // A joiner shows the newest day it has checked; before any, what peers
 // report and why it can't say more yet. Never an empty page.
 
-import { h, s as svg, icon, plural, pct, fmt, short, dayDate, here, hhmm, hereFrom, relAt, DAY, helpLink, howBox, utcHere, tdhShort } from "./lib.js";
+import { h, s as svg, icon, plural, pct, fmt, short, dayDate, here, shortTime, hereFrom, relAt, DAY, helpLink, howBox, utcHere, tdhShort } from "./lib.js";
 import { meterTotals, meterWords, share, split, weightBar, bar, working } from "./shield.js";
 import { countryOf, CONTINENT_NAME } from "./countries.js";
 import * as V from "./views.js";
@@ -581,11 +581,6 @@ export function placeOf(r) {
 // declares.
 export const whereOf = (k) => k.place || placeOf(k.report);
 
-// The time of a signature, short, in UTC or, with Show this computer's
-// time on, the holder's time zone (the caption says which once, under the
-// list).
-const timeOf = (unix) => (unix ? `${hhmm(unix)}` : "");
-
 // Today's state of one machine, as a mark. Only this computer's carries a
 // time, when it signed (rc.9: another's was when its signature
 // arrived here, which read as when it signed); a clock until it signs.
@@ -593,7 +588,7 @@ function todayMark(k, O) {
   // The zone in the mark itself where it is UTC (rc.10: the caption's
   // sentence for it cost the page 9 words); in this computer's own time
   // zone the caption says so.
-  if (k.today === "SIGNED") return h("span.mark.ok", icon("check"), k.own && k.signed_unix ? `Signed ${timeOf(k.signed_unix)}${utcHere() ? " UTC" : ""}` : "Signed");
+  if (k.today === "SIGNED") return h("span.mark.ok", icon("check"), k.own && k.signed_unix ? `Signed ${shortTime(k.signed_unix)}` : "Signed");
   if (k.today === "OTHER") return h("span.mark", icon("ring"), "Signed another result");
   if (k.today === "MISSED") return h("span.mark.calm", icon("ring"), "Didn't sign");
   // On the chain's list, not on this computer's own (rc.26): nothing of
@@ -1066,7 +1061,7 @@ function whoTakesPart(S, A, O, mem, z, own = mem) {
   const list = tmr ? nextList : accounts;
   // Only this computer's row has a time (todayMark): the caption says
   // whose and in which zone when it shows.
-  const ownTime = !tmr && accounts.some((a) => a.machines.some((k) => k.own && k.today === "SIGNED" && k.signed_unix));
+  const ownLocalTime = !tmr && accounts.some((a) => a.machines.some((k) => k.own && k.today === "SIGNED" && k.signed_unix && !utcHere(k.signed_unix)));
   // Today's from the chain's roster is the network's (chainMembers);
   // tomorrow's, and its own list, the accounts this computer could check.
   const { shown, tools, more, none } = listShown(S, A, list, tmr ? (n) => n.keys : (a) => a.machines.length, !tmr && mem.chain ? "" : " known here");
@@ -1100,7 +1095,7 @@ function whoTakesPart(S, A, O, mem, z, own = mem) {
     // The columns' meaning on demand (rc.10: the page's words within 160;
     // the columns' names say the rest in plain view, rc.18).
     // Flush with the table's edge (its words before it end on a space).
-    h("p.cap.mt12.vhow", ownTime && !utcHere() ? `${O.This}'s time is when it signed, in your time zone. ` : null, howBox(mem.chain ? COLUMNS_HOW_CHAIN : COLUMNS_HOW, "certificate", "weight", "What the columns mean")));
+    h("p.cap.mt12.vhow", ownLocalTime ? `${O.This}'s time is when it signed, in your time zone. ` : null, howBox(mem.chain ? COLUMNS_HOW_CHAIN : COLUMNS_HOW, "certificate", "weight", "What the columns mean")));
 }
 
 // ---------------------------------------------------------------- 3. where

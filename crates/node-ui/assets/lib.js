@@ -444,9 +444,9 @@ export const localTimeShown = () => LOCAL;
 // The install's choice, as the node's settings carry it: what config.toml
 // holds now, else what the running node read.
 export const localTimeOf = (setup) => { const s = setup && (setup.settings_saved || setup.settings); return !!(s && s.local_time); };
-// True when the page shows UTC alone: the setting off, or this machine on
-// UTC anyway.
-export const utcHere = () => !LOCAL || new Date().getTimezoneOffset() === 0;
+// The local offset can change between a signature and the time we read it.
+// Pass the event instant; omitted defaults to now.
+export const utcHere = (unix = Date.now() / 1000) => !LOCAL || new Date(unix * 1000).getTimezoneOffset() === 0;
 
 // "Sat 14 Nov" (with the year: "Sat 14 Nov 2026"): the date of day n.
 export function dayDate(n, year) {
@@ -456,8 +456,10 @@ export function dayDate(n, year) {
 export const monthName = (n) => { const d = new Date(n * DAY * 1000); return `${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
 export const monthStart = (n) => { const d = new Date(n * DAY * 1000); return Math.floor(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1) / 1000 / DAY); };
 // "20:30" in this machine's time, or in UTC while the page shows UTC.
-export const hhmm = (unix) => (utcHere() ? T_UTC : T_HERE).format(new Date(unix * 1000));
+export const hhmm = (unix) => (LOCAL ? T_HERE : T_UTC).format(new Date(unix * 1000));
 export const hhmmUtc = (unix) => T_UTC.format(new Date(unix * 1000));
+// Compact labels in the event list and the validator table.
+export const shortTime = (unix) => `${hhmm(unix)}${utcHere(unix) ? " UTC" : ""}`;
 // One rule for every time on the page: UTC, said once ("19:30 UTC"; B134).
 // With Show this computer's time on (B42: "21:30 here" read as two
 // and a half hours after the 19:00 UTC close): the holder's own time,
@@ -465,12 +467,12 @@ export const hhmmUtc = (unix) => T_UTC.format(new Date(unix * 1000));
 // date is another. A machine on UTC says UTC once. "here" is never a time
 // zone. "20:30 your time (19:30 UTC)".
 const utcPart = (unix) => `${Math.floor(unix / DAY) !== localDay(unix) ? `${DOW[new Date(unix * 1000).getUTCDay()]} ` : ""}${hhmmUtc(unix)} UTC`;
-export const here = (unix) => (utcHere() ? `${hhmmUtc(unix)} UTC` : `${hhmm(unix)} your time (${utcPart(unix)})`);
+export const here = (unix) => (utcHere(unix) ? `${hhmmUtc(unix)} UTC` : `${hhmm(unix)} your time (${utcPart(unix)})`);
 // The same; kept for the callers that named the UTC form.
 export const hereUtc = here;
 // "16:05 your time (15:05 UTC)": the top bar, in B42's form like
 // every other time.
-export const clockText = (unix) => (utcHere() ? `${hhmmUtc(unix)} UTC` : `${hhmm(unix)} your time (${hhmmUtc(unix)} UTC)`);
+export const clockText = (unix) => (utcHere(unix) ? `${hhmmUtc(unix)} UTC` : `${hhmm(unix)} your time (${hhmmUtc(unix)} UTC)`);
 // This machine's calendar date as numbers, so the words are this file's
 // own ("Sep", never "Sept").
 const D_HERE = (() => { try { return new Intl.DateTimeFormat("en-US", { day: "numeric", month: "numeric", year: "numeric", timeZone: tz }); } catch (_) { return null; } })();
@@ -478,7 +480,7 @@ const D_HERE = (() => { try { return new Intl.DateTimeFormat("en-US", { day: "nu
 // with a protocol day (named by its UTC date) it says whether that day is
 // today, yesterday or tomorrow here.
 export function localDay(unix) {
-  if (!D_HERE || utcHere()) return Math.floor(unix / DAY);
+  if (!D_HERE || utcHere(unix)) return Math.floor(unix / DAY);
   const p = Object.fromEntries(D_HERE.formatToParts(new Date(unix * 1000)).map((x) => [x.type, x.value]));
   const y = Number(p.year), m = Number(p.month), d = Number(p.day);
   if (!y || !m || !d) return Math.floor(unix / DAY);
@@ -493,7 +495,6 @@ export const localDate = (unix) => dayDate(localDay(unix));
 // own weekday where its date is another ("(23:00 UTC)" fell
 // on Saturday while the local date was Sunday).
 export function whenFull(unix) {
-  if (utcHere()) return `${localDate(unix)}, ${hhmmUtc(unix)} UTC`;
   return `${localDate(unix)}, ${here(unix)}`;
 }
 // A time against another instant: "15:00 your time (20:00 UTC)", or "Wed
@@ -511,7 +512,7 @@ export function spanHere(a, b) {
   const wd = (d) => `${DOW[new Date(d * DAY * 1000).getUTCDay()]} `;
   const lb = localDay(b) !== localDay(a) ? wd(localDay(b)) : "";
   const ub = Math.floor(b / DAY) !== Math.floor(a / DAY) ? wd(Math.floor(b / DAY)) : "";
-  if (utcHere()) return `${hhmmUtc(a)} to ${ub}${hhmmUtc(b)} UTC`;
+  if (utcHere(a) && utcHere(b)) return `${hhmmUtc(a)} to ${ub}${hhmmUtc(b)} UTC`;
   return `${hhmm(a)} to ${lb}${hhmm(b)} your time (${hhmmUtc(a)} to ${ub}${hhmmUtc(b)} UTC)`;
 }
 // A day's signing time, 00:00 to 19:00 UTC, in B42's form: "01:00 to
@@ -599,7 +600,7 @@ export const nb = (t) => String(t).replace(/ /g, " ");
 // "Mon 2 Nov, 01:15 your time (00:15 UTC)": a date and a time of one
 // instant, the date local (New York: "Tue 20 Oct, about 20:15"
 // was Monday evening).
-export const whenHere = (unix) => `${localDate(unix)}, ${here(unix)}`;
+export const whenHere = whenFull;
 // Protocol day n (named by its UTC date) against this machine's calendar
 // now: "today", "yesterday", "tomorrow", else its date.
 export function relDay(n, nowUnix) {
