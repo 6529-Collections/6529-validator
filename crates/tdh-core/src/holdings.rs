@@ -109,7 +109,8 @@ pub fn check_underflow(canonical: &[&Transfer], reg: &Registry) -> Result<(), St
             *h -= t.amount;
         }
         if !reg.is_sink(&t.to) {
-            *held.entry((t.token_key(), t.to)).or_insert(0) += t.amount;
+            let h = held.entry((t.token_key(), t.to)).or_insert(0);
+            *h = h.checked_add(t.amount).ok_or("credit accumulation overflows u128")?;
         }
     }
     Ok(())
@@ -287,13 +288,13 @@ pub struct TokenValues {
 
 impl TokenValues {
     /// Field-wise sum, used for identity records (§7.3).
-    pub fn add(&self, o: &TokenValues) -> TokenValues {
-        TokenValues {
-            balance: self.balance + o.balance,
-            raw: self.raw + o.raw,
-            base: self.base + o.base,
-            positive_copies: self.positive_copies + o.positive_copies,
-        }
+    pub fn add(&self, o: &TokenValues) -> Result<TokenValues, String> {
+        Ok(TokenValues {
+            balance: self.balance.checked_add(o.balance).ok_or("balance overflows u128")?,
+            raw: self.raw.checked_add(o.raw).ok_or("raw overflows u128")?,
+            base: self.base.checked_add(o.base).ok_or("base overflows u128")?,
+            positive_copies: self.positive_copies.checked_add(o.positive_copies).ok_or("positive_copies overflows u128")?,
+        })
     }
 }
 
@@ -302,10 +303,10 @@ pub fn token_values(stack: &Stack, t: u64, reg: &Registry, rate_c: u128) -> Resu
     let mut v = TokenValues::default();
     for &(a, n) in stack.runs() {
         let d = whole_days(t, a, reg.day_s.into())? as u128;
-        v.balance += n;
+        v.balance = v.balance.checked_add(n).ok_or("balance overflows u128")?;
         if d > 0 {
-            v.raw += d * n;
-            v.positive_copies += n;
+            v.raw = d.checked_mul(n).and_then(|x| v.raw.checked_add(x)).ok_or("raw overflows u128")?;
+            v.positive_copies = v.positive_copies.checked_add(n).ok_or("positive_copies overflows u128")?;
         }
     }
     v.base = arith::base(rate_c, v.raw);

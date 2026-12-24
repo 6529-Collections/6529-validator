@@ -105,8 +105,8 @@ pub fn make_record(
         let f = arith::final_tdh(v.base as u64, beta as u64);
         r.balance = r.balance.checked_add(v.balance).ok_or("record balance overflows u128")?;
         r.raw = r.raw.checked_add(v.raw).ok_or("record raw overflows u128")?;
-        r.base += v.base;
-        r.final_tdh += f;
+        r.base = r.base.checked_add(v.base).ok_or("record base overflows u128")?;
+        r.final_tdh = r.final_tdh.checked_add(f).ok_or("record final_tdh overflows u128")?;
         r.token_finals.insert(*k, f);
         rate_sum = elig.rates[k]
             .checked_mul(v.positive_copies)
