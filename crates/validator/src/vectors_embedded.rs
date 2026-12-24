@@ -31,7 +31,28 @@ pub const TDH: &[(&str, &[u8])] = &[
     ("106-format-members.json", include_bytes!("../../../vectors/tdh/106-format-members.json")),
     ("107-unicode-strings.json", include_bytes!("../../../vectors/tdh/107-unicode-strings.json")),
     ("10-boost-tiers.json", include_bytes!("../../../vectors/tdh/10-boost-tiers.json")),
+    (
+        "119-invalid-delegation-event-at-transfer.json",
+        include_bytes!("../../../vectors/tdh/119-invalid-delegation-event-at-transfer.json"),
+    ),
     ("11-edition-floors.json", include_bytes!("../../../vectors/tdh/11-edition-floors.json")),
+    (
+        "120-invalid-transfers-at-one-position-tx-index.json",
+        include_bytes!("../../../vectors/tdh/120-invalid-transfers-at-one-position-tx-index.json"),
+    ),
+    ("121-second-side-revokes.json", include_bytes!("../../../vectors/tdh/121-second-side-revokes.json")),
+    ("122-carried-copies-keep-order.json", include_bytes!("../../../vectors/tdh/122-carried-copies-keep-order.json")),
+    (
+        "123-season-bonus-stops-at-twenty.json",
+        include_bytes!("../../../vectors/tdh/123-season-bonus-stops-at-twenty.json"),
+    ),
+    ("124-registry-editions.json", include_bytes!("../../../vectors/tdh/124-registry-editions.json")),
+    ("125-registry-boosts.json", include_bytes!("../../../vectors/tdh/125-registry-boosts.json")),
+    (
+        "126-invalid-network-final-range.json",
+        include_bytes!("../../../vectors/tdh/126-invalid-network-final-range.json"),
+    ),
+    ("128-cutoff-block-at-midnight.json", include_bytes!("../../../vectors/tdh/128-cutoff-block-at-midnight.json")),
     ("12b-final-ties.json", include_bytes!("../../../vectors/tdh/12b-final-ties.json")),
     ("12-rounding-boundaries.json", include_bytes!("../../../vectors/tdh/12-rounding-boundaries.json")),
     ("13-log-decoding.json", include_bytes!("../../../vectors/tdh/13-log-decoding.json")),

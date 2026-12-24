@@ -1,0 +1,394 @@
+{
+ "description": "The registry governs the boosts (S5.4, S8.3, S10): the last boosted season, the season, Genesis, Nakamoto and Gradient bonuses and the number of Gradients counted, each set to a value other than tdh-v1.0's.",
+ "params": {
+  "season_starts": [
+   1,
+   5,
+   7,
+   9
+  ],
+  "firstgm_edition_adjustment": 0,
+  "last_boosted_season": 2,
+  "season_bonus": 30000,
+  "genesis_bonus": 20000,
+  "nakamoto_bonus": 40000,
+  "gradient_bonus": 60000,
+  "gradient_max_count": 2
+ },
+ "transfers": [
+  {
+   "block": 1001,
+   "tx_index": 0,
+   "log_index": 0,
+   "batch_pos": 0,
+   "timestamp": 1783036799,
+   "tx": "0x00000000000000000000000000000000000000000000000000000000000f4628",
+   "contract": "memes",
+   "token": 1,
+   "from": "0x0000000000000000000000000000000000000000",
+   "to": "0x00000000000000000000000000000000000000e5",
+   "amount": 1
+  },
+  {
+   "block": 1001,
+   "tx_index": 0,
+   "log_index": 0,
+   "batch_pos": 1,
+   "timestamp": 1783036799,
+   "tx": "0x00000000000000000000000000000000000000000000000000000000000f4628",
+   "contract": "memes",
+   "token": 2,
+   "from": "0x0000000000000000000000000000000000000000",
+   "to": "0x00000000000000000000000000000000000000e5",
+   "amount": 1
+  },
+  {
+   "block": 1001,
+   "tx_index": 0,
+   "log_index": 0,
+   "batch_pos": 2,
+   "timestamp": 1783036799,
+   "tx": "0x00000000000000000000000000000000000000000000000000000000000f4628",
+   "contract": "memes",
+   "token": 3,
+   "from": "0x0000000000000000000000000000000000000000",
+   "to": "0x00000000000000000000000000000000000000e5",
+   "amount": 1
+  },
+  {
+   "block": 1001,
+   "tx_index": 0,
+   "log_index": 0,
+   "batch_pos": 3,
+   "timestamp": 1783036799,
+   "tx": "0x00000000000000000000000000000000000000000000000000000000000f4628",
+   "contract": "memes",
+   "token": 4,
+   "from": "0x0000000000000000000000000000000000000000",
+   "to": "0x00000000000000000000000000000000000000e5",
+   "amount": 1
+  },
+  {
+   "block": 1001,
+   "tx_index": 0,
+   "log_index": 0,
+   "batch_pos": 4,
+   "timestamp": 1783036799,
+   "tx": "0x00000000000000000000000000000000000000000000000000000000000f4628",
+   "contract": "memes",
+   "token": 5,
+   "from": "0x0000000000000000000000000000000000000000",
+   "to": "0x00000000000000000000000000000000000000e5",
+   "amount": 1
+  },
+  {
+   "block": 1001,
+   "tx_index": 0,
+   "log_index": 0,
+   "batch_pos": 5,
+   "timestamp": 1783036799,
+   "tx": "0x00000000000000000000000000000000000000000000000000000000000f4628",
+   "contract": "memes",
+   "token": 6,
+   "from": "0x0000000000000000000000000000000000000000",
+   "to": "0x00000000000000000000000000000000000000e5",
+   "amount": 1
+  },
+  {
+   "block": 1001,
+   "tx_index": 0,
+   "log_index": 0,
+   "batch_pos": 6,
+   "timestamp": 1783036799,
+   "tx": "0x00000000000000000000000000000000000000000000000000000000000f4628",
+   "contract": "memes",
+   "token": 7,
+   "from": "0x0000000000000000000000000000000000000000",
+   "to": "0x00000000000000000000000000000000000000e5",
+   "amount": 1
+  },
+  {
+   "block": 1001,
+   "tx_index": 0,
+   "log_index": 0,
+   "batch_pos": 7,
+   "timestamp": 1783036799,
+   "tx": "0x00000000000000000000000000000000000000000000000000000000000f4628",
+   "contract": "memes",
+   "token": 8,
+   "from": "0x0000000000000000000000000000000000000000",
+   "to": "0x00000000000000000000000000000000000000e5",
+   "amount": 1
+  },
+  {
+   "block": 1001,
+   "tx_index": 0,
+   "log_index": 0,
+   "batch_pos": 8,
+   "timestamp": 1783036799,
+   "tx": "0x00000000000000000000000000000000000000000000000000000000000f4628",
+   "contract": "memes",
+   "token": 9,
+   "from": "0x0000000000000000000000000000000000000000",
+   "to": "0x00000000000000000000000000000000000000e5",
+   "amount": 1
+  },
+  {
+   "block": 1002,
+   "tx_index": 0,
+   "log_index": 0,
+   "batch_pos": 0,
+   "timestamp": 1783036799,
+   "tx": "0x00000000000000000000000000000000000000000000000000000000000f4a10",
+   "contract": "memes",
+   "token": 1,
+   "from": "0x0000000000000000000000000000000000000000",
+   "to": "0x00000000000000000000000000000000000000a1",
+   "amount": 1
+  },
+  {
+   "block": 1002,
+   "tx_index": 0,
+   "log_index": 0,
+   "batch_pos": 1,
+   "timestamp": 1783036799,
+   "tx": "0x00000000000000000000000000000000000000000000000000000000000f4a10",
+   "contract": "memes",
+   "token": 2,
+   "from": "0x0000000000000000000000000000000000000000",
+   "to": "0x00000000000000000000000000000000000000a1",
+   "amount": 1
+  },
+  {
+   "block": 1002,
+   "tx_index": 0,
+   "log_index": 0,
+   "batch_pos": 2,
+   "timestamp": 1783036799,
+   "tx": "0x00000000000000000000000000000000000000000000000000000000000f4a10",
+   "contract": "memes",
+   "token": 3,
+   "from": "0x0000000000000000000000000000000000000000",
+   "to": "0x00000000000000000000000000000000000000a1",
+   "amount": 1
+  },
+  {
+   "block": 1003,
+   "tx_index": 0,
+   "log_index": 0,
+   "batch_pos": 0,
+   "timestamp": 1783036799,
+   "tx": "0x00000000000000000000000000000000000000000000000000000000000f4df8",
+   "contract": "memes",
+   "token": 4,
+   "from": "0x0000000000000000000000000000000000000000",
+   "to": "0x00000000000000000000000000000000000000b2",
+   "amount": 1
+  },
+  {
+   "block": 1004,
+   "tx_index": 0,
+   "log_index": 0,
+   "batch_pos": 0,
+   "timestamp": 1783036799,
+   "tx": "0x00000000000000000000000000000000000000000000000000000000000f51e0",
+   "contract": "memes",
+   "token": 5,
+   "from": "0x0000000000000000000000000000000000000000",
+   "to": "0x00000000000000000000000000000000000000c3",
+   "amount": 1
+  },
+  {
+   "block": 1004,
+   "tx_index": 0,
+   "log_index": 0,
+   "batch_pos": 1,
+   "timestamp": 1783036799,
+   "tx": "0x00000000000000000000000000000000000000000000000000000000000f51e0",
+   "contract": "memes",
+   "token": 6,
+   "from": "0x0000000000000000000000000000000000000000",
+   "to": "0x00000000000000000000000000000000000000c3",
+   "amount": 1
+  },
+  {
+   "block": 1004,
+   "tx_index": 0,
+   "log_index": 0,
+   "batch_pos": 2,
+   "timestamp": 1783036799,
+   "tx": "0x00000000000000000000000000000000000000000000000000000000000f51e0",
+   "contract": "memes",
+   "token": 7,
+   "from": "0x0000000000000000000000000000000000000000",
+   "to": "0x00000000000000000000000000000000000000c3",
+   "amount": 1
+  },
+  {
+   "block": 1004,
+   "tx_index": 0,
+   "log_index": 0,
+   "batch_pos": 3,
+   "timestamp": 1783036799,
+   "tx": "0x00000000000000000000000000000000000000000000000000000000000f51e0",
+   "contract": "memes",
+   "token": 8,
+   "from": "0x0000000000000000000000000000000000000000",
+   "to": "0x00000000000000000000000000000000000000c3",
+   "amount": 1
+  },
+  {
+   "block": 1005,
+   "tx_index": 0,
+   "log_index": 0,
+   "batch_pos": 0,
+   "timestamp": 1783036799,
+   "tx": "0x00000000000000000000000000000000000000000000000000000000000f55c8",
+   "contract": "gradients",
+   "token": 0,
+   "from": "0x0000000000000000000000000000000000000000",
+   "to": "0x00000000000000000000000000000000000000d4",
+   "amount": 1
+  },
+  {
+   "block": 1006,
+   "tx_index": 0,
+   "log_index": 0,
+   "batch_pos": 0,
+   "timestamp": 1783036799,
+   "tx": "0x00000000000000000000000000000000000000000000000000000000000f59b0",
+   "contract": "gradients",
+   "token": 1,
+   "from": "0x0000000000000000000000000000000000000000",
+   "to": "0x00000000000000000000000000000000000000d4",
+   "amount": 1
+  },
+  {
+   "block": 1007,
+   "tx_index": 0,
+   "log_index": 0,
+   "batch_pos": 0,
+   "timestamp": 1783036799,
+   "tx": "0x00000000000000000000000000000000000000000000000000000000000f5d98",
+   "contract": "gradients",
+   "token": 2,
+   "from": "0x0000000000000000000000000000000000000000",
+   "to": "0x00000000000000000000000000000000000000d4",
+   "amount": 1
+  }
+ ],
+ "expected": {
+  "H": 2,
+  "rates": {
+   "memes#1": 100,
+   "memes#8": 100,
+   "memes#9": 200,
+   "gradients#0": 100
+  },
+  "identities": {
+   "0x00000000000000000000000000000000000000a1": {
+    "balance": 3,
+    "raw": 300,
+    "base": 300,
+    "boost_c": 102,
+    "final": 306,
+    "rate_e4": 30600,
+    "tokens": {
+     "memes#1": {
+      "balance": 1,
+      "raw": 100,
+      "base": 100,
+      "final": 102
+     }
+    }
+   },
+   "0x00000000000000000000000000000000000000b2": {
+    "balance": 1,
+    "raw": 100,
+    "base": 100,
+    "boost_c": 104,
+    "final": 104,
+    "rate_e4": 10400,
+    "tokens": {
+     "memes#4": {
+      "balance": 1,
+      "raw": 100,
+      "base": 100,
+      "final": 104
+     }
+    }
+   },
+   "0x00000000000000000000000000000000000000c3": {
+    "balance": 4,
+    "raw": 400,
+    "base": 400,
+    "boost_c": 103,
+    "final": 412,
+    "rate_e4": 41200,
+    "tokens": {
+     "memes#5": {
+      "balance": 1,
+      "raw": 100,
+      "base": 100,
+      "final": 103
+     },
+     "memes#7": {
+      "balance": 1,
+      "raw": 100,
+      "base": 100,
+      "final": 103
+     }
+    }
+   },
+   "0x00000000000000000000000000000000000000d4": {
+    "balance": 3,
+    "raw": 300,
+    "base": 300,
+    "boost_c": 112,
+    "final": 336,
+    "rate_e4": 33600,
+    "tokens": {
+     "gradients#0": {
+      "balance": 1,
+      "raw": 100,
+      "base": 100,
+      "final": 112
+     }
+    }
+   },
+   "0x00000000000000000000000000000000000000e5": {
+    "balance": 9,
+    "raw": 900,
+    "base": 1000,
+    "boost_c": 106,
+    "final": 1060,
+    "rate_e4": 106000,
+    "tokens": {
+     "memes#1": {
+      "balance": 1,
+      "raw": 100,
+      "base": 100,
+      "final": 106
+     },
+     "memes#9": {
+      "balance": 1,
+      "raw": 100,
+      "base": 200,
+      "final": 212
+     }
+    }
+   }
+  },
+  "totals": {
+   "final": 2218,
+   "base": 2100,
+   "raw": 2000,
+   "final_excluding_sinks": 2218
+  }
+ },
+ "derivation": "Registry: last_boosted_season 2 (tdh-v1.0: 20), season_bonus 30,000 (50,000), genesis_bonus 20,000 and nakamoto_bonus 40,000 (10,000 each), gradient_bonus 60,000 (20,000) and gradient_max_count 2 (5); firstgm_edition_adjustment 0 lets Meme 8 have an ordinary edition. Memes 1-9 are eligible: seasons 1 (Memes 1-4), 2 (5-6) and 3 (7-8) are closed and season 4 (9 on) is open; only seasons 1 and 2 can add a bonus. Every copy is 100 days old. E = 0x...e5 receives one of each Meme; A, B and C receive one more of Memes 1-3, 4 and 5-8, so Memes 1-8 have edition 2 and Meme 9 has 1: H = 2, rates 1.00 and 2.00. G = 3: 2/3 is below 1, so the Gradient rate is 1.00. A holds Memes 1, 2 and 3 but not season 1: Genesis, +20,000, beta 1.02, final 3 x 102 = 306. B holds Meme 4: Nakamoto, +40,000, beta 1.04, final 104. C holds seasons 2 and 3 complete: only season 2 counts, +30,000, beta 1.03, final 4 x 103 = 412. D holds 3 Gradients and 2 count: +120,000, beta 1.12, final 3 x 112 = 336. E holds one full set: 2 x 30,000, beta 1.06, final 8 x 106 + 212 = 1,060. Totals: 306 + 104 + 412 + 336 + 1,060 = 2,218.",
+ "cycle": {
+  "block": 26165481,
+  "timestamp": 1791676799
+ }
+}

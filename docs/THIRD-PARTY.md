@@ -47,7 +47,7 @@ in the root of this repository.
 
 | Files | Source and use |
 | --- | --- |
-| [TDH core](../crates/tdh-core), [valid cases](../vectors/tdh) and [malformed cases](../vectors/tdh-no-vector) | 6529's TDH v1.4 reference calculation and examples. Apache-2.0. The valid set has 108 cases. The other 17 test how the reader rejects malformed input. |
+| [TDH core](../crates/tdh-core), [valid cases](../vectors/tdh) and [malformed cases](../vectors/tdh-no-vector) | 6529's TDH v1.4 reference calculation and examples. Apache-2.0. The valid set has 117 cases. The other 17 test how the reader rejects malformed input. |
 | [Location tables](../crates/geo/tables) and [network providers](../crates/geo/src/provider.rs) | The [data credits](../crates/geo/DATA-LICENSES.md) cover GeoNames, United Nations population data, metro area boundaries, IPtoASN, DB-IP and nine hosting providers. Keep the credits with the tables. |
 | [Ethereum epoch roots](../crates/eth/src/pre_merge_epochs.txt) | 1,897 roots from Ethereum history before the Merge. The original comparison used EIP-7643, EthereumJS's Portal client, the Portal network's accumulator repository and go-ethereum's era1 list. |
 | [eth](../crates/eth/tests/fixtures/README.md), [ethverify](../crates/ethverify/tests/fixtures/README.md), [ethverify-b](../crates/ethverify-b/tests/fixtures/README.md) and [lightclient](../crates/lightclient/tests/fixtures/README.md) fixtures | Public Ethereum mainnet and Sepolia blocks, receipts, proofs, beacon updates and a slice of an era1 archive. The records can include addresses from the chain. |

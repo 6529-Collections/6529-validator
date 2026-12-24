@@ -1,0 +1,29 @@
+{
+ "description": "A block stamped exactly at the boundary belongs to the next day: it ends the search as block b + 1, and it is never the cutoff block itself (S4.2).",
+ "cutoff": {
+  "date": "20261011",
+  "headers": {
+   "100": 1791676788,
+   "101": 1791676800,
+   "102": 1791676812
+  },
+  "finalized": 102,
+  "expected": {
+   "block": 100,
+   "timestamp": 1791676788
+  }
+ },
+ "cutoff_invalid": [
+  {
+   "date": "20261011",
+   "headers": {
+    "101": 1791676800,
+    "102": 1791676812
+   },
+   "finalized": 102,
+   "reason": "no header pair straddles the boundary: block 101 is stamped at it (S4.2)"
+  }
+ ],
+ "days": [],
+ "derivation": "S4.2: B is the last block before the boundary, and the block after it is stamped at or after the boundary. The boundary is 1791676800, 2026-10-11 00:00:00 UTC. Valid case: block 100 is 12 seconds before it and block 101 exactly at it, so B = 100 and T = 1791676788. A reader that wants block b + 1 strictly after the boundary finds no pair: 100 fails with 101, and 101 is not before the boundary. Case 0: without the header of block 100 no known block is before the boundary. A reader that lets B be stamped at the boundary would return block 101."
+}

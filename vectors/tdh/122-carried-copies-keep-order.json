@@ -1,0 +1,156 @@
+{
+ "description": "Several copies carried within a group keep their order in the stack, so the next sale takes the same copy as before (S7.1). A copy with no whole day adds nothing to the daily rate (S8.6).",
+ "params": {
+  "season_starts": [
+   1
+  ]
+ },
+ "transfers": [
+  {
+   "block": 1001,
+   "tx_index": 0,
+   "log_index": 0,
+   "batch_pos": 0,
+   "timestamp": 1783900799,
+   "tx": "0x00000000000000000000000000000000000000000000000000000000000f4628",
+   "contract": "memes",
+   "token": 1,
+   "from": "0x0000000000000000000000000000000000000000",
+   "to": "0x00000000000000000000000000000000000000a1",
+   "amount": 1
+  },
+  {
+   "block": 1002,
+   "tx_index": 0,
+   "log_index": 0,
+   "batch_pos": 0,
+   "timestamp": 1787356799,
+   "tx": "0x00000000000000000000000000000000000000000000000000000000000f4a10",
+   "contract": "memes",
+   "token": 1,
+   "from": "0x0000000000000000000000000000000000000000",
+   "to": "0x00000000000000000000000000000000000000a1",
+   "amount": 1
+  },
+  {
+   "block": 1003,
+   "tx_index": 0,
+   "log_index": 0,
+   "batch_pos": 0,
+   "timestamp": 1789948799,
+   "tx": "0x00000000000000000000000000000000000000000000000000000000000f4df8",
+   "contract": "memes",
+   "token": 1,
+   "from": "0x0000000000000000000000000000000000000000",
+   "to": "0x00000000000000000000000000000000000000a1",
+   "amount": 1
+  },
+  {
+   "block": 3001,
+   "tx_index": 0,
+   "log_index": 0,
+   "batch_pos": 0,
+   "timestamp": 1791244799,
+   "tx": "0x00000000000000000000000000000000000000000000000000000000002dcaa8",
+   "contract": "memes",
+   "token": 1,
+   "from": "0x00000000000000000000000000000000000000a1",
+   "to": "0x00000000000000000000000000000000000000b2",
+   "amount": 2
+  },
+  {
+   "block": 3002,
+   "tx_index": 0,
+   "log_index": 0,
+   "batch_pos": 0,
+   "timestamp": 1791633599,
+   "tx": "0x00000000000000000000000000000000000000000000000000000000002dce90",
+   "contract": "memes",
+   "token": 1,
+   "from": "0x00000000000000000000000000000000000000b2",
+   "to": "0x00000000000000000000000000000000000000c3",
+   "amount": 1
+  }
+ ],
+ "consolidation_events": [
+  {
+   "block": 2001,
+   "tx_index": 0,
+   "log_index": 0,
+   "kind": "REGISTER",
+   "from": "0x00000000000000000000000000000000000000a1",
+   "to": "0x00000000000000000000000000000000000000b2",
+   "collection": "memes",
+   "timestamp": 1790380799
+  },
+  {
+   "block": 2002,
+   "tx_index": 0,
+   "log_index": 0,
+   "kind": "REGISTER",
+   "from": "0x00000000000000000000000000000000000000b2",
+   "to": "0x00000000000000000000000000000000000000a1",
+   "collection": "memes",
+   "timestamp": 1790467199
+  }
+ ],
+ "expected": {
+  "H": 3,
+  "rates": {
+   "memes#1": 100
+  },
+  "identities": {
+   "0x00000000000000000000000000000000000000a1-0x00000000000000000000000000000000000000b2": {
+    "balance": 2,
+    "raw": 140,
+    "base": 140,
+    "boost_c": 105,
+    "final": 147,
+    "rate_e4": 21000
+   },
+   "0x00000000000000000000000000000000000000c3": {
+    "balance": 1,
+    "raw": 0,
+    "base": 0,
+    "boost_c": 100,
+    "final": 0,
+    "rate_e4": 0
+   }
+  },
+  "wallets": {
+   "0x00000000000000000000000000000000000000a1": {
+    "balance": 1,
+    "raw": 90,
+    "base": 90,
+    "boost_c": 100,
+    "final": 90,
+    "rate_e4": 10000
+   },
+   "0x00000000000000000000000000000000000000b2": {
+    "balance": 1,
+    "raw": 50,
+    "base": 50,
+    "boost_c": 100,
+    "final": 50,
+    "rate_e4": 10000
+   }
+  },
+  "totals": {
+   "final": 147,
+   "base": 140,
+   "raw": 140,
+   "final_excluding_sinks": 147
+  },
+  "clusters": [
+   [
+    "0x00000000000000000000000000000000000000a1",
+    "0x00000000000000000000000000000000000000b2"
+   ]
+  ]
+ },
+ "derivation": "A = 0x...a1 and B = 0x...b2 are a group. A mints one copy 90, one 50 and one 20 days before T: stack [90, 50, 20]. One transfer of 2 copies to B takes the last two to arrive. S7.1 appends them in their existing order: B's stack is [50, 20], not [20, 50]. B then sells one copy to C = 0x...c3, outside the group, and the last one leaves: the 20-day copy. B keeps the 50-day copy (raw 50); with the order reversed it would keep the 20-day one. C's copy starts at the sale, 12 hours before T: balance 1, no whole day, so raw 0 and a daily rate of 0; counting every copy would give 10,000. E = H = 3, rate 1.00. The identity A-B holds 2 copies of the only eligible Meme: 2 sets, +50,000, beta 1.05; raw and base 90 + 50 = 140, final 147. The wallets A and B hold one set each, beta 1.00. Vector 38 also carries copies of two ages in one move, but no later transfer there shows their order. Totals: final 147, raw 140.",
+ "cycle": {
+  "block": 26165481,
+  "timestamp": 1791676799
+ }
+}

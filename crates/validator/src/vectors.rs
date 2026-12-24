@@ -3,7 +3,7 @@
 //!
 //! - **The Rust core** (program A's port, `tdh-core`) runs each vector with
 //!   its own runner, [`tdh_core::vectors::run_file`]: every normative block
-//!   against the vector's expected values (1,336 checks over the 108).
+//!   against the vector's expected values (1,589 checks over the 117).
 //! - **Program B** (`tdh-b`, clean room) runs each block too. Its inputs
 //!   are read from the vector's JSON here, by this module, at their types
 //!   (a value outside its type is an input with no result), the way
@@ -926,14 +926,14 @@ mod tests {
     /// The embedded vectors are the repository's, byte for byte.
     #[test]
     fn the_embedded_vectors_are_the_repositorys() {
-        for (set, sub, n) in [(vectors_embedded::TDH, "tdh", 108), (vectors_embedded::NO_VECTOR, "tdh-no-vector", 17)] {
+        for (set, sub, n) in [(vectors_embedded::TDH, "tdh", 117), (vectors_embedded::NO_VECTOR, "tdh-no-vector", 17)] {
             let files = files_of(&repo_dir(sub)).unwrap();
             assert_eq!(files.len(), n);
             assert_eq!(embedded(set), files, "{sub}");
         }
     }
 
-    /// VX6: all 108 through both implementations, which agree everywhere;
+    /// VX6: all 117 through both implementations, which agree everywhere;
     /// the 17 files that are no vector are refused.
     #[test]
     fn every_vector_passes_both_implementations_and_they_agree() {
@@ -944,7 +944,7 @@ mod tests {
             .map(|r| format!("{}: core {:?} B {:?}", r.name, r.core_failures, r.b_failures))
             .collect();
         assert!(failing.is_empty(), "{}", failing.join("\n"));
-        assert_eq!(results.iter().map(|r| r.core_checks).sum::<usize>(), 1336, "the core's check count");
+        assert_eq!(results.iter().map(|r| r.core_checks).sum::<usize>(), 1589, "the core's check count");
         assert!(results.iter().map(|r| r.compared).sum::<usize>() > 1000, "values compared");
         assert!(run_no_vector(&embedded(vectors_embedded::NO_VECTOR)).unwrap().is_empty());
     }

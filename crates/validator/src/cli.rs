@@ -1475,7 +1475,7 @@ pub const VECTORS: Spec = Spec {
     lane: "cli",
     about: "run the TDH test cases through both programs",
     synopsis: &["vectors [DIR] [--impl both|core|b] [--no-vector DIR] [--verbose] [--json]"],
-    description: "Runs the 108 TDH v1.4 test cases (the specification's conformance vectors) through the two TDH \
+    description: "Runs the 117 TDH v1.4 test cases (the specification's conformance vectors) through the two TDH \
          programs built into this binary: the main program (Rust, ported from 6529.io's) and the second program, \
          written separately. Each program's results are checked against each case's expected values, and the \
          two programs' outputs are compared value by value: every account and wallet record, every NFT, every \

@@ -63,8 +63,8 @@ both records in `expected.identities` using the
 
 | Directory | Files | What to check |
 | --- | ---: | --- |
-| [tdh](.) | 108 | Transfers, cutoff blocks, grouping, arithmetic and invalid inputs |
-| [tdh-v15](../tdh-v15/) | 11 | Links through a fixed block or a supplied membership list |
+| [tdh](.) | 117 | Transfers, cutoff blocks, grouping, arithmetic and invalid inputs |
+| [tdh-v15](../tdh-v15/) | 12 | Links through a fixed block or a supplied membership list |
 | [tdh-no-vector](../tdh-no-vector/) | 17 | Format errors, including duplicate fields and malformed text |
 | [tdh-v15-no-vector](../tdh-v15-no-vector/) | 2 | Format errors in the additional grouping inputs |
 

@@ -76,7 +76,7 @@ python -I -B scripts/check_vectors.py
 ```
 
 For version 0.31.18, expect
-`Verified 524 fixture, generator and schedule digests.`
+`Verified 534 fixture, generator and schedule digests.`
 If a file is missing or its bytes differ, the checker names the path.
 
 The check establishes agreement with the manifest. It cannot detect a

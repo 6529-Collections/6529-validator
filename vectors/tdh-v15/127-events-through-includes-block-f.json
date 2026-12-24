@@ -1,0 +1,169 @@
+{
+ "description": "P26 S6.6, tdh-v1.5: EVENTS_THROUGH(F) counts the events of block F itself. A link confirmed in block F groups; one confirmed in block F + 1 does not.",
+ "consolidation": {
+  "through": 2003
+ },
+ "consolidation_events": [
+  {
+   "block": 2001,
+   "tx_index": 0,
+   "log_index": 0,
+   "kind": "REGISTER",
+   "from": "0x00000000000000000000000000000000000000a1",
+   "to": "0x00000000000000000000000000000000000000b2",
+   "collection": "memes",
+   "timestamp": 1786492799
+  },
+  {
+   "block": 2002,
+   "tx_index": 0,
+   "log_index": 0,
+   "kind": "REGISTER",
+   "from": "0x00000000000000000000000000000000000000c3",
+   "to": "0x00000000000000000000000000000000000000d4",
+   "collection": "memes",
+   "timestamp": 1786579199
+  },
+  {
+   "block": 2003,
+   "tx_index": 0,
+   "log_index": 0,
+   "kind": "REGISTER",
+   "from": "0x00000000000000000000000000000000000000b2",
+   "to": "0x00000000000000000000000000000000000000a1",
+   "collection": "memes",
+   "timestamp": 1786665599
+  },
+  {
+   "block": 2004,
+   "tx_index": 0,
+   "log_index": 0,
+   "kind": "REGISTER",
+   "from": "0x00000000000000000000000000000000000000d4",
+   "to": "0x00000000000000000000000000000000000000c3",
+   "collection": "memes",
+   "timestamp": 1786751999
+  }
+ ],
+ "transfers": [
+  {
+   "block": 1001,
+   "tx_index": 0,
+   "log_index": 0,
+   "batch_pos": 0,
+   "timestamp": 1783036799,
+   "tx": "0x00000000000000000000000000000000000000000000000000000000000f4628",
+   "contract": "gradients",
+   "token": 1,
+   "from": "0x0000000000000000000000000000000000000000",
+   "to": "0x00000000000000000000000000000000000000a1",
+   "amount": 1
+  },
+  {
+   "block": 1002,
+   "tx_index": 0,
+   "log_index": 0,
+   "batch_pos": 0,
+   "timestamp": 1783036799,
+   "tx": "0x00000000000000000000000000000000000000000000000000000000000f4a10",
+   "contract": "gradients",
+   "token": 2,
+   "from": "0x0000000000000000000000000000000000000000",
+   "to": "0x00000000000000000000000000000000000000c3",
+   "amount": 1
+  },
+  {
+   "block": 3001,
+   "tx_index": 0,
+   "log_index": 0,
+   "batch_pos": 0,
+   "timestamp": 1790812799,
+   "tx": "0x00000000000000000000000000000000000000000000000000000000002dcaa8",
+   "contract": "gradients",
+   "token": 1,
+   "from": "0x00000000000000000000000000000000000000a1",
+   "to": "0x00000000000000000000000000000000000000b2",
+   "amount": 1
+  },
+  {
+   "block": 3002,
+   "tx_index": 0,
+   "log_index": 0,
+   "batch_pos": 0,
+   "timestamp": 1790812799,
+   "tx": "0x00000000000000000000000000000000000000000000000000000000002dce90",
+   "contract": "gradients",
+   "token": 2,
+   "from": "0x00000000000000000000000000000000000000c3",
+   "to": "0x00000000000000000000000000000000000000d4",
+   "amount": 1
+  }
+ ],
+ "expected": {
+  "rule_version": "tdh-v1.5",
+  "H": 0,
+  "rates": {
+   "gradients#1": 100,
+   "gradients#2": 100
+  },
+  "identities": {
+   "0x00000000000000000000000000000000000000a1-0x00000000000000000000000000000000000000b2": {
+    "balance": 1,
+    "raw": 100,
+    "base": 100,
+    "boost_c": 102,
+    "final": 102,
+    "rate_e4": 10200,
+    "tokens": {
+     "gradients#1": {
+      "balance": 1,
+      "raw": 100,
+      "base": 100,
+      "final": 102
+     }
+    }
+   },
+   "0x00000000000000000000000000000000000000d4": {
+    "balance": 1,
+    "raw": 10,
+    "base": 10,
+    "boost_c": 102,
+    "final": 10,
+    "rate_e4": 10200,
+    "tokens": {
+     "gradients#2": {
+      "balance": 1,
+      "raw": 10,
+      "base": 10,
+      "final": 10
+     }
+    }
+   }
+  },
+  "absent": [
+   "0x00000000000000000000000000000000000000c3",
+   "0x00000000000000000000000000000000000000c3-0x00000000000000000000000000000000000000d4"
+  ],
+  "totals": {
+   "final": 112,
+   "base": 110,
+   "raw": 110,
+   "final_excluding_sinks": 112
+  },
+  "clusters": [
+   [
+    "0x00000000000000000000000000000000000000a1",
+    "0x00000000000000000000000000000000000000b2"
+   ]
+  ],
+  "unclustered": [
+   "0x00000000000000000000000000000000000000c3",
+   "0x00000000000000000000000000000000000000d4"
+  ]
+ },
+ "derivation": "F = 2003. A = 0x...a1 registers towards B = 0x...b2 in block 2001 and B answers in block 2003, block F itself: S6.6 uses the links through block F, so the pair is confirmed and A-B is a group. C = 0x...c3 registers towards D = 0x...d4 in block 2002 and D answers in block 2004, F + 1: not counted, so C and D are in no pair. In vector 108 no event falls in block F or the block after it. Gradients 1 and 2 are minted to A and C 100 days before T; G = 2 and no Meme is eligible, so H = 0 and the rate is the minimum, 1.00. 10 days before T, A sends Gradient 1 to B and C sends Gradient 2 to D. B's copy keeps its 100 days: one Gradient, beta 1.02, final 102. D's copy starts again: raw 10, final 10 x 1.02 = 10.2 -> 10. Reading the bound as blocks below F would give B 10; reading it as F + 1 would give D 102. Total 112.",
+ "cycle": {
+  "block": 26165481,
+  "timestamp": 1791676799
+ }
+}
