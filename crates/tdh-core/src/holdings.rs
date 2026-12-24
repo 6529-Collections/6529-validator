@@ -293,7 +293,10 @@ impl TokenValues {
             balance: self.balance.checked_add(o.balance).ok_or("balance overflows u128")?,
             raw: self.raw.checked_add(o.raw).ok_or("raw overflows u128")?,
             base: self.base.checked_add(o.base).ok_or("base overflows u128")?,
-            positive_copies: self.positive_copies.checked_add(o.positive_copies).ok_or("positive_copies overflows u128")?,
+            positive_copies: self
+                .positive_copies
+                .checked_add(o.positive_copies)
+                .ok_or("positive_copies overflows u128")?,
         })
     }
 }
