@@ -390,7 +390,11 @@ fn token_outcomes(
         let mut next: Sums = BTreeMap::new();
         for (sum, inv_a) in combos.values() {
             for (v, inv_b) in &per {
-                let total = sum.add(&v.unwrap_or_default());
+                // This sum runs over the wallets of one cluster, so it
+                // overflows only where `tdh_core`'s record would.
+                let Ok(total) = sum.add(&v.unwrap_or_default()) else {
+                    return TokenOutcomes { values: BTreeMap::new(), deterministic, bounded: true };
+                };
                 let key = Some((total.balance, total.raw, total.base));
                 let needs = *inv_a || *inv_b;
                 let e = next.entry(key).or_insert((total, needs));
