@@ -165,11 +165,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Require all 108 TDH results
+      - name: Require all 117 TDH results
         shell: bash
         run: |
           cargo run --locked -q -p tdh-core --bin tdh-vectors -- vectors/tdh | tee "$RUNNER_TEMP/valid.log"
-          grep -Eq '^Summary: 108 of 108 vectors passed, 0 failed \([1-9][0-9]* checks\)\.$' "$RUNNER_TEMP/valid.log"
+          grep -Eq '^Summary: 117 of 117 vectors passed, 0 failed \([1-9][0-9]* checks\)\.$' "$RUNNER_TEMP/valid.log"
       - name: Require a vector error on each of the 17 malformed files
         shell: bash
         run: |

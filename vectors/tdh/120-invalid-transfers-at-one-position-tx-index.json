@@ -1,0 +1,42 @@
+{
+ "description": "No result: two decoded transfers at one (block, logIndex) that differ in txIndex; one log belongs to one transaction (S3.1, S3.2).",
+ "params": {
+  "season_starts": [
+   1
+  ]
+ },
+ "transfers": [
+  {
+   "block": 1001,
+   "tx_index": 0,
+   "log_index": 0,
+   "batch_pos": 0,
+   "timestamp": 1783036799,
+   "tx": "0x00000000000000000000000000000000000000000000000000000000000f4628",
+   "contract": "memes",
+   "token": 1,
+   "from": "0x0000000000000000000000000000000000000000",
+   "to": "0x00000000000000000000000000000000000000a1",
+   "amount": 1
+  },
+  {
+   "block": 1001,
+   "tx_index": 1,
+   "log_index": 0,
+   "batch_pos": 1,
+   "timestamp": 1783036799,
+   "tx": "0x00000000000000000000000000000000000000000000000000000000000f4632",
+   "contract": "memes",
+   "token": 2,
+   "from": "0x0000000000000000000000000000000000000000",
+   "to": "0x00000000000000000000000000000000000000a1",
+   "amount": 1
+  }
+ ],
+ "expected_invalid": "transfers at one log position differ in txIndex (S3.1)",
+ "derivation": "S3.2: a decoded batch shares one transaction index, contract, sender and recipient at its log position. At block 1001, logIndex 0, batchPos 0 mints Meme 1 to A = 0x...a1 in txIndex 0, and batchPos 1 mints Meme 2 to A in txIndex 1. They share the contract, sender, recipient and timestamp, so vectors 85, 86 and 87 do not cover the case. Their order keys differ, and each transaction has one hash and one timestamp, so without this rule the cycle has a result.",
+ "cycle": {
+  "block": 26165481,
+  "timestamp": 1791676799
+ }
+}

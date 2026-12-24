@@ -9,7 +9,7 @@ use tdh_core::vectors;
 fn all_tdh_vectors_pass() {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../vectors/tdh");
     let files = vectors::vector_files(&dir).expect("vector directory");
-    assert_eq!(files.len(), 108, "expected 108 calculation examples under vectors/tdh");
+    assert_eq!(files.len(), 117, "expected 117 calculation examples under vectors/tdh");
     let mut checks = 0;
     let mut failures = Vec::new();
     for f in &files {
@@ -20,7 +20,7 @@ fn all_tdh_vectors_pass() {
         }
     }
     assert!(failures.is_empty(), "failing vectors:\n{}", failures.join("\n"));
-    assert_eq!(checks, 1336, "check count changed from the upstream run");
+    assert_eq!(checks, 1589, "check count changed from the upstream run");
 }
 
 /// The runner must flag each file in `vectors/tdh-no-vector` as a format
@@ -46,13 +46,13 @@ fn every_no_vector_file_fails_as_no_vector() {
     assert!(wrong.is_empty(), "files not refused as no vector:\n{}", wrong.join("\n"));
 }
 
-/// Examples 108 through 118 cover the fixed cutoff for links and supplied
+/// Examples 108 through 118 and 127 cover the fixed cutoff for links and supplied
 /// membership in `tdh-v1.5`.
 #[test]
 fn the_consolidation_source_vectors_pass() {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../vectors/tdh-v15");
     let files = vectors::vector_files(&dir).expect("vector directory");
-    assert_eq!(files.len(), 11, "expected 11 grouping examples under vectors/tdh-v15");
+    assert_eq!(files.len(), 12, "expected 12 grouping examples under vectors/tdh-v15");
     let mut failures = Vec::new();
     let mut checks = 0;
     for f in &files {

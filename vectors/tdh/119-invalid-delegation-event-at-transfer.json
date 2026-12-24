@@ -1,0 +1,40 @@
+{
+ "description": "No result: a delegation event at the (block, logIndex) of a decoded transfer (S3.1, S3.2).",
+ "params": {
+  "season_starts": [
+   1
+  ]
+ },
+ "transfers": [
+  {
+   "block": 1001,
+   "tx_index": 0,
+   "log_index": 0,
+   "batch_pos": 0,
+   "timestamp": 1783036799,
+   "tx": "0x00000000000000000000000000000000000000000000000000000000000f4628",
+   "contract": "memes",
+   "token": 1,
+   "from": "0x0000000000000000000000000000000000000000",
+   "to": "0x00000000000000000000000000000000000000a1",
+   "amount": 1
+  }
+ ],
+ "consolidation_events": [
+  {
+   "block": 1001,
+   "tx_index": 0,
+   "log_index": 0,
+   "kind": "REGISTER",
+   "from": "0x00000000000000000000000000000000000000a1",
+   "to": "0x00000000000000000000000000000000000000b2",
+   "collection": "memes"
+  }
+ ],
+ "expected_invalid": "a delegation event at the log position of a transfer (S3.1)",
+ "derivation": "S3.1: a block and a logIndex identify one log. S3.2: a delegation event cannot occupy the position of a transfer. Block 1001, logIndex 0 is given as the mint of Meme 1 to A = 0x...a1 and as A's registration of B = 0x...b2. The Memes contract emits the first and the delegation contract the second, so no one log yields both. The two items share the txIndex, each list is consistent by itself, and the registration alone confirms no pair, so without this rule the cycle has a result.",
+ "cycle": {
+  "block": 26165481,
+  "timestamp": 1791676799
+ }
+}

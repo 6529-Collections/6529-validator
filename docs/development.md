@@ -102,7 +102,7 @@ Start with the first implementation.
 cargo run --locked --offline -q -p tdh-core --bin tdh-vectors -- vectors/tdh
 ~~~
 
-Expect 108 of 108 examples to pass, with 1,336 checks. To check both
+Expect 117 of 117 examples to pass, with 1,589 checks. To check both
 implementations against the same files, run the two test programs.
 
 ~~~sh

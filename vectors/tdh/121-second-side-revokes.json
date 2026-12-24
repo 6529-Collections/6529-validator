@@ -1,0 +1,201 @@
+{
+ "description": "Pair state: the side that registered second revokes. Its direction goes and the other stays, so the pair is unconfirmed until that side registers again (S6.2).",
+ "params": {
+  "season_starts": [
+   1
+  ]
+ },
+ "transfers": [
+  {
+   "block": 1001,
+   "tx_index": 0,
+   "log_index": 0,
+   "batch_pos": 0,
+   "timestamp": 1783036799,
+   "tx": "0x00000000000000000000000000000000000000000000000000000000000f4628",
+   "contract": "memes",
+   "token": 1,
+   "from": "0x0000000000000000000000000000000000000000",
+   "to": "0x00000000000000000000000000000000000000a1",
+   "amount": 1
+  },
+  {
+   "block": 1002,
+   "tx_index": 0,
+   "log_index": 0,
+   "batch_pos": 0,
+   "timestamp": 1783036799,
+   "tx": "0x00000000000000000000000000000000000000000000000000000000000f4a10",
+   "contract": "memes",
+   "token": 1,
+   "from": "0x0000000000000000000000000000000000000000",
+   "to": "0x00000000000000000000000000000000000000c3",
+   "amount": 1
+  },
+  {
+   "block": 3001,
+   "tx_index": 0,
+   "log_index": 0,
+   "batch_pos": 0,
+   "timestamp": 1790812799,
+   "tx": "0x00000000000000000000000000000000000000000000000000000000002dcaa8",
+   "contract": "memes",
+   "token": 1,
+   "from": "0x00000000000000000000000000000000000000a1",
+   "to": "0x00000000000000000000000000000000000000b2",
+   "amount": 1
+  },
+  {
+   "block": 3002,
+   "tx_index": 0,
+   "log_index": 0,
+   "batch_pos": 0,
+   "timestamp": 1790812799,
+   "tx": "0x00000000000000000000000000000000000000000000000000000000002dce90",
+   "contract": "memes",
+   "token": 1,
+   "from": "0x00000000000000000000000000000000000000c3",
+   "to": "0x00000000000000000000000000000000000000d4",
+   "amount": 1
+  }
+ ],
+ "consolidation_events": [
+  {
+   "block": 2001,
+   "tx_index": 0,
+   "log_index": 0,
+   "kind": "REGISTER",
+   "from": "0x00000000000000000000000000000000000000a1",
+   "to": "0x00000000000000000000000000000000000000b2",
+   "collection": "memes",
+   "timestamp": 1786492799
+  },
+  {
+   "block": 2002,
+   "tx_index": 0,
+   "log_index": 0,
+   "kind": "REGISTER",
+   "from": "0x00000000000000000000000000000000000000b2",
+   "to": "0x00000000000000000000000000000000000000a1",
+   "collection": "memes",
+   "timestamp": 1786579199
+  },
+  {
+   "block": 2003,
+   "tx_index": 0,
+   "log_index": 0,
+   "kind": "REGISTER",
+   "from": "0x00000000000000000000000000000000000000c3",
+   "to": "0x00000000000000000000000000000000000000d4",
+   "collection": "memes",
+   "timestamp": 1786665599
+  },
+  {
+   "block": 2004,
+   "tx_index": 0,
+   "log_index": 0,
+   "kind": "REGISTER",
+   "from": "0x00000000000000000000000000000000000000d4",
+   "to": "0x00000000000000000000000000000000000000c3",
+   "collection": "memes",
+   "timestamp": 1786751999
+  },
+  {
+   "block": 2005,
+   "tx_index": 0,
+   "log_index": 0,
+   "kind": "REVOKE",
+   "from": "0x00000000000000000000000000000000000000b2",
+   "to": "0x00000000000000000000000000000000000000a1",
+   "collection": "memes",
+   "timestamp": 1786838399
+  },
+  {
+   "block": 2006,
+   "tx_index": 0,
+   "log_index": 0,
+   "kind": "REVOKE",
+   "from": "0x00000000000000000000000000000000000000d4",
+   "to": "0x00000000000000000000000000000000000000c3",
+   "collection": "memes",
+   "timestamp": 1786924799
+  },
+  {
+   "block": 2007,
+   "tx_index": 0,
+   "log_index": 0,
+   "kind": "REGISTER",
+   "from": "0x00000000000000000000000000000000000000d4",
+   "to": "0x00000000000000000000000000000000000000c3",
+   "collection": "memes",
+   "timestamp": 1787011199
+  }
+ ],
+ "expected": {
+  "H": 2,
+  "rates": {
+   "memes#1": 100
+  },
+  "identities": {
+   "0x00000000000000000000000000000000000000b2": {
+    "balance": 1,
+    "raw": 10,
+    "base": 10,
+    "boost_c": 100,
+    "final": 10,
+    "rate_e4": 10000
+   },
+   "0x00000000000000000000000000000000000000c3-0x00000000000000000000000000000000000000d4": {
+    "balance": 1,
+    "raw": 100,
+    "base": 100,
+    "boost_c": 100,
+    "final": 100,
+    "rate_e4": 10000
+   }
+  },
+  "wallets": {
+   "0x00000000000000000000000000000000000000c3": {
+    "balance": 0,
+    "raw": 0,
+    "base": 0,
+    "boost_c": 100,
+    "final": 0,
+    "rate_e4": 0
+   },
+   "0x00000000000000000000000000000000000000d4": {
+    "balance": 1,
+    "raw": 100,
+    "base": 100,
+    "boost_c": 100,
+    "final": 100,
+    "rate_e4": 10000
+   }
+  },
+  "absent": [
+   "0x00000000000000000000000000000000000000a1",
+   "0x00000000000000000000000000000000000000a1-0x00000000000000000000000000000000000000b2"
+  ],
+  "totals": {
+   "final": 110,
+   "base": 110,
+   "raw": 110,
+   "final_excluding_sinks": 110
+  },
+  "clusters": [
+   [
+    "0x00000000000000000000000000000000000000c3",
+    "0x00000000000000000000000000000000000000d4"
+   ]
+  ],
+  "unclustered": [
+   "0x00000000000000000000000000000000000000a1",
+   "0x00000000000000000000000000000000000000b2"
+  ]
+ },
+ "derivation": "A = 0x...a1 registers towards B = 0x...b2 first and B confirms (blocks 2001 and 2002). B, the second side, then revokes (2005): B's direction goes, A's stays, and the pair waits for confirmation. It gets none, so A and B are not a group. C = 0x...c3 and D = 0x...d4 do the same (2003, 2004 and 2006), then D registers again (2007): C's registration still stands, so this one event confirms the pair and C-D is a group. In vector 93 the side that registered first revokes. E = H = 2, rate 1.00. A and C each mint a copy 100 days before T and send it on 10 days before T. B is outside A's identity, so its copy starts again: raw 10, final 10; ignoring B's revocation would give 100. D is in C's identity, so its copy keeps its 100 days: final 100; deleting the whole pair when D revoked would leave D's new registration unconfirmed and give 10. Meme 1 is the only eligible Meme, one copy is one full set and season 1 is open, so every beta is 1.00. A holds nothing and is in no group: no record. Total 110.",
+ "cycle": {
+  "block": 26165481,
+  "timestamp": 1791676799
+ }
+}

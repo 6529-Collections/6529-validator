@@ -1,4 +1,4 @@
-//! The 108 TDH v1.4 conformance vectors in `vectors/tdh`: every block P26 §13
+//! The 117 TDH v1.4 conformance vectors in `vectors/tdh`: every block P26 §13
 //! makes normative. `legacy_expected` and `effective_time_variant` describe
 //! other rules and are not checked.
 //!
@@ -547,6 +547,15 @@ fn invalid_matches(err: &NoResult, reason: &str) -> Result<(), String> {
     } else if reason.starts_with("consolidation_ungated_max_wallets must be at least 2") {
         // vector 101
         *err == InputInvalid::Registry(RegistryError::ConsolidationUngatedMaxWallets)
+    } else if reason.starts_with("a delegation event at the log position of a transfer") {
+        // vector 119
+        matches!(err, InputInvalid::DuplicateLog { .. })
+    } else if reason.starts_with("transfers at one log position differ in txIndex") {
+        // vector 120
+        matches!(err, InputInvalid::InconsistentLogPosition { .. })
+    } else if reason.starts_with("the network's final TDH is 2^53 or more") {
+        // vector 126
+        *err == InputInvalid::OutOfRange(RangeLimit::TotalFinal)
     } else if let Some(field) = reason.strip_prefix("transfers at one log position differ in ") {
         // vectors 85-87: "... differ in recipient (S3.1)", sender, contract
         let field = field.split(' ').next().unwrap_or_default();
@@ -680,6 +689,14 @@ fn exact_invalid_input(name: &str, reg: &Registry) -> InputInvalid {
         "100-invalid-delegation-event-after-cutoff.json" => InputInvalid::EventAfterCutoff { block: 26_215_700 },
         // consolidation_ungated_max_wallets 1
         "101-invalid-ungated-max-wallets.json" => InputInvalid::Registry(RegistryError::ConsolidationUngatedMaxWallets),
+        // (1001, 0): the mint of Meme 1 to A and A's registration of B
+        "119-invalid-delegation-event-at-transfer.json" => InputInvalid::DuplicateLog { block: 1001, log_index: 0 },
+        // (1001, 0): batchPos 0 in transaction 0, batchPos 1 in transaction 1
+        "120-invalid-transfers-at-one-position-tx-index.json" => {
+            InputInvalid::InconsistentLogPosition { block: 1001, log_index: 0, tx_index: 1 }
+        }
+        // 100 finals of 9 x 10^13 and one of 7,199,254,740,992
+        "126-invalid-network-final-range.json" => InputInvalid::OutOfRange(RangeLimit::TotalFinal),
         other => panic!("{other}: a negative vector without an exact error"),
     }
 }
@@ -1249,6 +1266,15 @@ vectors! {
     v105_raw_log_clusters => "105-raw-log-clusters.json",
     v106_format_members => "106-format-members.json",
     v107_unicode_strings => "107-unicode-strings.json",
+    v119_invalid_delegation_event_at_transfer => "119-invalid-delegation-event-at-transfer.json",
+    v120_invalid_transfers_at_one_position_tx_index => "120-invalid-transfers-at-one-position-tx-index.json",
+    v121_second_side_revokes => "121-second-side-revokes.json",
+    v122_carried_copies_keep_order => "122-carried-copies-keep-order.json",
+    v123_season_bonus_stops_at_twenty => "123-season-bonus-stops-at-twenty.json",
+    v124_registry_editions => "124-registry-editions.json",
+    v125_registry_boosts => "125-registry-boosts.json",
+    v126_invalid_network_final_range => "126-invalid-network-final-range.json",
+    v128_cutoff_block_at_midnight => "128-cutoff-block-at-midnight.json",
 }
 
 /// Refuse each file in `vectors/tdh-no-vector` with [`common::NoVector`]
@@ -1295,7 +1321,7 @@ fn strings_are_unicode_scalar_values() {
     assert!(parse_bytes(text.as_bytes(), &[]).is_ok());
 }
 
-/// Every file in `vectors/tdh` has a test above, and there are 108.
+/// Every file in `vectors/tdh` has a test above, and there are 117.
 #[test]
 fn every_vector_file_is_run() {
     let mut on_disk: Vec<String> = std::fs::read_dir(vectors_dir())
@@ -1307,11 +1333,11 @@ fn every_vector_file_is_run() {
     let mut listed: Vec<String> = FILES.iter().map(|s| s.to_string()).collect();
     listed.sort();
     assert_eq!(on_disk, listed);
-    assert_eq!(listed.len(), 108);
+    assert_eq!(listed.len(), 117);
 }
 
 /// Check the expected results and rejection reasons in examples 108
-/// through 118 under `vectors/tdh-v15`.
+/// through 118 and 127 under `vectors/tdh-v15`.
 #[test]
 fn the_consolidation_source_vectors() {
     let mut names: Vec<String> = std::fs::read_dir(v15_dir())
@@ -1320,7 +1346,7 @@ fn the_consolidation_source_vectors() {
         .filter(|n| n.ends_with(".json"))
         .collect();
     names.sort();
-    assert_eq!(names.len(), 11);
+    assert_eq!(names.len(), 12);
     let reg = Registry::tdh_v1_4();
     let mut checks = 0;
     for name in &names {
