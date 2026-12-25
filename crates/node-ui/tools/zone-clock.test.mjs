@@ -9,8 +9,9 @@ const { setImmediate: settle } = await import("node:timers/promises");
 const { installDom, textOf } = await import("./dom.mjs");
 const { DAY, state, status } = await import("./fixtures.mjs");
 
-async function page(t, iso, local = true) {
+async function page(t, iso, local = true, nodeIso = iso) {
   const now = Date.parse(iso);
+  const nodeNow = Date.parse(nodeIso);
   t.mock.timers.enable({ apis: ["Date"], now });
   const { win } = installDom();
   const root = document.createElement("div");
@@ -23,7 +24,7 @@ async function page(t, iso, local = true) {
   win.setInterval = (fn) => intervals.push(fn);
   globalThis.requestAnimationFrame = (fn) => frames.push(fn);
 
-  const node = state(status({ today: Math.floor(now / 1000 / DAY), now: now / 1000 }));
+  const node = state(status({ today: Math.floor(nodeNow / 1000 / DAY), now: nodeNow / 1000 }));
   const replies = {
     "/api/v1/session": node.session,
     "/api/v1/setup": { settings: { local_time: local } },
@@ -85,6 +86,13 @@ test("Last heard keeps the last answer's date, time and width across midnight an
 test("Last heard keeps the UTC date across midnight when local time is off", async (t) => {
   const { clock, disconnect } = await page(t, "2027-10-30T23:59:00Z", false);
   t.mock.timers.tick(120000);
+  await disconnect();
+  assert.equal(textOf(clock()), "Sat 30 Oct Last heard 23:59 UTC");
+  assert.ok(!clock().classList.contains("local"));
+});
+
+test("Last heard stays on the validator's clock when the browser clock differs", async (t) => {
+  const { clock, disconnect } = await page(t, "2027-10-31T00:01:00Z", false, "2027-10-30T23:59:00Z");
   await disconnect();
   assert.equal(textOf(clock()), "Sat 30 Oct Last heard 23:59 UTC");
   assert.ok(!clock().classList.contains("local"));

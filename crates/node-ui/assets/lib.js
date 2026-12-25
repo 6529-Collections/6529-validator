@@ -456,7 +456,7 @@ export function dayDate(n, year) {
 export const monthName = (n) => { const d = new Date(n * DAY * 1000); return `${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
 export const monthStart = (n) => { const d = new Date(n * DAY * 1000); return Math.floor(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1) / 1000 / DAY); };
 // "20:30" in this machine's time, or in UTC while the page shows UTC.
-export const hhmm = (unix) => (LOCAL ? T_HERE : T_UTC).format(new Date(unix * 1000));
+export const hhmm = (unix) => (utcHere(unix) ? T_UTC : T_HERE).format(new Date(unix * 1000));
 export const hhmmUtc = (unix) => T_UTC.format(new Date(unix * 1000));
 // Compact labels in the event list and the validator table.
 export const shortTime = (unix) => `${hhmm(unix)}${utcHere(unix) ? " UTC" : ""}`;

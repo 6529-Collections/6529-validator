@@ -110,3 +110,16 @@ test("Tor restart wording states both zones when a clock change splits the two t
   assert.match(V.onionWords(fallBack), /at 00:45 and won't restart it again before 01:15 UTC\.$/);
   assert.match(V.onionWords(springForward), /at 00:45 and won't restart it again before 01:15 UTC\.$/);
 });
+
+test("hhmm and shortTime stay in UTC if the machine moves to UTC+0 after load", async (t) => {
+  t.after(() => { process.env.TZ = "Europe/London"; });
+  process.env.TZ = "Europe/Paris";
+  const LParis = await import("../assets/lib.js?tz=paris");
+  t.after(() => LParis.setLocalTime(false));
+  LParis.setLocalTime(true);
+  const dec24 = unix("2026-12-24T13:00:00Z");
+  assert.equal(LParis.hhmm(dec24), "14:00");
+  process.env.TZ = "Europe/London";
+  assert.equal(LParis.hhmm(dec24), "13:00");
+  assert.equal(LParis.shortTime(dec24), "13:00 UTC");
+});

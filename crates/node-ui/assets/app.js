@@ -592,9 +592,9 @@ const onTab = (on) => (on === "cert" ? "home" : on);
 function topbar(T, d) {
   const O = machine(S);
   const st = S.status;
-  // The date, time and width follow one instant. After losing contact,
-  // keep the date of the last answer even if midnight has passed.
-  const clockAt = S.lost && S.fetchedAt ? Math.floor(S.fetchedAt / 1000) : S.now();
+  // The date, time and width follow one instant on the validator's clock.
+  // After losing contact, keep the date and time of the last answer.
+  const clockAt = S.lost && st ? st.now_unix : S.now();
   const clockWords = () => [h("b", { id: "clockdate" }, localDate(clockAt)), " ", h("span", { id: "clocktime" }, S.lost ? lastHeard(clockAt) : clockText(clockAt))];
   // As wide as its widest words: UTC alone, or this computer's time too.
   const clock = st ? h("div", { class: utcHere(clockAt) ? "clock" : "clock local" }, clockWords()) : null;
