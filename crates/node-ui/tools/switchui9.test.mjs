@@ -6,10 +6,12 @@
 //
 //   node --test crates/node-ui/tools/switchui9.test.mjs
 
-import { test } from "node:test";
-import assert from "node:assert/strict";
-import { installDom, textOf, all } from "./dom.mjs";
-import { DAY, ACCOUNT, rec, grant, status, state, actions, cert, outcome } from "./fixtures.mjs";
+process.env.TZ = "America/New_York";
+
+const { test } = await import("node:test");
+const assert = (await import("node:assert/strict")).default;
+const { installDom, textOf, all } = await import("./dom.mjs");
+const { DAY, ACCOUNT, rec, grant, status, state, actions, cert, outcome } = await import("./fixtures.mjs");
 
 const { store } = installDom();
 const L = await import("../assets/lib.js");
@@ -61,7 +63,7 @@ test("the date is the network's own: a test network's day, and this computer's t
   const S = day(20759, 20760);
   assert.match(textOf(notes(S)[0]), /^Signed TDH restarts Tue 3 Nov, 00:00 UTC\./);
   L.setLocalTime(true);
-  assert.match(V.switchNotice(day(FROM - 1, FROM)).line, /^Signed TDH restarts \w{3} \d{1,2} Nov, \d\d:\d\d (your time \(00:00 UTC\)|UTC)\.$/);
+  assert.equal(V.switchNotice(day(FROM - 1, FROM)).line, "Signed TDH restarts Sat 7 Nov, 19:00 your time (Sun 00:00 UTC).");
   L.setLocalTime(false);
 });
 

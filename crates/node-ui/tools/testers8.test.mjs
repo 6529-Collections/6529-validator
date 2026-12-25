@@ -145,9 +145,8 @@ test("B134: the choice is the install's, read from its settings, config.toml's f
   assert.equal(L.localTimeOf(SETUP(false, true)), true);
   assert.equal(L.localTimeOf(SETUP(true, false)), false);
   // app.js sets it from the settings before each draw, a pressed switch
-  // first, and the stopped clock follows it
+  // first. zone-clock.test.mjs checks the stopped clock in both settings.
   assert.match(APP, /const local = S\.localTimePending != null \? S\.localTimePending : localTimeOf\(S\.setup\);\n    setLocalTime\(local\);/);
-  assert.match(APP, /`Last heard \$\{clockText\(Math\.floor\(S\.fetchedAt \/ 1000\)\)\}`/);
   assert.doesNotMatch(APP, /toTimeString|getHours/);
 });
 
@@ -180,14 +179,14 @@ test("B134: Settings › Appearance › Show this computer's time, off by defaul
   assert.doesNotMatch(textOf(P.settings(on, actions(), "").main.querySelector("div#appearance")), /next start/);
 });
 
-test("B134: the Network page says which time its signature times are in", () => {
+// zone-london.test.mjs checks the Network signature and its caption across a clock change.
+test("B134: recent events use UTC unless the holder selects local time", () => {
   L.setLocalTime(false);
-  const src = readFileSync(new URL("../assets/network.js", import.meta.url), "utf8");
-  // rc.10: UTC in the mark itself; the caption only for this computer's own zone
-  assert.match(src, /Signed \$\{timeOf\(k\.signed_unix\)\}\$\{utcHere\(\) \? " UTC" : ""\}/);
-  assert.match(src, /ownTime && !utcHere\(\) \? `\$\{O\.This\}'s time is when it signed, in your time zone\. `/);
-  const views = readFileSync(new URL("../assets/views.js", import.meta.url), "utf8");
-  assert.match(views, /\$\{hhmm\(Math\.floor\(e\.unix_ms \/ 1000\)\)\}\$\{utcHere\(\) \? " UTC" : ""\}/, "the app's events: UTC said");
+  const S = { progress: { events: [{ unix_ms: Date.UTC(2026, 10, 2, 0, 15), text: "Started" }] } };
+  assert.match(textOf(V.eventsFold(S)), /00:15 UTC Started/);
+  L.setLocalTime(true);
+  assert.match(textOf(V.eventsFold(S)), /16:15 Started/);
+  L.setLocalTime(false);
 });
 
 // ---------------------------------------------------------------- the ring's 2/3 mark

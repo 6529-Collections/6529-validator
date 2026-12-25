@@ -139,7 +139,7 @@ test("the measure: everything, without the time, this computer as its glyph, the
   assert.match(CSS, /\.topbar\.noword \.topend \.status \.sword \{ position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect\(0 0 0 0\); white-space: nowrap; \}/);
   // the time as wide as its words: UTC alone, or this computer's time too
   assert.match(CSS, /\.topbar \.clock \{ width: 96px; flex: none; white-space: normal; \}\n  \.topbar \.clock\.local \{ width: 176px; \}/);
-  assert.match(APP, /const clock = st \? h\("div", \{ class: utcHere\(\) \? "clock" : "clock local" \}, clockWords\(\)\) : null;/);
+  // zone-clock.test.mjs checks the clock's width class on the running page.
   const fit = APP.slice(APP.indexOf("function fitBar() {"), APP.indexOf("\n}\n", APP.indexOf("function fitBar() {")));
   // the tabs fit when they show and the bar's right end stays inside its edge
   assert.match(fit, /const fits = \(f\) => \(f\.startsWith\("fold"\) \|\| \(!!mid && mid\.getClientRects\(\)\.length > 0\)\) && end\.getBoundingClientRect\(\)\.right <= edge\(\) \+ 0\.5;/);
