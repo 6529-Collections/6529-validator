@@ -426,7 +426,7 @@ test("Check it yourself names the file it saves and a command that runs as print
   assert.doesNotMatch(textOf(main), /counted TDH/);
   // 1 Dec: the holder's part in one line under the count; the
   // receipt and the second result under "Details"
-  assert.match(textOf(main), /This computer signed it for your identity\./);
+  assert.match(textOf(main), /Your node signed\./);
   assert.match(textOf(main), /Details/);
   assert.doesNotMatch(textOf(main), /The full receipt/);
   // a test network: the data folder, never a genesis.json
@@ -661,7 +661,7 @@ test("Welcome: no thin tier row, no 'Rack tier', Tor off named as the private co
   assert.match(t, /Private connection Off Usual in a data center\./);
   assert.match(t, /Private connection\. Other validators and Ethereum servers see this server's address, as they see any server's\./);
   // a data center makes and votes on the chain's blocks
-  assert.match(t, /It also makes and votes on blocks of the 6529 chain, earning \$fake6529\./);
+  assert.match(t, /It also makes and votes on blocks, earning \$fake6529\./);
   assert.doesNotMatch(t, /\(data center\)/);
   assert.doesNotMatch(t, /Tor: off/);
   assert.match(t, /Set/);
@@ -726,7 +726,7 @@ test("before day one, Welcome and the key step invite the holder to the first da
   // round 6: the date in words, with the count (the meter draws weight)
   // language round 5: computers set up, never "an authorization" before
   // the holder knows what one is
-  assert.match(w, /The network starts Sun 1 Nov · 6 computers set up so far Use this computer to help run the 6529 network/);
+  assert.match(w, /The network starts Sun 1 Nov · 6 computers set up so far Help run 6529 from this computer/);
   // the key step: the first signature's day, the one date (language round 5)
   const made = status({ today: R0, cycles: [rec(R0, "OPEN")], pending: ["GRANT"] });
   assert.match(words(U.lockKey(state(made), actions())), /Once your wallet authorizes it, this computer signs each day by itself, from Sun 1 Nov\./);

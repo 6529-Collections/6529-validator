@@ -418,7 +418,7 @@ export function welcome(S, A) {
     // What it does since rc.16, both halves (14 Nov: Welcome spoke
     // only of the daily TDH; the validator also makes and votes on the
     // 6529 chain's blocks, and earns its test currency there).
-    h("h1.display-xl.rise.d1.mt14", { "data-answer": "" }, test ? `Use ${thisM} to help check TDH.` : `Use ${thisM} to help run the 6529 network.`),
+    h("h1.display-xl.rise.d1.mt14", { "data-answer": "" }, test ? `Use ${thisM} to help check TDH.` : `Help run 6529 from ${thisM}.`),
     // One sentence. A
     // newcomer had never heard the word "validators" and couldn't tell a
     // program from a computer or a person, on the first line of the first
@@ -426,7 +426,7 @@ export function welcome(S, A) {
     h("p.lede.rise.d2", { "data-answer": "" }, test ? "Once a day, it computes the test network's TDH and signs it, like the network's other computers."
       // Every validator makes and votes on blocks, at home over Tor too
       // (node chain_engine run.rs duties; 14 Nov).
-      : `Each day it computes everyone's TDH from Ethereum and signs it. It also makes and votes on blocks of the 6529 chain, earning ${currencyOf(S)}.`),
+      : `Each day it computes and signs everyone's TDH. It also makes and votes on blocks, earning ${currencyOf(S)}.`),
     h("ul.list.promises.rise.d2.mw600.mb24", { "data-answer": "" },
       // Everything the key signs, and nothing it doesn't (The claim "only the day's TDH result and two reports"
       // left out the possession proof each authorizing wallet gets, keys
@@ -698,7 +698,7 @@ export function lockKey(S, A) {
     // (which wallet, and consolidation, are the
     // Authorize step's, where B28's sentence is). 20 words at
     // most (docs/ui-words.md: 22 and 23).
-    h("p.lede.rise.d2", { "data-answer": "" }, made ? "It's separate from your wallet and its seed phrase. Next, your wallet authorizes it with one signature."
+    h("p.lede.rise.d2", { "data-answer": "" }, made ? "It isn't your wallet's key. Next, authorize it with one signature."
       : `The key stays on ${O.this}. Your wallet then lets it sign for your identity.`),
     h("div.rise.d3.mw560", form)), h("aside.side.rise.d2", side))));
   return { top: { setup: 1 }, main, foot: { setup: true }, title: "Your key" };

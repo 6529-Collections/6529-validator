@@ -209,7 +209,7 @@ test("two results: who looks into it, and that the holder has nothing to do", ()
   // this computer's part in one line; no "Other result" in the bar
   assert.equal(textOf(all(v.main, "h1")[0]), `${L.dayDate(T)} is agreed.`);
   assert.equal(textOf(all(v.main, "p.lede")[0]), "Of the 30 identities your validator sees, 27 signed it.");
-  assert.match(t, /This computer signed a different result\. That isn't a fault\. Nothing to do\./);
+  assert.match(t, /Your node signed a different result\. That isn't a fault\. Nothing to do\./);
   assert.equal(v.top.status, "ok");
   assert.match(t, /Both results are public, so the validator's developers can compare them\. They look into every day with two results until they find the cause\./);
   assert.doesNotMatch(t, /Nobody can tell yet/);

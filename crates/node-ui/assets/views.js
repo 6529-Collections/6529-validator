@@ -4117,6 +4117,8 @@ export function signedToday(S, d, ld) {
 export const DAY_CARD = {
   // the headline, `d` the day's date
   agreedHead: (d) => `${d} is agreed.`,
+  // by the 6529 chain: the headline names it, so no line under it does
+  chainAgreedHead: (d) => `The 6529 chain has agreed ${d}.`,
   notAgreedHead: (d) => `${d} isn't agreed on the 6529 chain yet.`,
   signingHead: (d) => `${d} is being signed.`,
   notAgreedP2pHead: (d) => `${d} wasn't agreed.`,
@@ -4129,8 +4131,7 @@ export const DAY_CARD = {
     return of ? `Of the ${plural(of, "identity", "identities")} ${SEEN}, ${fmt(k)} ${did}` : `${plural(k, "identity", "identities")} ${did}`;
   },
   // the chain's verdict, where the count of who signed stood
-  agreed: "The 6529 chain agreed it.",
-  soFar: (sh) => `${sh} of the TDH on the 6529 chain has signed it so far. A day is agreed once more than 2/3 has.`,
+  soFar: (sh) => `${sh} of the TDH on the 6529 chain has signed. It needs more than 2/3.`,
   // the certificate page, of its own result: another than the chain's,
   // or one the page can't match with the chain's
   agreedOther: "The 6529 chain agreed another result.",
@@ -4152,26 +4153,28 @@ export const DAY_CARD = {
   agreementSoFar: (sh) => `Not agreed on the 6529 chain yet, ${sh} of its TDH so far.`,
   agreementPending: "Not agreed on the 6529 chain yet. It holds no signatures of the day yet.",
   // while the node catches up with the chain
-  catchingUp: (t, d) => `${t} is still catching up with the 6529 chain, so the chain may be further on with ${d} than it shows.`,
-  // this computer's part, from the chain's day read
-  counted: (t) => `${t} signed it for your identity, and it counted toward the day's result.`,
-  countsSoFar: (t) => `${t} signed it for your identity, and it counts toward the result leading on the 6529 chain so far.`,
-  onChain: (t) => `${t} signed it for your identity on the 6529 chain.`,
-  notInBlock: (t) => `${t} signed it for your identity. Its signature isn't on the 6529 chain yet.`,
-  notInTime: (t) => `${t} didn't sign it on the 6529 chain in time to count toward the day's result.`,
-  differs: (t) => `${t} worked out a different result, so its signature didn't count toward the day's result. That isn't a fault.`,
-  differsNoSignature: (t) => `${t} worked out a different result from the one the 6529 chain agreed. That isn't a fault.`,
-  differsSoFar: (t) => `${t} worked out a different result from the one leading on the 6529 chain so far. That isn't a fault.`,
+  catchingUp: (d) => `Your node is still catching up with the 6529 chain, which may be further on with ${d}.`,
+  // your node's part, from the chain's day read. "Successfully" says its
+  // signature counted toward the day's result, only where the read shows
+  // it (attestCounted); `today` that the day is today's here
+  counted: (today) => `Your node signed successfully${today ? " today" : ""}.`,
+  countsSoFar: "Your node signed. It counts toward the result leading on the 6529 chain so far.",
+  onChain: "Your node signed on the 6529 chain.",
+  notInBlock: "Your node signed. Its signature isn't on the 6529 chain yet.",
+  notInTime: "Your node didn't sign on the 6529 chain in time.",
+  differs: "Your node got a different result, so its signature didn't count toward the day's result. That isn't a fault.",
+  differsNoSignature: "Your node got a different result from the 6529 chain's. That isn't a fault.",
+  differsSoFar: "Your node got a different result from the one leading so far. That isn't a fault.",
   // this computer's part from the network's certificates, where the
   // chain's read says nothing of it: its key in this certificate (and,
   // while the chain still needs it, that it hasn't signed there), its
   // identity's signature from another computer, or another result
-  signedHere: (t, notOnChain, yet) => `${t} signed it for your identity.${notOnChain ? ` It hasn't signed on the 6529 chain${yet ? " yet" : ""}.` : ""}`,
-  signedElsewhere: (t, open, onChain) => `Your identity signed it from another computer. ${t} ${open ? "hasn't signed it yet" : "didn't sign it"}.${onChain ? " It signed on the 6529 chain." : ""}`,
-  signedOther: (t) => `${t} signed a different result. That isn't a fault.`,
+  signedHere: (notOnChain, yet) => `Your node signed.${notOnChain ? ` It hasn't signed on the 6529 chain${yet ? " yet" : ""}.` : ""}`,
+  signedElsewhere: (t, open, onChain) => `Your identity signed from another computer. ${t} ${open ? "hasn't signed yet" : "didn't sign"}.${onChain ? " It signed on the 6529 chain." : ""}`,
+  signedOther: "Your node signed a different result. That isn't a fault.",
   // another result, only where the chain counted one
-  otherPassed: (sh) => `Some validators signed a different result on the 6529 chain, ${sh} of the TDH. It doesn't change the day.`,
-  otherSoFar: (sh) => `So far some validators have signed a different result on the 6529 chain, ${sh} of the TDH.`,
+  otherPassed: (sh) => `On the 6529 chain, ${sh} of the TDH signed a different result. It doesn't change the day.`,
+  otherSoFar: (sh) => `On the 6529 chain, ${sh} of the TDH has signed a different result so far.`,
   // another result as this computer sees it, where the chain holds no
   // tally of the day (`p` its share, `settled` the day agreed), or with
   // no figures, on `when` (today, yesterday, on a date)
@@ -4263,7 +4266,7 @@ export function signedCount(S, c, o = {}) {
 export function dayHeadline(S, day, c, tm) {
   const cb = chainBar(S, day);
   const d = dayDate(day);
-  if (cb || chainPending(S, day)) return cb && cb.passed ? DAY_CARD.agreedHead(d) : tm.final ? DAY_CARD.notAgreedHead(d) : DAY_CARD.signingHead(d);
+  if (cb || chainPending(S, day)) return cb && cb.passed ? DAY_CARD.chainAgreedHead(d) : tm.final ? DAY_CARD.notAgreedHead(d) : DAY_CARD.signingHead(d);
   return c && c.level === "STRONG" ? DAY_CARD.agreedHead(d) : tm.final ? DAY_CARD.notAgreedP2pHead(d) : DAY_CARD.signingHead(d);
 }
 // Whether `c`'s result is the one the 6529 chain's tally leads with, or
@@ -4348,13 +4351,13 @@ function noOwnDay(S, day, rec) {
   const dayRoot = cd ? cd.own.root : null;
   return !dayRoot && !(rec && rec.cycle_root);
 }
-// The 6529 chain's verdict on a day it holds a tally of, in one line where
-// the count of who signed stood: agreed, else its share so far. Null
-// where the chain holds no tally of the day.
+// How far the 6529 chain is with a day it holds a tally of, in one line
+// where the count of who signed stood: its share so far. Null once it
+// agreed the day, which the headline says (dayHeadline), and where it
+// holds no tally of the day.
 export function chainVerdict(S, day) {
   const cb = chainBar(S, day);
-  if (!cb) return null;
-  return cb.passed ? DAY_CARD.agreed : DAY_CARD.soFar(share(cb.lead / cb.w));
+  return cb && !cb.passed ? DAY_CARD.soFar(share(cb.lead / cb.w)) : null;
 }
 // Once the chain applies the day, its tally stops. A certificate has its
 // own list and can include later signatures. Only pair the two when the
@@ -4413,6 +4416,9 @@ function nextApplied(S, cd) {
   const next = v && Array.isArray(v.days) ? v.days.find((x) => x.day === cd.day + 1) : null;
   return !!(next && next.applied);
 }
+// Whether a day is today by this machine's calendar, as Today's eyebrow
+// says it.
+const isToday = (S, day) => localDay(S.now ? S.now() : S.status.now_unix) === day;
 // This computer's part, on a day the 6529 chain holds a tally of, from
 // the chain's day read: its own dayRoot against the tally's, its keys'
 // attestation and the award rule's read. "Count" is counting toward the
@@ -4420,33 +4426,33 @@ function nextApplied(S, cd) {
 // says nothing of this computer (no result of its own, nothing signed
 // with the time to attest still open), and the certificate's line
 // stands.
-function chainPart(S, day, O) {
+function chainPart(S, day) {
   const cb = chainBar(S, day);
   if (!cb) return null;
   const cd = chainDayOf(S, day);
   const agrees = ownAgrees(cd);
   const at = cd.attest.state;
   if (agrees === false) {
-    if (!cb.passed) return { ok: false, line: DAY_CARD.differsSoFar(O.This) };
-    return { ok: false, line: at === "included" || at === "signed" ? DAY_CARD.differs(O.This) : DAY_CARD.differsNoSignature(O.This) };
+    if (!cb.passed) return { ok: false, line: DAY_CARD.differsSoFar };
+    return { ok: false, line: at === "included" || at === "signed" ? DAY_CARD.differs : DAY_CARD.differsNoSignature };
   }
   if (agrees !== true) return null;
   // counted toward the day's result once the day passed; before that,
   // toward this round's tally of the leading result only (tallies are
   // per round), so far
-  if (at === "included") return !attestCounted(S, cd) ? { ok: true, line: DAY_CARD.onChain(O.This) } : { ok: true, line: cb.passed ? DAY_CARD.counted(O.This) : DAY_CARD.countsSoFar(O.This) };
+  if (at === "included") return !attestCounted(S, cd) ? { ok: true, line: DAY_CARD.onChain } : { ok: true, line: cb.passed ? DAY_CARD.counted(isToday(S, day)) : DAY_CARD.countsSoFar };
   const aw = cd.award;
   // some of its keys' attestations in a block in time (an earlier round's)
-  if (aw && aw.keys_recorded > 0) return { ok: true, line: DAY_CARD.onChain(O.This) };
+  if (aw && aw.keys_recorded > 0) return { ok: true, line: DAY_CARD.onChain };
   // sent, in no block yet. The read holds "signed" only while the day is
   // in the attester's window (chain-node read/days.rs, driver attest.rs):
   // once the next day applied it reads none.
-  if (at === "signed") return { ok: !cd.applied, line: DAY_CARD.notInBlock(O.This) };
+  if (at === "signed") return { ok: !cd.applied, line: DAY_CARD.notInBlock };
   // the time to attest ended (the next day applied) with no attestation
   // of this computer's in a block: the window refuses it from then on
   // (chain-exec attest.rs), and the award rule's too_late says so
   const late = !!(aw && aw.state === "too_late" && (aw.keys || 0) > 0) || nextApplied(S, cd);
-  if (at === "none" && late) return { ok: false, line: DAY_CARD.notInTime(O.This) };
+  if (at === "none" && late) return { ok: false, line: DAY_CARD.notInTime };
   return null;
 }
 // The day's second result, in one small line under its own (1 Dec:
@@ -4464,7 +4470,7 @@ export function splitNote(S, day, rec, c) {
 }
 // While the node catches up with the chain and holds nothing of the day
 // on it yet (0.31.1): the chain may be further on.
-export const catchingUpLine = (S, day, O) => (chainCatchingUp(S, day) ? DAY_CARD.catchingUp(O.This, dayDate(day)) : null);
+export const catchingUpLine = (S, day, O) => (chainCatchingUp(S, day) ? DAY_CARD.catchingUp(dayDate(day)) : null);
 
 // The holder's part in a day, one line: the identity and this computer
 // said apart (1 Dec: "Signed, counted for your account" over "Your
@@ -4482,7 +4488,7 @@ export function yourPart(S, day, rec, c, O, o = {}) {
   // signature counted is the chain's to say (chainPart), unless `c` is a
   // result the chain's isn't (o.chain false: the certificate page of
   // another result).
-  const fromChain = o.chain === false ? null : chainPart(S, day, O);
+  const fromChain = o.chain === false ? null : chainPart(S, day);
   if (fromChain) return fromChain;
   const own = ownKey(rec);
   const here = !!(own && own.in_certificate) && ownRoot(rec, c);
@@ -4495,7 +4501,7 @@ export function yourPart(S, day, rec, c, O, o = {}) {
   const cd = cd0 && !(cd0.applied && cd0.final) && !cd0.catching_up ? cd0 : null;
   const onChain = cd ? ["included", "signed"].includes(cd.attest.state) : null;
   const chainYet = !!(cd && !cd.applied);
-  if (here) return { ok: true, line: DAY_CARD.signedHere(O.This, onChain === false, !!chainYet) };
+  if (here) return { ok: true, line: DAY_CARD.signedHere(onChain === false, !!chainYet) };
   if (idIn) return { ok: true, line: DAY_CARD.signedElsewhere(O.This, open, !!onChain) };
   return null;
 }
@@ -4562,7 +4568,7 @@ export function today(S, A) {
     // the chain's verdict where it holds the tally, else the count of who
     // signed; the second result's line is the chain's where the ring is.
     h1 = dayHeadline(S, n, c0, tm);
-    lede = chainVerdict(S, n) || signedCount(S, c0, { sofar: !tm.final });
+    lede = chainBar(S, n) ? chainVerdict(S, n) : signedCount(S, c0, { sofar: !tm.final });
     const two = splitNote(S, n, rec, c0);
     if (two) extra.push(h("p.cap.mt12.switchnote.splitnote", icon("info", "g dim"), h("span", two)));
     const behind = catchingUpLine(S, n, O);
@@ -4622,6 +4628,9 @@ export function today(S, A) {
     if (step === "alert") { calledOut = true; return h("div.btns", btn("See what needs you", { href: "/history", cls: "btn-primary", arrow: true })); }
     // Paused after today's signature: the card under the slot says so.
     if (step === "paused") { resumeShown = true; return d.paused ? h("div.btns", resumeButton(A)) : resumeAct(S, A, O); }
+    // Once the chain agreed the day and this node signed it, the lines over the
+    // slot say the day is done.
+    if (!next && part && part.ok && (chainBar(S, n) || {}).passed) return null;
     return nothingToDo(next);
   };
   // While this machine gets ready: the steps card, and the one step only
@@ -4983,7 +4992,7 @@ export function today(S, A) {
         const cd = chainDayOf(S, n);
         const signedOn = ["included", "signed"].includes(cd.attest.state) || !!(cd.award && cd.award.keys_recorded > 0);
         dayHead(dayTime(S, n, rec, c), c);
-        part = chainPart(S, n, O) || (c ? yourPart(S, n, rec, c, O) : null) || (signedOn ? null : { ok: false, line: missedLine });
+        part = chainPart(S, n) || (c ? yourPart(S, n, rec, c, O) : null) || (signedOn ? null : { ok: false, line: missedLine });
         if (!signedOn) {
           T.status = "calm";
           T.pillWord = dayWord === "today" ? null : DAY_CARD.missedPill;
@@ -5062,14 +5071,14 @@ export function today(S, A) {
         // where the 6529 chain holds the day's tally, its read says whether
         // this computer's signature counted; where it says nothing, the
         // line as before
-        const fromChain = mine ? null : chainPart(S, n, O);
+        const fromChain = mine ? null : chainPart(S, n);
         if (mine) part = yourPart(S, n, rec, c, O);
         else if (fromChain) part = fromChain;
         else {
           // the second-result line is this computer's own here (the
           // chain's, where it holds the day's tally, stays)
           if (!chainBar(S, n)) extra.length = 0;
-          part = { ok: false, line: DAY_CARD.signedOther(O.This) };
+          part = { ok: false, line: DAY_CARD.signedOther };
         }
       } else {
         h1 = DAY_CARD.twoResultsHead(dayDate(n));
@@ -5811,7 +5820,7 @@ export function certificate(S, A, day, t) {
   // Where the 6529 chain holds the day's tally and this result can be
   // its, the chain's read says it (yourPart); of a result that isn't the
   // chain's, the certificate's line, never the chain's.
-  const signedOther = ownOther || kp === "SIGNED_OTHER" ? { ok: false, line: DAY_CARD.signedOther(O.This) } : null;
+  const signedOther = ownOther || kp === "SIGNED_OTHER" ? { ok: false, line: DAY_CARD.signedOther } : null;
   const yp = cb && holds !== false ? yourPart(S, day, rec, c, O) || signedOther : signedOther || yourPart(S, day, rec, c, O, { chain: false });
   const record_ = h("div", { class: `record ${part ? "partial" : "final"}` },
     h("div.spread.wrapgap.mb6", h("span.label", "The record"), tm.word ? h(`span.tag.${tm.final ? "final" : "partial"}`, tm.word) : null),
@@ -5998,7 +6007,7 @@ export function certificate(S, A, day, t) {
   const sub = !cb ? signedCount(S, c, { sofar: !tm.final })
     : holds === true ? chainVerdict(S, day)
       : holds === false ? (cb.passed ? DAY_CARD.agreedOther : DAY_CARD.leadsOther)
-        : cb.passed ? DAY_CARD.agreedDay : DAY_CARD.notAgreedDay;
+        : cb.passed ? null : DAY_CARD.notAgreedDay;
   const note = splitNote(S, day, rec, c);
   const behind = catchingUpLine(S, day, O);
   const main = h("main#main.anim", { tabindex: "-1" }, h("div.wrap", backLink(),

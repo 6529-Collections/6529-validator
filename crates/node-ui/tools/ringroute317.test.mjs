@@ -140,7 +140,7 @@ test("this computer holds no signature of the day: the ring still has a slice pe
   const words = ringText(main);
   assert.ok(words.includes("Agreed") && words.includes("80.3% of TDH"), words.join(" | "));
   assert.ok(words.includes("Your identity") && words.includes("8.0M TDH · signed"), words.join(" | "));
-  assert.match(textOf(main.querySelector("figcaption.ringcap")), /^Each solid arc is an identity that signed on the 6529 chain, sized by its TDH\. The whole is the TDH that counts today\./);
+  assert.match(textOf(main.querySelector("figcaption.ringcap")), /^Each arc is an identity, sized by its TDH\./);
   assert.match(svg.getAttribute("aria-label"), /80\.3% of the TDH signed, more than 2\/3, so agreed; on the 6529 chain; 8 identities signed it\.$/);
 });
 
@@ -180,7 +180,7 @@ test("a list of another root than the ring's: not taken, the ring is split as fa
   const mm = model(S);
   assert.deepEqual(mm.slices, { you: 8 * M, seen: [20 * M, 15 * M, 10 * M, 5 * M, 2 * M], rest: W - 60 * M });
   const main = V.today(S, A()).main;
-  assert.match(textOf(main.querySelector("figcaption.ringcap")), /^Each solid arc is an identity this computer saw sign, sized by its TDH; the paler arc is the rest of the TDH that signed on the 6529 chain\./);
+  assert.match(textOf(main.querySelector("figcaption.ringcap")), /^Each arc is an identity, sized by its TDH; the paler arc is the rest that signed\./);
   assert.match(svgOf(main).getAttribute("aria-label"), /this computer saw 6 identities sign it\.$/);
   // and with no signature held here either: one arc
   assert.equal(model(scene({ signing: SIGNED, signingRoot: OTHER })).slices, null);
@@ -218,7 +218,7 @@ test("more identities than the list's 50: a slice each for the 50, the rest of t
   assert.ok(mm.slices.rest === W - 50 * M);
   const main = V.today(S, A()).main;
   assert.equal(cls(svgOf(main), "m-rest").length, 1);
-  assert.match(textOf(main.querySelector("figcaption.ringcap")), /^Each solid arc is an identity that signed on the 6529 chain, sized by its TDH; the paler arc is the rest of the TDH that signed there\./);
+  assert.match(textOf(main.querySelector("figcaption.ringcap")), /^Each arc is an identity, sized by its TDH; the paler arc is the rest that signed\./);
   assert.match(svgOf(main).getAttribute("aria-label"), /; more than 50 identities signed it\.$/);
   // exactly 50: no paler arc, and the count as it is
   const just = scene({ signing: fifty, weight: 50 * M });

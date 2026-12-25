@@ -880,7 +880,7 @@ export const purposeHow = (plan, w = { name: "your wallet", this: "this computer
   const n = plan && plan.keys ? plan.keys.length + (plan.keep_current ? 1 : 0) : 1;
   const these = !n ? `“These keys” are the keys listed under it in ${w.name}. Here there are none, so no key may sign for your identity.`
     : n > 1 || (plan && plan.keep_current) ? `“These keys” are the keys listed under it in ${w.name}, here your computers' keys.` : `“These keys” are the keys listed under it in ${w.name}, here only ${w.this}'s.`;
-  return howBox(`${these} “TDH roots” are the daily results, each packed into one short code. “This account” is your identity, or this wallet alone if it's in no identity.${n ? " Signing allows nothing beyond the sentence." : ""}`, "keys", "authorize", "What it means");
+  return howBox(`${these} “TDH roots” are the daily results. “This account” is your identity, or this wallet if it has none.`, "keys", "authorize", "What it means");
 };
 // Its two folds on one line under it (14 Nov: no fold alone on a
 // line below the card).
@@ -943,7 +943,7 @@ function checkCard(S, G, pubkeys, variant) {
     h("b", `Two things to check in ${name}`),
     h("div.spread.wrapgap.mt8", h("p.small.dim", `1. ${pubkeys.length > 1 ? "In this order, the keys end in" : "The key ends in"}`),
       h("div.stack", pubkeys.map((p) => keycode(p)))),
-    h("p.cap.mt8", `2. At the top, ${name} shows who asked. It should start with `, h("b", host), `, ${local ? "this computer" : `${machine(S).this}'s own page`}. If not, press Reject.`));
+    h("p.cap.mt8", `2. The address at the top starts with `, h("b", host), `, ${local ? "this computer" : `${machine(S).this}'s own page`}. If not, press Reject.`));
 }
 
 // The first day this machine can have the history, when that is a later
@@ -1517,7 +1517,7 @@ export function grantBody(S, A, o = {}) {
       // consolidated, in the open (14 Nov: no fold named as a
       // question; no 6529.io where nobody need go).
       // 0.31.7: another account, a wallet of that account.
-      const which = h("p.cap.mt12", variant === "another" ? "Use a wallet of the identity you are adding. Wallets of the identities already here can't authorize this key." : "Use any of the wallets in the identity that holds your TDH. No identity? Use the wallet with the most TDH.");
+      const which = h("p.cap.mt12", variant === "another" ? "Use a wallet of the identity you are adding. Wallets of the identities already here can't authorize this key." : "Use any wallet in the identity that holds your TDH. No identity? Use the one with the most TDH.");
       // A closed link that opens the other computer's way (the join code was a new idea in the way of a first setup).
       // One of the other ways to sign, in their card (14 Nov: no
       // fold alone under the page).

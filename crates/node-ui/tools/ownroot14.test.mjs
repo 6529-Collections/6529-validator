@@ -63,7 +63,7 @@ test("once the day is final the same key's signature isn't in it, without yet", 
 test("a different result only where this node's own root differs from the certificate's", () => {
   const { t } = page({ root: root(T + 900), ours: false });
   // 1 Dec: said once, in the holder's line under the count
-  assert.match(t, /This computer signed a different result\. That isn't a fault\./);
+  assert.match(t, /Your node signed a different result\. That isn't a fault\./);
   assert.doesNotMatch(t, /Your key isn't in it\./);
   assert.match(t, /Your identity .* · signed another result/);
   assert.match(t, /Your keys .* signed another result/);
@@ -100,7 +100,7 @@ test("a key that hasn't signed yet, while the day is open: not \"didn't sign\"",
 test("every case reads true: in it, a different result, not in it yet, pending, didn't sign", () => {
   const cases = [
     [{}, /Your key signed this result\. Its signature isn't in this certificate yet\./],
-    [{ root: root(T + 900), ours: false }, /This computer signed a different result\. That isn't a fault\./],
+    [{ root: root(T + 900), ours: false }, /Your node signed a different result\. That isn't a fault\./],
     [{ outcome: "PENDING" }, /Your key isn't in it yet\. It hasn't signed this day yet\./],
     [{ outcome: "NOT_SIGNED", final: true }, /Your key isn't in it\. It didn't sign this day\./],
   ];

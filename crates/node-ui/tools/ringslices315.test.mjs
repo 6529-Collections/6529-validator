@@ -123,8 +123,8 @@ test("a day agreed at 80.3% on the 6529 chain: the arc split into yours, each id
   const radii = (p) => { const n = p.getAttribute("d").match(/-?[\d.]+/g).map(Number); return [n[2], n[11]]; };
   const [yo, yi] = radii(cls(svg, "m-you")[0]), [lo, li] = radii(cls(svg, "m-lead")[0]);
   assert.ok(Math.abs(yo - (lo + 3)) < 0.02 && Math.abs(yi - (li - 3)) < 0.02, `yours ${yo}/${yi} against ${lo}/${li}`);
-  assert.equal(textOf(all(main, "h1")[0]), `${L.dayDate(T)} is agreed.`);
-  assert.match(textOf(main.querySelector("figcaption.ringcap")), /^Each solid arc is an identity this computer saw sign, sized by its TDH; the paler arc is the rest of the TDH that signed on the 6529 chain\. The whole is the TDH that counts today\./);
+  assert.equal(textOf(all(main, "h1")[0]), `The 6529 chain has agreed ${L.dayDate(T)}.`);
+  assert.match(textOf(main.querySelector("figcaption.ringcap")), /^Each arc is an identity, sized by its TDH; the paler arc is the rest that signed\./);
   assert.match(svg.getAttribute("aria-label"), /80\.3% of the TDH signed, more than 2\/3, so agreed; on the 6529 chain; this computer saw 6 identities sign it\.$/);
 });
 
@@ -187,7 +187,7 @@ test("every identity it saw is the chain's whole figure: no paler arc, and the c
   assert.equal(mm.slices.rest, 0);
   const main = V.today(S, A()).main;
   assert.equal(cls(svgOf(main), "m-rest").length, 0);
-  assert.match(textOf(main.querySelector("figcaption.ringcap")), /^Each solid arc is an identity this computer saw sign, sized by its TDH\. The whole is the TDH that counts today\./);
+  assert.match(textOf(main.querySelector("figcaption.ringcap")), /^Each arc is an identity, sized by its TDH\./);
 });
 
 test("one identity seen signing: its slice, then the rest", () => {

@@ -86,7 +86,7 @@ test("Welcome's checks: how home was found and what it means, Tor named in its H
   assert.equal(all(card, "details.how").length, 0, "no How? on a row");
   const all1 = words(w);
   // 14 Nov: both halves of what it does since rc.16
-  assert.match(all1, /Use this computer to help run the 6529 network\. Each day it computes everyone's TDH from Ethereum and signs it\. It also makes and votes on blocks of the 6529 chain, earning \$fake6529\./);
+  assert.match(all1, /Help run 6529 from this computer\. Each day it computes and signs everyone's TDH\. It also makes and votes on blocks, earning \$fake6529\./);
   assert.match(all1, /\$fake6529 is a test currency\. How\? When awards start in \$6529, all \$fake6529 is deleted\. None converts\./);
   assert.doesNotMatch(all1, /Change them in Settings|validators\.$|asks no one/);
   // the second choice is a button at every width (round 6), and the
@@ -176,7 +176,7 @@ test("the wallet step's review: the checks right above the button, the rest fold
   const main = all(v.main, "section")[0].children[0];
   // language round 6: 356 words on the first screen; the purpose sentence
   // is the preview's, the public line and the other ways are folds
-  assert.match(open(main), /^Step 3 of 3 Authorize with your wallet\. Your wallet signs one message\. It costs no gas and moves nothing\. Your wallet will show this sentence These keys may sign daily TDH roots for this account and nothing else\. They cannot move NFTs or funds\. What it means Who sees it The whole request Two things to check in MetaMask 1\. The key ends in 9f3a2c71 2\. At the top, MetaMask shows who asked\. It should start with .+, this computer\. If not, press Reject\. Open MetaMask to sign Use another wallet Hardware wallet or terminal$/);
+  assert.match(open(main), /^Step 3 of 3 Authorize with your wallet\. Your wallet signs one message\. It costs no gas and moves nothing\. Your wallet will show this sentence These keys may sign daily TDH roots for this account and nothing else\. They cannot move NFTs or funds\. What it means Who sees it The whole request Two things to check in MetaMask 1\. The key ends in 9f3a2c71 2\. The address at the top starts with .+, this computer\. If not, press Reject\. Open MetaMask to sign Use another wallet Hardware wallet or terminal$/);
   assert.ok(all(v.main, ".btns[data-answer]").length === 1, "the sign button is the answer's action");
   const t = words(v);
   assert.match(t, /Most hardware wallets show these words\. If yours shows only a long code, check that it starts 0xd6aea2cd ?and ends 78f6d5b7 ?, then sign\./);
@@ -218,7 +218,7 @@ test("the connect step: B28's sentence with the one under it, no wallet-name not
   S.gf.account = null; S.gf.acct = null; S.gf.draft = null;
   const v = U.authorize(S, actions());
   const t = words(v);
-  assert.match(t, /Use any of the wallets in the identity that holds your TDH\. No identity\? Use the wallet with the most TDH\./);
+  assert.match(t, /Use any wallet in the identity that holds your TDH\. No identity\? Use the one with the most TDH\./);
   // inside the wallets' card, never a line alone under it (14 Nov)
   assert.match(textOf(all(v.main, ".card")[0]), /^Your wallet .*No identity\?/);
   assert.doesNotMatch(t, /Each wallet supplies its own name/);

@@ -179,7 +179,7 @@ test("the certificate on a split day says whose result is whose", () => {
   // one count, then this computer's part and "no fault" in one line
   assert.equal(textOf(all(v.main, "h1")[0]), `${L.dayDate(T)} is agreed.`);
   assert.match(textOf(all(v.main, "p.lede")[0]), /^Of the 30 identities your validator sees, 27 signed it\. What a certificate proves/);
-  assert.equal(textOf(all(v.main, "p.yourpart")[0]), "This computer signed a different result. That isn't a fault.");
+  assert.equal(textOf(all(v.main, "p.yourpart")[0]), "Your node signed a different result. That isn't a fault.");
   const receipt = textOf(all(v.main, "details.receipt2").at(-1));
   assert.match(receipt, /The agreed result/);
   assert.match(receipt, /This computer's result/);
@@ -190,7 +190,7 @@ test("the certificate on a split day says whose result is whose", () => {
   const pv = V.certificate(past, actions(), T, 1).main;
   assert.equal(textOf(all(pv, "h1")[0]), `${L.dayDate(T)} is agreed.`);
   assert.ok(textOf(all(pv, "p.lede")[0]).startsWith("5 identities signed it. What a certificate proves"), textOf(all(pv, "p.lede")[0]));
-  assert.equal(textOf(all(pv, "p.yourpart")[0]), "This computer signed it for your identity.");
+  assert.equal(textOf(all(pv, "p.yourpart")[0]), "Your node signed.");
 });
 
 test("the card stays on this computer, names keys beside accounts, and saves without saying where", () => {

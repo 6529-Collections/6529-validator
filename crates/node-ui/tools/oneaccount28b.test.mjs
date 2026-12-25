@@ -133,6 +133,22 @@ const ADD_LINK = [
   '              <path d="M5 12h13M13 6.5l5.5 5.5-5.5 5.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">',
 ].join("\n");
 
+// The lines written shorter since that release, each as it is now and as
+// the release drew it: Today's line on your node's signature (views.js
+// DAY_CARD.signedHere), and Authorize's gloss and its line on which wallet
+// (grant.js purposeHow, `which`).
+const SHORTER = new Map([
+  ["Your node signed.", "This computer signed it for your identity."],
+  ["“These keys” are the keys listed under it in your wallet, here only this computer's. “TDH roots” are the daily results. “This account” is your identity, or this wallet if it has none.",
+    "“These keys” are the keys listed under it in your wallet, here only this computer's. “TDH roots” are the daily results, each packed into one short code. “This account” is your identity, or this wallet alone if it's in no identity. Signing allows nothing beyond the sentence."],
+  ["Use any wallet in the identity that holds your TDH. No identity? Use the one with the most TDH.",
+    "Use any of the wallets in the identity that holds your TDH. No identity? Use the wallet with the most TDH."],
+]);
+const asReleased = (text) => text.split("\n").map((l) => {
+  const m = /^( *)"(.*)"$/.exec(l);
+  return m && SHORTER.has(m[2]) ? `${m[1]}"${SHORTER.get(m[2])}"` : l;
+}).join("\n");
+
 const SOURCE = "# source: ";
 
 test("a one-account install mid-Replace and before its authorization draws what the last release drew", () => {
@@ -150,7 +166,8 @@ test("a one-account install mid-Replace and before its authorization draws what 
   assert.ok(first.startsWith(`${SOURCE}${PIN.source}:`), `written from ${PIN.source}: ${first}`);
   assert.equal(createHash("sha256").update(file).digest("hex"), PIN.sha256, "the file written from the pin, not one written again");
   const held = rest.join("\n");
-  const { text, taken } = withoutAddLink(drawn);
+  for (const now of SHORTER.keys()) assert.ok(drawn.includes(`"${now}"`), `drawn: ${now}`);
+  const { text, taken } = withoutAddLink(asReleased(drawn));
   // The release drew no such link; 0.31.7 draws it once, on the authorized
   // install's Keys only.
   assert.equal(withoutAddLink(held).taken.length, 0, "the release's drawing has no Add another identity link");

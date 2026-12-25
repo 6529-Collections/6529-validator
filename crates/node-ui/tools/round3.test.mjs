@@ -85,7 +85,7 @@ test("before weights the count is of keys sent here, never 'authorized' (Welcome
   // language round 4: "authorized for what?" Before weights the node counts
   // every key sent to it. Language round 5: computers set up, never "an
   // authorization" before the holder knows what one is
-  assert.match(w, /The network starts Sun 1 Nov · 7 computers set up so far Use/);
+  assert.match(w, /The network starts Sun 1 Nov · 7 computers set up so far Help run/);
   assert.doesNotMatch(w, /computers authorized so far|sent an authorization/);
   // no empty ring before the day starts (language round 5)
   assert.doesNotMatch(w, /The network on Sun 1 Nov/);
@@ -758,7 +758,7 @@ test("after a replacement the certificate names the key that signed that day", (
   const S = replaced();
   const t = words(V.certificate(S, actions(), T, 1));
   // the holder's line says this computer signed it (1 Dec); the receipt names which key
-  assert.match(t, /This computer signed it for your identity\./);
+  assert.match(t, /Your node signed\./);
   assert.match(t, /Your keys 9f3a2c71 · Mac mini · in it/);
 });
 

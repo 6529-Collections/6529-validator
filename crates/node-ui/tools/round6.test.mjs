@@ -243,7 +243,7 @@ test("the certificate says each count once on one column, the card after the rec
   assert.equal(textOf(all(v.main, "h1")[0]), `${L.dayDate(D1)} is agreed.`);
   // the share is the ring's and the record's, said once
   assert.match(textOf(all(v.main, "p.lede")[0]), /^Of the 6 identities your validator sees, 5 signed it\. What a certificate proves/);
-  assert.equal(textOf(all(v.main, "p.yourpart")[0]), "This computer signed it for your identity.");
+  assert.equal(textOf(all(v.main, "p.yourpart")[0]), "Your node signed.");
   // the validators' count under Details (1 Dec: one count, identities, on the record)
   assert.match(textOf(all(v.main, "details.receipt2").at(-1)), /Validators that signed 5 of 5/);
   // language round 5: "which list?"

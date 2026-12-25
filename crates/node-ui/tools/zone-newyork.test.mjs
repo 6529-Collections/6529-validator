@@ -118,7 +118,7 @@ test("a day's eyebrow names the network's day, without UTC, while this calendar 
   // rc.9: the signature said over the headline, by the network's date here
   // 1 Dec: one time state in the tag, then the verdict, the one
   // count and the holder's part
-  assert.match(t, new RegExp(`The network's day Signing until 14:00 your time \\(19:00 UTC\\) ${L.dayDate(n)} is agreed\\. Of the 4 identities your validator sees, 4 have signed it\\. This computer signed it for your identity\\.`));
+  assert.match(t, new RegExp(`The network's day Signing until 14:00 your time \\(19:00 UTC\\) ${L.dayDate(n)} is agreed\\. Of the 4 identities your validator sees, 4 have signed it\\. Your node signed\\.`));
   assert.doesNotMatch(textOf(all(all(V.today(S, actions()).main, ".eyebrow")[0], ".label")[0]), /UTC/);
   assert.match(textOf(all(V.today(S, actions()).main, ".eyebrow")[0]), /Signing until 14:00 your time \(19:00 UTC\)/);
   assert.doesNotMatch(t, /Today · /);

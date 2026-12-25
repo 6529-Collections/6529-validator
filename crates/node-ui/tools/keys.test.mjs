@@ -189,7 +189,7 @@ test("the made key's card says what the key does, how it is kept, and what to do
   assert.match(t, /A key signs two different results for one day only if two computers run it\. That happens when the validator's folder is copied to another computer, or when someone who can use this computer copies the key\. A restore from File History or OneDrive can't cause that if the validator on the old computer is off and stays off\. If it happens, the network ignores your identity's signatures for 30 days, or a year or more if it has happened before in the past two years\. This key, and any key authorized with it, can't sign for your identity again\. You make a new key on each computer, and one wallet signature adds them\. Your NFTs, TDH and identity aren't affected\./);
   assert.doesNotMatch(t, /transfer tool|Settings › Apps|that authorization/);
   assert.doesNotMatch(t, /at least 30 days/);
-  assert.match(t, /This computer has its validator key\. It's separate from your wallet and its seed phrase\./);
+  assert.match(t, /This computer has its validator key\. It isn't your wallet's key\./);
   // one date, the first signature's, and no role names here (language
   // round 5); a node with its history signs from the day it counts
   assert.match(t, /Once your wallet authorizes it, this computer signs each day by itself, from Sat 7 Nov\./);
@@ -239,9 +239,9 @@ test("the Authorize step says it plainly, and the purpose sentence has no quote 
   assert.match(t, new RegExp(G.PURPOSE.replace(/[.]/g, "\\.")), "the purpose, unchanged");
   // language round 5: "these keys" for one key, said first
   // language round 6: the gloss behind its How?
-  assert.match(t, /What it means “These keys” are the keys listed under it in your wallet, here only this computer's\. “TDH roots” are the daily results, each packed into one short code\. “This account” is your identity, or this wallet alone if it's in no identity\. Signing allows nothing beyond the sentence\./);
+  assert.match(t, /What it means “These keys” are the keys listed under it in your wallet, here only this computer's\. “TDH roots” are the daily results\. “This account” is your identity, or this wallet if it has none\./);
   // language round 5: each unconsolidated wallet is its own account
-  assert.match(t, /Use any of the wallets in the identity that holds your TDH\. No identity\? Use the wallet with the most TDH\./);
+  assert.match(t, /Use any wallet in the identity that holds your TDH\. No identity\? Use the one with the most TDH\./);
   // language round 6: behind a How? beside the button
   assert.match(t, /Who sees it The authorization is public, like everything your wallet does on Ethereum\. It shows this wallet and its keys, never where you are, and it can't move anything\./);
   assert.doesNotMatch(t, /Each wallet supplies its own name/);
@@ -259,7 +259,7 @@ test("a wallet outside the account is told B28's sentence; a Safe and a delegate
   const t = words(U.authorize(S, actions()));
   // B28's sentence once on the page (language round 3)
   assert.match(t, /switch to another wallet in your identity, then connect again\./);
-  assert.equal((t.match(/Use any of the wallets in the identity that holds your TDH|Any of the wallets in the identity that holds your TDH/g) || []).length, 1);
+  assert.equal((t.match(/Use any wallet in the identity that holds your TDH|Any of the wallets in the identity that holds your TDH/g) || []).length, 1);
   // language round 4: a vault and a delegated hot wallet, in a collector's words
   // language round 6: one line each, the rest behind its How?
   assert.match(t, /A vault such as a Safe can't sign in this version\. How\? Sign with the ordinary wallet you use on 6529\.io, if it's consolidated with the vault\./);
@@ -285,7 +285,7 @@ test("a wallet the validator can't check yet: no TDH on a PC, the fixed sentence
   // lean: B31's two sentences in the open, the third behind its How?
   // the day only where it is true: a later day, when the history comes
   assert.match(t, /Can't check this wallet yet\. This validator looks up your identity's TDH once it has downloaded Ethereum's history\. How\? If the wallet you sign with holds no TDH, Today says so once this computer has the history, and you sign again with another\./);
-  assert.match(t, /Use any of the wallets in the identity that holds your TDH\. No identity\? Use the wallet with the most TDH\./);
+  assert.match(t, /Use any wallet in the identity that holds your TDH\. No identity\? Use the one with the most TDH\./);
   assert.doesNotMatch(t, /so you can sign now/);
   assert.doesNotMatch(t, /Which wallet should I use|Today tells you/);
   assert.doesNotMatch(t, /nothing else happens/);
