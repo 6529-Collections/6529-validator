@@ -37,7 +37,7 @@ jobs:
         run: |
           python3 -I -B scripts/scrub_check.py --self-test
           python3 -I -B scripts/scrub_check.py --strict
-          python3 -I -B scripts/check_writing.py --summary
+          python3 -I -B scripts/check_writing.py --self-test --summary
       - name: Compare the rule tables and TDH help with their sources
         run: |
           python3 -I -B scripts/check_registry.py
