@@ -88,7 +88,7 @@ separate rules.
 | `0x0903/1` | `PENDING_CLAIM` | 11 | The receiving wallet claims unexpired credits addressed to it. The validator reserves the fee from the amount claimed. |
 | `0x0904/1` | `AWARD_DELIVERY_SET` | 6 | An account chooses automatic delivery or holds awards for later claims. Changing the delivery method preserves unclaimed amounts. |
 | `0x0905/1` | `AWARD_CLAIM` | 6 | The account claims an amount through its payout route. A request for zero claims the entire available award balance. |
-| `0x0906/1` | `SPEND_ALLOWANCE_SET` | 19 | An account grants another account an allowance in chain currency for up to 365 days. Increasing it preserves past spending and cannot extend the expiry. |
+| `0x0906/1` | `SPEND_ALLOWANCE_SET` | 19 | An account grants another account an allowance in chain currency for up to 365 days. While an allowance is live, the new amount is added to its limit. This preserves past spending and cannot extend the expiry. To lower the limit, revoke the allowance and set a new one. |
 | `0x0907/1` | `SPEND_ALLOWANCE_REVOKE` | 19 | The granting account revokes one spender’s remaining allowance for a particular asset. Completed transfers stand. |
 | `0x0908/1` | `ALLOWANCE_TRANSFER` | 19 | The authorized spender draws currency from the granting account into its own account, up to the unspent limit and before expiry. |
 | `0x0909/1` | `BATCH_TRANSFER` | 18 | One wallet pays up to 32 distinct addresses in chain currency. Either all payments succeed or none do. |
