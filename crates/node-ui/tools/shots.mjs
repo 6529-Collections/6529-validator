@@ -887,11 +887,11 @@ const EXPECT = {
   // B134: UTC alone by default; the local form only with the switch on.
   "settings-appearance": "Off by default, so a screenshot doesn't show your time zone.", "settings-localtime": "Show this computer's time",
   "home-authorized-localtime": "your time (00:15 UTC)", "help-day-localtime": "your time (19:00 UTC)",
-  "welcome-default": "Use this computer to help run the 6529 network.", "welcome-datacenter": "Use this server to help run the 6529 network.", "welcome-default-win": "Use this computer to help run the 6529 network.",
+  "welcome-default": "Help run 6529 from this computer.", "welcome-datacenter": "Help run 6529 from this server.", "welcome-default-win": "Help run 6529 from this computer.",
   "welcome-dcauto": "It chose this by itself, since this is a cloud server.", "welcome-dcoffer": "This computer's address is in Hetzner's data center.",
   "this-dcauto": "It chose this by itself, since this is a cloud server.", "this-dcoffer": "This computer's address is in Hetzner's data center.",
   "welcome-tightmem": "This server's memory is nearly full at its daily peak.", "this-tightmem": "4 GB, daily peak 3.5 GB",
-  "welcome-default-pi": "Use this computer to help run the 6529 network.", "welcome-torblocked": "Tor can't get through on this network yet.", "password-empty": "Make this computer's key.", "password-made": "This computer has its validator key.",
+  "welcome-default-pi": "Help run 6529 from this computer.", "welcome-torblocked": "Tor can't get through on this network yet.", "password-empty": "Make this computer's key.", "password-made": "This computer has its validator key.",
   "password-made-win": "File History and OneDrive are fine.", "wallet-connect": "Your phone", "wallet-review": "Open MetaMask to sign",
   "wallet-signing": "Waiting for MetaMask", "wallet-rejected": "You cancelled in MetaMask. Nothing was signed.", "wallet-wrongacct": "Try a wallet in your account.",
   "wallet-nowallet": "No wallet in this browser", "wallet-signed": "You're a validator.", "peak-default": "So far 7 computers, yours among them, are set up for the network's first day.",

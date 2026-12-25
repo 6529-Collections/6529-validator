@@ -572,12 +572,10 @@ export function drawWords(m, Who = "This computer") {
   // identities that signed on the chain in the past day, F theirs on
   // their first day (chain-exec roster.rs).
   const whole = `The whole is the TDH that counts ${m.day != null && m.day === m.today ? "today" : "that day"}.`;
-  // Split by the chain's own list (views.js chainSigners): the paler arc
-  // is the identities past its 50.
-  if (m.chain && m.slices && m.slices.chain) return `Each solid arc is an identity that signed on the 6529 chain, sized by its TDH${m.slices.rest > 0 ? "; the paler arc is the rest of the TDH that signed there" : ""}. ${whole}`;
-  // Split as far as this computer saw it (views.js seenSlices): the
-  // chain doesn't say whose the rest is.
-  if (m.chain && m.slices) return `Each solid arc is an identity ${Who.charAt(0).toLowerCase() + Who.slice(1)} saw sign, sized by its TDH${m.slices.rest > 0 ? "; the paler arc is the rest of the TDH that signed on the 6529 chain" : ""}. ${whole}`;
+  // Split by identity, from the chain's own list (views.js chainSigners,
+  // its 50 heaviest) or as far as this computer saw it (seenSlices). The
+  // ring's centre names the share and its mark the 2/3.
+  if (m.chain && m.slices) return `Each arc is an identity, sized by its TDH${m.slices.rest > 0 ? "; the paler arc is the rest that signed" : ""}.`;
   if (m.chain) return `The filled part is the TDH that signed on the 6529 chain. ${whole}`;
   // This computer's own view (m.seen): whose identities they are.
   if (m.seen && m.mode === "accounts") return `Each arc is an identity ${SEEN}, sized by its TDH.`;

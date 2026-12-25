@@ -333,7 +333,7 @@ test("Today: one headline, the figures and the rule, and a timeline in time orde
   // 1 Dec: one count, identities, as the certificate says it
   assert.equal(textOf(all(v.main, "p.lede")[0]), "Of the 4 identities your validator sees, 4 signed it.");
   // and the holder's part in one line, the identity and this computer apart
-  assert.equal(textOf(all(v.main, "p.yourpart")[0]), "This computer signed it for your identity.");
+  assert.equal(textOf(all(v.main, "p.yourpart")[0]), "Your node signed.");
   // lean: the date is the headline's (docs/ui-words.md); 1 Dec: one
   // time state in the tag, the certificate's own (views.js dayTime)
   assert.match(textOf(all(v.main, ".eyebrow")[0]), /^Today Final$/);

@@ -143,10 +143,10 @@ test("the tester's day: Today's ring is the chain's, its total, its 2/3 mark and
   // none of this computer's own figures on the page
   const t = textOf(v.main);
   for (const old of ["144.4M", "131.1M", "96.3M"]) assert.ok(!t.includes(old), `${old} in ${t}`);
-  assert.equal(textOf(all(v.main, "h1")[0]), `${L.dayDate(T)} is agreed.`);
+  assert.equal(textOf(all(v.main, "h1")[0]), `The 6529 chain has agreed ${L.dayDate(T)}.`);
   // The arc that signed, split as far as this computer saw it (0.31.5):
   // its 90 identities, then the rest of the chain's TDH that signed.
-  assert.match(textOf(v.main.querySelector("figcaption.ringcap")), /^Each solid arc is an identity this computer saw sign, sized by its TDH; the paler arc is the rest of the TDH that signed on the 6529 chain\. The whole is the TDH that counts today\. Past the 2\/3 mark, the day is agreed\./);
+  assert.match(textOf(v.main.querySelector("figcaption.ringcap")), /^Each arc is an identity, sized by its TDH; the paler arc is the rest that signed\. Past the 2\/3 mark, the day is agreed\./);
   assert.match(v.main.querySelector("svg.meter").getAttribute("aria-label"), /71\.0% signed it and under 0\.1% another result; on the 6529 chain; this computer saw 90 identities sign it\.$/);
 });
 
@@ -223,11 +223,11 @@ const D = () => L.dayDate(T);
 
 test("passed on the chain with a second result: agreed, the chain's share of it, the chain's verdict", () => {
   const v = views({ chain: chainDays() });
-  assert.equal(v.h1, `${D()} is agreed.`);
-  assert.equal(v.certH1, `${D()} is agreed.`);
-  assert.equal(v.note, "Some validators signed a different result on the 6529 chain, under 0.1% of the TDH. It doesn't change the day.");
+  assert.equal(v.h1, `The 6529 chain has agreed ${D()}.`);
+  assert.equal(v.certH1, `The 6529 chain has agreed ${D()}.`);
+  assert.equal(v.note, "On the 6529 chain, under 0.1% of the TDH signed a different result. It doesn't change the day.");
   assert.equal(v.certNote, v.note);
-  assert.equal(v.lede, "The 6529 chain agreed it.");
+  assert.equal(v.lede, "");
   assert.equal(v.verdict, "Agreed on the 6529 chain");
   assert.match(v.certText, /Agreement Agreed on the 6529 chain\. More than 2\/3 of the TDH on the 6529 chain signed it\./);
   assert.doesNotMatch(v.certText, /2\.1%|Strong|Agreed, at the level/);
@@ -245,7 +245,7 @@ test("not yet past the chain's bar: not agreed on the chain yet, its second resu
   const v = views({ chain: chainDays({ passed: false, tally: { weight: "300000000" } }) });
   assert.equal(v.h1, `${D()} isn't agreed on the 6529 chain yet.`);
   assert.equal(v.certH1, v.h1);
-  assert.equal(v.note, "So far some validators have signed a different result on the 6529 chain, under 0.1% of the TDH.");
+  assert.equal(v.note, "On the 6529 chain, under 0.1% of the TDH has signed a different result so far.");
   assert.equal(v.verdict, "Not agreed yet");
   // no time word until the chain applies the day: the certificate's own
   // Final isn't the chain's
@@ -259,13 +259,13 @@ test("the chain agreed another dayRoot than this computer's own: the headline is
   // this computer's attestation of its own dayRoot, its key's 9M TDH, is
   // in the chain's disagreeing weight beside the 108K
   const v = views({ chain: chainDays({ root: OTHER2, disagreeing: "9108000" }) });
-  assert.equal(v.h1, `${D()} is agreed.`);
-  assert.equal(v.lede, "The 6529 chain agreed it.");
-  assert.equal(textOf(v.today.querySelector("p.yourpart")), "This computer worked out a different result, so its signature didn't count toward the day's result. That isn't a fault.");
-  assert.equal(v.note, "Some validators signed a different result on the 6529 chain, 1.4% of the TDH. It doesn't change the day.");
+  assert.equal(v.h1, `The 6529 chain has agreed ${D()}.`);
+  assert.equal(v.lede, "");
+  assert.equal(textOf(v.today.querySelector("p.yourpart")), "Your node got a different result, so its signature didn't count toward the day's result. That isn't a fault.");
+  assert.equal(v.note, "On the 6529 chain, 1.4% of the TDH signed a different result. It doesn't change the day.");
   assert.equal(v.certNote, v.note);
   // a dayRoot that differs says nothing of this certificate: never "another result"
-  assert.equal(v.certLede.startsWith("The 6529 chain agreed the day."), true, v.certLede);
+  assert.ok(v.certLede.startsWith("What a certificate proves"), v.certLede);
   // the certificate's ring is its own result's, as this computer sees it
   const mm = V.dayMeterModel(v.S, V.machine(v.S), T, { rec: V.recordOf(v.S, T), tdh: true, chain: false });
   assert.equal(mm.chain, undefined);
@@ -282,7 +282,7 @@ test("the chain agreed another dayRoot than this computer's own: the headline is
   assert.doesNotMatch(v.certText, /another result/);
   // still leading on the chain, not passed
   const lead = views({ chain: chainDays({ root: OTHER2, passed: false, disagreeing: "9108000" }) });
-  assert.equal(lead.note, "So far some validators have signed a different result on the 6529 chain, 1.4% of the TDH.");
+  assert.equal(lead.note, "On the 6529 chain, 1.4% of the TDH has signed a different result so far.");
   assert.equal(lead.verdict, "Not agreed on the 6529 chain yet");
 });
 
@@ -308,7 +308,7 @@ test("the chain decides the day and holds no tally yet: never 'is agreed', whate
   assert.doesNotMatch(v.certText, /Agreed · Strong|Agreed, at the level/);
   // catching up with the chain: the chain may be further on
   const c = views({ chain: chainDays({ tally: null, catching: true }) });
-  assert.equal(c.behind, `This computer is still catching up with the 6529 chain, so the chain may be further on with ${D()} than it shows.`);
+  assert.equal(c.behind, `Your node is still catching up with the 6529 chain, which may be further on with ${D()}.`);
   assert.equal(textOf(c.cert.querySelector("p.chainbehind")), c.behind);
 });
 

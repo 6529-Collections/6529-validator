@@ -51,7 +51,7 @@ test("an agreed day with two results: the day first, one count, one time state, 
   const t = words(v);
   assert.match(t, /^Today Final /);
   assert.equal(textOf(all(v.main, "h1")[0]), `${L.dayDate(T)} is agreed.`);
-  assert.match(t, /Of the 54 identities your validator sees, 50 signed it\. This computer signed it for your identity\. Nothing to do\./);
+  assert.match(t, /Of the 54 identities your validator sees, 50 signed it\. Your node signed\. Nothing to do\./);
   assert.match(t, /Some identities signed a different result, 2\.1% of the TDH your validator sees\. It doesn't change the day's result\./);
   assert.doesNotMatch(t, /two results|Other result|Striped arcs|counted TDH|Signing closes|So far/);
   assert.notEqual(v.top.status, "differs");
@@ -64,7 +64,7 @@ test("the identity signed from another computer, and this one didn't: said apart
   const v = V.today(S, actions());
   const t = words(v);
   assert.match(textOf(all(v.main, "h1")[0]), / is agreed\.$/);
-  assert.match(t, /Your identity signed it from another computer\. This computer didn't sign it\./);
+  assert.match(t, /Your identity signed from another computer\. This computer didn't sign\./);
   assert.ok(all(v.main, "section.glance").length > 0, "the glance cards, as on a final day");
   // the identity didn't sign either: the missed day as before
   const none = V.today(day({ final: true, here: "none", id: false }), actions());
@@ -77,7 +77,7 @@ test("this computer signed the other result: the day agreed, its line, no Other 
   assert.equal(V.derive(S).state, "differs");
   const v = V.today(S, actions());
   assert.match(textOf(all(v.main, "h1")[0]), / is agreed\.$/);
-  assert.match(words(v), /This computer signed a different result\. That isn't a fault\./);
+  assert.match(words(v), /Your node signed a different result\. That isn't a fault\./);
   assert.equal(v.top.status, "ok");
 });
 
@@ -102,11 +102,11 @@ test("one time state: signing until the close, then the final time, then due, th
 test("the holder's line says the chain only while the chain still needs this computer", () => {
   store.clear();
   const line = (o) => { const S = day({ here: "in", now: T * DAY + 3600, ...o }); const r = V.recordOf(S, T); const p = V.yourPart(S, T, r, V.mainCert(r), O); return p && p.line; };
-  assert.equal(line({ chain: { attest: "none" } }), "This computer signed it for your identity. It hasn't signed on the 6529 chain yet.");
-  assert.equal(line({ chain: { attest: "included", own: "computed" } }), "This computer signed it for your identity.");
-  assert.equal(line({ chain: { final: true } }), "This computer signed it for your identity.");
-  assert.equal(line({ chain: { catching: true } }), "This computer signed it for your identity.");
-  assert.equal(line({ here: "none", final: false, now: T * DAY + 3600 }), "Your identity signed it from another computer. This computer hasn't signed it yet.");
+  assert.equal(line({ chain: { attest: "none" } }), "Your node signed. It hasn't signed on the 6529 chain yet.");
+  assert.equal(line({ chain: { attest: "included", own: "computed" } }), "Your node signed.");
+  assert.equal(line({ chain: { final: true } }), "Your node signed.");
+  assert.equal(line({ chain: { catching: true } }), "Your node signed.");
+  assert.equal(line({ here: "none", final: false, now: T * DAY + 3600 }), "Your identity signed from another computer. This computer hasn't signed yet.");
 });
 
 test("the chain panel: 'Not needed' once the chain has the result without this computer; one line while it can't see the chain", () => {

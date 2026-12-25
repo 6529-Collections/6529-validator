@@ -120,7 +120,7 @@ function card(chain, o = {}) {
     part: one(today, "p.yourpart"), note: one(today, "p.splitnote"),
     certTags: all(cert, "span.tag").map((x) => textOf(x)), certPart: one(cert, "p.yourpart"),
     // the page's lede, before its How? box on what a certificate proves
-    certLede: textOf(all(cert, "p.lede")[0]).replace(/ What a certificate proves .*$/, ""),
+    certLede: textOf(all(cert, "p.lede")[0]).replace(/ ?What a certificate proves .*$/, ""),
     verdict: textOf(all(verdictBox, "b")[0]), verdictText: textOf(verdictBox),
   };
 }
@@ -128,8 +128,8 @@ const D = () => L.dayDate(T);
 const W = V.DAY_CARD;
 // What the old card said on every day the chain held
 const NEVER = [/a different result from the 6529 chain's/, /The 6529 chain agreed another result/, /Another result leads on the 6529 chain/, /Of the 109 identities your validator sees/];
-const counted = "This computer signed it for your identity, and it counted toward the day's result.";
-const differs = "This computer worked out a different result, so its signature didn't count toward the day's result. That isn't a fault.";
+const counted = "Your node signed successfully today.";
+const differs = "Your node got a different result, so its signature didn't count toward the day's result. That isn't a fault.";
 
 test("the fixtures are the network's: the certificate's root and the chain's are different hashes of one honest day", () => {
   const S = scene(chainDays());
@@ -197,9 +197,10 @@ test("the cutoff appears only after application and belongs to that day", () => 
 
 test("the card's words live in one place: each line the card shows is DAY_CARD's", () => {
   const T1 = "This computer";
-  assert.equal(W.agreed, "The 6529 chain agreed it.");
-  assert.equal(W.counted(T1), counted);
-  assert.equal(W.differs(T1), differs);
+  assert.equal(W.chainAgreedHead("Fri 4 Dec"), "The 6529 chain has agreed Fri 4 Dec.");
+  assert.equal(W.counted(true), counted);
+  assert.equal(W.counted(false), "Your node signed successfully.");
+  assert.equal(W.differs, differs);
   assert.equal(W.finalLate(10), "Final later than the usual 10 min");
   assert.equal(W.tooLate, undefined, "a signature sent and never in a block can't be read once the next day applied");
   // one meaning of "count": toward the day's result, or before the day
@@ -246,17 +247,18 @@ test("every key of DAY_CARD is used, and the card's functions hold no sentence o
 test("agreed and final on the chain: the chain's verdict, this computer's signature counted, no other result", () => {
   const v = card(chainDays());
   assert.equal(v.tag, "Final");
-  assert.equal(v.h1, `${D()} is agreed.`);
-  assert.equal(v.lede, "The 6529 chain agreed it.");
+  assert.equal(v.h1, `The 6529 chain has agreed ${D()}.`);
+  assert.equal(v.lede, "");
   assert.equal(v.part, counted);
-  assert.match(v.text, /Nothing to do\./);
+  // the headline and the node's line say the day is done
+  assert.doesNotMatch(v.text, /Nothing to do\./);
   assert.equal(v.note, "", "the chain counted no other result");
   for (const re of NEVER) {
     assert.doesNotMatch(v.text, re);
     assert.doesNotMatch(v.certText, re);
   }
   // the certificate page says the same, and its ring and verdict are the chain's
-  assert.equal(v.certLede, "The 6529 chain agreed it.");
+  assert.equal(v.certLede, "");
   assert.equal(v.certPart, counted);
   assert.equal(v.verdict, "Agreed on the 6529 chain");
   assert.match(v.certText, /Agreement Agreed on the 6529 chain\. More than 2\/3 of the TDH on the 6529 chain signed it\./);
@@ -266,7 +268,7 @@ test("agreed and final on the chain: the chain's verdict, this computer's signat
 });
 
 test("an attestation in a block whose counting the page can't show: that it signed on the chain, never 'counted'", () => {
-  const on = "This computer signed it for your identity on the 6529 chain.";
+  const on = "Your node signed on the 6529 chain.";
   // its key not in X on the round's roster (a first-day or idle key)
   assert.equal(card(chainDays(), { roster: chainRoster(false) }).part, on);
   // the round's roster not held here
@@ -281,8 +283,8 @@ test("agreed, the applying block not final yet: done, final in a few minutes; la
   assert.equal(v.tag, "Final in a few minutes");
   assert.ok(v.certTags.includes("Final in a few minutes"), v.certTags.join(" | "));
   assert.ok(!v.certTags.includes("Final"), v.certTags.join(" | "));
-  assert.equal(v.h1, `${D()} is agreed.`);
-  assert.equal(v.lede, "The 6529 chain agreed it.");
+  assert.equal(v.h1, `The 6529 chain has agreed ${D()}.`);
+  assert.equal(v.lede, "");
   assert.equal(v.part, counted);
   for (const re of NEVER) assert.doesNotMatch(v.text, re);
   // finality stalled: past the chain's usual 10 minutes since the
@@ -303,16 +305,16 @@ test("(a) this computer worked out a different dayRoot: its signature didn't cou
   // its own attestation of another root is in the chain's disagreeing weight
   const a = card(chainDays({ own: OTHER_DAY, disagreeing: "9000000" }));
   assert.equal(DL.ownAgrees(DL.chainDayOf(a.S, T)), false);
-  assert.equal(a.h1, `${D()} is agreed.`);
-  assert.equal(a.lede, "The 6529 chain agreed it.");
+  assert.equal(a.h1, `The 6529 chain has agreed ${D()}.`);
+  assert.equal(a.lede, "");
   assert.equal(a.part, differs);
   assert.equal(a.certPart, differs);
-  assert.equal(a.note, "Some validators signed a different result on the 6529 chain, 1.4% of the TDH. It doesn't change the day.");
+  assert.equal(a.note, "On the 6529 chain, 1.4% of the TDH signed a different result. It doesn't change the day.");
   // a dayRoot that differs says nothing of a certificate (the dayRoot
   // covers lists the cycleRoot leaves out): never "another result"
   assert.equal(V.chainHolds(a.S, T, V.recordOf(a.S, T), V.recordOf(a.S, T).certificate), null);
   assert.equal(a.verdict, "The 6529 chain agreed the day");
-  assert.equal(a.certLede, "The 6529 chain agreed the day.");
+  assert.equal(a.certLede, "");
   assert.match(a.verdictText, /The page can't tell whether this result is the one the 6529 chain agreed\./);
   assert.doesNotMatch(a.verdictText, /no result of its own/);
   for (const re of NEVER) {
@@ -331,10 +333,10 @@ test("(b) the same day with this computer's own dayRoot the tally's: counted, ne
 
 test("a different dayRoot before the chain's tally passed, or with nothing signed: 'so far', and nothing said of a signature", () => {
   const before = card(chainDays({ own: OTHER_DAY, passed: false, weight: "300000000", disagreeing: "9000000" }));
-  assert.equal(before.part, "This computer worked out a different result from the one leading on the 6529 chain so far. That isn't a fault.");
+  assert.equal(before.part, "Your node got a different result from the one leading so far. That isn't a fault.");
   assert.doesNotMatch(before.text, /didn't count/);
   const none = card(chainDays({ own: OTHER_DAY, attest: NONE }));
-  assert.equal(none.part, "This computer worked out a different result from the one the 6529 chain agreed. That isn't a fault.");
+  assert.equal(none.part, "Your node got a different result from the 6529 chain's. That isn't a fault.");
   assert.doesNotMatch(none.part, /signature/);
 });
 
@@ -356,7 +358,7 @@ test("this computer signed another network result and the chain's read says noth
   // there, the time to attest still open
   const v = card(chainDays({ own: null, attest: NONE }), { mine: "other" });
   assert.equal(V.derive(v.S).state, "differs");
-  assert.equal(v.part, "This computer signed a different result. That isn't a fault.");
+  assert.equal(v.part, "Your node signed a different result. That isn't a fault.");
 });
 
 test("this computer's own result is the chain's, and the page heads with another certificate: that one isn't the chain's, and its part is the certificate's, never the chain's", () => {
@@ -365,20 +367,20 @@ test("this computer's own result is the chain's, and the page heads with another
   assert.equal(V.chainHolds(v.S, T, r, V.mainCert(r)), false);
   assert.equal(v.verdict, "The 6529 chain agreed another result");
   assert.equal(v.certLede, "The 6529 chain agreed another result.");
-  assert.equal(v.certPart, "This computer signed a different result. That isn't a fault.");
+  assert.equal(v.certPart, "Your node signed a different result. That isn't a fault.");
   assert.doesNotMatch(v.certText, /counted toward the day's result/);
 });
 
 test("the chain counted another result: its share of the TDH, and that it doesn't change the day", () => {
   const v = card(chainDays({ disagreeing: "6300000" }));
-  assert.equal(v.h1, `${D()} is agreed.`);
-  assert.equal(v.note, "Some validators signed a different result on the 6529 chain, 1.0% of the TDH. It doesn't change the day.");
+  assert.equal(v.h1, `The 6529 chain has agreed ${D()}.`);
+  assert.equal(v.note, "On the 6529 chain, 1.0% of the TDH signed a different result. It doesn't change the day.");
   assert.equal(one(v.cert, "p.splitnote"), v.note);
   assert.equal(v.part, counted);
   for (const re of NEVER) assert.doesNotMatch(v.text, re);
   // while the chain's tally is short of its bar: so far
   const s = card(chainDays({ passed: false, weight: "300000000", disagreeing: "6300000" }));
-  assert.equal(s.note, "So far some validators have signed a different result on the 6529 chain, 1.0% of the TDH.");
+  assert.equal(s.note, "On the 6529 chain, 1.0% of the TDH has signed a different result so far.");
 });
 
 test("the chain's tally short of its bar: its share so far, never the count of who signed", () => {
@@ -388,30 +390,30 @@ test("the chain's tally short of its bar: its share so far, never the count of w
   assert.equal(v.tag, "");
   assert.ok(!v.certTags.includes("Final"), v.certTags.join(" | "));
   assert.equal(v.h1, `${D()} isn't agreed on the 6529 chain yet.`);
-  assert.equal(v.lede, "47.4% of the TDH on the 6529 chain has signed it so far. A day is agreed once more than 2/3 has.");
+  assert.equal(v.lede, "47.4% of the TDH on the 6529 chain has signed. It needs more than 2/3.");
   // its weight is in this round's tally of the leading result only: so far
-  assert.equal(v.part, "This computer signed it for your identity, and it counts toward the result leading on the 6529 chain so far.");
+  assert.equal(v.part, "Your node signed. It counts toward the result leading on the 6529 chain so far.");
   assert.doesNotMatch(v.text, /counted toward the day's result/);
   assert.equal(v.note, "");
   for (const re of NEVER) assert.doesNotMatch(v.text, re);
   // sent, in no block yet, with the time to attest still open
   const sent = card(chainDays({ passed: false, weight: "300000000", attest: SENT, award: award("waiting", 1, 0, false) }));
-  assert.equal(sent.part, "This computer signed it for your identity. Its signature isn't on the 6529 chain yet.");
+  assert.equal(sent.part, "Your node signed. Its signature isn't on the 6529 chain yet.");
 });
 
 test("the time to attest ended with no attestation of this computer's in a block: not in time to count toward the day's result", () => {
   // the next day applied: the read holds the day's attestation as none
   // (it is outside the attester's window), and the award rule's too_late
   const late = card(chainDays({ attest: NONE, award: award("too_late", 1, 0) }));
-  assert.equal(late.part, "This computer didn't sign it on the 6529 chain in time to count toward the day's result.");
+  assert.equal(late.part, "Your node didn't sign on the 6529 chain in time.");
   assert.match(late.text, /Nothing to do\./);
-  assert.doesNotMatch(late.text, /isn't on the 6529 chain yet|signed it for your identity/);
+  assert.doesNotMatch(late.text, /isn't on the 6529 chain yet|Your node signed/);
   // the same with nothing to earn that day: the next day's apply says it
   const read = card(chainDays({ attest: NONE, next: true }));
   assert.equal(read.part, late.part);
   // some of its keys in a block in time (an earlier round's)
   const some = card(chainDays({ attest: NONE, award: award("recorded", 1, 1), tallyRound: T + 1, next: true }));
-  assert.equal(some.part, "This computer signed it for your identity on the 6529 chain.");
+  assert.equal(some.part, "Your node signed on the 6529 chain.");
   // with the time to attest still open, nothing signed says nothing
   const open = card(chainDays({ attest: NONE, award: award("waiting", 1, 0, false) }));
   assert.doesNotMatch(open.part, /in time|too late/);
@@ -422,8 +424,8 @@ test("Today's 'differs' state on a day the chain holds a tally of: the chain's c
   const o = { mine: "other", leadLevel: "WEAK", dayState: "DIFFERS" };
   const v = card(chainDays({ own: OTHER_DAY, disagreeing: "9000000" }), o);
   assert.equal(V.derive(v.S).state, "differs");
-  assert.equal(v.h1, `${D()} is agreed.`);
-  assert.equal(v.lede, "The 6529 chain agreed it.");
+  assert.equal(v.h1, `The 6529 chain has agreed ${D()}.`);
+  assert.equal(v.lede, "");
   assert.equal(v.tag, "Final");
   assert.equal(v.part, differs);
   assert.doesNotMatch(v.text, /has two results|That isn't a fault, and your identity still takes part|Two results/);
@@ -442,19 +444,19 @@ test("Today's 'missed' state on a day the chain holds a tally of: the chain's ca
   // its attestation
   const v = card(chainDays(), o);
   assert.equal(V.derive(v.S).state, "missed");
-  assert.equal(v.h1, `${D()} is agreed.`);
-  assert.equal(v.lede, "The 6529 chain agreed it.");
+  assert.equal(v.h1, `The 6529 chain has agreed ${D()}.`);
+  assert.equal(v.lede, "");
   assert.equal(v.part, counted);
   assert.doesNotMatch(v.text, /didn't sign Fri|It was off or asleep/);
   // sent, in no block yet
-  assert.equal(card(chainDays({ attest: SENT, award: award("waiting", 1, 0, false) }), o).part, "This computer signed it for your identity. Its signature isn't on the 6529 chain yet.");
+  assert.equal(card(chainDays({ attest: SENT, award: award("waiting", 1, 0, false) }), o).part, "Your node signed. Its signature isn't on the 6529 chain yet.");
   // nothing on the chain and the time to attest over: not in time
   const late = card(chainDays({ attest: NONE, next: true }), o);
-  assert.equal(late.h1, `${D()} is agreed.`);
-  assert.equal(late.part, "This computer didn't sign it on the 6529 chain in time to count toward the day's result.");
+  assert.equal(late.h1, `The 6529 chain has agreed ${D()}.`);
+  assert.equal(late.part, "Your node didn't sign on the 6529 chain in time.");
   // nothing on the chain yet: why this computer didn't sign, as its part
   const open = card(chainDays({ attest: NONE }), o);
-  assert.equal(open.h1, `${D()} is agreed.`);
+  assert.equal(open.h1, `The 6529 chain has agreed ${D()}.`);
   assert.match(open.part, /^It was off or asleep .*\. Being offline is never a fault\.$/);
   assert.doesNotMatch(open.text, /This computer didn't sign Fri/);
   // a day the chain holds no tally of: as before
@@ -469,7 +471,7 @@ test("a signature sent and in no block: its mark isn't green once the chain appl
   const before = scene(chainDays({ attest: SENT, passed: false, weight: "300000000" }));
   assert.equal(V.yourPart(before, T, V.recordOf(before, T), V.recordOf(before, T).certificate, V.machine(before)).ok, true);
   const after = V.yourPart(S, T, r, r.certificate, V.machine(S));
-  assert.equal(after.line, "This computer signed it for your identity. Its signature isn't on the 6529 chain yet.");
+  assert.equal(after.line, "Your node signed. Its signature isn't on the 6529 chain yet.");
   assert.equal(after.ok, false);
 });
 
@@ -508,7 +510,7 @@ test("this computer has no result of its own: the day's verdict, said so, never 
   const cert = V.certificate(S, A(), T).main;
   const box = textOf(all(cert, "div").find((x) => x.getAttribute("id") === "verdict"));
   assert.match(box, /This computer has no result of its own for the day to match with the 6529 chain's\./);
-  assert.equal(textOf(all(cert, "p.lede")[0]).replace(/ What a certificate proves .*$/, ""), "The 6529 chain agreed the day.");
+  assert.equal(textOf(all(cert, "p.lede")[0]).replace(/ ?What a certificate proves .*$/, ""), "");
   for (const re of NEVER) assert.doesNotMatch(textOf(cert), re);
 });
 

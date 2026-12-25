@@ -131,6 +131,12 @@ const ADD_LINK = [
   '              <path d="M5 12h13M13 6.5l5.5 5.5-5.5 5.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">',
 ].join("\n");
 
+// The one line the shorter day card changes on these pages: Today's line
+// on your node's signature (views.js DAY_CARD.signedHere).
+const SIGNED_WAS = '            "This computer signed it for your identity."';
+const SIGNED_IS = '            "Your node signed."';
+const asReleased = (text) => text.split("\n").map((l) => (l === SIGNED_IS ? SIGNED_WAS : l)).join("\n");
+
 const SOURCE = "# source: ";
 
 test("a one-account install draws what the last release drew", () => {
@@ -153,7 +159,8 @@ test("a one-account install draws what the last release drew", () => {
   assert.ok(first.startsWith(`${SOURCE}${PIN.source}:`), `written from ${PIN.source}: ${first}`);
   assert.equal(createHash("sha256").update(file).digest("hex"), PIN.sha256, "the file written from the pin, not one written again");
   const held = rest.join("\n");
-  const { text, taken } = withoutAddLink(drawn);
+  assert.equal(drawn.split("\n").filter((l) => l === SIGNED_IS).length, 1, "your node's line once");
+  const { text, taken } = withoutAddLink(asReleased(drawn));
   assert.equal(withoutAddLink(held).taken.length, 0, "the release's drawing has no Add another identity link");
   if (F) {
     // 0.31.7: the link once, on Keys.

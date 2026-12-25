@@ -130,7 +130,7 @@ test("Today: 'Signed today at 00:17 UTC' over the headline once this computer si
   // in the certificate: the holder's part under the headline's count, the
   // identity and this computer said apart (1 Dec), never also over it
   const fin = V.today(signedDay({ state: "CERTIFIED", final: true, hour: 20 }), actions());
-  assert.deepEqual(all(fin.main, "p.signedline").map(textOf), ["This computer signed it for your identity."]);
+  assert.deepEqual(all(fin.main, "p.signedline").map(textOf), ["Your node signed."]);
   const fkids = all(fin.main, "div.htext")[0].children.map((k) => k.getAttribute("class") || "");
   assert.ok(fkids.findIndex((c) => /yourpart/.test(c)) > fkids.findIndex((c) => /display/.test(c)), fkids.join(" | "));
   // with this computer's time chosen: both, as every time on the page
@@ -166,8 +166,8 @@ test("rc.10: counted for your identity, on Today, History's rows and calendar, a
   // (1 Dec: the news is the day; one line on the holder's part)
   const S = signedDay({ state: "CERTIFIED", final: true, hour: 20 });
   S.network.accounts = 5;
-  assert.equal(top(S), "This computer signed it for your identity.");
-  assert.match(textOf(V.today(S, actions()).main), new RegExp(`^Today Final ${L.dayDate(T)} is agreed\\. Of the 5 identities your validator sees, 5 signed it\\. This computer signed it for your identity\\. `));
+  assert.equal(top(S), "Your node signed.");
+  assert.match(textOf(V.today(S, actions()).main), new RegExp(`^Today Final ${L.dayDate(T)} is agreed\\. Of the 5 identities your validator sees, 5 signed it\\. Your node signed\\. `));
   // History: a past day's row (after the first certificate's own row) and
   // its calendar circle
   const two = (() => {
@@ -189,7 +189,7 @@ test("rc.10: counted for your identity, on Today, History's rows and calendar, a
   // on Today, History's row or its picture
   const twice = signedDay({ state: "CERTIFIED", final: true, hour: 20 });
   twice.alerts = [{ id: 9, code: "KEY_EXCLUDED", severity: "AL1", cycle_day: T, message: "excluded", raised_unix: T * DAY, acknowledged: false }];
-  assert.notEqual(top(twice), "This computer signed it for your identity.");
+  assert.notEqual(top(twice), "Your node signed.");
   assert.doesNotMatch(textOf(V.today(twice, actions()).main), /counted for your identity/);
   const ht = P.history(twice, actions()).main;
   assert.doesNotMatch(textOf(ht), /counted for your identity|Signed and counted/);
