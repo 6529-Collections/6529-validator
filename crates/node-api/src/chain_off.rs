@@ -248,15 +248,16 @@ pub fn turn_step(w: &crate::chain::TurnWhy) -> Option<&'static str> {
 pub const CHAIN_KEY_ELSEWHERE: &str = "CHAIN_KEY_ELSEWHERE";
 
 /// CHAIN_KEY_ELSEWHERE's words for the block at `slot`, the step with
-/// them: the page and `validator status` show these alone. What it costs
-/// is chain-api's KEY_BARRED (8.5): rules v1 to v3 exclude no account for a
-/// chain fault (`faultExclusionFrom` 0), they bar the key.
+/// them: the page and `validator status` show these alone. A proven chain
+/// fault is recorded (8.5). It excludes no account and bars no key while
+/// `faultExclusionFrom` is 0, as every rule version so far sets it: only 2
+/// bars the key.
 pub fn key_elsewhere(slot: u64) -> String {
     format!(
         "A 6529 chain block at slot {slot} was signed with one of this computer's chain keys, but not by this \
          computer: another computer is signing with the key, and this one goes on signing with it too. If the \
-         two sign conflicting votes or two blocks for one slot, the chain bars the key. Stop the validator on \
-         the other computer that has this key, then restart this one to clear this."
+         two sign conflicting votes or two blocks for one slot, the chain can record it as a fault. Stop the \
+         validator on the other computer that has this key, then restart this one to clear this."
     )
 }
 
