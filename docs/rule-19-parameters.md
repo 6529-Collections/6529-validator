@@ -192,6 +192,37 @@ The additional fee for creating a pool is zero. The ordinary
 transaction fee still applies. The batch limit governs
 [orders for editions](rule-19-operations.md#art-assets-and-markets).
 
+A [`POOL_SWAP`](rule-19-operations.md#liquidity-pools) holds its input
+during transaction execution. After the block’s last transaction, the
+[clearing step](../crates/chain-exec/src/handlers/pool.rs) processes
+pools in order of their first held swap. Let `x` and `y` be the pool
+balances less the held inputs, and let `g = 10,000 − feeBps`. The
+validator sorts each side by increasing `minOut / amountIn`, then by
+increasing `amountIn`, breaking ties by the lowest big-endian value of
+[`H`](../crates/chain-tx/src/hash.rs)`("6529.SwapDraw.v1", mix, poolId, trader)`.
+Here `mix` is the RANDAO mix after the block’s reveal and `trader` is
+the trader’s address zero-padded on the left to 32 bytes.
+
+Starting with accepted input totals `a = 0` and `b = 0`, the validator
+makes four passes: `assetA`, `assetB`, `assetA`, then `assetB`. It
+skips accepted swaps and tests each remaining swap at the totals that
+include its input. The candidate must meet its `minOut` at those
+totals; if an accepted swap sorts after it on that side, the last such
+swap must also meet its `minOut` at those totals. The totals update
+only on acceptance.
+
+Let `X = 10,000 × x + g × a` and `Y = 10,000 × y + g × b`. Each taken
+swap of `a_i` on `assetA` receives `floor(a_i × g × Y / (X × 10,000))`
+of `assetB`. Each taken swap of `b_j` on `assetB` receives
+`floor(b_j × g × X / (Y × 10,000))` of `assetA`. Untaken swaps recover
+their full input. Every formula uses each asset’s smallest units.
+
+For example, suppose both assets have 18 decimal places and each
+reserve starts at 100 whole units. One trader swaps 1 unit of `assetA`
+and another swaps 1 unit of `assetB`, each with `minOut` set to one
+smallest unit. At 30 basis points, `X = Y`, so each trader receives
+0.997 units and each reserve ends at 100.003 units.
+
 ## Works and rights
 
 | Key | Name | Bytes | Value | Meaning |
