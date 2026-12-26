@@ -67,7 +67,10 @@ export function healthModel(checked, reported, lead, d1, today, chain, open, siz
 // chain.
 export function chainToday(c) {
   if (!c) return null;
-  const share = c.head && c.head.slot > 0 ? Math.min(1, (c.head.height + 1) / (c.head.slot + 1)) : null;
+  const { slot, height } = c.head || {};
+  // Slot zero already has its first block; null means there is no head yet.
+  const share = Number.isSafeInteger(slot) && slot >= 0 && Number.isSafeInteger(height) && height >= 0
+    ? Math.min(1, (height + 1) / (slot + 1)) : null;
   const lag = c.head && c.finalized ? Math.max(0, c.head.time - c.finalized.time) : null;
   return { state: c.state, share, lag, usual: lag != null && c.final_after_ms ? lag <= c.final_after_ms * 1.5 : true, typical: c.final_after_ms || null };
 }
