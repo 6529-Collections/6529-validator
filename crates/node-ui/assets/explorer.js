@@ -570,7 +570,9 @@ export function searchBox(S, A, o = {}) {
   const list = R ? R.list.slice(0, 10).map((m) => matchOf(S, m)).filter(Boolean) : [];
   if (F.sel >= list.length) F.sel = list.length - 1;
   const redraw = () => { if (A) A.rerender(); };
+  const cancelEnter = () => (F.enter = (F.enter || 0) + 1);
   const go = (href) => {
+    cancelEnter();
     F.q = ""; F.open = false; F.sel = -1;
     say("");
     const i = href.indexOf("#");
@@ -585,6 +587,7 @@ export function searchBox(S, A, o = {}) {
     return getJson(findUrl(q)).then((v) => (F.res[q] = v), (e) => (F.res[q] = e && (e.status === 404 || e.status === 400) ? { q, matches: [] } : { error: true }));
   };
   const oninput = (e) => {
+    cancelEnter();
     F.q = e.target.value;
     F.sel = -1;
     F.open = true;
@@ -606,6 +609,7 @@ export function searchBox(S, A, o = {}) {
       F.sel = e.key === "ArrowDown" ? (F.sel + 1) % list.length : (F.sel <= 0 ? list.length : F.sel) - 1;
       redraw();
     } else if (e.key === "Escape") {
+      cancelEnter();
       if (F.open) { e.preventDefault(); F.open = false; F.sel = -1; redraw(); }
     } else if (e.key === "Enter") {
       e.preventDefault();
@@ -613,9 +617,9 @@ export function searchBox(S, A, o = {}) {
       const text = e.target.value;
       const a = asked(text, chainToday(S.chain));
       if (a.kind === "empty") return;
-      // an answer that comes back after another Enter, or after the page
-      // changed, opens nothing
-      const turn = F.enter = (F.enter || 0) + 1, path = S.path;
+      // An answer that comes back after another Enter, an edit, Escape,
+      // a selection, or a page change opens nothing.
+      const turn = cancelEnter(), path = S.path;
       const r = a.kind === "ask" ? await ask(a.q) : null;
       if (turn !== F.enter || path !== S.path) return;
       if (r && r.error) { F.open = true; return redraw(); }
@@ -643,7 +647,7 @@ export function searchBox(S, A, o = {}) {
   say(R ? (list.length ? `${list.length === 1 ? "1 found" : `${list.length} found`}` : R.note) : "");
   const drop = R ? h("div#exdrop.exdrop", { onmousedown: (e) => e.preventDefault() },
     h("div.exdhead", list.length ? [h("span", list.length === 1 ? "1 found" : `${list.length} found`), R.prefix ? h("span", `Starts with ${R.prefix}`) : null] : h("span.exdnote", R.note)),
-    list.length ? h("div#exlist", { role: "listbox", "aria-label": "Found on the chain" }, list.map((m, i) => h("a", { id: id(i), href: m.href, "data-nav": "", role: "option", tabindex: "-1", "aria-selected": i === F.sel ? "true" : "false", class: i === F.sel ? "sel" : null, onclick: () => { F.q = ""; F.open = false; F.sel = -1; } },
+    list.length ? h("div#exlist", { role: "listbox", "aria-label": "Found on the chain" }, list.map((m, i) => h("a", { id: id(i), href: m.href, "data-nav": "", role: "option", tabindex: "-1", "aria-selected": i === F.sel ? "true" : "false", class: i === F.sel ? "sel" : null, onclick: () => { cancelEnter(); F.q = ""; F.open = false; F.sel = -1; } },
       h("span.k", m.k), h("span", { class: `v${m.num ? " n" : ""}${m.you ? " exyou" : ""}` }, m.v), h("span.m", m.sub)))) : null) : null;
   return h("div", { class: `exsearch${o.wide ? " wide" : ""}`, onfocusout },
     h("label.input.exinput", { for: "exq" }, icon("search", "exsi"),
