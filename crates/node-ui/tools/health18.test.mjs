@@ -251,3 +251,16 @@ test("where the tiles sit: under the headline, on a phone above the lede, one ro
   // the days in detail, in the fold
   assert.ok(all(main, "h3.foldhead").some((x) => textOf(x) === "The last days"));
 });
+
+test("the occupied-slot figure includes the first block and distinguishes a missing head", () => {
+  store.clear();
+  const first = { ...chainAt(1000), head: { height: 0, slot: 0, time: 1000000 }, finalized: null };
+  assert.equal(H.chainToday(first).share, 1);
+  assert.match(textOf(tile(scene({ chain: first }), "hchain")), /^6529 chain 100% Slots with a block$/);
+  assert.equal(H.chainToday({ ...first, head: null }).share, null);
+  assert.equal(H.chainToday({ ...first, head: { ...first.head, slot: 3, height: 1 } }).share, 2 / 4);
+  for (const head of [{ slot: null, height: 0 }, { slot: -1, height: 0 }, { slot: 1, height: null },
+    { slot: 1 }, { slot: "0", height: 0 }, { slot: 1.5, height: 0 }]) {
+    assert.equal(H.chainToday({ ...first, head }).share, null);
+  }
+});
