@@ -372,6 +372,25 @@ test("a release chip names its report's day; the line under the list says when a
   assert.equal(N.vtagTitle({ software: "0.1.0-rc.9", cycle_day: 20763 }), "rc.9 in its report of Fri 6 Nov");
 });
 
+test("distinct prereleases with the same rc number remain distinguishable", () => {
+  const old = "0.30.0-rc.1", current = "0.31.0-rc.1", other = "0.31.0-rc.2";
+  const machine = (sw, own, weight) => ({ own, weight, report: { software: sw } });
+  const accounts = [{ machines: [machine(old, true, 100), machine(current, false, 200), machine(other, false, 100)] }];
+  const S = { status: { release: current } };
+  const rows = N.versionShares({ accounts }, current);
+  assert.deepEqual(rows.map(r => [r.v, r.sw, r.pct, r.below]), [
+    ["rc.2", other, "25%", false],
+    [current, current, "50%", false],
+    [old, old, "25%", true],
+  ]);
+  // A lagging own report and two distinct reported releases each suffice,
+  // even when their compact labels are identical.
+  assert.equal(N.releaseLineDue(S, [{ machines: [machine(old, true, 100)] }]), true);
+  assert.equal(N.releaseLineDue(S, [{ machines: [machine(current, true, 100), machine(old, false, 100)] }]), true);
+  assert.equal(N.releaseLineDue(S, [{ machines: [machine(current, true, 100), machine(current, false, 100)] }]), false);
+  assert.equal(N.versionShares({ accounts: [{ machines: [machine(current, true, 100)] }] })[0].v, "rc.1");
+});
+
 // The line under the list, only while a chip may lag (rc.10),
 // and counted apart from the page's words while it shows. While Validators
 // by version shows, its lead line says it instead (rc.15, rc.18), so the
