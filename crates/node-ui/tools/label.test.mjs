@@ -347,3 +347,15 @@ test("rc.5: outside services are a plain switch, shown only with Tor off or alre
   await new Promise((r) => setTimeout(r, 0));
   assert.deepEqual(A.calls.map((c) => c[1]), [{ command: "configure", outside_lookup: true }]);
 });
+
+test("country search finds multiword aliases from any word boundary", () => {
+  for (const query of ["Great Britain", "Great Brit", "Northern Ireland", "  great    britain  "]) {
+    assert.equal(C.findCountries(query)[0]?.code, "GB", query);
+  }
+  assert.equal(C.findCountries("Czech Republic")[0]?.code, "CZ");
+  assert.equal(C.findCountries("UK")[0]?.code, "GB");
+  assert.equal(C.findCountries("GB")[0]?.code, "GB");
+  assert.equal(C.findCountries("cote")[0]?.code, "CI");
+  assert.deepEqual(C.findCountries("ritain"), []);
+  assert.deepEqual(C.findCountries("Atlantis"), []);
+});

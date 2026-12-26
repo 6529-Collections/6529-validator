@@ -277,7 +277,7 @@ const fold = (s) => String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").t
 // The countries a search finds, best first: the code itself, a name that
 // starts with it, a word of the name, another name, then any part.
 export function findCountries(query, max = 8) {
-  const q = fold(query).trim();
+  const q = fold(query).trim().replace(/\s+/g, " ");
   if (!q) return [];
   const words = (s) => fold(s).split(/[\s(),-]+/).filter(Boolean);
   const rank = (c) => {
@@ -286,7 +286,9 @@ export function findCountries(query, max = 8) {
     if (n.startsWith(q)) return 1;
     if (words(c.name).some((w) => w.startsWith(q))) return 2;
     if (words(c.also).includes(q)) return 0.5;
-    if (words(c.also).some((w) => w.startsWith(q)) || fold(c.also).startsWith(q)) return 3;
+    // A multiword alias may start after another alias in the static list.
+    const aliases = fold(c.also).replace(/\s+/g, " ");
+    if (words(c.also).some((w) => w.startsWith(q)) || (" " + aliases).includes(" " + q)) return 3;
     if (n.includes(q)) return 4;
     return -1;
   };
