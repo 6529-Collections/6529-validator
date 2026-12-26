@@ -658,11 +658,11 @@ export function vtagTitle(r) {
 // shows more than one release, an update under way. Counted apart from the
 // page's words while it shows (budgets.mjs EXEMPT "release-line").
 export function releaseLineDue(S, accounts) {
-  const run = versionShort(V.runningVersion(S));
+  const run = V.runningVersion(S);
   const seen = new Set();
   let lag = false;
   for (const a of accounts || []) for (const k of a.machines || []) {
-    const v = versionShort(k.report && k.report.software);
+    const v = k.report && k.report.software;
     if (!v) continue;
     seen.add(v);
     if (k.own && run && v !== run) lag = true;
@@ -712,6 +712,11 @@ export function versionShares(mem, minSupported = null) {
   // Of the day's validating TDH: the roster's weights, which add up to W.
   if (!all) return [];
   const out = [...by.entries()].map(([sw, x]) => ({ v: versionShort(sw), sw, share: x.w / all, n: x.n, below: !!minSupported && releaseCmp(sw, minSupported) === -1 }));
+  // A short rc label can name more than one release. Keep the compact
+  // label when unique, otherwise show the full release on each such row.
+  const labels = new Map();
+  for (const r of out) labels.set(r.v, (labels.get(r.v) || 0) + 1);
+  for (const r of out) if (labels.get(r.v) > 1) r.v = r.sw;
   out.sort((a, b) => {
     const c = releaseCmp(b.sw, a.sw);
     if (c != null) return c;
