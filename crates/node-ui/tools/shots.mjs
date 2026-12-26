@@ -1234,7 +1234,13 @@ const WORDS_OF = (height) => `(() => {
   const exempt = {};
   const exemptOf = (el) => {
     const x = el.closest("[data-words-exempt]");
-    if (!x || !(Number(x.getAttribute("data-today")) < Number(x.getAttribute("data-until")))) return null;
+    if (!x) return null;
+    const today = x.getAttribute("data-today"), until = x.getAttribute("data-until");
+    // Missing or blank attributes coerce to zero with Number(). Count the
+    // notice normally unless both day numbers are explicit and valid.
+    if (!/^[0-9]+$/.test(today || "") || !/^[0-9]+$/.test(until || "")) return null;
+    const day = Number(today), expiry = Number(until);
+    if (!Number.isSafeInteger(day) || !Number.isSafeInteger(expiry) || day >= expiry) return null;
     const k = x.getAttribute("data-words-exempt");
     return exempt[k] || (exempt[k] = { answer: 0, first: 0, page: 0 });
   };
