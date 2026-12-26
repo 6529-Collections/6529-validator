@@ -1407,7 +1407,8 @@ function go(path, push = true) {
   // Each entry names the page it was opened from, so Back can step back to
   // it (B146).
   if (push) history.pushState({ from: S.path }, "", path);
-  if (!path.includes("#")) { S.wantHash = null; S.hashScrolled = false; }
+  S.wantHash = path.includes("#") ? path.slice(path.indexOf("#") + 1) || null : null;
+  S.hashScrolled = false;
   if (path !== S.path && !path.startsWith("/grant")) { if (!path.startsWith("/setup/authorize")) resetFlow(S); }
   if (path === "/grant" && !S.grantPlan) resetFlow(S);
   const nextPath = path.split("#")[0].split("?")[0];
@@ -1433,15 +1434,18 @@ document.addEventListener("click", (ev) => {
   const url = new URL(a.href, location.href);
   if (url.origin !== location.origin) return;
   ev.preventDefault();
-  if (url.hash) S.wantHash = url.hash.slice(1);
   // a link to the same page with another query (Chain without its
   // ?proposer=, rc.19) is another page too (chainpage.js opensPage)
   if (opensPage(url, S)) {
     if (url.pathname !== "/grant") S.grantPlan = null;
     go(url.pathname + url.search + url.hash, true);
-  } else if (S.wantHash) followHash();
+  } else if (url.hash) {
+    S.wantHash = url.hash.slice(1);
+    S.hashScrolled = false;
+    followHash();
+  }
 });
-window.addEventListener("popstate", () => go(location.pathname + location.search, false));
+window.addEventListener("popstate", () => go(location.pathname + location.search + location.hash, false));
 // A page that comes back into view reads the node at once: a hidden page's
 // timers run as seldom as once a minute (the app's window behind a browser,
 // or minimized), and the holder looks at it just after doing something
