@@ -777,6 +777,61 @@ test("typing fast asks once, for the last text; an answer for an older text neve
   } finally { globalThis.fetch = was; }
 });
 
+test("obsolete Enter answers cannot navigate or reopen a changed or dismissed search", async () => {
+  const was = globalThis.fetch;
+  try {
+    for (const cancel of ["type", "Escape"]) for (const ok of [true, false]) {
+      const S = { path: "/chain", search: "", chain: CHAIN, awards: STORY.awards, find: { q: "0xbeef", res: {}, sel: -1, open: true } };
+      const went = [];
+      const A = { rerender() {}, go: (p) => went.push(p) };
+      let release;
+      const delayed = new Promise((r) => { release = r; });
+      globalThis.fetch = async () => { await delayed; return { ok, status: ok ? 200 : 503, json: async () => ({ q: "0xbeef", matches: [] }) }; };
+      const field = () => all(E.searchBox(S, A), "input")[0];
+      const key = (k, value = S.find.q) => field().listeners.keydown[0]({ key: k, target: { value }, preventDefault() {} });
+      const pending = key("Enter");
+      if (cancel === "type") field().listeners.input[0]({ target: { value: "new query" } });
+      else await key("Escape");
+      release();
+      await pending;
+      assert.deepEqual(went, [], `${cancel}, response ok=${ok}`);
+      assert.equal(S.find.q, cancel === "type" ? "new query" : "0xbeef");
+      assert.equal(S.find.open, cancel === "type", "a late error cannot reopen Escape's list");
+      if (ok) assert.deepEqual(S.find.res["0xbeef"].matches, [], "the read answer is still cached");
+      globalThis.fetch = async () => ({ ok: true, status: 200, json: async () => ({ q: "0xbeef", matches: [] }) });
+      await key("Enter", "0xbeef");
+      assert.deepEqual(went, ["/chain/find?q=0xbeef"], "a new Enter still works");
+    }
+  } finally { globalThis.fetch = was; }
+});
+
+test("choosing a search result supersedes a pending Enter for the same text", async () => {
+  const was = globalThis.fetch;
+  try {
+    for (const method of ["keyboard", "click"]) {
+      const S = { path: "/chain", search: "", chain: CHAIN, awards: STORY.awards, find: { q: "0x7a3f", res: {}, sel: -1, open: true } };
+      const went = [];
+      const A = { rerender() {}, go: (p) => went.push(p) };
+      let release;
+      const delayed = new Promise((r) => { release = r; });
+      globalThis.fetch = async () => { await delayed; return { ok: true, status: 200, json: async () => ({ q: "0x7a3f", matches: [] }) }; };
+      const key = (k) => all(E.searchBox(S, A), "input")[0].listeners.keydown[0]({ key: k, target: { value: "0x7a3f" }, preventDefault() {} });
+      const pending = key("Enter");
+      // A separately completed read populates the list while Enter is waiting.
+      S.find.res["0x7a3f"] = SEVERAL;
+      const first = all(E.searchBox(S, A), "div.exdrop")[0].querySelector("a");
+      const href = first.getAttribute("href");
+      if (method === "keyboard") { await key("ArrowDown"); await key("Enter"); }
+      else first.listeners.click[0]();
+      release();
+      await pending;
+      assert.deepEqual(went, method === "keyboard" ? [href] : [], "no second navigation from the old response");
+      assert.equal(S.find.q, "");
+      assert.equal(S.find.open, false);
+    }
+  } finally { globalThis.fetch = was; }
+});
+
 test("the search text goes to the node as typed: leading zeros, 0X, commas", () => {
   assert.deepEqual(E.asked("00451234", TODAY), { kind: "ask", q: "00451234" }, "an all-digit key code keeps its zeros");
   assert.deepEqual(E.asked("0X9D46", TODAY), { kind: "ask", q: "0x9d46" });
