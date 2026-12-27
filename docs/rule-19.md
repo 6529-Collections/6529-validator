@@ -585,9 +585,15 @@ leave shares unpaid.
 
 [Settlement](../crates/chain-exec/src/settle.rs) waits for the voting
 window to close and for the following day’s TDH result to apply. To
-earn its share, a key must have attested to a result for that day.
+earn its share, the key that did the work must attest to a result for
+that day. Another key on the same account cannot attest for it.
 An attestation for a different result still qualifies. Abstaining
 alone earns no share.
+
+The last block that can include the attestation is the one that
+applies the following day’s TDH result. The attestation must come
+before the result in that block. The key must be on the roster for
+the block’s UTC day.
 
 An [award vests](../crates/chain-econ/src/linear.rs) over 90 days.
 For an award of 905 smallest units, 10 vest on each of the first
