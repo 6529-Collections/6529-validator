@@ -776,6 +776,110 @@ fn d23_through_the_attestation_items() {
     assert_eq!((st.days[0].paid_issue, st.days[0].paid_return), (iss, ret));
 }
 
+/// A continuing key can attest late after its roster position changes.
+/// A replacement cannot attest for the key it replaced. A key that
+/// attested before it left keeps its award at settlement.
+#[test]
+fn late_credit_follows_the_key_when_the_roster_changes() {
+    check_roster_change(W + 1, [18, 19]);
+    check_roster_change(W - 1, [19, 19]);
+}
+
+fn check_roster_change(rule_19_day: u32, versions: [u32; 2]) {
+    use crate::attest::{apply_attests, signers, AttestCx, TdhAttest, CLASS_OWN_NODE};
+    use crate::consensus::{fixture, roster, slot::Committed, Cx8, RosterEntry};
+    use chain_tx::schedule::{rule_entry, with_eth_start, Entry, Schedule, TEST_ETH_START};
+
+    let nid = chain_tx::ids::NETWORK_ID_CHAIN_1;
+    let clock = Clock::new();
+    let mut rows = vec![Entry::new(1, chain_tx::rules::Rules::v1(nid).params(), 0, clock.t0)];
+    for v in 2..=19 {
+        let day = rule_19_day - (19 - v);
+        let row = rule_entry(&Schedule::new(rows.clone(), nid), v, Some(day)).unwrap();
+        rows.push(with_eth_start(row, &TEST_ETH_START));
+    }
+    let sched = Schedule::new(rows, nid);
+    assert_eq!(sched.check(), Vec::<String>::new());
+    assert_eq!([W, W + 1].map(|day| sched.rules_at(clock.slot_in(day)).unwrap().version), versions);
+
+    // The continuing key moves from index 1 to 0. The replacement at index 5 belongs to the old key’s account.
+    let mut entries: [RosterEntry; 8] = std::array::from_fn(|i| {
+        let pubkey = [i as u8 + 1; 48];
+        let key_id = chain_tx::consensus::validator_key_id(&pubkey);
+        RosterEntry { key_id, pubkey, account: [100 + i as u8; 32], weight: 10, active: true, first: false }
+    });
+    entries.sort_by_key(|e| e.key_id);
+    let [old, stayed, left, a, b, c, d, mut replacement] = entries;
+    replacement.account = old.account;
+    let next = vec![stayed, a, b, c, d, replacement];
+    let names: BTreeMap<_, _> = next.iter().map(|e| (e.key_id, e.account)).collect();
+    let mut s = world(&entries[..7].iter().map(|e| e.account).collect::<Vec<_>>(), 0);
+    let mut store = fixture::Store::default();
+    for (day, list) in [(W, entries[..7].to_vec()), (W + 1, next)] {
+        let n = list.len() as u32;
+        let w = u64::from(n) * 10;
+        let top = roster::top_of(&list).unwrap();
+        let roster_root = roster::root(day, n, &top, w, w, 0);
+        let rec = typed::Roster { roster_root, top, keys: n, accounts: n, w, x: w, ..Default::default() };
+        roster::verify_list(day, &rec, &list).unwrap();
+        typed::put(&mut s, &keys::roster(day), &rec).unwrap();
+        store.0.insert((day, roster_root), list);
+    }
+    let parent = s.copy_full();
+    let rosters = Committed::new(&parent, &store);
+    earn_day(&mut s, W, &[old, stayed, left].map(|e| (e.account, e.key_id, 1, 10)), 360 * 70);
+    let attest = |s: &mut State, round, signers| {
+        let slot = clock.slot_in(round);
+        let time_ms = sched.slot_start_ms(slot).unwrap();
+        let params = Params::new(sched.rules_at(slot).unwrap().clone());
+        let cx = AttestCx { params: &params, time_ms, bls: &AnyBls, rosters: &rosters };
+        let item = TdhAttest {
+            day: W,
+            round,
+            day_root: [1; 32],
+            history_root: [2; 32],
+            history_count: 1,
+            source_class: CLASS_OWN_NODE,
+            signers,
+            aggregate: [0; 96],
+        };
+        apply_attests(s, &[item], &cx).unwrap().unwrap().items.remove(0)
+    };
+    set_tdh_current(&mut s, W - 1);
+    assert!(attest(&mut s, W, signers(7, &[2, 3, 4, 5, 6]).unwrap()).passed);
+    set_tdh_current(&mut s, W);
+    day_boundary(&mut s, Some(W), W + 1).unwrap();
+    let late = attest(&mut s, W + 1, signers(6, &[0, 5]).unwrap());
+    assert_eq!(late.new_keys, [stayed.key_id, replacement.key_id]);
+    assert_eq!(late.counted, 0);
+    assert!(crate::awards::attested(&s, W, &replacement.key_id).unwrap());
+    assert!(!crate::awards::attested(&s, W, &old.key_id).unwrap());
+
+    set_tdh_current(&mut s, W + 1);
+    let slot = clock.slot_in(W + 1) + 1;
+    let cx = Cx8 { names: &names, rosters: &rosters, ..Cx8::bare(&sched, slot) };
+    let block = Block { height: 9, time_ms: sched.slot_start_ms(slot).unwrap() };
+    let params = Params::new(sched.rules_at(slot).unwrap().clone());
+    assert_eq!(params.rules.version, 19);
+    let run = step(&mut s, block, &params, &cx, u64::MAX / 4).unwrap();
+    assert_eq!(run.chunks.done, Some(W));
+    let lost = Forfeit { day: W, account: old.account, key_id: old.key_id, blocks: 1, votes: 10 };
+    assert_eq!(run.start.unwrap().forfeits, [lost]);
+    let paid = paid_by_key(&run.chunks.ran);
+    assert_eq!(total(&paid[&old.key_id]), 0);
+    assert!(!paid.contains_key(&replacement.key_id));
+    // Each eligible key has one of 2,880 slots and 10 of 25,200 units of voting weight.
+    // The lower key ID wins the tie for the last proposer unit.
+    let proposer = 1_543_512_886_004_127_380_029u128;
+    let voter = 1_764_014_726_861_859_862_891u128;
+    for (e, share) in [(stayed, proposer + 1), (left, proposer)] {
+        let award = &paid[&e.key_id];
+        assert_eq!((award.proposer_issued, award.voter_issued), (share, voter));
+        assert_eq!(vest_entries(&s, &e.account, &e.key_id).unwrap()[0].left, share + voter);
+    }
+    assert_eq!(issued_of(&s), 2 * (proposer + voter) + 1);
+}
+
 /// The walk cap (the awards lane's Q2, ruled for rule version 6's row):
 /// with `walk_days_max` 7, nine award days whose TDH has all applied, in a
 /// block where every one's votes have closed, settle as W to W + 6 and
