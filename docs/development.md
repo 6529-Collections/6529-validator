@@ -89,7 +89,14 @@ Three block test targets need the `test-chain` feature. Without it, Cargo can re
 cargo test --locked --offline -p chain-block --features test-chain --test rule19_capacity --test rule19_standing --test rule19_switch
 ~~~
 
-The [workspace checks](../.github/workflows/ci.yml) cover Linux, macOS and Windows. They run the peer delivery simulations separately with one test thread because timing matters in those cases. The commands above leave those simulations, installation, updates and live voting untested.
+The [workspace checks](../.github/workflows/ci.yml) run on Linux, macOS and Windows. On each platform, one machine tests the workspace and another measures peer delivery. Each delivery scenario still runs all of its peers together. To reproduce both jobs, run these commands separately on an idle machine.
+
+~~~sh
+P2P_DELIVERY_SIMS=skip cargo test --workspace --locked --offline --no-fail-fast
+CARGO_PROFILE_TEST_OPT_LEVEL=2 CARGO_PROFILE_TEST_DEBUG_ASSERTIONS=true CARGO_PROFILE_TEST_OVERFLOW_CHECKS=true P2P_DELIVERY_SIMS=run cargo test --workspace --locked --offline --test chain_home_delivery -- --test-threads=1 --nocapture
+~~~
+
+Check every delivery verdict. A late wake-up beyond the limits invalidates the timing measurement and fails the job. These tests leave installation, updates and live voting untested.
 
 Other checks need additional inputs.
 
