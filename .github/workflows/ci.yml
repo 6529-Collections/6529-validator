@@ -49,6 +49,7 @@ jobs:
           python3 -I -B crates/geo/scripts/cloud_regions.py --self-test
           python3 -I -B crates/geo/scripts/replay_cloud_regions.py --self-test
           python3 -I -B scripts/check_docs.py --self-test
+          python3 -I -B scripts/test_release_download.py
           python3 -I -B tools/tdhpage/build.py --check
           python3 -I -B tools/tdhpage/test_build.py
       - name: Resolve the workspace with the committed lockfile
