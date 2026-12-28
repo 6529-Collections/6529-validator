@@ -1,6 +1,7 @@
-//! Test clock AI audits. Integers in the version 1 records are big endian.
-//! Model lists have at most 64 sorted principal IDs. The test REP floor
-//! and minimum bond are one unit each until a decision supplies values.
+//! AI audit panels and serving-key faults. Integers in the version 1
+//! records are big endian. Model lists hold up to 64 sorted principals.
+//! The proposed $fake6529 terms require one REP and a bond of at least
+//! one base unit. They grant no authority over a successor currency.
 use super::Cx;
 use crate::{
     error::{ExecError, Fail},
@@ -16,6 +17,7 @@ use chain_state::{
     state::{Overlay, StateView, StateWrite},
 };
 use chain_tx::{
+    actions,
     ai_audit::{self as wire, Operation},
     codes,
     hash::{address_word, B32},
@@ -24,48 +26,95 @@ use chain_tx::{
     sig,
 };
 
-const AUDITOR: u16 = 0xe140;
-const LIST: u16 = 0xe141;
-const VERIFY: u16 = 0xe142;
-const LOCK: u16 = 0xe143;
-const ROUND: u16 = 0x0f39;
+const AUDITOR: u16 = 0x1c20;
+const LIST: u16 = 0x1c21;
+const VERIFY: u16 = 0x1c22;
+const LOCK: u16 = 0x1c23;
+pub(crate) const ROUND: u16 = 0x0f39;
 const DAY: u64 = 86_400_000;
-const BAD: ExecError = ExecError::Invariant("invalid audit test record");
-// Only the audit families E140 through E14C use this local key shape.
-// Scope their point reads and writes by payment asset. Chain records and
-// the separate anchor fixture pass through unchanged.
+const BAD: ExecError = ExecError::Invariant("invalid audit record");
+// The registered schedule uses the audit and commitment object families
+// and the 1C20..23 and 1C26..2B supplements.
+// Previous schedules retain E140 through E14B in both key and record.
+// Never fall back to an earlier record if the selected one is missing.
 use chain_state::state::{Entries, StateError};
+
+pub(crate) fn registered(r: &chain_tx::Rules) -> bool {
+    actions::active(r) && r.network_id == chain_tx::ids::NETWORK_ID_CHAIN_1
+}
+
+struct Scope {
+    asset: B32,
+    earlier: bool,
+}
+impl Scope {
+    fn at(r: &chain_tx::Rules) -> Self {
+        Self { asset: r.currency_asset, earlier: !registered(r) }
+    }
+
+    fn key(&self, key: &[u8]) -> Vec<u8> {
+        if key.len() != 34 {
+            return key.to_vec();
+        }
+        let family = u16::from_be_bytes([key[0], key[1]]);
+        let earlier = match family {
+            COMMIT => 0xe144,
+            AUDIT => 0xe145,
+            0x1c20..=0x1c23 | 0x1c26..=0x1c2b => 0xe140 + (family - 0x1c20),
+            _ => return key.to_vec(),
+        };
+        let tag = if self.earlier { earlier } else { family };
+        [&tag.to_be_bytes()[..], &self.asset, &key[2..]].concat()
+    }
+}
+
 struct Book<'a, S: ?Sized> {
     inner: &'a mut S,
-    asset: B32,
+    scope: Scope,
 }
-fn scoped(key: &[u8], asset: &B32) -> Vec<u8> {
-    if key.len() == 34 && key[0] == 0xe1 && (0x40..=0x4c).contains(&key[1]) {
-        [&key[..2], asset, &key[2..]].concat()
-    } else {
-        key.to_vec()
+impl<'a, S: ?Sized> Book<'a, S> {
+    fn at(inner: &'a mut S, r: &chain_tx::Rules) -> Self {
+        Self { inner, scope: Scope::at(r) }
+    }
+    fn earlier(inner: &'a mut S, asset: B32) -> Self {
+        Self { inner, scope: Scope { asset, earlier: true } }
     }
 }
 impl<S: StateView + ?Sized> StateView for Book<'_, S> {
     fn get(&self, k: &[u8]) -> Result<Option<Vec<u8>>, StateError> {
-        self.inner.get(&scoped(k, &self.asset))
+        let key = self.scope.key(k);
+        let Some(mut value) = self.inner.get(&key)? else { return Ok(None) };
+        if key.get(..2) != k.get(..2) {
+            chain_state::state::check_entry(&key, Some(&value))?;
+            value[..2].copy_from_slice(&k[..2]);
+        }
+        Ok(Some(value))
     }
     fn range_counted(&self, k: &[u8], count: u64) -> Result<Entries, StateError> {
         self.inner.range_counted(k, count)
     }
 }
 impl<S: StateWrite + ?Sized> StateWrite for Book<'_, S> {
-    fn set(&mut self, k: &[u8], v: Vec<u8>) -> Result<(), StateError> {
-        let key = scoped(k, &self.asset);
+    fn set(&mut self, k: &[u8], mut v: Vec<u8>) -> Result<(), StateError> {
+        let key = self.scope.key(k);
+        if key.get(..2) != k.get(..2) {
+            chain_state::state::check_entry(k, Some(&v))?;
+            v[..2].copy_from_slice(&key[..2]);
+        }
         crate::switch::preview::track(self.inner, &key)?;
         self.inner.set(&key, v)
     }
     fn delete(&mut self, k: &[u8]) -> Result<(), StateError> {
-        self.inner.delete(&scoped(k, &self.asset))
+        self.inner.delete(&self.scope.key(k))
     }
 }
+/// Read a reservation from the earlier audit table.
 pub fn verify_key_taken(s: &dyn StateView, k: &B32, asset: &B32) -> Result<bool, ExecError> {
-    Ok(s.get(&scoped(&key(VERIFY, k), asset)).map_err(AccessError::from)?.is_some())
+    let scope = Scope { asset: *asset, earlier: true };
+    Ok(s.get(&scope.key(&key(VERIFY, k))).map_err(AccessError::from)?.is_some())
+}
+pub fn verify_key_taken_at(s: &dyn StateView, k: &B32, r: &chain_tx::Rules) -> Result<bool, ExecError> {
+    Ok(s.get(&Scope::at(r).key(&key(VERIFY, k))).map_err(AccessError::from)?.is_some())
 }
 fn key(f: u16, id: &B32) -> Vec<u8> {
     [&f.to_be_bytes()[..], id].concat()
@@ -197,14 +246,79 @@ fn schedule(s: &mut dyn StateWrite, id: &B32, now: u64, due: u64, round: u8, ass
 pub fn item_cost(_it: &Item) -> u64 {
     500_000
 }
+fn enabled(r: &chain_tx::Rules) -> bool {
+    actions::active(r) && r.held_money && r.currency_asset == chain_tx::ids::asset_fake6529()
+}
+
+// The earlier offline tests exercise individual operations outside a
+// signed action clock. They cannot authorize a fault on the wire.
+fn earlier_panel(r: &chain_tx::Rules) -> bool {
+    #[cfg(test)]
+    if r == &chain_tx::Rules::ai_preview([0; 32]) {
+        return true;
+    }
+    r.private_full_19() || r.private_base_19()
+}
+
+pub(crate) fn retiring(r: &chain_tx::Rules) -> bool {
+    super::ai_payments::request::retiring(r) && r.runs(wire::JOIN, 1) && !r.accepts_op(wire::JOIN, 1)
+}
+
+// Keep a spent marker after retiring the full record. An old pair
+// must not collect a second reporter reward.
+fn close_fault(s: &mut dyn StateWrite, it: &Item) -> Result<(), ExecError> {
+    if let Some(record) = read(s, FAULT, &it.object_ref)? {
+        if !record.is_empty() {
+            if record.len() != 40 || record[32..] != it.due_time.to_be_bytes() {
+                return Err(BAD);
+            }
+            write(s, FAULT, &it.object_ref, &[])?;
+        }
+    }
+    Ok(())
+}
+
+// Only the retirement walk consumes old locks. Even a still-live panel
+// cannot select another round, pay a winner or refund original currency.
+fn retired_round(s: &mut dyn StateWrite, it: &Item) -> Result<(), ExecError> {
+    let asset = chain_tx::ids::asset_fake6529();
+    if it.data[1..] != asset {
+        return Err(BAD);
+    }
+    let id = &it.object_ref;
+    let book = Book { inner: s, scope: Scope { asset, earlier: false } };
+    let kind = match it.data[0] {
+        0 => Auditor::get(&book, id)?.map(|_| AUDITOR),
+        1..=5 => Audit::get(&book, id)?.map(|_| AUDIT),
+        6 => return close_fault(s, it),
+        _ => return Err(BAD),
+    };
+    if let Some(family) = kind {
+        crate::switch::preview::pending(s, family, id)?;
+    }
+    Ok(())
+}
+
 pub fn run_item(s: &mut dyn StateWrite, it: &Item, env: &Env<'_>) -> Result<(), ExecError> {
     if it.kind != ROUND || it.data.len() != 33 || env.block.time_ms < it.due_time {
         return Err(BAD);
     }
+    if retiring(env.params) {
+        return retired_round(s, it);
+    }
     if it.data[1..] != env.params.currency_asset {
         return Ok(());
     }
-    let s = &mut Book { inner: s, asset: env.params.currency_asset };
+    let s = &mut Book::at(s, env.params);
+    if it.data[0] == 6 {
+        if !enabled(env.params) {
+            return Err(BAD);
+        }
+        return close_fault(s, it);
+    }
+    if !enabled(env.params) && !earlier_panel(env.params) {
+        return Err(BAD);
+    }
     if it.data[0] != 0 {
         return deadline(s, it, env);
     }
@@ -218,10 +332,34 @@ pub fn run_item(s: &mut dyn StateWrite, it: &Item, env: &Env<'_>) -> Result<(), 
     clear(s, VERIFY, &a.verify)
 }
 pub fn run(s: &mut dyn StateWrite, cx: &Cx<'_>, code: u16, body: &Value) -> Result<(), Fail> {
+    if enabled(cx.params) {
+        if !actions::direct(code) || cx.header.rule_version != cx.params.rules.version {
+            return Err(codes::Reject::new(codes::UNKNOWN_OP).into());
+        }
+    } else if code == actions::FAULT || !earlier_panel(cx.params) {
+        return Err(codes::Reject::new(codes::UNKNOWN_OP).into());
+    }
+    if code == actions::FAULT {
+        let bad = || fail(0x304b);
+        let [Value::Uint(kind), Value::Bytes(a), Value::Bytes(x), Value::Bytes(b), Value::Bytes(y)] =
+            body.as_struct().ok_or_else(bad)?
+        else {
+            return Err(bad());
+        };
+        let mut book = Book::at(s, cx.params);
+        return submit_fault(
+            &mut book,
+            cx,
+            u8::try_from(*kind).map_err(|_| bad())?,
+            (a, x.as_slice().try_into().map_err(|_| bad())?),
+            (b, y.as_slice().try_into().map_err(|_| bad())?),
+        )
+        .map(|_| ());
+    }
     let op = wire::parse(code, body, cx.header)?;
     // The shared dispatcher reserves the operation's work.
     let mut o = Overlay::new(&*s);
-    apply(&mut Book { inner: &mut o, asset: cx.params.currency_asset }, cx, op)?;
+    apply(&mut Book::at(&mut o, cx.params), cx, op)?;
     for (k, v) in o.into_diff() {
         match v {
             Some(v) => s.set(&k, v),
@@ -306,6 +444,41 @@ mod tests {
     const P: B32 = [1; 32];
     const MODEL: B32 = [2; 32];
     const W: [u8; 20] = [3; 20];
+    #[test]
+    fn the_panel_binds_the_network_proof_and_round_start() {
+        use chain_tx::{
+            envelope::domain_separator,
+            hash::{keccak256, keccak256_parts},
+            ids::NETWORK_ID_CHAIN_1,
+        };
+
+        let audit = [45; 32];
+        let proof = [78; 32];
+        let start = 1_800_000_000_123_u64;
+        let mut time = [0; 32];
+        time[24..].copy_from_slice(&start.to_be_bytes());
+        let mut round = [0; 32];
+        round[31] = 4;
+        let mut vote = [0; 32];
+        vote[31] = 5;
+        let expected = |network: &B32, label: &[u8]| {
+            let checks = keccak256_parts(&[&keccak256(label), network, &proof, &time]);
+            let ty =
+                keccak256(b"AiVerdict(bytes32 auditId,uint8 round,uint8 verdict,bytes32 proofHash,bytes32 checksHash)");
+            let body = keccak256_parts(&[&ty, &audit, &round, &vote, &proof, &checks]);
+            keccak256_parts(&[b"\x19\x01", &domain_separator(network), &body])
+        };
+        let first = &NETWORK_ID_CHAIN_1;
+        let current = verdict_digest(first, &audit, 4, 5, &proof, start);
+        assert_eq!(current, expected(first, b"6529.AI.PanelChecks.v1"));
+        assert_ne!(current, expected(first, b"6529.AI.TestChecks.v1"));
+        assert_ne!(current, verdict_digest(first, &audit, 4, 5, &proof, start + 1));
+        assert_eq!(
+            verdict_digest(&actions::NET, &audit, 4, 5, &proof, start),
+            expected(&actions::NET, b"6529.AI.TestChecks.v1")
+        );
+    }
+
     fn header() -> TxHeader {
         TxHeader { key_type: 1, key_id: address_word(&W), principal: P, ..Default::default() }
     }
@@ -329,7 +502,7 @@ mod tests {
     fn bond_is_locked_until_the_exit_item_and_no_longer() {
         let base = State::new();
         let mut overlay = Overlay::new(&base);
-        let mut s = Book { inner: &mut overlay, asset: Rules::ai_preview([0; 32]).currency_asset };
+        let mut s = Book::at(&mut overlay, &Rules::ai_preview([0; 32]));
         let params = Params::lone(Rules::ai_preview([0; 32]));
         let h = header();
         let signer = Signer::Wallet { address: W };
@@ -383,7 +556,7 @@ mod tests {
     fn anchor_and_unreserved_key_are_required() {
         let base = State::new();
         let mut overlay = Overlay::new(&base);
-        let mut s = Book { inner: &mut overlay, asset: Rules::ai_preview([0; 32]).currency_asset };
+        let mut s = Book::at(&mut overlay, &Rules::ai_preview([0; 32]));
         setup(&mut s);
         reputation(&mut s, &P, 1);
         let params = Params::lone(Rules::ai_preview([0; 32]));
@@ -498,13 +671,13 @@ mod tests {
     fn commitment_check_appeal_retire_and_challenge() {
         let base = State::new();
         let mut overlay = Overlay::new(&base);
-        let mut s = Book { inner: &mut overlay, asset: Rules::ai_preview([0; 32]).currency_asset };
+        let mut s = Book::at(&mut overlay, &Rules::ai_preview([0; 32]));
         let params = Params::lone(Rules::ai_preview([0; 32]));
         let h = header();
         let signer = Signer::Wallet { address: W };
         let c = cx(&h, &signer, &params);
         fixture(&mut s, &c, 35);
-        let status = |s: &dyn StateView| Commitment::get(s, &C).unwrap().unwrap().status;
+        let status = |s: &dyn StateView| Commitment::get(s, &C, false).unwrap().unwrap().status;
         let op = registration();
         run(&mut s, &c, wire::REGISTER, &op).unwrap();
         assert_eq!(run(&mut s, &c, wire::REGISTER, &op), Err(fail(0x304f)));
@@ -551,6 +724,11 @@ mod tests {
         run(&mut s, &other_cx, wire::CHALLENGE, &challenge).unwrap();
         assert_eq!(run(&mut s, &other_cx, wire::CHALLENGE, &challenge), Err(fail(0x3044)));
         let (b, valid) = ballots(&mut s, &c, 5);
+        let mut mismatch = Overlay::new(&s);
+        money::debit(&mut mismatch, HolderKind::Bond, &h.key_id, &params.currency_asset, 1).unwrap();
+        let before = mismatch.diff().clone();
+        assert_eq!(run(&mut mismatch, &at(&c, &b), wire::VERDICT, &valid), Err(Fail::Stop(BAD)));
+        assert_eq!(mismatch.diff(), &before);
         run(&mut s, &at(&c, &b), wire::VERDICT, &valid).unwrap();
         assert_eq!(status(&s), REJECTED);
         let provider = bond(&s, &h.key_id, &params.currency_asset).unwrap();
@@ -564,7 +742,7 @@ mod tests {
     fn insufficient_list_then_no_quorum_releases_the_deposit() {
         let base = State::new();
         let mut overlay = Overlay::new(&base);
-        let mut s = Book { inner: &mut overlay, asset: Rules::ai_preview([0; 32]).currency_asset };
+        let mut s = Book::at(&mut overlay, &Rules::ai_preview([0; 32]));
         let params = Params::lone(Rules::ai_preview([0; 32]));
         let h = header();
         let signer = Signer::Wallet { address: W };
@@ -621,7 +799,7 @@ mod tests {
     fn signed_receipt_proof_response_and_substantive_reversal() {
         let base = State::new();
         let mut overlay = Overlay::new(&base);
-        let mut s = Book { inner: &mut overlay, asset: Rules::ai_preview([0; 32]).currency_asset };
+        let mut s = Book::at(&mut overlay, &Rules::ai_preview([0; 32]));
         let params = Params::lone(Rules::ai_preview([0; 32]));
         let h = header();
         let signer = Signer::Wallet { address: W };
@@ -655,7 +833,7 @@ mod tests {
         assert_eq!(run(&mut s, &c, wire::RESPONSE, &batch(1)), Err(fail(0x304d)));
         let active =
             Commitment { provider: h.key_id, owner: P, model: MODEL, index: 2, status: ATTESTED, changed: 1, cid };
-        active.put(&mut s, &C).unwrap();
+        active.put(&mut s, &C, false).unwrap();
         write(&mut s, INDEX, &index_id(&h.key_id, 2), &C).unwrap();
         let before = s.inner.diff().clone();
         assert_eq!(run(&mut s, &c, wire::RESPONSE, &batch(2)), Err(fail(0x3041)));
@@ -687,7 +865,7 @@ mod tests {
     fn signed_conflict_order_is_irrelevant_and_cannot_be_paid_twice() {
         let base = State::new();
         let mut overlay = Overlay::new(&base);
-        let mut s = Book { inner: &mut overlay, asset: Rules::ai_preview([0; 32]).currency_asset };
+        let mut s = Book::at(&mut overlay, &Rules::ai_preview([0; 32]));
         let params = Params::lone(Rules::ai_preview([0; 32]));
         let h = header();
         let signer = Signer::Wallet { address: W };
@@ -695,12 +873,73 @@ mod tests {
         fixture(&mut s, &c, 0);
         let (x, a, _) = receipt(&mut s, &c, 1);
         let (y, b, _) = receipt(&mut s, &c, 2);
-        assert_eq!(fault_fixture(&mut s, &c, 1, (&x, &a), (&x, &a)), Err(fail(0x304b)));
-        assert_eq!(fault_fixture(&mut s, &c, 1, (&x, &a), (&y, &a)), Err(fail(0x304b)));
-        fault_fixture(&mut s, &c, 1, (&x, &a), (&y, &b)).unwrap();
-        assert_eq!(fault_fixture(&mut s, &c, 1, (&y, &b), (&x, &a)), Err(fail(0x304c)));
+        assert_eq!(submit_fault(&mut s, &c, 1, (&x, &a), (&x, &a)), Err(fail(0x304b)));
+        assert_eq!(submit_fault(&mut s, &c, 1, (&x, &a), (&y, &a)), Err(fail(0x304b)));
+        submit_fault(&mut s, &c, 1, (&x, &a), (&y, &b)).unwrap();
+        assert_eq!(submit_fault(&mut s, &c, 1, (&y, &b), (&x, &a)), Err(fail(0x304c)));
         assert_eq!(bond(&s, &h.key_id, &params.currency_asset).unwrap().bond, 50);
         assert!(wire::fields(0x1034).is_none());
+    }
+    #[test]
+    fn a_paid_fault_requires_active_rules_and_matching_custody() {
+        let mut s = State::new();
+        let params = Params::lone(actions::rules(&actions::clock_genesis()));
+        let h = TxHeader { rule_version: params.rules.version, ..header() };
+        let signer = Signer::Wallet { address: W };
+        let c = cx(&h, &signer, &params);
+        fixture(&mut s, &c, 0);
+        let (x, a, _) = receipt(&mut s, &c, 1);
+        let (y, b, _) = receipt(&mut s, &c, 2);
+        let pair = Value::Struct(vec![
+            Value::Uint(1),
+            Value::Bytes(x),
+            Value::Bytes(a.to_vec()),
+            Value::Bytes(y),
+            Value::Bytes(b.to_vec()),
+        ]);
+        let asset = &params.currency_asset;
+        let before = s.roots();
+        let unknown = Err(Fail::Rule(codes::Reject::new(codes::UNKNOWN_OP)));
+        let mut unsupported = params.clone();
+        unsupported.rules.currency_asset = chain_tx::ids::asset_6529();
+        assert_eq!(run(&mut s, &cx(&h, &signer, &unsupported), actions::FAULT, &pair), unknown);
+        let old = TxHeader { rule_version: h.rule_version - 1, ..h.clone() };
+        assert_eq!(run(&mut s, &cx(&old, &signer, &params), actions::FAULT, &pair), unknown);
+        assert_eq!(run(&mut s, &c, wire::APPEAL, &pair), unknown);
+        assert_eq!(s.roots(), before);
+        let mut mismatch = s.copy_full();
+        money::debit(&mut mismatch, HolderKind::Bond, &h.key_id, asset, 1).unwrap();
+        let before = mismatch.roots();
+        assert_eq!(run(&mut mismatch, &c, actions::FAULT, &pair), Err(Fail::Stop(BAD)));
+        assert_eq!(mismatch.roots(), before);
+
+        run(&mut s, &c, actions::FAULT, &pair).unwrap();
+        assert_eq!(bond(&s, &h.key_id, asset).unwrap().bond, 50);
+        assert_eq!(money::balance(&s, HolderKind::Bond, &h.key_id, asset).unwrap(), 50);
+        assert_eq!(money::balance(&s, HolderKind::Principal, &P, asset).unwrap(), 225);
+        assert_eq!(read(&Book::earlier(&mut s, *asset), POOL, asset).unwrap().unwrap(), 25u128.to_be_bytes());
+        let due = c.block.time_ms + 400 * DAY;
+        let bucket_end = (due / queue::BUCKET_MS + 1) * queue::BUCKET_MS;
+        assert!(queue::next_due(&mut s, queue::EXPIRY, bucket_end - 1).unwrap().is_none());
+        let (_, _, it) = queue::next_due(&mut s, queue::EXPIRY, bucket_end).unwrap().unwrap();
+        assert_eq!((it.due_time, it.data[0]), (due, 6));
+        let env = Env {
+            block: Block { time_ms: bucket_end, height: 11 },
+            params: &params,
+            tdh: c.tdh,
+            entry_ordinal: c.entry_ordinal,
+        };
+        let mut altered = it.clone();
+        altered.due_time -= 1;
+        let before = s.roots();
+        assert_eq!(run_item(&mut s, &altered, &env), Err(BAD));
+        assert_eq!(s.roots(), before);
+        run_item(&mut s, &it, &env).unwrap();
+        assert_eq!(read(&s, FAULT, &it.object_ref).unwrap(), Some(vec![]));
+        let before = s.roots();
+        run_item(&mut s, &it, &env).unwrap();
+        assert_eq!(run(&mut s, &at(&c, &env.block), actions::FAULT, &pair), Err(fail(0x304c)));
+        assert_eq!(s.roots(), before);
     }
     // The anchor operation is reserved. These fixtures test receipt and
     // batch paths without declaring new on-chain root classes.
@@ -800,7 +1039,7 @@ mod tests {
             let base = chain_state::State::new();
             let mut overlay = Overlay::new(&base);
             let params = Params::lone(Rules::ai_preview([0; 32]));
-            let mut s = Book { inner: &mut overlay, asset: params.currency_asset };
+            let mut s = Book::at(&mut overlay, &params);
             let h = header();
             let signer = Signer::Wallet { address: W };
             let c = cx(&h, &signer, &params);
@@ -837,37 +1076,37 @@ mod tests {
             verify(&s, &c, &e, keccak256(&sig), path(poster)).unwrap();
             assert_eq!(verify(&s, &c, &e, keccak256(&sig), path([32; 32])), Err(fail(0x3043)));
             let (other, _, sig2) = signed([5; 32]);
-            fault_fixture(&mut s, &c, 2, (&leaf, &signature), (&other, &sig2)).unwrap();
-            assert_eq!(fault_fixture(&mut s, &c, 2, (&other, &sig2), (&leaf, &signature)), Err(fail(0x304c)));
+            submit_fault(&mut s, &c, 2, (&leaf, &signature), (&other, &sig2)).unwrap();
+            assert_eq!(submit_fault(&mut s, &c, 2, (&other, &sig2), (&leaf, &signature)), Err(fail(0x304c)));
         }
     }
 }
 
-use super::ai_payments::{bond, put_bond};
+use super::ai_payments::{bond, put_bond, Bond};
 use chain_tx::{
     hash::{Abi, ZERO32},
     ids::derived_id,
 };
-const COMMIT: u16 = 0xe144;
-const AUDIT: u16 = 0xe145;
-const INDEX: u16 = 0xe146;
-const POOL: u16 = 0xe147;
-const MISSES: u16 = 0xe148;
+const COMMIT: u16 = 0x120d;
+const AUDIT: u16 = 0x1207;
+const INDEX: u16 = 0x1c26;
+const POOL: u16 = 0x1c27;
+const MISSES: u16 = 0x1c28;
 const PENDING: u8 = 1;
 const ATTESTED: u8 = 2;
 const RETIRED: u8 = 3;
 const REJECTED: u8 = 4;
-// Provisional amounts in test units. The challenge and appeal deposits
-// stay separate. A fee is held for the panel until a payout rule exists.
+// Proposed amounts in $fake6529 base units. Fees stay in the asset's
+// audit pool. The separate appeal deposit applies only to older tests.
 const FEE: u128 = 1;
 const DEPOSIT: u128 = 10;
 const CHALLENGE_STAKE: u128 = 30;
 const APPEAL_STAKE: u128 = 50;
 fn index_id(provider: &B32, index: u16) -> B32 {
-    derived_id(provider, index.into(), 0x120d)
+    derived_id(provider, index.into(), COMMIT)
 }
 fn audit_id(id: &B32) -> B32 {
-    derived_id(id, 2, 0x1207)
+    derived_id(id, 2, AUDIT)
 }
 fn appeal_id(a: &B32) -> B32 {
     derived_id(a, 1, 14)
@@ -885,9 +1124,44 @@ struct Commitment {
     cid: Vec<u8>,
 }
 impl Commitment {
-    fn get(s: &dyn StateView, id: &B32) -> Result<Option<Self>, ExecError> {
-        let Some(v) = read(s, COMMIT, id)? else { return Ok(None) };
+    // A signed commitment ID names the content. The object ID binds the
+    // provider and index. On the registered schedule 120D holds the object
+    // and 1C26 resolves its content ID back to that exact position.
+    fn get(s: &dyn StateView, id: &B32, by_position: bool) -> Result<Option<Self>, ExecError> {
+        if by_position {
+            let Some(v) = read(s, INDEX, id)? else { return Ok(None) };
+            let pos = v.try_into().map_err(|_| BAD)?;
+            let (content, row) = Self::position(s, &pos)?.ok_or(BAD)?;
+            if content != *id {
+                return Err(BAD);
+            }
+            return Ok(Some(row));
+        }
+        read(s, COMMIT, id)?.map(|v| Self::decode(&v)).transpose()
+    }
+    fn position(s: &dyn StateView, pos: &B32) -> Result<Option<(B32, Self)>, ExecError> {
+        let Some(v) = read(s, COMMIT, pos)? else { return Ok(None) };
         let mut b = &v[..];
+        let id = take(&mut b)?;
+        let row = Self::decode(b)?;
+        if index_id(&row.provider, row.index) != *pos {
+            return Err(BAD);
+        }
+        Ok(Some((id, row)))
+    }
+    fn at(s: &dyn StateView, provider: &B32, index: u16, by_position: bool) -> Result<(B32, Self), Fail> {
+        let pos = index_id(provider, index);
+        if by_position {
+            let (id, row) = Self::position(s, &pos)?.ok_or(fail(0x304d))?;
+            if row.provider != *provider || row.index != index || read(s, INDEX, &id)?.as_deref() != Some(&pos[..]) {
+                return Err(BAD.into());
+            }
+            return Ok((id, row));
+        }
+        let id = read(s, INDEX, &pos)?.ok_or(fail(0x304d))?.try_into().map_err(|_| BAD)?;
+        Ok((id, Self::get(s, &id, false)?.ok_or(fail(0x304d))?))
+    }
+    fn decode(mut b: &[u8]) -> Result<Self, ExecError> {
         let provider = take(&mut b)?;
         let owner = take(&mut b)?;
         let model = take(&mut b)?;
@@ -897,14 +1171,17 @@ impl Commitment {
         if !(1..=4).contains(&status) || !chain_tx::ids::is_cid(b) {
             return Err(BAD);
         }
-        Ok(Some(Self { provider, owner, model, index, status, changed, cid: b.to_vec() }))
+        Ok(Self { provider, owner, model, index, status, changed, cid: b.to_vec() })
     }
-    fn put(&self, s: &mut dyn StateWrite, id: &B32) -> Result<(), ExecError> {
+    fn put(&self, s: &mut dyn StateWrite, id: &B32, by_position: bool) -> Result<(), ExecError> {
+        let key = if by_position { index_id(&self.provider, self.index) } else { *id };
+        let content = if by_position { &id[..] } else { &[] };
         write(
             s,
             COMMIT,
-            id,
+            &key,
             &[
+                content,
                 &self.provider[..],
                 &self.owner,
                 &self.model,
@@ -931,7 +1208,7 @@ struct Audit {
 impl Audit {
     fn id(&self) -> B32 {
         if self.proof {
-            derived_id(&self.commit, 1, 0x1207)
+            derived_id(&self.commit, 1, AUDIT)
         } else {
             audit_id(&self.commit)
         }
@@ -1061,14 +1338,34 @@ fn open(s: &mut dyn StateWrite, cx: &Cx<'_>, commit: B32, c: &Commitment, initia
     .next(s, now, if initial { 1 } else { 4 }, &cx.params.currency_asset)?;
     Ok(())
 }
+fn listed(rules: &chain_tx::Rules, id: &B32, m: &ModelEntry) -> bool {
+    if m.status != chain_tx::ai_models::status::REGISTERED || m.audit_ref.is_empty() {
+        return false;
+    }
+    #[cfg(feature = "test-clock")]
+    {
+        // One earlier clock seeded an audited entry before the panel
+        // could be listed. Match that clock in full, including its limits.
+        static BASE: std::sync::OnceLock<chain_tx::Rules> = std::sync::OnceLock::new();
+        if earlier_panel(rules) || BASE.get_or_init(|| actions::rules(&actions::clock_genesis())) == rules {
+            return true;
+        }
+    }
+    let body = m.body();
+    enabled(rules)
+        && actions::model_panel::accepts(&body, rules)
+        && chain_tx::ai_models::model_id(&body).as_ref() == Some(id)
+}
 fn register(s: &mut dyn StateWrite, cx: &Cx<'_>, model: B32, index: u16, id: B32, cid: Vec<u8>) -> Result<(), Fail> {
     let m = typed::get::<ModelEntry, _>(s, &keys::model_entry(&model))?;
-    if m.status != 1 || m.audit_ref.is_empty() {
+    if !listed(cx.params, &model, &m) {
         return Err(fail(0x3004));
     }
     let provider = cx.header.key_id;
     let k = index_id(&provider, index);
-    if read(s, INDEX, &k)?.is_some() || read(s, COMMIT, &id)?.is_some() {
+    let current = registered(cx.params);
+    let (by_index, by_id) = if current { (COMMIT, INDEX) } else { (INDEX, COMMIT) };
+    if read(s, by_index, &k)?.is_some() || read(s, by_id, &id)?.is_some() {
         return Err(fail(0x304f));
     }
     let b = bond(s, &provider, &cx.params.currency_asset)?;
@@ -1081,7 +1378,7 @@ fn register(s: &mut dyn StateWrite, cx: &Cx<'_>, model: B32, index: u16, id: B32
     }
     let mut pending = 0;
     for x in &b.commitments {
-        if Commitment::get(s, x)?.ok_or(BAD)?.status == PENDING {
+        if Commitment::get(s, x, current)?.ok_or(BAD)?.status == PENDING {
             pending += 1
         }
     }
@@ -1098,43 +1395,70 @@ fn register(s: &mut dyn StateWrite, cx: &Cx<'_>, model: B32, index: u16, id: B32
         cid,
     };
     open(s, cx, id, &c, true)?;
-    c.put(s, &id)?;
-    write(s, INDEX, &k, &id)?;
+    c.put(s, &id, current)?;
+    let (from, to) = if current { (&id, &k) } else { (&k, &id) };
+    write(s, INDEX, from, to)?;
     Ok(())
 }
+/// Retire a list from the earlier audit table.
 pub fn retire_all(s: &mut dyn StateWrite, provider: &B32, ids: &[B32], now: u64, asset: &B32) -> Result<(), Fail> {
-    let s = &mut Book { inner: s, asset: *asset };
+    retire_list(&mut Book::earlier(s, *asset), provider, ids, now, false)
+}
+pub(crate) fn retire_at_exit(
+    s: &mut dyn StateWrite,
+    provider: &B32,
+    ids: &[B32],
+    now: u64,
+    r: &chain_tx::Rules,
+) -> Result<(), Fail> {
+    retire_list(&mut Book::at(s, r), provider, ids, now, registered(r))
+}
+fn retire_list(s: &mut dyn StateWrite, provider: &B32, ids: &[B32], now: u64, current: bool) -> Result<(), Fail> {
     if ids.len() > 64 {
         return Err(fail(0x304d));
     }
     let mut rows = vec![];
     for id in ids {
-        let mut c =
-            Commitment::get(s, id)?.filter(|c| c.provider == *provider && c.status == ATTESTED).ok_or(fail(0x304d))?;
+        let mut c = Commitment::get(s, id, current)?
+            .filter(|c| c.provider == *provider && c.status == ATTESTED)
+            .ok_or(fail(0x304d))?;
         c.status = RETIRED;
         c.changed = now;
         rows.push((id, c))
     }
     for (id, c) in rows {
-        c.put(s, id)?
+        c.put(s, id, current)?
     }
     Ok(())
 }
 fn retire(s: &mut dyn StateWrite, cx: &Cx<'_>, index: u16) -> Result<(), Fail> {
     let p = cx.header.key_id;
     let mut b = bond(s, &p, &cx.params.currency_asset)?;
-    let id: B32 = read(s, INDEX, &index_id(&p, index))?.ok_or(fail(0x304d))?.try_into().map_err(|_| BAD)?;
-    if !b.commitments.contains(&id) {
-        return Err(fail(0x304d));
-    }
-    retire_all(s, &p, &[id], cx.block.time_ms, &cx.params.currency_asset)?;
+    let current = registered(cx.params);
+    let id = if current {
+        let (id, mut c) = Commitment::at(s, &p, index, true)?;
+        if !b.commitments.contains(&id) || c.status != ATTESTED {
+            return Err(fail(0x304d));
+        }
+        c.status = RETIRED;
+        c.changed = cx.block.time_ms;
+        c.put(s, &id, true)?;
+        id
+    } else {
+        let id: B32 = read(s, INDEX, &index_id(&p, index))?.ok_or(fail(0x304d))?.try_into().map_err(|_| BAD)?;
+        if !b.commitments.contains(&id) {
+            return Err(fail(0x304d));
+        }
+        retire_list(s, &p, &[id], cx.block.time_ms, false)?;
+        id
+    };
     b.commitments.retain(|x| *x != id);
     b.last_retired = cx.block.time_ms;
     put_bond(s, &p, &cx.params.currency_asset, &b)?;
     Ok(())
 }
 fn challenge(s: &mut dyn StateWrite, cx: &Cx<'_>, id: B32) -> Result<(), Fail> {
-    let c = Commitment::get(s, &id)?.ok_or(fail(0x304d))?;
+    let c = Commitment::get(s, &id, registered(cx.params))?.ok_or(fail(0x304d))?;
     if c.status != ATTESTED && !(c.status == RETIRED && cx.block.time_ms.saturating_sub(c.changed) < 30 * DAY) {
         return Err(fail(0x304d));
     }
@@ -1163,7 +1487,7 @@ fn panel(
         let r = Proof::get(s, &a.id())?;
         (r.owner, r.model)
     } else {
-        let c = Commitment::get(s, &a.commit)?.ok_or(BAD)?;
+        let c = Commitment::get(s, &a.commit, registered(params))?.ok_or(BAD)?;
         (c.owner, c.model)
     };
     let pool = eligible(s, &model, now)?;
@@ -1206,10 +1530,18 @@ fn panel(
     }
     Ok(out)
 }
-// The draft supplies no checksHash. Bind the test checklist to the
-// network, public commitment and round start to prevent cross-round replay.
+/// A member signs the EIP-712 digest of AiVerdict. The checksHash on
+/// the first chain is Keccak-256 of four consecutive 32-byte words.
+/// The words are Keccak-256 of the ASCII string "6529.AI.PanelChecks.v1",
+/// the network ID, the proof hash (commitment ID for a commitment vote)
+/// and the round start in milliseconds, big endian and zero extended.
+/// The verifier derives it from the open audit. The member cannot pick it.
 pub fn verdict_digest(network: &B32, id: &B32, round: u8, vote: u8, proof: &B32, start: u64) -> B32 {
-    let checks = Abi::tagged("6529.AI.TestChecks.v1").bytes32(network).bytes32(proof).uint(start.into()).hash();
+    let tag = "6529.AI.PanelChecks.v1";
+    // The earlier test clocks signed a different domain.
+    #[cfg(feature = "test-clock")]
+    let tag = if network == &chain_tx::ids::NETWORK_ID_CHAIN_1 { tag } else { "6529.AI.TestChecks.v1" };
+    let checks = Abi::tagged(tag).bytes32(network).bytes32(proof).uint(start.into()).hash();
     let hash = Abi::tagged("AiVerdict(bytes32 auditId,uint8 round,uint8 verdict,bytes32 proofHash,bytes32 checksHash)")
         .bytes32(id)
         .uint(round.into())
@@ -1285,7 +1617,7 @@ fn verdict(s: &mut dyn StateWrite, cx: &Cx<'_>, item: wire::Ballot) -> Result<()
         return Err(fail(0x3046));
     };
     if a.round == 4 {
-        finish(s, &a, vote, &winners, now, &cx.params.currency_asset)?
+        finish(s, &a, vote, &winners, now, cx.params)?
     } else {
         if a.proof {
             write(s, WINNERS, &item.id, &winners.concat())?
@@ -1323,12 +1655,13 @@ fn finish(
     vote: u8,
     winners: &[B32],
     now: u64,
-    asset: &B32,
+    rules: &chain_tx::Rules,
 ) -> Result<(), ExecError> {
+    let asset = &rules.currency_asset;
     if a.proof {
         return settle_proof(s, a, vote, winners, now, asset);
     }
-    let mut c = Commitment::get(s, &a.commit)?.ok_or(BAD)?;
+    let mut c = Commitment::get(s, &a.commit, registered(rules))?.ok_or(BAD)?;
     let mut b = bond(s, &c.provider, asset)?;
     b.open_audits = b.open_audits.checked_sub(1).ok_or(BAD)?;
     let id = audit_id(&a.commit);
@@ -1377,23 +1710,13 @@ fn finish(
             count(s, &c.provider, [0, 0, 0, 1])?;
             c.status = REJECTED;
             c.changed = now;
-            let slash = b.bond / 2;
-            if slash > 0 {
-                money::debit(s, HolderKind::Bond, &c.provider, asset, slash)?;
-                b.bond -= slash;
-                money::credit(s, HolderKind::Principal, &a.challenger, asset, slash / 2)?;
-                pool(s, asset, slash - slash / 2)?;
-            }
-            if b.status < 4 {
-                b.status = 3
-            }
-            b.suspended_until = b.suspended_until.max(now.checked_add(30 * DAY).ok_or(BAD)?);
+            slash_provider(s, &mut b, &c.provider, &a.challenger, asset, now, 2)?;
         }
     }
     if c.status == REJECTED {
         b.commitments.retain(|x| x != &a.commit)
     }
-    c.put(s, &a.commit)?;
+    c.put(s, &a.commit, registered(rules))?;
     put_bond(s, &c.provider, asset, &b)?;
     clear(s, AUDIT, &id)
 }
@@ -1407,18 +1730,17 @@ fn deadline(s: &mut dyn StateWrite, it: &Item, env: &Env<'_>) -> Result<(), Exec
         return settle_proof(s, &a, 0, &[], now, &env.params.currency_asset);
     }
     if a.pending != 0 || a.round == 4 {
-        return finish(s, &a, a.pending, &[], now, &env.params.currency_asset);
+        return finish(s, &a, a.pending, &[], now, env.params);
     }
     let members = panel(s, &a, env.params, env.tdh, now)?;
     a.previous.extend(members);
     a.next(s, now, a.round + 1, &env.params.currency_asset)
 }
 
-const PROOF: u16 = 0xe149;
-const WINNERS: u16 = 0xe14a;
-const STATS: u16 = 0xe14b;
-#[cfg(test)]
-const FAULT: u16 = 0xe14c;
+const PROOF: u16 = 0x1c29;
+const WINNERS: u16 = 0x1c2a;
+const STATS: u16 = 0x1c2b;
+const FAULT: u16 = 0x120a;
 const STAKE: u128 = 10;
 struct Proof {
     provider: B32,
@@ -1484,7 +1806,7 @@ fn proof(s: &mut dyn StateWrite, cx: &Cx<'_>, bytes: &[u8], signature: &[u8; 64]
     }
     let m = typed::get::<ModelEntry, _>(s, &keys::model_entry(&e.model))?;
     if !e.proved
-        || m.status != 1
+        || !listed(cx.params, &e.model, &m)
         || !m
             .audit_ref
             .iter()
@@ -1495,7 +1817,7 @@ fn proof(s: &mut dyn StateWrite, cx: &Cx<'_>, bytes: &[u8], signature: &[u8; 64]
     if eligible(s, &e.model, now)?.len() < 28 {
         return Err(fail(0x3050));
     }
-    let id = derived_id(&e.digest, 1, 0x1207);
+    let id = derived_id(&e.digest, 1, AUDIT);
     if read(s, PROOF, &id)?.is_some() || Audit::get(s, &id)?.is_some() {
         return Err(fail(0x3044));
     }
@@ -1539,12 +1861,11 @@ fn respond(s: &mut dyn StateWrite, cx: &Cx<'_>, r: wire::Response) -> Result<(),
     if p.provider != cx.header.key_id || p.owner != cx.header.principal {
         return Err(fail(codes::NOT_AUTHORIZED_FOR_OBJECT));
     }
-    // The test clock opens only the public integer proof kind.
+    // Only the integer panel accepts responses.
     if r.kind != 1 {
         return Err(fail(0x3005));
     }
-    let cid: B32 = read(s, INDEX, &index_id(&p.provider, r.index))?.ok_or(fail(0x304d))?.try_into().map_err(|_| BAD)?;
-    let c = Commitment::get(s, &cid)?.ok_or(fail(0x304d))?;
+    let (cid, c) = Commitment::at(s, &p.provider, r.index, registered(cx.params))?;
     if c.status != ATTESTED || c.model != p.model || c.provider != p.provider {
         return Err(fail(0x304d));
     }
@@ -1570,13 +1891,16 @@ fn count(s: &mut dyn StateWrite, provider: &B32, delta: [u64; 4]) -> Result<(), 
 }
 fn slash_provider(
     s: &mut dyn StateWrite,
+    b: &mut Bond,
     provider: &B32,
     reporter: &B32,
     asset: &B32,
     now: u64,
     divisor: u128,
 ) -> Result<(), ExecError> {
-    let mut b = bond(s, provider, asset)?;
+    if b.bond != money::balance(s, HolderKind::Bond, provider, asset)? {
+        return Err(BAD);
+    }
     let slash = b.bond / divisor;
     if slash != 0 {
         money::debit(s, HolderKind::Bond, provider, asset, slash)?;
@@ -1588,7 +1912,7 @@ fn slash_provider(
         b.status = 3
     }
     b.suspended_until = b.suspended_until.max(now.checked_add(30 * DAY).ok_or(BAD)?);
-    put_bond(s, provider, asset, &b)
+    Ok(())
 }
 fn settle_proof(
     s: &mut dyn StateWrite,
@@ -1602,12 +1926,12 @@ fn settle_proof(
     let p = Proof::get(s, &id)?;
     let mut b = bond(s, &p.provider, asset)?;
     b.open_audits = b.open_audits.checked_sub(1).ok_or(BAD)?;
-    put_bond(s, &p.provider, asset, &b)?;
     let failed = a.round == 0 || matches!(vote, 2 | 6);
     count(s, &p.provider, [1, u64::from(a.round == 0), u64::from(failed), 0])?;
     if failed {
-        slash_provider(s, &p.provider, &a.challenger, asset, now, 4)?
+        slash_provider(s, &mut b, &p.provider, &a.challenger, asset, now, 4)?
     }
+    put_bond(s, &p.provider, asset, &b)?;
     if matches!(vote, 1 | 3) {
         release(s, &id, asset, STAKE)?;
         money::credit(s, HolderKind::Principal, &p.owner, asset, STAKE)?
@@ -1661,10 +1985,9 @@ fn settle_proof(
     clear(s, AUDIT, &id)
 }
 
-// The fault operation number is reserved. This isolated test entry
-// exercises signed evidence without a wire operation or dispatch path.
-#[cfg(test)]
-fn fault_fixture(
+// Verify both signatures against the serving key at the signed hour.
+// Commit the penalty, reward, counter and expiry as one state change.
+fn submit_fault(
     s: &mut dyn StateWrite,
     cx: &Cx<'_>,
     kind: u8,
@@ -1691,10 +2014,14 @@ fn fault_fixture(
         }
         _ => return Err(fail(codes::NOT_AUTHORIZED_FOR_OBJECT)),
     };
-    slash_provider(&mut o, &a.provider, &signer, &cx.params.currency_asset, cx.block.time_ms, 2)?;
+    let asset = &cx.params.currency_asset;
+    let mut held = bond(&o, &a.provider, asset)?;
+    slash_provider(&mut o, &mut held, &a.provider, &signer, asset, cx.block.time_ms, 2)?;
+    put_bond(&mut o, &a.provider, asset, &held)?;
     count(&mut o, &a.provider, [0, 0, 0, 1])?;
     let expiry = cx.block.time_ms.checked_add(400 * DAY).ok_or(BAD)?;
     write(&mut o, FAULT, &id, &[&a.provider[..], &expiry.to_be_bytes()].concat())?;
+    schedule(&mut o, &id, cx.block.time_ms, expiry, 6, &cx.params.currency_asset)?;
     for (k, v) in o.into_diff() {
         match v {
             Some(v) => s.set(&k, v),
@@ -1707,10 +2034,13 @@ fn fault_fixture(
 
 // A partial view for the anchor-dependent test cases. A test fixture
 // owns these entries. There is no user operation that can post one.
+#[cfg(test)]
 const ANCHOR: u16 = 0xe14d;
+#[cfg(test)]
 fn anchor_key(namespace: u16, window: u32, poster: &B32, index: u16) -> Vec<u8> {
     [&ANCHOR.to_be_bytes()[..], &namespace.to_be_bytes(), &window.to_be_bytes(), poster, &index.to_be_bytes()].concat()
 }
+#[cfg(test)]
 pub fn anchor(
     s: &dyn StateView,
     namespace: u16,

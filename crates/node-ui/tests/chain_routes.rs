@@ -55,6 +55,74 @@ fn refusal() -> Refusal {
 }
 
 impl ChainApi for Recorder {
+    fn offer_storage(&self, offer: StorageOffer) -> Result<StorageQueued, ChainApiError> {
+        assert_eq!(offer.parent_root, GONE);
+        assert_eq!(offer.max_fee, "123");
+        assert_eq!(offer.signed_tx, "0xab");
+        assert_eq!(offer.attachment, "0xcd");
+        self.log(format!("storage {}", offer.slot));
+        Ok(StorageQueued { slot: offer.slot, queued_tx_id: offer.tx_id })
+    }
+
+    fn finalized_record(&self) -> Result<String, ChainApiError> {
+        self.log("record".into());
+        Ok("0x01ab".into())
+    }
+    fn evidence_blocks(&self, range: EvidenceRange) -> Result<EvidenceBlocks, ChainApiError> {
+        let (from, limit) = range.bounds();
+        self.log(format!("blocks {from} {limit}"));
+        if from == 2 {
+            return Err(ChainApiError::Unavailable);
+        }
+        Ok(EvidenceBlocks { record: "0x01ab".into(), tip_height: 1, tip_root: ID.into(), blocks: vec!["0x01".into()] })
+    }
+    fn evidence_state(&self, at: &EvidenceAt) -> Result<EvidenceState, EvidenceError> {
+        self.log(format!("state {} {:?} {}", at.height(), at.day(), at.keys().join(",")));
+        match at.height() {
+            1 => Err(EvidenceError::Pruned),
+            2 => Err(EvidenceError::Disabled),
+            3 => Err(EvidenceError::Unavailable),
+            _ => Ok(EvidenceState {
+                format: "evidence-state-v1".into(),
+                network_id: ID.into(),
+                registry_domain: ID.into(),
+                activation_id: ID.into(),
+                anchor_root: GONE.into(),
+                genesis_files_root: ID.into(),
+                height: at.height(),
+                root: node_api::hex::h32(&at.root()),
+                slot: 4,
+                epoch: 1,
+                time_ms: 10000,
+                cycle_day: 0,
+                rule_version: 1,
+                schedule_root: ID.into(),
+                schedule_prefix: "0x0001".into(),
+                block: "0x01".into(),
+                words: std::array::from_fn(|_| ID.into()),
+                history: "0x02".into(),
+                results: Vec::new(),
+                proofs: Vec::new(),
+                roster: None,
+                finalized_height: 3,
+                finalized_root: GONE.into(),
+                tip_height: at.height(),
+                tip_root: ID.into(),
+            }),
+        }
+    }
+    fn finalized_proofs(&self, keys: &FinalizedKeys) -> Result<FinalizedBundle, ChainApiError> {
+        self.log(format!("proofs {}", keys.keys().join(",")));
+        if keys.keys()[0] == "0xffff" {
+            return Err(ChainApiError::Unavailable);
+        }
+        let proofs = keys
+            .keys()
+            .iter()
+            .map(|key| FinalizedProof { key: key.clone(), member: key == "0x0c1a", state_proof: "0x4114".into() })
+            .collect();
+        Ok(FinalizedBundle { record: "0x01ab".into(), proofs })
+    }
     fn chain(&self) -> ChainView {
         self.log("chain".into());
         view()
@@ -303,6 +371,189 @@ fn login(h: &UiHandle) -> (String, String) {
 }
 
 #[test]
+fn storage_offer_needs_a_private_write_and_one_bounded_envelope() {
+    let (h, dir) = serve("storage-offer", false);
+    let a = h.local_addr;
+    let path = "/api/v1/chain/storage-offer";
+    let json = "Content-Type: application/json\r\n";
+    let auth = format!("Authorization: Bearer {}\r\n", h.admin_token());
+    let bearer = format!("{auth}{json}");
+    let body = serde_json::json!({
+        "slot": 81, "parentRoot": GONE, "txId": ID, "maxFee": "123", "signedTx": "0xab", "attachment": "0xcd"
+    })
+    .to_string();
+    assert_eq!(post(a, path, &body, &bearer).status, 404);
+    let rec = Arc::new(Recorder::default());
+    assert!(h.set_chain(rec.clone()));
+    assert_eq!(get(a, path, &bearer).status, 405);
+    assert_eq!(post(a, path, &body, json).status, 401);
+    assert_eq!(post(a, path, &body, &auth).status, 415);
+    let (cookie, csrf) = login(&h);
+    let session = format!("{json}Cookie: {cookie}\r\nOrigin: http://127.0.0.1:{}\r\n", a.port());
+    assert_eq!(post(a, path, &body, &session).status, 403);
+    assert_eq!(post(a, &format!("{path}?queue=2"), &body, &bearer).status, 400);
+    for bad in [
+        "{}".to_string(),
+        body.replacen('{', r#"{"unknown":true,"#, 1),
+        body.replacen('{', r#"{"slot":81,"#, 1),
+        format!("{body}{}", " ".repeat(42 * 1024)),
+    ] {
+        assert_eq!(post(a, path, &bad, &bearer).status, 400);
+    }
+    assert!(rec.calls().is_empty());
+    for headers in [bearer, format!("{session}X-CSRF-Token: {csrf}\r\n")] {
+        let reply = post(a, path, &body, &headers);
+        assert_eq!(reply.status, 200);
+        assert!(reply.headers.contains("Cache-Control: no-store"));
+        let queued = serde_json::from_str::<serde_json::Value>(&reply.body).unwrap();
+        assert_eq!(queued, serde_json::json!({"slot":81,"queuedTxId": ID}));
+    }
+    assert_eq!(rec.calls(), ["storage 81", "storage 81"]);
+    drop(h);
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+#[test]
+fn finalized_record_is_a_private_read_with_only_optional_state_keys() {
+    let (h, dir) = serve("finalized-record", false);
+    let a = h.local_addr;
+    let path = "/api/v1/chain/finalized-record";
+    let bearer = format!("Authorization: Bearer {}\r\nContent-Type: application/json\r\n", h.admin_token());
+    assert_eq!(get(a, path, &bearer).status, 404);
+    let rec = Arc::new(Recorder::default());
+    assert!(h.set_chain(rec.clone()));
+    assert_eq!(get(a, path, "").status, 401);
+    let (cookie, csrf) = login(&h);
+    assert_eq!(get(a, path, &format!("Cookie: {cookie}\r\n")).status, 403);
+    assert_eq!(post(a, path, "{}", &bearer).status, 405);
+    assert_eq!(get(a, &format!("{path}?at=head"), &bearer).status, 400);
+    assert_eq!(send(a, "GET", path, "{}", &bearer).status, 400);
+    let keys = format!("{path}?key=0x0C1A&key=0x0001");
+    assert_eq!(get(a, &keys, "").status, 401);
+    assert_eq!(get(a, &keys, &format!("Cookie: {cookie}\r\n")).status, 403);
+    assert_eq!(send(a, "GET", &keys, "{}", &bearer).status, 400);
+    for query in [
+        "key=0x0102&height=10",
+        "key=0x01",
+        "key=0x0c1a&key=0x0C1A",
+        "key=0x0101&key=0x0102&key=0x0103&key=0x0104&key=0x0105",
+    ] {
+        assert_eq!(get(a, &format!("{path}?{query}"), &bearer).status, 400);
+    }
+    assert!(rec.calls().is_empty());
+    for auth in [bearer, format!("Cookie: {cookie}\r\nX-CSRF-Token: {csrf}\r\n")] {
+        let r = get(a, path, &auth);
+        assert_eq!(r.status, 200);
+        assert!(r.headers.contains("Cache-Control: no-store"));
+        assert_eq!(r.body, r#"{"record":"0x01ab"}"#);
+        let r = get(a, &keys, &auth);
+        assert_eq!(r.status, 200);
+        assert!(r.headers.contains("Cache-Control: no-store"));
+        let b: FinalizedBundle = serde_json::from_str(&r.body).unwrap();
+        assert_eq!(b.record, "0x01ab");
+        assert_eq!(b.proofs.len(), 2);
+        assert!(b.proofs[0].member && !b.proofs[1].member);
+        assert_eq!(b.proofs[1].state_proof, "0x4114");
+        assert_eq!(get(a, &format!("{path}?key=0xffff"), &auth).status, 503);
+    }
+    assert_eq!(rec.calls(), ["record", "proofs 0x0c1a,0x0001", "proofs 0xffff"].repeat(2));
+    drop(h);
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+#[test]
+fn evidence_blocks_need_a_private_read_and_a_bounded_range() {
+    let (h, dir) = serve("evidence-blocks", false);
+    let a = h.local_addr;
+    let path = "/api/v1/chain/evidence-blocks";
+    let url = format!("{path}?from_height=1&limit=16");
+    let bearer = format!("Authorization: Bearer {}\r\nContent-Type: application/json\r\n", h.admin_token());
+    let rec = Arc::new(Recorder::default());
+    assert!(h.set_chain(rec.clone()));
+    let (cookie, _) = login(&h);
+    assert_eq!(get(a, &url, "").status, 401);
+    assert_eq!(get(a, &url, &format!("Cookie: {cookie}\r\n")).status, 403);
+    assert_eq!(post(a, &url, "{}", &bearer).status, 405);
+    assert_eq!(send(a, "GET", &url, "{}", &bearer).status, 400);
+    for query in [
+        "from_height=1",
+        "limit=1&limit=2",
+        "from_height=0&limit=1",
+        "from_height=1&limit=0",
+        "from_height=1&limit=17",
+        "from_height=1&limit=-1",
+        "from_height=1&limit=2&at=head",
+        "from_height=18446744073709551615&limit=2",
+    ] {
+        assert_eq!(get(a, &format!("{path}?{query}"), &bearer).status, 400, "{query}");
+    }
+    assert!(rec.calls().is_empty());
+    let r = get(a, &url, &bearer);
+    assert_eq!(r.status, 200);
+    assert!(r.headers.contains("Cache-Control: no-store"));
+    let b: EvidenceBlocks = serde_json::from_str(&r.body).unwrap();
+    assert_eq!(b.blocks, ["0x01"]);
+    assert_eq!(b.tip_root, ID);
+    assert_eq!(get(a, &format!("{path}?from_height=2&limit=1"), &bearer).status, 503);
+    assert_eq!(rec.calls(), ["blocks 1 16", "blocks 2 1"]);
+    drop(h);
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+#[test]
+fn selected_state_needs_a_private_read_and_exact_pins() {
+    let (h, dir) = serve("evidence-state", false);
+    let a = h.local_addr;
+    let path = "/api/v1/chain/evidence-state";
+    let url = format!("{path}?height=4&root={ID}");
+    let bearer = format!("Authorization: Bearer {}\r\nContent-Type: application/json\r\n", h.admin_token());
+    let rec = Arc::new(Recorder::default());
+    assert!(h.set_chain(rec.clone()));
+    let (cookie, csrf) = login(&h);
+    assert_eq!(get(a, &url, "").status, 401);
+    assert_eq!(get(a, &url, &format!("Cookie: {cookie}\r\n")).status, 403);
+    assert_eq!(post(a, &url, "{}", &bearer).status, 405);
+    assert_eq!(send(a, "GET", &url, "{}", &bearer).status, 400);
+    assert_eq!(get(a, &format!("{path}?height=4"), &bearer).status, 400);
+    assert_eq!(get(a, &format!("{path}?root={ID}"), &bearer).status, 400);
+    for extra in [
+        "at=head",
+        "root=bad",
+        "height=4",
+        "day=1&day=2",
+        "day=+2",
+        "key=0x0c1a&key=0x0C1A",
+        "day=1&key=0x0101&key=0x0102&key=0x0103&key=0x0104",
+    ] {
+        assert_eq!(get(a, &format!("{url}&{extra}"), &bearer).status, 400, "{extra}");
+    }
+    assert!(rec.calls().is_empty());
+    for auth in [&bearer, &format!("Cookie: {cookie}\r\nX-CSRF-Token: {csrf}\r\n")] {
+        let r = get(a, &url, auth);
+        assert_eq!(r.status, 200);
+        assert!(r.headers.contains("Cache-Control: no-store"));
+        let s: EvidenceState = serde_json::from_str(&r.body).unwrap();
+        assert_eq!(s.root, ID);
+        for (height, status) in [(1, 410), (2, 404), (3, 503)] {
+            let request = format!("{path}?height={height}&root={ID}&key=0x0C1a&day=3");
+            assert_eq!(get(a, &request, auth).status, status);
+        }
+    }
+    assert_eq!(
+        rec.calls(),
+        [
+            "state 4 None ",
+            "state 1 Some(3) 0x0c1a,0x0c1700000003",
+            "state 2 Some(3) 0x0c1a,0x0c1700000003",
+            "state 3 Some(3) 0x0c1a,0x0c1700000003"
+        ]
+        .repeat(2)
+    );
+    drop(h);
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+#[test]
 fn with_no_chain_a_caller_with_the_right_gets_404() {
     let (h, dir) = serve("none", false);
     let a = h.local_addr;
@@ -343,6 +594,8 @@ fn on_a_lan_bind_reads_need_a_session() {
     assert_eq!(get(a, "/api/v1/chain", "").status, 401);
     let (cookie, _) = login(&h);
     assert_eq!(get(a, "/api/v1/chain", &format!("Cookie: {cookie}\r\n")).status, 200);
+    let bearer = format!("Authorization: Bearer {}\r\n", h.admin_token());
+    assert_eq!(get(a, &format!("/api/v1/chain/evidence-state?height=4&root={ID}"), &bearer).status, 404);
     drop(h);
     let _ = std::fs::remove_dir_all(dir);
 }

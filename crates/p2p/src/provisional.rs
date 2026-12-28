@@ -348,6 +348,21 @@ pub const UPGRADE_TIMEOUT: Duration = Duration::from_secs(60);
 /// holds a pending slot ([`MAX_PENDING_CONNECTIONS`]) this long at most
 /// (security review M6).
 pub const INBOUND_UPGRADE_TIMEOUT: Duration = Duration::from_secs(15);
+/// provisional: crate choice. Payload bytes per WebSocket frame and per
+/// reassembled message, including during setup. A Noise record has a
+/// two-byte length. Larger sync responses span multiple records.
+pub const MAX_WEBSOCKET_DATA_BYTES: usize = 1024 * 1024;
+/// provisional: crate choice. QUIC receive credit in bytes for one stream.
+/// Start with the same window as yamux. Reading replenishes the credit, so
+/// larger sync messages can still pass over a single stream.
+pub const QUIC_STREAM_RECEIVE_BYTES: u32 = 256 * 1024;
+/// provisional: crate choice. Receive credit across all streams of a QUIC
+/// connection. A single bulk stream can use at most half of this window.
+pub const QUIC_CONNECTION_RECEIVE_BYTES: u32 = 512 * 1024;
+/// provisional: crate choice. Concurrent bidirectional streams opened by
+/// the remote peer. Leave room beyond the peer's admitted sync requests
+/// for protocol negotiation, gossip and control traffic.
+pub const QUIC_MAX_INBOUND_STREAMS: u32 = 128;
 /// provisional: crate choice. Inbound connections still in their handshake
 /// from one IP address (IPv6: one /64), so that one address cannot hold
 /// every pending slot (security review M6). Peers reached through Tor exits
@@ -788,6 +803,10 @@ const _: () = {
     assert!(BROKEN_PEER_REQUEST_FAILURES >= 2 && BROKEN_CONNECTION_PING_FAILURES >= 2);
     assert!(MAX_PENDING_INBOUND_PER_IP < MAX_PENDING_CONNECTIONS as usize);
     assert!(HOME_ONION_PENDING_INBOUND < MAX_PENDING_CONNECTIONS as usize);
+    // Allow a full gossip frame, a second stream and room for control traffic.
+    assert!(QUIC_STREAM_RECEIVE_BYTES as usize >= MAX_TRANSMIT_SIZE);
+    assert!(QUIC_STREAM_RECEIVE_BYTES <= QUIC_CONNECTION_RECEIVE_BYTES / 2);
+    assert!(QUIC_MAX_INBOUND_STREAMS as usize > MAX_INFLIGHT_REQUESTS_PER_PEER);
     assert!(HOME_ONION_INTRO_BURST <= ONION_INTRO_BURST);
     // A burst under its rate, or a rate of 0, may leave the introduction
     // points' defense off.

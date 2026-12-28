@@ -41,9 +41,8 @@ pub const SCHEMA_VERSION: u16 = 1;
 /// Later consensus objects start after AuthSource's 0x0C24 (the network
 /// draft A, after LapseBits' 0x0C23). Move 2 took
 /// 0x0C1D-0x0C20, which this range held before, for 8.5's staged
-/// evidence. Rule version 12's FenceScan takes 0x0C27 from it;
-/// the range stays whole here, as the pinned section 4 vectors give it,
-/// until those vectors carry rule version 12's families.
+/// evidence. The pinned section 4 vectors keep the range whole. The
+/// registry assigns 0x0C27 to FenceScan and 0x0C29 to RosterHandover.
 ///
 /// 6529 AI's range is group 0x12 less the three families the AI row
 /// opens (P61 1.17, 4.3), Provider 0x1202, ServingKey 0x1203 and
@@ -98,8 +97,7 @@ pub enum RecordError {
     Decode(u16),
     /// A key over 128 bytes or a value over 4,096.
     TooLong,
-    /// A value whose family is not its key's, or whose schemaVersion is
-    /// not 1.
+    /// The family or its schema version does not match.
     Header,
 }
 
@@ -215,7 +213,11 @@ pub const MAX_LOCK_COOLDOWN: u32 = 16;
 /// `flags` and `delegateSeqs`. Every other change stays version 1. A
 /// version 2 change whose flags and numbers are not well formed is
 /// malformed the same way.
-pub const LATER_SCHEMAS: [(u16, u16, &str); 7] = [
+///
+/// Version 2 adds one field to a native Decision or Entry.
+/// Old values keep their bytes. A version 1 Decision gives no evidence
+/// about earlier Main Stage designations and a version 1 Entry names no act.
+pub const LATER_SCHEMAS: [(u16, u16, &str); 9] = [
     (f::CLASS_TERMS, 2, "ClassTermsValue2"),
     (f::ACCOUNT_POLICY, 2, "AccountPolicyValue2"),
     (f::CANDIDATE_AT, 2, "CandidateAtValue2"),
@@ -223,6 +225,8 @@ pub const LATER_SCHEMAS: [(u16, u16, &str); 7] = [
     (f::PROPOSAL, 2, "ProposalValue2"),
     (f::RECEIVABLE, 2, "ReceivableValue2"),
     (f::CONTROL_CHANGE, 2, "ControlChangeValue2"),
+    (f::DECISION, 2, "DecisionValue2"),
+    (f::ENTRY, 2, "EntryValue2"),
 ];
 
 /// ProposalAction's `action` CE bound (rule version 15, proposed): a
@@ -1135,6 +1139,20 @@ fn table() -> Vec<(u16, &'static str, &'static str, &'static str, Fields, Fields
             ],
         ),
         (
+            f::STORE_CREATE_RECEIPT,
+            "StoreCreateReceipt",
+            "StoreCreateReceiptKey",
+            "StoreCreateReceiptValue",
+            vec![("storeId", b32())],
+            vec![
+                ("childTxId", b32()),
+                ("appRoot", b32()),
+                ("registrationRoot", b32()),
+                ("body", Ty::BytesN(154)),
+                ("signature", Ty::BytesN(96)),
+            ],
+        ),
+        (
             f::PERSONAL_LOCK,
             "PersonalLock",
             "PersonalLockKey",
@@ -1283,6 +1301,27 @@ fn table() -> Vec<(u16, &'static str, &'static str, &'static str, Fields, Fields
             "BridgeSkipValue",
             vec![("lineId", b32()), ("index", u(8)), ("seq", u(64))],
             vec![("reason", u(8))],
+        ),
+        (
+            f::OUTBOUND_AUTHORIZATION,
+            "OutboundAuthorization",
+            "OutboundAuthorizationKey",
+            "OutboundAuthorizationValue",
+            vec![("eventId", b32())],
+            vec![
+                ("networkId", b32()),
+                ("authority", b32()),
+                ("proposalId", b32()),
+                ("policyHash", b32()),
+                ("actionHash", b32()),
+                ("destinationChainId", u(64)),
+                ("receiver", addr()),
+                ("actionType", b32()),
+                ("payloadHash", b32()),
+                ("issuedAtMs", u(64)),
+                ("validFromMs", u(64)),
+                ("validUntilMs", u(64)),
+            ],
         ),
         // Contract wallets' approvals (rule version 18, proposed): a
         // wallet's approval proven from the word the approvals contract
@@ -2916,6 +2955,29 @@ fn table() -> Vec<(u16, &'static str, &'static str, &'static str, Fields, Fields
             ],
         ),
         (
+            f::ROSTER_HANDOVER,
+            "RosterHandover",
+            "RosterHandoverKey",
+            "RosterHandoverValue",
+            vec![("day", u(32))],
+            vec![
+                ("priorRoot", b32()),
+                ("activationSlot", u(64)),
+                ("day", u(32)),
+                ("rosterRoot", b32()),
+                ("fixSchedule", b32()),
+                ("ruleVersion", u(32)),
+                ("suite", u(16)),
+                ("count", u(32)),
+                ("W", u(64)),
+                ("X", u(64)),
+                ("F", u(64)),
+                ("flags", u(8)),
+                ("membersHash", b32()),
+                ("weightsHash", b32()),
+            ],
+        ),
+        (
             f::CHECKPOINT,
             "Checkpoint",
             "CheckpointKey",
@@ -3583,6 +3645,30 @@ fn table() -> Vec<(u16, &'static str, &'static str, &'static str, Fields, Fields
                 ("untilMs", u(64)),
                 ("madeMs", u(64)),
             ],
+        ),
+        (
+            f::LOAN_CLOCK,
+            "LoanClock",
+            "LoanClockKey",
+            "LoanClockValue",
+            vec![("holdId", b32())],
+            vec![("heldMs", u(64)), ("unsoldMs", u(64)), ("carriedWallet", b32()), ("priorPrincipal", b32())],
+        ),
+        (
+            f::PENDING_TRANSFER_QUANTITY,
+            "PendingTransferQuantity",
+            "PendingTransferQuantityKey",
+            "PendingTransferQuantityValue",
+            vec![("workId", b32()), ("classIndex", u(8)), ("principal", b32())],
+            vec![("quantity", u(64))],
+        ),
+        (
+            f::LOAN_PRIOR_OWNER,
+            "LoanPriorOwner",
+            "LoanPriorOwnerKey",
+            "LoanPriorOwnerValue",
+            vec![("holdId", b32()), ("round", u(32))],
+            vec![("priorPrincipal", b32())],
         ),
         (
             f::CLASS_TERMS,
@@ -4288,6 +4374,16 @@ fn families_static() -> &'static Families {
         structs.push(chain_tx::nft_rights::nested().into_iter().find(|a| a.0 == "NftGrant").unwrap());
         let mut defs = Vec::new();
         for (id, name, key_name, value_name, key, value) in table() {
+            if matches!(id, f::DECISION | f::ENTRY) {
+                let mut next = value.clone();
+                if id == f::DECISION {
+                    next.push(("everMainStage", Ty::Bool));
+                    structs.push(("DecisionValue2", next));
+                } else {
+                    next.push(("actHash", b32()));
+                    structs.push(("EntryValue2", next));
+                }
+            }
             if id == f::CLASS_TERMS {
                 let mut next = value.clone();
                 next.push(("releaseTxId", b32()));
@@ -4398,8 +4494,17 @@ pub fn decode_key(key: &[u8]) -> Result<(u16, Vec<Value>), RecordError> {
     }
 }
 
-/// A value's bytes: family, schema version 1, then the fields, under the
-/// family's first form.
+/// The handover starts at version 2 so a key list without the accounts
+/// can never pass as the ordered list of keys and accounts.
+fn initial_schema(id: u16) -> u16 {
+    if id == f::ROSTER_HANDOVER {
+        2
+    } else {
+        SCHEMA_VERSION
+    }
+}
+
+/// A value's bytes: family, its initial schema version, then the fields.
 pub fn encode_value(id: u16, fields: Vec<Value>) -> Result<Vec<u8>, RecordError> {
     encode_value_under(family(id)?, fields)
 }
@@ -4409,7 +4514,7 @@ fn encode_value_under(d: &FamilyDef, fields: Vec<Value>) -> Result<Vec<u8>, Reco
     let id = d.id;
     let mut out = Vec::with_capacity(64);
     out.extend_from_slice(&id.to_be_bytes());
-    out.extend_from_slice(&SCHEMA_VERSION.to_be_bytes());
+    out.extend_from_slice(&initial_schema(id).to_be_bytes());
     registry()
         .encode(&Ty::Struct(d.value_name), &Value::Struct(fields), &mut out)
         .map_err(|e| RecordError::Schema(e.0))?;
@@ -4420,7 +4525,7 @@ fn encode_value_under(d: &FamilyDef, fields: Vec<Value>) -> Result<Vec<u8>, Reco
 }
 
 /// The fields of a value of family `id`; refused unless its header is
-/// `id` and version 1 and the rest decodes exactly.
+/// `id` with its initial version and the rest decodes exactly.
 pub fn decode_value(id: u16, value: &[u8]) -> Result<Vec<Value>, RecordError> {
     decode_value_under(family(id)?, value)
 }
@@ -4437,7 +4542,7 @@ fn decode_value_under(d: &FamilyDef, value: &[u8]) -> Result<Vec<Value>, RecordE
     if value.len() > MAX_VALUE {
         return Err(RecordError::TooLong);
     }
-    if value.len() < 4 || family_of(value) != Some(id) || value[2..4] != SCHEMA_VERSION.to_be_bytes() {
+    if value.len() < 4 || family_of(value) != Some(id) || value[2..4] != initial_schema(id).to_be_bytes() {
         return Err(RecordError::Header);
     }
     let mut r = Reader::new(&value[4..]);
@@ -4808,9 +4913,21 @@ mod tests {
         // ContentVersion, HoldingVersion and Care, plus five pool and two delegate records, NetworkVotes MainStage and CurationPost.
         // HashLock and the ticket replay record are additional families.
         // Anchor and Mandate each add one family to the 305 earlier families.
-        assert_eq!(families().iter().filter(|d| d.id != 0x1205 && d.id != 0x140f).count(), 305);
-        assert_eq!(families().iter().filter(|d| d.id != 0x140f).count(), 306);
-        assert_eq!(families().len(), 307);
+        let additions = [
+            f::ROSTER_HANDOVER,
+            f::OUTBOUND_AUTHORIZATION,
+            f::STORE_CREATE_RECEIPT,
+            f::LOAN_CLOCK,
+            f::PENDING_TRANSFER_QUANTITY,
+            f::LOAN_PRIOR_OWNER,
+        ];
+        let legacy = || families().iter().filter(|d| !additions.contains(&d.id));
+        assert_eq!(legacy().filter(|d| d.id != 0x1205 && d.id != 0x140f).count(), 305);
+        assert_eq!(legacy().filter(|d| d.id != 0x140f).count(), 306);
+        assert_eq!(legacy().count(), 307);
+        assert_eq!(families().len(), 313);
+        assert_eq!(family(0x0c29).unwrap().class, RootClass::Registration);
+        assert_eq!(family(0x1608).unwrap().class, RootClass::App);
         for (id, key, name) in [(0x1205, keys::family::ANCHOR, "Anchor"), (0x140f, keys::family::MANDATE, "Mandate")] {
             assert_eq!(id, key);
             assert_eq!(family(id).map(|d| (d.name, d.class)), Ok((name, RootClass::App)));
@@ -5037,12 +5154,11 @@ mod tests {
         assert_eq!(shape(0x1428), ("ChampionTermKey", v(&["champion:bytes32", "term:uint32"]), term_key));
         let list_last = v(&["window:uint64", "day:uint32", "sent:bytes<=4000"]);
         assert_eq!(shape(0x1429), ("ChampionListLast", v(&["champion:bytes32"]), list_last));
-        // Rule version 12's FenceScan takes 0x0C27 from the
-        // consensus range: the registry splits it (0x0C25-0x0C26 and
-        // 0x0C28-0x0C2F), while RESERVED is the pinned vectors' section 4,
-        // which predates rule version 12's families and keeps the range whole.
-        for d in families().iter().filter(|d| d.id != keys::family::FENCE_SCAN) {
-            assert!(!RESERVED.iter().any(|(_, lo, hi)| (*lo..=*hi).contains(&d.id)), "{}", d.name);
+        // The pinned ranges predate both assignments in the consensus group.
+        for d in families() {
+            let reserved = RESERVED.iter().any(|(_, lo, hi)| (*lo..=*hi).contains(&d.id));
+            let assigned = matches!(d.id, keys::family::FENCE_SCAN | keys::family::ROSTER_HANDOVER);
+            assert_eq!(reserved, assigned, "{}", d.name);
             assert_eq!(d.class, keys::class_of(&d.id.to_be_bytes()), "{}", d.name);
         }
         assert_eq!(family(0x0203).err(), Some(RecordError::UnknownFamily(0x0203)), "ReservedKey is closed");
@@ -5360,6 +5476,7 @@ mod tests {
             (keys::candidate_at(9), vec![n(9)]),
             (keys::roster_scan(), vec![]),
             (keys::roster(20_770), vec![n(20_770)]),
+            (keys::roster_handover(20_770), vec![n(20_770)]),
             (keys::checkpoint(4), vec![n(4)]),
             (keys::participation(4), vec![n(4)]),
             (keys::finality(), vec![]),
@@ -5475,6 +5592,9 @@ mod tests {
             (keys::nft_catalogue(&a, &a), vec![v(&a), v(&a)]),
             (keys::nft_catalogue_at(&a, 1), vec![v(&a), n(1)]),
             (keys::unit_hold(&a), vec![v(&a)]),
+            (keys::loan_clock(&a), vec![v(&a)]),
+            (keys::pending_transfer_quantity(&a, 3, &b), vec![v(&a), n(3), v(&b)]),
+            (keys::loan_prior_owner(&a, 2), vec![v(&a), n(2)]),
             (keys::class_terms(&a, 3), vec![v(&a), n(3)]),
             (keys::compose(&a), vec![v(&a)]),
             (keys::recipe(&a, 2), vec![v(&a), n(2)]),
@@ -5566,6 +5686,7 @@ mod tests {
             (keys::bridge_contract(&b), vec![v(&b)]),
             (keys::bridge_state(), vec![]),
             (keys::bridge_skip(&c, 0, 6), vec![v(&c), n(0), n(6)]),
+            (keys::outbound_authorization(&c), vec![v(&c)]),
             // Rule version 18's decision export and delivery jobs (P61 1.31).
             (keys::result_export(&a), vec![v(&a)]),
             (keys::entry_jobs(9), vec![n(9)]),
@@ -5582,6 +5703,7 @@ mod tests {
             (keys::st_proven_day(&b, 3), vec![v(&b), n(3)]),
             (keys::st_participant(&b, 3), vec![v(&b), n(3)]),
             (keys::st_participant_of(&b, &b), vec![v(&b), v(&b)]),
+            (keys::st_store_create_receipt(&a), vec![v(&a)]),
             (keys::personal_lock(&b), vec![v(&b)]),
             (keys::switch_jobs(), vec![]),
         ];
@@ -6036,5 +6158,31 @@ mod tests {
         let names = |id: u16| family(id).unwrap().value_fields().iter().map(|(x, _)| *x).collect::<Vec<_>>();
         assert_eq!(names(f::CARE)[8], "offers");
         assert_eq!(names(f::STANDING), ["endsMs", "actWallet"]);
+    }
+
+    #[test]
+    fn decision_and_entry_extensions_keep_their_version_one_prefix() {
+        for (id, field, suffix) in [
+            (f::DECISION, Value::Bool(false), vec![0]),
+            (f::DECISION, Value::Bool(true), vec![1]),
+            (f::ENTRY, Value::Bytes(vec![0x51; 32]), vec![0x51; 32]),
+        ] {
+            let mut fields = zero_value(id).unwrap();
+            let old = encode_value(id, fields.clone()).unwrap();
+            assert_eq!(decode_value(id, &old).unwrap(), fields);
+            assert!(decode_value_in(id, &old).is_err());
+            assert!(encode_value_in(id, 2, fields.clone()).is_err());
+            fields.push(field);
+            let current = encode_value_in(id, 2, fields.clone()).unwrap();
+            let mut expected = old;
+            expected[2..4].copy_from_slice(&2u16.to_be_bytes());
+            expected.extend(suffix);
+            assert_eq!(current, expected);
+            assert_eq!(decode_value_in(id, &current), Ok((2, fields)));
+            assert!(decode_value(id, &current).is_err());
+            assert!(decode_value_in(id, &current[..current.len() - 1]).is_err());
+            expected.push(0);
+            assert!(decode_value_in(id, &expected).is_err());
+        }
     }
 }

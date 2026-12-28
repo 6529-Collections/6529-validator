@@ -219,10 +219,10 @@ test("the unsafe strip gives the one instruction History and the alerts give", (
   // step comes after the threat"). Merge, language round 6: two pages wrote
   // "Pause signing, then install" and the grade's "Press Pause signing now,
   // then install"; the grade's, once.
-  assert.match(src("views.js"), /return fix \? `Press Pause signing now, then install \$\{fix\}\.` : "Pause signing until a fixed release is out\.";/);
+  assert.match(src("views.js"), /return fix \? tr`Press Pause signing now, then install \$\{fix\}\.` : tr\("Pause signing until a fixed release is out\."\);/);
   assert.match(src("pages.js"), /`\*\*\$\{cur\} is listed as unsafe\.\*\* \$\{updateStep\(S\)\} \$\{sentence\(u\.unsafe_reason\)\}/);
   // rc.10: only where the release can sign wrong (views.js signsWrong)
-  assert.match(src("pages.js"), /lede = signsWrong\(S\) \? \(newer \? `\$\{updateStep\(S\)\} A paused day is never a fault\.`/);
+  assert.match(src("pages.js"), /lede = signsWrong\(S\) \? \(newer \? tr`\$\{updateStep\(S\)\} A paused day is never a fault\.`/);
   assert.doesNotMatch(src("pages.js"), /Pause signing now, then install|6529 can't pause it for you/);
 });
 

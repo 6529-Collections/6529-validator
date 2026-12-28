@@ -1,3 +1,4 @@
+import { tr } from "./language.js";
 // Send (rc.16): $fake6529 from this wallet's address to another, signed by
 // the holder's own wallet in the browser, as Authorize is. The node drafts
 // the transfer; this page checks the draft whole before any wallet sees it
@@ -88,9 +89,9 @@ function coverChecked(S, A) {
   let c = coverOf(S, A);
   if (!c || !c.use) return c;
   const pv = coverProbe(S, A, c, sourceOf(S));
-  if (pv === "refused") { c = coverOf(S, A); if (c && c.use) c = { ...c, use: false, why: "This validator refused it." }; }
+  if (pv === "refused") { c = coverOf(S, A); if (c && c.use) c = { ...c, use: false, why: tr("This validator refused it.") }; }
   else if (pv === "other") c = { ...c, use: false, why: OTHER_PAYER };
-  else if (pv === "?") c = { ...c, use: false, why: "This validator couldn't check it just now." };
+  else if (pv === "?") c = { ...c, use: false, why: tr("This validator couldn't check it just now.") };
   else if (pv !== "ok") c = { ...c, checking: true };
   return c;
 }
@@ -133,41 +134,41 @@ export function sendPage(S, A, id) {
   // transfer's page under Account, whose list it is opened from, as its
   // Back and its button say (lib.js backParent)
   const under = id ? "account" : "transactions";
-  const top = { on: under, crumb: "Send" };
-  const wrap = (...kids) => ({ top, main: h("main#main.anim", { tabindex: "-1" }, h("div.wrap", kids)), tab: under, title: "Send" });
+  const top = { on: under, crumb: tr("Send") };
+  const wrap = (...kids) => ({ top, main: h("main#main.anim", { tabindex: "-1" }, h("div.wrap", kids)), tab: under, title: tr("Send") });
   const c = S.chain, a = S.awards;
-  if (c === undefined) return wrap(h("p.loading", "Reading the 6529 chain…"));
-  if (c === null) return wrap(answer(null, "Send isn't here yet.", "This release of the validator doesn't run the 6529 chain."));
+  if (c === undefined) return wrap(h("p.loading", tr("Reading the 6529 chain…")));
+  if (c === null) return wrap(answer(null, tr("Send isn't here yet."), tr("This release of the validator doesn't run the 6529 chain.")));
   const cur = c.currency.symbol;
   // The chain's own state first: off, stopped or catching up says so
   // whatever the awards read gave (the node answers 503 while it has no
   // read, which leaves the awards unread, never "no chain").
-  if (c.state === "off" || c.state === "stopped" || c.state === "catching_up") return wrap(answer(cur, `Send ${cur}.`, c.state === "catching_up" ? "This computer is catching up with the chain. Send opens once it has the latest blocks." : "The chain isn't running here, so nothing can be sent from this computer now."));
-  if (c.state === "before_start") return wrap(answer(cur, `Send ${cur}.`, startsAt(c) ? `Sending opens when the 6529 chain starts, on ${startsAt(c)}.` : "Sending opens when the 6529 chain starts."));
+  if (c.state === "off" || c.state === "stopped" || c.state === "catching_up") return wrap(answer(cur, tr`Send ${cur}.`, c.state === "catching_up" ? tr("This computer is catching up with the chain. Send opens once it has the latest blocks.") : tr("The chain isn't running here, so nothing can be sent from this computer now.")));
+  if (c.state === "before_start") return wrap(answer(cur, tr`Send ${cur}.`, startsAt(c) ? tr`Sending opens when the 6529 chain starts, on ${startsAt(c)}.` : tr("Sending opens when the 6529 chain starts.")));
   if (id) return wrap(status(S, A, cur, id));
   // live, no peers or stalled, with the awards not read yet
-  if (a === undefined) return wrap(h("p.loading", "Reading the 6529 chain…"));
-  if (!SEND_OPEN) return wrap([answer(cur, "Sending isn't open yet.", `Sending ${cur} opens with the next update. Your awards still vest and reach you each day.`), h("div.hbody.mt16", nothingToDo()), h("div.btns.mt20", btn(BALANCE_TAB, { href: "/account", cls: "btn-ghost", icon: "coins" }))]);
+  if (a === undefined) return wrap(h("p.loading", tr("Reading the 6529 chain…")));
+  if (!SEND_OPEN) return wrap([answer(cur, tr("Sending isn't open yet."), tr`Sending ${cur} opens with the next update. Your awards still vest and reach you each day.`), h("div.hbody.mt16", nothingToDo()), h("div.btns.mt20", btn(tr(BALANCE_TAB), { href: "/account", cls: "btn-ghost", icon: "coins" }))]);
   // no account of this computer's on the chain (404), or one it only
   // watches and the chain doesn't seat (an account the chain seats, its seat
   // on another computer's key, sends as Account shows it: chainSeat)
   if (!a || (a.role === "watcher" && !seatedAccount(S, a))) {
-    if (chainSigning()) return wrap(answer(cur, `Send ${cur}.`, `Your wallet sends ${cur} once this validator is authorized for the chain.`, btn("Authorize for the chain", { href: "/keys/chain" })));
+    if (chainSigning()) return wrap(answer(cur, tr`Send ${cur}.`, tr`Your wallet sends ${cur} once this validator is authorized for the chain.`, btn(tr("Authorize for the chain"), { href: "/keys/chain" })));
     // as Account says it (chainauth.js chainSeat): the chain's record of
     // the account's seat, reading while it is unknown, else rc.16's words
     const seat = chainSeat(S);
-    if (!seat && authUnknown(S)) return wrap(h("p.loading", "Reading the 6529 chain…"));
-    const lede = !seat ? `Your validator joins the 6529 chain ${joinsWhen(S)}, and earns ${cur} from then on.`
-      : seat.mine ? `Your validator is on the chain. Its awards show on ${BALANCE_TAB} once this computer has read them.` : seatLine(S);
+    if (!seat && authUnknown(S)) return wrap(h("p.loading", tr("Reading the 6529 chain…")));
+    const lede = !seat ? tr`Your validator joins the 6529 chain ${joinsWhen(S)}, and earns ${cur} from then on.`
+      : seat.mine ? tr`Your validator is on the chain. Its awards show on ${tr(BALANCE_TAB)} once this computer has read them.` : seatLine(S);
     const calm = seat ? seat.mine || !!selfJoin(S) || !!switchWords(S) : !!selfJoin(S);
-    return wrap([answer(cur, "Nothing to send yet.", lede), h("div.hbody.mt16", calm ? nothingToDo() : waitLine(S)), h("div.btns.mt20", btn(BALANCE_TAB, { href: "/account", cls: "btn-ghost", icon: "coins" }))]);
+    return wrap([answer(cur, tr("Nothing to send yet."), lede), h("div.hbody.mt16", calm ? nothingToDo() : waitLine(S)), h("div.btns.mt20", btn(tr(BALANCE_TAB), { href: "/account", cls: "btn-ghost", icon: "coins" }))]);
   }
-  if (c.state !== "live" && c.state !== "no_peers") return wrap(answer(cur, `Send ${cur}.`, c.state === "catching_up" ? "This computer is catching up with the chain. Send opens once it has the latest blocks." : "The chain isn't running here, so nothing can be sent from this computer now."));
+  if (c.state !== "live" && c.state !== "no_peers") return wrap(answer(cur, tr`Send ${cur}.`, c.state === "catching_up" ? tr("This computer is catching up with the chain. Send opens once it has the latest blocks.") : tr("The chain isn't running here, so nothing can be sent from this computer now.")));
   // Nothing to send yet: say the awards are vesting, and when the first
   // part becomes available, in the holder's own time (11
   // Nov: on the chain's first day nobody has any until the first release).
   if (units(a.spendable) === 0n && !(rulesV7(c) && othersHold(S, A))) return wrap(nothingYet(S, cur));
-  if (S.session && S.session.admin === false) return wrap(answer(cur, `Send ${cur}.`, "This page was opened without the validator's one-time link, so it can only show things. Open it from 6529 Validator to send."));
+  if (S.session && S.session.admin === false) return wrap(answer(cur, tr`Send ${cur}.`, tr("This page was opened without the validator's one-time link, so it can only show things. Open it from 6529 Validator to send.")));
   if (appTalks(S)) return wrap(appWindow(S, A, cur));
   const G = flow(S);
   discover(() => A.rerender());
@@ -239,8 +240,8 @@ export function handleWords(hd, id) {
   const base = ["Goes to ", mono(to), `, @${hd}'s ${n > 1 ? "primary " : ""}wallet.`];
   if (n < 2) return base;
   return [...base, id.primarySource === "delegation"
-    ? ` It has ${n} wallets, and its Primary Address delegation names this one.`
-    : ` It has ${n} wallets. With no Primary Address delegation set, the chain counts this one as its primary.`];
+    ? tr` It has ${n} wallets, and its Primary Address delegation names this one.`
+    : tr` It has ${n} wallets. With no Primary Address delegation set, the chain counts this one as its primary.`];
 }
 // A wallet other than this validator's drafts through the identity routes
 // (the local transfer draft is this validator's account's alone): its most
@@ -292,44 +293,44 @@ function nothingYet(S, cur) {
   // When it becomes available: a time, so "available"; what the wallet
   // holds is its "Balance" (15 Nov), never "to spend" (14
   // Nov: no push to spend).
-  if (np && np.expected) lede = `Your awards are vesting. Your first ${cur}${noAmount ? "" : `, about ${amount(np.amount, { dp: 0 })},`} is expected to be available around ${dayDate(np.day)}.`;
-  else if (np && units(np.amount) > 0n) lede = noAmount ? `Your awards are vesting. Your first ${cur} becomes available ${when(Math.floor(np.time / 1000))}.` : `Your awards are vesting. The first ${amount(np.amount)} becomes available ${when(Math.floor(np.time / 1000))}.`;
+  if (np && np.expected) lede = tr`Your awards are vesting. Your first ${cur}${noAmount ? "" : `, about ${amount(np.amount, { dp: 0 })},`} is expected to be available around ${dayDate(np.day)}.`;
+  else if (np && units(np.amount) > 0n) lede = noAmount ? tr`Your awards are vesting. Your first ${cur} becomes available ${when(Math.floor(np.time / 1000))}.` : tr`Your awards are vesting. The first ${amount(np.amount)} becomes available ${when(Math.floor(np.time / 1000))}.`;
   else if (au && au.first_spendable_day != null) {
     const t = when(au.first_spendable_day * 86400 + 240);
-    lede = vesting ? `Your awards are vesting. Your first ${cur} becomes available ${t}.` : `Awards vest before you can send them. The first becomes available ${t}.`;
-  } else if (vesting) lede = "Your awards are vesting. Some of what's vesting is released to you each morning at 00:04 UTC.";
-  else { lede = "Your validator hasn't earned an award yet. Each one starts vesting the morning after it's earned."; known = false; }
-  return [answer(cur, "Nothing to send yet.", lede), h("div.hbody.mt16", nothingToDo(known ? "It arrives by itself." : "")), h("div.btns.mt20", btn(BALANCE_TAB, { href: "/account", cls: "btn-ghost", icon: "coins" }))];
+    lede = vesting ? tr`Your awards are vesting. Your first ${cur} becomes available ${t}.` : tr`Awards vest before you can send them. The first becomes available ${t}.`;
+  } else if (vesting) lede = tr("Your awards are vesting. Some of what's vesting is released to you each morning at 00:04 UTC.");
+  else { lede = tr("Your validator hasn't earned an award yet. Each one starts vesting the morning after it's earned."); known = false; }
+  return [answer(cur, tr("Nothing to send yet."), lede), h("div.hbody.mt16", nothingToDo(known ? tr("It arrives by itself.") : "")), h("div.btns.mt20", btn(tr(BALANCE_TAB), { href: "/account", cls: "btn-ghost", icon: "coins" }))];
 }
 
 function answer(cur, title, lede, action) {
   // the headline's gap above the lede, as on the failed and final screens
-  return h("div", { "data-answer": "" }, h("div.eyebrow1.mb12", h("span.label", "Send")), h("h1.h1.mb12", title), h("p.lede", lede), action ? h("div.btns.mt20", action) : null);
+  return h("div", { "data-answer": "" }, h("div.eyebrow1.mb12", h("span.label", tr("Send"))), h("h1.h1.mb12", title), h("p.lede", lede), action ? h("div.btns.mt20", action) : null);
 }
 
 // In the app's window there is no wallet: the step opens in the browser,
 // signed in, as Authorize does.
 function appWindow(S, A, cur) {
   const url = sessionLink(S, A, "/transactions/send");
-  return layout("", head(cur, `Send ${cur}.`, "Your wallet signs the transfer. Nothing is sent until you sign."),
-    [h("div.btns", h("a", { class: "btn btn-primary", href: url || "#", target: url ? "_blank" : null, rel: "noopener noreferrer", "aria-disabled": url ? null : "true", onclick: (e) => { if (!url) { e.preventDefault(); A.flash("The link is on its way. Press again in a moment."); } } }, icon("globe", ""), h("span", "Send from your browser"))),
-      h("p.cap.mt12", "This opens Send in your default browser, signed in.")],
+  return layout("", head(cur, tr`Send ${cur}.`, tr("Your wallet signs the transfer. Nothing is sent until you sign.")),
+    [h("div.btns", h("a", { class: "btn btn-primary", href: url || "#", target: url ? "_blank" : null, rel: "noopener noreferrer", "aria-disabled": url ? null : "true", onclick: (e) => { if (!url) { e.preventDefault(); A.flash(tr("The link is on its way. Press again in a moment.")); } } }, icon("globe", ""), h("span", tr("Send from your browser")))),
+      h("p.cap.mt12", tr("This opens Send in your default browser, signed in."))],
     otherWays(S, A));
 }
 
 function otherWays(S, A) {
-  return h("div.card", h("span.label", "Other ways to sign"), h("ul.list.tight",
-    h("li", icon("globe", "g"), h("span", h("b", "Another browser. "), "Open Send there with a one-time link.", deviceLinks(S, A, "/transactions/send"))),
-    h("li", icon("key", "g"), h("span", h("b", "A hardware wallet. "), "Connect it through MetaMask or Rabby in your browser."))));
+  return h("div.card", h("span.label", tr("Other ways to sign")), h("ul.list.tight",
+    h("li", icon("globe", "g"), h("span", h("b", tr("Another browser. ")), tr("Open Send there with a one-time link."), deviceLinks(S, A, "/transactions/send"))),
+    h("li", icon("key", "g"), h("span", h("b", tr("A hardware wallet. ")), "Connect it through MetaMask or Rabby in your browser."))));
 }
 
 function choose(S, A, cur, wallets) {
   const G = flow(S);
-  return layout("", head(cur, `Send ${cur}.`, LEDE), [
-    wallets.length ? h("div.card", h("span.label", "Wallets in this browser"), h("div.wallets", wallets.map((w) => h("button.wallet", { type: "button", onclick: () => connect(S, A, w) },
+  return layout("", head(cur, tr`Send ${cur}.`, LEDE), [
+    wallets.length ? h("div.card", h("span.label", tr("Wallets in this browser")), h("div.wallets", wallets.map((w) => h("button.wallet", { type: "button", onclick: () => connect(S, A, w) },
       w.info.icon && /^data:image\/(png|svg\+xml|webp|jpeg|gif);/i.test(w.info.icon) ? h("img", { src: w.info.icon, alt: "" }) : h("span.wl.other", (w.info.name || "?").slice(0, 1).toUpperCase()),
-      h("span", w.info.name || "Browser wallet", h("small", G.phase === "connecting" && G.wallet === w ? "Connecting…" : "found"))))))
-      : h("div.card.dashed", h("p.statehead", icon("info", "g"), "No wallet in this browser."), h("p.small.m0", "Use the browser where your wallet is, or one of the other ways.")),
+      h("span", w.info.name || tr("Browser wallet"), h("small", G.phase === "connecting" && G.wallet === w ? tr("Connecting…") : "found"))))))
+      : h("div.card.dashed", h("p.statehead", icon("info", "g"), tr("No wallet in this browser.")), h("p.small.m0", tr("Use the browser where your wallet is, or one of the other ways."))),
     G.msg ? h("p.fielderr", icon("alert", "g"), G.msg) : null],
   otherWays(S, A));
 }
@@ -373,7 +374,7 @@ async function connect(S, A, w) {
   // is still open: keep waiting for that one. A cancel in the wallet, on
   // any try, ends the connect.
   if (err.code !== 4001 && (stillWorking(err) || tries(w) > 0)) return A.rerender();
-  Object.assign(G, { wallet: null, phase: "idle", locked: false, msg: err.code === 4001 ? `You cancelled in ${w.info.name || "your wallet"}. Nothing was connected.` : `${w.info.name || "Your wallet"} didn't answer. Try again.` });
+  Object.assign(G, { wallet: null, phase: "idle", locked: false, msg: err.code === 4001 ? tr`You cancelled in ${w.info.name || "your wallet"}. Nothing was connected.` : tr`${w.info.name || "Your wallet"} didn't answer. Try again.` });
   A.rerender();
 }
 // The wallet's own unlock check, where its provider has one (MetaMask's
@@ -426,45 +427,45 @@ function walletWait(S, A, name) {
   const Name = name.charAt(0).toUpperCase() + name.slice(1);
   const w = G.wallet;
   return h("div.card.tight.walletwait", { role: "status", "data-wallet-wait": G.locked ? "locked" : "silent" },
-    h("p.statehead", icon(G.locked ? "lock" : "clock", "g"), h("span", G.locked ? `${Name} is locked` : `${Name} hasn't answered`)),
-    h("p.small.m0", G.locked ? `Open ${name} from your browser's toolbar and unlock it. Then press Try again.` : `It may be locked, or waiting for you to approve this page. Open ${name} from your browser's toolbar, then press Try again.`),
+    h("p.statehead", icon(G.locked ? "lock" : "clock", "g"), h("span", G.locked ? tr`${Name} is locked` : tr`${Name} hasn't answered`)),
+    h("p.small.m0", G.locked ? tr`Open ${name} from your browser's toolbar and unlock it. Then press Try again.` : tr`It may be locked, or waiting for you to approve this page. Open ${name} from your browser's toolbar, then press Try again.`),
     // Try again asks the wallet this card was drawn for
-    h("div.btns.mt16", btn("Try again", { on: () => connect(S, A, w) }),
-      btn("Use another wallet", { cls: "btn-quiet", on: () => { endConnect(G); A.rerender(); } }),
+    h("div.btns.mt16", btn(tr("Try again"), { on: () => connect(S, A, w) }),
+      btn(tr("Use another wallet"), { cls: "btn-quiet", on: () => { endConnect(G); A.rerender(); } }),
       // Cancel ends the connect as it leaves
-      btn("Cancel", { href: "/transactions", cls: "btn-quiet", on: (e) => { if (plainClick(e)) endConnect(G); } })));
+      btn(tr("Cancel"), { href: "/transactions", cls: "btn-quiet", on: (e) => { if (plainClick(e)) endConnect(G); } })));
 }
 // Why Sign can't be pressed, said right under it: the first thing still
 // missing or still being checked. Null when it can be pressed.
 export function signWhy(S, m, name) {
   const G = flow(S);
   if (m.ready) return null;
-  if (G.phase === "connecting") return `Connecting to ${name}…`;
-  if (!m.typed) return rulesV7(S.chain) ? "Type the address or handle to send to." : "Type the address to send to.";
-  if (!m.toOk) return "See the note under To.";
-  if (!String(G.amt || "").trim()) return "Type the amount to send.";
-  if (m.amtNote) return "See the note under Amount.";
-  if (G.cover && G.cover.use && G.cover.checking && String(G.cover.key || "").startsWith(`${m.from}:`)) return "Checking the sponsorship that pays the fee…";
-  if (m.amtWait || m.amt == null) return "Checking this wallet's balance and fee…";
-  if (m.hold && m.hold.block) return "See the note above the fee.";
+  if (G.phase === "connecting") return tr`Connecting to ${name}…`;
+  if (!m.typed) return rulesV7(S.chain) ? tr("Type the address or handle to send to.") : tr("Type the address to send to.");
+  if (!m.toOk) return tr("See the note under To.");
+  if (!String(G.amt || "").trim()) return tr("Type the amount to send.");
+  if (m.amtNote) return tr("See the note under Amount.");
+  if (G.cover && G.cover.use && G.cover.checking && String(G.cover.key || "").startsWith(`${m.from}:`)) return tr("Checking the sponsorship that pays the fee…");
+  if (m.amtWait || m.amt == null) return tr("Checking this wallet's balance and fee…");
+  if (m.hold && m.hold.block) return tr("See the note above the fee.");
   return null;
 }
 
 function walletCard(S, cur, ok, spend) {
   const G = flow(S), a = S.awards;
   const held = spend != null ? spend.toString() : a.spendable;
-  return h("div.card.walletcard", h("div.wname", h("span.wl.mm.sm", (G.wallet.info.name || "?").slice(0, 1)), G.wallet.info.name || "Your wallet"), h("div.waddr", short(G.account)),
-    h("div", { class: `wline${ok ? "" : " bad"}` }, icon(ok ? "checkc" : "alert", "g"), h("span", ok ? `Holds your ${amount(held)} ${cur}.` : `Holds no ${cur}. Only the wallet that holds it can send it.`)));
+  return h("div.card.walletcard", h("div.wname", h("span.wl.mm.sm", (G.wallet.info.name || "?").slice(0, 1)), G.wallet.info.name || tr("Your wallet")), h("div.waddr", short(G.account)),
+    h("div", { class: `wline${ok ? "" : " bad"}` }, icon(ok ? "checkc" : "alert", "g"), h("span", ok ? tr`Holds your ${amount(held)} ${cur}.` : tr`Holds no ${cur}. Only the wallet that holds it can send it.`)));
 }
 
 function wrongWallet(S, A, cur) {
   const G = flow(S), a = S.awards, name = G.wallet.info.name || "your wallet";
   const from = sourceOf(S, A), mine = from === lc(a.account);
-  return layout("", head(cur, `Switch wallets in ${name}.`, mine ? [`Your ${cur} is at `, mono(a.account), ", the wallet that authorized this validator."] : ["You're sending from ", mono(from), ", one of your identity's wallets."]),
-    [h("div.card.bad-card", h("p.statehead.bad", icon("alert", "g"), h("span", mono(G.account), mine ? ` holds no ${cur}.` : " isn't the wallet you're sending from.")), h("p.small.m0", `In ${name}, switch to `, mono(from), ", then connect again.")),
+  return layout("", head(cur, tr`Switch wallets in ${name}.`, mine ? [tr`Your ${cur} is at `, mono(a.account), ", the wallet that authorized this validator."] : [tr("You're sending from "), mono(from), ", one of your identity's wallets."]),
+    [h("div.card.bad-card", h("p.statehead.bad", icon("alert", "g"), h("span", mono(G.account), mine ? tr` holds no ${cur}.` : tr(" isn't the wallet you're sending from."))), h("p.small.m0", tr`In ${name}, switch to `, mono(from), ", then connect again.")),
       // the connected wallet is one of the identity's too: it can send instead
-      !mine && G.account && sourceWallets(S).includes(lc(G.account)) ? h("div.btns.mt16", btn(`Send from ${short(G.account)} instead`, { cls: "btn-ghost", on: () => { G.from = lc(G.account); G.msg = null; A.rerender(); } })) : null,
-      h("div.btns.mt20", btn("Connect again", { on: () => connect(S, A, G.wallet) }))],
+      !mine && G.account && sourceWallets(S).includes(lc(G.account)) ? h("div.btns.mt16", btn(tr`Send from ${short(G.account)} instead`, { cls: "btn-ghost", on: () => { G.from = lc(G.account); G.msg = null; A.rerender(); } })) : null,
+      h("div.btns.mt20", btn(tr("Connect again"), { on: () => connect(S, A, G.wallet) }))],
     walletCard(S, cur, false));
 }
 
@@ -583,36 +584,36 @@ function form(S, A, cur) {
   // who pays the fee, and the switch: a sponsorship's, or the holder's own
   // after a sponsorship was set aside; while the wallet is open, no switch
   const sc = m.cover || (G.cover && G.cover.key.startsWith(`${m.from}:`) ? G.cover : null);
-  const coverNode = busy ? (m.cover ? h("p.small.m0.cover", icon("checkc", "g"), ` Fee paid by ${m.cover.name}'s sponsorship.`) : null) : coverLine(S, A, sc);
+  const coverNode = busy ? (m.cover ? h("p.small.m0.cover", icon("checkc", "g"), tr` Fee paid by ${m.cover.name}'s sponsorship.`) : null) : coverLine(S, A, sc);
   // sponsored, the holder pays the amount and no fee, unless it fails
   const pays = m.cover ? 0n : m.est;
   const ws = sourceWallets(S);
   // rule version 7, an identity of two or more wallets: which one sends
-  const pick = v7 && ws.length > 1 ? h("div.fld", h("span.fl", h("span.flname", "From", busy ? icon("lock", "g lockmark") : null)),
+  const pick = v7 && ws.length > 1 ? h("div.fld", h("span.fl", h("span.flname", tr("From"), busy ? icon("lock", "g lockmark") : null)),
     h("div.idchips", ws.map((w) => { const b = w === lc(a.account) ? a.spendable : seen(S, `bal:${w}`); return h("button", { type: "button", class: `idchip mono${w === m.from ? " on" : ""}`, "aria-pressed": w === m.from ? "true" : "false", disabled: busy, onclick: () => { G.from = w; G.msg = null; A.rerender(); } }, short(w), typeof b === "string" && /^\d+$/.test(b) ? h("small", ` · ${amount(b)}`) : null); }))) : null;
   const note = (n) => (n ? h("div", { class: `fnote ${n[0]}` }, icon(n[0] === "ok" ? "checkc" : n[0] === "bad" ? "alert" : "info", "g"), h("span", n[1])) : null);
   // While the wallet is open the fields are locked: what is signed is the
   // checked draft, and the card shows that draft (chain.js).
   const fields = h("div.card.sendcard", pick,
-    h("label.fld", { for: "sendto" }, h("span.fl", h("span.flname", "To", busy ? icon("lock", "g lockmark") : null)), h("span", { class: `inp addr${busy ? " locked" : ""}` }, h("textarea#sendto.v.mono", { rows: "1", inputmode: "text", autocomplete: "off", autocapitalize: "off", spellcheck: "false", placeholder: v7 ? "0x… or a handle" : "0x…", disabled: busy, oninput: (e) => { G.to = e.target.value.replace(/\s+/g, ""); A.rerender(); } }, G.to)), note(m.toNote),
-      m.toLower ? h("div.fnote.dim", icon("info", "g"), h("span", "Your wallet shows it in lowercase: ", h("span.mono", m.toLower))) : null),
-    h("label.fld", { for: "sendamount" }, h("span.fl", h("span.flname", "Amount", busy ? icon("lock", "g lockmark") : null), h("span", m.spend != null ? `In this wallet ${amount(m.spend.toString())}` : "In this wallet…")),
+    h("label.fld", { for: "sendto" }, h("span.fl", h("span.flname", "To", busy ? icon("lock", "g lockmark") : null)), h("span", { class: `inp addr${busy ? " locked" : ""}` }, h("textarea#sendto.v.mono", { rows: "1", inputmode: "text", autocomplete: "off", autocapitalize: "off", spellcheck: "false", placeholder: v7 ? tr("0x… or a handle") : "0x…", disabled: busy, oninput: (e) => { G.to = e.target.value.replace(/\s+/g, ""); A.rerender(); } }, G.to)), note(m.toNote),
+      m.toLower ? h("div.fnote.dim", icon("info", "g"), h("span", tr("Your wallet shows it in lowercase: "), h("span.mono", m.toLower))) : null),
+    h("label.fld", { for: "sendamount" }, h("span.fl", h("span.flname", tr("Amount"), busy ? icon("lock", "g lockmark") : null), h("span", m.spend != null ? tr`In this wallet ${amount(m.spend.toString())}` : tr("In this wallet…"))),
       h("span", { class: `inp${busy ? " locked" : ""}` }, h("input#sendamount.v.big", { type: "text", inputmode: "decimal", autocomplete: "off", placeholder: "0", value: G.amt, disabled: busy, oninput: (e) => { G.amt = e.target.value; A.rerender(); } }), h("span.unit", cur),
-        h("button.chip", { type: "button", disabled: busy || maxUnits === 0n, onclick: () => { G.amt = exact(maxUnits); A.rerender(); } }, "Max")),
-      m.amtNote ? note(["bad", m.amtNote]) : m.amtWait ? note(["dim", "Checking this wallet's balance and fee…"]) : null),
+        h("button.chip", { type: "button", disabled: busy || maxUnits === 0n, onclick: () => { G.amt = exact(maxUnits); A.rerender(); } }, tr("Max"))),
+      m.amtNote ? note(["bad", m.amtNote]) : m.amtWait ? note(["dim", tr("Checking this wallet's balance and fee…")]) : null),
     // what will happen, in one sentence, then what it costs
     m.ready || (busy && G.checked) ? h("p.small.mt16.m0.sendwhat", { "data-what": "" }, mono((busy && G.checked ? G.checked.to : m.to)), ` gets ${whatAmount(busy && G.checked ? G.checked.amount : m.amt)} ${cur} from `, mono(m.from), ".") : null,
     busy ? null : holdNote(m.hold),
     // once the draft is back, the most is the draft's own maxFee, exactly as
     // signed; before it, the chain's figure rounded up, never below it
-    h("dl.costs", h("dt", "Fee"), h("dd", `About ${fee(m.est.toString())}, `, h("small", `at most ${busy && G.checked && G.checked.maxFee != null ? exact(G.checked.maxFee) : m.most != null ? fee(m.most.toString(), true) : "…"}`)),
+    h("dl.costs", h("dt", tr("Fee")), h("dd", tr`About ${fee(m.est.toString())}, `, h("small", tr`at most ${busy && G.checked && G.checked.maxFee != null ? exact(G.checked.maxFee) : m.most != null ? fee(m.most.toString(), true) : "…"}`)),
       coverNode,
-      h("dt", "They get"), h("dd", m.amt != null ? amount(m.amt.toString()) : "–"),
-      h("dt.tot", "You pay"), h("dd.tot", m.amt != null ? (m.cover ? amount(m.amt.toString()) : `About ${amount((m.amt + m.est).toString(), { mode: "round" })}`) : "–"),
-      h("dt", "In this wallet after"), h("dd", m.amt != null ? `${m.cover ? "" : "About "}${amount((m.spend - m.amt - pays > 0n ? m.spend - m.amt - pays : 0n).toString())}` : m.spend != null ? amount(m.spend.toString()) : "–"),
+      h("dt", tr("They get")), h("dd", m.amt != null ? amount(m.amt.toString()) : "–"),
+      h("dt.tot", tr("You pay")), h("dd.tot", m.amt != null ? (m.cover ? amount(m.amt.toString()) : tr`About ${amount((m.amt + m.est).toString(), { mode: "round" })}`) : "–"),
+      h("dt", tr("In this wallet after")), h("dd", m.amt != null ? `${m.cover ? "" : "About "}${amount((m.spend - m.amt - pays > 0n ? m.spend - m.amt - pays : 0n).toString())}` : m.spend != null ? amount(m.spend.toString()) : "–"),
       howBox(m.cover
         ? `${m.cover.name}'s sponsorship pays for the work the transfer uses, at the fee when a block takes it: about ${fee(m.est.toString())} now. "At most" is the limit you sign. It is set high so the transfer still goes through if fees climb for a few minutes first.${m.cover.paysFailures ? "" : " If the transfer fails, you pay its fee, never more than the limit."}`
-        : `You pay for the work the transfer uses, at the fee when a block takes it: about ${fee(m.est.toString())} now. "At most" is the limit you sign. It is set high so the transfer still goes through if fees climb for a few minutes first. You never pay more than the limit.`, null, null, "How the fee works")));
+        : tr`You pay for the work the transfer uses, at the fee when a block takes it: about ${fee(m.est.toString())} now. "At most" is the limit you sign. It is set high so the transfer still goes through if fees climb for a few minutes first. You never pay more than the limit.`, null, null, tr("How the fee works"))));
   // The check card, once for each place: beside the form on a wide window,
   // right above the button on a phone (a node can't be in two places).
   const what = busy && G.checked ? G.checked : m.ready ? { amount: m.amt, to: m.to, cover: m.cover } : null;
@@ -621,19 +622,19 @@ function form(S, A, cur) {
   const check = () => (what ? checkCard(name, cur, what) : null);
   // built once for each slot it shows in: a node has one parent
   const action = () => busy
-    ? h("div.card.tight.row.waitcard", { role: "status" }, icon("busy", "g you"), h("div.grow", h("b", G.phase === "signing" ? `Waiting for ${name}…` : G.phase === "drafting" ? "Getting the transfer ready…" : "Sending…"),
-      h("p.small.dim.m0", G.phase === "signing" ? `Check the ${G.checked && G.checked.cover ? "four" : "two"} things on the card, then press Sign there. Nothing is sent until you do.` : "Nothing is sent until you sign.")),
-      G.phase === "signing" ? btn("Cancel", { cls: "btn-ghost btn-sm", on: () => { G.req++; Object.assign(G, { phase: "idle", checked: null }); A.rerender(); } }) : null)
+    ? h("div.card.tight.row.waitcard", { role: "status" }, icon("busy", "g you"), h("div.grow", h("b", G.phase === "signing" ? tr`Waiting for ${name}…` : G.phase === "drafting" ? tr("Getting the transfer ready…") : tr("Sending…")),
+      h("p.small.dim.m0", G.phase === "signing" ? tr`Check the ${G.checked && G.checked.cover ? "four" : "two"} things on the card, then press Sign there. Nothing is sent until you do.` : tr("Nothing is sent until you sign."))),
+      G.phase === "signing" ? btn(tr("Cancel"), { cls: "btn-ghost btn-sm", on: () => { G.req++; Object.assign(G, { phase: "idle", checked: null }); A.rerender(); } }) : null)
     // held transfers (held.js): an address this wallet hasn't sent to, in full, before the wallet opens
     : checkingAddress(G, m) ? addressCheck(m, name, () => { G.addrOk = addressKey(m); G.confirming = null; sign(S, A); }, () => { G.confirming = null; A.rerender(); })
     : rep ? h("div.card.replacecard", { role: "status" }, rep.list.map((n) => noticeLines(n, cur, rep.list.length > 1)),
       // where signing can send it twice, the safe button is the first one:
       // the waiting transfer's own page
-      h("div.btns.mt16", rep.list.filter((n) => n.kind === "duplicate").map((n) => btn("See the waiting transfer", { href: `/awards/send/${n.tx_id}` })),
-        btn(`Sign in ${name}`, { on: () => { G.replaceOk = rep.key; sign(S, A); }, disabled: !m.ready, cls: rep.list.some((n) => n.kind === "duplicate") ? "btn-ghost" : null }),
-        btn("Not now", { cls: "btn-quiet", on: () => { G.replacing = null; A.rerender(); } })),
+      h("div.btns.mt16", rep.list.filter((n) => n.kind === "duplicate").map((n) => btn(tr("See the waiting transfer"), { href: `/awards/send/${n.tx_id}` })),
+        btn(tr`Sign in ${name}`, { on: () => { G.replaceOk = rep.key; sign(S, A); }, disabled: !m.ready, cls: rep.list.some((n) => n.kind === "duplicate") ? "btn-ghost" : null }),
+        btn(tr("Not now"), { cls: "btn-quiet", on: () => { G.replacing = null; A.rerender(); } })),
       why ? h("p.cap.signwhy", why) : null)
-    : walletWait(S, A, name) || h("div.signrow", h("div.btns", btn(`Sign in ${name}`, { on: () => sign(S, A), disabled: !m.ready }), btn("Cancel", { href: "/transactions", cls: "btn-quiet", on: (e) => { if (G.phase === "connecting" && plainClick(e)) endConnect(G); } })), why ? h("p.cap.signwhy", why) : null, h("p.cap", "Nothing is sent until you sign."));
+    : walletWait(S, A, name) || h("div.signrow", h("div.btns", btn(tr`Sign in ${name}`, { on: () => sign(S, A), disabled: !m.ready }), btn(tr("Cancel"), { href: "/transactions", cls: "btn-quiet", on: (e) => { if (G.phase === "connecting" && plainClick(e)) endConnect(G); } })), why ? h("p.cap.signwhy", why) : null, h("p.cap", tr("Nothing is sent until you sign.")));
   // While the wallet is open, a phone shows the waiting card and the check
   // card first, so the state reads in the first screen; a wide window keeps
   // them beside and under the form.
@@ -648,7 +649,7 @@ function form(S, A, cur) {
     // a wallet that hasn't answered: on a phone the card comes first too
     : waiting ? [h("div.phone-only.waitfirst", action()), fields, msg, h("div.wide-only", action())]
     : [fields, h("div.phone-only", check()), msg, action()];
-  return layout("", head(cur, `Send ${cur}.`, LEDE), body, [walletCard(S, cur, true, m.spend), h("div.wide-only", check())]);
+  return layout("", head(cur, tr`Send ${cur}.`, LEDE), body, [walletCard(S, cur, true, m.spend), h("div.wide-only", check())]);
 }
 
 // What to check in the wallet: the amount as it prints it, the exact whole
@@ -657,14 +658,14 @@ function checkCard(name, cur, what) {
   const r = rawParts(what.amount.toString());
   const lead = r.whole === "0" ? "" : r.whole;
   // fee mode 1 (sponsorfee.js): the line that says a sponsorship pays
-  return h("div.card.you.checkcard", h("h3", `${what.cover ? "Four" : "Two"} things to check in ${name}`), h("p.small", `${name} opens a Signature request from this page. Under Message, find these lines.`), h("ol",
-    h("li", h("span", h("b", "amount"), " reads:", h("span.raw", h("b", lead), h("span.z", r.text.slice(lead.length))), h("span.rawcap", `That's ${exact(what.amount)} ${cur}, written with all 18 of its decimal places.`))),
-    h("li", h("span", h("b", "recipient"), " ends in ", h("span.tail", what.to.slice(-8).toLowerCase()), ".")),
+  return h("div.card.you.checkcard", h("h3", tr`${what.cover ? "Four" : "Two"} things to check in ${name}`), h("p.small", tr`${name} opens a Signature request from this page. Under Message, find these lines.`), h("ol",
+    h("li", h("span", h("b", "amount"), " reads:", h("span.raw", h("b", lead), h("span.z", r.text.slice(lead.length))), h("span.rawcap", tr`That's ${exact(what.amount)} ${cur}, written with all 18 of its decimal places.`))),
+    h("li", h("span", h("b", "recipient"), tr(" ends in "), h("span.tail", what.to.slice(-8).toLowerCase()), ".")),
     what.cover ? h("li", h("span", h("b", "feeMode"), " reads ", h("span.tail", "1"), `: the fee is paid by ${what.cover.name}'s sponsorship.`)) : null,
-    what.cover ? h("li", h("span", h("b", "sponsorRef"), " ends in ", h("span.tail", what.cover.allowanceId.slice(-4)), ": that sponsorship.")) : null),
+    what.cover ? h("li", h("span", h("b", "sponsorRef"), tr(" ends in "), h("span.tail", what.cover.allowanceId.slice(-4)), ": that sponsorship.")) : null),
     // the signed limit, once the draft is back: what the wallet shows as maxFee
     // beside it, what it is expected to cost (the draft's estimate)
-    what.maxFee != null ? h("p.feecap", `The most it can cost is ${exact(what.maxFee)} ${cur}${what.est != null ? `, and it should cost about ${fee(what.est.toString())}` : ""}. Your wallet shows the most as `, h("b", "maxFee"), ", written with all 18 of its decimal places.") : null);
+    what.maxFee != null ? h("p.feecap", tr`The most it can cost is ${exact(what.maxFee)} ${cur}${what.est != null ? `, and it should cost about ${fee(what.est.toString())}` : ""}. Your wallet shows the most as `, h("b", "maxFee"), ", written with all 18 of its decimal places.") : null);
 }
 
 // The earlier transfer a draft takes the place of, when it isn't the same
@@ -698,11 +699,11 @@ export function notices(d, m) {
 // names its pair ("this one and that one") and the replace says "also"
 // ("the two" read as the two earlier ones).
 function noticeLines(n, cur, both) {
-  const head = n.kind === "duplicate" ? "The same transfer is still waiting." : both ? "This transfer also takes the place of an earlier one." : "This transfer takes the place of an earlier one.";
+  const head = n.kind === "duplicate" ? tr("The same transfer is still waiting.") : both ? tr("This transfer also takes the place of an earlier one.") : tr("This transfer takes the place of an earlier one.");
   const body = n.kind === "duplicate"
     ? (both ? " hasn't gone through yet. This one and that one can both go through, so sign only if you mean to send it twice." : " hasn't gone through yet. Both can go through, so sign this one only if you mean to send it twice.")
     : (both ? ` hasn't gone through. Only this one or that one can, so sign only if you no longer need the ${amount(n.amount)}.` : " hasn't gone through. Only one of the two can, so sign this one only if you no longer need that one.");
-  return h("div.notice", h("p.statehead", icon("info", "g you"), h("b", head)), h("p.small.m0", `Your transfer of ${amount(n.amount)} ${cur} to `, mono(n.to), body));
+  return h("div.notice", h("p.statehead", icon("info", "g you"), h("b", head)), h("p.small.m0", tr`Your transfer of ${amount(n.amount)} ${cur} to `, mono(n.to), body));
 }
 // The notice, while the form still holds the transfer it was drafted for.
 const replacingNow = (G, m) => (G.replacing && G.replacing.forTo === String(m.to).toLowerCase() && G.replacing.forAmt === m.amt ? G.replacing : null);
@@ -721,7 +722,7 @@ const replacingNow = (G, m) => (G.replacing && G.replacing.forTo === String(m.to
 // isn't the transfer asked for shows one sentence, its reason under
 // Details, and nothing is signed.
 // The reason, folded under the sentence.
-export const whyFold = (why) => h("details.how.mt8", h("summary", "Details"), h("p.small.dim", `${String(why).charAt(0).toUpperCase()}${String(why).slice(1).replace(/\.?$/, ".")}`));
+export const whyFold = (why) => h("details.how.mt8", h("summary", tr("Details")), h("p.small.dim", `${String(why).charAt(0).toUpperCase()}${String(why).slice(1).replace(/\.?$/, ".")}`));
 const big = (x) => { try { return BigInt(String(x)); } catch (_) { return null; } };
 const sameId = (a, b) => typeof a === "string" && typeof b === "string" && a.toLowerCase() === b.toLowerCase();
 // The transfer asked for, as the whole check reads it.
@@ -811,7 +812,7 @@ async function signing(S, A, m, token) {
   } catch (e) {
     if (G.req !== req) return;
     const off = coverRefused(S, cover, e);
-    Object.assign(G, { phase: "idle", checked: null, msg: off ? coverWords(cover, off) : e && e.data && e.data.words ? e.data.words : e && e.status === 503 ? "This validator didn't answer in time. Nothing was sent. Try again in a minute." : "This validator couldn't prepare the transfer. Nothing was sent. Try again in a moment." });
+    Object.assign(G, { phase: "idle", checked: null, msg: off ? coverWords(cover, off) : e && e.data && e.data.words ? e.data.words : e && e.status === 503 ? tr("This validator didn't answer in time. Nothing was sent. Try again in a minute.") : tr("This validator couldn't prepare the transfer. Nothing was sent. Try again in a moment.") });
     return A.rerender();
   }
   if (G.req !== req) return;
@@ -825,7 +826,7 @@ async function signing(S, A, m, token) {
       const dm = units(d.fee.most);
       if (dm > m.most) {
         // sponsored, the higher figure is the sponsored one's
-        Object.assign(G, { phase: "idle", checked: null, ...(cover ? { coverSeen: dm } : { mostSeen: dm }), msg: `Fees went up while you filled this in. The fee can now be as much as ${fee(d.fee.most, true)}. Check it, then sign again.` });
+        Object.assign(G, { phase: "idle", checked: null, ...(cover ? { coverSeen: dm } : { mostSeen: dm }), msg: tr`Fees went up while you filled this in. The fee can now be as much as ${fee(d.fee.most, true)}. Check it, then sign again.` });
         return A.rerender();
       }
     }
@@ -901,7 +902,7 @@ async function signing(S, A, m, token) {
     signature = await walletSigns(G, ck);
   } catch (e) {
     if (G.req !== req) return;
-    Object.assign(G, { phase: "idle", checked: null, msg: e && e.code === 4001 ? `You cancelled in ${name}. Nothing was sent.` : `${name} didn't sign. Nothing was sent.` });
+    Object.assign(G, { phase: "idle", checked: null, msg: e && e.code === 4001 ? tr`You cancelled in ${name}. Nothing was sent.` : tr`${name} didn't sign. Nothing was sent.` });
     return A.rerender();
   }
   if (G.req !== req) return;
@@ -923,7 +924,7 @@ async function signing(S, A, m, token) {
       if (again) keepPlace(G, m, d.typed_data, d.tx_id);
       else if (placeGone(e)) G.resign = null;
       const off = again ? null : coverRefused(S, cover, e);
-      Object.assign(G, { phase: "idle", checked: null, msg: again ? SIGN_AGAIN : off ? coverWords(cover, off) : e.data.words || "This validator refused the transfer. Nothing was sent." });
+      Object.assign(G, { phase: "idle", checked: null, msg: again ? SIGN_AGAIN : off ? coverWords(cover, off) : e.data.words || tr("This validator refused the transfer. Nothing was sent.") });
       return A.rerender();
     }
     // Signed but unanswered: it may have gone out, and a block can take it
@@ -985,13 +986,13 @@ function placeOutcome(S, A, place, f) {
   if (f.fate === "final") {
     // it went through: its page, the form cleared, nothing new signed
     Object.assign(G, { phase: "idle", checked: null, msg: null, amt: "", resign: null });
-    if (A.flash) A.flash("The transfer you signed before went through after all, so nothing new was signed.");
+    if (A.flash) A.flash(tr("The transfer you signed before went through after all, so nothing new was signed."));
     A.go(`/chain/tx/${place.tx}`);
     return true;
   }
   if (f.fate === "failed") {
     // its number is used and nothing moved: the place goes, the amount stays, and it can be signed again
-    Object.assign(G, { phase: "idle", checked: null, resign: null, msg: "Your earlier transfer failed in its block: only its fee was paid, nothing moved. Sign again to send it." });
+    Object.assign(G, { phase: "idle", checked: null, resign: null, msg: tr("Your earlier transfer failed in its block: only its fee was paid, nothing moved. Sign again to send it.") });
     A.rerender();
     return true;
   }
@@ -999,7 +1000,7 @@ function placeOutcome(S, A, place, f) {
   // that block to be final, since a block that isn't kept puts it back in
   // the pool, where it could still go through
   if (f.fate === "failed_pending") {
-    Object.assign(G, { phase: "idle", checked: null, msg: `Your earlier transfer failed in its block: only its fee was paid, nothing moved. You can send it again once that block is final, in about ${finalMinutes(S)} minutes.` });
+    Object.assign(G, { phase: "idle", checked: null, msg: tr`Your earlier transfer failed in its block: only its fee was paid, nothing moved. You can send it again once that block is final, in about ${finalMinutes(S)} minutes.` });
     A.rerender();
     return true;
   }
@@ -1009,12 +1010,12 @@ function placeOutcome(S, A, place, f) {
     Object.assign(G, { phase: "idle", checked: null, msg: null });
     const eta = f.tx && f.tx.final_eta ? here(sec(f.tx.final_eta)) : null;
     const ok = !!(f.tx && f.tx.result && f.tx.result.ok === true);
-    if (A.flash) A.flash(ok ? `The transfer you signed before went through after all, so nothing new was signed. ${finalNote(eta)}.` : `Your earlier transfer is in a block, so nothing new was signed. ${finalNote(eta)}.`);
+    if (A.flash) A.flash(ok ? tr`The transfer you signed before went through after all, so nothing new was signed. ${finalNote(eta)}.` : tr`Your earlier transfer is in a block, so nothing new was signed. ${finalNote(eta)}.`);
     A.go(`/chain/tx/${place.tx}`);
     return true;
   }
   if (f.fate === "kept") {
-    Object.assign(G, { phase: "idle", checked: null, msg: f.error ? "This validator couldn't check your earlier transfer, so nothing was sent. Try again in a minute." : lostPlace(S, place) });
+    Object.assign(G, { phase: "idle", checked: null, msg: f.error ? tr("This validator couldn't check your earlier transfer, so nothing was sent. Try again in a minute.") : lostPlace(S, place) });
     A.rerender();
     return true;
   }
@@ -1034,8 +1035,8 @@ const finalBehind = (S) => {
 // chain's blocks past its expiry are final.
 export const lostPlace = (S, place) => (place && place.until
   ? finalBehind(S)
-    ? `${LOST_PLACE} Once the chain's blocks past ${here(sec(place.until))} are final, the refused one can't go through any more, and it can be sent then. The chain's final blocks are behind right now, so that may take longer than usual.`
-    : `${LOST_PLACE} Once the chain's blocks past ${here(sec(place.until))} are final, usually about ${finalMinutes(S)} minutes after it, the refused one can't go through any more, and it can be sent then.`
+    ? tr`${LOST_PLACE} Once the chain's blocks past ${here(sec(place.until))} are final, the refused one can't go through any more, and it can be sent then. The chain's final blocks are behind right now, so that may take longer than usual.`
+    : tr`${LOST_PLACE} Once the chain's blocks past ${here(sec(place.until))} are final, usually about ${finalMinutes(S)} minutes after it, the refused one can't go through any more, and it can be sent then.`
   : LOST_PLACE);
 
 // A transfer from another wallet of the identity (rule version 7): drafted
@@ -1089,7 +1090,7 @@ async function signingFrom(S, A, m, token) {
         // fees rose since the page showed its limit: show the new one first
         const L = G.look || (G.look = {});
         L[probeKey(m.from, m.to, cover)] = { at: Date.now(), value: { maxFee: dm.toString(), maxWork: String(d.fee.maxWork) } };
-        Object.assign(G, { phase: "idle", checked: null, msg: `Fees went up while you filled this in. The fee can now be as much as ${fee(dm.toString(), true)}. Check it, then sign again.` });
+        Object.assign(G, { phase: "idle", checked: null, msg: tr`Fees went up while you filled this in. The fee can now be as much as ${fee(dm.toString(), true)}. Check it, then sign again.` });
         return A.rerender();
       }
       // the one whole check, at most the fee and work the page showed (this
@@ -1141,7 +1142,7 @@ async function signingFrom(S, A, m, token) {
   G.checked = { ...G.checked, maxFee: units(String(hd.maxFee)), est: m.est };
   // the wallet still connected is the one sending (the holder may have switched meanwhile)
   if (lc(G.account) !== m.from) {
-    Object.assign(G, { phase: "idle", checked: null, msg: `${name} is on ${short(G.account)} now. Switch back to ${short(m.from)}, then sign again. Nothing was sent.` });
+    Object.assign(G, { phase: "idle", checked: null, msg: tr`${name} is on ${short(G.account)} now. Switch back to ${short(m.from)}, then sign again. Nothing was sent.` });
     return A.rerender();
   }
   let sig;
@@ -1151,11 +1152,11 @@ async function signingFrom(S, A, m, token) {
     sig = normalizeSig(await walletSigns(G, ck));
   } catch (e) {
     if (G.req !== req) return;
-    Object.assign(G, { phase: "idle", checked: null, msg: e && e.code === 4001 ? `You cancelled in ${name}. Nothing was sent.` : `${name} didn't sign. Nothing was sent.` });
+    Object.assign(G, { phase: "idle", checked: null, msg: e && e.code === 4001 ? tr`You cancelled in ${name}. Nothing was sent.` : tr`${name} didn't sign. Nothing was sent.` });
     return A.rerender();
   }
   if (G.req !== req) return;
-  if (!sig) { Object.assign(G, { phase: "idle", checked: null, msg: `${name} gave a signature the chain can't use. Nothing was sent.` }); return A.rerender(); }
+  if (!sig) { Object.assign(G, { phase: "idle", checked: null, msg: tr`${name} gave a signature the chain can't use. Nothing was sent.` }); return A.rerender(); }
   G.phase = "sending";
   A.rerender();
   const until = Number(hd.expiresAt);
@@ -1232,7 +1233,7 @@ function followed(S, id) {
 function status(S, A, cur, id) {
   const t = (S.sendTx || {})[id];
   const asked = followed(S, id);
-  if (t === undefined && !asked) return h("p.loading", "Reading the transfer…");
+  if (t === undefined && !asked) return h("p.loading", tr("Reading the transfer…"));
   // a followed transfer the node can't show, or can't be asked about yet
   if ((t === null || t === undefined) && asked) {
     const at = typeof asked === "number" ? asked : asked.at;
@@ -1241,14 +1242,14 @@ function status(S, A, cur, id) {
     // (txstate.js); this page can't make sure it didn't go through
     // (a transaction this tab saw final is no block that wasn't kept)
     const sb = seenBlock(memo(S), id);
-    if (sb && !sb.final && t === null) return nodeNow(S) < until ? answer(cur, `${WAITING}.`, blockWaitNote(until, nodeNow(S), (ms) => here(sec(ms)))) : answer(cur, "Your transfer hasn't shown up yet.", NOT_KEPT_CHECK);
-    if (nodeNow(S) < until + MARGIN_MS) return answer(cur, "Your transfer hasn't shown up yet.", `It can still go out until ${here(sec(until))}. Don't send it again before then. This page checks every few seconds.`);
+    if (sb && !sb.final && t === null) return nodeNow(S) < until ? answer(cur, `${WAITING}.`, blockWaitNote(until, nodeNow(S), (ms) => here(sec(ms)))) : answer(cur, tr("Your transfer hasn't shown up yet."), NOT_KEPT_CHECK);
+    if (nodeNow(S) < until + MARGIN_MS) return answer(cur, tr("Your transfer hasn't shown up yet."), tr`It can still go out until ${here(sec(until))}. Don't send it again before then. This page checks every few seconds.`);
     // Past the window, only the node's own answer (404) says it didn't go
     // out: unasked, a block may have taken it while the node was away.
-    if (t === undefined) return answer(cur, "This validator hasn't answered yet.", `The transfer expired at ${here(sec(until))}. This page says whether it went out once the validator answers.`);
-    return answer(cur, "This transfer didn't go out.", `It expired at ${here(sec(until))} without reaching a block, so nothing was sent and no fee was paid.`, btn("Back to Send", { href: "/transactions/send" }));
+    if (t === undefined) return answer(cur, tr("This validator hasn't answered yet."), tr`The transfer expired at ${here(sec(until))}. This page says whether it went out once the validator answers.`);
+    return answer(cur, tr("This transfer didn't go out."), tr`It expired at ${here(sec(until))} without reaching a block, so nothing was sent and no fee was paid.`, btn(tr("Back to Send"), { href: "/transactions/send" }));
   }
-  if (t === null) return answer(cur, "No such transfer here.", "This validator has no transfer with that ID.", btn(`Back to ${BALANCE_TAB}`, { href: "/account", cls: "btn-ghost" }));
+  if (t === null) return answer(cur, tr("No such transfer here."), tr("This validator has no transfer with that ID."), btn(tr`Back to ${tr(BALANCE_TAB)}`, { href: "/account", cls: "btn-ghost" }));
   // Done once in a block with a result recorded, final or not; a block that
   // held it and wasn't kept, said plainly (txstate.js). Its row names no
   // block's root, so this page can't make sure it didn't go through: past
@@ -1258,26 +1259,26 @@ function status(S, A, cur, id) {
   const after = afterWords(memo(S), rowAfterBlock(memo(S), { ...t, block: t.height != null ? { height: t.height } : null }, { own: true, until }), t.id, { now: nodeNow(S), at: (ms) => here(sec(ms)) });
   const c = S.chain, a = S.awards;
   const amt = `${amount(t.amount)} ${cur}`;
-  const from = a && a.account ? h("span", "From ", mono(a.account)) : "";
+  const from = a && a.account ? h("span", tr("From "), mono(a.account)) : "";
   // A final row this computer rebuilt from stored blocks after its records
   // were lost (C2's L1): the block is final, but whether the transfer went
   // through and its fee weren't kept, so the page claims neither.
   const unrecorded = t.state === "final" && t.result_recorded === false;
   const by = t.fee_paid_by && typeof t.fee_paid_by === "object" && isAddress(String(t.fee_paid_by.sponsor)) ? { sponsor: lc(t.fee_paid_by.sponsor), mode: Number(t.fee_paid_by.mode) } : null;
-  const kv = h("div.card.txcard", h("dl.kv", h("dt", "To"), h("dd", mono(t.counterparty)), h("dt", "Amount"), h("dd", amt),
-    h("dt", "Fee"), h("dd", unrecorded ? "Not kept" : t.fee ? `${fee(t.fee)} ${cur}` : `at most ${fee(t.max_fee, true)} ${cur}`),
+  const kv = h("div.card.txcard", h("dl.kv", h("dt", "To"), h("dd", mono(t.counterparty)), h("dt", tr("Amount")), h("dd", amt),
+    h("dt", tr("Fee")), h("dd", unrecorded ? tr("Not kept") : t.fee ? `${fee(t.fee)} ${cur}` : tr`at most ${fee(t.max_fee, true)} ${cur}`),
     // fee mode 1 or 2 (node-api's fee_paid_by): whose sponsorship paid it
-    by ? h("dt", "Fee paid by") : null, by ? h("dd", mono(by.sponsor), by.mode === 2 ? "" : "'s sponsorship") : null,
+    by ? h("dt", tr("Fee paid by")) : null, by ? h("dd", mono(by.sponsor), by.mode === 2 ? "" : tr("'s sponsorship")) : null,
     // in a block, its page on Chain (the block explorer, rc.19)
-    h("dt", "Transfer ID"), h("dd", h("a.mono", { href: `/chain/tx/${String(t.id).toLowerCase()}`, "data-nav": "" }, short(t.id)))));
-  const back = h("div.btns.mt24.txbtns", btn(`Back to ${BALANCE_TAB}`, { href: "/account", cls: "btn-ghost" }), done ? btn("Send more", { href: "/transactions/send", cls: "btn-quiet" }) : null);
+    h("dt", tr("Transfer ID")), h("dd", h("a.mono", { href: `/chain/tx/${String(t.id).toLowerCase()}`, "data-nav": "" }, short(t.id)))));
+  const back = h("div.btns.mt24.txbtns", btn(tr`Back to ${tr(BALANCE_TAB)}`, { href: "/account", cls: "btn-ghost" }), done ? btn(tr("Send more"), { href: "/transactions/send", cls: "btn-quiet" }) : null);
   const inBlock = t.height != null ? `${here(sec(t.time))}, block ${t.height.toLocaleString("en-US")}` : "";
   if (unrecorded) {
-    return [h("div", { "data-answer": "" }, h("div.eyebrow1.mb12", h("span.label", "Send"), h("span.tag.final", "Final")), h("h1.h1.mb12", "This transfer is in a final block."),
-      h("p.lede", "This computer rebuilt its records from stored blocks, so it lost this transfer's result and fee."),
+    return [h("div", { "data-answer": "" }, h("div.eyebrow1.mb12", h("span.label", tr("Send")), h("span.tag.final", tr("Final"))), h("h1.h1.mb12", tr("This transfer is in a final block.")),
+      h("p.lede", tr("This computer rebuilt its records from stored blocks, so it lost this transfer's result and fee.")),
       // the balance is the chain's own, so it holds either way
-      nothingToDo("Your balance is right either way.")),
-    h("div.steps.txsteps", STEP("done", "Signed", from), STEP("done", "In a block", inBlock), STEP("ok-final", "Final", t.final_time != null ? here(sec(t.final_time)) : "")), kv, back];
+      nothingToDo(tr("Your balance is right either way."))),
+    h("div.steps.txsteps", STEP("done", tr("Signed"), from), STEP("done", tr("In a block"), inBlock), STEP("ok-final", tr("Final"), t.final_time != null ? here(sec(t.final_time)) : "")), kv, back];
   }
   if (done) {
     // until final, the note: its estimate, or late once that has passed
@@ -1285,18 +1286,18 @@ function status(S, A, cur, id) {
     // is more than 15 minutes old: never a time in the past
     const fin = t.state === "final", eta = !fin && t.final_eta ? here(sec(t.final_eta)) : null;
     const late = !fin && !eta && t.time != null && nodeNow(S) - t.time > LATE_MS;
-    const note = fin ? null : late ? "Becoming final is taking longer than usual." : `${finalNote(eta)}.`;
-    return [h("div", { "data-answer": "" }, h("div.eyebrow1.mb12", h("span.label", "Send"), h("span.tag.final", DONE)), h("h1.h1.mb12", `${amt} sent.`), h("p.lede", mono(t.counterparty), " has it.", note ? ` ${note}` : "")),
+    const note = fin ? null : late ? tr("Becoming final is taking longer than usual.") : `${finalNote(eta)}.`;
+    return [h("div", { "data-answer": "" }, h("div.eyebrow1.mb12", h("span.label", tr("Send")), h("span.tag.final", DONE)), h("h1.h1.mb12", tr`${amt} sent.`), h("p.lede", mono(t.counterparty), tr(" has it."), note ? ` ${note}` : "")),
       // When it became final is the timeline's last step, beside the chip
       // (14 Nov: "final" said three times).
       // a rebuild doesn't know when a block became final (C2, L-a1): no time
-      h("div.steps.txsteps", STEP("done", "Signed", from), STEP("done", "In a block", inBlock), fin ? STEP("ok-final", "Final", t.final_time != null ? here(sec(t.final_time)) : "") : STEP("now", "Final", eta ? `About ${eta}` : "")), kv, back];
+      h("div.steps.txsteps", STEP("done", tr("Signed"), from), STEP("done", tr("In a block"), inBlock), fin ? STEP("ok-final", tr("Final"), t.final_time != null ? here(sec(t.final_time)) : "") : STEP("now", tr("Final"), eta ? tr`About ${eta}` : "")), kv, back];
   }
   // in a block that wasn't kept: waiting for a later one, or past its
   // expiry, to look for it before sending it again
   if (after && t.state === "waiting_for_block" && !t.error) {
-    return [h("div", { "data-answer": "" }, h("div.eyebrow1.mb12", h("span.label", "Send"), after.label ? h("span.tag", after.label) : null), h("h1.h1.mb12", `${amt} is on its way.`), h("p.lede", after.note), after.label ? nothingToDo("You can close this page.") : null),
-      h("div.steps.txsteps", STEP("done", "Signed", from), STEP("now", "In a block", "Waiting"), STEP("", "Final", "")), kv, back];
+    return [h("div", { "data-answer": "" }, h("div.eyebrow1.mb12", h("span.label", tr("Send")), after.label ? h("span.tag", after.label) : null), h("h1.h1.mb12", tr`${amt} is on its way.`), h("p.lede", after.note), after.label ? nothingToDo(tr("You can close this page.")) : null),
+      h("div.steps.txsteps", STEP("done", tr("Signed"), from), STEP("now", tr("In a block"), tr("Waiting")), STEP("", tr("Final"), "")), kv, back];
   }
   // Waiting, but this validator's queue dropped it for a reason every
   // queue shares, with why (`error`): fees rose past its limit, the wallet
@@ -1315,17 +1316,17 @@ function status(S, A, cur, id) {
     // go out: its number comes first, so this one waits behind it until a
     // next change takes that number (pending.js gapWords)
     const gap = t.state === "waiting_for_block" ? gapWords(S, id) : null;
-    return [h("div", { "data-answer": "" }, h("div.eyebrow1.mb12", h("span.label", "Send")), h("h1.h1.mb12", `${amt} is on its way.`),
-      h("p.lede", t.state === "in_block" ? (late ? "It's in a block. Becoming final is taking longer than usual." : `It's in a block. ${finalNote(eta)}.`) : gap || (alone ? "No other validator is connected, so it waits here. It goes out when one connects." : "It's waiting for a block, which usually takes under a minute.")),
-      gap ? null : nothingToDo("You can close this page.")),
-    h("div.steps.txsteps", STEP("done", "Signed", from), STEP(t.state === "in_block" ? "done" : "now", "In a block", inBlock || "Waiting"), STEP(t.state === "in_block" ? "now" : "", "Final", eta ? `About ${eta}` : "")), kv, back];
+    return [h("div", { "data-answer": "" }, h("div.eyebrow1.mb12", h("span.label", tr("Send"))), h("h1.h1.mb12", tr`${amt} is on its way.`),
+      h("p.lede", t.state === "in_block" ? (late ? tr("It's in a block. Becoming final is taking longer than usual.") : tr`It's in a block. ${finalNote(eta)}.`) : gap || (alone ? tr("No other validator is connected, so it waits here. It goes out when one connects.") : tr("It's waiting for a block, which usually takes under a minute."))),
+      gap ? null : nothingToDo(tr("You can close this page."))),
+    h("div.steps.txsteps", STEP("done", tr("Signed"), from), STEP(t.state === "in_block" ? "done" : "now", tr("In a block"), inBlock || tr("Waiting")), STEP(t.state === "in_block" ? "now" : "", tr("Final"), eta ? tr`About ${eta}` : "")), kv, back];
   }
   // refused, failed, expired, replaced or dropped: what happened, and whether the
   // fee was paid. Replaced: another transfer from the wallet went through
   // with its place in line (its nonce) in a final block, so this one never
   // can.
   const paid = t.state === "failed", replacedNow = t.state === "replaced";
-  const words = (t.error && t.error.words) || (t.state === "expired" ? "No block took it within an hour, so it expired." : t.state === "replaced" ? "Another transfer from your wallet went through in its place, so this one never will." : "This validator refused it.");
+  const words = (t.error && t.error.words) || (t.state === "expired" ? tr("No block took it within an hour, so it expired.") : t.state === "replaced" ? tr("Another transfer from your wallet went through in its place, so this one never will.") : tr("This validator refused it."));
   // Send again starts from the same address, and from the same amount or
   // Max, whichever is less, since the failure may have left a smaller balance.
   const again = () => {
@@ -1335,26 +1336,26 @@ function status(S, A, cur, id) {
     Object.assign(G, { to: t.counterparty, amt: max == null || old <= max ? exact(old) : max > 0n ? exact(max) : "", msg: null, checked: null });
     A.go("/transactions/send");
   };
-  const head = paid ? "The transfer failed." : left ? (left.code === "0x0303" ? "This transfer expired." : "This transfer was dropped.") : "Nothing was sent.";
+  const head = paid ? tr("The transfer failed.") : left ? (left.code === "0x0303" ? tr("This transfer expired.") : tr("This transfer was dropped.")) : tr("Nothing was sent.");
   // seen in a block that wasn't kept, and the node's send book ended it:
   // to look for it first, with no claim about its fee, and Send again
   // second, since it may have gone through after all
   if (after && !paid && !left) {
-    return [h("div", { "data-answer": "" }, h("div.eyebrow1.mb12", h("span.label", "Send")), h("h1.h1.mb12", "Your transfer hasn't shown up yet."), h("p.lede", after.note)),
-      h("div.btns.mt24.txbtns", btn(`Back to ${BALANCE_TAB}`, { href: "/account" }), btn("Send again", { on: again, cls: "btn-ghost" }))];
+    return [h("div", { "data-answer": "" }, h("div.eyebrow1.mb12", h("span.label", tr("Send"))), h("h1.h1.mb12", tr("Your transfer hasn't shown up yet.")), h("p.lede", after.note)),
+      h("div.btns.mt24.txbtns", btn(tr`Back to ${tr(BALANCE_TAB)}`, { href: "/account" }), btn(tr("Send again"), { on: again, cls: "btn-ghost" }))];
   }
-  return [h("div", { "data-answer": "" }, h("div.eyebrow1.mb12", h("span.label", "Send")), h("h1.h1.mb12", head), h("p.lede", words)),
+  return [h("div", { "data-answer": "" }, h("div.eyebrow1.mb12", h("span.label", tr("Send"))), h("h1.h1.mb12", head), h("p.lede", words)),
     // replaced is an expected end, not a failure: another transfer the
     // holder signed went through in its place, so a calm card, and Send
     // again second, since it could pay twice
     replacedNow
-      ? h("div.card.failcard", h("p.statehead", icon("info", "g you"), h("span", "Nothing reached ", mono(t.counterparty), ".")),
-        h("p.small.m0", `No fee was paid, and your ${cur} didn't move.`))
-      : h("div.card.bad-card.failcard", h("p.statehead.bad", icon("alert", "g"), h("span", "Nothing reached ", mono(t.counterparty), ".")),
+      ? h("div.card.failcard", h("p.statehead", icon("info", "g you"), h("span", tr("Nothing reached "), mono(t.counterparty), ".")),
+        h("p.small.m0", tr`No fee was paid, and your ${cur} didn't move.`))
+      : h("div.card.bad-card.failcard", h("p.statehead.bad", icon("alert", "g"), h("span", tr("Nothing reached "), mono(t.counterparty), ".")),
         h("p.small.m0", paid ? (by
-          ? [`It failed in block ${t.height.toLocaleString("en-US")}. Its ${t.fee != null ? `${fee(t.fee)} ` : ""}fee was paid by `, mono(by.sponsor), `${by.mode === 2 ? "" : "'s sponsorship"}. Nothing else moved.${a ? ` Your balance is ${amount(a.spendable)}.` : ""}`]
-          : `It failed in block ${t.height.toLocaleString("en-US")} and paid its ${t.fee != null ? `${fee(t.fee)} ` : ""}fee, as every transfer in a block does. Nothing else moved.${a ? ` Your balance is ${amount(a.spendable)}.` : ""}`) : `No fee was paid, and your ${cur} didn't move.`)),
+          ? [tr`It failed in block ${t.height.toLocaleString("en-US")}. Its ${t.fee != null ? `${fee(t.fee)} ` : ""}fee was paid by `, mono(by.sponsor), `${by.mode === 2 ? "" : tr("'s sponsorship")}. Nothing else moved.${a ? tr` Your balance is ${amount(a.spendable)}.` : ""}`]
+          : tr`It failed in block ${t.height.toLocaleString("en-US")} and paid its ${t.fee != null ? `${fee(t.fee)} ` : ""}fee, as every transfer in a block does. Nothing else moved.${a ? tr` Your balance is ${amount(a.spendable)}.` : ""}`) : tr`No fee was paid, and your ${cur} didn't move.`)),
     replacedNow
-      ? h("div.btns.mt24.txbtns", btn(`Back to ${BALANCE_TAB}`, { href: "/account" }), btn("Send again", { on: again, cls: "btn-ghost" }))
-      : h("div.btns.mt24.txbtns", btn("Send again", { on: again }), btn(`Back to ${BALANCE_TAB}`, { href: "/account", cls: "btn-ghost" }))];
+      ? h("div.btns.mt24.txbtns", btn(tr`Back to ${tr(BALANCE_TAB)}`, { href: "/account" }), btn(tr("Send again"), { on: again, cls: "btn-ghost" }))
+      : h("div.btns.mt24.txbtns", btn(tr("Send again"), { on: again }), btn(tr`Back to ${tr(BALANCE_TAB)}`, { href: "/account", cls: "btn-ghost" }))];
 }

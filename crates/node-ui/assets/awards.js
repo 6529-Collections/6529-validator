@@ -1,3 +1,4 @@
+import { tr } from "./language.js";
 // Awards (rc.16): what this wallet's validator earned on the 6529 chain,
 // and what is vesting and when it is released.
 // Every number comes from the node (GET /api/v1/chain,
@@ -33,13 +34,13 @@ export const HEADLINE = "earned";
 //    `switch`. Softer words would change this table only.
 export const SWITCH_WORDS = {
   tag: "Test currency",
-  cut: (d) => `${d}: $fake6529 ends`,
+  cut: (d) => tr`${d}: ${"$fake6529"} ends`,
   deleted: "Still vesting then, and deleted",
   deletedOn: (d) => `Deleted ${d}`,
   released: (d) => `Released by ${d}`,
   // "Balance" is what a wallet can send (15 Nov), so the switch
   // names the whole of it: the balance and what's still vesting
-  caption: (d) => `On ${d} all $fake6529 is deleted, both the balance and what's still vesting.`,
+  caption: (d) => tr`On ${d} all ${"$fake6529"} is deleted, both the balance and what's still vesting.`,
   how: (d) => `$fake6529 is the 6529 chain's test currency. On ${d}, all $fake6529 is deleted and awards start in $6529. None converts.`,
 };
 // 3. One Account tab (14 Nov 2026: the holder's money is Account,
@@ -59,13 +60,13 @@ export function awardsPage(S, A, more = null) {
   // the awards unread (undefined): a waiting state, never a guess at the
   // holder's place (C2's fix, 13 Nov).
   const unread = !!c && a === undefined && ["live", "no_peers", "stalled"].includes(c.state);
-  if (c === undefined || unread) return wrap(h("p.loading", "Reading the 6529 chain…"));
-  if (c === null) return wrap(heroOnly(S, null, "The 6529 chain isn't here yet.", "This release of the validator doesn't run the chain. An update brings it.", btn("See updates", { href: "/update", cls: "btn-ghost" })));
+  if (c === undefined || unread) return wrap(h("p.loading", tr("Reading the 6529 chain…")));
+  if (c === null) return wrap(heroOnly(S, null, tr("The 6529 chain isn't here yet."), tr("This release of the validator doesn't run the chain. An update brings it."), btn(tr("See updates"), { href: "/update", cls: "btn-ghost" })));
   const cur = c.currency.symbol;
   // Before T0 with a network announced, and nothing read yet: when it starts
-  if (c.state === "before_start" && c.network_id && a === undefined) return wrap(heroOnly(S, cur, startsAt(c) ? `The 6529 chain starts ${startsAt(c)}.` : "The 6529 chain hasn't started yet.", "This page shows what your validator earns once the chain runs.", null));
-  if (c.state === "stopped") return wrap(heroOnly(S, cur, "Update to follow the chain.", `The chain's rules changed, and this release can't follow its blocks. ${dailyGoesOn(S)}`, btn("See the update", { href: "/update" })));
-  if (c.state === "off") return wrap(heroOnly(S, cur, "The chain isn't running here.", `${c.reason === "config" ? "It's turned off in config.toml." : "It stopped after an error."} ${dailyGoesOn(S)}`, null));
+  if (c.state === "before_start" && c.network_id && a === undefined) return wrap(heroOnly(S, cur, startsAt(c) ? tr`The 6529 chain starts ${startsAt(c)}.` : tr("The 6529 chain hasn't started yet."), tr("This page shows what your validator earns once the chain runs."), null));
+  if (c.state === "stopped") return wrap(heroOnly(S, cur, tr("Update to follow the chain."), tr`The chain's rules changed, and this release can't follow its blocks. ${dailyGoesOn(S)}`, btn(tr("See the update"), { href: "/update" })));
+  if (c.state === "off") return wrap(heroOnly(S, cur, tr("The chain isn't running here."), `${c.reason === "config" ? "It's turned off in config.toml." : "It stopped after an error."} ${dailyGoesOn(S)}`, null));
   if (c.state === "catching_up") return wrap(catchingUp(S, cur));
   // A watcher's account the chain seats (rc.24, chainauth.js chainSeat):
   // its figures are the account's, so the page shows them, with this
@@ -74,7 +75,7 @@ export function awardsPage(S, A, more = null) {
   if (!a || (a.role === "watcher" && !seatedAccount(S, a))) {
     // the chain's record of the wallet unknown (asked, or its read failed):
     // reading, never a guess that it joins
-    if (!seat && authUnknown(S)) return wrap(h("p.loading", "Reading the 6529 chain…"));
+    if (!seat && authUnknown(S)) return wrap(h("p.loading", tr("Reading the 6529 chain…")));
     return wrap(notAuthorized(S, cur));
   }
   const days = (S.awardsDays && S.awardsDays.days) || [];
@@ -113,10 +114,10 @@ export function inCurrency(c, days) {
 function eyebrow(S, cur) {
   const c = S.chain, a = S.awards;
   const sw = c && c.switch;
-  return h("div.eyebrow", h("span.label", a && a.account ? ["Wallet ", h("span.mono", short(a.account))] : BALANCE_TAB),
+  return h("div.eyebrow", h("span.label", a && a.account ? [tr("Wallet "), h("span.mono", short(a.account))] : BALANCE_TAB),
     c && c.currency.test ? (sw ? h("details.how.tagfold", { "data-key": "how:awards:test-currency" }, h("summary", h("span.tag.tagtest", SWITCH_WORDS.tag)), h("p.small.dim", SWITCH_WORDS.how(dayDate(sw.day, true)))) : h("span.tag.tagtest", SWITCH_WORDS.tag)) : null,
     // the whole network's awards, day by day (rc.18, netawards.js)
-    c && c.state !== "before_start" ? h("a.awnet", { href: "/awards/network", "data-nav": "" }, "Network awards", icon("arrow", "gi")) : null);
+    c && c.state !== "before_start" ? h("a.awnet", { href: "/awards/network", "data-nav": "" }, tr("Network awards"), icon("arrow", "gi")) : null);
 }
 
 function heroOnly(S, cur, title, lede, action) {
@@ -130,7 +131,7 @@ export function vestWords(c) {
   const r = (c && c.rules) || {};
   // 0 is a node with no rules yet: unknown, as a missing value is
   const d = r.vest_divisor || (r.vest_rule === 2 ? 90 : 91);
-  if (r.vest_rule === 2) return `Each award is released in equal parts over ${d} days, one part each day at 00:04 UTC.`;
+  if (r.vest_rule === 2) return tr`Each award is released in equal parts over ${d} days, one part each day at 00:04 UTC.`;
   return `Each award joins what's vesting. Every day at 00:04 UTC, 1/${d} of what's vesting is released to you, rounded up. About 63% of an award is released after 3 months.`;
 }
 
@@ -139,7 +140,7 @@ export function vestWords(c) {
 // The figures until then are rule version 1's (P61 7.4, D181).
 export function vestChangeWords(c) {
   const p = c && !(c.rules && c.rules.vest_rule === 2) && (c.pending || []).find((x) => x.rule_version === 3);
-  return p ? `From ${dayDate(p.day)}, what's vesting then and each new award are released in equal parts over 90 days.` : null;
+  return p ? tr`From ${dayDate(p.day)}, what's vesting then and each new award are released in equal parts over 90 days.` : null;
 }
 
 // Under vestRule 2 the node gives the schedule of what is vesting now
@@ -174,14 +175,14 @@ function payoutWords(S, np) {
   if (np.expected) {
     // the walk's estimate: a rounded figure, as "about" says
     const about = amount(np.amount, { dp: 0 });
-    if (np.day <= today) return ` About ${about} of it was expected around ${dayDate(np.day)} and is still coming.`;
-    return ` About ${about} of it should reach you around ${dayDate(np.day)}.`;
+    if (np.day <= today) return tr` About ${about} of it was expected around ${dayDate(np.day)} and is still coming.`;
+    return tr` About ${about} of it should reach you around ${dayDate(np.day)}.`;
   }
   const several = np.first_day != null && np.last_day != null && np.last_day > np.first_day;
   const when = np.day === today + 1 ? "tomorrow" : dayDate(np.day);
   // several days: released on their own days, they reach the wallet together
-  if (several) return ` ${amt} of it, for ${spanWords(np.first_day, np.last_day)}, reaches you ${when} after 00:04 UTC.`;
-  return ` ${amt} of it is released ${when} after 00:04 UTC.`;
+  if (several) return tr` ${amt} of it, for ${spanWords(np.first_day, np.last_day)}, reaches you ${when} after 00:04 UTC.`;
+  return tr` ${amt} of it is released ${when} after 00:04 UTC.`;
 }
 
 // Off the roster: what happened, from the node's own days (GET /awards
@@ -197,20 +198,20 @@ function offRosterLine(a, S) {
   const rules = chainSigning() || !!joinRules(S);
   const back = left ? (chainSigning() ? "It stays off until your wallet authorizes it again." : "Your wallet can't authorize it again from this version.")
     : self ? rejoinsLine(S, false) : "It rejoins the chain with the next update.";
-  const what = left ? `Your wallet took your validator off the chain${r.left_day != null ? ` on ${dayDate(r.left_day)}` : ""}. ${back}`
-    : rules && rejoinNoVote(r) ? `Your validator rejoined on ${dayDate(r.rejoined_day)} but none of its votes reached the chain, so it left again.`
-    : rules && cantRejoin(r) ? `Your validator left the chain's validators${r.left_day != null ? ` on ${dayDate(r.left_day)}` : ""}, and none of its votes reached the chain since it joined, so it can't rejoin by itself.`
-    : rules && inLine(r) ? `Your validator ${IN_LINE_KEY}`
+  const what = left ? tr`Your wallet took your validator off the chain${r.left_day != null ? ` on ${dayDate(r.left_day)}` : ""}. ${back}`
+    : rules && rejoinNoVote(r) ? tr`Your validator rejoined on ${dayDate(r.rejoined_day)} but none of its votes reached the chain, so it left again.`
+    : rules && cantRejoin(r) ? tr`Your validator left the chain's validators${r.left_day != null ? ` on ${dayDate(r.left_day)}` : ""}, and none of its votes reached the chain since it joined, so it can't rejoin by itself.`
+    : rules && inLine(r) ? tr`Your validator ${IN_LINE_KEY}`
       : r.last_vote_day != null && r.left_day != null
-        ? `Your validator last voted on ${dayDate(r.last_vote_day)} and left the chain's validators on ${dayDate(r.left_day)}. ${back}`
-        : `Your validator isn't validating on the chain. ${back}`;
+        ? tr`Your validator last voted on ${dayDate(r.last_vote_day)} and left the chain's validators on ${dayDate(r.left_day)}. ${back}`
+        : tr`Your validator isn't validating on the chain. ${back}`;
   return h("div.earnwrap", h("p.earnline.calm", icon("clock", "g"), what),
-    howBox("The chain pays its validators each morning. Those that stopped validating are paid a few at a time, so theirs come every few days, at most a week apart. Nothing is lost.", null, null, "Why not every morning"));
+    howBox(tr("The chain pays its validators each morning. Those that stopped validating are paid a few at a time, so theirs come every few days, at most a week apart. Nothing is lost."), null, null, tr("Why not every morning")));
 }
 
 // Back on the roster with days still to pay: the day it earns from again.
 function rejoinedLine(a) {
-  return h("div.earnwrap", h("p.earnline", icon("checkc", "g"), `Your validator is validating again and earning from ${dayDate(a.roster.since_day)}.`));
+  return h("div.earnwrap", h("p.earnline", icon("checkc", "g"), tr`Your validator is validating again and earning from ${dayDate(a.roster.since_day)}.`));
 }
 
 // The figures every part of the page shows alike, by direction A's rule
@@ -239,16 +240,16 @@ export function headline(S, cur) {
   const est = t && t.estimate ? lineOnce(() => units(t.estimate), () => 0n) : 0n;
   const next = linearFallback(S.chain, a) ? "Next payout: —." : np ? payoutWords(S, np).trim() : null;
   const head = h("div.tl-head", { "data-answer": "" },
-    h("span.tl-lab", "Earned so far"),
+    h("span.tl-lab", tr("Earned so far")),
     h("h1.tl-big", h("span.tl-n", F.earned), h("span.cur", cur)),
-    est > 0n ? h("p.tl-today", h("i.tl-dash", { "aria-hidden": "true" }), h("span", "+ about ", h("b", amount(t.estimate, { dp: 0, mode: "round" })), " today so far"), h("span.tl-settle", `settles ${here(sec(t.settles_at))}`)) : null,
+    est > 0n ? h("p.tl-today", h("i.tl-dash", { "aria-hidden": "true" }), h("span", "+ about ", h("b", amount(t.estimate, { dp: 0, mode: "round" })), tr(" today so far")), h("span.tl-settle", `settles ${here(sec(t.settles_at))}`)) : null,
     h("dl.tl-figs",
       // what the wallet can send: "Balance" (15 Nov: "balance
       // better in some places"), the word the ledger's sum and Send use;
       // from rule version 7, Your balance, the identity's total
       // (holdings.js), as the balance part under the earnings says it
-      hold ? h("div", h("dt", "Your balance"), h("dd", hold.total)) : h("div", h("dt", "Balance"), h("dd", F.balance)),
-      h("div", h("dt", "Still vesting"), h("dd", F.vesting), next ? h("span.tl-next", next.replace(/ (after|at) (\d\d:\d\d) UTC\.$/, "\u00a0$1\u00a0$2\u00a0UTC.")) : null)));
+      hold ? h("div", h("dt", tr("Your balance")), h("dd", hold.total)) : h("div", h("dt", tr("Balance")), h("dd", F.balance)),
+      h("div", h("dt", tr("Still vesting")), h("dd", F.vesting), next ? h("span.tl-next", next.replace(/ (after|at) (\d\d:\d\d) UTC\.$/, "\u00a0$1\u00a0$2\u00a0UTC.")) : null)));
   const off = !!(a.next_payout && a.next_payout.expected);
   // back on the roster, its pending days still to pay
   const back = !off && a.roster && a.roster.on && a.roster.since_day != null && np && np.first_day < a.roster.since_day;
@@ -269,7 +270,7 @@ function normal(S, A, cur, allDays) {
   const days = inCurrency(S.chain, allDays);
   // the headline that can't be drawn keeps the eyebrow and the page's h1
   const heroUnread = () => h("section.tlhero", lineOnce(() => eyebrow(S, cur), () => null),
-    h("div.tl-head", h("span.tl-lab", "Earned so far"), h("h1.tl-big", h("span.tl-n", figure(() => amount(S.awards.totals.earned))), h("span.cur", cur))), h("p.cap.dim", PART_UNREAD));
+    h("div.tl-head", h("span.tl-lab", tr("Earned so far")), h("h1.tl-big", h("span.tl-n", figure(() => amount(S.awards.totals.earned))), h("span.cur", cur))), h("p.cap.dim", PART_UNREAD));
   return [part("Earned so far", () => hero(S, cur, days), heroUnread), part("Each day", () => eachDay(S, A, days))];
 }
 
@@ -286,11 +287,11 @@ function hero(S, cur, days) {
   const rules = chainSigning() || !!joinRules(S);
   const act = hl.elsewhere ? null
     : hl.off && chainSigning() && leftByChoice(S.chainAuth)
-    ? h("div.hbody.mt16", h("p.cap.act", "Authorize it again so your validator votes and earns again."), h("div.btns", btn("Authorize again", { href: "/keys/chain", icon: "key" })))
+    ? h("div.hbody.mt16", h("p.cap.act", tr("Authorize it again so your validator votes and earns again.")), h("div.btns", btn(tr("Authorize again"), { href: "/keys/chain", icon: "key" })))
     : hl.off && rules && cantRejoin(a.roster) && !rejoinNoVote(a.roster)
-      ? h("div.hbody.mt16", h("p.cap.act", notVotingNext(S)), h("div.btns", btn("Open Network", { href: "/network" }), tdhApplied(S) ? btn("Open Keys", { href: "/keys", cls: "btn-ghost", icon: "key" }) : null))
+      ? h("div.hbody.mt16", h("p.cap.act", notVotingNext(S)), h("div.btns", btn(tr("Open Network"), { href: "/network" }), tdhApplied(S) ? btn(tr("Open Keys"), { href: "/keys", cls: "btn-ghost", icon: "key" }) : null))
     : hl.off && rules && rejoinNoVote(a.roster)
-      ? h("div.hbody.mt16", h("p.cap.act", "Check that it's online and connected to other validators, on Network."), h("div.btns", btn("Open Network", { href: "/network" })))
+      ? h("div.hbody.mt16", h("p.cap.act", tr("Check that it's online and connected to other validators, on Network.")), h("div.btns", btn(tr("Open Network"), { href: "/network" })))
       : null;
   return h("section.tlhero", eyebrow(S, cur), hl.line, hl.head,
     stale ? h("p.small.dim.asof", icon("info", "g"), `As of ${here(sec(a.as_of.time))}: ${c.state === "no_peers" ? "no other validator is connected" : "no block has become final since"}.`) : null,
@@ -538,10 +539,10 @@ function tlSvg(S, T, F, size) {
 function timeline(S, cur, days) {
   const c = S.chain, a = S.awards;
   const T = timelineSeries(S, days), F = figures(a);
-  const cap = linearFallback(c, a) ? linearSoon(c) : T.linear ? `Each day's award is released to you in equal parts over ${T.dv} days.` : `Every morning, about ${(100 / T.dv).toFixed(1)}% of what's still vesting is released to you.`;
+  const cap = linearFallback(c, a) ? linearSoon(c) : T.linear ? tr`Each day's award is released to you in equal parts over ${T.dv} days.` : tr`Every morning, about ${(100 / T.dv).toFixed(1)}% of what's still vesting is released to you.`;
   const sw = c.switch, change = vestChangeWords(c);
   return h("figure.figure.tl-card.hfig", h("div.card.tl-inner", h("p.tl-cap", cap), ["w", "l", "m", "n"].map((z) => tlSvg(S, T, F, z))),
-    h("figcaption.figcap", sw && c.currency.test ? SWITCH_WORDS.caption(dayDate(sw.day)) : null, change ? ` ${change}` : null, howBox(vestWords(c), null, null, "How vesting works")));
+    h("figcaption.figcap", sw && c.currency.test ? SWITCH_WORDS.caption(dayDate(sw.day)) : null, change ? ` ${change}` : null, howBox(vestWords(c), null, null, tr("How vesting works"))));
 }
 
 // ---------------------------------------------------------------- the release figure
@@ -557,7 +558,7 @@ const HORIZON = 182;
 // within the figure). The end's words go on their own line under the
 // axis, so the two never meet.
 function linearMarks(example, end, at) {
-  const marks = !end || end > 37 ? [[30, example ? "After 1 month" : `By ${at(30)}`]] : [];
+  const marks = !end || end > 37 ? [[30, example ? tr("After 1 month") : `By ${at(30)}`]] : [];
   if (end) marks.push([end, example ? `All of it after ${end} days` : `All by ${at(end)}`, "under"]);
   return marks;
 }
@@ -565,8 +566,8 @@ function linearMarks(example, end, at) {
 function releaseFigure(S, cur, example) {
   const c = S.chain;
   if (!example && linearFallback(c, S.awards)) {
-    return h("figure.figure.relfig.hfig", h("div.rfcard", h("div.rfhead", h("b", "When what's vesting is released")), h("p.small.mt8", linearSoon(c))),
-      h("figcaption.figcap", howBox(vestWords(c), null, null, "How vesting works")));
+    return h("figure.figure.relfig.hfig", h("div.rfcard", h("div.rfhead", h("b", tr("When what's vesting is released"))), h("p.small.mt8", linearSoon(c))),
+      h("figcaption.figcap", howBox(vestWords(c), null, null, tr("How vesting works"))));
   }
   // vestRule 2: each award in equal parts over d days, so what is vesting
   // now is all released within d days
@@ -591,12 +592,12 @@ function releaseFigure(S, cur, example) {
   const end = linear && units(vesting) > 0n ? proj.findIndex((p) => p.total >= units(vesting)) + 1 : 0;
   const marks = cutK != null ? [[cutK, SWITCH_WORDS.released(at(cutK)), "under"]]
     : linear ? linearMarks(example, end, at)
-    : example ? [[30, "After 1 month"], [91, "After 3 months"], [182, "After 6 months"]]
+    : example ? [[30, tr("After 1 month")], [91, tr("After 3 months")], [182, tr("After 6 months")]]
       : [[30, `By ${at(30)}`], [91, `By ${at(91)}`], [182, `By ${at(182)}`]];
   const marksN = example ? marks.slice(0, 2) : marks.slice(0, 2).map(([k, w, side]) => [k, w.replace(/ [A-Z][a-z]{2} (?=\d)/, " "), side]);
   const head = example
-    ? h("div.rfhead", h("b", "How an award is released"), h("span.tag.example", "Example"))
-    : h("div.rfhead", h("b", "When what's vesting is released"), cutK === 0 ? null : h("span.rfkey", "Released by each date, if nothing more is earned."));
+    ? h("div.rfhead", h("b", tr("How an award is released")), h("span.tag.example", tr("Example")))
+    : h("div.rfhead", h("b", tr("When what's vesting is released")), cutK === 0 ? null : h("span.rfkey", tr("Released by each date, if nothing more is earned.")));
   const sw = c.switch;
   // With one release left, it is the one the lede names for tomorrow, and
   // the rest is what's deleted.
@@ -605,15 +606,15 @@ function releaseFigure(S, cur, example) {
   const next = cutK === 1 && one && nr.day === todayDay + 1 && units(nr.amount) <= units(vesting) ? units(nr.amount) : null;
   // no first day yet: the plain example, and nothing about balances that
   // don't exist yet
-  const how = linear ? `Every morning at 00:04 UTC a part of each award is released to you, all of it ${d} days after it starts vesting.`
-    : "Every morning at 00:04 UTC some of what's vesting is released to you, about half of it in 9 weeks.";
+  const how = linear ? tr`Every morning at 00:04 UTC a part of each award is released to you, all of it ${d} days after it starts vesting.`
+    : tr("Every morning at 00:04 UTC some of what's vesting is released to you, about half of it in 9 weeks.");
   const change = vestChangeWords(c);
   const caption = example && c.start_day == null ? [how]
     : [`${how} `, sw && c.currency.test ? SWITCH_WORDS.caption(dayDate(sw.day)) : linear ? "New awards are released the same way." : "New awards join it and are released the same way.", change ? ` ${change}` : null];
   return h("figure.figure.relfig.hfig", h("div.rfcard", head,
     curveSvg(vesting, proj, span, todayDay, cutK, marks, false, example, sw, next, linear),
     curveSvg(vesting, proj, span, todayDay, cutK, marksN, true, example, sw, next, linear)),
-  h("figcaption.figcap", caption, howBox(vestWords(S.chain), null, null, "How vesting works")));
+  h("figcaption.figcap", caption, howBox(vestWords(S.chain), null, null, tr("How vesting works"))));
 }
 
 function curveSvg(vesting, proj, span, todayDay, cutK, marks, narrow, example, sw, next, linear) {
@@ -703,7 +704,7 @@ function curveSvg(vesting, proj, span, todayDay, cutK, marks, narrow, example, s
     }
     tick(span, dayDate(todayDay + span).slice(4), "end");
   }
-  return s("svg", { class: `rf ${narrow ? "fig-n" : "fig-w"}`, viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `${amount(vesting)} vesting now, and how much of it is released by each date` }, kids);
+  return s("svg", { class: `rf ${narrow ? "fig-n" : "fig-w"}`, viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": tr`${amount(vesting)} vesting now, and how much of it is released by each date` }, kids);
 }
 
 // ---------------------------------------------------------------- each day
@@ -716,11 +717,11 @@ function eachDay(S, A, days) {
   // today, the walk's estimate, so it reads as a running total.
   const np = a.next_payout;
   const pendingRow = np && (np.expected || np.first_day < np.last_day)
-    ? h("tr.pending", h("td", { class: "span" }, np.expected ? [h("b.ph-hide", `Since ${dayDate(np.first_day)}`), h("b.ph-show", `Since ${dayDate(np.first_day).slice(4)}`)] : [h("b.ph-hide", spanWords(np.first_day, np.last_day)), h("b.ph-show", spanShort(np.first_day, np.last_day))],
-        h("span.lowmark", np.expected ? "not paid yet" : `paid ${np.day === chainToday(S.chain) + 1 ? "tomorrow" : dayDate(np.day)}`)),
+    ? h("tr.pending", h("td", { class: "span" }, np.expected ? [h("b.ph-hide", tr`Since ${dayDate(np.first_day)}`), h("b.ph-show", tr`Since ${dayDate(np.first_day).slice(4)}`)] : [h("b.ph-hide", spanWords(np.first_day, np.last_day)), h("b.ph-show", spanShort(np.first_day, np.last_day))],
+        h("span.lowmark", np.expected ? tr("not paid yet") : `paid ${np.day === chainToday(S.chain) + 1 ? "tomorrow" : dayDate(np.day)}`)),
       h("td.num", "–"), h("td.num.r", linearFallback(S.chain, a) ? "—" : np.expected ? `about ${amount(np.amount, { dp: 0 })}` : amount(np.amount)), h("td.num.ph-hide", "–"), h("td.num.ph-hide", "–"))
     : null;
-  const todayRow = h("tr.today", h("td", { colspan: "5" }, h("b", dayDate(t.day)), off ? ", today: not validating, so your validator earns nothing." : `, today: ${t.blocks ? `${t.blocks.toLocaleString("en-US")} blocks and ` : ""}${t.votes.toLocaleString("en-US")} votes so far. Its award starts vesting ${dayDate(t.day + 1).slice(0, 3)} at 00:04 UTC.`));
+  const todayRow = h("tr.today", h("td", { colspan: "5" }, h("b", dayDate(t.day)), off ? ", today: not validating, so your validator earns nothing." : `, today: ${t.blocks ? tr`${t.blocks.toLocaleString("en-US")} blocks and ` : ""}${t.votes.toLocaleString("en-US")} votes so far. Its award starts vesting ${dayDate(t.day + 1).slice(0, 3)} at 00:04 UTC.`));
   const all = !!S.awardsAllDays;
   const groups = payoutRows(days);
   // still vesting after each row's newest day, by the page's one rule
@@ -747,7 +748,7 @@ function eachDay(S, A, days) {
   const rows = groups.slice(0, all ? groups.length : 6).map((g) => (g.unread ? unread(g) : lineOnce(() => h("tr",
     h("td", { class: g.first === g.last ? null : "span" }, g.first === g.last ? h("b", dayDate(g.last)) : [h("b.ph-hide", spanWords(g.first, g.last)), h("b.ph-show", spanShort(g.first, g.last))],
       g.first < g.last && g.paid_day != null ? h("span.lowmark", `paid ${g.paid_day === chainToday(S.chain) ? "today" : dayDate(g.paid_day)}`) : null,
-      g.off_ms != null && g.off_ms >= 3600000 ? h("span.lowmark", `This computer off ${Math.round(g.off_ms / 3600000)} h`) : null),
+      g.off_ms != null && g.off_ms >= 3600000 ? h("span.lowmark", tr`This computer off ${Math.round(g.off_ms / 3600000)} h`) : null),
     h("td.num", amount(g.award.toString())), h("td.num.r", amount(g.released.toString())), h("td.num.ph-hide", amount(g.fees.toString())), h("td.num.ph-hide", vestAfter(g))), () => unread(g))));
   // One slot a calendar day up to today: the days the next payout holds
   // aren't listed until it settles them, so they stand as empty slots, as
@@ -760,16 +761,16 @@ function eachDay(S, A, days) {
     series.push(readDay(d) ? d : { day: d.day, gap: true, unread: true });
   }
   if (series.length) for (let k = series[series.length - 1].day + 1; k < t.day; k++) series.push({ day: k, gap: true });
-  return h("section.section", h("span.label", "Each day"), h("div.card.daycard",
-    h("div.dayhead", h("div.legend", h("span", h("i.e"), "Earned"), h("span", h("i.r"), "Released"),
-      paidRuns(series).length ? h("span", h("i.p"), "Paid together") : null,
-      series.some((r) => r.gap && !r.unread) ? h("span", h("i.g"), "Not paid yet") : null,
-      t.estimate && lineOnce(() => units(t.estimate) > 0n, () => false) ? h("span", h("i.t"), "Today so far") : null), h("span.cap", "Each day's award starts vesting at 00:04 UTC the next morning.")),
+  return h("section.section", h("span.label", tr("Each day")), h("div.card.daycard",
+    h("div.dayhead", h("div.legend", h("span", h("i.e"), tr("Earned")), h("span", h("i.r"), tr("Released")),
+      paidRuns(series).length ? h("span", h("i.p"), tr("Paid together")) : null,
+      series.some((r) => r.gap && !r.unread) ? h("span", h("i.g"), tr("Not paid yet")) : null,
+      t.estimate && lineOnce(() => units(t.estimate) > 0n, () => false) ? h("span", h("i.t"), tr("Today so far")) : null), h("span.cap", tr("Each day's award starts vesting at 00:04 UTC the next morning."))),
     days.length ? [dayChart(series, t, false), dayChart(series, t, false, true), dayChart(series.slice(-13), t, true)] : null,
-    off ? h("p.cap.mt8", "While it isn't validating, each day's release reaches you at the next payout.") : null,
-    h("table.table.daytable", { "data-words": "data" }, h("thead", h("tr", h("th", "Day"), h("th.num", "Earned"), h("th.num", "Released"), h("th.num.ph-hide", "Fees earned"), h("th.num.ph-hide", "Still vesting"))), h("tbody", todayRow, pendingRow, rows)),
+    off ? h("p.cap.mt8", tr("While it isn't validating, each day's release reaches you at the next payout.")) : null,
+    h("table.table.daytable", { "data-words": "data" }, h("thead", h("tr", h("th", tr("Day")), h("th.num", tr("Earned")), h("th.num", tr("Released")), h("th.num.ph-hide", tr("Fees earned")), h("th.num.ph-hide", tr("Still vesting")))), h("tbody", todayRow, pendingRow, rows)),
     own ? h("p.cap.mt8", OWN_RECORD) : null,
-    days.length > 6 ? h("button.linkbtn.showall", { type: "button", "aria-expanded": all ? "true" : "false", onclick: () => { S.awardsAllDays = !all; if (A) A.rerender(); } }, all ? "Show the last 6 days" : `Show all ${days.length} days`) : null));
+    days.length > 6 ? h("button.linkbtn.showall", { type: "button", "aria-expanded": all ? "true" : "false", onclick: () => { S.awardsAllDays = !all; if (A) A.rerender(); } }, all ? tr("Show the last 6 days") : tr`Show all ${days.length} days`) : null));
 }
 
 // The day rows, newest first, with the days one payout paid together (the
@@ -852,7 +853,7 @@ function dayChart(list, today, narrow, mid = false) {
   if (list.length) kids.push(lab(0, dayDate(list[0].day).slice(4), "", "start"));
   if (!narrow && list.length > 8) kids.push(lab(Math.floor(n / 2), dayDate(list[Math.floor(n / 2)].day).slice(4), "", "middle"));
   kids.push(lab(n - 1, "Today", "now", "end"));
-  return s("svg", { class: `dc ${narrow ? "fig-n" : mid ? "fig-m" : "fig-w"}`, viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Each day's award, and what was released that day" }, kids);
+  return s("svg", { class: `dc ${narrow ? "fig-n" : mid ? "fig-m" : "fig-w"}`, viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": tr("Each day's award, and what was released that day") }, kids);
 }
 function niceStep(x) {
   const p = 10 ** Math.floor(Math.log10(Math.max(x, 1e-9)));
@@ -872,24 +873,24 @@ export function transfersCard(S, cur) {
     // other assets' transfers on top, which the list leaves out: none of
     // the currency's among the newest; the explorer pages on to older ones
     const acct = (S.awards && S.awards.account) || (S.chainMe && S.chainMe.wallet) || null;
-    return h("div.card", h("p.small.dim.m0", `No ${cur} transfers among the newest. Older ones may follow.`,
-      acct ? [" ", h("a", { href: `/chain/account/${acct}`, "data-nav": "" }, "See them in the explorer.")] : null));
+    return h("div.card", h("p.small.dim.m0", tr`No ${cur} transfers among the newest. Older ones may follow.`,
+      acct ? [" ", h("a", { href: `/chain/account/${acct}`, "data-nav": "" }, tr("See them in the explorer."))] : null));
   }
-  if (!list.length) return h("div.card", h("p.small.dim.m0", "Nothing sent or received yet."));
+  if (!list.length) return h("div.card", h("p.small.dim.m0", tr("Nothing sent or received yet.")));
   // a row that can't be read: said so, its neighbours as they are
   const unread = () => h("li", h("div.txrow.unread", h("span.txi"), h("span.txm", h("span.sub", UNREAD)), h("span"), h("span.chevgap")));
   return h("div.card", h("ul.txlist", { "data-words": "data" }, list.map((t) => lineOnce(() => {
     const into = t.dir === "in";
     // waiting, but dropped by this validator's queue, with why (send.js)
-    const left = t.state === "waiting_for_block" && t.error ? (t.error.code === "0x0303" ? "Expired, not sent" : "Dropped, not sent") : null;
+    const left = t.state === "waiting_for_block" && t.error ? (t.error.code === "0x0303" ? tr("Expired, not sent") : tr("Dropped, not sent")) : null;
     const done = (t.state === "final" || t.state === "in_block") && t.result_recorded !== false;
     // a block that held it and wasn't kept: waiting again, or, once certain, didn't go through
     const after = afterWords(memo(S), rowAfterBlock(memo(S), { ...t, block: t.height != null ? { height: t.height } : null }, { own: t.dir === "out" }), t.id, { now: S && typeof S.now === "function" ? S.now() * 1000 : Date.now(), at: (ms) => here(sec(ms)) });
     const note = done ? (t.state === "in_block" ? finalNote(t.final_eta ? here(sec(t.final_eta)) : null) : null) : after && !left ? after.note : null;
     const pending = !left && !done && (t.state === "waiting_for_block" || t.state === "in_block");
     const inner = [h("span", { class: `txi${into ? " in" : ""}` }, icon(into ? "in" : "out", "")),
-      h("span.txm", h("b", into ? "Received from " : "Sent to ", h("span.mono", short(t.counterparty))), h("span.sub", `${dayDate(dayOf(t.time))}, ${here(sec(t.time))}`, t.fee && !into ? [" ", h("span.nowrap", `· fee ${feeAmount(t.fee)}`)] : "", note ? [" ", h("span", `· ${note}`)] : "")),
-      h("span", { class: `amt${into ? " in" : ""}` }, `${into ? "+" : "−"}${amount(t.amount)}`, h("small", { class: pending ? "wait" : null }, (done ? DONE : left || (after && after.label) || (t.state === "final" && t.result_recorded === false ? "Final, result not kept" : TX_STATE[t.state] || t.state))))];
+      h("span.txm", h("b", into ? tr("Received from ") : tr("Sent to "), h("span.mono", short(t.counterparty))), h("span.sub", `${dayDate(dayOf(t.time))}, ${here(sec(t.time))}`, t.fee && !into ? [" ", h("span.nowrap", `· fee ${feeAmount(t.fee)}`)] : "", note ? [" ", h("span", `· ${note}`)] : "")),
+      h("span", { class: `amt${into ? " in" : ""}` }, `${into ? "+" : "−"}${amount(t.amount)}`, h("small", { class: pending ? "wait" : null }, (done ? DONE : left || (after && after.label) || (t.state === "final" && t.result_recorded === false ? tr("Final, result not kept") : TX_STATE[t.state] || t.state))))];
     return into ? h("li", h("div.txrow", inner, h("span.chevgap"))) : h("li", h("a.txrow", { href: `/awards/send/${t.id}`, "data-nav": "" }, inner, icon("arrow", "g chev")));
   }, unread))));
 }
@@ -899,23 +900,23 @@ function catchingUp(S, cur) {
   const k = S.chain.catch_up || {};
   const pct = k.target ? Math.min(100, Math.round((k.have / k.target) * 100)) : 0;
   const mins = k.seconds_left != null ? Math.max(1, Math.round(k.seconds_left / 60)) : null;
-  return h("section.hero.awhero", h("div.htext", eyebrow(S, cur), h("div", { "data-answer": "" }, h("h1.h1", "Catching up with the chain."),
-    h("p.lede", `Your balance shows once this computer has the latest blocks${mins ? `, in about ${mins} ${mins === 1 ? "minute" : "minutes"}` : ""}.`),
+  return h("section.hero.awhero", h("div.htext", eyebrow(S, cur), h("div", { "data-answer": "" }, h("h1.h1", tr("Catching up with the chain.")),
+    h("p.lede", tr`Your balance shows once this computer has the latest blocks${mins ? `, in about ${mins} ${mins === 1 ? "minute" : "minutes"}` : ""}.`),
     h("div.syncbar", s("svg", { class: "pbar sync", viewBox: "0 0 100 8", preserveAspectRatio: "none", "aria-hidden": "true" }, s("rect", { class: "pbar-t", width: 100, height: 8, rx: 4 }), s("rect", { class: "pbar-v", width: pct, height: 8, rx: 4 }))),
-    k.target ? h("p.cap", `Block ${k.have.toLocaleString("en-US")} of about ${k.target.toLocaleString("en-US")}`) : null,
+    k.target ? h("p.cap", tr`Block ${k.have.toLocaleString("en-US")} of about ${k.target.toLocaleString("en-US")}`) : null,
     h("div.hbody.mt20", nothingToDo()))),
-  h("figure.figure.relfig.hfig.skeleton", h("div.rfcard", h("div.rfhead", h("b", "When what's vesting is released")),
+  h("figure.figure.relfig.hfig.skeleton", h("div.rfcard", h("div.rfhead", h("b", tr("When what's vesting is released"))),
     s("svg", { class: "rf", viewBox: "0 0 480 200", "aria-hidden": "true" }, s("rect", { class: "sk-bar", x: 2, y: 10, width: 150, height: 14, rx: 7 }),
       s("path", { class: "sk-curve", d: "M2,180 C120,110 260,70 478,52" }), s("line", { class: "rf-base", x1: 2, y1: 180, x2: 478, y2: 180 }))),
-  h("figcaption.figcap", "The figure shows here once this computer has caught up.")));
+  h("figcaption.figcap", tr("The figure shows here once this computer has caught up."))));
 }
 
 function notAuthorized(S, cur) {
   const c = S.chain;
   // no chain announced: nothing to sign for until a release announces it
   if (c.state === "before_start" && !c.network_id) {
-    return h("section.hero.awhero", h("div.htext", eyebrow(S, cur), h("div", { "data-answer": "" }, h("h1.h1", "The 6529 chain hasn't started."),
-      h("p.lede", "Signing for it opens when a release announces the chain."),
+    return h("section.hero.awhero", h("div.htext", eyebrow(S, cur), h("div", { "data-answer": "" }, h("h1.h1", tr("The 6529 chain hasn't started.")),
+      h("p.lede", tr("Signing for it opens when a release announces the chain.")),
       h("div.hbody", nothingToDo()))),
     releaseFigure(S, cur, true));
   }
@@ -925,7 +926,7 @@ function notAuthorized(S, cur) {
     const w = leftOutWords(why);
     const net = !!(w.net && w.net(why, S));
     return h("section.hero.awhero", h("div.htext", eyebrow(S, cur), h("div", { "data-answer": "" }, h("h1.h1", w.h1), h("p.lede", w.lede(why, S)),
-      h("div.hbody", w.keys ? h("div.btns", btn("Open Keys", { href: "/keys", icon: "key" })) : net ? [checkNetwork(), h("div.btns.mt16", btn("Open Network", { href: "/network" }))] : nothingToDo(w.done)))),
+      h("div.hbody", w.keys ? h("div.btns", btn(tr("Open Keys"), { href: "/keys", icon: "key" })) : net ? [checkNetwork(), h("div.btns.mt16", btn(tr("Open Network"), { href: "/network" }))] : nothingToDo(w.done)))),
     releaseFigure(S, cur, true));
   }
   // rc.24: the chain's own record of the account's seat (chainauth.js
@@ -935,31 +936,31 @@ function notAuthorized(S, cur) {
   if (seat && !chainSigning()) {
     const self = !!selfJoin(S) || !!switchWords(S);
     return h("section.hero.awhero", h("div.htext", eyebrow(S, cur), h("div", { "data-answer": "" },
-      seat.mine ? [h("h1.h1", ON_CHAIN), h("p.lede", "The chain names this computer's key for your wallet. Its awards show here once this computer has read them."), h("div.hbody", nothingToDo())]
-        : [h("h1.h1", SEAT_H1), h("p.lede", `${takesOver(S)}${switchWords(S) ? "" : " Daily TDH signing goes on as before."}`), h("div.hbody", self ? nothingToDo() : waitLine(S))])),
+      seat.mine ? [h("h1.h1", ON_CHAIN), h("p.lede", tr("The chain names this computer's key for your wallet. Its awards show here once this computer has read them.")), h("div.hbody", nothingToDo())]
+        : [h("h1.h1", SEAT_H1), h("p.lede", `${takesOver(S)}${switchWords(S) ? "" : tr(" Daily TDH signing goes on as before.")}`), h("div.hbody", self ? nothingToDo() : waitLine(S))])),
     releaseFigure(S, cur, true));
   }
   // rc.16: no chain signature; the next release joins it (chainauth.js)
   if (!chainSigning()) {
     if (!dailyRegistered(S)) {
-      return h("section.hero.awhero", h("div.htext", eyebrow(S, cur), h("div", { "data-answer": "" }, h("h1.h1", "Authorize your validator first."),
-        h("p.lede", `Authorize it for daily TDH on Keys. It joins the chain ${joinsWhen(S)} after that.`),
-        h("div.hbody", h("div.btns", btn("Open Keys", { href: "/keys", icon: "key" }))))),
+      return h("section.hero.awhero", h("div.htext", eyebrow(S, cur), h("div", { "data-answer": "" }, h("h1.h1", tr("Authorize your validator first.")),
+        h("p.lede", tr`Authorize it for daily TDH on Keys. It joins the chain ${joinsWhen(S)} after that.`),
+        h("div.hbody", h("div.btns", btn(tr("Open Keys"), { href: "/keys", icon: "key" }))))),
       releaseFigure(S, cur, true));
     }
     // under the join rules it uses its daily authorization, with nothing
     // to sign (selfJoin)
     const self = selfJoin(S);
-    return h("section.hero.awhero", h("div.htext", eyebrow(S, cur), h("div", { "data-answer": "" }, h("h1.h1", self ? `Your validator joins the chain ${joinsWhen(S)}.` : "Your validator joins with the next update."),
-      h("p.lede", `From then it earns ${cur} on the 6529 chain. Until then, daily TDH signing goes on as before.`),
+    return h("section.hero.awhero", h("div.htext", eyebrow(S, cur), h("div", { "data-answer": "" }, h("h1.h1", self ? tr`Your validator joins the chain ${joinsWhen(S)}.` : tr("Your validator joins with the next update.")),
+      h("p.lede", tr`From then it earns ${cur} on the 6529 chain. Until then, daily TDH signing goes on as before.`),
       h("div.hbody", self ? nothingToDo() : waitLine(S)))),
     releaseFigure(S, cur, true));
   }
   // with no genesis set, no day: the chain hasn't started
   const starts = c.state !== "before_start" ? "" : c.start_day != null ? `The 6529 chain starts ${dayDate(c.start_day)}. ` : "The 6529 chain hasn't started. ";
-  return h("section.hero.awhero", h("div.htext", eyebrow(S, cur), h("div", { "data-answer": "" }, h("h1.h1", "Authorize your key to earn awards."),
+  return h("section.hero.awhero", h("div.htext", eyebrow(S, cur), h("div", { "data-answer": "" }, h("h1.h1", tr("Authorize your key to earn awards.")),
     h("p.lede", `${starts}To vote on ${starts ? "its" : "the 6529 chain's"} blocks and earn ${cur}, your wallet signs once more.`),
-    h("div.hbody", h("div.btns", btn("Authorize for the chain", { href: "/keys/chain", icon: "key" })), h("p.cap.mt12", "One signature, with no fee or gas. It moves nothing, and daily TDH signing goes on either way.")))),
+    h("div.hbody", h("div.btns", btn(tr("Authorize for the chain"), { href: "/keys/chain", icon: "key" })), h("p.cap.mt12", tr("One signature, with no fee or gas. It moves nothing, and daily TDH signing goes on either way."))))),
   releaseFigure(S, cur, true));
 }
 
@@ -975,13 +976,13 @@ function firstDays(S, cur) {
   // daily grant, in_roster from the first day): on it from that day
   const first1 = au.state === "collected" || (au.state === "in_roster" && S.chain.state === "before_start");
   const line = joined
-    ? h("p.earnline.busy", icon("busy", "g"), "Your validator is earning today.")
-    : first1 && joins == null ? h("p.earnline.calm", icon("clock", "g"), "Your key validates from the chain's first day.")
-    : joins != null && first1 ? h("p.earnline.calm", icon("clock", "g"), `Your key validates from ${joins === today ? "today, " : joins === today + 1 ? "tomorrow, " : ""}${S.chain.state === "before_start" && joins === S.chain.start_day && startsAt(S.chain) ? startsAt(S.chain) : dayDate(joins)}, the chain's first day.`)
-      : joins != null ? h("div.earnwrap", h("p.earnline.calm", icon("clock", "g"), `Your key joins the chain ${joins === today + 1 ? "tomorrow, " : ""}${dayDate(joins)}.`),
-        howBox(au.cut_time != null ? "The chain's first validators were set before you signed. A later signature joins the day after the chain starts." : "The chain starts with 6529's own validators. Everyone who signed before it starts joins the next day.", null, null, "Why not the first day")) : null;
-  return h("section.hero.awhero", h("div.htext", eyebrow(S, cur), line, h("div", { "data-answer": "" }, h("h1.h1", `No ${cur} yet.`),
-    h("p.lede", [joined || joins == null ? "" : "It earns from that day. ", first != null ? `Your first ${cur} is available ${dayDate(first)} after 00:04 UTC.` : ""].join("")),
+    ? h("p.earnline.busy", icon("busy", "g"), tr("Your validator is earning today."))
+    : first1 && joins == null ? h("p.earnline.calm", icon("clock", "g"), tr("Your key validates from the chain's first day."))
+    : joins != null && first1 ? h("p.earnline.calm", icon("clock", "g"), tr`Your key validates from ${joins === today ? "today, " : joins === today + 1 ? "tomorrow, " : ""}${S.chain.state === "before_start" && joins === S.chain.start_day && startsAt(S.chain) ? startsAt(S.chain) : dayDate(joins)}, the chain's first day.`)
+      : joins != null ? h("div.earnwrap", h("p.earnline.calm", icon("clock", "g"), tr`Your key joins the chain ${joins === today + 1 ? "tomorrow, " : ""}${dayDate(joins)}.`),
+        howBox(au.cut_time != null ? tr("The chain's first validators were set before you signed. A later signature joins the day after the chain starts.") : tr("The chain starts with 6529's own validators. Everyone who signed before it starts joins the next day."), null, null, tr("Why not the first day"))) : null;
+  return h("section.hero.awhero", h("div.htext", eyebrow(S, cur), line, h("div", { "data-answer": "" }, h("h1.h1", tr`No ${cur} yet.`),
+    h("p.lede", [joined || joins == null ? "" : tr("It earns from that day. "), first != null ? tr`Your first ${cur} is available ${dayDate(first)} after 00:04 UTC.` : ""].join("")),
     h("div.hbody", nothingToDo()))),
   releaseFigure(S, cur, true));
 }

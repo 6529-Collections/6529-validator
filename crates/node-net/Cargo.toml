@@ -1,6 +1,6 @@
 [package]
 name = "node-net"
-version = "0.31.18"
+version = "0.31.21"
 description = "The node's network adapter (docs/node/ARCHITECTURE.md): node-api's Network over the p2p crate's libp2p host and the protocol crate's objects; the sync protocols' wire records; home, rack and devnet host configurations"
 edition.workspace = true
 # eth's, through node-api.

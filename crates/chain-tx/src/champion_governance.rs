@@ -63,7 +63,7 @@ pub fn vote(body: &Value) -> Result<(B32, u8), Reject> {
     Ok((id, choice as u8))
 }
 pub fn check(code: u16, body: &Value, h: &TxHeader, rules: &Rules) -> Result<(), Reject> {
-    if !matches!(rules.version, 19 | 20)
+    if !matches!(rules.joint_version(), 19 | 20)
         || !rules.network()
         || h.rule_version != rules.version
         || match code {
@@ -180,9 +180,9 @@ mod tests {
             assert!(check(code, &body, &h, &r).is_err());
         }
         let mut switched = r.clone();
-        switched.version = 20;
+        switched.version = crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
         assert_eq!(check(VOTE, &body, &h, &switched).unwrap_err().code, codes::UNKNOWN_VERSION);
-        h.rule_version = 20;
+        h.rule_version = crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
         check(VOTE, &body, &h, &switched).unwrap();
         h.rule_version = 19;
         h.fee_mode = 0;

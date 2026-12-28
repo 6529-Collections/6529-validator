@@ -194,6 +194,7 @@ record! {
     pause_seq: u32 = "pauseSeq",
     live_pauses: u8 = "livePauses",
     left_height: u64 = "leftHeight",
+    ; schema2(ever_main_stage: bool)
 }
 
 record! {
@@ -232,6 +233,7 @@ record! {
     created_ms: u64 = "createdMs",
     result_time: u64 = "resultTime",
     rank: u8 = "rank",
+    ; schema2(act_hash: B32)
 }
 
 record! {
@@ -543,6 +545,7 @@ mod tests {
             pause_seq: 2,
             live_pauses: 1,
             left_height: 7,
+            ever_main_stage: None,
         });
         check(Pause { start: 1, end: 2, reason: 3, version: 1, status: 1 });
         check(Entry {
@@ -565,6 +568,7 @@ mod tests {
             created_ms: 9,
             result_time: 0,
             rank: 0,
+            act_hash: None,
         });
         check(EntryHistory { t: 1, total_after: -2, integral_at: 3 });
         check(AuthorEntries { active: 2 });

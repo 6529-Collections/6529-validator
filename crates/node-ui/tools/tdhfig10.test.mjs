@@ -327,7 +327,7 @@ test("on the page: the picker closes What TDH is, five answers, the questions", 
   const at = HTML.indexOf('<figure class="fig" id="fig-why" data-fig="why">');
   assert.ok(at > HTML.indexOf("An example.") && at < HTML.indexOf("What it is for here.") , "after the example, before what it is for");
   const fig = HTML.slice(at, HTML.indexOf("</figure>", at));
-  for (const k of ["grew", "down", "io", "moved", "added", "bought", "sold", "unlinked", "newcard", "season"]) {
+  for (const k of ["grew", "down", "date", "moved", "added", "bought", "sold", "unlinked", "newcard", "season"]) {
     assert.match(fig, new RegExp(`value="${k}" data-k="why"`));
     assert.match(fig, new RegExp(`<div class="why" data-why="${k}">`));
   }

@@ -46,7 +46,7 @@ fn current(code: u16, fields: Vec<Value>, slot: u64, nonce: u64) -> Vec<u8> {
 fn current_as(wallet: &Wallet, principal: B32, code: u16, fields: Vec<Value>, slot: u64, nonce: u64) -> Vec<u8> {
     let raw = sign(wallet.clone(), principal, code, fields, nonce);
     let mut tx = SignedTx::decode_admitted(&raw, &logs_clock(Rules::rule19_devnet(NID))).unwrap();
-    tx.header.rule_version = 20;
+    tx.header.rule_version = chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
     tx.header.not_before = T0 + slot * SLOT_MS;
     tx.header.expires_at = tx.header.not_before + 60_000;
     let id = tx.tx_id().unwrap();

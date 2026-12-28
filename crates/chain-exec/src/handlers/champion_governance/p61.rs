@@ -98,7 +98,7 @@ impl Statement {
             self.quote,
         ]
         .contains(&ZERO32)
-            || !matches!(self.rule, 19 | 20)
+            || !matches!(chain_tx::rules::joint_version(self.rule), 19 | 20)
             || self.anchor_height == 0
             || self.release_slot > self.trigger_slot
             || self.attempt != 0
@@ -330,7 +330,7 @@ fn ballot_hash(b: &Ballot) -> Result<B32, u16> {
 pub(crate) fn action_source(rule: u32, action: &Action, ballot: Option<&Ballot>) -> Result<B32, u16> {
     let r = &action.request;
     let at = r.authority_at;
-    if !matches!(rule, 19 | 20)
+    if !matches!(chain_tx::rules::joint_version(rule), 19 | 20)
         || !(1..=8).contains(&action.payments.len())
         || at.height == 0
         || at.ordinal != 0

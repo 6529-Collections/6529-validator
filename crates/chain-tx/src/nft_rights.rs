@@ -12,7 +12,16 @@ use crate::schema::{
 mod declarations;
 pub use declarations::{declarations_enabled, writer_domain};
 
-// A vaultable flag (35 + 4 + 64) and a ClassWorld (35 + 190 + 64).
+/// Reads of the work, class, other terms, list and counter when creating a class.
+pub fn class_reads(vaultable: bool) -> u64 {
+    if vaultable {
+        8
+    } else {
+        10
+    }
+}
+
+/// The earlier writer's separate vaultable flag and ClassWorld.
 pub const DECLARATION_BYTES: u64 = 103 + 289;
 pub fn declaration_cleanup_reads(classes: u64) -> u64 {
     2 * classes + 2
@@ -25,6 +34,8 @@ pub struct Declaration {
     pub common: crate::nft_ops::ClassAdd,
     pub recipe: bool,
     pub vaultable: bool,
+    /// An open distribution in a free edition. None in previous declarations.
+    pub distribution: Option<B32>,
     pub set: B32,
     pub term: u64,
     pub seal_at: u64,
@@ -42,8 +53,24 @@ impl Declaration {
         require(common.variation == no::variation::IDENTICAL, 0x010a, 3)?;
         let recipe = common.supply_rule == no::supply::RECIPE;
         require(recipe || common.supply_rule == no::supply::FIXED, 0x010a, 4)?;
-        require(common.numbering == no::numbering::AT_MINT, 0x010a, 10)?;
-        let identity = rules.private_identity_class()
+        // Free editions have separate immutable flags in the existing 41-field
+        // declaration. A distribution and custody can never share a class.
+        let free = !recipe && common.binding == no::binding::FREE && crate::actions::active(rules);
+        require(
+            common.numbering == no::numbering::AT_MINT || free && common.numbering == no::numbering::NONE,
+            0x010a,
+            10,
+        )?;
+        let mut distribution = None;
+        if free {
+            let pot: u8 = uint(&f[34])?;
+            require(matches!(pot, 0 | 2), 0x010a, 35)?;
+            if pot == 2 {
+                distribution = Some(word(&f[37])?);
+            }
+        }
+        let identity = !free
+            && rules.private_identity_class()
             && !(composition_profile(rules) && recipe && common.binding == no::binding::FREE);
         let binding = if identity { no::binding::IDENTITY } else { no::binding::FREE };
         require(common.binding == binding, 0x010a, 11)?;
@@ -63,11 +90,17 @@ impl Declaration {
             no::check_class_add(&common, rules)?;
         }
         for i in [19, 20, 22, 31, 33, 38] {
+            if i == 38 && distribution.is_some() {
+                continue;
+            }
             require(word(&f[i - 1])? == ZERO32, 0x010d, i as u32)?;
         }
         let no_grant: u8 = uint(&f[24])?;
         require(if identity { no_grant & !0x3e == 0 } else { no_grant == 0 }, 0x010d, 25)?;
         for i in [21, 26, 35, 36, 37, 40, 41] {
+            if i == 35 && distribution.is_some() {
+                continue;
+            }
             require(f[i - 1].as_uint() == Some(0), 0x010d, i as u32)?;
         }
         for i in [23, 39] {
@@ -95,15 +128,42 @@ impl Declaration {
         require(seal == 1 || seal_at == 0, 0x010d, 32)?;
         let plain = word(&f[33])?;
         require((plain != ZERO32) == (seal == 1), 0x010d, 34)?;
+        if free {
+            require(compose == 1 || distribution.is_some(), 0x010d, 24)?;
+            require(compose == 0 || distribution.is_none(), 0x010d, 35)?;
+            require(twin == 0, 0x010d, 27)?;
+            require(seal == 0, 0x010d, 30)?;
+            return Ok(Self {
+                common,
+                recipe,
+                vaultable: compose == 1,
+                distribution,
+                set,
+                term,
+                seal_at,
+                plain,
+                no_grant,
+            });
+        }
         if identity {
             require(compose == 0, 0x010d, 24)?;
             require(twin == 0 || (rules.joint_19() && rules.runs(CUSTODY, 1)), 0x010d, 27)?;
             require(seal == 0 || (rules.joint_19() && rules.runs(OPEN, 1)), 0x010d, 30)?;
-            return Ok(Self { common, recipe, vaultable: false, set, term, seal_at, plain, no_grant });
+            return Ok(Self {
+                common,
+                recipe,
+                distribution: None,
+                vaultable: false,
+                set,
+                term,
+                seal_at,
+                plain,
+                no_grant,
+            });
         }
         // A class without a declaration uses the original version.
         require(recipe || compose == 1 || twin == 1 || seal == 1, 0x010d, 24)?;
-        Ok(Self { common, recipe, vaultable: compose == 1, set, term, seal_at, plain, no_grant })
+        Ok(Self { common, recipe, distribution: None, vaultable: compose == 1, set, term, seal_at, plain, no_grant })
     }
 }
 
@@ -917,7 +977,7 @@ pub fn composition_profile(r: &Rules) -> bool {
 }
 
 pub fn enabled(rules: &Rules) -> bool {
-    matches!(rules.version, 19 | 20) && rules.network()
+    matches!(rules.joint_version(), 19 | 20) && rules.network()
 }
 pub fn check(code: u16, body: &Value, h: &TxHeader, rules: &Rules) -> Result<(), Reject> {
     if rules.joint_19() && matches!(code, CUSTODY | OPEN) {
@@ -944,7 +1004,8 @@ pub fn check(code: u16, body: &Value, h: &TxHeader, rules: &Rules) -> Result<(),
     if rules.private_set() && code == SET {
         return attestor::check(body, h, rules);
     }
-    if rules.private_book() {
+    let book = rules.private_book() && !(crate::actions::active(rules) && crate::actions::direct(code));
+    if book {
         let composition = matches!(code, RUN | COMPOSE | DECLARE | CITE) && composition_profile(rules);
         if !(composition || matches!(code, GRANT | END) || lock_profile(rules, code))
             || !rules.accepts_op(code, 1)
@@ -1036,7 +1097,11 @@ pub fn display_domain(net: &B32) -> bool {
 }
 pub fn display_profile(r: &Rules) -> bool {
     r.private_display()
-        || display_domain(&r.network_id) && r.version == 19 && r.private_full_19() && r.runs(GRANT, 1) && r.runs(END, 1)
+        || display_domain(&r.network_id)
+            && r.joint_version() == 19
+            && r.private_full_19()
+            && r.runs(GRANT, 1)
+            && r.runs(END, 1)
 }
 /// The display right attaches to a single numbered unit and ends at transfer.
 pub fn display_entry(g: &Grant) -> bool {

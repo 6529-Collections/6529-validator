@@ -1,7 +1,7 @@
 use super::*;
 use crate::{
     driver::inbox::Peer,
-    engine::{daily::GivenDays, Engine},
+    engine::{daily::GivenDays, import::ordered::PoolHistory, Engine},
     shell::{port::trial, run::AtNext},
 };
 use chain_block::{
@@ -116,6 +116,40 @@ fn signed(w: &Wallet, now: u64, work: u64, n: u64, kind: u64) -> Vec<u8> {
 }
 
 #[test]
+fn pool_checks_the_window_before_capture_and_reuses_only_the_accepted_branch() {
+    let w = Wallet::from_seed(b"ordered pool batch");
+    let (e, slot) = funded(&w);
+    let tree = e.tree();
+    let height = tree.base().height;
+    trial(&e, slot, |at| {
+        let now = at.slot_ms();
+        let work = at.rules().max_tx_work;
+        let expired = signed(&w, now - 120_000, work, 0, 0);
+        let vote = signed(&w, now, work, 0, 0);
+        let profile = signed(&w, now, work, 1, 1);
+        let next = signed(&w, now, work, 2, 2);
+        let reason = chain_tx::codes::Reject::header(chain_tx::codes::EXPIRED, 9);
+        assert_eq!(at.admit(&[], &expired), Some(Err(reason)));
+        assert!(tree.numbers.borrow().get(height).is_none());
+        assert_eq!(at.admit(&[], &vote), Some(Ok(())));
+        // A new capture would repopulate the tree's numbering cache.
+        // The batch retains its verified copy and issues fresh leases.
+        assert!(tree.numbers.take().get(height).is_some());
+        assert_eq!(at.admit(&[&vote, &profile], &next), Some(Ok(())));
+        let judged = at.in_order(&[], &[], &[&vote, &vote, &profile, &next]).unwrap();
+        assert_eq!(judged[2], [true, false, true, true]);
+        assert!(tree.numbers.borrow().get(height).is_none());
+    })
+    .unwrap();
+    trial(&e, slot, |at| {
+        let vote = signed(&w, at.slot_ms(), at.rules().max_tx_work, 0, 0);
+        assert_eq!(at.admit(&[], &vote), Some(Ok(())));
+        assert!(tree.numbers.borrow().get(height).is_some());
+    })
+    .unwrap();
+}
+
+#[test]
 fn mixed_charged_members_replay_in_the_same_prefix() {
     let w = Wallet::from_seed(b"charged ordered shell fixture");
     let (e, slot) = funded(&w);
@@ -128,8 +162,7 @@ fn mixed_charged_members_replay_in_the_same_prefix() {
     let next = NextSlot::new(&p, &step, &inp).unwrap().unwrap();
     let items = [0, 1, 2].map(|n| signed(&w, next.time_ms(), next.rules().max_tx_work, n, n));
     let raw = items.each_ref().map(Vec::as_slice);
-    use crate::engine::import::ordered::run_pool;
-    let check = |pr: &Parent<'_>, at| run_pool(&e, pr, at, &inp, &raw[..1], |order| Ok(order.is_some()));
+    let check = |pr: &Parent<'_>, at| PoolHistory::new(&e, pr, at, &inp)?.run(&raw[..1], |order| Ok(order.is_some()));
     assert!(check(&p, p.slot).is_err());
     let sibling = tree
         .parent(&tree.head(), tree.head_state())
@@ -140,7 +173,8 @@ fn mixed_charged_members_replay_in_the_same_prefix() {
         .unwrap();
     assert!(check(&sibling, slot).is_err());
     assert!(check(&p, slot).unwrap());
-    let stale = run_pool(&e, &p, slot + 1, &inp, &raw[..1], |order| {
+    let later = PoolHistory::new(&e, &p, slot + 1, &inp).unwrap();
+    let stale = later.run(&raw[..1], |order| {
         let s = order.unwrap();
         next.ordered_txs(&p, &inp, &Diff::default(), &Diff::default(), &raw, false, s.timeline, s.opening, s.archive)
     });
@@ -161,7 +195,6 @@ fn mixed_charged_members_replay_in_the_same_prefix() {
 // The accepted synthetic header chain supplies the parent. Use the
 // test-chain BLS model for the carrier, native signed envelopes for TXS.
 fn replay(e: &Engine<MemStore, Peer>, slot: u64, items: &[Vec<u8>]) -> (Block, Box<Applied>) {
-    use crate::engine::import::ordered::run_pool;
     use chain_block::{
         copy::match_bytes,
         frame::{self, Gate, Verdict},
@@ -179,36 +212,40 @@ fn replay(e: &Engine<MemStore, Peer>, slot: u64, items: &[Vec<u8>]) -> (Block, B
     let sig = |digest: &B32| sign(digest, &[(&maker.pubkey, 1)]);
     let reveal = sig(&chain_block::roots::randao_digest(&NET, epoch));
     let contents = Contents { txs: items.to_vec(), ..Default::default() };
-    let unsigned = run_pool(e, &p, slot, &inp, &raw, |order| {
-        let a = order.unwrap();
-        let full = Inputs { rosters: a.rosters, ..inp };
-        assemble_ordered_as(
-            &p,
-            slot_step(&p, slot, &full)?,
-            &maker.key_id,
-            reveal,
-            &contents,
-            &full,
-            a.timeline,
-            a.opening,
-            a.archive,
-        )
-    })
-    .unwrap()
-    .unwrap();
+    let propose = PoolHistory::new(e, &p, slot, &inp).unwrap();
+    let unsigned = propose
+        .run(&raw, |order| {
+            let a = order.unwrap();
+            let full = Inputs { rosters: a.rosters, ..inp };
+            assemble_ordered_as(
+                &p,
+                slot_step(&p, slot, &full)?,
+                &maker.key_id,
+                reveal,
+                &contents,
+                &full,
+                a.timeline,
+                a.opening,
+                a.archive,
+            )
+        })
+        .unwrap()
+        .unwrap();
     let seal = sig(&unsigned.digest());
     let (block, first) = unsigned.seal(seal);
     let matched = match_bytes(&block.encode(), &NET, e.sched(), e.bls()).unwrap();
-    let second = run_pool(e, &p, slot, &inp, &raw, |order| {
-        let a = order.unwrap();
-        let full = Inputs { rosters: a.rosters, ..inp };
-        let Gate::Ready(step) = frame::process_slots(&p, &block.header, slot, &full)? else {
-            panic!("slot unavailable")
-        };
-        let checked = frame::check_copy(&step, &matched, &NET, e.bls())?.unwrap();
-        frame::execute_ordered_with_recovery(&p, step, checked, Some(a.timeline), &full, a.opening, a.archive)
-    })
-    .unwrap();
+    let receive = PoolHistory::new(e, &p, slot, &inp).unwrap();
+    let second = receive
+        .run(&raw, |order| {
+            let a = order.unwrap();
+            let full = Inputs { rosters: a.rosters, ..inp };
+            let Gate::Ready(step) = frame::process_slots(&p, &block.header, slot, &full)? else {
+                panic!("slot unavailable")
+            };
+            let checked = frame::check_copy(&step, &matched, &NET, e.bls())?.unwrap();
+            frame::execute_ordered_with_recovery(&p, step, checked, Some(a.timeline), &full, a.opening, a.archive)
+        })
+        .unwrap();
     let Verdict::Valid(second) = second else { panic!("replay failed {second:?}") };
     assert_eq!(first.results_root, second.results_root);
     if items.len() == 4 {
@@ -353,6 +390,7 @@ fn unapproved_open_is_not_authority_and_missing_history_cannot_drop_an_ordinary_
     .unwrap();
     replay(&e, slot, &items);
     let head = e.tree().head();
+    let saved = e.store.history(&head).unwrap().unwrap();
     e.store.put_history(&head, &[]).unwrap();
     trial(&e, slot, |at| {
         let now = at.slot_ms();
@@ -362,6 +400,11 @@ fn unapproved_open_is_not_authority_and_missing_history_cannot_drop_an_ordinary_
         assert_eq!(at.admit(&[], &vote), None);
         assert_eq!(at.admit(&[], &profile), Some(Ok(())));
         assert_eq!(at.in_order(&[], &[], &[&vote, &profile]).unwrap()[2], [false, true]);
+    })
+    .unwrap();
+    e.store.put_history(&head, &saved).unwrap();
+    trial(&e, slot, |at| {
+        assert_eq!(at.admit(&[], &items[0]), Some(Ok(())));
     })
     .unwrap();
 }

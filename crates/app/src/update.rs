@@ -396,7 +396,7 @@ impl Checks<'_> {
     /// # Errors
     ///
     /// In the page's words: nothing installs.
-    pub fn download(&self, status: Option<&Value>) -> Result<(Ready, File, Wanted), String> {
+    pub fn download(&self, status: Option<&Value>, day: u32) -> Result<(Ready, File, Wanted), String> {
         let ready = read_ready(self.data_dir, self.install)?;
         is_newest(&ready, status)?;
         let feed = crate::list::from_validator(self.data_dir, self.app_dir, self.trust, self.log)
@@ -404,6 +404,9 @@ impl Checks<'_> {
         Self::recent(&feed)?;
         if !self.trust.allows_release(&ready.version) {
             return Err("This installer predates required post-quantum signatures. Check for a newer release.".into());
+        }
+        if !releases::meets_chain_floor(&ready.version, day) {
+            return Err(format!("{} no longer follows the chain. Check for a newer release.", ready.version));
         }
         let file = crate::list::file_to_install(&feed, &ready, self.current)?;
         let wanted = Wanted::of(&feed, &ready.version)?;
@@ -1108,6 +1111,27 @@ pub fn keep(app_dir: &Path, k: &Kept) -> std::io::Result<()> {
     let dir = own_dir(app_dir).join("previous");
     std::fs::create_dir_all(&dir)?;
     let json = serde_json::to_vec_pretty(k).map_err(std::io::Error::other)?;
+    #[cfg(unix)]
+    if k.name == MAC_BUNDLE {
+        // A cut during repair must leave either the old record or the
+        // complete new one. Only the final name is read on restart.
+        static WRITES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+        let n = WRITES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let tmp = dir.join(format!(".previous.{}.{n}.tmp", std::process::id()));
+        let mut file = std::fs::File::create_new(&tmp)?;
+        let written = (|| {
+            file.write_all(&json)?;
+            file.sync_all()?;
+            drop(file);
+            std::fs::rename(&tmp, dir.join("previous.json"))?;
+            sync_folder(&dir)?;
+            sync_folder(&own_dir(app_dir))
+        })();
+        if written.is_err() {
+            let _ = std::fs::remove_file(tmp);
+        }
+        return written;
+    }
     std::fs::write(dir.join("previous.json"), json)
 }
 
@@ -1274,6 +1298,23 @@ pub fn short_reason(words: &str) -> String {
 /// (`sys::macos`). An error of kind `Unsupported` where the volume can't.
 pub type Exchange<'a> = &'a dyn Fn(&Path, &Path) -> std::io::Result<()>;
 
+// The Mac swap also runs against ordinary fixture directories in cross-platform tests.
+fn sync_folder(dir: &Path) -> std::io::Result<()> {
+    #[cfg(unix)]
+    std::fs::File::open(dir)?.sync_all()?;
+    #[cfg(not(unix))]
+    let _ = dir;
+    Ok(())
+}
+
+// Publish the destination before forgetting the source. Attempt both, even
+// if the first fails. Keep sync errors distinct from failed renames since
+// a completed exchange must never be retried as two renames.
+pub(crate) fn sync_moved(src: &Path, dst: &Path) -> std::io::Result<()> {
+    let parent = |p: &Path| sync_folder(p.parent().ok_or(std::io::ErrorKind::InvalidInput)?);
+    parent(dst).and(parent(src))
+}
+
 /// Puts `staged` in place of the app at `bundle`, and keeps the app it
 /// replaces in the app's `update/previous/`, as release `from`, for going
 /// back. The two apps trade places in one step (`exchange`), so the app's
@@ -1296,6 +1337,17 @@ pub fn swap_bundles(
     from: &str,
     exchange: Exchange<'_>,
 ) -> Result<Option<String>, NotSwapped> {
+    swap_bundles_with_sync(app_dir, bundle, staged, from, exchange, &sync_moved)
+}
+
+fn swap_bundles_with_sync(
+    app_dir: &Path,
+    bundle: &Path,
+    staged: &Path,
+    from: &str,
+    exchange: Exchange<'_>,
+    sync: &dyn Fn(&Path, &Path) -> std::io::Result<()>,
+) -> Result<Option<String>, NotSwapped> {
     // Never an app in the update folder itself, the kept release opened
     // from the Dock: moving `previous/` aside would move it (the callers
     // ask first, before the validator stops; this holds whatever calls).
@@ -1307,14 +1359,17 @@ pub fn swap_bundles(
     // No app in place (a swap in two renames cut short between them): the
     // new one goes there, and nothing is kept.
     if !bundle.exists() {
-        return std::fs::rename(staged, bundle)
-            .map(|()| Some("no app was in place; the new one is now".into()))
-            .map_err(|e| {
-                NotSwapped::never(format!(
-                    "No app is in {}, and the new one couldn't be moved there ({e}).",
-                    bundle.display()
-                ))
-            });
+        std::fs::rename(staged, bundle).map_err(|e| {
+            NotSwapped::never(format!(
+                "No app is in {}, and the new one couldn't be moved there ({e}).",
+                bundle.display()
+            ))
+        })?;
+        let mut note = "no app was in place; the new one is now".to_string();
+        if let Err(e) = sync(staged, bundle) {
+            note.push_str(&format!("; its move couldn't be synced ({e})"));
+        }
+        return Ok(Some(note));
     }
     // The release of the app to keep, as its own validator says it: asked
     // while it is still the app in place, so nothing runs from the update
@@ -1331,11 +1386,14 @@ pub fn swap_bundles(
         if old_prev.exists() {
             let _ = std::fs::rename(&old_prev, &prev_dir);
         }
+        let _ = sync_folder(&own);
     };
-    if let Err(e) = std::fs::create_dir_all(&prev_dir) {
+    let prepared =
+        std::fs::create_dir_all(&prev_dir).and_then(|()| sync_folder(&own)).and_then(|()| sync_folder(app_dir));
+    if let Err(e) = prepared {
         put_back_kept();
         return Err(NotSwapped::again(format!(
-            "The app couldn't make {} ({e}), so nothing changed.",
+            "The app couldn't prepare {} ({e}), so nothing changed.",
             prev_dir.display()
         )));
     }
@@ -1343,9 +1401,15 @@ pub fn swap_bundles(
     match exchange(staged, bundle) {
         // The new app is in place, and the one it replaced at `staged`.
         Ok(()) => {
+            if let Err(e) = sync(staged, bundle) {
+                return Ok(Some(format!("the exchange couldn't be synced ({e}); the replaced app stays in new/")));
+            }
             if let Err(e) = std::fs::rename(staged, &prev) {
                 put_back_kept();
                 return Ok(Some(format!("the app it replaced couldn't be kept for going back ({e})")));
+            }
+            if let Err(e) = sync(staged, &prev) {
+                return Ok(Some(format!("the replaced app couldn't be synced ({e})")));
             }
         }
         Err(e) if e.kind() == std::io::ErrorKind::Unsupported => {
@@ -1354,7 +1418,8 @@ pub fn swap_bundles(
                 put_back_kept();
                 return Err(NotSwapped::again(format!("The app couldn't be moved aside ({e}), so nothing changed.")));
             }
-            if let Err(e) = std::fs::rename(staged, bundle) {
+            // The first rename must be durable before the second starts.
+            if let Err(e) = sync(bundle, &prev).and_then(|()| std::fs::rename(staged, bundle)) {
                 if let Err(back) = std::fs::rename(&prev, bundle) {
                     let folder = bundle.parent().map(|p| p.display().to_string()).unwrap_or_default();
                     // The instruction first: the holder's line keeps the
@@ -1365,10 +1430,15 @@ pub fn swap_bundles(
                         prev.display()
                     )));
                 }
+                let _ = sync(&prev, bundle);
                 put_back_kept();
                 return Err(NotSwapped::again(format!(
                     "The new app couldn't be moved into place ({e}), so nothing changed."
                 )));
+            }
+            if let Err(e) = sync(staged, bundle) {
+                notes.push(format!("the new app's move couldn't be synced ({e})"));
+                return Ok(Some(notes.join("; ")));
             }
         }
         // Another volume: no later try can rename across it.
@@ -1383,10 +1453,13 @@ pub fn swap_bundles(
             )));
         }
     }
-    let _ = std::fs::remove_dir_all(&old_prev);
     let kept = Kept { version: replaced, name: MAC_BUNDLE.into(), sha256: None };
     if let Err(e) = keep(app_dir, &kept) {
-        notes.push(format!("the record of {} couldn't be written ({e}), so Go back isn't offered", kept.version));
+        notes.push(format!("the record of {} couldn't be saved ({e})", kept.version));
+    } else if std::fs::remove_dir_all(&old_prev).is_ok() {
+        if let Err(e) = sync_folder(&own) {
+            notes.push(format!("the cleanup of the earlier release couldn't be synced ({e})"));
+        }
     }
     Ok((!notes.is_empty()).then(|| notes.join("; ")))
 }
@@ -1437,6 +1510,9 @@ pub fn mend_kept(app_dir: &Path, expect: Option<&str>, checked: &dyn Fn(&Path) -
     if !prev.exists() && (old_prev.join(MAC_BUNDLE).is_dir() || recorded(&old_prev).is_some()) {
         let _ = std::fs::remove_dir_all(&prev_dir);
         if std::fs::rename(&old_prev, &prev_dir).is_ok() {
+            if let Err(e) = sync_folder(&own) {
+                return Some(format!("the release moved back but its folder couldn't be synced ({e})"));
+            }
             done.push("the release kept before is back in its folder, after a swap cut short".into());
         }
     }
@@ -1446,9 +1522,11 @@ pub fn mend_kept(app_dir: &Path, expect: Option<&str>, checked: &dyn Fn(&Path) -
         if !(prev.is_dir() && checked(&prev) && version_in(&prev).as_ref() == Some(&v)) {
             let _ = std::fs::remove_dir_all(&prev);
             let _ = std::fs::create_dir_all(&prev_dir);
-            if std::fs::rename(&staged, &prev).is_ok()
-                && keep(app_dir, &Kept { version: v, name: MAC_BUNDLE.into(), sha256: None }).is_ok()
-            {
+            if std::fs::rename(&staged, &prev).is_ok() {
+                let kept = Kept { version: v, name: MAC_BUNDLE.into(), sha256: None };
+                if let Err(e) = sync_moved(&staged, &prev).and_then(|()| keep(app_dir, &kept)) {
+                    return Some(format!("the release moved back but its record couldn't be saved ({e})"));
+                }
                 done.push(
                     "the release kept for going back is back in its folder, from where a swap cut short left it".into(),
                 );
@@ -1466,8 +1544,14 @@ pub fn mend_kept(app_dir: &Path, expect: Option<&str>, checked: &dyn Fn(&Path) -
     }
     // Only once the kept app has its record: until then, what lies aside
     // may still be needed.
-    if prev.is_dir() && recorded(&prev_dir).is_some() {
-        let _ = std::fs::remove_dir_all(&old_prev);
+    if prev.is_dir() && recorded(&prev_dir).is_some() && old_prev.exists() {
+        let cleanup = sync_folder(&prev_dir)
+            .and_then(|()| sync_folder(&own))
+            .and_then(|()| std::fs::remove_dir_all(&old_prev))
+            .and_then(|()| sync_folder(&own));
+        if let Err(e) = cleanup {
+            done.push(format!("cleanup of the earlier release couldn't be completed ({e})"));
+        }
     }
     (!done.is_empty()).then(|| done.join("; "))
 }
@@ -1875,7 +1959,10 @@ pub fn mark_installed_by_hand(path: &Path) -> std::io::Result<()> {
     let f = std::fs::File::open(path)?;
     #[cfg(not(unix))]
     let f = std::fs::OpenOptions::new().write(true).open(path)?;
-    f.set_modified(std::time::SystemTime::now())
+    f.set_modified(std::time::SystemTime::now())?;
+    #[cfg(target_os = "macos")]
+    f.sync_all()?;
+    Ok(())
 }
 
 /// How long [`version_in`] gives a validator to say its release.
@@ -3539,6 +3626,88 @@ mod tests {
         assert_eq!(version_in(&bundle).as_deref(), Some("0.1.0-rc.16"));
         assert_eq!(kept(&d).map(|k| k.version).as_deref(), Some("0.1.0-rc.15"));
         let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn a_failed_sync_between_renames_restores_the_installed_and_kept_releases() {
+        let d = dir("swap-first-sync");
+        let bundle = d.join("Applications").join(MAC_BUNDLE);
+        let staged = own_dir(&d).join("new").join(MAC_BUNDLE);
+        let prev = own_dir(&d).join("previous").join(MAC_BUNDLE);
+        app_at(&bundle, "0.31.0");
+        app_at(&staged, "0.31.1");
+        swap_bundles(&d, &bundle, &staged, "0.31.0", &trade).unwrap();
+        app_at(&staged, "0.31.2");
+        let moves = std::cell::Cell::new(0);
+        let sync = |src: &Path, dst: &Path| {
+            moves.set(moves.get() + 1);
+            if moves.get() == 1 {
+                assert_eq!((src, dst), (bundle.as_path(), prev.as_path()));
+                assert!(!bundle.exists());
+                assert_eq!(version_in(&prev).as_deref(), Some("0.31.1"));
+                return Err(std::io::Error::other("fixture sync"));
+            }
+            assert_eq!((src, dst), (prev.as_path(), bundle.as_path()));
+            sync_moved(src, dst)
+        };
+        let err = swap_bundles_with_sync(&d, &bundle, &staged, "0.31.1", &no_trade, &sync).unwrap_err();
+        assert!(err.again && err.words.contains("fixture sync"));
+        assert_eq!(moves.get(), 2);
+        assert_eq!(version_in(&bundle).as_deref(), Some("0.31.1"));
+        assert_eq!(version_in(&staged).as_deref(), Some("0.31.2"));
+        assert_eq!(kept(&d).unwrap().version, "0.31.0");
+        std::fs::remove_dir_all(&d).unwrap();
+    }
+
+    #[test]
+    fn a_completed_exchange_is_not_retried_when_its_sync_fails() {
+        let d = dir("swap-exchanged-sync");
+        let bundle = d.join("Applications").join(MAC_BUNDLE);
+        let staged = own_dir(&d).join("new").join(MAC_BUNDLE);
+        app_at(&bundle, "0.31.0");
+        app_at(&staged, "0.31.1");
+        let sync = |src: &Path, dst: &Path| {
+            assert_eq!((src, dst), (staged.as_path(), bundle.as_path()));
+            Err(std::io::ErrorKind::Unsupported.into())
+        };
+        let note = swap_bundles_with_sync(&d, &bundle, &staged, "0.31.0", &trade, &sync).unwrap().unwrap();
+        assert!(note.contains("couldn't be synced"));
+        assert_eq!(version_in(&bundle).as_deref(), Some("0.31.1"));
+        assert_eq!(version_in(&staged).as_deref(), Some("0.31.0"));
+        assert!(mend_kept(&d, Some("0.31.0"), &passes).is_some());
+        assert_eq!(kept(&d).unwrap().version, "0.31.0");
+        assert_eq!(mend_kept(&d, Some("0.31.0"), &passes), None);
+        std::fs::remove_dir_all(&d).unwrap();
+    }
+
+    #[test]
+    fn the_previous_backup_waits_for_the_new_record_to_be_saved() {
+        let d = dir("swap-record-sync");
+        let bundle = d.join("Applications").join(MAC_BUNDLE);
+        let own = own_dir(&d);
+        let staged = own.join("new").join(MAC_BUNDLE);
+        let prev = own.join("previous").join(MAC_BUNDLE);
+        let old = own.join("previous.old");
+        app_at(&bundle, "0.31.0");
+        app_at(&staged, "0.31.1");
+        swap_bundles(&d, &bundle, &staged, "0.31.0", &trade).unwrap();
+        app_at(&staged, "0.31.2");
+        let sync = |src: &Path, dst: &Path| {
+            if dst == prev.as_path() {
+                return Err(std::io::Error::other("fixture sync"));
+            }
+            sync_moved(src, dst)
+        };
+        let note = swap_bundles_with_sync(&d, &bundle, &staged, "0.31.1", &trade, &sync).unwrap().unwrap();
+        assert!(note.contains("fixture sync"));
+        assert_eq!(version_in(&bundle).as_deref(), Some("0.31.2"));
+        assert_eq!(version_in(&prev).as_deref(), Some("0.31.1"));
+        assert_eq!(version_in(&old.join(MAC_BUNDLE)).as_deref(), Some("0.31.0"));
+        assert_eq!(kept(&d), None);
+        assert!(mend_kept(&d, Some("0.31.1"), &passes).is_some());
+        assert_eq!(kept(&d).unwrap().version, "0.31.1");
+        assert!(!old.exists());
+        std::fs::remove_dir_all(&d).unwrap();
     }
 
     /// A volume that can't trade in one step: two renames, said in the note.

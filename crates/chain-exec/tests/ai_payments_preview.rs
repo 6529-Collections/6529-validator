@@ -66,15 +66,28 @@ fn expect_tx(s: &mut State, env: &Env<'_>, w: &Wallet, nonce: u64, op: u16, fiel
     };
     // Compare the advertised bound to the same rule set outside the rehearsal.
     if chain_tx::ai_payments::index_hold(&env.params.rules) {
-        let mut ordinary = env.params.rules.clone();
-        ordinary.network_id = [0x43; 32];
+        // A changed network id disables the combined schedule. Use the independently
+        // defined v19 preview for the same ticket operation when comparing costs.
+        let ordinary = if chain_tx::actions::active(&env.params.rules) {
+            Rules::rule19_devnet([0x43; 32])
+        } else {
+            let mut same = env.params.rules.clone();
+            same.network_id = [0x43; 32];
+            same
+        };
         let base = if chain_tx::work::ai_channels::prices(op) {
             chain_tx::work::ai_channels::least_max_work(&body, &tx.signatures, &ordinary).unwrap()
         } else {
             chain_tx::work::admission_bound(&body, &tx.signatures, &ordinary, false).unwrap()
         };
         let extra = if matches!(op, 0x1010 | 0x1011 | 0x1018) { ordinary.prices().read() } else { 0 };
-        assert_eq!(tx.header.max_work, base + extra);
+        // The trial charges the live-clock read as well as the index for the deposit and ticket operations.
+        let clock = if chain_tx::actions::active(&env.params.rules) && matches!(op, 0x1018..=0x101b) {
+            env.params.rules.prices().read()
+        } else {
+            0
+        };
+        assert_eq!(tx.header.max_work, base + extra + clock);
     }
     let id = tx.tx_id().unwrap();
     tx.signatures[0] = w.entry(&id);
@@ -150,7 +163,7 @@ fn expect_tx(s: &mut State, env: &Env<'_>, w: &Wallet, nonce: u64, op: u16, fiel
     let reads = replay(s, execute);
     if op == 0x1018 && env.params.network_id == chain_exec::handlers::ai_payments::legacy::NETWORK {
         let probe = reads.contains(&[0xe1u8, 0x35][..]);
-        assert_eq!(probe, env.params.rules.version == 19);
+        assert_eq!(probe, env.params.rules.joint_version() == 19);
         println!(
             "FUND rule={} nonce={nonce} code={expected} distinct_reads={} cursor_read={}",
             env.params.rules.version,
@@ -191,7 +204,7 @@ fn replay<T: Eq + std::fmt::Debug>(
 fn signed_payments_and_expiry() {
     let mut r = Rules::rule19_devnet([0x43; 32]);
     exercise(r.clone());
-    r.version = 20;
+    r.version = chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
     r.currency_asset = chain_tx::ids::asset_6529();
     exercise(r);
 }
@@ -447,4 +460,137 @@ fn old_wallets_and_settlements_cross_the_rule_boundary() {
     assert_eq!(bond(&s, &provider, &cur).unwrap().status, 5);
     assert_eq!(money::balance(&s, H::Address, &provider, &cur).unwrap(), prior + ONE);
     assert_eq!(money::balance(&s, H::Bond, &provider, &cur).unwrap(), 0);
+}
+
+#[test]
+fn deposit_decides_before_the_ticket_expires() {
+    use chain_exec::halt_clock;
+    use chain_state::queue;
+    let r = chain_tx::actions::rules(&Rules::v1(chain_tx::actions::NET));
+    assert!(chain_tx::ai_payments::extended(&r));
+    let mut s = State::new();
+    let p = Params::lone(r);
+    let mut env = Env {
+        params: &p,
+        block: Block { height: 9, time_ms: NOW },
+        tdh: &HeldLists::new(),
+        entry_ordinal: &EntryOrdinal::new(),
+    };
+    let cur = p.currency_asset;
+    let (who, payer) = seed(&mut s, cur);
+    let provider = address_word(&who.address());
+    send(&mut s, &env, &who, 0, 0x1006, vec![N(2 * ONE)]);
+    send(&mut s, &env, &who, 1, 0x1008, vec![N(ONE)]);
+    let signer = SessionKey::from_seed(b"payment key");
+    let expires = NOW + 40 * DAY;
+    let key =
+        S(vec![N(2), Value::b32(&signer.public_key()), N(expires.into()), N(70 * ONE), N((expires / 1000).into())]);
+    let funds = if cur == chain_tx::ids::asset_fake6529() { 49 * ONE } else { 50 * ONE };
+    use chain_exec::handlers::ai_payments::legacy as migration;
+    let funding =
+        vec![Value::b32(&[0; 32]), Value::b32(&cur), N(funds), N(ONE), L(vec![key]), L(vec![Value::b32(&provider)])];
+    assert!(migration::converting(&s, &p.rules).unwrap());
+    expect_tx(&mut s, &env, &payer, 0, 0x1018, funding.clone(), 0x305c);
+    let mut turns = 0;
+    loop {
+        turns += 1;
+        assert!(turns <= 400);
+        env.block.time_ms += 30000;
+        env.block.height += 1;
+        let report = migration::run(&mut s, &env, migration::LIMIT).unwrap();
+        assert!(report.steps > 0 && report.work > 0 && report.work <= migration::LIMIT);
+        if report.finished {
+            break;
+        }
+    }
+    let funded = env.block.time_ms;
+    println!("INDEX|{turns}|{funded}");
+    assert!(!migration::converting(&s, &p.rules).unwrap());
+    let id = send(&mut s, &env, &payer, 1, 0x1018, funding);
+    let d = chain_tx::ids::object_id(&id, 0, 0x120b);
+    let mut t = chain_tx::ai_payments::Ticket {
+        id: d,
+        provider,
+        face: funds + ONE / 2,
+        minimum: ONE,
+        prob: 1 << 62,
+        nonce: 0,
+        expires: NOW + 2 * DAY,
+        receipt: [3; 32],
+        rand: [4; 32],
+        index: 0,
+        sig: vec![],
+    };
+    for nonce in 1..100 {
+        t.nonce = nonce;
+        t.sig = signer.sign(&t.digest(&p.network_id)).to_vec();
+        if t.wins() {
+            break;
+        }
+    }
+    assert!(t.wins());
+    let ticket = S(vec![
+        Value::b32(&d),
+        Value::b32(&provider),
+        N(t.face),
+        N(t.minimum),
+        N(t.prob.into()),
+        N(t.nonce.into()),
+        N(t.expires.into()),
+        Value::b32(&t.receipt),
+        Value::b32(&t.rand),
+        N(0),
+        Value::Bytes(t.sig.clone()),
+    ]);
+    send(&mut s, &env, &who, 2, 0x101b, vec![L(vec![ticket])]);
+
+    let owner = address_word(&payer.address());
+    let decision = queue::AI_DECIDING;
+    let reclaim = queue::AI_RECLAIM;
+    let deposit_key = [&keys::family::DEPOSIT_ESCROW.to_be_bytes()[..], &cur, &d].concat();
+    let used_key = [&keys::family::REDEEMED_TICKET.to_be_bytes()[..], &cur, &t.digest(&p.network_id)].concat();
+    assert!(s.get(&used_key).unwrap().is_some());
+    assert!(s.get(&deposit_key).unwrap().is_some());
+    assert_eq!(money::balance(&s, H::PayerDeposit, &d, &cur).unwrap(), 0);
+    assert_eq!(money::balance(&s, H::TicketReserve, &d, &cur).unwrap(), ONE / 2);
+    assert_eq!(queue::head(&s, decision).unwrap().pending, 1);
+    assert_eq!(queue::head(&s, reclaim).unwrap().pending, 1);
+    let buyer = money::balance(&s, H::Address, &owner, &cur).unwrap();
+    let vendor = money::balance(&s, H::Address, &provider, &cur).unwrap();
+    for (q, kind, due, width) in [(decision, 0x0f3b, funded + DAY, 3_600_000), (reclaim, 0x0f53, NOW + 2 * DAY, DAY)] {
+        let close = (due / width + 1) * width;
+        let apply = |s: &mut dyn chain_state::state::StateWrite, e: &Env<'_>| {
+            if q == decision {
+                halt_clock::deadlines(s, e, 100_000_000)
+            } else {
+                halt_clock::reclaim(s, e, 100_000_000)
+            }
+        };
+        let item = queue::item(&s, q, due / width, 0).unwrap();
+        assert_eq!((item.kind, item.due_time), (kind, due));
+        for at in [due - 1, due, close - 1] {
+            env.block.time_ms = at;
+            assert!(apply(&mut s, &env).unwrap().ran.is_empty());
+            assert!(s.get(&used_key).unwrap().is_some());
+            assert_eq!(s.get(&deposit_key).unwrap().is_some(), q == decision);
+        }
+        env.block.time_ms = close;
+        replay(&mut s, |view| {
+            let mut overlay = Overlay::new(view);
+            let r = apply(&mut overlay, &env).unwrap();
+            assert_eq!(r.ran, vec![(due / width, 0)]);
+            assert_eq!(r.work, 80_000);
+            (r, overlay.into_diff())
+        });
+        assert_eq!(queue::head(&s, q).unwrap().pending, 0);
+        assert!(s.get(&deposit_key).unwrap().is_none());
+        assert_eq!(s.get(&used_key).unwrap().is_some(), q == decision);
+        assert_eq!(money::balance(&s, H::Address, &owner, &cur).unwrap(), buyer + ONE / 2);
+        assert_eq!(money::balance(&s, H::Address, &provider, &cur).unwrap(), vendor);
+        assert_eq!(money::balance(&s, H::TicketReserve, &d, &cur).unwrap(), 0);
+        let settled = s.roots();
+        assert!(apply(&mut s, &env).unwrap().ran.is_empty());
+        assert_eq!(s.roots(), settled);
+        println!("PAYEND|{kind:04X}|{q}|{due}|{close}|80000|deposit_decides_before_the_ticket_expires");
+    }
 }

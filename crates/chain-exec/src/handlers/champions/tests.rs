@@ -1171,7 +1171,7 @@ mod settled_changes {
         assert!(original.get(&birth).unwrap().is_none());
         assert!(mark::creation_commitment(&original, &C).is_err());
         let change = wire::parse(wire::CHARTER, &reveal()).unwrap();
-        for version in [19, 20] {
+        for version in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
             let mut r = Rules::v1(chain_tx::ids::NETWORK_ID_CHAIN_1);
             for v in 1..=version {
                 r.version = v;
@@ -1180,9 +1180,9 @@ mod settled_changes {
                     r.apply_params(&e).unwrap();
                 }
             }
-            if version == 20 {
+            if version == chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION {
                 r.currency_asset = chain_tx::ids::asset_6529();
-                r.min_tx_rule_version = 20;
+                r.min_tx_rule_version = chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
                 r.issuance_start_day = 20810;
             }
             assert!(r.joint_19() && r.runs(wire::CHARTER, 1));
@@ -1241,7 +1241,7 @@ mod settled_changes {
             shared::{class, node, Policy, PolicyMember, PolicyNode, MEMBER_WALLET},
             versions,
         };
-        for version in [19, 20] {
+        for version in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
             let mut r = Rules::v1(chain_tx::ids::NETWORK_ID_CHAIN_1);
             for v in 1..=version {
                 r.version = v;
@@ -1250,9 +1250,9 @@ mod settled_changes {
                     r.apply_params(&e).unwrap();
                 }
             }
-            if version == 20 {
+            if version == chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION {
                 r.currency_asset = chain_tx::ids::asset_6529();
-                r.min_tx_rule_version = 20;
+                r.min_tx_rule_version = chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
                 r.issuance_start_day = 20810;
             }
             assert!(

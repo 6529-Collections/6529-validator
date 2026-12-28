@@ -1,3 +1,4 @@
+import { tr } from "./language.js";
 // Tor speed: a "Test Tor speed" button in the Network page's Tor
 // section. The node runs the test (POST
 // /api/v1/control with tor_speed_start or tor_speed_cancel, and GET
@@ -39,7 +40,7 @@ export const REFUSED = {
   TOR_NOT_READY: "Tor isn't ready yet.",
   RUNNING: "A test is already running.",
 };
-const refusedWords = (why) => REFUSED[why] || "The validator didn't start the test.";
+const refusedWords = (why) => REFUSED[why] || tr("The validator didn't start the test.");
 
 // Why a way didn't measure, or the test stopped (TorSpeedWay.why,
 // TorSpeedView.failed_why): "Not measured: <words>." on the card,
@@ -65,7 +66,7 @@ const cliWhy = (why) => (why === "SIGNING" ? "a vote was due, so it stopped itse
 // service answered through it (NO_SERVICE with connected_ms): the bridge
 // itself works, so it says so.
 const notWords = (w, words) => (w.why === "NO_SERVICE" && w.connected_ms != null
-  ? `it connected in ${secs(w.connected_ms)}, but a test service couldn't be reached through it within 2 minutes` : words(w.why));
+  ? tr`it connected in ${secs(w.connected_ms)}, but a test service couldn't be reached through it within 2 minutes` : words(w.why));
 
 // The ways, by name: a table row's, after "through" in a sentence, and the
 // copied text's heading.
@@ -77,7 +78,7 @@ const WAY = {
 const wayOf = (code) => WAY[code] || WAY.NODE;
 // A way the validator's Tor goes already (TorSpeedWay.why SAME_AS_NODE):
 // the first way measured it.
-const sameWords = (code) => `the same as this validator's Tor (it goes through ${code === "SNOWFLAKE" ? "Snowflake" : "an obfs4 bridge"})`;
+const sameWords = (code) => tr`the same as this validator's Tor (it goes through ${code === "SNOWFLAKE" ? "Snowflake" : "an obfs4 bridge"})`;
 
 const BRIDGE = { snowflake: "Snowflake", webtunnel: "WebTunnel" };
 
@@ -89,7 +90,7 @@ export function reachWords(w) {
     : null;
   // a proxy combines with either: "through a bridge (Snowflake) and a
   // proxy", "through a proxy"
-  return w.proxy ? (way ? `${way} and a proxy` : "through a proxy") : way || "directly";
+  return w.proxy ? (way ? tr`${way} and a proxy` : "through a proxy") : way || "directly";
 }
 // The validator's own way, said in its row and the copied heading.
 const nodeWords = (w) => `${reachWords(w)}, ${w.vanguards === "FULL" ? "full" : "lite"} vanguards`;
@@ -179,15 +180,15 @@ function table(r) {
   const group = (name, k, first) => h("tbody",
     h("tr.tsgroup", h("th", { colspan: "3", scope: "rowgroup" }, name)),
     done.map((w) => h("tr", label(w, first), h("td.tst", cell(w.set.one_hop && w.set.one_hop[k])), h("td.tst", cell(w.set.four_hops && w.set.four_hops[k])))));
-  return h("table.tspeed", { "aria-label": "Tor speed by way" },
-    h("thead", h("tr", h("td"), h("th", { scope: "col" }, "One Tor hop"), h("th", { scope: "col" }, "Four hops"))),
+  return h("table.tspeed", { "aria-label": tr("Tor speed by way") },
+    h("thead", h("tr", h("td"), h("th", { scope: "col" }, tr("One Tor hop")), h("th", { scope: "col" }, tr("Four hops")))),
     done.length ? [group(`A vote (${size(r.vote_bytes)})`, "vote", true), group(`A small block (${size(r.block_bytes)})`, "block", false)] : null,
     // each way's own path's rate, from its one-hop times
     done.some((w) => w.circuit_rate) ? h("tbody",
-      h("tr.tsgroup", h("th", { colspan: "3", scope: "rowgroup" }, "One Tor circuit's rate, estimated")),
+      h("tr.tsgroup", h("th", { colspan: "3", scope: "rowgroup" }, tr("One Tor circuit's rate, estimated"))),
       done.filter((w) => w.circuit_rate).map((w) => h("tr", label(w, false), h("td.tst", { colspan: "2" }, rateCell(w))))) : null,
     not.length ? h("tbody", not.map((w) => h("tr", label(w, !done.length), h("td.tsnot", { colspan: "2" },
-      w.why === "SAME_AS_NODE" ? `${sameWords(w.way).charAt(0).toUpperCase()}${sameWords(w.way).slice(1)}.` : `Not measured: ${notWords(w, whyWords)}.`)))) : null);
+      w.why === "SAME_AS_NODE" ? `${sameWords(w.way).charAt(0).toUpperCase()}${sameWords(w.way).slice(1)}.` : tr`Not measured: ${notWords(w, whyWords)}.`)))) : null);
 }
 
 // Each way's slow and lost messages through four hops, in one line: how
@@ -204,8 +205,8 @@ function slowLines(r) {
     const arrived = slow.filter((x) => x.arrived && x.ms <= 30000);
     const parts = [];
     if (slow.length) parts.push(`${fmt(slow.length)}${all ? ` of ${fmt(all)}` : ""} ${slow.length === 1 && !all ? "message" : "messages"} took over 5 s${arrived.length ? `, the slowest ${secs(Math.max(...arrived.map((x) => x.ms)))}` : ""}`);
-    if (lost) parts.push(`${fmt(lost)} didn't arrive within 30 s, so the times leave ${lost === 1 ? "it" : "them"} out`);
-    return h("p.cap.mt8", `Through ${wayOf(w.way).short}: ${parts.join("; ")}.`);
+    if (lost) parts.push(tr`${fmt(lost)} didn't arrive within 30 s, so the times leave ${lost === 1 ? "it" : "them"} out`);
+    return h("p.cap.mt8", tr`Through ${wayOf(w.way).short}: ${parts.join("; ")}.`);
   });
 }
 
@@ -289,23 +290,23 @@ export function torSpeed(S, A, O, o = {}) {
   const intro = "It times a vote and a small block through Tor, to one validator and through four in a row. It tries three ways: this validator's own Tor, a Snowflake bridge and an obfs4 bridge. It takes about 8 to 9 minutes, 15 at most.";
   if (v.state === "RUNNING") {
     const pctDone = v.total > 0 ? (100 * v.done) / v.total : 0;
-    const left = v.eta_secs != null ? (v.eta_secs >= 90 ? ` About ${Math.round(v.eta_secs / 60)} minutes left.` : " About a minute left.") : "";
+    const left = v.eta_secs != null ? (v.eta_secs >= 90 ? tr` About ${Math.round(v.eta_secs / 60)} minutes left.` : tr(" About a minute left.")) : "";
     return h("div.tspeedbox",
-      h("h3.tspeedtitle", "Testing Tor speed"),
-      h("p.cap.mt4", `${v.step ? `Now through ${wayOf(v.step).short}. ` : ""}${fmt(v.done)} of ${fmt(v.total)} messages measured.${left}`),
+      h("h3.tspeedtitle", tr("Testing Tor speed")),
+      h("p.cap.mt4", `${v.step ? tr`Now through ${wayOf(v.step).short}. ` : ""}${fmt(v.done)} of ${fmt(v.total)} messages measured.${left}`),
       bar(pctDone, "mt8"),
-      admin ? h("p.mt8", h("button#tspeed-cancel.linkbtn", { type: "button", onclick: cancel }, "Cancel")) : null);
+      admin ? h("p.mt8", h("button#tspeed-cancel.linkbtn", { type: "button", onclick: cancel }, tr("Cancel"))) : null);
   }
   // a result of this release's shape; one an earlier release kept has no
   // ways, and the node drops it on upgrade
   const r = v.result && Array.isArray(v.result.ways) ? v.result : null;
-  const button = admin ? h("button#tspeed-start.btn.btn-sm.btn-ghost", { type: "button", onclick: start }, h("span", r ? "Test again" : "Test Tor speed")) : null;
+  const button = admin ? h("button#tspeed-start.btn.btn-sm.btn-ghost", { type: "button", onclick: start }, h("span", r ? tr("Test again") : tr("Test Tor speed"))) : null;
   const stopped = v.state === "CANCELLED" ? "Test cancelled." : v.state === "FAILED" ? `The test stopped: ${whyWords(v.failed_why)}.` : null;
   // A test stopped after a way measured keeps that way's times (a newer
   // result than the run's start; the rows say which ways it didn't
   // reach); stopped before, the times shown are the test before's.
   const fresh = r && v.started_unix != null && r.finished_unix != null && r.finished_unix >= v.started_unix;
-  if (!r) return h("div.tspeedbox", h("h3.tspeedtitle", "Tor speed"), h("p.cap.mt4", stopped || intro), button ? h("div.mt8", button) : null, why);
+  if (!r) return h("div.tspeedbox", h("h3.tspeedtitle", tr("Tor speed")), h("p.cap.mt4", stopped || intro), button ? h("div.mt8", button) : null, why);
   // Where the browser can't copy (a page reached over the home network
   // without https has no clipboard), it says so and shows the text to
   // select.
@@ -315,24 +316,24 @@ export function torSpeed(S, A, O, o = {}) {
     type: "button",
     onclick: async (e) => {
       const b = e.currentTarget;
-      if (await copyText(text)) { b.lastChild.textContent = "Copied"; return; }
+      if (await copyText(text)) { b.lastChild.textContent = tr("Copied"); return; }
       // kept in the page's state, so the next redraw keeps the text shown
       S.torCopyFailed = r.finished_unix;
       A.rerender();
     },
-  }, h("span", failed ? "Not copied" : "Copy results"));
+  }, h("span", failed ? tr("Not copied") : tr("Copy results")));
   const when = r.finished_unix != null ? `${localDate(r.finished_unix)}, ${here(r.finished_unix)}` : null;
   return h("div.tspeedbox",
-    h("div.tspeedhead", h("h3.tspeedtitle", "Tor speed"), when ? h("span.cap", when) : null),
-    stopped ? h("p.cap.mt4", fresh ? stopped : `${stopped} The times below are from the test before.`) : null,
-    h("p.cap.mt8", "One Tor hop: a message from one validator to another. Four hops: passed on by four validators in a row, as a vote crosses the network. Each cell gives the typical time, then the slowest."),
+    h("div.tspeedhead", h("h3.tspeedtitle", tr("Tor speed")), when ? h("span.cap", when) : null),
+    stopped ? h("p.cap.mt4", fresh ? stopped : tr`${stopped} The times below are from the test before.`) : null,
+    h("p.cap.mt8", tr("One Tor hop: a message from one validator to another. Four hops: passed on by four validators in a row, as a vote crosses the network. Each cell gives the typical time, then the slowest.")),
     table(r),
     // what the rates are, under them; whose path a bridge's is
     r.ways.some(gaveRate) ? h("p.cap.mt8", `${RATE_IS}${r.ways.some((w) => w.way !== "NODE" && gaveRate(w)) ? ` ${RATE_PATH}` : ""}`) : null,
-    r.ways.some((w) => w.set && under(w)) ? h("p.cap.mt4", "Below the minimum, this validator may vote late.") : null,
+    r.ways.some((w) => w.set && under(w)) ? h("p.cap.mt4", tr("Below the minimum, this validator may vote late.")) : null,
     slowLines(r),
     h("div.btns.mt12", copy, button),
     failed ? h("pre.tspeedtext", text) : null,
     why,
-    h("p.cap.mt8", `Copy results also copies the times for a large block (${size(r.large_bytes || 16384)}), how soon a new Tor address was reachable, and each slow message.`));
+    h("p.cap.mt8", tr`Copy results also copies the times for a large block (${size(r.large_bytes || 16384)}), how soon a new Tor address was reachable, and each slow message.`));
 }

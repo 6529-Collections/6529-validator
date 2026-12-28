@@ -117,7 +117,6 @@ fn schedule() -> Schedule {
     let time = rows[17].activation_time_ms + DAY_MS;
     rows.push(Entry::new(19, Rules::draft_entry(), slot, time));
     assert!(!versions::dormant(19));
-    assert_eq!(chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION, 20);
     let normal = Schedule::new(rows.clone(), NET);
     // The old rehearsal omits 46 registered joint-rule keys. Only the
     // explicit rehearsal reader can interpret this private file.
@@ -125,22 +124,26 @@ fn schedule() -> Schedule {
     let preview = Schedule::rule19_devnet(rows.clone(), NET);
     assert!(preview.check().is_empty());
     let active = preview.rules_at(slot).unwrap();
-    let mut switched = active.clone();
-    switched.version = 20;
-    switched.min_tx_rule_version = 20;
-    switched.issuance_start_day = ((time + DAY_MS) / DAY_MS) as u32;
+    let (next_slot, next_time) = chain_tx::schedule::rows_to_switch(&mut rows, DAY_MS / u64::from(active.slot_ms));
+    let held = chain_tx::schedule::rules_before_switch(active);
+    let mut switched = held.clone();
+    switched.version = chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
+    switched.min_tx_rule_version = chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
+    switched.issuance_start_day = (next_time / DAY_MS) as u32;
     switched.currency_asset = chain_tx::ids::asset_6529();
-    let before = active.params();
+    let before = held.params();
     let delta: Vec<_> = switched.params().into_iter().filter(|p| !before.contains(p)).collect();
     assert_eq!(delta.len(), 3);
-    let next_slot = slot + DAY_MS / u64::from(active.slot_ms);
-    rows.push(Entry::new(20, delta, next_slot, time + DAY_MS));
+    rows.push(Entry::new(chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION, delta, next_slot, next_time));
     let bytes = encode_schedule_file(&rows).unwrap();
     let carried = Schedule::new(decode_schedule_file(&bytes).unwrap(), NET);
-    assert_eq!(
-        carried.check(),
-        ["entry 18: 46 registered keys without a value", "entry 19: 46 registered keys without a value"]
-    );
+    let missing = (18..rows.len()).map(|i| {
+        // The next row also needs the storage cap, panel limit, five
+        // agreement times and six bridge settings missing from this file.
+        let count = if i == 18 { 46 } else { 46 + 2 + 5 + 6 };
+        format!("entry {i}: {count} registered keys without a value")
+    });
+    assert_eq!(carried.check(), missing.collect::<Vec<_>>());
     let next = Schedule::rule19_devnet(decode_schedule_file(&bytes).unwrap(), NET);
     assert!(next.check().is_empty());
     for (schedule, at, expect) in [(&preview, slot, active), (&next, next_slot, &switched)] {

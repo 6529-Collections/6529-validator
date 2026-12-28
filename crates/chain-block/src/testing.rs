@@ -154,12 +154,16 @@ pub fn authorization(w: &Wallet, version: u64, pubkeys: &[[u8; 48]]) -> Authoriz
 /// authorization binds its NETWORK_ID and, from rc.18, its family's
 /// registry domain (8.1).
 pub fn authorization_in(domain: &B32, w: &Wallet, version: u64, pubkeys: &[[u8; 48]]) -> Authorization {
+    authorization_on(&NID, domain, w, version, pubkeys)
+}
+
+fn authorization_on(network: &B32, domain: &B32, w: &Wallet, version: u64, pubkeys: &[[u8; 48]]) -> Authorization {
     let keys = pubkeys
         .iter()
         .map(|pk| AuthKey {
             pubkey: *pk,
             share: 1,
-            pop: sign(&pop_digest(&NID, &validator_key_id(pk), &w.address()), &[(pk, 1)]),
+            pop: sign(&pop_digest(network, &validator_key_id(pk), &w.address()), &[(pk, 1)]),
         })
         .collect();
     let mut it = Authorization {
@@ -173,7 +177,7 @@ pub fn authorization_in(domain: &B32, w: &Wallet, version: u64, pubkeys: &[[u8; 
         limited_key: None,
         wallet_signature: [0; 65],
     };
-    it.wallet_signature = w.sign(&it.digest(&NID, domain));
+    it.wallet_signature = w.sign(&it.digest(network, domain));
     it
 }
 
@@ -228,9 +232,13 @@ pub fn roster_file() -> Vec<u8> {
 /// [`roster_file`], its chain authorizations signed in registry domain
 /// `domain`.
 pub fn roster_file_in(domain: &B32) -> Vec<u8> {
+    roster_file_on(&NID, domain)
+}
+
+fn roster_file_on(network: &B32, domain: &B32) -> Vec<u8> {
     let mut accounts: Vec<GenesisAccount> = (0..6u8)
         .map(|i| GenesisAccount {
-            auth: authorization_in(domain, &validator(i), 1, &[[0x10 + 2 * i; 48], [0x11 + 2 * i; 48]]),
+            auth: authorization_on(network, domain, &validator(i), 1, &[[0x10 + 2 * i; 48], [0x11 + 2 * i; 48]]),
             weight: 100 + 10 * u64::from(i),
         })
         .collect();
@@ -323,7 +331,7 @@ impl Owned {
     /// A transaction's header alone never enables them. Keep the ordinary
     /// path for historic and deliberately invalid fixtures.
     fn body_roots_at(&self, rules: Option<&Rules>) -> BodyRoots {
-        let rehearsal = rules.filter(|r| r.private_base_19() || r.private_full_19());
+        let rehearsal = rules.filter(|r| r.private_base_19() || r.private_full_19() || chain_tx::actions::active(r));
         body_roots(&self.block.body, |index, item| -> Result<B32, ()> {
             let tx = match rehearsal {
                 Some(active) => SignedTx::decode_admitted(item, active),
@@ -344,7 +352,7 @@ impl Owned {
     fn seal_at(&mut self, rules: Option<&Rules>) {
         self.block.header.body_root = self.body_roots_at(rules).body_root;
         self.block.header.body_bytes = self.block.body.encoded_len() as u32;
-        let digest = proposal_digest(&NID, self.block.header.slot, &self.root());
+        let digest = proposal_digest(&self.block.header.network_id, self.block.header.slot, &self.root());
         self.block.header.signature = sign(&digest, &[(&self.signer, 1)]);
     }
 
@@ -439,9 +447,10 @@ pub fn genesis(sched: &Schedule) -> Anchor {
 /// builds it.
 pub fn genesis_in(sched: &Schedule, domain: &B32) -> Anchor {
     let schedule = encode_schedule_file(&sched.entries()[..1]).unwrap();
-    let roster = roster_file_in(domain);
+    let network = &sched.rules(0).unwrap().network_id;
+    let roster = roster_file_on(network, domain);
     let files = GenesisFiles { reservations: None, roster: &roster, schedule: &schedule };
-    anchor::build(&NID, domain, &files, &Keyed).unwrap()
+    anchor::build(network, domain, &files, &Keyed).unwrap()
 }
 
 impl Chain {
@@ -567,7 +576,7 @@ impl Chain {
     pub fn draft_by(&self, slot: u64, body: Body, p: RosterEntry) -> Owned {
         let rules = self.sched.rules_at(slot).unwrap();
         let epoch = self.sched.epoch(slot).unwrap();
-        let reveal = sign(&randao::digest(&NID, epoch), &[(&p.pubkey, 1)]);
+        let reveal = sign(&randao::digest(&rules.network_id, epoch), &[(&p.pubkey, 1)]);
         let mix = randao::next_mix(&chain_state::randao::state(&self.state).unwrap().mix, &reveal);
         let time = self.sched.slot_start_ms(slot).unwrap();
         let context = BlockContext {
@@ -594,7 +603,7 @@ impl Chain {
         let resources =
             rules.fee_resources.iter().map(|(id, _)| ResourceUse { resource: *id, ..ResourceUse::default() }).collect();
         let header = SignedBlockHeader {
-            network_id: NID,
+            network_id: rules.network_id,
             rule_version: rules.version,
             slot,
             height: self.height + 1,
@@ -645,7 +654,7 @@ impl Chain {
     }
 
     pub fn judge_at(&self, b: &Owned, now_slot: u64) -> Verdict {
-        match match_bytes(&b.block.encode(), &NID, &self.sched, &Keyed) {
+        match match_bytes(&b.block.encode(), &self.sched.rules(0).unwrap().network_id, &self.sched, &Keyed) {
             Ok(m) => apply_block(&self.parent(), &m, now_slot, &self.inputs()).unwrap(),
             Err(bad) => Verdict::BadCopy(bad),
         }
@@ -699,7 +708,7 @@ impl Chain {
             vote,
             committees: 1 << c,
             counts: vec![1; members.len()],
-            signature: sign(&vote.digest(&NID), &counted),
+            signature: sign(&vote.digest(&self.sched.rules_at(slot).unwrap().network_id), &counted),
         }
     }
 }

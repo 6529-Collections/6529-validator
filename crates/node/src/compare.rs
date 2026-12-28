@@ -1,5 +1,5 @@
 //! The blind gate's view of this node's signer state (P53 §12 item 1,
-//! ARCHITECTURE.md §2.8): the comparator may read 6529.io's values for
+//! ARCHITECTURE.md §2.8): the legacy comparator may read external values for
 //! cycle N only once every key on this node closed N, its vote published
 //! or its NOT_SIGNED settled. `compare::BlindToken::issue` reads this view,
 //! and reads it again on every use.

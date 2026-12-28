@@ -189,7 +189,7 @@ const ROW6: u32 = 6;
 
 /// The additional rows in this crate, before the closed switch. Check
 /// each by name and compare the seat parameters with row 6.
-const EXTRA_ROWS: [&str; 13] = [
+const EXTRA_ROWS: [&str; 14] = [
     "waves, groups and decisions",
     "handle claims limited by TDH",
     "shared accounts, passkeys and rules on any wallet",
@@ -203,6 +203,7 @@ const EXTRA_ROWS: [&str; 13] = [
     "submission edits, delayed large payments, founder-run champions, and co-signing through a wallet's own rules with the take-back that sticks",
     "the 6529 NFT content changes, the listed contracts, the outbox and the bridge, decision export and delivery jobs, the strict Escrow read, batch payments, messaging devices, 6529 Approvals v2, curation and private groups",
     "wallet delegates, public posts, champion listings, network proposals, allowances, hashlocks, asset settings, stored orders, indexed blobs, edition rights, locks and attestor sets",
+    "Ethereum dates, storage, AI, NFT instruments and NETWORK instructions",
 ];
 
 /// The crate's rule version for the file's `version`: the same below the

@@ -65,6 +65,48 @@ fn proposal(extra: J) -> J {
     req
 }
 
+/// Both transactions the group's epoch key signs have the same fee and
+/// signing requirements at draft and review, including when the fee
+/// falls back to the group's payer wallet. A read supplies no signature.
+#[test]
+fn a_group_can_review_both_unsigned_epoch_transactions() {
+    let commit = proposal(json!({
+        "opType": "KEY_EPOCH_COMMIT",
+        "body": {
+            "g": h32(&G), "n": 2, "refSlot": "1", "entryHash": h32(&[3; 32]),
+            "epochCommitment": h32(&[4; 32]), "nextKey": h32(&epoch_key().public_key()),
+            "nextInbox": h32(&[5; 32]), "nextRelay": h32(&[6; 32]),
+        },
+    }));
+    for held in [0, u128::MAX / 4] {
+        let hub = groups_hub("group-review", held);
+        for op in [&proposal(json!({})), &commit] {
+            let draft = post(&hub, "/v1/draft", op);
+            assert_eq!(draft.status, 200, "{}", String::from_utf8_lossy(&draft.body));
+            let d = &draft.json()["data"];
+            let request = json!({ "unsigned": d["unsigned"], "signatures": [] });
+            let reply = post(&hub, "/v1/describe", &request);
+            assert_eq!(reply.status, 200);
+            let r = &reply.json()["data"];
+            assert_eq!(r["txId"], d["txId"]);
+            assert_eq!(r["typedData"], d["typedData"]);
+            assert_eq!(r["header"]["keyType"], pg::KEY_TYPE_EPOCH);
+            assert_eq!(r["complete"], false);
+            assert_eq!(r["ready"], false);
+            assert_eq!(r["submit"], json!([]));
+            assert_eq!(r["admission"], J::Null);
+            assert_eq!(r["room"], 0);
+            assert_eq!(r["roomPasskey"], 0);
+            assert_eq!(r["fee"]["sizeBytes"], d["fee"]["sizeBytes"]);
+            assert_eq!(r["fee"]["payer"], d["feePayer"]);
+            assert_eq!(r["nonce"]["next"], d["envelope"]["header"]["nonce"]);
+            assert_eq!(r["nonce"]["state"], "ready");
+            assert_eq!(r["workOk"], true);
+            assert_eq!(r["fee"]["payer"]["kind"], if held == 0 { "wallet" } else { "identity" });
+        }
+    }
+}
+
 /// A submit of `unsigned` with one keyType-4 signature.
 fn submitted(unsigned: &J, sig: [u8; 64]) -> J {
     json!({ "unsigned": unsigned, "signatures": [{ "role": 0, "keyType": 4, "sig": h(&sig) }] })

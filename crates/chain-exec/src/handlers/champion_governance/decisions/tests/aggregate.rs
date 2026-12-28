@@ -11,7 +11,7 @@ fn totals(p: &Params) -> (Vec<u8>, Vec<u8>) {
 
 #[test]
 fn first_real_charge_pairs_an_explicit_zero_with_the_fee() {
-    for v in [19, 20] {
+    for v in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
         let p = profile(v);
         let (mut s, list) = setup(5, &p);
         context(&p, &list, |cx| {
@@ -161,7 +161,7 @@ fn grant_day_cold_warm_replay_and_missing_history() {
     use crate::champions::{check_cap, envelope, grant_day_work, Whose};
     let who = Whose { champion: ID, wallet: [ID[0]; 20], via_wallet: false };
     let key = keys::champion(&ID);
-    for version in [19, 20] {
+    for version in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
         let p = profile(version);
         let (mut state, _) = setup(5, &p);
         let (paid, fee) = totals(&p);
@@ -236,7 +236,7 @@ fn grant_day_keeps_prior_principal_and_fee() {
 
 #[test]
 fn grant_day_reservation_is_confined_to_direct_unsponsored_term_keys() {
-    for version in [18, 19, 20] {
+    for version in [18, 19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
         let p = profile(version);
         for own_champion in [false, true] {
             for term_key in [0, 6100] {

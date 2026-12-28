@@ -139,6 +139,7 @@ fn import_entry(s: &mut State, d: &B32, label: &str, author: &B32, i: u32, rows:
         created_ms: MON_23 - 30 * DAY,
         result_time: 0,
         rank: 0,
+        act_hash: None,
     };
     typed::put(s, &keys::entry(&e), &entry).unwrap();
     typed::put(s, &keys::decision_entry_at(d, i), &DecisionEntryAt { entry_id: e }).unwrap();
@@ -218,6 +219,7 @@ fn imported() -> Imported {
         pause_seq: 3,
         live_pauses: 0,
         left_height: 0,
+        ever_main_stage: None,
     };
     typed::put(&mut s, &keys::decision(&d), &decision).unwrap();
     let (artist_a, artist_b) = (id("artist a"), id("artist b"));

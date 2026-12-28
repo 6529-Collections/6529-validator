@@ -61,6 +61,61 @@ pub fn key_faults(r: &Rules, has: &dyn Fn(u16) -> bool) -> Vec<&'static str> {
 }
 
 pub type Pair = (u16, u16);
+
+/// An action for a named receiver. The destination contract interprets
+/// the payload. There is no value, general call, fee or return leg.
+pub const OUTBOUND: Pair = (0x0D20, 1);
+
+/// Stable across block roots, proof formats and senders.
+pub fn outbound_event_id(network_id: &B32, proposal: &B32) -> B32 {
+    let mut preimage = b"6529.Outbound.v1".to_vec();
+    preimage.extend_from_slice(network_id);
+    preimage.extend_from_slice(&account());
+    preimage.extend_from_slice(proposal);
+    keccak256(&preimage)
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Outbound {
+    pub destination_chain_id: u64,
+    pub receiver: [u8; 20],
+    pub action_type: B32,
+    pub payload_hash: B32,
+    pub valid_from_ms: u64,
+    pub valid_until_ms: u64,
+}
+
+impl Outbound {
+    pub fn parse(body: &Value) -> Option<Self> {
+        let [chain, recipient, ty, payload, start, end] = body.as_struct()? else { return None };
+        let action = Self {
+            destination_chain_id: chain.as_uint()?.try_into().ok()?,
+            receiver: recipient.as_bytes()?.try_into().ok()?,
+            action_type: ty.as_b32()?,
+            payload_hash: payload.as_b32()?,
+            valid_from_ms: start.as_uint()?.try_into().ok()?,
+            valid_until_ms: end.as_uint()?.try_into().ok()?,
+        };
+        (action.destination_chain_id != 0
+            && action.receiver != [0; 20]
+            && action.action_type != ZERO32
+            && action.payload_hash != ZERO32
+            && action.valid_from_ms < action.valid_until_ms)
+            .then_some(action)
+    }
+
+    pub fn value(&self) -> Value {
+        Value::Struct(vec![
+            Value::Uint(self.destination_chain_id.into()),
+            Value::Bytes(self.receiver.to_vec()),
+            Value::b32(&self.action_type),
+            Value::b32(&self.payload_hash),
+            Value::Uint(self.valid_from_ms.into()),
+            Value::Uint(self.valid_until_ms.into()),
+        ])
+    }
+}
+
 pub const FREEZE_APPLY: Pair = (0x110E, 1);
 pub const FREEZE_LIFT: Pair = (0x110F, 1);
 
@@ -99,6 +154,7 @@ const ACTIONS: &[Names] = &[
     action!((0x0D07, 1), "EthRegisterEnd", "RegisterEnd", "ethRegisterEnd"),
     action!((0x1305, 1), "BridgeLineSet", "BridgeLine", "bridgeLineSet"),
     action!((0x1306, 1), "BridgeLineMove", "BridgeMove", "bridgeLineMove"),
+    action!(OUTBOUND, "OutboundAuthorize", "Outbound", "outboundAuthorize"),
 ];
 pub fn names(pair: Pair) -> Option<&'static Names> {
     ACTIONS.iter().find(|a| a.pair == pair)
@@ -124,7 +180,7 @@ const BRIDGE_ACTIONS: [Pair; 5] = [
 // A pause is never a direct transaction. Both commands need the whole
 // NETWORK proposal path, including the ability to vote and execute.
 fn pause_proposals(r: &Rules) -> bool {
-    matches!(r.version, 19 | 20)
+    matches!(r.joint_version(), 19 | 20)
         && r.joint_19()
         && r.network()
         && OPS.iter().all(|&(op, v)| r.runs(op, v))
@@ -151,7 +207,12 @@ pub(crate) fn proposal_primary(r: &Rules, primary: &str) -> bool {
 }
 
 pub fn listed(r: &Rules, pair: Pair) -> bool {
-    if pair == PAIR {
+    if pair == (crate::actions::REGISTER_END, 1) && crate::actions::active(r) {
+        return bridge_proposals(r) && !r.runs(pair.0, pair.1);
+    }
+    if pair == OUTBOUND {
+        r.outbound_authorizations() && bridge_proposals(r) && !r.runs(OUTBOUND.0, OUTBOUND.1)
+    } else if pair == PAIR {
         r.network()
     } else {
         (matches!(pair, FREEZE_APPLY | FREEZE_LIFT) && pause_proposals(r))
@@ -182,8 +243,9 @@ pub fn execute_bound(r: &Rules) -> (u64, u64) {
     };
     if bridge_proposals(r) {
         let mut bound = base;
-        for (op, _) in BRIDGE_ACTIONS {
-            if let Some((work, state)) = crate::r19_bridge::network_work(op) {
+        let register = (crate::r19_bridge::REGISTER, 1);
+        for (op, _) in BRIDGE_ACTIONS.into_iter().chain(listed(r, register).then_some(register)) {
+            if let Some((work, state)) = crate::r19_bridge::network_work_in(op, r) {
                 bound.0 = bound.0.max(crate::work::NetworkQuotes::W1.execute + work);
                 bound.1 = bound.1.max(state);
             }
@@ -228,6 +290,14 @@ pub fn structs() -> Vec<(&'static str, Fields)> {
     for a in ACTIONS {
         if a.pair != PAIR {
             let fields = match a.pair {
+                OUTBOUND => vec![
+                    ("destinationChainId", Uint(64)),
+                    ("receiver", Ty::Address),
+                    ("actionType", BytesN(32)),
+                    ("payloadHash", BytesN(32)),
+                    ("validFromMs", Uint(64)),
+                    ("validUntilMs", Uint(64)),
+                ],
                 FREEZE_APPLY | FREEZE_LIFT => vec![("championId", BytesN(32))],
                 _ => crate::r19_bridge::network_fields(a.pair.0).expect("registered NETWORK action"),
             };
@@ -308,6 +378,16 @@ impl NetworkAction {
     pub fn hash(&self) -> Option<B32> {
         registry().hash_struct(names(self.pair)?.body, &self.body).ok()
     }
+    /// A register CLEAR checks both the held bit and the original deadline.
+    pub fn guard_work_in(&self, r: &Rules) -> u64 {
+        if self.pair == (crate::r19_bridge::REGISTER, 1)
+            && crate::r19_bridge::registered_ends(r)
+            && self.body.as_struct().and_then(|fields| fields.get(2)).and_then(Value::as_uint) == Some(1)
+        {
+            return 2 * r.prices().read();
+        }
+        self.guard_work()
+    }
     /// Draft charges for carried data, register and move checks at creation.
     pub fn guard_work(&self) -> u64 {
         match self.pair {
@@ -359,7 +439,7 @@ impl NetworkCreate {
         ]
     }
     pub fn check(&self, _rules: &Rules) -> Result<(), Reject> {
-        if _rules.joint_19() && !listed(_rules, self.action.pair) {
+        if (_rules.joint_19() || self.action.pair == OUTBOUND) && !listed(_rules, self.action.pair) {
             return Err(Reject::field(codes::BAD_ENUM, 3, 0));
         }
         if self.account == ZERO32 {
@@ -371,7 +451,9 @@ impl NetworkCreate {
         if !matches!(self.action.pair, PAIR | FREEZE_APPLY | FREEZE_LIFT) {
             let code = self.action.pair.0;
             let body = &self.action.body;
-            if matches!(code, 0x0D03 | 0x0D04) {
+            if self.action.pair == OUTBOUND {
+                Outbound::parse(body).ok_or(field(5, 0))?;
+            } else if matches!(code, 0x0D03 | 0x0D04) {
                 let ethereum =
                     crate::r19_bridge::ethereum_body(code, body, _rules).map_err(|e| Reject::field(e.code, 5, 0))?;
                 if let crate::r19_bridge::Ethereum::Approve(call) = ethereum {
@@ -604,8 +686,12 @@ mod tests {
     #[test]
     fn network_pairs_and_budget_survive_the_currency_switch() {
         let old = Rules::rule19_devnet([7; 32]);
-        let mut next =
-            Rules { version: 20, min_tx_rule_version: 20, currency_asset: crate::ids::asset_6529(), ..old.clone() };
+        let mut next = Rules {
+            version: crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION,
+            min_tx_rule_version: crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION,
+            currency_asset: crate::ids::asset_6529(),
+            ..old.clone()
+        };
         let pairs = [0x0D03, 0x0D04, 0x0D05, 0x0D07, 0x0D08, 0x110E, 0x110F, 0x1305, 0x1306];
         for r in [&old, &next] {
             let exec = Op::ProposalExecute2([1; 32]);
@@ -629,7 +715,7 @@ mod tests {
         older.define(crate::versions::definition(18).unwrap());
         assert_eq!(execute_bound(&older), (39200, 102));
         for a in ACTIONS {
-            assert!(listed(&r, a.pair));
+            assert_eq!(listed(&r, a.pair), a.pair != OUTBOUND);
             assert!(!listed(&older, a.pair));
             if matches!(a.pair.0, 0x0D03 | 0x0D04) {
                 continue;
@@ -713,9 +799,9 @@ mod bridge_proposals_tests {
                 r.apply_params(&values).unwrap();
             }
         }
-        if version == 20 {
+        if version == crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION {
             r.currency_asset = crate::ids::asset_6529();
-            r.min_tx_rule_version = 20;
+            r.min_tx_rule_version = crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
             r.issuance_start_day = 20_810;
         }
         assert_eq!(r.joint_19(), version >= 19);
@@ -765,6 +851,64 @@ mod bridge_proposals_tests {
             op_version: OPS[0].1,
             body: Op::NetworkCreate(c.clone()).to_value(),
             signatures: vec![],
+        }
+    }
+
+    #[test]
+    fn outbound_is_only_a_nested_network_instruction_in_the_bridge_profile() {
+        for version in 0..=crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION + 1 {
+            assert_eq!(crate::versions::allows_outbound(version), version == 20);
+        }
+        assert!(!crate::versions::allows_outbound(u32::MAX));
+        let material = Outbound {
+            destination_chain_id: 31_337,
+            receiver: [7; 20],
+            action_type: keccak256(b"6529.SetRecord.v1"),
+            payload_hash: keccak256(&[1; 32]),
+            valid_from_ms: 12_345,
+            valid_until_ms: 13_789,
+        };
+        let action = NetworkAction { pair: OUTBOUND, body: material.value() };
+        assert_eq!(Outbound::parse(&action.body), Some(material.clone()));
+        let raw = action.encode().unwrap();
+        assert_eq!(raw.len(), 108);
+        assert_eq!(decode(OUTBOUND, &raw), Some(material.value()));
+        assert_eq!(action.stored_bytes(), Some(raw));
+        let named = names(OUTBOUND).unwrap();
+        let tag = b"OutboundAuthorizeBody(uint64 destinationChainId,address receiver,bytes32 actionType,bytes32 payloadHash,uint64 validFromMs,uint64 validUntilMs)";
+        assert_eq!(registry().type_hash(named.body), keccak256(tag));
+        let c = proposal(action);
+        for rules in [
+            joint(18),
+            joint(19),
+            joint(20),
+            joint(crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION),
+            Rules::rule19_preview([7; 32]),
+            Rules::rule19_devnet([7; 32]),
+        ] {
+            let allowed = rules.version == 20;
+            assert!(!rules.runs(OUTBOUND.0, 1));
+            assert!(!rules.accepts_op(OUTBOUND.0, 1));
+            assert_eq!(c.check(&rules).is_ok(), allowed);
+            let tx = frame(&rules, &c);
+            let bytes = tx.encode().unwrap();
+            let got = SignedTx::decode_admitted(&bytes, &rules);
+            if allowed {
+                assert_eq!(got.unwrap(), tx);
+            } else {
+                assert!(got.is_err());
+            }
+        }
+        for invalid in [
+            Outbound { destination_chain_id: 0, ..material.clone() },
+            Outbound { receiver: [0; 20], ..material.clone() },
+            Outbound { action_type: ZERO32, ..material.clone() },
+            Outbound { payload_hash: ZERO32, ..material.clone() },
+            Outbound { valid_until_ms: material.valid_from_ms, ..material.clone() },
+            Outbound { valid_from_ms: material.valid_until_ms + 1, ..material.clone() },
+        ] {
+            let bad = proposal(NetworkAction { pair: OUTBOUND, body: invalid.value() });
+            assert!(bad.check(&joint(20)).is_err());
         }
     }
 
@@ -845,10 +989,14 @@ mod bridge_proposals_tests {
             assert!(!listed(&preview, (c.action.pair.0, 2)));
             assert!(!preview.runs(c.action.pair.0, 1));
         }
-        for version in [19, 20] {
+        for version in [19, 20, crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
             let r = joint(version);
-            let expected =
+            let mut expected =
                 vec![PAIR, FREEZE_APPLY, FREEZE_LIFT, (0x0D03, 1), (0x0D04, 1), (0x0D05, 1), (0x1305, 1), (0x1306, 1)];
+            if version == 20 {
+                expected.insert(6, (0x0D07, 1));
+                expected.push(OUTBOUND);
+            }
             assert_eq!(listed_pairs(&r).collect::<Vec<_>>(), expected);
             let base = proposal(NetworkAction::main_stage([3; 32]));
             let main = frame(&r, &base);
@@ -933,7 +1081,7 @@ mod bridge_proposals_tests {
         }
         assert_eq!(measured, (517_400, 4096));
         assert_eq!(execute_bound(&preview), measured);
-        for version in [19, 20] {
+        for version in [19, 20, crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
             let mut r = joint(version);
             let expected = measured;
             assert_eq!(execute_bound(&r), expected);
@@ -948,7 +1096,7 @@ mod bridge_proposals_tests {
 
     #[test]
     fn selected_names_and_versions_never_open_an_unrelated_action() {
-        for version in [19, 20] {
+        for version in [19, 20, crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
             let r = joint(version);
             let good = frame(&r, &proposal(NetworkAction::main_stage([7; 32])));
             let mut header_bytes = Vec::new();
@@ -960,7 +1108,8 @@ mod bridge_proposals_tests {
             assert_eq!(&bytes[inner..inner + 2], &PAIR.0.to_be_bytes());
             assert_eq!(&bytes[inner + 2..inner + 4], &1u16.to_be_bytes());
             for a in ACTIONS {
-                let allowed = matches!(a.pair, PAIR | FREEZE_APPLY | FREEZE_LIFT)
+                let allowed = (version == 20 && matches!(a.pair, OUTBOUND | (0x0D07, 1)))
+                    || matches!(a.pair, PAIR | FREEZE_APPLY | FREEZE_LIFT)
                     || CANDIDATES.contains(&a.pair)
                     || matches!(a.pair, (CALL | VOID, 1));
                 assert_eq!(proposal_primary(&r, a.create), allowed);
@@ -985,7 +1134,7 @@ mod bridge_proposals_tests {
     #[test]
     fn typed_actions_keep_their_identity_across_the_currency_switch() {
         let early = joint(19);
-        let later = joint(20);
+        let later = joint(crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION);
         let mut domain_hashes = std::collections::BTreeSet::new();
         let mut payload_hashes = std::collections::BTreeSet::new();
         for a in forms() {
@@ -1040,7 +1189,7 @@ mod bridge_proposals_tests {
 
     #[test]
     fn network_calls_verify_original_data_before_storing_only_its_hash() {
-        for version in [19, 20] {
+        for version in [19, 20, crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
             let r = joint(version);
             let too_short = proposal(eth_call(&[1], 604_799, 86_400, 0));
             assert_eq!(too_short.check(&r), Err(field(5, 0)));
@@ -1077,7 +1226,7 @@ mod bridge_proposals_tests {
 
     #[test]
     fn network_call_and_void_fit_existing_reservation_and_refuse_direct_headers() {
-        for version in [19, 20] {
+        for version in [19, 20, crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
             let r = joint(version);
             let exec = Op::ProposalExecute2([1; 32]);
             assert_eq!(execute_bound(&r), (517_400, 4096));
@@ -1125,7 +1274,7 @@ mod bridge_proposals_tests {
     #[test]
     fn pause_body_needs_a_full_proposal_on_both_sides_of_the_switch() {
         let prior = joint(18);
-        for version in [19, 20] {
+        for version in [19, 20, crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
             let r = joint(version);
             assert!(pause_proposals(&r));
             // A displaced period on APPLY and a ready-list append on LIFT

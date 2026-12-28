@@ -67,12 +67,12 @@
 //! committed length is written to `ingest.commit` (a temporary file renamed
 //! over the old one), before the call returns.
 //!
-//! On open the file is read through. A torn tail after the committed
-//! length, and any record after the last commit, is truncated away, so a
-//! crash at any point loses at most the segment being written. A record
-//! that fails its check inside the committed length, a file shorter than
-//! it, or commits that do not link make the store refuse to open: that is
-//! corruption, not a crash.
+//! On open the file is read through. A torn tail beyond the committed
+//! length and complete records of an unfinished segment are truncated.
+//! Without a commit pointer, recovery requires a clean read through EOF.
+//! A failed record check then leaves the file intact for repair. The store
+//! also refuses to open if a check fails within the committed length, the
+//! file is shorter than that length, or commits do not link.
 //!
 //! A write that fails inside the process (a full disk, an I/O error) is
 //! rolled back before the error is returned: the file is truncated to the
@@ -797,34 +797,50 @@ fn check_follows(last: Option<&Commit>, s: &Segment) -> Result<()> {
             )));
         }
     }
-    let mut previous: Option<(u64, u64)> = None;
+    check_log_count(c, s.logs.len() as u64)?;
+    let mut previous = None;
     for l in &s.logs {
-        if l.block_number < c.from || l.block_number > c.to {
-            return Err(Error::store(format!("a log of block {} in segment {}-{}", l.block_number, c.from, c.to)));
-        }
-        if previous.is_some_and(|p| p >= l.position()) {
-            return Err(Error::store(format!("logs out of order at {:?}", l.position())));
-        }
-        if l.topics.len() > 4 {
-            return Err(Error::store("a log with more than four topics"));
-        }
-        if u32::try_from(l.tx_index).is_err() || u32::try_from(l.log_index).is_err() {
-            return Err(Error::store(format!(
-                "the log at {:?} has txIndex {} or logIndex {} past 32 bits; refused, not truncated",
-                l.position(),
-                l.tx_index,
-                l.log_index
-            )));
-        }
-        if c.addresses.binary_search(&l.address).is_err() {
-            return Err(Error::store(format!("a log of {} outside the segment's address set", l.address)));
-        }
+        check_log(c, l, previous)?;
         previous = Some(l.position());
     }
     for b in &s.boundaries {
         if b.number.saturating_add(1) < c.from || b.number.saturating_add(1) > c.to {
             return Err(Error::store(format!("boundary of day {} outside segment {}-{}", b.day, c.from, c.to)));
         }
+    }
+    Ok(())
+}
+
+fn check_log_count(c: &Commit, actual: u64) -> Result<()> {
+    if c.stats.logs != actual {
+        return Err(Error::store(format!(
+            "segment {}-{} has {actual} logs, but its commit records {}",
+            c.from, c.to, c.stats.logs
+        )));
+    }
+    Ok(())
+}
+
+fn check_log(c: &Commit, l: &IngestedLog, previous: Option<(u64, u64)>) -> Result<()> {
+    if l.block_number < c.from || l.block_number > c.to {
+        return Err(Error::store(format!("a log of block {} in segment {}-{}", l.block_number, c.from, c.to)));
+    }
+    if previous.is_some_and(|p| p >= l.position()) {
+        return Err(Error::store(format!("logs out of order at {:?}", l.position())));
+    }
+    if l.topics.len() > 4 {
+        return Err(Error::store("a log with more than four topics"));
+    }
+    if u32::try_from(l.tx_index).is_err() || u32::try_from(l.log_index).is_err() {
+        return Err(Error::store(format!(
+            "the log at {:?} has txIndex {} or logIndex {} past 32 bits; refused, not truncated",
+            l.position(),
+            l.tx_index,
+            l.log_index
+        )));
+    }
+    if c.addresses.binary_search(&l.address).is_err() {
+        return Err(Error::store(format!("a log of {} outside the segment's address set", l.address)));
     }
     Ok(())
 }
@@ -901,8 +917,8 @@ impl Store {
     ///
     /// [`Error::Store`] when another process (or another `Store` in this
     /// one) has it open, on an I/O failure, a foreign file or one of an
-    /// older format, a record that fails its check before the last commit,
-    /// or commits that do not link.
+    /// older format, a damaged record within the committed length or when
+    /// the commit pointer is missing, or commits that do not link.
     pub fn open(dir: &Path) -> Result<Store> {
         std::fs::create_dir_all(dir).map_err(|e| Error::store(format!("{}: {e}", dir.display())))?;
         let lock_path = dir.join(LOCK_NAME);
@@ -918,15 +934,28 @@ impl Store {
         }
         let path = dir.join(FILE_NAME);
         let io = |e: std::io::Error| Error::store(format!("{}: {e}", path.display()));
-        let mut file =
-            OpenOptions::new().read(true).write(true).create(true).truncate(false).open(&path).map_err(io)?;
-        let len = file.metadata().map_err(io)?.len();
-        if len == 0 {
-            file.write_all(MAGIC).map_err(io)?;
-            file.sync_all().map_err(io)?;
-        }
         let pointer = dir.join(POINTER_NAME);
         let committed = read_pointer(&pointer)?;
+        let mut file = OpenOptions::new()
+            .read(true)
+            .write(true)
+            .create(committed.is_none())
+            .truncate(false)
+            .open(&path)
+            .map_err(io)?;
+        let len = file.metadata().map_err(io)?.len();
+        // Before the first pointer, a stop can leave just a prefix of
+        // the header. Complete only that prefix, without replacing bytes.
+        if committed.is_none() && len < MAGIC.len() as u64 {
+            let n = len as usize;
+            let mut prefix = [0u8; MAGIC.len()];
+            file.read_exact(&mut prefix[..n]).map_err(io)?;
+            if prefix[..n] != MAGIC[..n] {
+                return Err(Error::store(format!("{} is not an ingestion store", path.display())));
+            }
+            file.write_all(&MAGIC[n..]).map_err(io)?;
+            file.sync_all().map_err(io)?;
+        }
         let mut store = Store {
             path: path.clone(),
             pointer,
@@ -947,7 +976,15 @@ impl Store {
             steps: std::sync::Mutex::new(Vec::new()),
         };
         let (keep, torn_at) = store.load()?;
-        if let (Some(c), Some(t)) = (committed, torn_at) {
+        if let Some(t) = torn_at {
+            // A failed read can also be damage before a later commit.
+            // Only the pointer establishes that these bytes are expendable.
+            let Some(c) = committed else {
+                return Err(Error::store(format!(
+                    "{}: damaged record at byte {t} with no commit pointer, leaving the file intact for repair",
+                    path.display()
+                )));
+            };
             if t < c {
                 return Err(Error::store(format!(
                     "{}: a record at byte {t} fails its check inside the committed length {c}",
@@ -985,8 +1022,8 @@ impl Store {
         Ok(store)
     }
 
-    /// Reads the whole file, building the index; returns the length to keep
-    /// and the offset of a torn or corrupt record, if one ends the file.
+    /// Builds the index and returns the length to keep and the offset of
+    /// the first torn or corrupt record, if any.
     fn load(&mut self) -> Result<(u64, Option<u64>)> {
         let mut reader = Reader::new(&self.path)?;
         let mut kept = MAGIC.len() as u64;
@@ -1259,21 +1296,49 @@ impl Store {
         Ok(())
     }
 
-    /// Calls `f` on each committed log of blocks `[from, to]`, in order,
-    /// read from the file.
+    /// Check the entire committed prefix, including the end of a segment
+    /// that straddles the requested range. Only filter the output. Callers
+    /// discard their accumulated results if any check fails.
     fn each_log(&self, from: u64, to: u64, mut f: impl FnMut(IngestedLog)) -> Result<()> {
         let mut reader = Reader::new(&self.path)?;
-        let committed_to = self.commits.last().map_or(0, |c| c.to);
-        while let Next::Record(body, _) = reader.next()? {
-            if body[0] == KIND_LOG {
-                let l = Payload::new(&body[1..]).log()?;
-                if l.block_number > committed_to || l.block_number > to {
-                    break;
+        let mut commits = self.commits.iter();
+        let mut expected = commits.next();
+        let mut previous = None;
+        let mut count = 0;
+        while reader.offset < self.committed {
+            let body = match reader.next()? {
+                Next::Record(body, end) if end <= self.committed => body,
+                _ => return Err(Error::store("an incomplete or damaged record inside the committed length")),
+            };
+            let mut p = Payload::new(&body[1..]);
+            match body[0] {
+                KIND_LOG => {
+                    let c = expected.ok_or_else(|| Error::store("a log after the last indexed commit"))?;
+                    let l = p.log()?;
+                    p.finish()?;
+                    check_log(c, &l, previous)?;
+                    previous = Some(l.position());
+                    count += 1;
+                    if (from..=to).contains(&l.block_number) {
+                        f(l);
+                    }
                 }
-                if l.block_number >= from {
-                    f(l);
+                KIND_COMMIT => {
+                    let c = p.commit()?;
+                    p.finish()?;
+                    if Some(&c) != expected {
+                        return Err(Error::store("a stored commit differs from the index"));
+                    }
+                    check_log_count(&c, count)?;
+                    expected = commits.next();
+                    count = 0;
                 }
+                KIND_BOUNDARY | KIND_FLOORS | KIND_LINK | KIND_AGREEMENT => {}
+                k => return Err(Error::store(format!("unknown record kind {k}"))),
             }
+        }
+        if expected.is_some() {
+            return Err(Error::store("a missing indexed commit"));
         }
         Ok(())
     }
@@ -1282,7 +1347,8 @@ impl Store {
     ///
     /// # Errors
     ///
-    /// [`Error::Store`] on an I/O failure or a record that does not decode.
+    /// [`Error::Store`] on I/O failure, an incomplete or damaged committed
+    /// record, or a mismatch with the indexed segments or their log counts.
     pub fn logs(&self, from: u64, to: u64) -> Result<Vec<IngestedLog>> {
         let mut out = Vec::new();
         self.each_log(from, to, |l| out.push(l))?;
@@ -1344,8 +1410,9 @@ impl Store {
 
     /// Takes an anchored bundle as the store's first segment, of mode
     /// [`SegmentMode::ProofAnchored`], recorded with the mainnet schedule
-    /// and this build's fork horizon (the proven statement's program
-    /// carries one, P53 §4.6). A checked scan then continues from the
+    /// and this release's fallback fork horizon (`ScanConfig::mainnet`),
+    /// whatever the horizon in force: the proven statement's program
+    /// carries its own (P53 §4.6). A checked scan then continues from the
     /// bundle's last block, linking to its hash.
     ///
     /// # Errors
@@ -1513,6 +1580,8 @@ impl SegmentSink for Store {
                 return Err(Error::store("a log at or before the last stored one"));
             }
         }
+        let mut commit = Vec::new();
+        encode_commit(&mut commit, &segment.commit)?;
         let mut records = Vec::with_capacity(segment.logs.len() + segment.boundaries.len() + 1);
         for l in &segment.logs {
             let mut w = Vec::new();
@@ -1524,9 +1593,7 @@ impl SegmentSink for Store {
             encode_boundary(&mut w, b);
             records.push((KIND_BOUNDARY, w));
         }
-        let mut w = Vec::new();
-        encode_commit(&mut w, &segment.commit);
-        records.push((KIND_COMMIT, w));
+        records.push((KIND_COMMIT, commit));
         self.append(&records)?;
         self.index(segment);
         Ok(())
@@ -1583,8 +1650,8 @@ impl Reader {
         Ok(Reader { inner, offset: MAGIC.len() as u64, path: path.to_path_buf() })
     }
 
-    /// The next record, the end of the file, or a torn tail (a record cut
-    /// short or failing its check at the end of the file).
+    /// The next record, the end of the file, or a damaged record. A bad
+    /// length or check does not establish where the file ends.
     fn next(&mut self) -> Result<Next> {
         let mut len = [0u8; 4];
         match read_full(&mut self.inner, &mut len) {
@@ -1708,8 +1775,15 @@ fn index_of<T: PartialEq>(all: &[T], v: &T) -> u8 {
     all.iter().position(|x| x == v).expect("a listed value") as u8
 }
 
-fn encode_schedule(w: &mut Vec<u8>, s: &Schedule) {
-    put_u8(w, s.entries().len() as u8);
+// The store format uses one byte for each of these counts.
+fn commit_counts(addresses: usize, entries: usize) -> Result<(u8, u8)> {
+    let addresses = u8::try_from(addresses).map_err(|_| Error::store("too many addresses in a segment"))?;
+    let entries = u8::try_from(entries).map_err(|_| Error::store("too many entries in a fork schedule"))?;
+    Ok((addresses, entries))
+}
+
+fn encode_schedule(w: &mut Vec<u8>, s: &Schedule, entry_count: u8) {
+    put_u8(w, entry_count);
     for (activation, schema) in s.entries() {
         match activation {
             Activation::Block(n) => {
@@ -1732,7 +1806,8 @@ fn encode_schedule(w: &mut Vec<u8>, s: &Schedule) {
     }
 }
 
-fn encode_commit(w: &mut Vec<u8>, c: &Commit) {
+fn encode_commit(w: &mut Vec<u8>, c: &Commit) -> Result<()> {
+    let (address_count, entry_count) = commit_counts(c.addresses.len(), c.schedule.entries().len())?;
     put_u8(w, index_of(&MODES, &c.mode));
     put_u64(w, c.from);
     put_u64(w, c.to);
@@ -1742,11 +1817,11 @@ fn encode_commit(w: &mut Vec<u8>, c: &Commit) {
     put_u64(w, c.anchor.0);
     w.extend_from_slice(c.anchor.1.as_slice());
     put_u8(w, index_of(&ANCHOR_KINDS, &c.anchor_kind));
-    put_u8(w, c.addresses.len() as u8);
+    put_u8(w, address_count);
     for a in &c.addresses {
         w.extend_from_slice(a.as_slice());
     }
-    encode_schedule(w, &c.schedule);
+    encode_schedule(w, &c.schedule, entry_count);
     let s = &c.stats;
     for v in
         [s.blocks, s.bloom_skipped, s.receipt_blocks, s.tx_blocks, s.logs, s.receipt_rlp_bytes, s.receipt_json_bytes]
@@ -1754,6 +1829,7 @@ fn encode_commit(w: &mut Vec<u8>, c: &Commit) {
         put_u64(w, v);
     }
     put_bytes(w, &c.last_header_rlp);
+    Ok(())
 }
 
 /// A cursor over a record's payload; every read is bounds-checked, and
@@ -2037,6 +2113,86 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn a_first_header_resumes_at_each_byte_before_the_first_pointer() {
+        for n in 0..=MAGIC.len() {
+            let dir = tmp(&format!("first-header-{n}"));
+            std::fs::create_dir_all(&dir).unwrap();
+            let path = dir.join(FILE_NAME);
+            std::fs::write(&path, &MAGIC[..n]).unwrap();
+            let mut s = Store::open(&dir).unwrap();
+            assert_eq!(std::fs::read(&path).unwrap(), MAGIC.as_slice());
+            assert_eq!(read_pointer(&s.pointer).unwrap(), Some(MAGIC.len() as u64));
+            assert!(s.commits().is_empty());
+            s.commit(checked(10, 19, vec![log(15, 0)], AnchorKind::LightClient)).unwrap();
+            drop(s);
+            let committed = std::fs::read(&path).unwrap();
+            let s = Store::open(&dir).unwrap();
+            assert_eq!(s.logs(10, 19).unwrap(), vec![log(15, 0)]);
+            assert_eq!(std::fs::read(&path).unwrap(), committed);
+            drop(s);
+            let _ = std::fs::remove_dir_all(&dir);
+        }
+    }
+
+    #[test]
+    fn a_foreign_prefix_or_short_committed_header_is_left_untouched() {
+        let dir = tmp("refuse-short-header");
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join(FILE_NAME);
+        let pointer = dir.join(POINTER_NAME);
+        std::fs::write(&path, b"6529X").unwrap();
+        assert!(matches!(Store::open(&dir), Err(Error::Store(_))));
+        assert_eq!(std::fs::read(&path).unwrap(), b"6529X".as_slice());
+        assert!(!pointer.exists());
+
+        std::fs::remove_file(&path).unwrap();
+        drop(Store::open(&dir).unwrap());
+        let original = std::fs::read(&pointer).unwrap();
+        std::fs::remove_file(&path).unwrap();
+        assert!(matches!(Store::open(&dir), Err(Error::Store(_))));
+        assert!(!path.exists());
+        assert_eq!(std::fs::read(&pointer).unwrap(), original);
+        for n in 0..MAGIC.len() {
+            std::fs::write(&path, &MAGIC[..n]).unwrap();
+            assert!(matches!(Store::open(&dir), Err(Error::Store(_))));
+            assert_eq!(std::fs::read(&path).unwrap(), &MAGIC[..n]);
+            assert_eq!(std::fs::read(&pointer).unwrap(), original);
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn commit_counts_must_fit_one_byte_each() {
+        assert_eq!(commit_counts(255, 255).unwrap(), (255, 255));
+        assert!(matches!(commit_counts(256, 1), Err(Error::Store(_))));
+        // Schedule::new currently allows only strictly increasing schemas.
+        assert!(matches!(commit_counts(1, 256), Err(Error::Store(_))));
+    }
+
+    #[test]
+    fn a_development_segment_at_the_address_limit_survives_reopening() {
+        let dir = tmp("commit-counts");
+        let addresses: Vec<_> = (0..u8::MAX).map(Address::repeat_byte).collect();
+        let segment = || Segment::unchecked((1, 1), h(0), (h(1), 12), &addresses, vec![]).unwrap();
+        {
+            let mut s = Store::open(&dir).unwrap();
+            let committed = std::fs::metadata(s.path()).unwrap().len();
+            let mut oversized = segment();
+            oversized.commit.addresses.push(Address::repeat_byte(u8::MAX));
+            assert!(matches!(s.commit(oversized), Err(Error::Store(_))));
+            assert_eq!(std::fs::metadata(s.path()).unwrap().len(), committed);
+            assert!(s.commits().is_empty());
+            s.commit(segment()).unwrap();
+        }
+        let s = Store::open(&dir).unwrap();
+        assert_eq!(s.commits().len(), 1);
+        assert_eq!(s.commits()[0].addresses(), addresses.as_slice());
+        assert_eq!(s.commits()[0].schedule(), &Schedule::mainnet());
+        drop(s);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
     fn commits_and_floors_survive_reopening() {
         let dir = tmp("reopen");
         {
@@ -2075,6 +2231,52 @@ pub(crate) mod tests {
                 (20, 29, SegmentMode::Checked, AnchorKind::PreMergeAccumulator)
             ]
         );
+        drop(s);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn segment_log_counts_must_match_on_commit_and_reopen() {
+        let dir = tmp("segment-count");
+        let mut s = Store::open(&dir).unwrap();
+        let mut segment = checked(10, 19, vec![log(12, 0)], AnchorKind::LightClient);
+        segment.commit.stats.logs = 0;
+        assert!(matches!(s.commit(segment), Err(Error::Store(_))));
+        assert_eq!(s.log_count(), 0);
+        assert!(s.commits().is_empty());
+
+        // An existing segment with no log records but a nonzero count.
+        let mut body = Vec::new();
+        encode_commit(&mut body, &checked(10, 19, vec![log(12, 0)], AnchorKind::LightClient).commit).unwrap();
+        s.append(&[(KIND_COMMIT, body)]).unwrap();
+        drop(s);
+        assert!(matches!(Store::open(&dir), Err(Error::Store(_))));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn log_reads_require_the_whole_committed_prefix_even_for_a_partial_range() {
+        let dir = tmp("committed-prefix");
+        let mut s = Store::open(&dir).unwrap();
+        let start = contracts::HISTORY_START;
+        s.commit(checked(start, start + 9, vec![], AnchorKind::LightClient)).unwrap();
+        let first_end = s.committed;
+        let logs = vec![log(start + 10, 0), log(start + 15, 1)];
+        s.commit(checked(start + 10, start + 19, logs.clone(), AnchorKind::LightClient)).unwrap();
+        // Bytes outside the committed prefix do not affect the read.
+        s.file.write_all(&[0xaa; 3]).unwrap();
+        let cutoff = start + 12;
+        assert_eq!(s.logs(start, cutoff).unwrap(), logs[..1]);
+        assert_eq!(s.history_commitment(cutoff).unwrap().count, 1);
+        assert!(s.logs(start, start + 9).unwrap().is_empty());
+
+        // A short record and a clean EOF between segments are both
+        // incomplete. Neither may yield a partial list or history root.
+        for end in [s.committed - 1, first_end] {
+            s.file.set_len(end).unwrap();
+            assert!(matches!(s.logs(start, cutoff), Err(Error::Store(_))));
+            assert!(matches!(s.history_commitment(cutoff), Err(Error::Store(_))));
+        }
         drop(s);
         let _ = std::fs::remove_dir_all(&dir);
     }
@@ -2185,6 +2387,44 @@ pub(crate) mod tests {
         assert_eq!(steps(&s), [Step::Sync, Step::Pointer(len)]);
         assert_eq!(std::fs::metadata(s.path()).unwrap().len(), len);
         assert_eq!(read_pointer(&s.pointer).unwrap(), Some(len));
+        drop(s);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_missing_pointer_requires_a_clean_scan_before_recovery() {
+        let dir = tmp("missing-pointer");
+        let file = dir.join(FILE_NAME);
+        let pointer = dir.join(POINTER_NAME);
+        let mut s = Store::open(&dir).unwrap();
+        s.commit(checked(10, 19, vec![log(15, 0)], AnchorKind::LightClient)).unwrap();
+        let first = s.committed as usize;
+        s.commit(checked(20, 29, vec![log(25, 0)], AnchorKind::LightClient)).unwrap();
+        drop(s);
+        let complete = std::fs::read(&file).unwrap();
+        std::fs::remove_file(&pointer).unwrap();
+
+        // A failed check in the first commit and a short final record are
+        // both ambiguous without the pointer. Preserve all bytes on retry.
+        let mut bad_check = complete.clone();
+        bad_check[first - 1] ^= 1;
+        for bytes in [&bad_check[..], &complete[..complete.len() - 1]] {
+            std::fs::write(&file, bytes).unwrap();
+            for _ in 0..2 {
+                assert!(matches!(Store::open(&dir), Err(Error::Store(_))));
+                assert_eq!(std::fs::read(&file).unwrap(), bytes);
+                assert_eq!(read_pointer(&pointer).unwrap(), None);
+            }
+        }
+
+        // A complete file still recovers the missing pointer after sync.
+        std::fs::write(&file, &complete).unwrap();
+        let s = Store::open(&dir).unwrap();
+        let len = complete.len() as u64;
+        assert_eq!((s.commits().len(), s.log_count()), (2, 2));
+        assert_eq!(std::fs::read(&file).unwrap(), complete);
+        assert_eq!(read_pointer(&pointer).unwrap(), Some(len));
+        assert_eq!(*s.steps.lock().unwrap(), [Step::Sync, Step::Pointer(len)]);
         drop(s);
         let _ = std::fs::remove_dir_all(&dir);
     }

@@ -19,9 +19,9 @@ mod mixed_controls {
                 r.apply_params(&values).unwrap();
             }
         }
-        if version == 20 {
+        if version == chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION {
             r.currency_asset = ids::asset_6529();
-            r.min_tx_rule_version = 20;
+            r.min_tx_rule_version = chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
             r.issuance_start_day = 20_810;
         }
         assert_eq!(r.joint_19(), version >= 19);
@@ -69,7 +69,7 @@ mod mixed_controls {
         .unwrap();
         a.entries.push(Op::RatingSet(r));
         wire(&a,"0000000507010001000000590101b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1ed34c09054688ddbbd73af85730b954bc123fee11e0687271c0f03d27ba9c951000000034172740000000000000001000000000000000007010001000000560201b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1000000000000000000000000000000000000000000000000000000000000000000000000ffffffffffffffff00000000000000000606000100000055d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d100000001e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e100000000000000010000000000000000010606000100000055d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d100000001e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2000000000000000200000000000000000107010001000000590101b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2ed34c09054688ddbbd73af85730b954bc123fee11e0687271c0f03d27ba9c9510000000341727400000000000000010000000000000000");
-        for v in [19, 20] {
+        for v in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
             let p = config_for(v);
             let mut h = wallet_header();
             h.rule_version = v;
@@ -189,7 +189,7 @@ mod mixed_controls {
 
     #[test]
     fn mixed_trial_interleaved_membership_at_both_votes() {
-        for v in [19, 20] {
+        for v in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
             let p = config_for(v);
             let mut h = wallet_header();
             h.rule_version = v;
@@ -301,7 +301,7 @@ mod mixed_controls {
             }
         }
         let mut h = wallet_header();
-        for v in [19, 20] {
+        for v in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
             h.rule_version = v;
             chain_tx::decision_ops::check_config(&d.config, 6, &h, &config_for(v).rules).unwrap();
         }
@@ -310,7 +310,7 @@ mod mixed_controls {
     }
     #[test]
     fn mixed_trial_approve_two_winners_in_order_and_same_work() {
-        for v in [19, 20] {
+        for v in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
             for scope in [SCOPE_DECISION, crate::decisions::SCOPE_ENTRY] {
                 for inverse in [false, true] {
                     let (s, lists, mut a) = approve_world(2, scope);
@@ -361,7 +361,7 @@ mod mixed_controls {
     }
     #[test]
     fn mixed_trial_approve_ending_before_last_rolls_back_every_item() {
-        for v in [19, 20] {
+        for v in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
             let (s, lists, a) = approve_world(1, SCOPE_DECISION);
             let p = config_for(v);
             let mut h = wallet_header();
@@ -533,7 +533,7 @@ mod mixed_controls {
     fn mixed_trial_matches_client_and_direct_order() {
         let (s, lists, a) = sample();
         wire(&a,"0000000407010001000000590101b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1ed34c09054688ddbbd73af85730b954bc123fee11e0687271c0f03d27ba9c951000000034172740000000000000001000000000000000007010001000000560201b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1000000000000000000000000000000000000000000000000000000000000000000000000ffffffffffffffff00000000000000000606000100000055d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d100000001e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e100000000000000010000000000000000010606000100000055d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d100000001e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e20000000000000002000000000000000001");
-        for v in [19, 20] {
+        for v in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
             let p = config_for(v);
             let mut h = wallet_header();
             h.rule_version = v;
@@ -720,7 +720,7 @@ mod mixed_controls {
             expected.push(0);
             assert_eq!(variant(1, expected), None);
             all.entries.push(child.clone());
-            for version in [19, 20] {
+            for version in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
                 let p = config_for(version);
                 let r = &p.rules;
                 let mut h = wallet_header();
@@ -742,7 +742,7 @@ mod mixed_controls {
         fn poll_uses_each_snapshot_cluster_once_per_poll_in_order() {
             let (s, lists, mut a) = poll_world();
             a.entries.extend([ballot(Q, SECOND, 0x8000_0001, 0), ballot(Q, THIRD, 2, 0), ballot(OTHER, ADDR, 4, 0)]);
-            for v in [19, 20] {
+            for v in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
                 let p = config_for(v);
                 let mut h = wallet_header();
                 h.rule_version = v;

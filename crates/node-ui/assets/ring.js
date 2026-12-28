@@ -1,3 +1,4 @@
+import { tr } from "./language.js";
 // The certificate ring's popup: pointing at a piece of the ring, tapping
 // it or reaching it with the arrow keys says whose it is, its TDH and
 // share, whether it signed and when its vote arrived, and how many of its
@@ -113,23 +114,23 @@ function signedRoots(m, a) {
 function copyBtn(ctx, wallet) {
   const failed = ctx.S.ringCopyFailed === wallet;
   return [h("button.copy", {
-    type: "button", "aria-label": failed ? "Not copied: the full address follows" : `Copy the full address of ${short(wallet)}`,
+    type: "button", "aria-label": failed ? tr("Not copied: the full address follows") : tr`Copy the full address of ${short(wallet)}`,
     onclick: async (e) => {
       const b = e.currentTarget;
       const ok = await copyText(wallet);
-      if (ok) { b.lastChild.textContent = "Copied"; b.setAttribute("aria-label", "Copied"); return; }
+      if (ok) { b.lastChild.textContent = tr("Copied"); b.setAttribute("aria-label", "Copied"); return; }
       ctx.S.ringCopyFailed = wallet;
       ctx.A.rerender();
     },
-  }, icon("copy", ""), h("span", failed ? "Not copied" : "Copy")), failed ? h("span.mono.fulladdr", wallet) : null];
+  }, icon("copy", ""), h("span", failed ? tr("Not copied") : tr("Copy"))), failed ? h("span.mono.fulladdr", wallet) : null];
 }
 
 // Who an account is: yours, its name once the chain has names, else its
 // short address, the full one to copy. many: this node's keys are on more
 // than one account, so each of yours says which it is.
-const whoText = (a, many) => (a.own ? (many ? `Your identity ${short(a.wallet)}` : "Your identity") : a.name ? `${a.name} ${short(a.wallet)}` : short(a.wallet));
+const whoText = (a, many) => (a.own ? (many ? tr`Your identity ${short(a.wallet)}` : tr("Your identity")) : a.name ? `${a.name} ${short(a.wallet)}` : short(a.wallet));
 function whoOf(ctx, a, many) {
-  if (a.own) return [h("b", "Your identity"), many ? h("span.dim", ` ${short(a.wallet)}`) : null, many ? copyBtn(ctx, a.wallet) : null];
+  if (a.own) return [h("b", tr("Your identity")), many ? h("span.dim", ` ${short(a.wallet)}`) : null, many ? copyBtn(ctx, a.wallet) : null];
   return [h("b", a.name || short(a.wallet)), a.name ? h("span.dim", ` ${short(a.wallet)}`) : null, copyBtn(ctx, a.wallet)];
 }
 
@@ -140,10 +141,10 @@ const shareOf = (x) => (x >= 0.1995 && x < 0.2 ? `${(Math.floor(x * 10000) / 100
 // What an account is on the day, one plain line each.
 export function accountLines(m, a) {
   const of = m.ringArgs.shareOf || "of the TDH";
-  const lines = [`${fmt(a.tdh)} TDH, ${shareOf(a.weight / m.w)} ${of}.`];
+  const lines = [tr`${fmt(a.tdh)} TDH, ${shareOf(a.weight / m.w)} ${of}.`];
   if (a.limit === "CUT") lines.push(`The 19.99% limit cut it to ${fmt(a.weight)}.`);
   else if (a.limit === "GROUP") lines.push(`It is in a group of identities the 19.99% limit cut: only ${fmt(a.weight)} of it counts.`);
-  else if (a.limit === "EXEMPT") lines.push("Never limited: the 6529 Network holds it.");
+  else if (a.limit === "EXEMPT") lines.push(tr("Never limited: the 6529 Network holds it."));
   const { lead, other } = signedRoots(m, a);
   const r = lead || other;
   const when = r && r.first_unix != null ? (a.own ? ` at ${here(r.first_unix)}` : `. Its vote arrived at ${here(r.first_unix)}`) : "";
@@ -152,10 +153,10 @@ export function accountLines(m, a) {
   const said = a.own && m.ringArgs.ownSaid ? `${m.ringArgs.ownSaid.charAt(0).toUpperCase()}${m.ringArgs.ownSaid.slice(1)}.` : null;
   // "Didn't sign" only on the day's record of who signed, a FINAL
   // certificate above 2/3 (rc.26); after the close, before it, not known.
-  lines.push(lead ? `Signed${when}.` : other ? `Signed another result${when}.` : said || (!m.ringArgs.closed ? "Not signed yet." : m.ringArgs.known === false ? "Not known here yet." : "Didn't sign."));
+  lines.push(lead ? tr`Signed${when}.` : other ? tr`Signed another result${when}.` : said || (!m.ringArgs.closed ? tr("Not signed yet.") : m.ringArgs.known === false ? tr("Not known here yet.") : tr("Didn't sign.")));
   // its keys, once any of them signed
   const k = sum((a.signed || []).map((x) => x.keys || 0));
-  if (k && a.keys > 1) lines.push(`${fmt(k)} of its ${fmt(a.keys)} keys signed.`);
+  if (k && a.keys > 1) lines.push(tr`${fmt(k)} of its ${fmt(a.keys)} keys signed.`);
   return lines;
 }
 
@@ -240,7 +241,7 @@ export function pagedList(S, A, id, items, row, label) {
   // the list and its next page, siblings under the ring's row of links
   // (views.js ringFoot)
   return [list, left > 0
-    ? h("p.ringpage", h("span", `${fmt(shown)} of ${fmt(items.length)} shown.`), " ", h("button.linkbtn", { type: "button", "aria-controls": `${id}-list`, onclick: more }, `Show ${fmt(Math.min(PAGE, left))} more`))
+    ? h("p.ringpage", h("span", tr`${fmt(shown)} of ${fmt(items.length)} shown.`), " ", h("button.linkbtn", { type: "button", "aria-controls": `${id}-list`, onclick: more }, tr`Show ${fmt(Math.min(PAGE, left))} more`))
     : null];
 }
 
@@ -278,15 +279,15 @@ function chainFig(S, A, mm, o) {
   const row = (x) => {
     const own = x.keys.some((k) => mine.has(k));
     const a = named.get(String(x.account).toLowerCase());
-    const who = own ? [h("b", "Your identity")] : [h("b", (a && a.name) || short(x.account)), a && a.name ? h("span.dim", ` ${short(x.account)}`) : null, copyBtn(ctx, x.account)];
+    const who = own ? [h("b", tr("Your identity"))] : [h("b", (a && a.name) || short(x.account)), a && a.name ? h("span.dim", ` ${short(x.account)}`) : null, copyBtn(ctx, x.account)];
     // what its TDH does for the day: none on its first day, and with no
     // signature on the chain in the past day only toward 3/4 of the list's
     const counts = x.first ? " Its first day on the list: it counts from the next day." : !x.active ? " It hasn't signed on the 6529 chain in the past day, so its signature doesn't count today." : "";
-    return h("li", h("div.ringwho", who), h("p", `${fmt(x.weight)} TDH, ${plural(x.keys.length, "validator")}.${counts}`));
+    return h("li", h("div.ringwho", who), h("p", tr`${fmt(x.weight)} TDH, ${plural(x.keys.length, "validator")}.${counts}`));
   };
   const ring = h("div.ring", { "data-key": id }, h("div.ringbox", svg));
   ring.ringMore = listButton(open, ids.length, false, () => showAll(!open), id);
-  ring.ringList = open ? [h("p.ringhead", `The ${plural(ids.length, "identity", "identities")} on the 6529 chain's list for ${dayDate(mm.day)}, heaviest first.`),
+  ring.ringList = open ? [h("p.ringhead", tr`The ${plural(ids.length, "identity", "identities")} on the 6529 chain's list for ${dayDate(mm.day)}, heaviest first.`),
     pagedList(S, A, id, ids, row, "Every identity on the 6529 chain's list")] : null;
   return ring;
 }
@@ -301,8 +302,8 @@ function localList(S, A, svg, id, accs) {
   const ctx = { S, A };
   const list = [...accs].sort((a, b) => b.weight - a.weight || (a.wallet < b.wallet ? -1 : a.wallet > b.wallet ? 1 : 0));
   ring.ringMore = listButton(open, list.length, true, () => { S.ringAll = { ...(S.ringAll || {}), [id]: !open }; A.rerender(); }, id);
-  ring.ringList = open ? [h("p.ringhead", `The ${plural(list.length, "identity", "identities")} ${SEEN}, heaviest first. The 6529 chain's list for the day isn't here.`),
-    pagedList(S, A, id, list, (a) => h("li", h("div.ringwho", whoOf(ctx, a, false)), h("p", `${fmt(a.tdh)} TDH.`)), `The identities ${SEEN}`)] : null;
+  ring.ringList = open ? [h("p.ringhead", tr`The ${plural(list.length, "identity", "identities")} ${SEEN}, heaviest first. The 6529 chain's list for the day isn't here.`),
+    pagedList(S, A, id, list, (a) => h("li", h("div.ringwho", whoOf(ctx, a, false)), h("p", tr`${fmt(a.tdh)} TDH.`)), `The identities ${SEEN}`)] : null;
   return ring;
 }
 
@@ -378,7 +379,7 @@ export function ringFig(S, A, mm0, o = {}) {
   if (st) {
     const x = tg[st.t];
     const as = x.run ? null : mm.pieces[x.p].accs || [mm.pieces[x.p].acc];
-    const close = st.pin ? h("button.linkbtn.ringclose", { type: "button", onclick: () => { S.ringFocus = id; set(null); } }, "Close") : null;
+    const close = st.pin ? h("button.linkbtn.ringclose", { type: "button", onclick: () => { S.ringFocus = id; set(null); } }, tr("Close")) : null;
     // in the page's flow under the ring (app.css)
     pop = h("div.ringpop", { id: `${id}-pop` },
       !as ? [h("div.ringwho.run", h("b", runTitle(mm, x)), close), runLines(mm, x).map((t) => h("p", t))]
@@ -396,7 +397,7 @@ export function ringFig(S, A, mm0, o = {}) {
   box.addEventListener("pointerleave", (e) => { if (e.pointerType !== "touch" && st && !st.pin) set(null); });
   // A page at a time (pagedList); this computer's own view says so
   // (mm.seen, 0.31.1: its 100 identities read as the day's).
-  const list = open ? [mm.seen ? h("p.ringhead", `The ${plural(accs.length, "identity", "identities")} ${SEEN}. The network may have more.`) : null,
+  const list = open ? [mm.seen ? h("p.ringhead", tr`The ${plural(accs.length, "identity", "identities")} ${SEEN}. The network may have more.`) : null,
     pagedList(S, A, id, accs, (a) => h("li", h("div.ringwho", whoOf(ctx, a, many)), h("p", accountLines(mm, a).join(" "))), mm.seen ? `The identities ${SEEN}` : "Every identity on the ring")] : null;
   const ring = h("div.ring", { "data-key": id }, box);
   // The list's button and the list go after the ring's caption (the

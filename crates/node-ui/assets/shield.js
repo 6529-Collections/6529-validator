@@ -1,3 +1,4 @@
+import { tr } from "./language.js";
 // The shield (UI-SPEC §2.4, rebuilt for B40): each day as one agreement
 // meter, and the other figures drawn as SVG (the weight bar, continent and
 // place rows, the quilt). Colours come from presentation attributes and CSS
@@ -119,8 +120,8 @@ export function meterWords(m) {
   // "Agreed · 84.5% of TDH"); a second result is the page's small line,
   // never the centre's.
   // Nothing else in the centre (1 Dec): the page names the day.
-  if (strong && !m.reported && w > 0) return { big: "Agreed", tone: "holds", sub: `${share(fr)} of ${m.dayOne ? "the TDH taking part" : "TDH"}`, subTdh: true, ...(seen ? { sub2: SEEN } : m.cutoff ? { sub2: m.cutoff } : {}) };
-  if (second > 0) return { top, big: strong ? "Agreed" : "Split", tone: strong ? "holds" : "fails", ...(twoTdh ? { sub: twoTdh, subTdh: true, sub2: seen ? SEEN : two, small: [`${tdhShort(lead)} and ${tdhShort(second)} TDH`, "two results", seen ? SEEN : `${share(lead / w)} and ${share(second / w)}`] } : { sub: two }) };
+  if (strong && !m.reported && w > 0) return { big: "Agreed", tone: "holds", sub: tr`${share(fr)} of ${m.dayOne ? "the TDH taking part" : "TDH"}`, subTdh: true, ...(seen ? { sub2: SEEN } : m.cutoff ? { sub2: m.cutoff } : {}) };
+  if (second > 0) return { top, big: strong ? "Agreed" : tr("Split"), tone: strong ? "holds" : "fails", ...(twoTdh ? { sub: twoTdh, subTdh: true, sub2: seen ? SEEN : two, small: [`${tdhShort(lead)} and ${tdhShort(second)} TDH`, "two results", seen ? SEEN : `${share(lead / w)} and ${share(second / w)}`] } : { sub: two }) };
   // What they report in the circle, who reports it in the caption
   // ("Agreed · 1 account signed"; the hatched arc says
   // it is reported).
@@ -148,13 +149,13 @@ export function meterWords(m) {
   const small = tdh ? { small: [`${leadT} of ${tdhShort(w)}`, seen ? `${counted} ${SEEN}` : counted, `${share(fr)} signed`] } : {};
   // The TDH line larger than the share's (subTdh): it is what the ring is of.
   // (an agreed day with its figures returned above)
-  if (strong) return { top, big: "Agreed", tone: "holds", sub: `${share(fr)} signed`, sub2: of };
-  if (m.final) return tdh ? { top, big: "Not agreed", tone: "plain", sub: tdh, subTdh: true, sub2: seen ? SEEN : `${share(fr)} signed`, ...small } : { top, big: "Not agreed", tone: "plain", sub: `${share(fr)} signed`, sub2: of };
+  if (strong) return { top, big: "Agreed", tone: "holds", sub: tr`${share(fr)} signed`, sub2: of };
+  if (m.final) return tdh ? { top, big: tr("Not agreed"), tone: "plain", sub: tdh, subTdh: true, sub2: seen ? SEEN : `${share(fr)} signed`, ...small } : { top, big: tr("Not agreed"), tone: "plain", sub: tr`${share(fr)} signed`, sub2: of };
   // A machine still catching up hasn't read the day's signatures yet: never
   // "0%" beside a day the network may already have agreed (testers, rc.7).
   if (lead === 0 && m.catching) return { top, mid: ["Catching up"], sub: "signatures come later", tone: "wait" };
   if (lead === 0 && m.unfetched) return { top, mid: ["Signatures", "not fetched yet"], tone: "wait" };
-  if (lead === 0) return { top, big: "0%", tone: "num", sub: "No signatures yet" };
+  if (lead === 0) return { top, big: "0%", tone: "num", sub: tr("No signatures yet") };
   if (tdh) return { top, big: leadT, tone: "num", sub: `of ${tdhShort(w)} ${m.dayOne ? "TDH taking part" : "TDH"}`, subTdh: true, sub2: seen ? SEEN : `${share(fr)} signed so far` };
   return { top, big: share(fr), tone: "num", sub: of, sub2: "signed so far" };
 }
@@ -171,10 +172,10 @@ export function meterArcs(m) {
   const onRing = you.weight > 0;
   if (onRing && you.side === "lead") {
     out.push([you.signed, "you"]);
-    if (you.weight > you.signed) out.push([you.weight - you.signed, "none"]);
+    if (you.weight > you.signed) out.push([you.weight - you.signed, tr("none")]);
   }
   for (const x of desc(m.signed)) out.push([x, "lead"]);
-  for (const x of desc(m.unsigned)) out.push([x, "none"]);
+  for (const x of desc(m.unsigned)) out.push([x, tr("none")]);
   for (const x of desc(m.other).reverse()) out.push([x, "other"]);
   if (onRing && you.side !== "lead") out.push([you.weight, "you"]);
   return out.filter(([x]) => x > 0);
@@ -450,7 +451,7 @@ export function meter(m) {
     const first = W_.subTdh ? (sm ? 14 : 15) : 14;
     stack([
       W_.top ? { size: 12, cls: "mv-day", t: W_.top } : null,
-      { size: bs, gap: sm ? 10 : 12, cls: `mv-big ${word ? "word" : "num"} ${W_.tone || "num"}${sm ? " sm" : ""}`, t: W_.big },
+      { size: bs, gap: sm ? 10 : 12, cls: `mv-big ${word ? "word" : "num"} ${W_.tone || "num"}${sm ? " sm" : ""}`, t: tr(W_.big) },
       ...lines.map((t, i) => (i === 0
         ? { size: first, gap: sm ? 11 : 13, cls: W_.subTdh ? `mv-tdh${sm ? " sm" : ""}` : "mv-sub", t }
         : { size: 14, gap: 8, cls: "mv-sub", t })),
@@ -483,7 +484,7 @@ export function meter(m) {
 export function meterAria(m) {
   const W_ = meterWords(m);
   const day = m.day != null ? `${dayDate(m.day)}: ` : "";
-  if (m.mode === "connecting" && m.centre) return `${day}${[m.centre.big, ...(m.centre.mid || []), m.centre.sub].filter(Boolean).join(", ")}.`;
+  if (m.mode === "connecting" && m.centre) return `${day}${[tr(m.centre.big), ...(m.centre.mid || []), m.centre.sub].filter(Boolean).join(", ")}.`;
   if (m.mode === "connecting") return `${day}connecting to the network${m.reason ? `. ${m.reason}` : ""}.`;
   const { lead, second, w } = meterTotals(m);
   const you = m.you || {};
@@ -491,20 +492,20 @@ export function meterAria(m) {
   // This computer's own view while the 6529 chain decides the day
   // (m.undecided, 0.31.1): its figures, no verdict word.
   const undecided = m.undecided && m.seen && w > 0;
-  if (undecided) parts.push(second > 0 ? `${share(lead / w)} signed one result and ${share(second / w)} another, as ${SEEN} it` : `${share(lead / w)} of the TDH signed, as ${SEEN} it`);
-  else if (second > 0) parts.push((m.level ? m.level === "STRONG" : strongBy(lead, w)) ? `agreed, ${share(lead / w)} signed it and ${share(second / w)} another result` : `split, ${share(lead / w)} signed one result and ${share(second / w)} another`);
-  else parts.push(`${share(w ? lead / w : 0)} of ${m.dayOne ? "the TDH that took part" : "the TDH"} signed${W_.big === "Agreed" ? ", more than 2/3, so agreed" : ""}`);
-  if (m.reported) parts.push(`as ${plural(m.reported, "validator")} report it, not checked here yet`);
+  if (undecided) parts.push(second > 0 ? tr`${share(lead / w)} signed one result and ${share(second / w)} another, as ${SEEN} it` : tr`${share(lead / w)} of the TDH signed, as ${SEEN} it`);
+  else if (second > 0) parts.push((m.level ? m.level === "STRONG" : strongBy(lead, w)) ? tr`agreed, ${share(lead / w)} signed it and ${share(second / w)} another result` : tr`split, ${share(lead / w)} signed one result and ${share(second / w)} another`);
+  else parts.push(tr`${share(w ? lead / w : 0)} of ${m.dayOne ? "the TDH that took part" : "the TDH"} signed${W_.big === "Agreed" ? ", more than 2/3, so agreed" : ""}`);
+  if (m.reported) parts.push(tr`as ${plural(m.reported, "validator")} report it, not checked here yet`);
   if (m.chain) parts.push("on the 6529 chain");
   else if (m.seen && !undecided) parts.push(`as ${SEEN} it`);
   // the chain's own list holds at most 50 identities (views.js
   // chainSigners); past them, the rest of the TDH that signed is one arc
   if (m.chain && m.slices && m.slices.chain) parts.push(`${m.slices.rest > 0 ? "more than " : ""}${plural(m.slices.count, "identity", "identities")} signed it`);
-  else if (m.chain && m.slices) parts.push(`${m.who || "this computer"} saw ${plural(m.slices.seen.length + (m.slices.you > 0 ? 1 : 0), "identity", "identities")} sign it`);
-  if (m.mode === "accounts") parts.push(`${plural((m.signed || []).length + (you.side === "lead" && you.signed > 0 ? 1 : 0), "identity", "identities")} signed`);
+  else if (m.chain && m.slices) parts.push(tr`${m.who || "this computer"} saw ${plural(m.slices.seen.length + (m.slices.you > 0 ? 1 : 0), "identity", "identities")} sign it`);
+  if (m.mode === "accounts") parts.push(tr`${plural((m.signed || []).length + (you.side === "lead" && you.signed > 0 ? 1 : 0), "identity", "identities")} signed`);
   // you.said: a key that signed though this certificate doesn't hold it
   if (you.weight > 0) parts.push(`${you.label || "yours"}: ${share(you.weight / w)}, ${you.side === "lead" || you.side === "other" ? "signed" : you.said || "not signed yet"}`);
-  else if (you.from != null) parts.push(`${you.label || "yours"} counts from ${dayDate(you.from)}`);
+  else if (you.from != null) parts.push(tr`${you.label || "yours"} counts from ${dayDate(you.from)}`);
   return `${day}${m.cutoff ? `Chain tally ${m.cutoff}, ` : ""}${parts.join("; ")}.`;
 }
 
@@ -525,13 +526,13 @@ export function meterCaption(m, who = "this computer") {
   // "1 account" in the caption beside "Agreed" read as
   // one person agreeing with himself; the circle says how many signed, the
   // caption who reports it.
-  const said = `${By} ${who} reached report${verb === "says" ? "s" : ""} it.`;
-  if (m.reported) return `${said} ${Who} checks it once it has the history.`;
-  if (m.mode === "connecting" && m.reason) return `${Who} shows the day's signatures once it reaches other validators.`;
+  const said = tr`${By} ${who} reached report${verb === "says" ? "s" : ""} it.`;
+  if (m.reported) return tr`${said} ${Who} checks it once it has the history.`;
+  if (m.mode === "connecting" && m.reason) return tr`${Who} shows the day's signatures once it reaches other validators.`;
   // An empty ring draws no arcs and no mark: what it
   // shows once validators sign. What agreed means is the How? or the
   // link beside the caption (one sentence).
-  if (m.mode === "connecting") return "This circle fills as validators sign.";
+  if (m.mode === "connecting") return tr("This circle fills as validators sign.");
   // No "Each validator's daily signature is its account's vote." (read as an election on every page); what voted means is said
   // once, in What agreed means. The pattern by name on both themes
   // ("rose" read as a word: red read as
@@ -574,18 +575,18 @@ export function drawWords(m, Who = "This computer") {
   const whole = `The whole is the TDH that counts ${m.day != null && m.day === m.today ? "today" : "that day"}.`;
   // Split by the chain's own list (views.js chainSigners): the paler arc
   // is the identities past its 50.
-  if (m.chain && m.slices && m.slices.chain) return `Each solid arc is an identity that signed on the 6529 chain, sized by its TDH${m.slices.rest > 0 ? "; the paler arc is the rest of the TDH that signed there" : ""}. ${whole}`;
+  if (m.chain && m.slices && m.slices.chain) return tr`Each solid arc is an identity that signed on the 6529 chain, sized by its TDH${m.slices.rest > 0 ? "; the paler arc is the rest of the TDH that signed there" : ""}. ${whole}`;
   // Split as far as this computer saw it (views.js seenSlices): the
   // chain doesn't say whose the rest is.
-  if (m.chain && m.slices) return `Each solid arc is an identity ${Who.charAt(0).toLowerCase() + Who.slice(1)} saw sign, sized by its TDH${m.slices.rest > 0 ? "; the paler arc is the rest of the TDH that signed on the 6529 chain" : ""}. ${whole}`;
-  if (m.chain) return `The filled part is the TDH that signed on the 6529 chain. ${whole}`;
+  if (m.chain && m.slices) return tr`Each solid arc is an identity ${Who.charAt(0).toLowerCase() + Who.slice(1)} saw sign, sized by its TDH${m.slices.rest > 0 ? "; the paler arc is the rest of the TDH that signed on the 6529 chain" : ""}. ${whole}`;
+  if (m.chain) return tr`The filled part is the TDH that signed on the 6529 chain. ${whole}`;
   // This computer's own view (m.seen): whose identities they are.
-  if (m.seen && m.mode === "accounts") return `Each arc is an identity ${SEEN}, sized by its TDH.`;
-  if (m.seen) return `The filled part is the TDH that signed, of the TDH ${SEEN}. Without that day's list of identities, ${Who.charAt(0).toLowerCase() + Who.slice(1)} can't split it.`;
-  if (m.mode === "total" && !second) return `The filled part is the TDH that signed. Without that day's list of identities, ${Who.charAt(0).toLowerCase() + Who.slice(1)} can't split it.`;
+  if (m.seen && m.mode === "accounts") return tr`Each arc is an identity ${SEEN}, sized by its TDH.`;
+  if (m.seen) return tr`The filled part is the TDH that signed, of the TDH ${SEEN}. Without that day's list of identities, ${Who.charAt(0).toLowerCase() + Who.slice(1)} can't split it.`;
+  if (m.mode === "total" && !second) return tr`The filled part is the TDH that signed. Without that day's list of identities, ${Who.charAt(0).toLowerCase() + Who.slice(1)} can't split it.`;
   // A second result's arcs are the arc's own card to explain (1 Dec:
   // "striped arcs signed the other result" was jargon).
-  return "Each arc is an identity, sized by its TDH.";
+  return tr("Each arc is an identity, sized by its TDH.");
 }
 
 // ---------------------------------------------------------------- continents
@@ -610,7 +611,7 @@ export function continents(pairs) {
   const rows = named.concat(other ? [["OTHER", other]] : []);
   return h("ul.units", rows.map(([k, n]) => h("li",
     // The rule is the chart's How? (a three-line label).
-    h("span.u-name", k === "OTHER" ? "Others" : CNAME[k]),
+    h("span.u-name", k === "OTHER" ? tr("Others") : CNAME[k]),
     h("span", { class: `u-sq${k === "OTHER" ? " other" : ""}`, "aria-hidden": "true" }, Array.from({ length: n }, () => h("i"))),
     h("b", n))));
 }
@@ -631,7 +632,7 @@ export function places(pairs) {
   named.sort((a, b) => b[1] - a[1]);
   const rows = named.concat(other ? [["OTHER", other]] : []);
   return h("ul.units", rows.map(([k, n]) => h("li",
-    h("span.u-name", k === "OTHER" ? "Others" : PNAME[k]),
+    h("span.u-name", k === "OTHER" ? tr("Others") : PNAME[k]),
     h("span", { class: `u-sq${k === "OTHER" ? " other" : ""}`, "aria-hidden": "true" }, Array.from({ length: n }, () => h("i"))),
     h("b", n))));
 }

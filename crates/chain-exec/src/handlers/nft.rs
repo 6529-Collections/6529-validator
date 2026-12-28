@@ -102,7 +102,7 @@ use chain_tx::numbers::{KIND_COLLECTION, KIND_WORK};
 use chain_tx::ops::code;
 use chain_tx::work::nft as price;
 
-use super::nft_rights::{effective_binding, release_enabled};
+use super::nft_rights::{effective_binding, locks::title_flags, release_enabled};
 use super::Cx;
 use crate::error::{ExecError, Fail};
 use crate::heirs;
@@ -466,6 +466,28 @@ pub fn work_create(s: &mut dyn StateWrite, cx: &Cx<'_>, o: &WorkCreate) -> Resul
 
 /// CLASS_ADD.
 pub fn class_add(s: &mut dyn StateWrite, cx: &Cx<'_>, o: &ClassAdd) -> Result<(), Fail> {
+    class_add_inner(s, cx, o, None, (0, ZERO32))
+}
+
+pub(super) fn extended_class_add(
+    s: &mut dyn StateWrite,
+    cx: &Cx<'_>,
+    d: &chain_tx::beyond::classes::Declaration<'_>,
+    body: &chain_tx::schema::Value,
+) -> Result<(), Fail> {
+    if !chain_tx::actions::active(cx.params) {
+        return Err(shut(4));
+    }
+    class_add_inner(s, cx, &d.common, Some(body), (d.binding_arg, d.binding_ref))
+}
+
+fn class_add_inner(
+    s: &mut dyn StateWrite,
+    cx: &Cx<'_>,
+    o: &ClassAdd,
+    extended: Option<&chain_tx::schema::Value>,
+    (binding_arg, binding_ref): (u64, B32),
+) -> Result<(), Fail> {
     if !matches!(cx.signer, Signer::Wallet { .. }) {
         return Err(unexpected(code::CLASS_ADD));
     }
@@ -481,10 +503,26 @@ pub fn class_add(s: &mut dyn StateWrite, cx: &Cx<'_>, o: &ClassAdd) -> Result<()
     // holder's.
     let draft = work.status == Work::DRAFT;
     if draft {
+        if let Some(body) = extended {
+            super::beyond::authority::own(body, 59)?;
+        }
         if !heirs::acts_for(&*s, cx.params, &p, &work.maker)? {
             return Err(Fail::field(codes::NOT_AUTHORIZED_FOR_OBJECT, 1));
         }
+    } else if let Some(_body) = extended {
+        {
+            use super::beyond::authority::{authorize, Who};
+            authorize(s, cx, &o.work_id, Who::Holder(no::power::ADD_CLASS), code::CLASS_ADD, _body, 59)?;
+            // An approval can add a provenance event to the work.
+            work = existing_work(&*s, &o.work_id, 1)?;
+        }
     } else {
+        if chain_tx::actions::active(cx.params)
+            && work.state_root != ZERO32
+            && crate::handlers::beyond::roles::work_flags(s, &o.work_id, tau)? & (1 << 5) != 0
+        {
+            return Err(Fail::field(codes::POWER_NOT_HELD, 1));
+        }
         let holder = in_force(&cov, coll.as_ref(), no::power::ADD_CLASS, tau).map(|x| holder_principal(x, &work));
         if !heirs::acts_for(&*s, cx.params, &p, &holder.unwrap_or(ZERO32))? {
             return Err(Fail::field(codes::POWER_NOT_HELD, 1));
@@ -498,21 +536,38 @@ pub fn class_add(s: &mut dyn StateWrite, cx: &Cx<'_>, o: &ClassAdd) -> Result<()
     if o.role == no::role::ORIGINAL && work.has_original != 0 {
         return Err(Fail::field(codes::CLASS_RULE, 2));
     }
-    if matches!(cx.params.rules.version, 19 | 20) {
+    if matches!(cx.params.rules.joint_version(), 19 | 20) {
         works::check_class(&*s, &work, o, cx.params.joint_19())?;
     }
     // 7 (a window not ended) and 8 (a DECISION's decision) read values
     // rule version 12 does not open.
     let allowed = o.supply_rule == no::supply::FIXED;
     let allowed = allowed
-        || matches!(cx.params.rules.version, 19 | 20)
+        || matches!(cx.params.rules.joint_version(), 19 | 20)
             && cx.params.rules.runs(0x1425, 1)
             && o.supply_rule == no::supply::MARKET;
+    let allowed = allowed
+        || extended.is_some()
+            && matches!(
+                o.supply_rule,
+                no::supply::WINDOW
+                    | no::supply::DECISION
+                    | no::supply::RECIPE
+                    | chain_tx::beyond::classes::EARNED
+                    | chain_tx::beyond::classes::SEATS
+                    | chain_tx::beyond::classes::SERIAL
+            );
     if !allowed {
         return Err(shut(4));
     }
-    if o.supply_rule == no::supply::MARKET && tau >= o.end_ms {
+    if extended.is_some() && o.supply_rule == no::supply::RECIPE && !draft {
+        return Err(Fail::field(codes::WORK_NOT_OPEN, 1));
+    }
+    if matches!(o.supply_rule, no::supply::MARKET | no::supply::WINDOW) && tau >= o.end_ms {
         return Err(Fail::field(0x3415, 7));
+    }
+    if o.supply_rule == no::supply::DECISION && !records::exists(s, &keys::decision(&o.decision_id))? {
+        return Err(Fail::field(codes::NOT_FOUND, 8));
     }
     // 9: a class that could never mint is refused.
     if draft && tau >= work.expires_ms {
@@ -522,13 +577,22 @@ pub fn class_add(s: &mut dyn StateWrite, cx: &Cx<'_>, o: &ClassAdd) -> Result<()
         return Err(Fail::field(codes::POWER_NOT_HELD, 1));
     }
     let class_index = work.class_count + 1;
-    if matches!(cx.params.rules.version, 19 | 20) && o.variation == 2 {
+    if matches!(cx.params.rules.joint_version(), 19 | 20) && o.variation == 2 {
         cx.meter.add(cx.params.prices().read() * 2)?;
-        works::seed::open(&*s, &work, &o.work_id, class_index)?;
+        works::seed::open_for(&*s, &work, &o.work_id, class_index, chain_tx::actions::active(cx.params))?;
     }
     let r = &o.resale;
+    let explicit_currency = matches!(o.supply_rule, no::supply::MARKET | no::supply::WINDOW);
+    // Rule E-A keeps payAsset zero on a CAPPED class. A paid window
+    // still uses the current currency after the work currency check.
+    let explicit_currency = explicit_currency
+        && !(extended.is_some()
+            && o.binding == chain_tx::beyond::classes::CAPPED
+            && chain_tx::actions::active(cx.params));
     let class = NftClass {
         role: o.role,
+        // Declared works start with the NF8 full-storage default.
+        storage: u8::from(chain_tx::actions::active(cx.params) && super::beyond::authority::declared(s, &o.work_id)?),
         variation: o.variation,
         supply_rule: o.supply_rule,
         cap: o.cap,
@@ -539,8 +603,10 @@ pub fn class_add(s: &mut dyn StateWrite, cx: &Cx<'_>, o: &ClassAdd) -> Result<()
         units_per_award: o.units_per_award,
         numbering: o.numbering,
         binding: o.binding,
+        binding_arg,
+        binding_ref,
         sale_handler: o.sale_handler,
-        pay_asset: if o.supply_rule == no::supply::MARKET { cx.params.currency_asset } else { ZERO32 },
+        pay_asset: if explicit_currency { cx.params.currency_asset } else { ZERO32 },
         price: o.price,
         gift_rule: o.gift_rule,
         gift_fee: o.gift_fee,
@@ -558,6 +624,9 @@ pub fn class_add(s: &mut dyn StateWrite, cx: &Cx<'_>, o: &ClassAdd) -> Result<()
     };
     typed::put(s, &keys::nft_class(&o.work_id, class_index), &class)?;
     work.class_count = class_index;
+    if extended.is_some() && o.supply_rule == chain_tx::beyond::classes::SERIAL {
+        work.unbounded_classes = work.unbounded_classes.checked_add(1).ok_or(Fail::field(codes::LIMIT, 1))?;
+    }
     if o.role == no::role::ORIGINAL {
         work.has_original = 1;
     }
@@ -589,6 +658,16 @@ fn creator_bits(work: &Work, p: &B32, aliases: &[B32]) -> u64 {
 
 /// CREATOR_ACCEPT.
 pub fn creator_accept(s: &mut dyn StateWrite, cx: &Cx<'_>, o: &CreatorAccept) -> Result<(), Fail> {
+    if chain_tx::actions::active(cx.params)
+        && o.accept == no::accept::ACCEPT
+        && super::beyond::draft::extended(s, &o.work_id)?
+    {
+        return Err(Fail::field(codes::STALE_VERSION, 1));
+    }
+    accept_checked(s, cx, o)
+}
+
+pub(super) fn accept_checked(s: &mut dyn StateWrite, cx: &Cx<'_>, o: &CreatorAccept) -> Result<(), Fail> {
     if !matches!(cx.signer, Signer::Wallet { .. }) {
         return Err(unexpected(code::CREATOR_ACCEPT));
     }
@@ -621,6 +700,14 @@ pub fn creator_accept(s: &mut dyn StateWrite, cx: &Cx<'_>, o: &CreatorAccept) ->
     {
         if !same {
             return Err(Fail::field(codes::STALE_VERSION, f));
+        }
+    }
+    // NF7.3 requires a field before any creator accepts, including a
+    // declaration that omitted WorkTerms and has no draft index.
+    if work.mutability == no::mutability::ATTESTED && chain_tx::actions::active(cx.params) {
+        use super::beyond::roles::records::{load, work_fields, WorkFields};
+        if load::<WorkFields>(s, &work_fields(&o.work_id))?.is_none_or(|v| v.fields.is_empty()) {
+            return Err(Fail::field(codes::DRAFT_ORDER, 1));
         }
     }
     let n = work.creators.len();
@@ -659,6 +746,9 @@ pub fn creator_accept(s: &mut dyn StateWrite, cx: &Cx<'_>, o: &CreatorAccept) ->
             || work.class_count > k.max_work_classes
         {
             return Err(Fail::field(codes::LIMIT, 1));
+        }
+        if chain_tx::actions::active(cx.params) {
+            super::beyond::draft::open(s, cx, &o.work_id)?;
         }
         opening = Some((coll, cov.delay_days));
     }
@@ -702,17 +792,24 @@ fn refuse(s: &mut dyn StateWrite, cx: &Cx<'_>, o: &CreatorAccept, work: &Work) -
         return Err(Fail::field(codes::NOT_AUTHORIZED_FOR_OBJECT, 1));
     }
     cx.meter.add(price::refuse_extra(u64::from(work.class_count), cx.params.prices()))?;
+    if chain_tx::actions::active(cx.params) {
+        super::beyond::draft::discard(s, &o.work_id, work.class_count)?;
+    }
     for i in 1..=work.class_count {
         records::remove(s, &keys::nft_class(&o.work_id, i))?;
     }
     records::remove(s, &keys::split(&o.work_id, no::split::PRIMARY))?;
     records::remove(s, &keys::split(&o.work_id, no::split::RESALE))?;
     records::remove(s, &keys::covenant(&o.work_id))?;
-    if matches!(cx.params.rules.version, 19 | 20) {
+    if matches!(cx.params.rules.joint_version(), 19 | 20) {
         cx.meter.add(cx.params.prices().read() * (u64::from(work.class_count) + 3))?;
         if cx.params.rules.private_identity_class() {
             cx.meter.add(chain_tx::work::identity::decline_extra(&cx.params.rules, work.class_count))?;
-            super::nft_rights::identity::discard(s, &o.work_id, work.class_count)?;
+            let active = chain_tx::actions::active(&cx.params.rules);
+            super::nft_rights::identity::discard(s, &o.work_id, work.class_count, active)?;
+            if active {
+                super::nft_rights::discard_free_classes(s, &o.work_id, work.class_count)?;
+            }
             if chain_tx::nft_rights::composition_profile(&cx.params.rules) {
                 cx.meter.add(cx.params.prices().read() * 2)?;
                 super::nft_rights::discard_composition(s, &o.work_id)?;
@@ -730,7 +827,7 @@ fn refuse(s: &mut dyn StateWrite, cx: &Cx<'_>, o: &CreatorAccept, work: &Work) -
             cx.meter.add(cx.params.prices().read() * reads)?;
             super::nft_rights::discard_declarations(s, &o.work_id, work.class_count)?;
         }
-        works::drop_draft(s, &o.work_id, work.class_count, cx.params.joint_19())?;
+        works::drop_draft(s, &o.work_id, work.class_count, cx.params)?;
     }
     records::remove(s, &keys::work(&o.work_id))?;
     Ok(())
@@ -930,16 +1027,30 @@ impl Holder {
         work_id: &B32,
         class_index: u8,
         w: &Work,
-        _class: &NftClass,
+        class: &NftClass,
     ) -> Result<(), Fail> {
-        if _class.patron_index != 0 {
+        self.write_class_in(s, work_id, class_index, w, class, None)
+    }
+
+    // An owner can also send or burn in an earlier rehearsal. All paths
+    // through the registered pot use the same escrow, including returns.
+    fn write_class_in(
+        &self,
+        s: &mut dyn StateWrite,
+        work_id: &B32,
+        class_index: u8,
+        w: &Work,
+        class: &NftClass,
+        rules: Option<&chain_tx::Rules>,
+    ) -> Result<(), Fail> {
+        if class.patron_index != 0 {
             let mut copy = Holder {
                 holder: self.holder,
                 holding: self.holding.clone(),
                 work: self.work.clone(),
                 collection: self.collection.clone(),
             };
-            crate::handlers::nft_rights::pot::checkpoint(s, work_id, class_index, &mut copy, _class)?;
+            super::nft_rights::pot::checkpoint(s, work_id, class_index, &mut copy, class, rules)?;
             return copy.write(s, work_id, class_index, w);
         }
         self.write(s, work_id, class_index, w)
@@ -989,22 +1100,7 @@ impl Holder {
     }
 }
 
-/// A numbered unit held by `holder` that may move or burn: it exists, else
-/// 0x1002 field 3; it is HELD by `holder` with no lock, else 0x341A field 3.
-fn held_unit<V: StateView + ?Sized>(
-    view: &V,
-    work_id: &B32,
-    class_index: u8,
-    serial: u64,
-    holder: &B32,
-) -> Result<Unit, Fail> {
-    let u = owned_unit(view, work_id, class_index, serial, holder)?;
-    if u.flags & Unit::LOCKS != 0 {
-        return Err(Fail::field(codes::UNIT_STATE, 3));
-    }
-    Ok(u)
-}
-
+/// Check ownership first. A burn can end certain holds on a bound unit.
 fn owned_unit<V: StateView + ?Sized>(
     view: &V,
     work_id: &B32,
@@ -1062,6 +1158,7 @@ fn receipt_room<V: StateView + ?Sized>(
 /// `receiptExpiryMs`; raises both counts; queues RECEIPT_END at the
 /// expiry. Returns the receiptId.
 fn open_receipt(s: &mut dyn StateWrite, cx: &Cx<'_>, k: u32, mut r: Receipt) -> Result<B32, Fail> {
+    super::nft_rights::pot::prepay_return(s, cx, &r.work_id, r.class_index)?;
     let id = ids::receipt_id(cx.tx_id, k);
     let sk = keys::receipt_count(ReceiptCount::SENDER, &r.sender);
     let mut sc = typed::get::<ReceiptCount, _>(&*s, &sk)?;
@@ -1093,8 +1190,33 @@ fn keep_for_return(h: &mut Holder, n: i64) {
     }
 }
 
+// An unplaced title needs a new mint receipt. The release operation
+// keeps its narrower, numbered-only predicate.
+fn placement_by_receipt(class: &NftClass, _rules: &chain_tx::rules::Rules) -> bool {
+    if chain_tx::actions::active(_rules) {
+        use super::nft_rights::identity;
+        return (class.binding == no::binding::IDENTITY
+            && (identity::numbered_trial(class) || identity::pooled_trial(class)))
+            || identity::capped_trial(class, _rules)
+            || super::nft_rights::gate::enabled(class, _rules);
+    }
+    super::nft_rights::identity::numbered(class)
+}
+
 /// NFT_MINT.
 pub fn mint(s: &mut dyn StateWrite, cx: &Cx<'_>, o: &NftMint) -> Result<(), Fail> {
+    issue_mint(s, cx, o, None)
+}
+
+pub(super) fn issue_mint(
+    s: &mut dyn StateWrite,
+    cx: &Cx<'_>,
+    o: &NftMint,
+    authorization: Option<&chain_tx::schema::Value>,
+) -> Result<(), Fail> {
+    if authorization.is_some() && !chain_tx::actions::active(cx.params) {
+        return Err(Fail::field(chain_tx::codes::UNKNOWN_VERSION, 0));
+    }
     let Signer::Wallet { address: mw } = cx.signer else {
         return Err(unexpected(code::NFT_MINT));
     };
@@ -1109,6 +1231,7 @@ pub fn mint(s: &mut dyn StateWrite, cx: &Cx<'_>, o: &NftMint) -> Result<(), Fail
     if work.status != Work::OPEN {
         return Err(Fail::field(codes::WORK_NOT_OPEN, 1));
     }
+    super::nft_rights::pot::fold(s, cx, &o.work_id, o.class_index)?;
     let mut class = existing_class(&*s, &o.work_id, o.class_index)?;
     // 4.
     let coll = collection_of(&*s, &work)?;
@@ -1127,20 +1250,62 @@ pub fn mint(s: &mut dyn StateWrite, cx: &Cx<'_>, o: &NftMint) -> Result<(), Fail
         // NF4.11, NF4.13 ask 5. Recipe outputs are issued only by RECIPE_RUN.
         return Err(Fail::field(0x3416, 2));
     }
-    if class.supply_rule != no::supply::FIXED {
+    let declared = authorization.is_some();
+    let limited =
+        declared && matches!(class.supply_rule, chain_tx::beyond::classes::SERIAL | chain_tx::beyond::classes::SEATS);
+    let public = declared && matches!(class.supply_rule, no::supply::WINDOW | no::supply::DECISION);
+    if class.supply_rule != no::supply::FIXED && !limited && !public {
+        if declared && class.supply_rule == chain_tx::beyond::classes::EARNED {
+            return Err(Fail::field(0x380e, 2));
+        }
         return Err(shut(2));
     }
-    if !heirs::acts_for(&*s, cx.params, &p, &holder_principal(mint_power, &work))? {
+    let (collective, mint_ref) = if public {
+        use super::beyond::{authority, public_mint};
+        authority::own(authorization.ok_or(ExecError::Invariant("missing mint authorization"))?, 7)?;
+        public_mint::check(s, cx, o, &class)?;
+        let id = if class.supply_rule == no::supply::DECISION { public_mint::award_id(o, &class) } else { ZERO32 };
+        (false, id)
+    } else if let Some(body) = authorization {
+        use super::beyond::authority::{authorize, Who};
+        authorize(s, cx, &o.work_id, Who::Holder(no::power::MINT), code::NFT_MINT, body, 7)?;
+        // The redeemed act is already in the work's provenance.
+        work = existing_work(&*s, &o.work_id, 1)?;
+        let a = chain_tx::beyond::authority::from_body(body, 7)?;
+        (matches!(a.kind, 2 | 3 | 5 | 8), if a.kind == 3 { a.item } else { ZERO32 })
+    } else {
+        if chain_tx::actions::active(cx.params) && super::beyond::authority::declared(s, &o.work_id)? {
+            return Err(Fail::field(0x3803, 1));
+        }
+        (false, ZERO32)
+    };
+    let legacy = authorization.is_none();
+    if legacy && !heirs::acts_for(&*s, cx.params, &p, &holder_principal(mint_power, &work))? {
         return Err(Fail::field(codes::POWER_NOT_HELD, 1));
     }
-    if o.pay != 0 {
+    if !public && o.pay != 0 {
         return Err(Fail::field(codes::PRICE_MISMATCH, 4));
     }
-    let seed = if matches!(cx.params.rules.version, 19 | 20) && class.numbering == 3 {
-        cx.meter.add(cx.params.prices().read() * 3)?;
-        Some(works::seed::open(&*s, &work, &o.work_id, o.class_index)?)
+    let basis = if public && class.supply_rule == no::supply::WINDOW { class.price } else { 0 };
+    let legacy_seed = || -> Result<_, Fail> {
+        if matches!(cx.params.rules.joint_version(), 19 | 20) && class.numbering == 3 {
+            cx.meter.add(cx.params.prices().read() * 3)?;
+            Ok(Some(works::seed::open_for(
+                &*s,
+                &work,
+                &o.work_id,
+                o.class_index,
+                chain_tx::actions::active(cx.params),
+            )?))
+        } else {
+            Ok(None)
+        }
+    };
+    let seed = if declared {
+        cx.meter.add(3_000)?;
+        super::beyond::roles::script_ready(s, &o.work_id, &work, o.class_index, &class)?
     } else {
-        None
+        legacy_seed()?
     };
     // 6: the supply, in 256-bit arithmetic as the sum of at most 16
     // quantities below 2^63 fits in u128.
@@ -1149,23 +1314,35 @@ pub fn mint(s: &mut dyn StateWrite, cx: &Cx<'_>, o: &NftMint) -> Result<(), Fail
     if (class.cap != 0 && after > u128::from(class.cap)) || after > u128::from(no::MAX_QUANTITY) {
         return Err(Fail::field(codes::SUPPLY_CAP, 3));
     }
+    if declared {
+        use super::beyond::{fund, roles};
+        let q = sum as u64;
+        if limited {
+            roles::limited_mint(s, cx, &o.work_id, &work, o.class_index, &class, q)?;
+        }
+        if !public || class.supply_rule != no::supply::WINDOW {
+            fund::check_ordinary(s, cx, &o.work_id, o.class_index, code::NFT_MINT)?;
+        }
+        roles::checked_issue(s, cx, &o.work_id, o.class_index, q, tau, false)?;
+    }
     let numbered = class.numbering == no::numbering::AT_MINT;
     let numbered = numbered || seed.is_some();
-    if numbered && (sum > u128::from(no::MAX_MINT_UNITS) || sum > u128::from(cx.params.max_mint_units)) {
+    if numbered && (sum > u128::from(no::MAX_MINT_UNITS) || (!public && sum > u128::from(cx.params.max_mint_units))) {
         return Err(Fail::field(codes::LIMIT, 3));
     }
     if numbered {
         cx.meter.add(cx.params.prices().absent() * sum as u64)?;
     }
-    let identity = cx.params.rules.private_identity_class()
-        && (cx.params.rules.version == 19 || (cx.params.rules.version == 20 && cx.params.rules.joint_19()))
+    let by_receipt = cx.params.rules.private_identity_class()
+        && (cx.params.rules.joint_version() == 19
+            || (cx.params.rules.joint_version() == 20 && cx.params.rules.joint_19()))
         && cx.params.nft_held()
-        && super::nft_rights::identity::numbered(&class);
-    if class.binding != no::binding::FREE && !identity {
+        && placement_by_receipt(&class, &cx.params.rules);
+    if class.binding != no::binding::FREE && !by_receipt {
         return Err(shut(2));
     }
     // All recipients share the class and the block time.
-    let bound = identity && effective_binding(s, cx, &o.work_id, o.class_index, &class)? == no::binding::IDENTITY;
+    let bound = by_receipt && effective_binding(s, cx, &o.work_id, o.class_index, &class)? != no::binding::FREE;
     // 7: the landing test, entry by entry. An entry lands at an address
     // that has signed; to one that never has it goes by receipt (one a
     // numbered unit), within the open receipts' bounds.
@@ -1173,6 +1350,11 @@ pub fn mint(s: &mut dyn StateWrite, cx: &Cx<'_>, o: &NftMint) -> Result<(), Fail
     let mut lands = Vec::with_capacity(o.mints.len());
     let (mut s_more, mut r_more): (u64, Vec<(B32, u64)>) = (0, Vec::new());
     for (i, m) in o.mints.iter().enumerate() {
+        if public {
+            super::beyond::public_mint::recipient(s, cx, &m.recipient)?;
+            lands.push(true);
+            continue;
+        }
         if !held {
             lands.push(true);
             continue;
@@ -1205,6 +1387,12 @@ pub fn mint(s: &mut dyn StateWrite, cx: &Cx<'_>, o: &NftMint) -> Result<(), Fail
         }
         lands.push(ok);
     }
+    // Every direct issue is to the signer or a wallet already checked
+    // against that principal. An offer of a receipt tests no recipient.
+    if super::nft_rights::gate::enabled(&class, &cx.params.rules) && lands.iter().any(|&direct| direct) {
+        cx.meter.add(69_000)?;
+        super::nft_rights::gate::prepaid_signer(s, cx, &class, 3)?;
+    }
     // 8: an ORIGINAL's first mint, each creator's seal.
     let first_original = class.role == no::role::ORIGINAL && class.minted == 0;
     let mut seals = Vec::new();
@@ -1226,6 +1414,9 @@ pub fn mint(s: &mut dyn StateWrite, cx: &Cx<'_>, o: &NftMint) -> Result<(), Fail
     if let Some(x) = &seed {
         cx.meter.add(price::seed_work(sum as u64, cx.params))?;
         works::seed::commit(s, cx, o, x, class.minted + 1, sum as u64, &lands)?;
+    }
+    if public {
+        super::beyond::public_mint::commit(s, cx, o, &mut class)?;
     }
     // Effects. 2: `minted` rises by the sum.
     let minted_before = class.minted;
@@ -1252,14 +1443,19 @@ pub fn mint(s: &mut dyn StateWrite, cx: &Cx<'_>, o: &NftMint) -> Result<(), Fail
             keep_for_return(&mut mh, if numbered { m.quantity as i64 } else { 1 });
             mh.write_class(s, &o.work_id, o.class_index, &work, &class)?;
             class.pending_qty = class.pending_qty.checked_add(m.quantity).ok_or_else(arithmetic)?;
+            let origin = Receipt::MINT;
+            let origin = if collective { Receipt::MINT_AUTH } else { origin };
             let base = Receipt {
                 sender: minter,
                 recipient: m.recipient,
                 work_id: o.work_id,
                 class_index: o.class_index,
-                origin: Receipt::MINT,
+                origin,
                 ..Receipt::default()
             };
+            if chain_tx::actions::active(cx.params) {
+                super::beyond::fund::receipt_open(s, cx, &Receipt { quantity: m.quantity, ..base.clone() }, false)?;
+            }
             if numbered {
                 for _ in 0..m.quantity {
                     serial += 1;
@@ -1271,11 +1467,12 @@ pub fn mint(s: &mut dyn StateWrite, cx: &Cx<'_>, o: &NftMint) -> Result<(), Fail
                         tau,
                         cx.tx_id,
                         &m.recipient,
-                        &ZERO32,
+                        &mint_ref,
                         class_quantity(o.class_index, 1),
-                        0,
+                        basis,
                     );
                     let unit = Unit {
+                        mint_ref,
                         seed_state: u8::from(seed.is_some()),
                         status: Unit::PENDING,
                         lock_ref: id,
@@ -1295,12 +1492,15 @@ pub fn mint(s: &mut dyn StateWrite, cx: &Cx<'_>, o: &NftMint) -> Result<(), Fail
                     typed::put(s, &keys::unit(&o.work_id, o.class_index, serial), &unit)?;
                 }
             } else {
-                let primary_qty = if primary { m.quantity } else { 0 };
+                // NF1 MINT effect 3 and N-K (tx-catalog 44076–78,
+                // 42464–70). A pooled IDENTITY mint can return unplaced.
+                // Only FREE sends its primary mark with the receipt.
+                let primary_qty = if primary && !by_receipt { m.quantity } else { 0 };
                 nth += 1;
                 open_receipt(s, cx, nth, Receipt { quantity: m.quantity, primary_qty, ..base })?;
                 let n = class_quantity(o.class_index, m.quantity);
                 work.provenance_root =
-                    event_root(&work.provenance_root, event::MINTED, tau, cx.tx_id, &m.recipient, &ZERO32, n, 0);
+                    event_root(&work.provenance_root, event::MINTED, tau, cx.tx_id, &m.recipient, &mint_ref, n, 0);
                 work.provenance_root = event_root(
                     &work.provenance_root,
                     event::RECEIPT_OPENED,
@@ -1314,22 +1514,40 @@ pub fn mint(s: &mut dyn StateWrite, cx: &Cx<'_>, o: &NftMint) -> Result<(), Fail
             }
             continue;
         }
-        // 3: the issue rule, direct to each address, at basis 0.
+        if chain_tx::actions::active(cx.params) {
+            super::beyond::fund::limit_ordinary(
+                s,
+                cx,
+                &o.work_id,
+                o.class_index,
+                None,
+                Some(&m.recipient),
+                m.quantity,
+            )?;
+        }
+        // A fixed-price window lands directly at its per-unit price.
         let mut r = Holder::read(&*s, &o.work_id, o.class_index, &work, &m.recipient)?;
         if lots::active(&class, tau) {
-            lots::acquire(&mut r.holding, vec![], m.quantity, 0)?;
+            lots::acquire(&mut r.holding, vec![], m.quantity, basis)?;
         }
-        r.acquire(m.quantity, tau, 0)?;
+        r.acquire(m.quantity, tau, basis)?;
         // An unpaid issue to a creator's or the controller's wallet stays
         // primary until its first delivery to anyone else.
-        let (primary, reads) = creator_side(&*s, &m.recipient, &work, cx.params.heirs)?;
+        let (primary, reads) =
+            if basis == 0 { creator_side(&*s, &m.recipient, &work, cx.params.heirs)? } else { (false, 0) };
         cx.meter.add(cx.params.prices().read() * reads)?;
         if numbered {
             for _ in 0..m.quantity {
                 serial += 1;
                 let unit = Unit {
                     seed_state: u8::from(seed.is_some()),
+                    mint_ref,
                     holder: m.recipient,
+                    basis,
+                    last_price: basis,
+                    high_price: basis,
+                    sale_count: u32::from(basis > 0),
+                    last_sale_ms: if basis > 0 { tau } else { 0 },
                     status: Unit::HELD,
                     flags: if primary { Unit::PRIMARY_PENDING } else { 0 },
                     acquired_ms: tau,
@@ -1340,9 +1558,9 @@ pub fn mint(s: &mut dyn StateWrite, cx: &Cx<'_>, o: &NftMint) -> Result<(), Fail
                         tau,
                         cx.tx_id,
                         &m.recipient,
-                        &ZERO32,
+                        &mint_ref,
                         class_quantity(o.class_index, 1),
-                        0,
+                        basis,
                     ),
                     ..Unit::default()
                 };
@@ -1360,9 +1578,9 @@ pub fn mint(s: &mut dyn StateWrite, cx: &Cx<'_>, o: &NftMint) -> Result<(), Fail
                 tau,
                 cx.tx_id,
                 &m.recipient,
-                &ZERO32,
+                &mint_ref,
                 class_quantity(o.class_index, m.quantity),
-                0,
+                basis,
             );
         }
         r.write_class(s, &o.work_id, o.class_index, &work, &class)?;
@@ -1375,6 +1593,9 @@ pub fn mint(s: &mut dyn StateWrite, cx: &Cx<'_>, o: &NftMint) -> Result<(), Fail
     typed::put(s, &keys::nft_class(&o.work_id, o.class_index), &class)?;
     if !numbered {
         typed::put(s, &keys::work(&o.work_id), &work)?;
+    }
+    if declared {
+        super::beyond::roles::noted_issue(s, cx, &o.work_id, o.class_index, sum as u64, minted_before + 1, tau, false)?;
     }
     Ok(())
 }
@@ -1412,37 +1633,67 @@ pub fn transfer(s: &mut dyn StateWrite, cx: &Cx<'_>, o: &NftTransfer) -> Result<
     if retired(cx, &work.birth_currency) {
         return Err(Fail::field(codes::WORK_RETIRED, 1));
     }
+    super::nft_rights::pot::fold(s, cx, &o.work_id, o.class_index)?;
     let mut class = class_for_serial(&*s, &o.work_id, o.class_index, o.serial)?;
     // A returned mint always needs a new receipt, even after release.
-    // Inspect the unit once, before the recipient and ownership checks.
-    let identity = cx.params.rules.private_identity_class()
+    // Inspect the unit or pooled marks once, before the recipient and
+    // ownership checks (NF1 TRANSFER check 4, tx-catalog 44270–77).
+    let by_receipt = cx.params.rules.private_identity_class()
         && cx.params.nft_held()
-        && super::nft_rights::identity::numbered(&class);
-    if !identity && (class.binding != no::binding::FREE || class.gift_rule != no::gift::FREE) {
+        && placement_by_receipt(&class, &cx.params.rules);
+    if !by_receipt && (class.binding != no::binding::FREE || class.gift_rule != no::gift::FREE) {
         return Err(shut(2));
     }
-    let inspected = if identity { Some(existing_unit(s, &o.work_id, o.class_index, o.serial)?) } else { None };
-    let placing = inspected.as_ref().is_some_and(|u| u.flags & Unit::UNPLACED != 0);
-    if identity && !placing && effective_binding(s, cx, &o.work_id, o.class_index, &class)? != no::binding::FREE {
+    let inspected =
+        if by_receipt && o.serial != 0 { Some(existing_unit(s, &o.work_id, o.class_index, o.serial)?) } else { None };
+    let pooled = if by_receipt && o.serial == 0 {
+        Some(Holder::read(&*s, &o.work_id, o.class_index, &work, &from)?)
+    } else {
+        None
+    };
+    let placing = inspected.as_ref().is_some_and(|u| u.flags & Unit::UNPLACED != 0)
+        || pooled.as_ref().is_some_and(|h| h.holding.unplaced_qty >= o.quantity);
+    let gated = super::nft_rights::gate::enabled(&class, &cx.params.rules);
+    if gated {
+        cx.meter.add(2_000)?;
+    }
+    if by_receipt
+        && !placing
+        && !gated
+        && effective_binding(s, cx, &o.work_id, o.class_index, &class)? != no::binding::FREE
+    {
         return Err(Fail::field(0x3418, 2));
     }
     // 5: the recipient, then the holding test.
     if o.recipient == from {
         return Err(Fail::field(codes::NFT_SELF_TRANSFER, 6));
     }
-    let mut sender = Holder::read(&*s, &o.work_id, o.class_index, &work, &from)?;
+    let mut sender = match pooled {
+        Some(h) => h,
+        None => Holder::read(&*s, &o.work_id, o.class_index, &work, &from)?,
+    };
     let unit = match o.serial {
         0 if !sender.covers(o.quantity) => return Err(Fail::field(codes::INSUFFICIENT_HOLDING, 4)),
         0 => None,
-        _ if identity => {
-            let u = inspected.ok_or(ExecError::Invariant("missing numbered unit"))?;
+        n => {
+            let mut u = match inspected {
+                Some(u) => u,
+                None => existing_unit(s, &o.work_id, o.class_index, n)?,
+            };
+            // R24. SEND tests the stored stop below. Only the unit
+            // written after that check loses its expired hints.
+            u.flags = title_flags(cx, &u);
             if u.status != Unit::HELD || u.holder != from || u.flags & Unit::LOCKS != 0 {
                 return Err(Fail::field(codes::UNIT_STATE, 3));
             }
             Some(u)
         }
-        n => Some(held_unit(&*s, &o.work_id, o.class_index, n, &from)?),
     };
+    if chain_tx::actions::active(cx.params) {
+        use super::beyond::{court, fund};
+        fund::check_ordinary(s, cx, &o.work_id, o.class_index, code::NFT_TRANSFER)?;
+        court::checked_leave(s, cx, &o.work_id, o.class_index, o.serial, &from, o.quantity, tau, court::Leave::Send)?;
+    }
     let sent_lots = if o.serial == 0 && lots::active(&class, tau) {
         lots::take(&mut sender.holding, o.quantity, true)?
     } else {
@@ -1455,7 +1706,7 @@ pub fn transfer(s: &mut dyn StateWrite, cx: &Cx<'_>, o: &NftTransfer) -> Result<
     let lands = if cx.params.nft_held() {
         let prices = cx.params.prices();
         cx.meter.add(prices.read())?;
-        let ok = proven(&*s, &o.recipient)? && !placing;
+        let ok = proven(&*s, &o.recipient)? && !placing && !gated;
         let ok = if ok && !sent_lots.is_empty() {
             let mut h = typed::get::<Holding, _>(&*s, &keys::holding(&o.work_id, o.class_index, &o.recipient))?;
             lots::room(&mut h, &sent_lots)?
@@ -1477,6 +1728,17 @@ pub fn transfer(s: &mut dyn StateWrite, cx: &Cx<'_>, o: &NftTransfer) -> Result<
     if !lands && !receipt_room(&*s, cx, &from, &o.recipient, 1, (0, 0))? {
         return Err(Fail::field(codes::RECEIPT_LIMIT, 6));
     }
+    if lands && chain_tx::actions::active(cx.params) {
+        super::beyond::fund::limit_ordinary(
+            s,
+            cx,
+            &o.work_id,
+            o.class_index,
+            Some(&from),
+            Some(&o.recipient),
+            o.quantity,
+        )?;
+    }
     if !lands {
         // By receipt: the sender disposes of the units and nobody acquires
         // them; its records stay for the return.
@@ -1490,6 +1752,9 @@ pub fn transfer(s: &mut dyn StateWrite, cx: &Cx<'_>, o: &NftTransfer) -> Result<
             origin: if placing && release_enabled(&cx.params.rules) { Receipt::MINT } else { Receipt::TRANSFER },
             ..Receipt::default()
         };
+        if chain_tx::actions::active(cx.params) {
+            super::beyond::fund::receipt_open(s, cx, &Receipt { quantity: o.quantity, ..base.clone() }, true)?;
+        }
         match unit {
             None => {
                 let primary_qty = sender.take_marks(o.quantity);
@@ -1534,7 +1799,7 @@ pub fn transfer(s: &mut dyn StateWrite, cx: &Cx<'_>, o: &NftTransfer) -> Result<
                 typed::put(s, &keys::unit(&o.work_id, o.class_index, o.serial), &u)?;
             }
         }
-        sender.write_class(s, &o.work_id, o.class_index, &work, &class)?;
+        sender.write_class_in(s, &o.work_id, o.class_index, &work, &class, Some(cx.params))?;
         typed::put(s, &keys::nft_class(&o.work_id, o.class_index), &class)?;
         return Ok(());
     }
@@ -1594,7 +1859,7 @@ pub fn transfer(s: &mut dyn StateWrite, cx: &Cx<'_>, o: &NftTransfer) -> Result<
             typed::put(s, &keys::unit(&o.work_id, o.class_index, o.serial), &u)?;
         }
     }
-    sender.write_class(s, &o.work_id, o.class_index, &work, &class)?;
+    sender.write_class_in(s, &o.work_id, o.class_index, &work, &class, Some(cx.params))?;
     recipient.write_class(s, &o.work_id, o.class_index, &work, &class)?;
     Ok(())
 }
@@ -1602,19 +1867,81 @@ pub fn transfer(s: &mut dyn StateWrite, cx: &Cx<'_>, o: &NftTransfer) -> Result<
 // Earlier placements used transfer receipts. Only a unit that still
 // carries its original mark qualifies for that exception while bound.
 fn check_delivery(s: &dyn StateView, cx: &Cx<'_>, id: &B32, r: &Receipt, class: &NftClass) -> Result<Unit, Fail> {
-    if r.serial == 0 || r.quantity != 1 || !matches!(r.origin, Receipt::MINT | Receipt::TRANSFER) {
+    let valid_origin = matches!(r.origin, Receipt::MINT | Receipt::TRANSFER);
+    let valid_origin = valid_origin || (r.origin == Receipt::MINT_AUTH && chain_tx::actions::active(cx.params));
+    if r.serial == 0 || r.quantity != 1 || !valid_origin {
         return Err(ExecError::Invariant("invalid numbered receipt").into());
     }
     let binding = effective_binding(s, cx, &r.work_id, r.class_index, class)?;
     let key = keys::unit(&r.work_id, r.class_index, r.serial);
-    let unit = typed::get_present::<Unit, _>(s, &key, "a receipt's unit")?;
-    if unit.status != Unit::PENDING || unit.holder != ZERO32 || unit.lock_ref != *id || unit.flags & Unit::LOCKS != 0 {
-        return Err(ExecError::Invariant("receipt does not hold its unit").into());
+    let locks = Unit::LOCKS;
+    let locks = if chain_tx::actions::active(cx.params) {
+        // A stop can outlive the receipt or expire before its hints are
+        // cleared. The dated record is enforced in settle before delivery.
+        locks & !super::beyond::court::HINTS
+    } else {
+        locks
+    };
+    let unit = pending_unit(s, &key, id, locks)?;
+    if super::nft_rights::gate::enabled(class, &cx.params.rules) {
+        super::nft_rights::gate::wallet(s, cx, class, &r.recipient, 1)?;
+        return Ok(unit);
     }
     if r.origin == Receipt::TRANSFER && unit.flags & Unit::UNPLACED == 0 && binding != no::binding::FREE {
         return Err(Fail::field(0x3418, 1));
     }
     Ok(unit)
+}
+
+fn pending_unit(s: &dyn StateView, key: &[u8], id: &B32, locks: u16) -> Result<Unit, Fail> {
+    let unit = typed::get_present::<Unit, _>(s, key, "a receipt's unit")?;
+    if unit.status != Unit::PENDING || unit.holder != ZERO32 || unit.lock_ref != *id || unit.flags & locks != 0 {
+        return Err(ExecError::Invariant("receipt does not hold its unit").into());
+    }
+    Ok(unit)
+}
+
+/// A collective first delivery has no former owner. End the stored sender's
+/// reservation without acquiring or transferring anything, including when
+/// that sender has since merged. The receipt carries the return rule.
+fn burn_undelivered(
+    s: &mut dyn StateWrite,
+    tau: u64,
+    cause: &B32,
+    (id, r): (&B32, &Receipt),
+    work: &mut Work,
+    class: &mut NftClass,
+) -> Result<(), Fail> {
+    let mut sender = Holder::read(&*s, &r.work_id, r.class_index, work, &r.sender)?;
+    keep_for_return(&mut sender, -1);
+    sender.write(s, &r.work_id, r.class_index, work)?;
+    let n = class_quantity(r.class_index, r.quantity);
+    let burn = |root: &B32| {
+        let end = event_root(root, event::RECEIPT_ENDED, tau, cause, &r.sender, &r.recipient, n, 0);
+        event_root(&end, event::BURNED, tau, cause, &ZERO32, &ZERO32, n, 0)
+    };
+    if r.serial == 0 {
+        work.provenance_root = burn(&work.provenance_root);
+        typed::put(s, &keys::work(&r.work_id), work)?;
+    } else {
+        let uk = keys::unit(&r.work_id, r.class_index, r.serial);
+        // Only MINT_AUTH reaches this return. A
+        // stopped unit is burned without giving it to the submitting wallet.
+        let locks = Unit::LOCKS & !super::beyond::court::HINTS;
+        let mut u = pending_unit(&*s, &uk, id, locks)?;
+        if r.quantity != 1 || u.holder_count != 0 {
+            return Err(ExecError::Invariant("a collective first receipt must hold one new unit").into());
+        }
+        u.status = Unit::BURNED;
+        u.lock_ref = ZERO32;
+        u.flags = 0;
+        u.nonce = u.nonce.checked_add(1).ok_or_else(arithmetic)?;
+        u.history_root = burn(&u.history_root);
+        typed::put(s, &uk, &u)?;
+    }
+    super::beyond::roles::burn_pending(s, &r.work_id, r.class_index, r.serial, r.quantity, tau)?;
+    class.burned = class.burned.checked_add(r.quantity).ok_or_else(arithmetic)?;
+    Ok(())
 }
 
 /// A receipt's units reach `to`: its recipient, which takes them
@@ -1624,7 +1951,7 @@ fn check_delivery(s: &dyn StateView, cx: &Cx<'_>, id: &B32, r: &Receipt, class: 
 /// `pendingQty` falls; both counts fall, each deleted at 0; the Receipt is
 /// deleted. `cause` is the event's: the claim's txId, or the receiptId for
 /// the queue item.
-fn settle(
+pub(crate) fn settle(
     s: &mut dyn StateWrite,
     tau: u64,
     cause: &B32,
@@ -1633,21 +1960,69 @@ fn settle(
     taker: Option<&Cx<'_>>,
     rules: Option<&chain_tx::rules::Rules>,
 ) -> Result<(), Fail> {
-    // No taker: the units go back to their sender (RECEIPT_END).
+    // No taker: return to sender, or burn a collective first delivery.
     let back = taker.is_none();
+    if let Some(cx) = taker {
+        super::nft_rights::pot::fold(s, cx, &r.work_id, r.class_index)?;
+    } else if rules.is_some_and(chain_tx::actions::active) {
+        // A return acquires at the index after the record date. This
+        // also runs before a collective first delivery burns its unit.
+        super::nft_rights::pot::fold_return(s, tau, &r.work_id, r.class_index)?;
+    }
     let mut work = typed::get_present::<Work, _>(&*s, &keys::work(&r.work_id), "a receipt's work")?;
     let ck = keys::nft_class(&r.work_id, r.class_index);
-    let mut class = typed::get_present::<NftClass, _>(&*s, &ck, "a receipt's class")?;
-    let identity = rules.is_some_and(chain_tx::rules::Rules::private_identity_class)
-        && super::nft_rights::identity::numbered(&class);
-    let releases = identity && rules.is_some_and(release_enabled);
+    let class = typed::get_present::<NftClass, _>(&*s, &ck, "a receipt's class")?;
+    if r.origin == Receipt::MINT_AUTH && !rules.is_some_and(chain_tx::actions::active) {
+        // NFS R8 binds the burn to the first receipt. At the currency
+        // switch the mint form closes. Only refusal or prepaid expiry
+        // on a retired work can still consume this origin.
+        let returning = back
+            && work.birth_currency == ids::asset_fake6529()
+            && rules.is_some_and(|row| {
+                row.version == chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION
+                    && row.joint_19()
+                    && row.currency_asset == ids::asset_6529()
+                    && row.runs(code::NFT_MINT, 2)
+                    && !row.accepts_op(code::NFT_MINT, 2)
+            });
+        if !returning {
+            return Err(ExecError::Invariant("collective receipt outside its rules").into());
+        }
+    }
+    let by_receipt = rules.is_some_and(|rules| rules.private_identity_class() && placement_by_receipt(&class, rules));
+    let releases = by_receipt && rules.is_some_and(release_enabled);
     // Prepaid returns never look up terms. A taker proves the unit
     // before the first write, and delivery reuses that read.
     let checked = match taker {
-        Some(cx) if releases => Some(check_delivery(s, cx, id, r, &class)?),
+        Some(cx) if releases && class.numbering != no::numbering::NONE => Some(check_delivery(s, cx, id, r, &class)?),
         _ => None,
     };
+    if rules.is_some_and(chain_tx::actions::active) {
+        use super::beyond::{court, fund};
+        if let Some(cx) = taker {
+            court::checked_leave(
+                s,
+                cx,
+                &r.work_id,
+                r.class_index,
+                r.serial,
+                &r.sender,
+                r.quantity,
+                tau,
+                court::Leave::Accept,
+            )?;
+            if fund::limited(s, &r.work_id, r.class_index)?.1 {
+                cx.meter.add(if r.origin == Receipt::TRANSFER { 3_000 } else { 4_000 })?;
+            }
+        }
+        fund::receipt_settle(s, tau, r, back)?;
+    }
     records::remove(s, &keys::receipt(id))?;
+    if back && r.origin == Receipt::MINT_AUTH {
+        let mut class = class;
+        burn_undelivered(s, tau, cause, (id, r), &mut work, &mut class)?;
+        return close_receipt(s, r, class);
+    }
     if !back {
         let mut sh = Holder::read(&*s, &r.work_id, r.class_index, &work, &r.sender)?;
         keep_for_return(&mut sh, -1);
@@ -1672,7 +2047,11 @@ fn settle(
             lots::acquire(&mut t.holding, r.lots.clone(), r.quantity, r.avg_basis)?;
         }
         t.acquire(r.quantity, tau, r.avg_basis)?;
-        if keep {
+        if back && by_receipt && r.origin == Receipt::MINT {
+            // NF1 RECEIPT_END (tx-catalog 45435–41). A collective
+            // first delivery was burned above. No new sender is created.
+            t.holding.unplaced_qty = t.holding.unplaced_qty.checked_add(r.quantity).ok_or_else(arithmetic)?;
+        } else if keep {
             t.holding.primary_qty += r.primary_qty;
         }
         work.provenance_root = event_root(&work.provenance_root, kind, tau, cause, &r.sender, &r.recipient, n, 0);
@@ -1696,7 +2075,12 @@ fn settle(
         if !back && r.origin == Receipt::TRANSFER {
             u.transfer_count = u.transfer_count.saturating_add(1);
         }
-        if identity {
+        if !back && rules.is_some_and(chain_tx::actions::active) {
+            // The checked ACCEPT has established that both stops ended.
+            // A forced return may still be subject to either one.
+            u.flags &= !super::beyond::court::HINTS;
+        }
+        if by_receipt {
             if !back {
                 u.flags &= !Unit::UNPLACED;
             } else if !releases || r.origin == Receipt::MINT {
@@ -1710,8 +2094,12 @@ fn settle(
         typed::put(s, &uk, &u)?;
     }
     t.write_class(s, &r.work_id, r.class_index, &work, &class)?;
-    class.pending_qty -= r.quantity;
-    typed::put(s, &ck, &class)?;
+    close_receipt(s, r, class)
+}
+
+fn close_receipt(s: &mut dyn StateWrite, r: &Receipt, mut class: NftClass) -> Result<(), Fail> {
+    class.pending_qty = class.pending_qty.checked_sub(r.quantity).ok_or_else(arithmetic)?;
+    typed::put(s, &keys::nft_class(&r.work_id, r.class_index), &class)?;
     for (side, party) in [(ReceiptCount::SENDER, &r.sender), (ReceiptCount::RECIPIENT, &r.recipient)] {
         let ck = keys::receipt_count(side, party);
         let mut c = typed::get::<ReceiptCount, _>(&*s, &ck)?;
@@ -1747,7 +2135,11 @@ pub fn receipt_accept(s: &mut dyn StateWrite, cx: &Cx<'_>, o: &no::ReceiptAccept
         return Err(Fail::field(codes::WORK_RETIRED, 1));
     }
     let class = typed::get_present::<NftClass, _>(&*s, &keys::nft_class(&r.work_id, r.class_index), "its class")?;
-    if class.gift_rule != no::gift::FREE {
+    let allowed = class.gift_rule == no::gift::FREE;
+    let allowed = allowed
+        || (matches!(r.origin, Receipt::MINT | Receipt::MINT_AUTH)
+            && super::nft_rights::identity::capped_trial(&class, &cx.params.rules));
+    if !allowed {
         return Err(shut(1));
     }
     if o.fee != 0 {
@@ -1792,6 +2184,7 @@ pub fn burn(s: &mut dyn StateWrite, cx: &Cx<'_>, o: &NftBurn) -> Result<(), Fail
     let Signer::PreIdentity { address: w } = cx.signer else {
         return Err(unexpected(code::NFT_BURN));
     };
+    before_owner_burn(s, cx, o, w, false)?;
     burn_for_wallet(s, cx, o, w)
 }
 pub(super) fn burn_recipe(s: &mut dyn StateWrite, cx: &Cx<'_>, o: &NftBurn) -> Result<(), Fail> {
@@ -1801,9 +2194,28 @@ pub(super) fn burn_recipe(s: &mut dyn StateWrite, cx: &Cx<'_>, o: &NftBurn) -> R
     let Signer::Wallet { address } = cx.signer else {
         return Err(unexpected(code::NFT_BURN));
     };
+    before_owner_burn(s, cx, o, address, true)?;
     burn_for_wallet(s, cx, o, address)
 }
-fn burn_for_wallet(s: &mut dyn StateWrite, cx: &Cx<'_>, o: &NftBurn, w: &[u8; 20]) -> Result<(), Fail> {
+
+/// The paid owner paths share this step. Escrow and court removals
+/// already apply their own settlement checks at their call site.
+fn before_owner_burn(s: &mut dyn StateWrite, cx: &Cx<'_>, o: &NftBurn, w: &[u8; 20], recipe: bool) -> Result<(), Fail> {
+    use super::beyond::{court, fund, roles};
+    if !chain_tx::actions::active(cx.params) {
+        return Ok(());
+    }
+    let (work, c, q, owner) = (&o.work_id, o.class_index, o.quantity, holder_of(w));
+    super::nft_rights::pot::fold(s, cx, work, c)?;
+    class_for_serial(s, work, c, o.serial)?;
+    fund::check_ordinary(s, cx, work, c, code::NFT_BURN)?;
+    let leave = if recipe { court::Leave::BurnPaid } else { court::Leave::Burn };
+    court::checked_leave(s, cx, work, c, o.serial, &owner, q, cx.block.time_ms, leave)?;
+    roles::before_burn(s, cx, work, c, o.serial, q, &owner)?;
+    fund::limit_ordinary(s, cx, work, c, Some(&owner), None, q)
+}
+
+pub(super) fn burn_for_wallet(s: &mut dyn StateWrite, cx: &Cx<'_>, o: &NftBurn, w: &[u8; 20]) -> Result<(), Fail> {
     if o.serial != 0 {
         cx.meter.add(cx.params.prices().read())?;
     }
@@ -1818,6 +2230,9 @@ fn burn_for_wallet(s: &mut dyn StateWrite, cx: &Cx<'_>, o: &NftBurn, w: &[u8; 20
         0 => None,
         n => {
             let mut u = owned_unit(&*s, &o.work_id, o.class_index, n, &holder)?;
+            // BURN or BURN_PAID checked the stop on the way in. The
+            // hints never change which grant or hold must end.
+            u.flags = title_flags(cx, &u);
             if u.flags & Unit::LOCKS != 0 {
                 // A burn can end a paired hold only while the unit is bound.
                 // After release, the normal end of the hold comes first.
@@ -1889,7 +2304,16 @@ fn burn_for_wallet(s: &mut dyn StateWrite, cx: &Cx<'_>, o: &NftBurn, w: &[u8; 20
             typed::put(s, &keys::unit(&o.work_id, o.class_index, o.serial), &u)?;
         }
     }
-    h.write_class(s, &o.work_id, o.class_index, &work, &class)?;
+    // NF5.9 permits the owner to burn while the old pot is still on
+    // the deletion list. Its checkpoint advances, but retired money
+    // belongs to the burn walk. A pot in a live asset still pays.
+    let pot_asset = if class.pay_asset == ZERO32 { work.birth_currency } else { class.pay_asset };
+    if class.patron_index != 0 && pot_asset == ids::asset_fake6529() && cx.params.currency_asset == ids::asset_6529() {
+        h.holding.patron_checkpoint = class.patron_index;
+        h.write(s, &o.work_id, o.class_index, &work)?;
+    } else {
+        h.write_class_in(s, &o.work_id, o.class_index, &work, &class, Some(cx.params))?;
+    }
     typed::put(s, &keys::nft_class(&o.work_id, o.class_index), &class)?;
     Ok(())
 }

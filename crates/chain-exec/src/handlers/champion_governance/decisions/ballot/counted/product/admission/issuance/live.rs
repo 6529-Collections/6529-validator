@@ -17,6 +17,7 @@ use crate::{
 };
 use chain_state::{Diff, State};
 use chain_tx::envelope::Admitted;
+use chain_tx::rules::joint_version;
 
 enum GroupUse {
     Opening,
@@ -27,7 +28,7 @@ fn check_group(s: &dyn StateWrite, cx: &Cx<'_>, d: &Domain, terms: &Reservation,
     let r = &cx.params.rules;
     require(
         d.network == r.network_id
-            && matches!((terms.capacity.rules, r.version), (19, 19 | 20) | (20, 20))
+            && matches!((joint_version(terms.capacity.rules), r.joint_version()), (19, 19 | 20) | (20, 20))
             && terms.policy.terms != ZERO32
             && terms.policy.exclude_shared
             && terms.policy.exclude_champions
@@ -139,7 +140,7 @@ pub(in super::super::super) fn voter(
     let subjects = accepted::current(s, d, pos.at, price, cx.meter)?;
     require(
         u64::from(actor.wallets) <= crate::work::MAX_WALLETS_CEILING
-            && !terms.policy.class_excluded(&pos.principal, &actor)?
+            && !terms.policy.class_excluded(&pos.principal, &actor, chain_tx::actions::active(&cx.params.rules))?
             && !subjects.excludes(s, &pos.principal, &actor, price, cx.meter)?,
         codes::NOT_AUTHORIZED_FOR_OBJECT,
     )?;
@@ -276,10 +277,36 @@ mod tests {
     #[test]
     fn ordinary_count_replays_actual_receipt_after_rule_switch_and_deadline() {
         let (mut schedule, after) = clock();
+        // The ballot opens as far into the rule version before the switch as
+        // the clock's start sits into row 19's.
+        let row19 = schedule.activated(after - 1).last().unwrap().activation_slot;
+        let close = rules_switch(&mut schedule, after - 1, 1);
+        let start = schedule.activated(close - 1).last().unwrap().activation_slot + (after - 1 - row19);
+        assert_eq!(schedule.rules_at(close).unwrap().version, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION);
+        replay(schedule, start, close, 12_000);
+    }
+
+    #[test]
+    fn ordinary_count_and_fresh_payment_keep_the_prior_opening_across_the_action_cut() {
+        let (clock, after) = clock();
         let start = after - 1;
+        let mut rows = clock.activated(start).to_vec();
+        let day = 86_400_000 / u64::from(clock.rules_at(start).unwrap().slot_ms);
+        chain_tx::schedule::rows_to_switch(&mut rows, day);
+        let schedule = Schedule::new(rows, NET);
+        assert!(schedule.check().is_empty());
+        let close = start + day;
+        let current = schedule.rules_at(close).unwrap();
+        assert_eq!(current.version, 20);
+        assert!(chain_tx::actions::active(current));
+        assert_eq!(current.actions_since_ms, schedule.slot_start_ms(close).unwrap());
+        replay(schedule, start, close, 300_000);
+    }
+
+    fn replay(schedule: Schedule, start: u64, close: u64, window: u64) {
         let opens = schedule.slot_start_ms(start).unwrap();
-        let close = rules_switch(&mut schedule, start, 1);
-        let cutoff = schedule.slot_at_ms(opens + 86_400_000 + 11_999).unwrap() + 1;
+        let deadline = opens + 86_400_000 + window;
+        let cutoff = schedule.slot_at_ms(deadline - 1).unwrap() + 1;
         let rules = schedule.rules_at(start).unwrap();
         let per_slot = 2 * u64::from(rules.section_cap(SECTION_TXS).max_items);
         let bound = (close - start) * per_slot + 1;
@@ -296,7 +323,7 @@ mod tests {
             opening_ru: price::tests::enrollment(rules),
             opening_limit: plan.required().unwrap(),
         };
-        let (d, terms, parties) = issuer::retained_ballot(NET, opens, &plan, rate, capacity);
+        let (d, terms, parties) = issuer::retained_ballot(NET, opens, deadline, &plan, rate, capacity);
         let id = digest(&d).unwrap();
         let ticket = terms.commitment(&d, &plan, rate).unwrap();
         let who = [57; 32];
@@ -331,11 +358,15 @@ mod tests {
         let mut post = state.fork();
         duties::admit_all(&mut post, &NET, &champion, &[70; 32], &[(who, ZERO32)], d.binding.closes).unwrap();
         let before = (state.roots(), post.roots());
-        let (parent, prior) = point(&schedule, start, 42, [80; 32], &state);
+        let (mut parent, mut prior) = point(&schedule, start, 42, [80; 32], &state);
+        // The parent carries the rule version in force at its slot.
+        prior.rule_version = rules.version;
+        parent.rule_version = rules.version;
+        parent.state_commitment = prior.hash();
         for next in [close, cutoff + 500] {
             let (mut header, mut fields) = point(&schedule, next, 43, parent.block_root(), &post);
-            fields.rule_version = 20;
-            header.rule_version = 20;
+            fields.rule_version = schedule.rules_at(next).unwrap().version;
+            header.rule_version = fields.rule_version;
             header.state_commitment = fields.hash();
             let frame = Frame {
                 tip: header.block_root(),
@@ -357,6 +388,9 @@ mod tests {
             assert!(recover(0, &terms, &Meter::new(used - 1, 0, 0)).is_err());
             let replay = recover(0, &terms, &Meter::new(used, 0, 0)).unwrap();
             assert_eq!(replay.cut(), pin.cut());
+            if terms.capacity.rules == 19 && fields.rule_version == 20 {
+                carry(&frame, &replay, &d, &plan, &terms);
+            }
             let view = replay.view(&meter).unwrap();
             assert_eq!(view.weight(view.ledger(), &pin.cut(), &who), Ok(Some(37)));
             assert_eq!(view.ledger().row(1).unwrap().1.unwrap().choice, 2);
@@ -369,5 +403,55 @@ mod tests {
             assert!(recover(0, &other, &meter).is_err());
             assert_eq!((state.roots(), post.roots()), before);
         }
+    }
+
+    // This checks the shared history and payment gates, without
+    // producing a committee endorsement or authorizing a transfer.
+    fn carry(frame: &Frame<'_>, pin: &Snapshot, d: &Domain, p: &Plan, terms: &Reservation) {
+        use crate::{consensus::NoRosters, Block, EntryOrdinal, EpochClock, Params, Signer};
+        use chain_tx::header::TxHeader;
+        let schedule = frame.schedule;
+        let slot = frame.crossing.header.slot + 1;
+        let rules = schedule.rules_at(slot).unwrap().clone();
+        let params =
+            Params { activation_day: rules.issuance_start_day, epochs: EpochClock::of(schedule).unwrap(), rules };
+        let header = TxHeader { rule_version: params.rules.version, ..Default::default() };
+        let cx = Cx {
+            params: &params,
+            header: &header,
+            block: &Block { time_ms: schedule.slot_start_ms(slot).unwrap(), height: frame.crossing.header.height + 1 },
+            signer: &Signer::Wallet { address: [29; 20] },
+            tx_id: &[82; 32],
+            tdh: frame.lists.as_ref(),
+            rosters: &NoRosters,
+            meter: &Meter::unlimited(),
+            fee: None,
+            entry_ordinal: &EntryOrdinal::new(),
+            cosigners: &[],
+            signer_key: None,
+            signed: &[],
+        };
+        let group = (terms.group, terms.group_version);
+        let check = |root, rule, first| pin.check_paid_plan(&cx, root, rule, group, true, first);
+        let root = terms.capacity.profile;
+        check(root, 19, p.close_slot).unwrap();
+        assert!(check(root, 20, p.close_slot).is_err());
+        assert!(check([55; 32], 19, p.close_slot).is_err());
+        assert!(check(root, 19, p.close_slot + 1).is_err());
+        assert!(check_clock(&cx, p, terms, None).is_err());
+        assert_eq!(check_clock(&cx, p, terms, Some(d)).is_ok(), slot < p.cutoff);
+        let stale = Cx { header: &TxHeader { rule_version: 19, ..Default::default() }, ..cx };
+        assert!(!payment_profile(&stale, d, p, terms));
+        let mut changed = *terms;
+        changed.capacity.guaranteed_ru = 1;
+        assert!(!payment_profile(&cx, d, p, &changed));
+        let wrong = Domain { network: [77; 32], ..d.clone() };
+        assert!(!payment_profile(&cx, &wrong, p, terms));
+        let mut late = d.clone();
+        late.binding.opens = params.rules.actions_since_ms;
+        assert!(!payment_profile(&cx, &late, p, terms));
+        let mut retired = *p;
+        retired.asset = chain_tx::ids::asset_6529();
+        assert!(!payment_profile(&cx, d, &retired, terms));
     }
 }

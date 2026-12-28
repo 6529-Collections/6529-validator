@@ -216,3 +216,11 @@ fn cold_upgrade_replaces_the_old_tail_at_activation() {
 fn cold_upgrade_replaces_the_old_tail_after_a_missed_slot() {
     rehearse(1)
 }
+
+// The funded clock also carries signed user sections across the upgrade.
+#[path = "../../chain-block/tests/common/market_clock.rs"]
+mod market_clock;
+#[path = "driver_common/mandate.rs"]
+mod mandate;
+#[path = "driver_common/market_reopen.rs"]
+mod market_reopen;

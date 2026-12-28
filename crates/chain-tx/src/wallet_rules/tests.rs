@@ -1615,6 +1615,20 @@ fn zero_op(code: u16, ver: u16) -> Op {
 /// type the action decodes as.
 fn zero_ops(code: u16, ver: u16) -> Vec<Op> {
     use crate::proposal_actions as pa;
+    let pair = (code, ver);
+    if crate::beyond::VERSIONS.contains(&pair) || crate::actions::HIGH_FILLS.contains(&pair) {
+        let work = crate::beyond::VERSIONS.contains(&pair);
+        let registry = if work { crate::schema::extended_work_registry() } else { crate::schema::high_fill_registry() };
+        let primary = registry.primary_type(code, ver).expect("versioned form");
+        let value = registry.zero(&registry.fields(primary).unwrap()[1].1);
+        let op = if work {
+            Op::Devnet(crate::devnet::Body::work_revision(code, ver, &value).unwrap())
+        } else {
+            Op::high_fill(code, ver, &value).unwrap()
+        };
+        assert_eq!((op.code(), op.version()), pair);
+        return vec![op];
+    }
     if crate::binding_release::FORMS.contains(&(code, ver)) {
         let reg = crate::schema::binding_registry();
         let primary = reg.primary_type(code, ver).expect("release form");
@@ -3166,7 +3180,7 @@ fn checked_class(op: &Op, cur: &B32, e: EscrowRead) -> Option<WalletOp> {
     if matches!(op, Op::MixedRequest(_)) {
         assert_eq!(legacy, None);
         let mut selected = None;
-        for version in [18, 19, 20] {
+        for version in [18, 19, crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
             let mut r = Rules::v1(crate::ids::NETWORK_ID_CHAIN_1);
             for v in 1..=version.min(19) {
                 r.version = v;
@@ -3175,7 +3189,7 @@ fn checked_class(op: &Op, cur: &B32, e: EscrowRead) -> Option<WalletOp> {
                     r.apply_params(&params).unwrap();
                 }
             }
-            if version == 20 {
+            if version == crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION {
                 r.version = version;
                 r.define(crate::versions::definition(version).unwrap());
                 r.currency_asset = crate::ids::asset_6529();

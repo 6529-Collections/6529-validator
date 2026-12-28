@@ -123,6 +123,13 @@ jobs:
           grep -Fx 'test each_current_form_appears_once_with_its_name_and_first_rule ... ok' "$RUNNER_TEMP/guide.log"
           cargo test --locked -p chain-block --features test-chain --test rule19_capacity --test rule19_standing --test rule19_switch | tee "$RUNNER_TEMP/rule19.log"
           test "$(grep -Ec '^test result: ok\. [1-9][0-9]* passed; 0 failed;' "$RUNNER_TEMP/rule19.log")" -eq 3
+      - name: Check Rule 20 on the release clock and a test clock
+        shell: bash
+        run: |
+          cargo test --locked -p chain-node --test rule20_release_clock --test rule20_storage --test rule20_fix | tee "$RUNNER_TEMP/clock.log"
+          test "$(grep -Ec '^test result: ok\. [1-9][0-9]* passed; 0 failed;' "$RUNNER_TEMP/clock.log")" -eq 3
+          cargo test --locked -p chain-tx --features test-clock --test rule20_parameters --test rule20_actions --test rule20_bodies --test rule20_high | tee "$RUNNER_TEMP/rule20.log"
+          test "$(grep -Ec '^test result: ok\. [1-9][0-9]* passed; 0 failed;' "$RUNNER_TEMP/rule20.log")" -eq 4
       - name: Check the validator without test features
         shell: bash
         run: |
@@ -141,7 +148,7 @@ jobs:
           import json, os, sys
           from pathlib import Path
           data = json.loads(Path(sys.argv[1]).read_bytes())
-          expected = {"build": "development", "release": "0.31.18", "tdh_rule_version": "tdh-v1.4",
+          expected = {"build": "development", "release": "0.31.21", "tdh_rule_version": "tdh-v1.4",
                       "commit": os.environ["GITHUB_SHA"], "chain_genesis": None}
           for field, value in expected.items():
               if data[field] != value:

@@ -577,6 +577,11 @@ fn the_moment_seen_is_kept_by_the_node() {
         assert_eq!(post(h.local_addr, "/api/v1/ui", "{\"theme\":\"pink\"}", &auth).status, 400);
         assert_eq!(post(h.local_addr, "/api/v1/ui", "{\"theme\":\"dark\"}", &auth).status, 200);
         assert_eq!(session(&h)["theme"], "dark");
+        let choice = r#"{"language":"ar"}"#;
+        assert_eq!(post(h.local_addr, "/api/v1/ui", choice, "").status, 401);
+        assert_eq!(post(h.local_addr, "/api/v1/ui", r#"{"language":"unknown"}"#, &auth).status, 400);
+        assert_eq!(post(h.local_addr, "/api/v1/ui", choice, &auth).status, 200);
+        assert!(session(&h).get("language").is_none());
     }
     // a restart keeps both, and "device" clears the theme
     let h = serve_at(&dir);
@@ -588,14 +593,28 @@ fn the_moment_seen_is_kept_by_the_node() {
             format!("Cookie: {cookie}\r\nX-CSRF-Token: {csrf}\r\nOrigin: http://127.0.0.1:{}\r\n", h.local_addr.port());
         assert_eq!(post(h.local_addr, "/api/v1/ui", "{\"theme\":\"device\"}", &auth).status, 200);
         assert!(session(&h)["theme"].is_null());
+        let saved = || {
+            let response = get(h.local_addr, "/api/v1/session", &format!("Cookie: {cookie}\r\n"));
+            serde_json::from_slice::<serde_json::Value>(&response.body).unwrap()
+        };
+        assert_eq!(saved()["language"], "ar");
+        assert_eq!(post(h.local_addr, "/api/v1/ui", r#"{"language":"auto"}"#, &auth).status, 200);
+        assert!(saved().get("language").is_none());
     }
     drop(h);
     let _ = std::fs::remove_dir_all(dir);
 }
 
+fn signed_in_state(h: &UiHandle) -> serde_json::Value {
+    let auth = format!("Authorization: Bearer {}\r\n", h.admin_token());
+    let reply = get(h.local_addr, "/api/v1/session", &auth);
+    assert_eq!(reply.status, 200);
+    serde_json::from_slice(&reply.body).unwrap()
+}
+
 /// rc.20: Keys' names are kept by the node, like the theme, so the app's
 /// window (a private webview, which keeps no storage) has them again when
-/// it opens. A page that can only look reads them but can't change them;
+/// it opens. A page that can only look can't read or change them;
 /// a restart keeps them; only a key's code and a short plain name are
 /// taken.
 #[test]
@@ -605,13 +624,10 @@ fn key_names_are_kept_by_the_node() {
         let fake = Arc::new(FakeNode::new(Scenario::Final));
         start(UiParams { bind: "127.0.0.1:0".parse().unwrap(), lan: false, data: DataDir::new(dir) }, fake).unwrap()
     };
-    let session = |h: &UiHandle| -> serde_json::Value {
-        serde_json::from_slice(&get(h.local_addr, "/api/v1/session", "").body).unwrap()
-    };
     let name = |code: &str, n: &str| format!("{{\"key_name\":{{\"code\":\"{code}\",\"name\":\"{n}\"}}}}");
     {
         let h = serve_at(&dir);
-        assert_eq!(session(&h)["key_names"], serde_json::json!({}), "none yet, read on loopback");
+        assert_eq!(signed_in_state(&h)["key_names"], serde_json::json!({}), "none yet");
         assert_eq!(
             post(h.local_addr, "/api/v1/ui", &name("9f3a2c71", "Office PC"), "").status,
             401,
@@ -638,26 +654,29 @@ fn key_names_are_kept_by_the_node() {
             post(h.local_addr, "/api/v1/ui", "{\"key_name\":{\"code\":\"9f3a2c71\",\"x\":1}}", &auth).status,
             400
         );
-        assert_eq!(session(&h)["key_names"], serde_json::json!({ "9f3a2c71": "Office PC", "0badc0de": "Old laptop" }));
+        assert_eq!(
+            signed_in_state(&h)["key_names"],
+            serde_json::json!({ "9f3a2c71": "Office PC", "0badc0de": "Old laptop" })
+        );
     }
     // a restart keeps them, and a null name forgets one
     let h = serve_at(&dir);
-    assert_eq!(session(&h)["key_names"]["9f3a2c71"], "Office PC");
+    assert_eq!(signed_in_state(&h)["key_names"]["9f3a2c71"], "Office PC");
     {
         let (cookie, csrf) = login(&h);
         let auth =
             format!("Cookie: {cookie}\r\nX-CSRF-Token: {csrf}\r\nOrigin: http://127.0.0.1:{}\r\n", h.local_addr.port());
         let forget = "{\"key_name\":{\"code\":\"0badc0de\",\"name\":null}}";
         assert_eq!(post(h.local_addr, "/api/v1/ui", forget, &auth).status, 200);
-        assert_eq!(session(&h)["key_names"], serde_json::json!({ "9f3a2c71": "Office PC" }));
+        assert_eq!(signed_in_state(&h)["key_names"], serde_json::json!({ "9f3a2c71": "Office PC" }));
     }
     drop(h);
     let _ = std::fs::remove_dir_all(dir);
 }
 
 /// Rule version 9: the 6529 wallet's record is kept by the node, so
-/// another browser on it finds the holder's wallets; a page that can only
-/// look can't change it; a restart keeps it; null forgets it; only an
+/// another signed-in browser finds the holder's wallets; a page that can
+/// only look can't read or change it; a restart keeps it; null forgets it; only an
 /// object of at most 32 KiB is taken.
 #[test]
 fn the_wallets_record_is_kept_by_the_node() {
@@ -666,16 +685,13 @@ fn the_wallets_record_is_kept_by_the_node() {
         let fake = Arc::new(FakeNode::new(Scenario::Final));
         start(UiParams { bind: "127.0.0.1:0".parse().unwrap(), lan: false, data: DataDir::new(dir) }, fake).unwrap()
     };
-    let session = |h: &UiHandle| -> serde_json::Value {
-        serde_json::from_slice(&get(h.local_addr, "/api/v1/session", "").body).unwrap()
-    };
     const W: &str = "0x5eed000000000000000000000000000000000001";
     let code = serde_json::json!({ "keyType": 5, "keyAddress": "0x00000000000000000000000000000000000000b1" });
     let rec = serde_json::json!({ "wallets": [{ "address": W, "handle": "mine", "signers": [code] }] });
     let body = serde_json::json!({ "wallets": rec }).to_string();
     {
         let h = serve_at(&dir);
-        assert!(session(&h)["wallets"].is_null(), "none yet");
+        assert!(signed_in_state(&h)["wallets"].is_null(), "none yet");
         assert_eq!(post(h.local_addr, "/api/v1/ui", &body, "").status, 401, "a page that can only look");
         let (cookie, csrf) = login(&h);
         let auth =
@@ -684,7 +700,7 @@ fn the_wallets_record_is_kept_by_the_node() {
         assert_eq!(r.status, 200, "{}", r.text());
         let kept: serde_json::Value = serde_json::from_slice(&r.body).unwrap();
         assert_eq!(kept["wallets"], rec, "the answer carries it");
-        assert_eq!(session(&h)["wallets"], rec);
+        assert_eq!(signed_in_state(&h)["wallets"], rec);
         let big = serde_json::json!({ "wallets": { "wallets": [{ "label": "x".repeat(40 * 1024) }] } }).to_string();
         // the record's one shape (memory.rs): a wallet's activity is the
         // browser's to keep, never the node's
@@ -693,14 +709,14 @@ fn the_wallets_record_is_kept_by_the_node() {
         for bad in shapes.into_iter().chain([big.as_str(), extra.as_str()]) {
             assert_eq!(post(h.local_addr, "/api/v1/ui", bad, &auth).status, 400, "{}", &bad[..bad.len().min(40)]);
         }
-        assert_eq!(session(&h)["wallets"], rec, "left as it was");
+        assert_eq!(signed_in_state(&h)["wallets"], rec, "left as it was");
         // The family pack: a record for an identity this computer doesn't
         // sign for is refused, and the first's stays as it was.
         let other =
             serde_json::json!({ "wallets": rec, "identity": "0x00000000000000000000000000000000000000e2" }).to_string();
         assert_eq!(post(h.local_addr, "/api/v1/ui", &other, &auth).status, 400);
-        assert_eq!(session(&h)["wallets"], rec, "left as it was");
-        assert!(session(&h)["identity_wallets"].is_null(), "none kept for another identity");
+        assert_eq!(signed_in_state(&h)["wallets"], rec, "left as it was");
+        assert!(signed_in_state(&h)["identity_wallets"].is_null(), "none kept for another identity");
     }
     // The family pack: another identity's record, as the node keeps it,
     // comes back in the session apart from the first's.
@@ -713,18 +729,22 @@ fn the_wallets_record_is_kept_by_the_node() {
         .expect("the second's");
     // a restart keeps it, and null forgets it
     let h = serve_at(&dir);
-    assert_eq!(session(&h)["wallets"], rec);
-    assert_eq!(session(&h)["identity_wallets"], serde_json::json!({ second: rec2 }), "the second's, by its address");
+    assert_eq!(signed_in_state(&h)["wallets"], rec);
+    assert_eq!(
+        signed_in_state(&h)["identity_wallets"],
+        serde_json::json!({ second: rec2 }),
+        "the second's, by its address"
+    );
     {
         let (cookie, csrf) = login(&h);
         let auth =
             format!("Cookie: {cookie}\r\nX-CSRF-Token: {csrf}\r\nOrigin: http://127.0.0.1:{}\r\n", h.local_addr.port());
         assert_eq!(post(h.local_addr, "/api/v1/ui", "{\"wallets\":null}", &auth).status, 200);
-        assert!(session(&h)["wallets"].is_null());
-        assert_eq!(session(&h)["identity_wallets"][second], rec2, "forgetting the first's leaves the second's");
+        assert!(signed_in_state(&h)["wallets"].is_null());
+        assert_eq!(signed_in_state(&h)["identity_wallets"][second], rec2, "forgetting the first's leaves the second's");
         // the other changes still work, and leave no record behind
         assert_eq!(post(h.local_addr, "/api/v1/ui", "{\"theme\":\"dark\"}", &auth).status, 200);
-        assert!(session(&h)["wallets"].is_null());
+        assert!(signed_in_state(&h)["wallets"].is_null());
     }
     drop(h);
     let _ = std::fs::remove_dir_all(dir);
@@ -741,8 +761,7 @@ fn removing_the_first_identity_leaves_the_other_its_own_wallets() {
     const E2: &str = "0x00000000000000000000000000000000000000e2";
     let (h, fake, dir) = serve("uiwalletsowner", Scenario::Final);
     fake.set_identities(Some(vec![E1.into(), E2.into()]));
-    let session =
-        || -> serde_json::Value { serde_json::from_slice(&get(h.local_addr, "/api/v1/session", "").body).unwrap() };
+    let session = || signed_in_state(&h);
     let rec = |w: &str, handle: &str, label: &str| {
         serde_json::json!({ "wallets": [{ "address": w, "handle": handle,
             "signers": [{ "keyType": 5, "keyAddress": "0x00000000000000000000000000000000000000b1", "label": label }] }] })

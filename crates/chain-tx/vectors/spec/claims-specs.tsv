@@ -1639,3 +1639,422 @@ opType	0x1114	CHAMPION_FINDING	P61	Champion findings D276 and D277 rv19	assigned
 opType	0x1446	BIND_RELEASE	P61	Binding release NF4.4, D192 and D263 rv19	assigned
 family	0x1205	Anchor	P61	Champion records D275, namespace 3 only rv19	assigned
 family	0x140F	Mandate	P61	Champions rv19	assigned
+opType	0x1452	LIEN_SET	P61	Catalogue NF5	assigned
+opType	0x1453	LIEN_FUND	P61	Catalogue NF5	assigned
+opType	0x1454	LIEN_SETTLE	P61	Catalogue NF5	assigned
+opType	0x1455	LIEN_RELEASE	P61	Catalogue NF5	assigned
+opType	0x1456	APPROVAL_OPEN	P61	Catalogue NF5	assigned
+opType	0x1457	APPROVAL_SIGN	P61	Catalogue NF5	assigned
+opType	0x145B	SETTLEMENT_CLAIM	P61	Rule 20 NFT settlement	assigned
+family	0x1753	Lien	P61	Catalogue NF5	assigned
+family	0x1754	ResaleApproval	P61	Catalogue NF5	assigned
+family	0x1755	ResaleApprovalSlot	P61	Catalogue NF5	assigned
+family	0x1756	LoanObligation	P61	Rule 20 NFT settlement	assigned
+objectKind	0x1754	RESALE_APPROVAL	P61	Catalogue NF5	assigned
+error	0x3491	POT_ASSET	P61	Catalogue NF5	assigned
+error	0x3497	LIEN_STATE	P61	Catalogue NF5	assigned
+error	0x3498	LIEN_UNIT	P61	Catalogue NF5	assigned
+error	0x3499	LIEN_TERM	P61	Catalogue NF5	assigned
+error	0x349A	LIEN_RIGHT	P61	Catalogue NF5	assigned
+error	0x349B	LIEN_FLOOR	P61	Catalogue NF5	assigned
+error	0x349C	APPROVAL_PENDING	P61	Catalogue NF5	assigned
+error	0x349D	APPROVAL_NOT_NEEDED	P61	Catalogue NF5	assigned
+error	0x349F	LIEN_BINDING	P61	Catalogue NF5	assigned
+error	0x34A0	LIEN_TEST_WORK	P61	Catalogue NF5	assigned
+error	0x34A1	LIEN_PAY	P61	Catalogue NF5	assigned
+scheduleKey	0x1052	maxLienMs	P61	Catalogue NF5	assigned
+scheduleKey	0x1053	lienOfferMs	P61	Catalogue NF5	assigned
+scheduleKey	0x1054	minRefiMs	P61	Catalogue NF5	assigned
+scheduleKey	0x1055	maxRefiMs	P61	Catalogue NF5	assigned
+scheduleKey	0x1056	approvalLifeMs	P61	Catalogue NF5	assigned
+objectKind	0x1219	DEPOSIT	P61	DepositEscrow, Rule 20	assigned
+error	0x2B23	FOLLOW_MISMATCH	STREAMS	7.7 (checks in 7.3)	assigned
+error	0x2B24	LEAF_CHAIN	STREAMS	7.7 (checks in 7.3)	assigned
+error	0x2B25	LEAF_NOT_ROOTED	STREAMS	7.7 (checks in 7.3)	assigned
+error	0x2B26	LEAF_NOT_SIGNED	STREAMS	Storage follow	assigned
+error	0x2B2E	LEAF_FROZEN	STREAMS	Storage follow	assigned
+error	0x2D02	OUTBOX_WINDOW	P49	Outbox and export	assigned
+error	0x2D03	LANE_SEQ	P49	Outbox and export	assigned
+error	0x2D04	VOID_TARGET	P49	Outbox and export	assigned
+error	0x2D05	NOTICE_TOO_SHORT	P49	Outbox and export	assigned
+error	0x2D0A	REGISTER_ENDING	P49	Outbox and export	assigned
+error	0x2D0B	REGISTER_IN_USE	P49	Outbox and export	assigned
+error	0x2D0D	NO_END_DECIDED	P49	Outbox and export	assigned
+error	0x3003	CID_FORM	AI	3.11	assigned
+error	0x3004	MODEL_UNKNOWN	AI	3.11	assigned
+error	0x3005	PROOF_KIND	AI	3.11	assigned
+error	0x3009	BOND_LOW	AI	3.11	assigned
+error	0x3014	WRONG_ASSET	AI	3.11	assigned
+error	0x3019	INSUFFICIENT	AI	3.11	assigned
+error	0x3031	WINDOW_OPEN	AI	3.11	assigned
+error	0x3032	WINDOW_CLOSED	AI	3.11	assigned
+error	0x3035	ANCHOR_EXISTS	AI	3.11	assigned
+error	0x3036	REQUEST_EXISTS	AI	3.11	assigned
+error	0x3041	DEADLINE_PASSED	AI	3.11	assigned
+error	0x3044	AUDIT_EXISTS	AI	3.11	assigned
+error	0x3045	ROUND_STATE	AI	3.11	assigned
+error	0x3046	QUORUM	AI	3.11	assigned
+error	0x3048	CHALLENGE_LATE	AI	3.11	assigned
+error	0x3049	NOT_PROVABLE	AI	3.11	assigned
+error	0x304B	NOT_EQUIVOCATION	AI	3.11	assigned
+error	0x304C	FAULT_EXISTS	AI	3.11	assigned
+error	0x304D	COMMITMENT_STATE	AI	3.11	assigned
+error	0x304E	AUDITOR_REP	AI	3.11	assigned
+error	0x304F	COMMIT_INDEX	AI	3.11	assigned
+error	0x3050	TOO_FEW_AUDITORS	AI	3.11	assigned
+error	0x3051	TOO_MANY_PENDING	AI	3.11	assigned
+error	0x3101	NOT_DAEMON	AI	13.20	assigned
+error	0x3102	FOUNDER_SIGNATURE	AI	13.20	assigned
+error	0x3103	SETTINGS	AI	13.20	assigned
+error	0x3104	CHARTER_HASH	AI	13.20	assigned
+error	0x3105	PROTECTED_FIELD	AI	13.20	assigned
+error	0x3107	CONSTITUTION_BAR	AI	13.20	assigned
+error	0x3108	CHAMPION_TERM_FROZEN	AI	13.20	assigned
+error	0x3109	DORMANT	AI	13.20	assigned
+error	0x310A	RECUSAL	AI	13.20	assigned
+error	0x3111	NOT_DRAWN	AI	13.20	assigned
+error	0x3112	COMMIT_MISSING	AI	13.20	assigned
+error	0x3114	SCHEMA	AI	13.20	assigned
+error	0x3115	KIND_LIMIT	AI	13.20	assigned
+error	0x3116	DAILY_TOTAL	AI	13.20	assigned
+error	0x3117	MEMORY_ROOT	AI	13.20	assigned
+error	0x3118	CYCLE	AI	13.20	assigned
+error	0x3119	POOL_TOO_SMALL	AI	13.20	assigned
+error	0x311C	ATTESTATION	AI	13.20	assigned
+error	0x311D	MANDATE	AI	13.20	assigned
+error	0x311F	NOT_VOTER	AI	13.20	assigned
+error	0x3120	VOTE_CLOSED	AI	13.20	assigned
+error	0x3121	LIMITED_KEY	AI	13.20	assigned
+error	0x3122	SELF_PAY	AI	13.20	assigned
+error	0x3124	KIND_PAUSED	CHAMPIONS	Champion decisions	assigned
+error	0x3125	FREEZE_VOIDED	CHAMPIONS	Champion decisions	assigned
+error	0x3126	RECIPIENT	CHAMPIONS	Champion decisions	assigned
+error	0x3306	LINE_INVALID	BRIDGE	Bridge line changes	assigned
+error	0x3308	MOVE_PENDING	BRIDGE	Bridge line changes	assigned
+error	0x3309	NO_MOVE_WAITING	BRIDGE	Bridge line changes	assigned
+error	0x330A	HANDOVER_PENDING	BRIDGE	Bridge line changes	assigned
+error	0x3403	ASSET_RECIPIENT_NOT_BOUND	ASSETS	F.7	assigned
+error	0x3415	MINT_WINDOW	ASSETS	NF1.9	assigned
+error	0x3416	MINT_BY_SALE	ASSETS	Rule 20	assigned
+error	0x3418	UNIT_BOUND	ASSETS	NF1.9	assigned
+error	0x3419	GIFT_NOT_ALLOWED	ASSETS	NF1.9	assigned
+error	0x3434	SALE_UNDER_GIFT	ASSETS	NF2.9	assigned
+error	0x3437	AUCTION_TIME	ASSETS	NF2.9	assigned
+error	0x3438	BID_TOO_LOW	ASSETS	NF2.9	assigned
+error	0x3439	SALE_HORIZON	ASSETS	NF2.9	assigned
+error	0x343E	MAKER_KEEP	ASSETS	NF2.9	assigned
+error	0x3440	SWAP_NOT_ALLOWED	ASSETS	NF2b.9	assigned
+error	0x3441	SEALED_PHASE	ASSETS	NF2b.9	assigned
+error	0x3442	SEALED_OPENING	ASSETS	NF2b.9	assigned
+error	0x3443	SEALED_DEPOSIT	ASSETS	NF2b.9	assigned
+error	0x3444	BID_EXISTS	ASSETS	NF2b.9	assigned
+error	0x3445	NO_MATCH	ASSETS	NF2b.9	assigned
+error	0x3446	BASIS_FLOOR	ASSETS	NF2b.9	assigned
+error	0x3447	FILL_SHAPE	ASSETS	NF2b.9	assigned
+error	0x3448	ANY_UNIT_FROZEN	ASSETS	NF2b.9	assigned
+error	0x345B	SEED_TERMS	ASSETS	NF3.10	assigned
+error	0x345C	SEED_NOT_READY	ASSETS	NF3.10	assigned
+error	0x3474	HOLD_LIMIT	ASSETS	Rule 20	assigned
+error	0x3477	CHILD_GRANTED	ASSETS	NF4.11	assigned
+error	0x3479	BIND_GATE	ASSETS	NF4 gate	assigned
+error	0x347A	BIND_CAP	ASSETS	NF4.11	assigned
+error	0x347B	CHILD_MUTABLE	ASSETS	NF4.11	assigned
+error	0x347C	BIND_MOVE	ASSETS	Rule 20	assigned
+error	0x347D	VAULT_FULL	ASSETS	NF4.11	assigned
+error	0x347E	VAULT_DEPTH	ASSETS	NF4.11	assigned
+error	0x347F	VAULT_ENTRY	ASSETS	NF4.11	assigned
+error	0x3480	NOT_VAULTABLE	ASSETS	NF4.11	assigned
+error	0x3482	SLOT_RULE	ASSETS	NF4.11	assigned
+error	0x3488	RELEASE_PENDING	ASSETS	Rule 20	assigned
+error	0x348B	CHILD_BOUND	ASSETS	NF4.11	assigned
+error	0x348F	GATE_OPEN	ASSETS	Rule 20	assigned
+error	0x3490	POT_CLOSED	ASSETS	NF5.13	assigned
+error	0x3492	POT_SMALL	ASSETS	NF5.13	assigned
+error	0x3493	POT_NO_HOLDERS	ASSETS	NF5.13	assigned
+error	0x3494	POT_INDEX_FULL	ASSETS	NF5.13	assigned
+error	0x3496	POT_EXPORT	ASSETS	NF5.13	assigned
+error	0x349E	POT_LOT	ASSETS	NF5.13	assigned
+error	0x34B0	BRIDGE_NOT_OPEN	ASSETS	NF6.13	assigned
+error	0x34B1	EXPORT_FORBIDDEN	ASSETS	NF6.13	assigned
+error	0x34B2	NOT_EXPORTABLE	ASSETS	NF6.13	assigned
+error	0x34B4	TRANSIT_OPEN	ASSETS	NF6.13	assigned
+error	0x34B5	RETURN_BASIS_FLOOR	ASSETS	NF6.13	assigned
+error	0x34B7	ARRIVAL_UNBACKED	ASSETS	NF6.13	assigned
+error	0x34BD	CLASS_ASSET	ASSETS	NF6.13	assigned
+error	0x3801	FEATURE_OFF	ASSETS	NF7.10	assigned
+error	0x3802	PARTY_RULE	ASSETS	NF7.10	assigned
+error	0x3803	WORK_AUTH_KIND	ASSETS	NF7.10	assigned
+error	0x3804	AUTH_SPENT	ASSETS	NF7.10	assigned
+error	0x3805	AUTH_NO	ASSETS	NF7.10	assigned
+error	0x3806	STATE_BLOCKS	ASSETS	NF7.10	assigned
+error	0x3807	NOT_LIVE	ASSETS	NF7.10	assigned
+error	0x3808	SEATS_FULL	ASSETS	NF7.10	assigned
+error	0x3809	BALLOT_STATE	ASSETS	NF7.10	assigned
+error	0x380A	WRITE_RULE	ASSETS	NF7.10	assigned
+error	0x380B	FIELD_STALE	ASSETS	NF7.10	assigned
+error	0x380C	TERM_RULE	ASSETS	NF7.10	assigned
+error	0x380D	EMISSION_FULL	ASSETS	NF7.10	assigned
+error	0x380E	EARN_RULE	ASSETS	NF7.10	assigned
+error	0x380F	EARN_TAKEN	ASSETS	NF7.10	assigned
+error	0x3810	RULE_RATCHET	ASSETS	NF7.10	assigned
+error	0x3811	TERM_ENDED	ASSETS	NF7.10	assigned
+error	0x3812	ROLE_RULE	ASSETS	NF7.10	assigned
+error	0x3813	ASSET_RETIRED	ASSETS	NF7.10	assigned
+error	0x3840	NO_REACH	ASSETS	NF8.13	assigned
+error	0x3841	COURT_MAY	ASSETS	NF8.13	assigned
+error	0x3842	UNDER_STOP	ASSETS	NF8.13	assigned
+error	0x3843	ANCHORED	ASSETS	NF8.13	assigned
+error	0x3844	ISSUE_PAUSED	ASSETS	NF8.13	assigned
+error	0x3845	REFUND_UNFUNDED	ASSETS	NF8.13	assigned
+error	0x3846	STOP_TERM	ASSETS	NF8.13	assigned
+error	0x3847	FREEZE_GAP	ASSETS	NF8.13	assigned
+error	0x3848	OUT_OF_REACH	ASSETS	NF8.13	assigned
+error	0x3849	HOLDER_CHANGED	ASSETS	NF8.13	assigned
+error	0x384A	NOT_STOPPED	ASSETS	NF8.13	assigned
+error	0x384B	RECOVER_WAIT	ASSETS	NF8.13	assigned
+error	0x384C	REVOKE_WINDOW	ASSETS	NF8.13	assigned
+error	0x384D	NOT_NARROWER	ASSETS	NF8.13	assigned
+error	0x384E	REACH_SHAPE	ASSETS	NF8.13	assigned
+error	0x384F	STOP_LIVE	ASSETS	NF8.13	assigned
+error	0x3850	NARROWING_PENDING	ASSETS	NF8.13	assigned
+error	0x3851	TAKE_OPEN	ASSETS	NF8.13	assigned
+error	0x3852	REFUND_ORDER	ASSETS	NF8.13	assigned
+error	0x3853	TAKE_TERMS	ASSETS	NF8.13	assigned
+error	0x3854	CUT_TIME	ASSETS	NF8.13	assigned
+error	0x3855	TAKE_SIZE	ASSETS	NF8.13	assigned
+error	0x3856	ENTRY_COUNT	ASSETS	NF8.13	assigned
+error	0x3880	ACCOUNT_EXISTS	ASSETS	NF9.13	assigned
+error	0x3881	ACCOUNT_RULE	ASSETS	NF9.13	assigned
+error	0x3882	ACCOUNT_ASSET	ASSETS	NF9.13	assigned
+error	0x3883	ACCOUNT_PAUSED	ASSETS	NF9.13	assigned
+error	0x3884	ACCOUNT_SHORT	ASSETS	NF9.13	assigned
+error	0x3885	ORDER_MISSING	ASSETS	NF9.13	assigned
+error	0x3886	COURT_LIMIT	ASSETS	NF9.13	assigned
+error	0x3887	ORDER_PLACED	ASSETS	NF9.13	assigned
+error	0x3888	DRAW_STATE	ASSETS	NF9.13	assigned
+error	0x3889	DRAW_LIMIT	ASSETS	NF9.13	assigned
+error	0x388A	REDEEM_EARLY	ASSETS	NF9.13	assigned
+error	0x388B	ESCROW_STATUS	ASSETS	NF9.13	assigned
+error	0x388C	ESCROW_CONDITION	ASSETS	NF9.13	assigned
+error	0x388D	ESCROW_REFUNDING	ASSETS	NF9.13	assigned
+error	0x388E	ISSUE_ESCROW_NOT_DUE	ASSETS	NF9.13	assigned
+error	0x388F	ESCROW_COVER	ASSETS	NF9.13	assigned
+error	0x3890	ESCROW_RAISE	ASSETS	NF9.13	assigned
+error	0x3891	ESCROW_ISSUE	ASSETS	NF9.13	assigned
+error	0x3892	ORDER_NOT_DUE	ASSETS	NF9.13	assigned
+error	0x3893	HOLDER_LIMIT	ASSETS	NF9.13	assigned
+error	0x3894	HOLDING_LIMIT	ASSETS	NF9.13	assigned
+error	0x3895	MINT_LIMIT	ASSETS	NF9.13	assigned
+error	0x3896	CONTROL_THRESHOLD	ASSETS	NF9.13	assigned
+error	0x3897	LIEN_RANK	ASSETS	NF9.13	assigned
+error	0x3898	DATES_FEEDER	ASSETS	NF9.13	assigned
+error	0x3899	CATEGORY_LIMIT	ASSETS	NF9.13	assigned
+error	0x389A	LIEN_SALE	ASSETS	NF9.13	assigned
+error	0x389B	LIEN_RESERVE	ASSETS	NF9.13	assigned
+error	0x389C	REFUND_KEPT	ASSETS	NF9.13	assigned
+error	0x389D	STAKE_AMOUNT	ASSETS	NF9.13	assigned
+ethLineRole	8	NFT_MIRROR	P61	NF6.13	assigned
+family	0x0B1B	StoreCreateReceipt	STREAMS	Storage follow	assigned
+family	0x1206	ChannelRequest	AI	3.4, 3.13	assigned
+family	0x120A	equivocation faults (no family name given; key faultId)	AI	3.13	assigned
+family	0x1416	Finding	CHAMPIONS	Findings	assigned
+family	0x1718	AwardMint	ASSETS	Rule 20	assigned
+family	0x1733	SeedTerms	ASSETS	NF3.10	assigned
+family	0x1734	Seed	ASSETS	NF3.10	assigned
+family	0x1743	HoldingBook	ASSETS	NF4.11	assigned
+family	0x1744	Vault	ASSETS	NF4.11	assigned
+family	0x1750	Pot	ASSETS	NF5.13	assigned
+family	0x1751	PotList	ASSETS	NF5.13	assigned
+family	0x1752	PotCount	ASSETS	NF5.13	assigned
+family	0x1760	NftBridge	ASSETS	NF6.13	assigned
+family	0x1761	NftContract	ASSETS	NF6.13	assigned
+family	0x1762	Transit	ASSETS	NF6.13	assigned
+family	0x1763	Abroad	ASSETS	NF6.13	assigned
+family	0x1764	Arrival	ASSETS	NF6.13	assigned
+family	0x176A	SentCount	ASSETS	NF6.13	assigned
+family	0x1B01	WorkTerms	ASSETS	NF7.10	assigned
+family	0x1B02	MachineTerms	ASSETS	NF7.10	assigned
+family	0x1B03	ClassLife	ASSETS	NF7.10	assigned
+family	0x1B04	UnitTerm	ASSETS	NF7.10	assigned
+family	0x1B05	WorkFields	ASSETS	NF7.10	assigned
+family	0x1B06	FieldValue	ASSETS	NF7.10	assigned
+family	0x1B07	Ballot	ASSETS	NF7.10	assigned
+family	0x1B08	BallotVote	ASSETS	NF7.10	assigned
+family	0x1B09	ActSpent	ASSETS	NF7.10	assigned
+family	0x1B0A	EarnedMark	ASSETS	NF7.10	assigned
+family	0x1B0B	VoteBook	ASSETS	NF7.10	assigned
+family	0x1B20	Reach	ASSETS	NF8.13	assigned
+family	0x1B21	UnitStop	ASSETS	NF8.13	assigned
+family	0x1B22	HoldingStop	ASSETS	NF8.13	assigned
+family	0x1B24	Finding	ASSETS	NF8.13	assigned
+family	0x1B26	DayMark	ASSETS	NF8.13	assigned
+family	0x1B27	Narrowing	ASSETS	NF8.13	assigned
+family	0x1B40	Account	ASSETS	NF9.13	assigned
+family	0x1B41	WorkEscrow	ASSETS	NF9.13	assigned
+family	0x1B42	Stake	ASSETS	NF9.13	assigned
+family	0x1B43	PayOrder	ASSETS	NF9.13	assigned
+family	0x1B44	ClassLimits	ASSETS	NF9.13	assigned
+family	0x1B45	Minted	ASSETS	NF9.13	assigned
+family	0x1B46	Crossing	ASSETS	NF9.13	assigned
+family	0x1B47	PotDates	ASSETS	NF9.13	assigned
+family	0x1B48	LienStack	ASSETS	NF9.13	assigned
+family	0x1B49	AccountList	ASSETS	NF9.13	assigned
+family	0x1B4A	AccountCount	ASSETS	NF9.13	assigned
+family	0x1B4B	CoverMask	ASSETS	NF9.13	assigned
+family	0x1B4C	LienSale	ASSETS	NF9.13	assigned
+family	0x1B4D	LoanClock	ASSETS	Loan and transfer records	assigned
+family	0x1B4E	PendingTransferQuantity	ASSETS	Loan and transfer records	assigned
+family	0x1B4F	LoanPriorOwner	ASSETS	Loan and transfer records	assigned
+family	0x1C01	VaultParent	ASSETS	Action records	assigned
+family	0x1C02	VaultAnchors	ASSETS	Action records	assigned
+family	0x1C03	AccountRetirement	ASSETS	Action records	assigned
+family	0x1C04	SeedRefCount	ASSETS	Action records	assigned
+family	0x1C05	PotRetirement	ASSETS	Action records	assigned
+family	0x1C06	RegisterEnd	BRIDGE	Action records	assigned
+family	0x1C07	HeldRegisters	BRIDGE	Action records	assigned
+family	0x1C19	FillMinimumHigh	ASSETS	Action records	assigned
+family	0x1C1A	AuctionLotsSetAside	ASSETS	Action records	assigned
+family	0x1C20	Auditor	AI	Action records	assigned
+family	0x1C21	ModelAuditors	AI	Action records	assigned
+family	0x1C22	VerifyKeyOwner	AI	Action records	assigned
+family	0x1C23	AuditLock	AI	Action records	assigned
+family	0x1C26	CommitmentIndex	AI	Action records	assigned
+family	0x1C27	AuditPool	AI	Action records	assigned
+family	0x1C28	AuditorMisses	AI	Action records	assigned
+family	0x1C29	AuditEvidence	AI	Action records	assigned
+family	0x1C2A	WinningPanel	AI	Action records	assigned
+family	0x1C2B	ProviderAuditCounters	AI	Action records	assigned
+family	0x1C2E	ChampionStorageKey	CHAMPIONS	Action records	assigned
+family	0x1C2F	ActiveRequestName	AI	Action records	assigned
+familyGroup	0x1B	NFT	ASSETS	NF7 to NF9	assigned
+familyGroup	0x1C	Action records	P61	Action records	assigned
+holderKind	6	BOND	AI	3.1	assigned
+holderKind	8	PAYER_DEPOSIT	AI	3.1	assigned
+holderKind	9	TICKET_RESERVE	AI	3.1	assigned
+module	0x18	NFT	ASSETS	NF7 to NF9	assigned
+objectKind	0x1206	posted request = ObjectId(txId, 0, 0x1206)	AI	3.1, 3.4	assigned
+objectKind	0x1207	auditId = DerivedId(receiptDigest, 1, 0x1207) or DerivedId(commitmentId, 2, 0x1207)	AI	3.1	assigned
+objectKind	0x120D	PROVER_COMMITMENT	AI	Model evidence	assigned
+objectKind	0x1601	BRIDGE_LINE	BRIDGE	Bridge identifiers	assigned
+objectKind	0x1710	CLASS	ASSETS	NF1.9	assigned
+objectKind	0x1711	UNIT	ASSETS	NF1.9	assigned
+objectKind	0x1721	AUCTION	ASSETS	NF2.9	assigned
+objectKind	0x1723	SALE_BID	ASSETS	NF2.9	assigned
+objectKind	0x1725	SEALED_AUCTION	ASSETS	NF2b.9	assigned
+objectKind	0x1726	SEALED_BID	ASSETS	NF2b.9	assigned
+objectKind	0x1727	BASKET	ASSETS	NF2b.9	assigned
+objectKind	0x1728	MATCH_OFFER	ASSETS	NF2b.9	assigned
+objectKind	0x1740	UNIT_HOLD	ASSETS	NF4.11	assigned
+objectKind	0x1760	NFT_BRIDGE	ASSETS	NF6.13	assigned
+objectKind	0x1B07	BALLOT	ASSETS	NF7.10	assigned
+objectKind	0x1B20	REACH	ASSETS	NF8.13	assigned
+objectKind	0x1B40	ACCOUNT	ASSETS	NF9.13	assigned
+opType	0x0B19	STORE_FOLLOW	STREAMS	7.1	assigned
+opType	0x0D03	ETH_CALL_APPROVE	P49	Candidate operation numbers (NETWORK only)	assigned
+opType	0x0D04	ETH_LANE_VOID	P49	Candidate operation numbers (NETWORK only)	assigned
+opType	0x0D05	ETH_LIMIT_LOWER	P49	Candidate operation numbers (NETWORK only)	assigned
+opType	0x0D07	ETH_REGISTER_END	P49	Candidate operation numbers (NETWORK only)	assigned
+opType	0x0F23	QUEUE:FREEZE_LAPSE (queue item, queue 3 CHAMPION)	CHAMPIONS	Minute notices	assigned
+opType	0x0F39	QUEUE:AI_AUDIT_ROUND (queue item, queue 1 EXPIRY)	AI	3.1, 3.7	assigned
+opType	0x0F50	QUEUE:ANCHOR_EXPIRE (queue item, queue 16 AI_RECLAIM)	AI	Candidate queue numbers	assigned
+opType	0x0F54	QUEUE:CHANNEL_REQUEST_EXPIRE	AI	Candidate queue numbers	assigned
+opType	0x0F88	QUEUE:AUCTION_END	ASSETS	Candidate queue numbers	assigned
+opType	0x0F89	QUEUE:SALE_BID_END	ASSETS	Candidate queue numbers	assigned
+opType	0x0F8B	QUEUE:SEALED_END	ASSETS	Candidate queue numbers	assigned
+opType	0x0F8C	QUEUE:SEALED_BID_END	ASSETS	Candidate queue numbers	assigned
+opType	0x0F8D	QUEUE:BASKET_END	ASSETS	Candidate queue numbers	assigned
+opType	0x0F8E	QUEUE:MATCH_OFFER_END	ASSETS	Candidate queue numbers	assigned
+opType	0x1015	CHANNEL_REQUEST_POST	AI	Candidate operation numbers	assigned
+opType	0x1030	AUDIT_CHALLENGE	AI	3.7, 3.13	assigned
+opType	0x1031	AUDIT_RESPONSE	AI	3.7, 3.13	assigned
+opType	0x1032	AUDIT_VERDICT	AI	3.7, 3.13	assigned
+opType	0x1034	FAULT_SUBMIT	AI	3.7, 3.13	assigned
+opType	0x1035	AUDITOR_JOIN	AI	3.7, 3.13	assigned
+opType	0x1036	AUDITOR_UPDATE	AI	3.7, 3.13	assigned
+opType	0x1037	COMMITMENT_REGISTER	AI	3.7, 3.13	assigned
+opType	0x1038	COMMITMENT_RETIRE	AI	3.7, 3.13	assigned
+opType	0x110E	FREEZE_APPLY	AI	13.20	assigned
+opType	0x110F	FREEZE_LIFT	AI	13.20	assigned
+opType	0x1305	BRIDGE_LINE_SET	BRIDGE	Candidate operation numbers (NETWORK only)	assigned
+opType	0x1306	BRIDGE_LINE_MOVE	BRIDGE	Candidate operation numbers (NETWORK only)	assigned
+opType	0x1422	AUCTION_CREATE	ASSETS	Candidate operation numbers	assigned
+opType	0x1423	AUCTION_BID	ASSETS	Candidate operation numbers	assigned
+opType	0x1424	AUCTION_SETTLE	ASSETS	Candidate operation numbers	assigned
+opType	0x1425	SALE_BID	ASSETS	Candidate operation numbers	assigned
+opType	0x1426	SALE_SETTLE	ASSETS	Candidate operation numbers	assigned
+opType	0x1428	SEALED_COMMIT	ASSETS	Candidate operation numbers	assigned
+opType	0x1429	SEALED_REVEAL	ASSETS	Candidate operation numbers	assigned
+opType	0x142A	SEALED_SETTLE	ASSETS	Candidate operation numbers	assigned
+opType	0x142B	BASKET_CREATE	ASSETS	Candidate operation numbers	assigned
+opType	0x142C	BASKET_FILL	ASSETS	Candidate operation numbers	assigned
+opType	0x142D	MATCH_OFFER_CREATE	ASSETS	Candidate operation numbers	assigned
+opType	0x142E	MATCH_OFFER_FILL	ASSETS	Candidate operation numbers	assigned
+opType	0x142F	MARKET_CANCEL	ASSETS	Candidate operation numbers	assigned
+opType	0x1435	SEED_TERMS_SET	ASSETS	Candidate operation numbers	assigned
+opType	0x1436	SEED_FINALIZE	ASSETS	Candidate operation numbers	assigned
+opType	0x1447	VAULT_DEPOSIT	ASSETS	Candidate operation numbers	assigned
+opType	0x1448	VAULT_WITHDRAW	ASSETS	Candidate operation numbers	assigned
+opType	0x1449	SLOT_EQUIP	ASSETS	Candidate operation numbers	assigned
+opType	0x144A	SLOT_REMOVE	ASSETS	Candidate operation numbers	assigned
+opType	0x1450	DISTRIBUTE	ASSETS	Candidate operation numbers	assigned
+opType	0x1451	DISTRIBUTION_CLAIM	ASSETS	Candidate operation numbers	assigned
+opType	0x1460	EXPORT	ASSETS	Candidate operation numbers	assigned
+opType	0x1461	RETURN	ASSETS	Candidate operation numbers	assigned
+opType	0x1467	NFT_BRIDGE_OPEN	ASSETS	Candidate operation numbers	assigned
+opType	0x1468	RECLAIM	ASSETS	Candidate operation numbers	assigned
+opType	0x1801	PARTY_REPLACE	ASSETS	NF7	assigned
+opType	0x1802	BALLOT_OPEN	ASSETS	NF7	assigned
+opType	0x1803	BALLOT_VOTE	ASSETS	NF7	assigned
+opType	0x1804	FIELDS_SET	ASSETS	NF7	assigned
+opType	0x1805	FIELD_WRITE	ASSETS	NF7	assigned
+opType	0x1806	RENEW	ASSETS	NF7	assigned
+opType	0x1807	RULE_LOWER	ASSETS	NF7	assigned
+opType	0x1808	EARN_CLAIM	ASSETS	NF7	assigned
+opType	0x1809	STATE_SETTLE	ASSETS	NF7	assigned
+opType	0x1840	REACH_DECLARE	ASSETS	NF8	assigned
+opType	0x1841	REACH_NARROW	ASSETS	NF8	assigned
+opType	0x1842	COURT_STOP	ASSETS	NF8	assigned
+opType	0x1843	COURT_RELEASE	ASSETS	NF8	assigned
+opType	0x1844	COURT_RECOVER	ASSETS	NF8	assigned
+opType	0x1845	RECOVER_TAKE	ASSETS	NF8	assigned
+opType	0x1846	COURT_PAUSE	ASSETS	NF8	assigned
+opType	0x1847	COURT_PAY	ASSETS	NF8	assigned
+opType	0x1848	COURT_FINDING	ASSETS	NF8	assigned
+opType	0x1849	REVOKE	ASSETS	NF8	assigned
+opType	0x184A	FREEZE	ASSETS	NF8	assigned
+opType	0x184B	STOP_CLEAR	ASSETS	NF8	assigned
+opType	0x1880	ACCOUNT_OPEN	ASSETS	NF9	assigned
+opType	0x1881	ACCOUNT_PAY	ASSETS	NF9	assigned
+opType	0x1882	ACCOUNT_DRAW	ASSETS	NF9	assigned
+opType	0x1883	ACCOUNT_EXIT	ASSETS	NF9	assigned
+opType	0x1884	ESCROW_OPEN	ASSETS	NF9	assigned
+opType	0x1885	ESCROW_SUBSCRIBE	ASSETS	NF9	assigned
+opType	0x1886	ESCROW_MEET	ASSETS	NF9	assigned
+opType	0x1887	ESCROW_BOND	ASSETS	NF9	assigned
+opType	0x1888	ESCROW_DRAW	ASSETS	NF9	assigned
+opType	0x1889	ESCROW_SETTLE	ASSETS	NF9	assigned
+opType	0x188A	ESCROW_CLAIM	ASSETS	NF9	assigned
+opType	0x188B	PAYORDER_SET	ASSETS	NF9	assigned
+opType	0x188C	PAYORDER_RUN	ASSETS	NF9	assigned
+opType	0x188D	LIMIT_CONSENT	ASSETS	NF9	assigned
+opType	0x188E	LIEN_AUCTION	ASSETS	NF9	assigned
+principalKind	5	DAEMON	AI	13.20	assigned
+scheduleKey	0x021D	sectionCap.13	P61	2.4	assigned
+scheduleKey	0x0B6D	auditRefMax	AI	Reference limit	assigned
+scheduleKey	0x1060	nftBridge.1	ASSETS	NF6.5	assigned
+scheduleKey	0x1061	nftBridge.2	ASSETS	NF6.5	assigned
+scheduleKey	0x1062	nftBridge.3	ASSETS	NF6.5	assigned
+scheduleKey	0x1063	maxNftBridges	ASSETS	NF6.5	assigned
+scheduleKey	0x1064	nftWindowSec	ASSETS	NF6.5	assigned
+scheduleKey	0x1065	nftReturnWaitMs	ASSETS	NF6.5	assigned
+family	0x1207	Audit	AI	3.7, 3.13	assigned
+family	0x120D	ProverCommitment	AI	3.7, 3.13	assigned
+family	0x1721	Auction	ASSETS	NF2.9	assigned
+family	0x1723	SaleBid	ASSETS	NF2.9	assigned
+family	0x1725	SealedAuction	ASSETS	NF2b.9	assigned
+family	0x1726	SealedBid	ASSETS	NF2b.9	assigned
+family	0x1727	Basket	ASSETS	NF2b.9	assigned
+family	0x1728	MatchOffer	ASSETS	NF2b.9	assigned
+family	0x0C29	RosterHandover	P61	Roster fix	assigned
+family	0x1608	OutboundAuthorization	BRIDGE	Outbound decision	assigned
+opType	0x0D20	OUTBOUND_AUTHORIZE	P49	Candidate operation numbers (NETWORK only)	assigned

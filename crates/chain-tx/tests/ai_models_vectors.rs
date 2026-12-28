@@ -225,7 +225,7 @@ fn the_files_frame() {
     assert_eq!(f["parameters"]["AUDIT_REF_MAX"].as_u64(), Some(0));
     // Rule version 12 registers no AUDIT_REF_MAX: its check 15 gives the
     // answers 0 gives.
-    assert!(am::entry_params().is_empty() && !chain_tx::params::KEYS_NOT_OPENED.is_empty());
+    assert!(am::entry_params().is_empty() && !chain_tx::params::registered_keys(12).contains(&0x0B6D));
     let seq: Vec<&Json> = f["vectors"].as_array().unwrap().iter().filter(|v| is_model(v)).collect();
     let crafted: Vec<&Json> = f["craftedVectors"].as_array().unwrap().iter().filter(|v| is_model(v)).collect();
     let count = |vs: &[&Json], c: &str| vs.iter().filter(|v| s(&v["opType"]) == c).count();

@@ -146,6 +146,7 @@ mod ingress;
 #[cfg(test)]
 pub(crate) use ingress::{act_proof, act_rows, act_verdicts, appointment_wire, decision_bytes, key_wire};
 mod flex_wire;
+pub use flex_wire::RotationQuote;
 pub(crate) use flex_wire::{
     flex_act_proof, flex_appointment_wire, flex_decision_bytes, flex_key_wire, flex_position, flex_rows, flex_terms,
 };
@@ -194,6 +195,28 @@ pub(crate) use flex::{execute_approved, record_network_fee, verify_network_fee, 
 #[cfg(test)]
 pub(crate) use flex::{execute_fixture, verify_network_fee_fixture};
 mod immutable;
+pub(super) fn storage_appointment(
+    s: &dyn chain_state::state::StateView,
+    network: B32,
+    id: &B32,
+    now: u64,
+) -> Result<Committee, Fail> {
+    let missing = || Fail::field(codes::NOT_RELEASED, 0);
+    let latest = read(s, &KeyBuilder::new(LATEST).b32(id).build())?.ok_or_else(missing)?;
+    let revision = u32::from_be_bytes(latest.try_into().map_err(|_| invariant())?);
+    let (d, seats) = previous(s, id, revision)?.ok_or_else(missing)?;
+    require(
+        seats.is_empty()
+            && d.at.ordinal == 0
+            && d.term.checked_add(1) == Some(revision)
+            && d.bill.amount > 0
+            && d.bill.budget == ZERO32
+            && d.bill.quote == ZERO32,
+        codes::NOT_RELEASED,
+    )?;
+    immutable::check_key(s, network, d.at.height, now, &d)?;
+    Ok(d)
+}
 pub(crate) use immutable::{current_key, immutable_flex, immutable_key};
 #[cfg(test)]
 pub(crate) use immutable::{immutable, live_key};
@@ -219,7 +242,7 @@ pub(crate) use schedule::{run_due, submit};
 fn joint(cx: &Cx<'_>) -> Result<(), Fail> {
     let r = &cx.params.rules;
     require(
-        matches!(r.version, 19 | 20)
+        matches!(r.joint_version(), 19 | 20)
             && r.version == cx.header.rule_version
             && r.joint_19()
             && r.network()

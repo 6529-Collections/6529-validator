@@ -1,3 +1,4 @@
+import { tr } from "./language.js";
 // All your transactions (/transactions/history), not the validator's own
 // History tab (pages.js history): every transaction of this computer's
 // wallets, of their identity and of the shared wallets they are in, newest
@@ -54,7 +55,7 @@ export const fromOf = (v) => {
 export const completeOf = (v) => !!(v && typeof v === "object" && v.complete === true);
 export const laterOf = (a, b) => (a == null ? b : b == null ? a : Math.max(a, b));
 export const NO_TXS = "No transactions yet.";
-export const noneListed = (who = "you") => `This validator lists no transactions for ${who}.`;
+export const noneListed = (who = "you") => tr`This validator lists no transactions for ${who}.`;
 // An identity no one has rated, by REP or NIC (the identity read's REP
 // and NIC raters both 0): none of its ratings can be missing.
 export const unrated = (id) => {
@@ -79,7 +80,7 @@ export const blockTimeOf = (v) => {
 export const blockDay = (ms) => dayDate(localDay(Math.floor(Number(ms) / 1000)), true);
 // "Ratings you received up to Mon 7 Dec 2026 may be missing here.", "it"
 // on another identity's page; by the block where its time didn't read.
-export const mayBeMissing = (n, ms, who = "it") => `Ratings ${who} received ${ms != null ? `up to ${blockDay(ms)}` : `before block ${whole(n)}`} may be missing here.`;
+export const mayBeMissing = (n, ms, who = "it") => tr`Ratings ${who} received ${ms != null ? `up to ${blockDay(ms)}` : `before block ${whole(n)}`} may be missing here.`;
 
 const lc = (x) => String(x == null ? "" : x).toLowerCase();
 const isAccount = (a) => /^0x([0-9a-f]{40}|[0-9a-f]{64})$/.test(a);
@@ -255,8 +256,8 @@ export function recentRecords(S, n = 5) {
 // ---------------------------------------------------------------- the page
 function chainWords(S) {
   const c = S.chain;
-  return c === null ? "This release of the validator doesn't run the 6529 chain."
-    : c && (c.state === "off" || c.state === "stopped") ? "The 6529 chain isn't running on this computer now."
+  return c === null ? tr("This release of the validator doesn't run the 6529 chain.")
+    : c && (c.state === "off" || c.state === "stopped") ? tr("The 6529 chain isn't running on this computer now.")
       : null;
 }
 // One transaction: its sentence, when and where it is, and its record.
@@ -265,19 +266,19 @@ function row(t, C) {
   const when = t.block && Number(t.block.time) ? whenHere(Math.floor(Number(t.block.time) / 1000)) : null;
   return h("li",
     h("span.txh-m", h("span.txh-w", partsNodes(rec.words, C)), h("span.sub", [when, rec.state.words].filter(Boolean).join(" · "))),
-    h("a.txh-open", { href: txHref(t.id), "data-nav": "", "aria-label": `Its record: ${sentence(rec, C)}` }, "Record", icon("arrow", "g")));
+    h("a.txh-open", { href: txHref(t.id), "data-nav": "", "aria-label": tr`Its record: ${sentence(rec, C)}` }, tr("Record"), icon("arrow", "g")));
 }
 
 export function historyPage(S, A) {
   const X = txh(S);
-  const wrap = (...kids) => ({ top: { on: "transactions", crumb: "All your transactions" }, main: h("main#main.anim", { tabindex: "-1" }, h("div.wrap", h("div.txp-head", { "data-answer": "" },
-    h("h1.display", "All your transactions"),
-    h("p.lede", "What your wallets, your identity and your shared wallets signed, and what was sent to your wallets, newest first.")), kids)), tab: "transactions", title: "All your transactions" });
+  const wrap = (...kids) => ({ top: { on: "transactions", crumb: tr("All your transactions") }, main: h("main#main.anim", { tabindex: "-1" }, h("div.wrap", h("div.txp-head", { "data-answer": "" },
+    h("h1.display", tr("All your transactions")),
+    h("p.lede", tr("What your wallets, your identity and your shared wallets signed, and what was sent to your wallets, newest first."))), kids)), tab: "transactions", title: tr("All your transactions") });
   const off = chainWords(S);
   if (off) return wrap(h("p.cap", off));
-  if (S.chain === undefined || !settledAccounts(S)) return wrap(h("p.loading", "Reading your transactions…"));
+  if (S.chain === undefined || !settledAccounts(S)) return wrap(h("p.loading", tr("Reading your transactions…")));
   const accounts = accountsOf(S);
-  if (!accounts.length) return wrap(h("p.cap", "This validator has no wallet on the 6529 chain yet."));
+  if (!accounts.length) return wrap(h("p.cap", tr("This validator has no wallet on the 6529 chain yet.")));
   const { rows, more, complete, from } = merged(S);
   const C = recordCtx(S);
   const waiting = accounts.some(({ acct }) => !answered(X, acct));
@@ -287,10 +288,10 @@ export function historyPage(S, A) {
   return wrap(
     rows.length ? h("ul.card.txh-list", rows.map((t) => row(t, C))) : waiting || failed ? null : h("p.cap", complete ? NO_TXS : noneListed()),
     at ? h("p.cap.mt12", mayBeMissing(from, at.t, "you")) : null,
-    waiting ? h("p.loading", "Reading your transactions…") : null,
-    failed ? h("p.cap", "This validator didn't answer for some of your accounts. It asks again in a few seconds.") : null,
-    more ? h("div.btns.mt16", h("button.btn.btn-ghost.btn-sm", { type: "button", disabled: X.loading, onclick: () => older(S, A) }, X.loading ? "Reading…" : "Older")) : null,
-    h("p.cap.mt16", "Things others did that name you show where they apply, such as ", h("a", { href: WAITING, "data-nav": "" }, "Waiting for you"), "."));
+    waiting ? h("p.loading", tr("Reading your transactions…")) : null,
+    failed ? h("p.cap", tr("This validator didn't answer for some of your accounts. It asks again in a few seconds.")) : null,
+    more ? h("div.btns.mt16", h("button.btn.btn-ghost.btn-sm", { type: "button", disabled: X.loading, onclick: () => older(S, A) }, X.loading ? tr("Reading…") : tr("Older"))) : null,
+    h("p.cap.mt16", tr("Things others did that name you show where they apply, such as "), h("a", { href: WAITING, "data-nav": "" }, tr("Waiting for you")), "."));
 }
 // Whether the accounts themselves are known: the wallet, then its
 // identity and shared wallets (their lists may still be on their way).

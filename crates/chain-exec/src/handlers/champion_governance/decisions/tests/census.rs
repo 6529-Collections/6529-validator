@@ -233,7 +233,7 @@ fn every_close_subset_preserves_distinct_and_ignored_cardinality() {
 
 #[test]
 fn legacy_second_choice_and_identical_duplicate_leave_the_cast_unchanged() {
-    for version in [19, 20] {
+    for version in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
         let p = profile(version);
         let (mut s, list) = setup(5, &p);
         context(&p, &list, |cx| {

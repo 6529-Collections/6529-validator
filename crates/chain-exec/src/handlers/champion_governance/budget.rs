@@ -70,7 +70,7 @@ pub(crate) fn ru_price(s: &dyn StateWrite, p: &Params) -> Result<u128, Fail> {
     use chain_state::{keys, records};
     use chain_tx::rules::{KIND_RU, SECTION_TXS};
     let (id, r) = p.rules.fee_resource(KIND_RU, SECTION_TXS).ok_or_else(denied)?;
-    if id != 2 || !matches!(p.rules.version, 19 | 20) || !p.rules.joint_19() {
+    if id != 2 || !matches!(p.rules.joint_version(), 19 | 20) || !p.rules.joint_19() {
         return Err(denied());
     }
     let k = keys::fee_market(id);
@@ -162,7 +162,7 @@ mod trial {
     pub(crate) fn project(s: &mut dyn StateWrite, p: &Params, now: u64, proof: Option<&Accepted>) -> Result<(), Fail> {
         let a = proof.ok_or_else(denied)?;
         let b = &a.main;
-        if !matches!(p.rules.version, 19 | 20)
+        if !matches!(p.rules.joint_version(), 19 | 20)
             || !p.rules.joint_19()
             || !matches!(b.op, ACT | SET)
             || a.currency != p.rules.currency_asset
@@ -385,7 +385,7 @@ mod trial {
     }
 
     fn load(s: &dyn StateWrite, b: &Charge, p: &Params, now: u64, phase: u8) -> Result<Permit, Fail> {
-        if !matches!(p.rules.version, 19 | 20) || !p.rules.joint_19() || b.amount == 0 {
+        if !matches!(p.rules.joint_version(), 19 | 20) || !p.rules.joint_19() || b.amount == 0 {
             return Err(denied());
         }
         let raw = read(s, &quote(&b.quote))?.ok_or_else(denied)?;

@@ -249,10 +249,10 @@ mod projection {
                 r.apply_params(&params).unwrap();
             }
         }
-        if version == 20 {
+        if version == chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION {
             r.currency_asset = chain_tx::ids::asset_6529();
             r.issuance_start_day = 20_810;
-            r.min_tx_rule_version = 20;
+            r.min_tx_rule_version = chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
         }
         r
     }
@@ -262,7 +262,7 @@ mod projection {
         let owner = [77; 32];
         let b1 = 160_000_000_000_000;
         let b2 = 1_600_000_000_000;
-        for v in [19, 20] {
+        for v in 19..=chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION {
             let rules = profile(v);
             let calc = |bytes, work| voted_funding_quote(&rules, owner, 4097, 12, 14, bytes, work).unwrap();
             let (p, _) = build(&rules, owner, 4097, 12, 14, b2).unwrap();
@@ -345,7 +345,7 @@ mod projection {
             (50, 8_670_416_896, 55_403_468_514_313_600_000_000_000),
             (176, 30_965_764_096, 197_869_463_102_473_600_000_000_000),
         ];
-        for version in [19, 20] {
+        for version in 19..=chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION {
             let rules = profile(version);
             let slot = u64::from(rules.slot_ms);
             assert_eq!(slot, 30_000);

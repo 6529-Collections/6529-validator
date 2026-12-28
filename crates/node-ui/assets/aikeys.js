@@ -1,3 +1,4 @@
+import { tr } from "./language.js";
 // 6529 AI's serving keys and key lists as the chain checks them (P61 1.17;
 // 6529 AI's chain transactions), for the provider screens
 // (providers.js): an Ed25519 key's enrollment rule and a proof of
@@ -325,17 +326,17 @@ export function contactBytes(raw) {
   const onion = /^\/onion3\/([a-z2-7]{56}):(\d+)$/i.exec(t) || /^([a-z2-7]{56})\.onion:(\d+)$/i.exec(t);
   if (onion) {
     const k = base32Decode(onion[1].toLowerCase()), port = portOf(onion[2]);
-    if (!k || k.length !== 35) return { problem: "That onion address isn't 56 letters and digits 2 to 7." };
-    if (k[34] !== 3) return { problem: "Only version 3 onion addresses work. This one is another version." };
-    if (!port) return { problem: "A port is a number from 1 to 65535." };
+    if (!k || k.length !== 35) return { problem: tr("That onion address isn't 56 letters and digits 2 to 7.") };
+    if (k[34] !== 3) return { problem: tr("Only version 3 onion addresses work. This one is another version.") };
+    if (!port) return { problem: tr("A port is a number from 1 to 65535.") };
     return { bytes: [0xbd, 0x03, ...k, ...beBytes(BigInt(port), 2)] };
   }
   const m = /^\/(ip4|ip6)\/([^/]+)\/(tcp|udp)\/(\d+)(\/quic-v1)?$/.exec(t);
   if (!m) return { problem: /\/p2p\//.test(t) ? "Leave out /p2p/ and anything after the port." : /\/quic$/.test(t) ? "Use /quic-v1. The older /quic isn't taken." : CONTACT_HELP };
   const addr = m[1] === "ip4" ? ip4Of(m[2]) : ip6Of(m[2]);
-  if (!addr) return { problem: m[1] === "ip4" ? "An IPv4 address is four numbers from 0 to 255, such as 192.0.2.10." : "That IPv6 address isn't written right." };
+  if (!addr) return { problem: m[1] === "ip4" ? "An IPv4 address is four numbers from 0 to 255, such as 192.0.2.10." : tr("That IPv6 address isn't written right.") };
   const port = portOf(m[4]);
-  if (!port) return { problem: "A port is a number from 1 to 65535." };
+  if (!port) return { problem: tr("A port is a number from 1 to 65535.") };
   if (m[3] === "tcp" && m[5]) return { problem: "QUIC runs over UDP: use /udp/ with /quic-v1." };
   if (m[3] === "udp" && !m[5]) return { problem: "A UDP address needs /quic-v1 after its port." };
   const head = [m[1] === "ip4" ? 0x04 : 0x29, ...addr];
@@ -358,14 +359,14 @@ export function contactText(bytes) {
 // 1 to 3, each one of the five forms, none twice. { list (hex), problem }.
 export function contactList(text) {
   const lines = String(text == null ? "" : text).split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
-  if (!lines.length) return { list: [], problem: "Add at least one address." };
-  if (lines.length > 3) return { list: [], problem: "A listing holds at most 3 addresses." };
+  if (!lines.length) return { list: [], problem: tr("Add at least one address.") };
+  if (lines.length > 3) return { list: [], problem: tr("A listing holds at most 3 addresses.") };
   const list = [];
   for (const [i, l] of lines.entries()) {
     const c = contactBytes(l);
-    if (c.problem) return { list: [], problem: lines.length > 1 ? `Address ${i + 1}: ${c.problem}` : c.problem };
+    if (c.problem) return { list: [], problem: lines.length > 1 ? tr`Address ${i + 1}: ${c.problem}` : c.problem };
     const hx = toHex(c.bytes);
-    if (list.includes(hx)) return { list: [], problem: `Address ${i + 1} is listed twice.` };
+    if (list.includes(hx)) return { list: [], problem: tr`Address ${i + 1} is listed twice.` };
     list.push(hx);
   }
   return { list, problem: null };
@@ -384,7 +385,7 @@ export function cidBytes(raw) {
   const t = String(raw == null ? "" : raw).trim();
   if (!t) return { bytes: [] };
   const b = /^b[a-z2-7]+$/.test(t) ? base32Decode(t.slice(1)) : /^B[A-Z2-7]+$/.test(t) ? base32Decode(t.slice(1).toLowerCase()) : null;
-  if (!b || !isCid(b)) return { problem: "That isn't a document ID this chain takes. Copy it again from your 6529 AI app." };
+  if (!b || !isCid(b)) return { problem: tr("That isn't a document ID this chain takes. Copy it again from your 6529 AI app.") };
   return { bytes: b };
 }
 export const cidText = (bytes) => { const b = Array.isArray(bytes) ? bytes : hexBytes(bytes); return b && b.length ? `b${base32Encode(b)}` : ""; };
@@ -399,17 +400,17 @@ export const rawCidHash = (b) => (isCid(b) && b.length === 36 && b[1] === 0x55 ?
 export const OFFERS = [[1, "AI models", "AI models"], [2, "Virtual machines", "virtual machines"], [4, "App hosting", "app hosting"], [8, "File storage (IPFS)", "file storage (IPFS)"], [16, "Internet access", "internet access"]];
 export const CLASSES = [[1, "Standard", "standard"], [2, "Proved", "proved"], [4, "Secure hardware", "secure hardware"], [8, "Another company's AI", "another company's AI"]];
 export const AI_MODELS = 1;
-const listWords = (names) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`);
+const listWords = (names) => (names.length < 2 ? names.join("") : tr`${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`);
 // "AI models and virtual machines": the bits' names inside a sentence.
 export const offerWords = (bits) => listWords(OFFERS.filter(([b]) => bits & b).map(([, , n]) => n));
 export const classWords = (bits) => listWords(CLASSES.filter(([b]) => bits & b).map(([, , n]) => n));
 // The listing's offers and kinds, as the chain's step 6 checks them: words
 // for the first rule broken, or null.
 export function offersProblem(offers, classes) {
-  if (!offers) return "Choose at least one thing to offer.";
-  if (offers & ~0x1f || classes & ~0x0f) return "That isn't an offer the chain knows.";
-  if (offers & AI_MODELS && !classes) return "Choose at least one kind of AI.";
-  if (!(offers & AI_MODELS) && classes) return "Kinds of AI go with AI models only.";
+  if (!offers) return tr("Choose at least one thing to offer.");
+  if (offers & ~0x1f || classes & ~0x0f) return tr("That isn't an offer the chain knows.");
+  if (offers & AI_MODELS && !classes) return tr("Choose at least one kind of AI.");
+  if (!(offers & AI_MODELS) && classes) return tr("Kinds of AI go with AI models only.");
   return null;
 }
 

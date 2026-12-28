@@ -1,6 +1,5 @@
-//! Read a proposed store update against the executor's current state and
-//! retained history. The result describes the evidence. It cannot dispatch
-//! a transaction or change the store, a holding or a balance.
+//! Check a proposed store update against the current state and retained
+//! history. Only the charged operation can advance the store.
 
 use crate::consensus::{Bls, Counted};
 use chain_state::StateView;
@@ -9,7 +8,11 @@ use chain_tx::{
     standing::Version,
 };
 
+mod apply;
 mod authority;
+pub mod producer;
+pub(crate) use apply::run;
+pub use apply::Input;
 mod history;
 pub mod retained;
 mod store;
@@ -134,11 +137,7 @@ fn authenticate(
     }
     // ST.6 signs the twelve-field leaf. The retained record, independent
     // of the submitted inclusion, supplies the minute and key revision.
-    let digest = Abi::tagged("6529.AI.SignedLeaf.v1")
-        .bytes32(&execution.network)
-        .bytes32(&leaf.champion)
-        .bytes32(&leaf.hash)
-        .hash();
+    let digest = signed_leaf(&execution.network, leaf);
     if execution.bls.verify_counted(&digest, &[(&key, 1)], &leaf.signature) != Counted::Verifies {
         return Err(Refusal::Committee);
     }
@@ -148,4 +147,8 @@ fn authenticate(
     // distinguish a frozen minute from any other minute.
     records.freeze(ledger, &leaf.champion, end)?;
     Ok(appointment)
+}
+
+fn signed_leaf(network: &B32, leaf: &wire::Leaf<'_>) -> B32 {
+    Abi::tagged("6529.AI.SignedLeaf.v1").bytes32(network).bytes32(&leaf.champion).bytes32(&leaf.hash).hash()
 }

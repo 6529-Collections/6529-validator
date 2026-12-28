@@ -136,7 +136,7 @@ impl Identity {
 
 #[cfg(test)]
 fn clock(s: &dyn StateWrite, cx: &Cx<'_>, id: &B32) -> Result<(u32, u32), Fail> {
-    if !matches!(cx.params.rules.version, 19 | 20)
+    if !matches!(cx.params.rules.joint_version(), 19 | 20)
         || cx.header.rule_version != cx.params.rules.version
         || !cx.params.network()
         || !cx.params.rules.champion_keys()
@@ -338,10 +338,10 @@ mod tests {
                 rules.apply_params(&params).unwrap();
             }
         }
-        if v == 20 {
+        if v == chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION {
             rules.currency_asset = ids::asset_6529();
             rules.issuance_start_day = 20810;
-            rules.min_tx_rule_version = 20;
+            rules.min_tx_rule_version = chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
         }
         Params::new(rules)
     }
@@ -436,7 +436,7 @@ mod tests {
         let stored = fixture(&mut s, DAY, &accounts);
         let record = typed::get::<Roster, _>(&s, &keys::roster(DAY)).unwrap();
         let roots = s.roots();
-        for v in [19, 20] {
+        for v in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
             context(&profile(v), NOW, &stored, |cx| {
                 let result = fixture_select(&s, cx, &ID).unwrap();
                 assert_eq!((result.day, result.term, result.root), (DAY, 0, record.roster_root));
@@ -891,7 +891,7 @@ mod tests {
         enrollment(&mut s, [1; 32], RUNNER, 2, DAY, true, false);
         enrollment(&mut s, [2; 32], RUNNER, 1, DAY, false, true);
         enrollment(&mut s, [4; 32], WATCHER, 1, DAY, false, true);
-        for v in [19, 20] {
+        for v in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
             context(&profile(v), NOW, &list, |cx| {
                 let selected = select(&s, cx, &ID).unwrap();
                 assert_eq!(owners(&s, &selected).unwrap(), vec![[3; 32], [4; 32], [5; 32]]);

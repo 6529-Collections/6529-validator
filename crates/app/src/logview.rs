@@ -176,6 +176,7 @@ pub const PARTS: &[(&str, &str, Part)] = &[
     // Updates: the release check and the signed release list.
     ("validator::update", "", Part::Updates),
     ("releases", "", Part::Updates),
+    ("updater_6529", "", Part::Updates),
     ("node::updates", "", Part::Updates),
     // Ethereum: the clients and their checks, the computation from what
     // they read, the transport that reaches the servers (node-outbound,
@@ -280,6 +281,7 @@ pub const OWN: &[&str] = &[
     "service_sm",
     "tdh_b",
     "tdh_core",
+    "updater_6529",
     "validator",
     "validator_app",
     "wave_events",
@@ -2796,6 +2798,7 @@ mod tests {
             ("validator::update", "release list 12: 0.1.0-rc.7 is available (this is 0.1.0-rc.6)", Part::Updates),
             ("validator::update", "couldn't check for updates: timed out", Part::Updates),
             ("releases::feed", "", Part::Updates),
+            ("updater_6529::appimage", "", Part::Updates),
             ("eth::rpc", "", Part::Ethereum),
             ("lightclient::sync", "", Part::Ethereum),
             ("ethverify::chain", "", Part::Ethereum),

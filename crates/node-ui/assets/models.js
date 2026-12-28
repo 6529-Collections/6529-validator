@@ -1,4 +1,5 @@
-// The model list (6529 AI's part A; its chain transactions): a
+import { tr } from "./language.js";
+// The model list (6529 AI's part A; its chain transactions at 6731c26): a
 // wallet lists an AI model or an agent image by its files' IDs and
 // fingerprints (MODEL_REGISTER), and the wallet that listed it last
 // withdraws it (MODEL_WITHDRAW). One input screen a type, in providers.js's
@@ -56,7 +57,7 @@ const sec = (ms) => Math.floor(Number(ms) / 1000);
 const digits = (x) => typeof x === "string" && /^\d+$/.test(x);
 const upFirst = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 const isWord = (x) => /^0x[0-9a-f]{64}$/.test(lc(x));
-const listWords = (xs) => (xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
+const listWords = (xs) => (xs.length <= 1 ? xs.join("") : tr`${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
 
 // ---------------------------------------------------------------- the list's words
 // Each table in the order the chain numbers its bits or values (6529 AI's
@@ -236,8 +237,8 @@ export function txEntries(S) {
   if (!opsOpen(S, ...MODEL_OPS)) return null;
   const e = (route, glyph, name, line, op) => ({ route, glyph, name, line, op, start: resetModelFlow });
   return { key: "ai", label: "6529 AI", entries: [
-    e(MD.list, "chip", "List a model", "Adds an AI model or an agent image to the chain's list. Your wallet signs and pays the fee.", "MODEL_REGISTER"),
-    e(MD.withdraw, "stop", "Withdraw a listing", "Takes a model you listed off the list for new payments. The wallet that listed it signs.", "MODEL_WITHDRAW"),
+    e(MD.list, "chip", tr("List a model"), tr("Adds an AI model or an agent image to the chain's list. Your wallet signs and pays the fee."), "MODEL_REGISTER"),
+    e(MD.withdraw, "stop", tr("Withdraw a listing"), tr("Takes a model you listed off the list for new payments. The wallet that listed it signs."), "MODEL_WITHDRAW"),
   ] };
 }
 const isBusy = (F) => ["connecting", "drafting", "signing", "sending"].includes(F.phase);
@@ -272,9 +273,9 @@ const rulesOf = (S, A, a) => asked(S, A, `r:${lc(a)}`, () => answerOf(`${ID_API}
 // or 0x0212, which the page could only word as a refusal), so such a
 // wallet can't sign here.
 const whoOf = (rules, words, doing) =>
-  rules === "rules" ? { ok: false, words: `This wallet has signing rules, and this page can only sign with the wallet's own key. It can't ${doing} from this wallet yet. Connect a wallet without signing rules.` }
+  rules === "rules" ? { ok: false, words: tr`This wallet has signing rules, and this page can only sign with the wallet's own key. It can't ${doing} from this wallet yet. Connect a wallet without signing rules.` }
     : rules === "none" ? { ok: true, words }
-      : { ok: true, words: rules === "?" ? "This validator didn't say whether this wallet has signing rules. It asks again in a moment." : "Checking this wallet's signing rules…" };
+      : { ok: true, words: rules === "?" ? tr("This validator didn't say whether this wallet has signing rules. It asks again in a moment.") : tr("Checking this wallet's signing rules…") };
 // A wallet's balance in base units, "0" for none on the chain.
 const balanceOf = (S, A, a) => asked(S, A, `b:${lc(a)}`, () => answerOf(`/api/v1/chain/account/${lc(a)}`).then((r) => (r.status === 404 ? "0" : r.status === 200 && r.body && digits(String(r.body.available)) ? String(r.body.available) : "?")), 15000);
 
@@ -287,19 +288,19 @@ const LEDES = {
 export function modelsPage(S, A) {
   const p = S.path;
   const tx = TX_PATH.exec(p);
-  const top = { on: "transactions", crumb: "AI models" };
-  const wrap = (...kids) => ({ top, main: h("main#main.anim", { tabindex: "-1" }, h("div.wrap.idpage", kids)), tab: "transactions", title: "AI models" });
+  const top = { on: "transactions", crumb: tr("AI models") };
+  const wrap = (...kids) => ({ top, main: h("main#main.anim", { tabindex: "-1" }, h("div.wrap.idpage", kids)), tab: "transactions", title: tr("AI models") });
   const sc = screenOf(S);
-  if (sc === "loading") return wrap(h("p.loading", "Reading the 6529 chain…"));
-  if (sc === "no-answer") return wrap(answer("AI models", "This validator didn't answer. This page asks it again every few seconds."));
-  if (sc === "no-chain") return wrap(answer("The model list isn't here yet.", "This release of the validator doesn't run the 6529 chain."));
-  if (sc === "chain-off") return wrap(answer("AI models", "The 6529 chain isn't running on this computer now."));
-  if (sc === "chain-soon") return wrap(answer("AI models", "The model list opens once the 6529 chain starts and its rules take it."));
-  if (sc === "catching-up") return wrap(answer("AI models", "This computer is catching up with the 6529 chain. These screens open once it has the latest blocks."));
-  if (sc === "no-routes") return wrap(answer("The model list isn't here yet.", "This release of the validator doesn't read the model list. It comes with an update."));
-  if (sc === "not-open") return wrap(answer("The model list isn't open yet.", "It opens with a chain update. This page shows it once the chain's rules take it."));
+  if (sc === "loading") return wrap(h("p.loading", tr("Reading the 6529 chain…")));
+  if (sc === "no-answer") return wrap(answer(tr("AI models"), tr("This validator didn't answer. This page asks it again every few seconds.")));
+  if (sc === "no-chain") return wrap(answer(tr("The model list isn't here yet."), tr("This release of the validator doesn't run the 6529 chain.")));
+  if (sc === "chain-off") return wrap(answer(tr("AI models"), tr("The 6529 chain isn't running on this computer now.")));
+  if (sc === "chain-soon") return wrap(answer(tr("AI models"), tr("The model list opens once the 6529 chain starts and its rules take it.")));
+  if (sc === "catching-up") return wrap(answer(tr("AI models"), tr("This computer is catching up with the 6529 chain. These screens open once it has the latest blocks.")));
+  if (sc === "no-routes") return wrap(answer(tr("The model list isn't here yet."), tr("This release of the validator doesn't read the model list. It comes with an update.")));
+  if (sc === "not-open") return wrap(answer(tr("The model list isn't open yet."), tr("It opens with a chain update. This page shows it once the chain's rules take it.")));
   if (tx) return wrap(changePage(S, A, lc(tx[1])));
-  if (!TITLES[p]) return wrap(answer("AI models", "Choose what to do on Transactions.", h("div.btns", btn("Open Transactions", { href: "/transactions" }))));
+  if (!TITLES[p]) return wrap(answer(tr("AI models"), tr("Choose what to do on Transactions."), h("div.btns", btn(tr("Open Transactions"), { href: "/transactions" }))));
   return wrap(screen(S, A, p));
 }
 function answer(title, lede, extra) {
@@ -312,7 +313,7 @@ function screen(S, A, path) {
   const F = flow(S);
   const head = [h("h1.h1", TITLES[path]), h("p.lede", LEDES[path])];
   const lay = (body, side) => layout(".idflow", head, body, side);
-  if (S.session && S.session.admin === false) return lay([h("p.cap.mt16", "This page was opened without the validator's one-time link, so it can only show things. Open it from 6529 Validator to make changes.")], []);
+  if (S.session && S.session.admin === false) return lay([h("p.cap.mt16", tr("This page was opened without the validator's one-time link, so it can only show things. Open it from 6529 Validator to make changes."))], []);
   if (appTalks(S)) return lay(appWindow(S, A, path), []);
   discover(() => A.rerender());
   if (!F.wallet) return lay(chooseWallet(S, A), otherWays(S, A, path));
@@ -353,22 +354,22 @@ function listen(S, A, w) {
 }
 function chooseWallet(S, A) {
   const F = flow(S), wallets = foundWallets();
-  return [wallets.length ? h("div.card", h("span.label", "Wallets in this browser"), h("div.wallets", wallets.map((w) => h("button.wallet", { type: "button", onclick: () => connect(S, A, w) },
+  return [wallets.length ? h("div.card", h("span.label", tr("Wallets in this browser")), h("div.wallets", wallets.map((w) => h("button.wallet", { type: "button", onclick: () => connect(S, A, w) },
       w.info.icon && /^data:image\/(png|svg\+xml|webp|jpeg|gif);/i.test(w.info.icon) ? h("img", { src: w.info.icon, alt: "" }) : h("span.wl.other", (w.info.name || "?").slice(0, 1).toUpperCase()),
-      h("span", w.info.name || "Browser wallet", h("small", F.phase === "connecting" && F.wallet === w ? "Connecting…" : "found"))))))
-    : h("div.card.dashed", h("p.statehead", icon("info", "g"), "No wallet in this browser."), h("p.small.m0", "Use the browser where your wallet is, or one of the other ways.")),
+      h("span", w.info.name || tr("Browser wallet"), h("small", F.phase === "connecting" && F.wallet === w ? tr("Connecting…") : "found"))))))
+    : h("div.card.dashed", h("p.statehead", icon("info", "g"), tr("No wallet in this browser.")), h("p.small.m0", tr("Use the browser where your wallet is, or one of the other ways."))),
   F.msg ? h("p.fielderr", icon("alert", "g"), F.msg) : null,
-  h("div.btns.mt20", btn("Cancel", { href: "/transactions", cls: "btn-quiet" }))];
+  h("div.btns.mt20", btn(tr("Cancel"), { href: "/transactions", cls: "btn-quiet" }))];
 }
 function otherWays(S, A, path) {
-  return h("div.card", h("span.label", "Other ways to sign"), h("ul.list.tight",
-    h("li", icon("globe", "g"), h("span", h("b", "Another browser on this computer. "), "Copy a one-time link, then paste it into the address bar of the browser with your wallet.", h("br"), linkButton(S, A, false, path))),
-    h("li", icon("key", "g"), h("span", h("b", "A hardware wallet. "), "Connect it through MetaMask or Rabby in your browser."))));
+  return h("div.card", h("span.label", tr("Other ways to sign")), h("ul.list.tight",
+    h("li", icon("globe", "g"), h("span", h("b", tr("Another browser on this computer. ")), tr("Copy a one-time link, then paste it into the address bar of the browser with your wallet."), h("br"), linkButton(S, A, false, path))),
+    h("li", icon("key", "g"), h("span", h("b", tr("A hardware wallet. ")), "Connect it through MetaMask or Rabby in your browser."))));
 }
 function appWindow(S, A, path) {
   const url = sessionLink(S, A, path);
-  return [h("div.btns", h("a", { class: "btn btn-primary", href: url || "#", target: url ? "_blank" : null, rel: "noopener noreferrer", "aria-disabled": url ? null : "true", onclick: (e) => { if (!url) { e.preventDefault(); A.flash("The link is on its way. Press again in a moment."); } } }, icon("globe", ""), h("span", "Sign in your browser"))),
-    h("p.cap.mt12", "This opens the step in your default browser, signed in. Your wallet signs there.")];
+  return [h("div.btns", h("a", { class: "btn btn-primary", href: url || "#", target: url ? "_blank" : null, rel: "noopener noreferrer", "aria-disabled": url ? null : "true", onclick: (e) => { if (!url) { e.preventDefault(); A.flash(tr("The link is on its way. Press again in a moment.")); } } }, icon("globe", ""), h("span", tr("Sign in your browser")))),
+    h("p.cap.mt12", tr("This opens the step in your default browser, signed in. Your wallet signs there."))];
 }
 async function connect(S, A, w) {
   const F = flow(S);
@@ -383,7 +384,7 @@ async function connect(S, A, w) {
     Object.assign(F, { account: acct, phase: "idle" });
   } catch (e) {
     if (F.req !== req) return;
-    Object.assign(F, { wallet: null, phase: "idle", msg: e && e.code === 4001 ? `You cancelled in ${w.info.name || "your wallet"}. Nothing was connected.` : `${w.info.name || "Your wallet"} didn't answer. Try again.` });
+    Object.assign(F, { wallet: null, phase: "idle", msg: e && e.code === 4001 ? tr`You cancelled in ${w.info.name || "your wallet"}. Nothing was connected.` : tr`${w.info.name || "Your wallet"} didn't answer. Try again.` });
   }
   A.rerender();
 }
@@ -392,7 +393,7 @@ function walletCard(S, A, form) {
   const who = form.who || { ok: true, words: "" };
   const line = h(who.ok ? "div.wline" : "div.wline.bad", icon(who.ok ? "checkc" : "alert", "g"), h("span", who.words));
   return h("div.card.walletcard", h("div.wname", h("span.wl.mm.sm", (name || "?").slice(0, 1)), name), h("div.waddr", short(F.account)), line,
-    !who.ok ? h("div.btns.mt16", btn("Connect again", { cls: "btn-sm btn-ghost", on: () => connect(S, A, F.wallet) })) : null);
+    !who.ok ? h("div.btns.mt16", btn(tr("Connect again"), { cls: "btn-sm btn-ghost", on: () => connect(S, A, F.wallet) })) : null);
 }
 
 // ---------------------------------------------------------------- the fee
@@ -428,12 +429,12 @@ function feeLine(S, A) {
   const F = flow(S), cur = curOf(S), payer = lc(F.account);
   const pre = F.draft && F.draft.fee ? { maxFee: String(F.draft.fee.maxFee), worst: F.draft.fee.worst != null ? String(F.draft.fee.worst) : null } : F.pre && F.pre.state === "ok" ? F.pre : null;
   F.shownMost = pre ? pre.maxFee : null;
-  if (!pre) return { node: F.pre && F.pre.state === "fail" ? h("div.fnote.bad", icon("alert", "g"), h("span", F.pre.words || "This validator couldn't work out the fee. Sign tries again.")) : h("p.idfee", "Fee: working it out…"), short: !!(F.pre && F.pre.words) };
+  if (!pre) return { node: F.pre && F.pre.state === "fail" ? h("div.fnote.bad", icon("alert", "g"), h("span", F.pre.words || tr("This validator couldn't work out the fee. Sign tries again."))) : h("p.idfee", tr("Fee: working it out…")), short: !!(F.pre && F.pre.words) };
   const bal = balanceOf(S, A, payer);
-  const line = h("p.idfee", `Fee: up to ${feeAmount(pre.maxFee, true)} ${cur}. Paid by this wallet, `, mono(payer), digits(bal) ? `, which holds ${amount(bal)}.` : ".", " There's no deposit.");
+  const line = h("p.idfee", tr`Fee: up to ${feeAmount(pre.maxFee, true)} ${cur}. Paid by this wallet, `, mono(payer), digits(bal) ? `, which holds ${amount(bal)}.` : ".", tr(" There's no deposit."));
   const need = reserveOf(pre.maxFee, pre.worst);
   if (!digits(bal) || BigInt(bal) >= need) return { node: line, short: false };
-  return { node: h("div.idfeewrap", line, h("div.fnote.bad", icon("alert", "g"), h("span", `This wallet holds ${amount(bal)} ${cur}, less than the fee. Send it a little ${cur} from another wallet.`))), short: true };
+  return { node: h("div.idfeewrap", line, h("div.fnote.bad", icon("alert", "g"), h("span", tr`This wallet holds ${amount(bal)} ${cur}, less than the fee. Send it a little ${cur} from another wallet.`))), short: true };
 }
 
 // ---------------------------------------------------------------- the forms
@@ -460,7 +461,7 @@ function listForm(S, A) {
   const chips = (table, key) => h("div.idchips", table.map(([bit, label]) => chip(busy, !!((Number(f[key]) || 0) & bit), label, toggle(key, bit))));
   const kind = h("div.idchips", KINDS.map(([v, label]) => chip(busy, L.body.kind === v, label, () => { f.kind = v; A.rerender(); })));
   const engines = h("div.idchips", ENGINES.map(([bit, label]) => chip(busy, !L.upstream && !!(L.body.engines & bit), label, () => { f.engines = (L.upstream ? 0 : Number(f.engines) || 0) ^ bit; f.touched = true; A.rerender(); })),
-    chip(busy, L.upstream, "Another company's service", () => { f.engines = L.upstream ? 0 : UPSTREAM; f.touched = true; A.rerender(); }));
+    chip(busy, L.upstream, tr("Another company's service"), () => { f.engines = L.upstream ? 0 : UPSTREAM; f.touched = true; A.rerender(); }));
   const licenses = h("div.idchips", LICENSES.map(([v, label]) => chip(busy, L.body.licenseId === v, label, () => { f.license = v; f.licenseClass = null; A.rerender(); })));
   const kinds = L.upstream ? null : h("div.idchips", LICENSE_KINDS.filter(([v]) => v !== 4).map(([v, label]) => chip(busy, L.body.licenseClass === v, label, () => { f.licenseClass = v; A.rerender(); })));
   const conditions = h("div.idchips", CONDITIONS.map((label, i) => chip(busy, !!((Number(f.conditions) || 0) & (1 << i)), label, toggle("conditions", 1 << i))));
@@ -470,26 +471,26 @@ function listForm(S, A) {
   const entry = L.ok && L.id ? entryOf(S, A, L.id) : null;
   const entryNote = entry === undefined ? ["dim", "Checking the list…"] : entry === "?" ? ["dim", "This validator didn't say whether it's listed. It asks again in a moment."] : entry && entry.status === "listed" ? ["bad", `This exact listing is on the list already, model number ${entry.number}. Change a field to list another.`] : entry ? ["dim", `This listing was withdrawn. Listing it again makes this wallet its lister, under its number, ${entry.number}.`] : L.ok ? ["ok", "It's new to the list. It takes the next model number."] : null;
   const fields = h("div.card.sendcard",
-    field("What you're listing", null, kind, h("p.cap.m0", L.model ? "A model providers run for requests." : "An image AI sessions run in, such as an agent's computer.")),
-    L.model ? field("It reads", null, chips(INPUTS, "inputs"), note(bad(C, "inputs") ? ["bad", L.problems.inputs] : null)) : null,
-    L.model ? field("It makes", null, chips(OUTPUTS, "outputs"), note(bad(C, "outputs") ? ["bad", L.problems.outputs] : null)) : null,
-    L.model ? field("What runs it", null, engines, note(bad(C, "engines") ? ["bad", L.problems.engines] : null), h("p.cap.m0", L.upstream ? "A model another company serves behind its own service, with no files here." : "The engines that run its files.")) : null,
-    L.upstream ? null : field("Files", null, lineBox(C, "files", "The files' ID", "bafy…"), note(bad(C, "files") ? ["bad", L.problems.files] : null),
-      h("div.idchips", PROFILES.map(([v, label]) => chip(busy, L.body.cidProfile === v, label, () => { f.profile = v; A.rerender(); }))), h("p.cap.m0", "Its ID and how it was made, as your 6529 AI app shows them.")),
-    L.upstream ? null : field("Files' fingerprint", null, lineBox(C, "root", "The files' fingerprint", "0x…"), note(bad(C, "root") ? ["bad", L.problems.root] : null)),
-    L.upstream ? null : field("Total size", h("span", "Bytes"), lineBox(C, "size", "The files' total size in bytes", "2497281344"), note(bad(C, "size") ? ["bad", L.problems.size] : null)),
-    field("License", null, licenses, kinds, note(L.upstream ? ["dim", "Another company's service is listed as closed."] : null)),
-    field("What the license asks of providers", h("span", "Choose all that apply"), conditions, note(L.problems.conditions ? ["bad", L.problems.conditions] : null)),
-    field("Manifest", null, lineBox(C, "manifest", "The manifest's ID", "bafkrei…"), note(bad(C, "manifest") ? ["bad", L.problems.manifest] : null), h("p.cap.m0", "The manifest describes the files. Your 6529 AI app makes it and shows its ID.")),
-    field("Comes from", h("span", "Optional"), lineBox(C, "base", "The model ID it comes from", "0x…"), note(bad(C, "base") ? ["bad", L.problems.base] : baseNote), L.body.baseModelId !== ZERO32 || f.relation ? [relations, note(L.problems.relation ? ["bad", L.problems.relation] : null)] : null),
+    field(tr("What you're listing"), null, kind, h("p.cap.m0", L.model ? tr("A model providers run for requests.") : tr("An image AI sessions run in, such as an agent's computer."))),
+    L.model ? field(tr("It reads"), null, chips(INPUTS, "inputs"), note(bad(C, "inputs") ? ["bad", L.problems.inputs] : null)) : null,
+    L.model ? field(tr("It makes"), null, chips(OUTPUTS, "outputs"), note(bad(C, "outputs") ? ["bad", L.problems.outputs] : null)) : null,
+    L.model ? field(tr("What runs it"), null, engines, note(bad(C, "engines") ? ["bad", L.problems.engines] : null), h("p.cap.m0", L.upstream ? tr("A model another company serves behind its own service, with no files here.") : tr("The engines that run its files."))) : null,
+    L.upstream ? null : field(tr("Files"), null, lineBox(C, "files", tr("The files' ID"), "bafy…"), note(bad(C, "files") ? ["bad", L.problems.files] : null),
+      h("div.idchips", PROFILES.map(([v, label]) => chip(busy, L.body.cidProfile === v, label, () => { f.profile = v; A.rerender(); }))), h("p.cap.m0", tr("Its ID and how it was made, as your 6529 AI app shows them."))),
+    L.upstream ? null : field(tr("Files' fingerprint"), null, lineBox(C, "root", tr("The files' fingerprint"), "0x…"), note(bad(C, "root") ? ["bad", L.problems.root] : null)),
+    L.upstream ? null : field(tr("Total size"), h("span", tr("Bytes")), lineBox(C, "size", tr("The files' total size in bytes"), "2497281344"), note(bad(C, "size") ? ["bad", L.problems.size] : null)),
+    field(tr("License"), null, licenses, kinds, note(L.upstream ? ["dim", tr("Another company's service is listed as closed.")] : null)),
+    field(tr("What the license asks of providers"), h("span", tr("Choose all that apply")), conditions, note(L.problems.conditions ? ["bad", L.problems.conditions] : null)),
+    field(tr("Manifest"), null, lineBox(C, "manifest", tr("The manifest's ID"), "bafkrei…"), note(bad(C, "manifest") ? ["bad", L.problems.manifest] : null), h("p.cap.m0", tr("The manifest describes the files. Your 6529 AI app makes it and shows its ID."))),
+    field(tr("Comes from"), h("span", tr("Optional")), lineBox(C, "base", tr("The model ID it comes from"), "0x…"), note(bad(C, "base") ? ["bad", L.problems.base] : baseNote), L.body.baseModelId !== ZERO32 || f.relation ? [relations, note(L.problems.relation ? ["bad", L.problems.relation] : null)] : null),
     note(entryNote));
   const blocked = (base !== null && !(base && base.status === "listed")) || entry === undefined || entry === "?" || (entry && entry.status === "listed");
   const rules = rulesOf(S, A, acct);
   const ready = L.ok && !blocked && rules === "none";
   const body = L.body;
   const describe = `${L.model ? "an AI model" : "an agent image"}${L.model ? ` that reads ${bitsWords(INPUTS, body.inputs)} and makes ${bitsWords(OUTPUTS, body.outputs)}` : ""}`;
-  const what = ready ? [h("p.m0", "This wallet lists ", describe, `, under ${licenseName(body.licenseId)}.`, L.upstream ? " Another company serves it." : ` Its files are ${sizeWords(body.totalBytes)}.`),
-    h("p.cap.m0", "It's public for good: anyone can read it, and no one can delete it. Providers and apps check the files against these fingerprints before they use them.")] : null;
+  const what = ready ? [h("p.m0", tr("This wallet lists "), describe, `, under ${licenseName(body.licenseId)}.`, L.upstream ? tr(" Another company serves it.") : tr` Its files are ${sizeWords(body.totalBytes)}.`),
+    h("p.cap.m0", tr("It's public for good: anyone can read it, and no one can delete it. Providers and apps check the files against these fingerprints before they use them."))] : null;
   return {
     fields, ready, what,
     who: whoOf(rules, "This wallet lists it, signs and pays the fee. Only it can withdraw it.", "list a model"),
@@ -503,18 +504,18 @@ function listForm(S, A) {
       ["totalBytes", String(body.totalBytes), sizeWords(body.totalBytes)],
       ["licenseId", String(body.licenseId), licenseName(body.licenseId)],
       ["licenseClass", String(body.licenseClass), LICENSE_KINDS.find(([v]) => v === body.licenseClass)[2]],
-      ["conditions", String(body.conditions), body.conditions ? `${CONDITIONS.filter((_, i) => body.conditions & (1 << i)).length} of the license's conditions` : "none"],
+      ["conditions", String(body.conditions), body.conditions ? tr`${CONDITIONS.filter((_, i) => body.conditions & (1 << i)).length} of the license's conditions` : tr("none")],
       ["engines", String(body.engines), engineWords(body.engines) || "none: an image"],
       ["manifestCid", body.manifestCid.slice(-4), "the manifest's ID", true],
       ["manifestSha256", body.manifestSha256.slice(-4), "the manifest's fingerprint", true],
       ["baseModelId", body.baseModelId === ZERO32 ? "" : body.baseModelId.slice(-4), body.baseModelId === ZERO32 ? "all zeros: it comes from no model" : "the model it comes from", body.baseModelId !== ZERO32],
-      ["relation", String(body.relation), body.relation ? RELATIONS.find(([v]) => v === body.relation)[2] : "none"],
+      ["relation", String(body.relation), body.relation ? RELATIONS.find(([v]) => v === body.relation)[2] : tr("none")],
       ["auditRef", "", "empty"],
     ]),
     record: { op: "REGISTER" },
   };
 }
-const sizeWords = (n) => { const b = BigInt(String(n || "0")); if (b === 0n) return "none"; const gb = Number(b) / 1e9; return gb >= 1 ? `${gb.toFixed(gb >= 100 ? 0 : 1)} GB` : `${Number(b).toLocaleString("en-US")} bytes`; };
+const sizeWords = (n) => { const b = BigInt(String(n || "0")); if (b === 0n) return tr("none"); const gb = Number(b) / 1e9; return gb >= 1 ? `${gb.toFixed(gb >= 100 ? 0 : 1)} GB` : tr`${Number(b).toLocaleString("en-US")} bytes`; };
 // An entry in a few words, from its record (GET models).
 export const entryWords = (e) => (Number(e.kind) === 2 ? "an agent image" : `an AI model that reads ${bitsWords(INPUTS, Number(e.inputs))} and makes ${bitsWords(OUTPUTS, Number(e.outputs))}`) + `, under ${licenseName(e.licenseId)}`;
 
@@ -526,52 +527,52 @@ function withdrawForm(S, A) {
   const C = { S, A, F, f, busy, L: { problems: {} } };
   const shape = !id ? null : !isWord(id) ? "A model ID is 0x and 64 characters, digits and a to f." : id === ZERO32 ? "A model ID of all zeros names no model." : null;
   const e = id && !shape ? entryOf(S, A, id) : null;
-  let n = null, who = { ok: true, words: "The wallet that listed it, so it can withdraw it. It pays the fee." };
+  let n = null, who = { ok: true, words: tr("The wallet that listed it, so it can withdraw it. It pays the fee.") };
   if (shape) n = ["bad", shape];
   else if (e === undefined) n = ["dim", "Looking it up…"];
   else if (e === "?") n = ["dim", "This validator didn't say. It asks again in a moment."];
   else if (e === false) n = ["bad", "No model on the list has that ID."];
-  else if (e && !same(e.registrant, acct)) { n = ["bad", ["Only the wallet that listed it last can withdraw it: ", mono(e.registrant), "."]]; who = { ok: false, words: ["Not its lister. Switch in ", F.wallet.info.name || "your wallet", " to ", mono(e.registrant), "."] }; }
+  else if (e && !same(e.registrant, acct)) { n = ["bad", ["Only the wallet that listed it last can withdraw it: ", mono(e.registrant), "."]]; who = { ok: false, words: [tr("Not its lister. Switch in "), F.wallet.info.name || tr("your wallet"), " to ", mono(e.registrant), "."] }; }
   else if (e && e.status !== "listed") n = ["bad", "It's withdrawn already."];
   else if (e) n = ["ok", `Model number ${e.number}, ${entryWords(e)}.`];
-  const fields = h("div.card.sendcard", field("Model", null, lineBox(C, "id", "The model's ID", "0x…"), note(n), id ? null : h("p.cap.m0", "Its ID, as Chain shows it on the listing's transaction.")));
+  const fields = h("div.card.sendcard", field(tr("Model"), null, lineBox(C, "id", tr("The model's ID"), "0x…"), note(n), id ? null : h("p.cap.m0", tr("Its ID, as Chain shows it on the listing's transaction."))));
   const rules = rulesOf(S, A, acct);
   if (who.ok) who = whoOf(rules, who.words, "withdraw a listing");
   const ready = !!e && typeof e === "object" && same(e.registrant, acct) && e.status === "listed" && rules === "none";
   const body = { modelId: id };
   return {
     fields, ready, who,
-    what: ready ? [h("p.m0", `Model number ${e.number} comes off the list. New payments can't name it; payments already open go on.`), h("p.cap.m0", "The entry stays on the chain. Anyone can list it again, and that wallet becomes its lister.")] : null,
+    what: ready ? [h("p.m0", tr`Model number ${e.number} comes off the list. New payments can't name it; payments already open go on.`), h("p.cap.m0", tr("The entry stays on the chain. Anyone can list it again, and that wallet becomes its lister."))] : null,
     spec: () => ({ ...SPECS.WITHDRAW, signer: acct, body, compare: body }),
-    check: () => checkCard(S, [["modelId", id.slice(-4), `model number ${e.number}`, true]]),
+    check: () => checkCard(S, [["modelId", id.slice(-4), tr`model number ${e.number}`, true]]),
     record: { op: "WITHDRAW" },
   };
 }
 
 // What to check in the wallet for a transaction: its lines, then the fee
 // limit, the draft's own figure once it's back.
-const checkTable = (rows) => h("table.idchecktab", h("thead", h("tr", h("th", "Your wallet shows"), h("th", "Means"))),
+const checkTable = (rows) => h("table.idchecktab", h("thead", h("tr", h("th", tr("Your wallet shows")), h("th", tr("Means")))),
   h("tbody", rows.map(([k, v, meaning, ends]) => h("tr", h("td", h("span.idfield", k), v ? [" ", ends ? h("span.idends", "ends ", h("span.tail", v)) : h("span.tail", v)] : null), h("td", meaning || "–")))));
 function checkCard(S, lines) {
   const F = flow(S), name = (F.wallet && F.wallet.info.name) || "your wallet", cur = curOf(S);
   const most = F.draft && F.draft.fee ? String(F.draft.fee.maxFee) : F.shownMost;
   const pretty = (x) => `${amount(x, { dp: 18 }).replace(/\.?0+$/, "")} ${cur}`;
   const fee = most ? [["maxFee", most, `at most ${pretty(most)}, written with 18 decimal places`]] : [];
-  return h("div.card.you.checkcard.idcheck", h("h3", `Check this in ${name}`),
-    h("p.small.idwallet", `${name} opens a Signature request from this page. Under Message, find these lines.`), checkTable([...lines, ...fee]));
+  return h("div.card.you.checkcard.idcheck", h("h3", tr`Check this in ${name}`),
+    h("p.small.idwallet", tr`${name} opens a Signature request from this page. Under Message, find these lines.`), checkTable([...lines, ...fee]));
 }
 
 // ---------------------------------------------------------------- signing
 function actionRow(S, A, form, can) {
   const F = flow(S), name = F.wallet.info.name || "your wallet";
   if (isBusy(F)) {
-    const words = F.phase === "signing" ? `Waiting for ${name}…` : F.phase === "drafting" ? "Getting it ready…" : F.phase === "connecting" ? "Connecting…" : "Sending…";
+    const words = F.phase === "signing" ? tr`Waiting for ${name}…` : F.phase === "drafting" ? tr("Getting it ready…") : F.phase === "connecting" ? tr("Connecting…") : tr("Sending…");
     return h("div.card.tight.row.waitcard", { role: "status" }, icon("busy", "g you"), h("div.grow", h("b", words),
-      h("p.small.dim.m0", F.phase === "signing" ? `Check the table, then sign in ${name}.` : "Nothing changes until you sign.")),
-      F.phase === "signing" ? btn("Cancel", { cls: "btn-ghost btn-sm", on: () => { F.req++; Object.assign(F, { phase: "idle", draft: null }); A.rerender(); } }) : null);
+      h("p.small.dim.m0", F.phase === "signing" ? tr`Check the table, then sign in ${name}.` : tr("Nothing changes until you sign."))),
+      F.phase === "signing" ? btn(tr("Cancel"), { cls: "btn-ghost btn-sm", on: () => { F.req++; Object.assign(F, { phase: "idle", draft: null }); A.rerender(); } }) : null);
   }
-  return h("div.signrow", h("div.btns", btn(`Sign with ${name}`, { on: () => start(S, A, form), disabled: !can }), btn("Cancel", { href: "/transactions", cls: "btn-quiet" })),
-    can ? h("p.cap", "Nothing changes until you sign.") : null);
+  return h("div.signrow", h("div.btns", btn(tr`Sign with ${name}`, { on: () => start(S, A, form), disabled: !can }), btn(tr("Cancel"), { href: "/transactions", cls: "btn-quiet" })),
+    can ? h("p.cap", tr("Nothing changes until you sign.")) : null);
 }
 
 // The node's refusal as the page says it: the chain's words for a code it
@@ -595,13 +596,13 @@ const BASE_WORDS = {
 const whyWords = (register, name) => (register && BASE_WORDS[name]) || WORDS[name] || null;
 export function refusalWords(e) {
   const err = e && e.data && e.data.error && typeof e.data.error === "object" ? e.data.error : null;
-  if (err && err.code === "not_admitted") return "The chain's rules don't take this yet, so nothing was changed.";
+  if (err && err.code === "not_admitted") return tr("The chain's rules don't take this yet, so nothing was changed.");
   const m = /^0x[0-9a-fA-F]{4} ([A-Z0-9_]+)/.exec(err ? String(err.message || "") : "");
-  if (m && WORDS[m[1]]) return `${WORDS[m[1]]} Nothing was changed.`;
-  if (e && e.status === 404) return "This validator doesn't run the model list, so nothing was changed.";
-  if (e && (e.status === 503 || e.status === 504)) return "This validator didn't answer in time. Nothing was changed. Try again in a minute.";
-  if (m) return `The chain refused it (${m[1].toLowerCase().replace(/_/g, " ")}). Nothing was changed.`;
-  return "This validator couldn't prepare it. Nothing was changed. Try again in a moment.";
+  if (m && WORDS[m[1]]) return tr`${WORDS[m[1]]} Nothing was changed.`;
+  if (e && e.status === 404) return tr("This validator doesn't run the model list, so nothing was changed.");
+  if (e && (e.status === 503 || e.status === 504)) return tr("This validator didn't answer in time. Nothing was changed. Try again in a minute.");
+  if (m) return tr`The chain refused it (${m[1].toLowerCase().replace(/_/g, " ")}). Nothing was changed.`;
+  return tr("This validator couldn't prepare it. Nothing was changed. Try again in a moment.");
 }
 
 async function start(S, A, form) {
@@ -626,24 +627,24 @@ async function start(S, A, form) {
   if (F.req !== req) return;
   const problems = d && d.typedData ? checkIdentityDraft(d.typedData, { spec: { primary: spec.primary, body: spec.fields, structs: spec.structs }, body: spec.compare, principal: null, signer: spec.signer, networkId: S.chain.network_id, txId: d.txId, maxFee: d.fee && d.fee.maxFee, now: nodeNow(S), mainnet: !!(S.session && S.session.network === "mainnet") }) : ["it isn't a draft"];
   if (problems.length) {
-    Object.assign(F, { phase: "idle", msg: `This validator prepared a different transaction from the one you asked for, so it never reached ${name}: ${problems[0]}. Nothing was changed.` });
+    Object.assign(F, { phase: "idle", msg: tr`This validator prepared a different transaction from the one you asked for, so it never reached ${name}: ${problems[0]}. Nothing was changed.` });
     return A.rerender();
   }
   // fees rose since the page showed its limit: show the new one first
   if (shown != null && d.fee && BigInt(String(d.fee.maxFee)) > BigInt(shown)) {
     F.pre = { key: JSON.stringify(ask), state: "ok", maxFee: String(d.fee.maxFee), worst: d.fee.worst != null ? String(d.fee.worst) : null };
-    Object.assign(F, { phase: "idle", msg: `Fees went up while you filled this in. The fee can now be as much as ${feeAmount(String(d.fee.maxFee), true)} ${curOf(S)}. Check it, then sign again.` });
+    Object.assign(F, { phase: "idle", msg: tr`Fees went up while you filled this in. The fee can now be as much as ${feeAmount(String(d.fee.maxFee), true)} ${curOf(S)}. Check it, then sign again.` });
     return A.rerender();
   }
   // the signing wallet pays: checked again at the draft's own figures
   const bal = (F.ask[`b:${lc(spec.signer)}`] || {}).value;
   if (digits(bal) && BigInt(bal) < reserveOf(String(d.fee.maxFee), d.fee.worst != null ? String(d.fee.worst) : null)) {
-    Object.assign(F, { phase: "idle", msg: `This wallet holds ${amount(bal)} ${curOf(S)}, less than the fee. Send it a little ${curOf(S)} from another wallet. Nothing was changed.` });
+    Object.assign(F, { phase: "idle", msg: tr`This wallet holds ${amount(bal)} ${curOf(S)}, less than the fee. Send it a little ${curOf(S)} from another wallet. Nothing was changed.` });
     return A.rerender();
   }
   // the wallet still connected is the one the draft names
   if (!same(F.account, spec.signer)) {
-    Object.assign(F, { phase: "idle", msg: `${name} is on ${short(F.account)} now. Switch back to ${short(spec.signer)}, then sign again. Nothing was changed.` });
+    Object.assign(F, { phase: "idle", msg: tr`${name} is on ${short(F.account)} now. Switch back to ${short(spec.signer)}, then sign again. Nothing was changed.` });
     return A.rerender();
   }
   F.draft = d;
@@ -654,11 +655,11 @@ async function start(S, A, form) {
     sig = normalizeSig(await F.wallet.provider.request({ method: "eth_signTypedData_v4", params: [F.account, JSON.stringify(d.typedData)] }));
   } catch (e) {
     if (F.req !== req) return;
-    Object.assign(F, { phase: "idle", draft: null, msg: e && e.code === 4001 ? `You cancelled in ${name}. Nothing was changed.` : `${name} didn't sign. Nothing was changed.` });
+    Object.assign(F, { phase: "idle", draft: null, msg: e && e.code === 4001 ? tr`You cancelled in ${name}. Nothing was changed.` : tr`${name} didn't sign. Nothing was changed.` });
     return A.rerender();
   }
   if (F.req !== req) return;
-  if (!sig) { Object.assign(F, { phase: "idle", draft: null, msg: `${name} gave a signature the chain can't use. Nothing was changed.` }); return A.rerender(); }
+  if (!sig) { Object.assign(F, { phase: "idle", draft: null, msg: tr`${name} gave a signature the chain can't use. Nothing was changed.` }); return A.rerender(); }
   F.phase = "sending";
   A.rerender();
   const until = Number(d.typedData.message.header.expiresAt);
@@ -705,19 +706,19 @@ const STEP = (cls, title, when) => h("div", { class: `step ${cls}` }, h("span.do
 // was, and once a block holds it, its record, as Chain's page shows it.
 function changePage(S, A, id) {
   const V = md(S), t = V.tx[id], rec = recalled(S, id), cur = curOf(S);
-  const [doneW, goingW, failW] = (rec && HEADS[rec.op]) || ["Done.", "It's on its way.", "It didn't go through."];
-  const link = h("dl.kv", h("dt", "Change ID"), h("dd", h("a.mono", { href: `/chain/tx/${id}`, "data-nav": "" }, short(id))));
-  if (t === undefined) return h("p.loading", "Reading the change…");
+  const [doneW, goingW, failW] = (rec && HEADS[rec.op]) || [tr("Done."), tr("It's on its way."), tr("It didn't go through.")];
+  const link = h("dl.kv", h("dt", tr("Change ID")), h("dd", h("a.mono", { href: `/chain/tx/${id}`, "data-nav": "" }, short(id))));
+  if (t === undefined) return h("p.loading", tr("Reading the change…"));
   // Seen in a block that wasn't kept (txstate.js): waiting for a later
   // block; past its expiry, to look for it first. A 503 or no answer
   // leaves the page as it was.
   const m = memo(S), fin = S.chain && S.chain.finalized ? S.chain.finalized.time : null;
   const after = blockAfter(m, afterBlock(m, id, t, { finalTime: fin, until: rec && rec.until, redraw: A && A.rerender ? () => A.rerender() : null }), id, { now: nodeNow(S), at: (ms) => whenHere(sec(ms)) });
-  if (after && t === null) return h("div.idresult", h("div", { "data-answer": "" }, h("h1.h1.mb12", after.label ? `${after.label}.` : "It hasn't shown up yet."), h("p.lede", after.note)), h("div.card.txcard", link));
+  if (after && t === null) return h("div.idresult", h("div", { "data-answer": "" }, h("h1.h1.mb12", after.label ? `${after.label}.` : tr("It hasn't shown up yet.")), h("p.lede", after.note)), h("div.card.txcard", link));
   if (t === null) {
     const until = rec && Number(rec.until);
-    if (until && nodeNow(S) < until + 180000) return h("div.idresult", h("div", { "data-answer": "" }, h("h1.h1.mb12", "It hasn't shown up yet."), h("p.lede", `It can still go out until ${whenHere(sec(until))}. Don't sign it again before then. This page checks every few seconds.`)), h("div.card.txcard", link));
-    return h("div.idresult", h("div", { "data-answer": "" }, h("h1.h1.mb12", "No such change here."), h("p.lede", "This validator has no change with that ID.")));
+    if (until && nodeNow(S) < until + 180000) return h("div.idresult", h("div", { "data-answer": "" }, h("h1.h1.mb12", tr("It hasn't shown up yet.")), h("p.lede", tr`It can still go out until ${whenHere(sec(until))}. Don't sign it again before then. This page checks every few seconds.`)), h("div.card.txcard", link));
+    return h("div.idresult", h("div", { "data-answer": "" }, h("h1.h1.mb12", tr("No such change here.")), h("p.lede", tr("This validator has no change with that ID."))));
   }
   const rv = V.ex[id] || null;
   const mid = rv ? modelIdOfTx(rv) : null;
@@ -725,9 +726,9 @@ function changePage(S, A, id) {
   if (t.status === "failed") {
     const paid = t.result && digits(String(t.result.feePaid)) ? `${feeAmount(String(t.result.feePaid))} ${cur}` : null;
     const register = rv ? lc(rv.kind) === "0x1001" : !!(rec && rec.op === "REGISTER");
-    const words = (t.result && whyWords(register, t.result.name)) || "The chain refused it in its block.";
+    const words = (t.result && whyWords(register, t.result.name)) || tr("The chain refused it in its block.");
     return h("div.idresult", h("div", { "data-answer": "" }, h("h1.h1.mb12", failW), h("p.lede", words)),
-      h("div.card.bad-card.failcard", h("p.statehead.bad", icon("alert", "g"), h("span", `Only the fee was paid${paid ? `: ${paid}, from the signing wallet` : ""}, in block ${Number(t.height).toLocaleString("en-US")}. Nothing else changed.`))),
+      h("div.card.bad-card.failcard", h("p.statehead.bad", icon("alert", "g"), h("span", tr`Only the fee was paid${paid ? `: ${paid}, from the signing wallet` : ""}, in block ${Number(t.height).toLocaleString("en-US")}. Nothing else changed.`))),
       h("div.card.txcard", link));
   }
   // done as soon as it is in a block with its result, with the note until
@@ -735,11 +736,11 @@ function changePage(S, A, id) {
   const final = t.status === "final", inBlock = final || t.status === "in_block";
   const done = final || (inBlock && !!t.result);
   return h("div.idresult", h("div", { "data-answer": "" }, h("h1.h1.mb12", after ? `${after.label || WAITING}.` : done ? doneW : goingW),
-    h("p.lede", after ? after.note : final ? afterWords(rec) : done ? `${FINAL_SOON}. ${afterWords(rec)}` : inBlock ? `It's in a block. ${FINAL_SOON}. You can close this page.` : "It's waiting for a block, which usually takes under a minute.")),
-  h("div.card.txcard", h("div.steps.txsteps", STEP("done", "Signed", ""), STEP(inBlock ? "done" : "now", "In a block", t.height != null ? `Block ${Number(t.height).toLocaleString("en-US")}` : "Waiting"), STEP(final ? "ok-final" : inBlock ? "now" : "", "Final", "")), link),
+    h("p.lede", after ? after.note : final ? afterWords(rec) : done ? `${FINAL_SOON}. ${afterWords(rec)}` : inBlock ? tr`It's in a block. ${FINAL_SOON}. You can close this page.` : tr("It's waiting for a block, which usually takes under a minute."))),
+  h("div.card.txcard", h("div.steps.txsteps", STEP("done", tr("Signed"), ""), STEP(inBlock ? "done" : "now", tr("In a block"), t.height != null ? tr`Block ${Number(t.height).toLocaleString("en-US")}` : tr("Waiting")), STEP(final ? "ok-final" : inBlock ? "now" : "", tr("Final"), "")), link),
   record);
 }
-const afterWords = (rec) => (!rec ? "It's on the chain." : rec.op === "REGISTER" ? "Providers and apps can name it now. Only this wallet can withdraw it." : "New payments can't name it. Anyone can list it again.");
+const afterWords = (rec) => (!rec ? tr("It's on the chain.") : rec.op === "REGISTER" ? tr("Providers and apps can name it now. Only this wallet can withdraw it.") : tr("New payments can't name it. Anyone can list it again."));
 
 // ---------------------------------------------------------------- the record
 // A listing's record from the explorer's transaction JSON (node-api TxView,
@@ -781,29 +782,29 @@ export function modelRecord(S, A, t, entry) {
   const rows = [];
   if (op.type === "model_register") {
     const model = KIND_OF[op.kind] === 1, engines = Number(op.engines) || 0, upstream = engines === UPSTREAM;
-    rows.push(["Model", e && went ? `Number ${e.number}${e.status === "listed" ? "" : ", withdrawn since"}` : went ? "On the list" : "Not listed"]);
+    rows.push([tr("Model"), e && went ? tr`Number ${e.number}${e.status === "listed" ? "" : ", withdrawn since"}` : went ? tr("On the list") : tr("Not listed")]);
     rows.push(idRow);
-    rows.push(["What it is", model ? upFirst(`an AI model that reads ${bitsWords(INPUTS, Number(op.inputs))} and makes ${bitsWords(OUTPUTS, Number(op.outputs))}`) : "An agent image"]);
+    rows.push([tr("What it is"), model ? upFirst(`an AI model that reads ${bitsWords(INPUTS, Number(op.inputs))} and makes ${bitsWords(OUTPUTS, Number(op.outputs))}`) : tr("An agent image")]);
     // an engine's own name keeps its case: llama.cpp, never Llama.cpp
-    if (model) rows.push(["What runs it", upstream ? "Another company's service" : engineWords(engines)]);
-    rows.push(["License", `${upFirst(licenseName(op.license_id))}, ${(LICENSE_KINDS.find(([v]) => v === CLASS_OF[op.license_class]) || [0, "", "a kind the chain doesn't list"])[2]}`]);
+    if (model) rows.push([tr("What runs it"), upstream ? tr("Another company's service") : engineWords(engines)]);
+    rows.push([tr("License"), `${upFirst(licenseName(op.license_id))}, ${(LICENSE_KINDS.find(([v]) => v === CLASS_OF[op.license_class]) || [0, "", "a kind the chain doesn't list"])[2]}`]);
     const asks = CONDITIONS.filter((_, i) => Number(op.conditions) & (1 << i));
-    rows.push(["It asks providers", asks.length ? h("span", asks.map((c, i) => [i ? h("br") : null, c])) : "Nothing"]);
+    rows.push([tr("It asks providers"), asks.length ? h("span", asks.map((c, i) => [i ? h("br") : null, c])) : tr("Nothing")]);
     const cid = (x) => K.cidText(String(x || "0x"));
-    rows.push(["Files", upstream ? "None here: another company serves it" : [h("span.mono", { title: cid(op.files_cid) }, `${cid(op.files_cid).slice(0, 10)}…${cid(op.files_cid).slice(-6)}`), `, ${sizeWords(op.total_bytes)}`]]);
-    rows.push(["Manifest", h("span.mono", { title: cid(op.manifest_cid) }, `${cid(op.manifest_cid).slice(0, 10)}…${cid(op.manifest_cid).slice(-6)}`)]);
-    if (isWord(op.base_model) && lc(op.base_model) !== ZERO32) rows.push(["Comes from", [upFirst((RELATIONS.find(([v]) => v === RELATION_OF[op.relation]) || [0, "", "a copy"])[2]), " of ", h("span.mono", { title: lc(op.base_model) }, short(op.base_model, 6, 6))]]);
-    rows.push(["Listed by", who(from)]);
+    rows.push([tr("Files"), upstream ? tr("None here: another company serves it") : [h("span.mono", { title: cid(op.files_cid) }, `${cid(op.files_cid).slice(0, 10)}…${cid(op.files_cid).slice(-6)}`), `, ${sizeWords(op.total_bytes)}`]]);
+    rows.push([tr("Manifest"), h("span.mono", { title: cid(op.manifest_cid) }, `${cid(op.manifest_cid).slice(0, 10)}…${cid(op.manifest_cid).slice(-6)}`)]);
+    if (isWord(op.base_model) && lc(op.base_model) !== ZERO32) rows.push([tr("Comes from"), [upFirst((RELATIONS.find(([v]) => v === RELATION_OF[op.relation]) || [0, "", "a copy"])[2]), " of ", h("span.mono", { title: lc(op.base_model) }, short(op.base_model, 6, 6))]]);
+    rows.push([tr("Listed by"), who(from)]);
   } else {
-    rows.push(["Model", e ? `Number ${e.number}, ${entryWords(e)}` : "On the list"]);
+    rows.push([tr("Model"), e ? tr`Number ${e.number}, ${entryWords(e)}` : tr("On the list")]);
     rows.push(idRow);
-    rows.push(["Withdrawn by", who(from)]);
-    if (went && e) rows.push(["Now", e.status === "listed" ? "Listed again since, by another wallet or this one" : "Off the list for new payments"]);
+    rows.push([tr("Withdrawn by"), who(from)]);
+    if (went && e) rows.push([tr("Now"), e.status === "listed" ? tr("Listed again since, by another wallet or this one") : tr("Off the list for new payments")]);
   }
   // refused in its block: why, in the chain's words for its code
   const why = t.result && !t.result.ok ? whyWords(op.type === "model_register", CODES[lc(t.result.code)]) : null;
-  if (why) rows.push(["Why it failed", `${why} Only the fee was paid.`]);
-  rows.push(["Paid by", [who(from), ", the signing wallet"]]);
-  const head = op.type === "model_register" ? (went ? "What it listed" : "What it asked to list") : went ? "What it withdrew" : "What it asked to withdraw";
+  if (why) rows.push([tr("Why it failed"), tr`${why} Only the fee was paid.`]);
+  rows.push([tr("Paid by"), [who(from), ", the signing wallet"]]);
+  const head = op.type === "model_register" ? (went ? tr("What it listed") : tr("What it asked to list")) : went ? tr("What it withdrew") : tr("What it asked to withdraw");
   return h("section.section.pvrecord", h("h2.sechead", head), h("div.card.exdlcard", h("dl.exdl.wide", rows.map(([k, v]) => h("div", h("dt", k), h("dd", v))))));
 }

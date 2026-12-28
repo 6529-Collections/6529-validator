@@ -465,6 +465,7 @@ pub struct Applied {
 /// Exact state and writes at the end of FAULTS. Only a completed
 /// check or an independently authenticated replay can cover this cut.
 pub struct BeforeTxs {
+    before_store: std::sync::OnceLock<Diff>,
     state: State,
     diff: Diff,
 }
@@ -482,7 +483,7 @@ impl BeforeTxs {
         }
         let mut state = base.fork();
         state.apply(diff).map_err(state_error)?;
-        Ok(Box::new(Self { state, diff: diff.clone() }))
+        Ok(Box::new(Self { state, diff: diff.clone(), before_store: std::sync::OnceLock::new() }))
     }
 }
 
@@ -496,6 +497,12 @@ impl Applied {
     /// The state immediately after FAULTS, if this was an ordered check.
     pub fn before_transactions(&self) -> Option<&State> {
         self.before_txs.as_ref().map(|cut| &cut.state)
+    }
+
+    /// Paid ACT prefix, through the primary payment, before the second
+    /// item. The store receipt commits to the roots at this exact cut.
+    pub fn before_store(&self) -> Option<&Diff> {
+        self.before_txs.as_ref()?.before_store.get()
     }
 
     /// Exact cumulative parent-relative writes, including restored keys.
@@ -1587,7 +1594,7 @@ pub fn replay_before_transactions<V: Verifier>(
         Through::Faults,
     )? {
         Execution::Prefix(cut) => {
-            let BeforeTxs { state, diff } = *cut;
+            let BeforeTxs { state, diff, .. } = *cut;
             Ok((state, diff))
         }
         Execution::Complete(_) => Err(ExecError::Invariant("accepted block did not reproduce prefix")),
@@ -1783,6 +1790,27 @@ fn run_until<V: Verifier>(
     // slot against the block's, on the schedule's clock.
     let ref_slots = RefSlots::at(sched, slot).ok_or_else(gap)?;
     let txs = section(SEC_TXS);
+    let store_section = chain_tx::actions::store_section(rules);
+    let store_invalid = || Invalid::Block(validity::Invalid::ItemType { id: store_section });
+    let attachment = {
+        use crate::store_sidecar::{decode, Notice};
+        use chain_exec::handlers::standing::follow::producer::Attachment;
+        match section(store_section) {
+            [] => None,
+            [bytes] => match decode(bytes) {
+                Some(Notice::Create(signed)) => Some(Attachment::after_sections(signed, o.diff())),
+                Some(Notice::Post(_, _, _, start, wake))
+                    if start == parent.height
+                        || (start.checked_add(1) == Some(parent.height)
+                            && wake.between(sched.slot_start_ms(parent.slot).ok_or_else(gap)?)) =>
+                {
+                    None
+                }
+                _ => return invalid(store_invalid()),
+            },
+            _ => return invalid(store_invalid()),
+        }
+    };
     if trace.is_some() && history.is_none() {
         return Err(ExecError::Invariant("ordered execution without a checked parent history"));
     }
@@ -1822,7 +1850,16 @@ fn run_until<V: Verifier>(
                 .ok_or(ExecError::Invariant("Champion history belongs to another item"))?,
             None => fee_step,
         };
-        let outcome = if chain_exec::ordered::needs(&a) {
+        let fee_step = match &attachment {
+            Some(extra) => {
+                let Some(bound) = fee_step.with_store_creation(extra) else {
+                    return invalid(store_invalid());
+                };
+                bound
+            }
+            None => fee_step,
+        };
+        let outcome = if chain_exec::ordered::needs_in(&a, rules) {
             let selected =
                 trace.as_deref_mut().ok_or(ExecError::Invariant("protected transaction requires ordered history"))?;
             let frame = selected.prefix.frame(
@@ -1849,10 +1886,19 @@ fn run_until<V: Verifier>(
                 &mut selected.opening,
                 frame,
                 for_item,
-            )?
+            )
         } else {
-            tx::execute_charged_in(&o, &env, at.rosters, &a, &signers.cosigners, &listed, &fee_step)?
+            tx::execute_charged_in(&o, &env, at.rosters, &a, &signers.cosigners, &listed, &fee_step)
         };
+        {
+            use chain_exec::handlers::standing::follow::producer::{SIDECAR_MISMATCH, SIDECAR_SIGNATURE};
+            if matches!(&outcome, Err(ExecError::Input(SIDECAR_MISMATCH | SIDECAR_SIGNATURE)))
+                && chain_tx::actions::store_profile(rules)
+            {
+                return invalid(store_invalid());
+            }
+        }
+        let outcome = outcome?;
         if for_item.is_some_and(|t| t.proof_failure()) {
             return Err(ExecError::Invariant("ordered historical proof unavailable"));
         }
@@ -1860,6 +1906,14 @@ fn run_until<V: Verifier>(
             TxOutcome::Executed(e) => e,
             TxOutcome::Inadmissible(reject) => return invalid(Invalid::Tx { item, reject }),
         };
+        if let Some(extra) = &attachment {
+            if e.code == chain_tx::codes::OK {
+                let Some(prefix) = extra.writes_before_create() else { return invalid(store_invalid()) };
+                if let Some(b) = &before_txs {
+                    b.before_store.set(prefix.clone()).map_err(|_| ExecError::Invariant("indexed store twice"))?;
+                }
+            }
+        }
         if rules.joint_19() && (a.tx.op_type, a.tx.op_version) == (0x1136, 1) {
             let value = if e.code == chain_tx::codes::OK { fee_step.verified_list() } else { None };
             verified_lists.push((item, a.tx_id, value));

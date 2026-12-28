@@ -102,6 +102,32 @@ fn check_draw(cx: &Cx<'_>, care: &mut Care, x: &CareAction, balance: u128, tau: 
 }
 
 pub fn apply(s: &mut dyn StateWrite, cx: &Cx<'_>, x: &CareAction, w: &[u8; 20]) -> Result<(), Fail> {
+    apply_inner(s, cx, x, w, false)
+}
+
+/// The signed office path never authorizes moving money from the endowment.
+pub(in crate::handlers) fn conserve_authorized(
+    s: &mut dyn StateWrite,
+    cx: &Cx<'_>,
+    x: &CareAction,
+    w: &[u8; 20],
+) -> Result<(), Fail> {
+    if !chain_tx::actions::active(cx.params) {
+        return Err(Fail::field(chain_tx::codes::UNKNOWN_VERSION, 0));
+    }
+    if x.amount != 0 || x.kind == 0 {
+        return Err(Fail::field(codes::FIELD_RULE, 2));
+    }
+    apply_inner(s, cx, x, w, true)
+}
+
+fn apply_inner(
+    s: &mut dyn StateWrite,
+    cx: &Cx<'_>,
+    x: &CareAction,
+    w: &[u8; 20],
+    authorized: bool,
+) -> Result<(), Fail> {
     let tau = cx.block.time_ms;
     let p = cx.header.principal;
     let mut work = existing_work(&*s, &x.work, 1)?;
@@ -110,6 +136,20 @@ pub fn apply(s: &mut dyn StateWrite, cx: &Cx<'_>, x: &CareAction, w: &[u8; 20]) 
     }
     if work.status != Work::OPEN {
         return Err(Reject::new(codes::WORK_NOT_OPEN).into());
+    }
+    if chain_tx::actions::active(cx.params) {
+        use crate::handlers::beyond::authority;
+        if authority::terms(s, &x.work)?.features & (1 << 5) == 0 {
+            return Err(Fail::field(0x3801, 1));
+        }
+        if x.role == 1 && !authorized {
+            if x.amount == 0 && authority::declared(s, &x.work)? {
+                return Err(Fail::field(0x3803, 1));
+            }
+            if work.state_root != ZERO32 {
+                authority::in_force(s, cx, &x.work, no::power::CONSERVE)?;
+            }
+        }
     }
     let cur = work.birth_currency;
     let wallet = address_word(w);
@@ -126,7 +166,9 @@ pub fn apply(s: &mut dyn StateWrite, cx: &Cx<'_>, x: &CareAction, w: &[u8; 20]) 
         typed::put(s, &care_key, &care)?;
         return Ok(());
     }
-    permitted(s, cx, &work, x, &wallet)?;
+    if !authorized || x.role != 1 {
+        permitted(s, cx, &work, x, &wallet)?;
+    }
     if x.kind == 5 {
         if matches!(x.item, 5 | 6) && work.script_ref == ZERO32 {
             return Err(Fail::field(0x345a, 3));

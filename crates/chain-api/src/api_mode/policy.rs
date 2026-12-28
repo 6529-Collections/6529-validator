@@ -689,7 +689,11 @@ pub fn describe(views: &Views, o: &Map<String, J>, base_fees: Option<&[(u8, u128
                 && ((tx.op_version == 1
                     && (rules.joint_19() || rules.private_full_19())
                     && matches!(tx.op_type, 0x0b07 | 0x0b08 | 0x0b15))
-                    || envelope::champion_registry(&tx.network_id, rules.version, tx.op_type, tx.op_version).is_some())
+                    || envelope::champion_registry_in(&tx.network_id, rules.version, tx.op_type, tx.op_version, Some(rules)).is_some()
+                    // A wallet can return any form the active joint table just
+                    // drafted. Verify the unsigned bytes again before review.
+                    || (rules.joint_19() && rules.accepts_op(tx.op_type, tx.op_version))
+                    || crate::send::ticket_payment(rules, tx.op_type, tx.op_version))
             {
                 Ok(tx)
             } else {
@@ -706,6 +710,7 @@ pub fn describe(views: &Views, o: &Map<String, J>, base_fees: Option<&[(u8, u128
     }
     let tx_id = tx.tx_id().map_err(|e| bad(format!("no txId: {}", e.0)))?;
     let hd = tx.header.clone();
+    super::draft::check_mirror_principal(rules, tx.op_type, &hd.principal)?;
     // Entry 0's wallet W: keyId's, for a wallet's key (keyType 1, or 5 and 6
     // from rule version 9, a contract wallet's 3 from rule version 18, or
     // its delegate's 24 from rule version 19) with no grant, as
@@ -726,13 +731,33 @@ pub fn describe(views: &Views, o: &Map<String, J>, base_fees: Option<&[(u8, u128
         _ => None,
     };
     let champion = matches!(tx.op_type, 0x1103 | 0x1109 | 0x110d | 0x1112..=0x1114);
-    let reg = if champion {
-        envelope::champion_registry(&tx.network_id, hd.rule_version, tx.op_type, tx.op_version)
+    let form = (tx.op_type, tx.op_version);
+    let rotation = super::wallet_committee::rotation_quote(rules, form, &tx.body)?;
+    let extra =
+        envelope::wallet_form_registry_in(&tx.network_id, hd.rule_version, tx.op_type, tx.op_version, Some(rules))
+            .map_err(|_| bad("This chain doesn't accept that form of the operation."))?;
+    let mixed = form == (chain_tx::mixed::MIXED_REQUEST, chain_tx::mixed::VERSION);
+    let reg = if let Some(reg) = extra {
+        reg
+    } else if mixed {
+        chain_tx::schema::mixed_registry()
+    } else if champion {
+        envelope::champion_registry_in(&tx.network_id, hd.rule_version, tx.op_type, tx.op_version, Some(rules))
             .ok_or_else(|| bad("This chain doesn't accept that form of the operation."))?
     } else {
         chain_tx::schema::devnet_registry()
     };
-    let op = if champion {
+    let op = if extra.is_some() {
+        envelope::wallet_form_draft(rules, tx.op_type, tx.op_version, &tx.body)
+            .ok_or_else(|| bad("Check the fields for this operation."))?
+    } else if form == (code::PROPOSAL_APPROVE, 2) {
+        // With an empty list only the version distinguishes the two bodies.
+        tx.body
+            .as_struct()
+            .and_then(chain_tx::network::ProposalApprove2::from_fields)
+            .map(Op::ProposalApprove2)
+            .ok_or_else(|| bad("Check the approval entries."))?
+    } else if champion {
         let parsed = envelope::champion_draft(rules, tx.op_type, tx.op_version, &tx.body)
             .ok_or_else(|| bad("Check the fields for this champion action."))?;
         parsed.check(&hd, rules).map_err(|r| super::draft::reject_error(r, "the champion action"))?;
@@ -740,6 +765,7 @@ pub fn describe(views: &Views, o: &Map<String, J>, base_fees: Option<&[(u8, u128
     } else {
         Op::from_value(tx.op_type, &tx.body).ok_or_else(|| bad("no typed body for this operation here"))?
     };
+    super::draft::check_seed_fields(&tx, &op, rules)?;
     let joiner = match &op {
         Op::IdentityJoin(j) => Some(j.wallet),
         _ => None,
@@ -863,7 +889,7 @@ pub fn describe(views: &Views, o: &Map<String, J>, base_fees: Option<&[(u8, u128
     let e0_shape = match e0_at {
         Some(i) => gathered[i].shape(),
         None => match hd.key_type {
-            2 => (2, 64, 0),
+            k @ (2 | chain_tx::private_groups::KEY_TYPE_EPOCH) => (k, 64, 0),
             KEY_TYPE_CONTRACT => (KEY_TYPE_CONTRACT, 0, 0),
             k @ (KEY_TYPE_P256 | KEY_TYPE_WEBAUTHN) => {
                 let (sig_len, proof_len) = super::draft::stand_in_proof(k, None)?;
@@ -1057,7 +1083,38 @@ pub fn describe(views: &Views, o: &Map<String, J>, base_fees: Option<&[(u8, u128
         None => 0,
     } + chain_exec::signer::member_wallets_read(s, rules, &principal, now)
         .map_err(super::draft::wallet_read_error)?;
+    // The group's key signs alone. Use the same work bound as the draft.
+    let epoch_key = hd.is_epoch_key() && rules.private_groups();
+    let actions = chain_tx::actions::active(rules);
+    let delivery = (actions && chain_tx::delivery::OPS.contains(&tx.op_type))
+        .then(|| super::draft::delivery_inputs(s, &op))
+        .transpose()?;
+    let claim = if actions && form == (chain_tx::standing::CLAIM, 1) && admission.is_null() {
+        claim_prices(s, &op)?
+    } else {
+        None
+    };
+    let batch_work = if actions && mixed && admission.is_null() { mixed_price(s, &probe, &op, rules)? } else { None };
     let bound_with = |c: &[(u8, usize, usize)]| {
+        if let Some(q) = &rotation {
+            let mut t = tx.clone();
+            t.signatures = stand(c);
+            q.payer(&hd, t.encode().ok()?.len())?;
+        }
+        if epoch_key {
+            return if c.is_empty() { chain_tx::private_groups::epoch_bound(tx.op_type, rules) } else { None };
+        }
+        if let Some((export, first)) = delivery {
+            return chain_tx::work::delivery::admission_bound(&op, &stand(c), rules, has_policy, export, first)
+                .and_then(|b| b.checked_add(wallet_read));
+        }
+        if actions && mixed {
+            return if c.is_empty() { batch_work } else { None };
+        }
+        if let Some((estimate, actual)) = claim {
+            let bound = chain_tx::work::admission_bound_stored(&op, &stand(c), rules, has_policy, &stored)?;
+            return bound.checked_sub(estimate)?.checked_add(actual)?.checked_add(wallet_read);
+        }
         if champion {
             chain_tx::work::admission_bound_for_header(&op, &stand(c), rules, has_policy, &stored, &hd)
         } else {
@@ -1352,7 +1409,9 @@ pub fn describe(views: &Views, o: &Map<String, J>, base_fees: Option<&[(u8, u128
         "open"
     };
     let ns_key = if shared_acct { ZERO32 } else { hd.key_id };
-    let next = if principal == ZERO32 || pr.is_some() {
+    let next = if epoch_key {
+        chain_exec::private_groups::group_of(s, &principal)?.map(|g| u64::from(g.epoch))
+    } else if principal == ZERO32 || pr.is_some() {
         Some(chain_exec::nonce::expected(s, &principal, &ns_key, hd.nonce_lane)?)
     } else {
         None
@@ -1366,23 +1425,47 @@ pub fn describe(views: &Views, o: &Map<String, J>, base_fees: Option<&[(u8, u128
     // The fee: its limit, and who pays as the head stands.
     let size = {
         let mut t = tx.clone();
-        t.signatures = stand(&vec![(1, 65, 0); room.min(rules.max_cosigners)]);
+        // Check the actual entries for a rotation. Spare room for more
+        // signatures is not part of the statement's fee reservation.
+        t.signatures =
+            if rotation.is_some() { stand(&taken) } else { stand(&vec![(1, 65, 0); room.min(rules.max_cosigners)]) };
         t.encode().map(|b| b.len() as u64).unwrap_or(0)
     };
-    let payer = match (pr.is_some() || principal == ZERO32, chain_node::read::fee_rules_of(rules)) {
-        (true, Some(fr)) => {
-            let floors = crate::fees::floors(&fr);
-            let base = base_fees.map_or(floors, <[(u8, u128)]>::to_vec);
-            // Entry 0's key, which a shared account's fee falls back to
-            // the member of from rule version 10: the signer's when its
-            // signature is here, else the keyId's.
-            let key0 = takes.iter().find(|t| t.role == ROLE_SIGNER).map(|t| t.addr).or(entry0);
-            super::draft::fee_payer(s, rules, &fr, &base, size, &hd, &op, now, key0).unwrap_or(J::Null)
-        }
-        _ => J::Null,
-    };
-    let typed = crate::send::typed_data(&tx).ok_or_else(|| bad("no typed data for this operation"))?;
+    let payer =
+        match (&rotation, epoch_key || pr.is_some() || principal == ZERO32, chain_node::read::fee_rules_of(rules)) {
+            (Some(q), _, _) => super::wallet_committee::rotation_payer(q, &hd, size)?,
+            (None, true, Some(fr)) => {
+                let floors = crate::fees::floors(&fr);
+                let base = base_fees.map_or(floors, <[(u8, u128)]>::to_vec);
+                // Entry 0's key, which a shared account's fee falls back to
+                // the member of from rule version 10: the signer's when its
+                // signature is here, else the keyId's.
+                let key0 = takes.iter().find(|t| t.role == ROLE_SIGNER).map(|t| t.addr).or(entry0);
+                super::draft::fee_payer(s, rules, &fr, &base, size, &hd, &op, now, key0).unwrap_or(J::Null)
+            }
+            _ => J::Null,
+        };
+    let typed = if mixed { crate::send::mixed_typed_data(&tx, rules) } else { crate::send::review_data(&tx, rules) }
+        .ok_or_else(|| bad("no typed data for this operation"))?;
     let effect = effect(s, rules, &op, &tx_id, &principal, identity, in_force.as_ref(), entry0, now, &tx.network_id)?;
+    // The zero principal selects the entry wallet's record. Its
+    // recovery still has to be pending at this slot (wallet::policy_cancel).
+    let effect = match (&op, &wallet_rec) {
+        (Op::PolicyCancel(c), Some((_, rec)))
+            if form == (code::POLICY_CANCEL, 1)
+                && c.kind == CANCEL_RECOVERY
+                && principal == ZERO32
+                && hd.key_type == 1
+                && hd.fee_mode == 3
+                && hd.rule_version == rules.version
+                && actions
+                && admission.is_null() =>
+        {
+            let fails = (!rec.recovery_pending(now)).then(|| Reject::field(codes::NOT_FOUND, 1, 0));
+            json!({"kind":"policy_cancel","cancels":"recovery","fails":fails.map(refusal_json)})
+        }
+        _ => effect,
+    };
     // A change its handler would refuse is never ready, whoever signed.
     let refused = effect.get("fails").is_some_and(|f| !f.is_null());
     Ok(json!({
@@ -1418,6 +1501,42 @@ pub fn describe(views: &Views, o: &Map<String, J>, base_fees: Option<&[(u8, u128
         "effect": effect,
         "ready": complete && admission.is_null() && !refused && state == "open" && nonce_state == "ready" && work_ok,
     }))
+}
+
+// An ordinary mixed request permits exactly one wallet signature. Read
+// its vote counts from the selected head with the same eligibility and
+// work checks as admission. An unavailable budget never prices as zero.
+fn mixed_price(s: &State, tx: &SignedTx, op: &Op, rules: &chain_tx::Rules) -> Result<Option<u64>, ApiError> {
+    let Op::MixedRequest(batch) = op else { return Ok(None) };
+    match chain_exec::tx::check_mixed_for_draft(s, tx, rules, batch) {
+        Ok(()) => {}
+        Err(Fail::Rule(_)) => return Ok(None),
+        Err(Fail::Stop(e)) => return Err(e.into()),
+    }
+    let p = &tx.header.principal;
+    Ok(chain_tx::work::mixed_admission_bound_for(op, false, &tx.signatures, rules, false, |child| {
+        chain_exec::tx::stored_for_admission(s, child, p).ok()
+    }))
+}
+
+// The draft and step 9 price an admitted standing claim from the
+// published terms. Read them once for all signer combinations. If any
+// row is missing, keep the conservative estimate for the entire list.
+fn claim_prices(s: &State, op: &Op) -> Result<Option<(u64, u64)>, ApiError> {
+    let Op::Devnet(body) = op else { return Ok(None) };
+    let Some(items) = body.value().as_struct().and_then(|v| v.first()).and_then(|v| v.as_list()) else {
+        return Ok(None);
+    };
+    for item in items {
+        let Some(id) = item.as_struct().and_then(|v| v.first()).and_then(|v| v.as_b32()) else {
+            return Ok(None);
+        };
+        if !records::exists(s, &keys::st_standing_pay(&id))? {
+            return Ok(None);
+        }
+    }
+    let estimate = body.row().work() + chain_tx::standing::evidence_work(body.row().code, body.value());
+    Ok(Some((estimate, chain_exec::handlers::standing::price_bound(s, op, estimate)?)))
 }
 
 /// What a record of a transaction in a block adds for rule version 9's
@@ -1532,6 +1651,19 @@ struct WalletCtx<'a> {
     /// Describe's work bound over those signatures (`bound_with`), which
     /// step 9 hands its fee coverage as the block's `least`.
     bound: Option<u64>,
+}
+
+// The original principal-alone check doesn't know about the additional
+// shared operations. Use the same signer decision
+// as admission, with the exact gathered keys and the sized transaction.
+// A missing context or an unrecognized authority never grants approval.
+fn shared_member(c: &WalletCtx<'_>, pr: &Principal, a: &envelope::Admitted, first: [u8; 20]) -> Result<(), Fail> {
+    use chain_exec::{cosign, signer::Signer};
+    let ctx = cosign::context(c.s, c.rules, a, pr, c.cos, &[], c.now)?;
+    match cosign::resolve(c.s, c.rules, a, pr, ctx.as_ref(), Some(first), c.cos, &[])? {
+        Some((Signer::Member { address }, step)) if step.shared && address == c.wallet.0 => Ok(()),
+        _ => Err(Fail::Rule(Reject::header(codes::KEY_NOT_BOUND, 2))),
+    }
 }
 
 /// `rule` for a wallet W with a policy in force at entry 0 (kind
@@ -1701,6 +1833,18 @@ fn wallet_rule(
                 let leaving = c.rules.identity_policies() && envelope::self_removal_governed(a, account, pending);
                 envelope::check_signers_governed_in(a, &[], account, leaving, c.rules.ptdh_classes())
             });
+            let r = match (&r, c.sized, e0_key) {
+                (Err(Fail::Rule(e)), Some(sized), Some(first))
+                    if *e == Reject::header(codes::KEY_NOT_BOUND, 2)
+                        && pr.kind == Principal::SHARED
+                        && chain_tx::actions::active(c.rules)
+                        && chain_tx::beyond::DIRECT.contains(&sized.tx.op_type)
+                        && sized.shared_account_allowed_in(c.rules) =>
+                {
+                    shared_member(c, pr, sized, first)
+                }
+                _ => r.map(|_| ()),
+            };
             match r {
                 Ok(_) => passed(),
                 Err(Fail::Rule(r)) => refusal(&r),

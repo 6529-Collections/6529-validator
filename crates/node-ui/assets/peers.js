@@ -1,3 +1,4 @@
+import { tr } from "./language.js";
 // Settings › Peers: the validators this one connects to first (the
 // bootstrap list), and "Add a peer": paste an address, checked by the
 // validator as it reads it at start, saved to config.toml and dialed at
@@ -154,16 +155,16 @@ function bootstrapRow(S, A, v, admin) {
   if (!b || !b.available) return null;
   const pending = v.running && b.on !== b.active;
   const ask = !!(S.bootAsk && b.keyed && !b.on);
-  const confirm = ask ? h("div.card.tight.mt12", { role: "alertdialog", "aria-label": "Turn this on with a key here?", id: "boot-ask" },
-    h("b", "Turn this on on a computer with a key?"),
+  const confirm = ask ? h("div.card.tight.mt12", { role: "alertdialog", "aria-label": tr("Turn this on with a key here?"), id: "boot-ask" },
+    h("b", tr("Turn this on on a computer with a key?")),
     h("p.small.mt4", `${BOOT.LINK} ${BOOT.APART}`),
-    h("div.btns.mt12", btn("Keep it off", { cls: "btn-sm btn-primary", id: "bootkeep", on: () => { S.bootAsk = false; A.rerender(); } }),
-      btn("Turn it on anyway", { cls: "btn-sm btn-ghost", on: () => { S.bootAsk = false; send(S, A, { bootstrap: true }); } }))) : null;
+    h("div.btns.mt12", btn(tr("Keep it off"), { cls: "btn-sm btn-primary", id: "bootkeep", on: () => { S.bootAsk = false; A.rerender(); } }),
+      btn(tr("Turn it on anyway"), { cls: "btn-sm btn-ghost", on: () => { S.bootAsk = false; send(S, A, { bootstrap: true }); } }))) : null;
   if (S.bootFocus) { S.bootFocus = false; window.setTimeout(() => { const k = document.getElementById("bootkeep"); if (k) k.focus({ preventScroll: true }); }, 0); }
   return [h("div.setrow.bootrow.mt12", { id: "bootstrap" },
     h("div", h("b", BOOT.TITLE), h("span", `${BOOT_ROW} ${BOOT.UPTIME}`), h("span", `${BOOT.PRIVACY} ${BOOT.OFF}`)),
     h("div.val",
-      pending ? h("span.mark", icon("info", "g dim"), b.on ? "On from the next start" : "Off from the next start") : null,
+      pending ? h("span.mark", icon("info", "g dim"), b.on ? tr("On from the next start") : tr("Off from the next start")) : null,
       switchEl(b.on, (on) => {
         // A key here: ask first (D158), as turning Tor off asks.
         if (on && b.keyed) { S.bootAsk = true; S.bootFocus = true; A.rerender(); return; }
@@ -300,25 +301,25 @@ export function historyWait(st, v) {
   // (views.js: "did I install a development build?").
   if (two) {
     const both = "This test build has no history checkpoint, so it needs two validators to send the same history";
-    if (n === 0) return `Looking for other validators. ${both}, and it isn't connected to any yet.`;
-    if (n === 1) return `Waiting for a second validator. ${both}, and it's connected to one so far.`;
-    return `Waiting for two validators to send the same history. ${both}.`;
+    if (n === 0) return tr`Looking for other validators. ${both}, and it isn't connected to any yet.`;
+    if (n === 1) return tr`Waiting for a second validator. ${both}, and it's connected to one so far.`;
+    return tr`Waiting for two validators to send the same history. ${both}.`;
   }
-  if (n === 0) return "Looking for other validators. One is enough to download the history.";
-  return "Waiting for a validator to send the history. One is enough.";
+  if (n === 0) return tr("Looking for other validators. One is enough to download the history.");
+  return tr("Waiting for a validator to send the history. One is enough.");
 }
 
 function state(S, p, v) {
-  if (!p.reachable) return h("span.mark.calm", icon("info"), p.why || (p.kind === "onion" ? "Needs Tor" : "Not over Tor"));
+  if (!p.reachable) return h("span.mark.calm", icon("info"), p.why || (p.kind === "onion" ? tr("Needs Tor") : tr("Not over Tor")));
   if (!v.running) return null;
-  if (p.connected) return h("span.mark.ok", icon("check"), "Connected");
+  if (p.connected) return h("span.mark.ok", icon("check"), tr("Connected"));
   const at = S.peerAdded && S.peerAdded[p.peer_id];
-  if (at && Date.now() - at < CONNECTING_MS) return h("span.mark.calm", icon("ring"), "Connecting…");
+  if (at && Date.now() - at < CONNECTING_MS) return h("span.mark.calm", icon("ring"), tr("Connecting…"));
   // Calm while another connection holds, said as why (
   // "one what?").
   // A sentence in the status column; the
   // card's count above says it is connected.
-  return h("span.mark.calm", icon("ring"), v.connected ? "Not connected now" : "Not connected");
+  return h("span.mark.calm", icon("ring"), v.connected ? tr("Not connected now") : tr("Not connected"));
 }
 
 // After an answer that didn't arrive (lib.js lostAnswer) the change may
@@ -329,14 +330,14 @@ export async function afterLoss(change) {
   try { view = await getJson("/api/v1/peers"); } catch (_) { throw new Error(NO_ANSWER); }
   if (change.bootstrap !== undefined) {
     const on = !!change.bootstrap;
-    if (view.bootstrap && view.bootstrap.on === on) return { view, message: on ? "Saved. On from the next start." : "Saved. Off from the next start." };
+    if (view.bootstrap && view.bootstrap.on === on) return { view, message: on ? tr("Saved. On from the next start.") : tr("Saved. Off from the next start.") };
     throw new Error(`It's still ${on ? "off" : "on"}. Press the switch again.`);
   }
   const [p] = change.add ? readPasted(change.add) : [null];
   const what = change.add ? p && p.id : String(change.remove || "").trim();
   const listed = !!what && view.peers.some((x) => x.peer_id === what || x.address === what);
-  if (change.add && listed) return { view, message: "The peer is in your list now." };
-  if (change.remove && !listed) return { view, message: "The peer is no longer in your list." };
+  if (change.add && listed) return { view, message: tr("The peer is in your list now.") };
+  if (change.remove && !listed) return { view, message: tr("The peer is no longer in your list.") };
   throw new Error(change.add ? "The peer isn't in your list. Add it again." : "The peer is still in your list. Remove it again.");
 }
 
@@ -402,10 +403,10 @@ function addBox(S, A, v) {
   // A text box of two lines: a whole onion address shows without
   // scrolling, and two pasted lines stay two (a one-line
   // field joined them and the paste was refused).
-  const addr = h("textarea#peeraddr.input.peerin", { rows: 2, spellcheck: "false", autocomplete: "off", autocapitalize: "off", "aria-label": "The peer's address", placeholder: "/onion3/…:6529/p2p/12D3KooW…", "aria-invalid": S.peerErr ? "true" : null, "aria-describedby": S.peerErr ? "peererr" : "peerhelp" });
+  const addr = h("textarea#peeraddr.input.peerin", { rows: 2, spellcheck: "false", autocomplete: "off", autocapitalize: "off", "aria-label": tr("The peer's address"), placeholder: "/onion3/…:6529/p2p/12D3KooW…", "aria-invalid": S.peerErr ? "true" : null, "aria-describedby": S.peerErr ? "peererr" : "peerhelp" });
   addr.value = S.peerDraft || "";
   addr.addEventListener("input", () => { S.peerDraft = addr.value; if (S.peerErr) { S.peerErr = null; const e = document.getElementById("peererr"); if (e) e.remove(); addr.removeAttribute("aria-invalid"); } });
-  const name = h("input#peername.input.mt8", { type: "text", spellcheck: "true", autocomplete: "off", "aria-label": "Who runs it (optional)", placeholder: "Who runs it (optional), like their name or project", "aria-invalid": S.peerNameErr ? "true" : null, "aria-describedby": S.peerNameErr ? "peernameerr" : null });
+  const name = h("input#peername.input.mt8", { type: "text", spellcheck: "true", autocomplete: "off", "aria-label": tr("Who runs it (optional)"), placeholder: tr("Who runs it (optional), like their name or project"), "aria-invalid": S.peerNameErr ? "true" : null, "aria-describedby": S.peerNameErr ? "peernameerr" : null });
   name.value = S.peerName || "";
   name.addEventListener("input", () => { S.peerName = name.value; if (S.peerNameErr) { S.peerNameErr = null; const e = document.getElementById("peernameerr"); if (e) e.remove(); name.removeAttribute("aria-invalid"); } });
   const submit = () => {
@@ -419,22 +420,22 @@ function addBox(S, A, v) {
   addr.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); submit(); } });
   name.addEventListener("keydown", (e) => { if (e.key === "Enter") submit(); });
   return h("div.pastebox", { id: "add-peer" },
-    h("p#peerhelp.small", "Paste the address you were sent. Whoever runs that validator copies it from Settings › Peers › This validator, or prints it with ", h("code.cmd", "validator id"), ". If they sent two lines, paste both."),
+    h("p#peerhelp.small", tr("Paste the address you were sent. Whoever runs that validator copies it from Settings › Peers › This validator, or prints it with "), h("code.cmd", "validator id"), ". If they sent two lines, paste both."),
     addr,
     S.peerErr ? h("p#peererr.fielderr", { role: "alert" }, icon("alert", "g bad"), h("span", S.peerErr)) : null,
     name,
     S.peerNameErr ? h("p#peernameerr.fielderr", { role: "alert" }, icon("alert", "g bad"), h("span", S.peerNameErr)) : null,
-    h("p.cap.mt8", "The name is for you, so you know whose peer it is."),
-    h("div.btns.mt12", btn(S.peerBusy ? "Adding…" : "Add peer", { cls: "btn-sm btn-primary", on: submit, disabled: S.peerBusy, busy: S.peerBusy }),
-      h("button.btn.btn-sm.btn-quiet", { type: "button", onclick: () => { S.peerEdit = false; S.peerErr = null; S.peerNameErr = null; A.rerender(); } }, "Cancel")));
+    h("p.cap.mt8", tr("The name is for you, so you know whose peer it is.")),
+    h("div.btns.mt12", btn(S.peerBusy ? tr("Adding…") : tr("Add peer"), { cls: "btn-sm btn-primary", on: submit, disabled: S.peerBusy, busy: S.peerBusy }),
+      h("button.btn.btn-sm.btn-quiet", { type: "button", onclick: () => { S.peerEdit = false; S.peerErr = null; S.peerNameErr = null; A.rerender(); } }, tr("Cancel"))));
 }
 
-const copyButton = (text, label, what) => h("button.copy", { type: "button", "aria-label": `Copy ${what}`, onclick: async (e) => { const b = e.currentTarget; const ok = await copyText(text); b.lastChild.textContent = ok ? "Copied" : "Select and copy"; } }, icon("copy", ""), h("span", label));
+const copyButton = (text, label, what) => h("button.copy", { type: "button", "aria-label": tr`Copy ${what}`, onclick: async (e) => { const b = e.currentTarget; const ok = await copyText(text); b.lastChild.textContent = ok ? tr("Copied") : tr("Select and copy"); } }, icon("copy", ""), h("span", label));
 
 // How to open the page signed in, in this system's words ("the 6529 Validator app" read as something else to install).
 function openWords(S) {
   const os = S.setup && S.setup.os;
-  return os === "macos" ? "Open 6529 Validator from Applications to see it." : os === "windows" ? "Open 6529 Validator from the Start menu to see it." : "Open the page with validator open --print to see it.";
+  return os === "macos" ? tr("Open 6529 Validator from Applications to see it.") : os === "windows" ? tr("Open 6529 Validator from the Start menu to see it.") : "Open the page with validator open --print to see it.";
 }
 
 // Where a local address of this validator's works from.
@@ -457,17 +458,17 @@ function selfBlock(S, v) {
   // label's words; review: a "This validator" heading over it said it
   // twice).
   return h("div.peerself",
-    h("div.selfrows.selfhead", h("b", "This validator's address"), mine.length ? copyButton(give, "Copy", "this validator's address") : null),
+    h("div.selfrows.selfhead", h("b", tr("This validator's address")), mine.length ? copyButton(give, "Copy", "this validator's address") : null),
     // No "onion" (an onion is a vegetable).
     // Good or bad, and how it gets one (a holder asked
     // to send their address found none here). One line, as set
     // (rc.18); the switch by where it is, not its title as a subject.
-    h("p.cap.mt4", !mine.length ? `It has none, because it only connects out.${v && v.bootstrap && v.bootstrap.available ? " The switch above gives it one." : ""}`
-      : `Send it to someone whose validator should connect to this one.${mine[0].startsWith("/onion3/") ? " Their validator reaches it over Tor." : ""}`),
+    h("p.cap.mt4", !mine.length ? tr`It has none, because it only connects out.${v && v.bootstrap && v.bootstrap.available ? " The switch above gives it one." : ""}`
+      : tr`Send it to someone whose validator should connect to this one.${mine[0].startsWith("/onion3/") ? " Their validator reaches it over Tor." : ""}`),
     // Each address with its own Copy; no Peer ID row, since Copy above
     // gives the address with the ID in it and validator id prints it
     // ("gibberish, share it or keep it secret?").
-    mine.length > 1 ? h("details.ways.mt8", { "data-key": "selfaddr" }, h("summary", "Each address on its own"),
+    mine.length > 1 ? h("details.ways.mt8", { "data-key": "selfaddr" }, h("summary", tr("Each address on its own")),
       h("div.selfrows.mt8",
         mine.map((l) => row(isLocal(l) ? `${shortAddr(l)} · ${reachOf(l)}` : shortAddr(l), l, "Copy", `this validator's address ${shortAddr(l)}`)))) : null);
 }
@@ -480,8 +481,8 @@ export function peersCard(S, A) {
   const v = S.peers;
   if (v === null) return null;
   const admin = !!S.session.admin;
-  const intro = h("p.small.mt4", "The other validators this one connects to first. It finds the rest through them.");
-  if (v === undefined) return h("div.card.mt20", { id: "peers" }, h("span.label", "Peers"), intro, h("p.cap.mt12", "Reading the list…"), selfBlock(S, null));
+  const intro = h("p.small.mt4", tr("The other validators this one connects to first. It finds the rest through them."));
+  if (v === undefined) return h("div.card.mt20", { id: "peers" }, h("span.label", tr("Peers")), intro, h("p.cap.mt12", tr("Reading the list…")), selfBlock(S, null));
   fromLink(S, v, admin);
   const canAdd = admin && v.editable && !S.peerEdit;
   const connecting = v.running && !v.connected && v.peers.some((p) => S.peerAdded && Date.now() - (S.peerAdded[p.peer_id] || 0) < CONNECTING_MS);
@@ -492,9 +493,9 @@ export function peersCard(S, A) {
   const blocked = !!S.status && torStuck(S.status);
   const n = blocked ? 0 : net.peers != null ? net.peers : v.connected;
   const summary = h("div.setrow",
-    h("div", h("b", !v.running ? "The validator service isn't running" : n ? `Connected to ${n} validator${n === 1 ? "" : "s"}` : blocked ? "Not connected to any validator now" : connecting ? "Connecting…" : "Not connected to any validator yet"),
-      v.running && !n ? h("span", blocked ? (torBlockedHere(S.status) ? "Tor is blocked on this network. Bridges in Settings › Privacy may get through." : `${torStuckWords(S.status)}. Today says what to do.`) : "It keeps trying the peers below. Tor's first connection can take a few minutes.") : null),
-    canAdd ? h("div.val", btn("Add a peer", { cls: "btn-sm btn-ghost", icon: "plus", on: () => openAdd(S, A) })) : null);
+    h("div", h("b", !v.running ? tr("The validator service isn't running") : n ? tr`Connected to ${n} validator${n === 1 ? "" : "s"}` : blocked ? tr("Not connected to any validator now") : connecting ? tr("Connecting…") : tr("Not connected to any validator yet")),
+      v.running && !n ? h("span", blocked ? (torBlockedHere(S.status) ? tr("Tor is blocked on this network. Bridges in Settings › Privacy may get through.") : `${torStuckWords(S.status)}. Today says what to do.`) : tr("It keeps trying the peers below. Tor's first connection can take a few minutes.")) : null),
+    canAdd ? h("div.val", btn(tr("Add a peer"), { id: "open-add-peer", cls: "btn-sm btn-ghost", icon: "plus", on: () => openAdd(S, A) })) : null);
   // Built-in peers by their place in 6529's list, the address behind
   // Copy (rows of onion addresses and peer IDs). One row
   // per peer, its addresses under it (the same friend
@@ -514,14 +515,14 @@ export function peersCard(S, A) {
     const p = ps.find((x) => x.connected) || ps.find((x) => S.peerAdded && S.peerAdded[x.peer_id]) || ps.find((x) => x.reachable) || ps[0];
     const who = p.built_in ? (p.operator ? `${p.operator} · built in` : `6529's built-in peer ${++nb}`) : p.operator ? `${p.operator} · added by you` : "Added by you";
     const addrs = [...new Set(ps.map((x) => x.address).filter(Boolean))];
-    const copy = addrs.length ? h("button.copy", { type: "button", "aria-label": p.built_in && !p.operator ? "Copy the built-in peer's address" : `Copy the address of the peer ${who}`, onclick: async (e) => { const b = e.currentTarget; const ok = await copyText(addrs.join("\n")); b.lastChild.textContent = ok ? "Copied" : "Select and copy"; } }, icon("copy", ""), h("span", "Copy")) : null;
-    const remove = admin && !p.built_in ? h("button.copy.rm", { type: "button", "aria-label": `Remove ${who}`, onclick: () => send(S, A, { remove: p.peer_id || p.address }) }, "Remove") : null;
+    const copy = addrs.length ? h("button.copy", { type: "button", "aria-label": p.built_in && !p.operator ? tr("Copy the built-in peer's address") : tr`Copy the address of the peer ${who}`, onclick: async (e) => { const b = e.currentTarget; const ok = await copyText(addrs.join("\n")); b.lastChild.textContent = ok ? tr("Copied") : tr("Select and copy"); } }, icon("copy", ""), h("span", tr("Copy"))) : null;
+    const remove = admin && !p.built_in ? h("button.copy.rm", { type: "button", "aria-label": tr`Remove ${who}`, onclick: () => send(S, A, { remove: p.peer_id || p.address }) }, tr("Remove")) : null;
     return h("li.peerrow",
       icon(p.kind === "onion" ? "onion" : "globe", "g dim"),
       // The app by its name ("what app, if this page is
       // the app?").
-      h("div.peerwho", h("b", who), addrs.length ? (p.built_in ? null : [...new Set(addrs.map(shortAddr))].map((a) => h("span.peeraddr", h("span.nw", a)))) : h("span.peeraddr", `This page wasn't opened from 6529 Validator, so it hides the address. ${openWords(S)}`)),
-      h("div.peeract", blocked && p.reachable ? h("span.mark.calm", icon("ring"), "Not connected") : state(S, p, v), remove, copy));
+      h("div.peerwho", h("b", who), addrs.length ? (p.built_in ? null : [...new Set(addrs.map(shortAddr))].map((a) => h("span.peeraddr", h("span.nw", a)))) : h("span.peeraddr", tr`This page wasn't opened from 6529 Validator, so it hides the address. ${openWords(S)}`)),
+      h("div.peeract", blocked && p.reachable ? h("span.mark.calm", icon("ring"), tr("Not connected")) : state(S, p, v), remove, copy));
   });
   const notes = [];
   const wait = historyWait(S.status, v);
@@ -529,15 +530,15 @@ export function peersCard(S, A) {
   if (!v.editable) notes.push("This validator talks only to its own sentries, so it dials no other peer. Add peers to the sentries instead.");
   if (!v.tor && v.peers.some((p) => p.kind === "onion") && !v.peers.some((p) => p.reachable)) notes.push("Tor is off, so this validator can't reach an onion address. Add a peer with an IP address, or turn Tor back on.");
   if (v.peers.some((p) => p.why === WHY_LOCAL)) notes.push("Through Tor this validator reaches only public addresses, so it can't reach a peer on this computer or your home network. Add that peer by its onion address.");
-  return h("div.card.mt20", { id: "peers" }, h("span.label", "Peers"), intro,
+  return h("div.card.mt20", { id: "peers" }, h("span.label", tr("Peers")), intro,
     summary,
     S.peerMsg ? h("p", { class: `peermsg small${S.peerMsg[0] ? " bad" : ""}`, role: S.peerMsg[0] ? "alert" : "status" }, icon(S.peerMsg[0] ? "alert" : "checkc", S.peerMsg[0] ? "g bad" : "g ok"), h("span", S.peerMsg[1])) : null,
     S.peerEdit && admin ? addBox(S, A, v) : null,
-    h("ul.list.tight.peerlist.mt12", { "aria-label": "Peers this validator connects to first" }, rows),
+    h("ul.list.tight.peerlist.mt12", { "aria-label": tr("Peers this validator connects to first") }, rows),
     // Who runs them and picks them ("what's a peer, who
     // picks them, can I trust them?"), under their list (rc.18: in
     // the fixed wording; the count is the list's own).
-    h("p.cap.mt8", v.devnet ? "The built-in peers are this test network's first nodes." : `${builtIn(v) === 1 ? "The built-in peer is run by 6529 and set" : `The ${builtIn(v) > 1 ? `${builtIn(v)} ` : ""}built-in peers are run by 6529 and set`} in each release. Later releases may add peers that holders run.`),
+    h("p.cap.mt8", v.devnet ? tr("The built-in peers are this test network's first nodes.") : tr`${builtIn(v) === 1 ? "The built-in peer is run by 6529 and set" : `The ${builtIn(v) > 1 ? `${builtIn(v)} ` : ""}built-in peers are run by 6529 and set`} in each release. Later releases may add peers that holders run.`),
     notes.map((n) => h("p.small.peernote.mt12", icon("info", "g dim"), h("span", n))),
     // Its How? links Help › Bootstrap ("the switch never
     // says it makes this a Bootstrap").

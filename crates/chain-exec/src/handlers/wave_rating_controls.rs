@@ -130,7 +130,7 @@ mod wave_rating_trials {
 
     #[test]
     fn mixed_wave_rep_separate_budget_and_holder_read_price() {
-        for v in [19, 20] {
+        for v in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
             let (mut s, lists, a) = setup();
             wave_of(&mut s, OTHER, GroupRef::default());
             let k = keys::ptdh_holder(holder::PRINCIPAL, &P);
@@ -149,7 +149,7 @@ mod wave_rating_trials {
 
     #[test]
     fn mixed_wave_rep_rechecks_read_rights_for_the_identical_body() {
-        for v in [19, 20] {
+        for v in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
             let (mut s, lists, a) = setup();
             let r = group(&mut s, 4, readers(P));
             let id = r.group_id;
@@ -169,7 +169,7 @@ mod wave_rating_trials {
 
     #[test]
     fn mixed_wave_rep_unregistered_and_controlled_targets_fail_before_membership() {
-        for v in [19, 20] {
+        for v in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
             let (mut s, lists, a) = setup();
             let cost = 3 * config_for(v).rules.prices().read();
             assert!(!records::exists(&s, &keys::wave(&W)).unwrap());
@@ -184,7 +184,7 @@ mod wave_rating_trials {
     fn mixed_wave_nic_is_a_free_denial_before_any_earlier_child() {
         let (s, lists, mut a) = setup();
         a.entries[3] = Op::RatingSet(RatingSet { matter: MATTER_NIC, ..wave_rating(37) });
-        for v in [19, 20] {
+        for v in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
             let p = config_for(v);
             let mut h = wallet_header();
             h.rule_version = v;
@@ -203,7 +203,7 @@ mod wave_rating_trials {
 
     #[test]
     fn mixed_wave_rep_one_unit_short_restores_the_entry_ordinal() {
-        for v in [19, 20] {
+        for v in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
             let (mut s, lists, a) = setup();
             wave_of(&mut s, OTHER, GroupRef::default());
             let exact = run_case(&s, &lists, &a, v, wave_cost(v, 0, false), None);

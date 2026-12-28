@@ -349,12 +349,13 @@ pub fn receipt_steps(
 /// CHILD steps down a header chain: `chain` from a header the chain holds
 /// (first) to the one wanted (last), each the parent of the one before.
 /// Step k records `chain[k]` as `chain[k - 1]`'s parent, which the chain
-/// holds by then. None for a chain of one, a held header.
-pub fn child_steps(chain: &[Vec<u8>]) -> Result<Vec<ExternalCheckpointSubmit>, PlanError> {
+/// holds by then. None for a chain of one, a held header. Each step's
+/// headers have one of the item counts `rules` takes (step 6).
+pub fn child_steps(chain: &[Vec<u8>], rules: &Rules) -> Result<Vec<ExternalCheckpointSubmit>, PlanError> {
     let mut out = Vec::new();
     for w in chain.windows(2) {
         let s = ExternalCheckpointSubmit { header: w[1].clone(), via: via::CHILD, child: w[0].clone(), anchor: 0 };
-        eth_ops::check_checkpoint(&s)?;
+        eth_ops::check_checkpoint(&s, rules)?;
         out.push(s);
     }
     Ok(out)
@@ -362,9 +363,10 @@ pub fn child_steps(chain: &[Vec<u8>]) -> Result<Vec<ExternalCheckpointSubmit>, P
 
 /// The HISTORY step for `header`, whose hash EIP-2935's history contract
 /// holds at the held header `anchor` (its slot `number mod 8,191`, proven
-/// first by STATE and STORAGE steps at `anchor`).
-pub fn history_step(header: Vec<u8>, anchor: u64) -> Result<ExternalCheckpointSubmit, PlanError> {
+/// first by STATE and STORAGE steps at `anchor`), of one of the item
+/// counts `rules` takes (step 6).
+pub fn history_step(header: Vec<u8>, anchor: u64, rules: &Rules) -> Result<ExternalCheckpointSubmit, PlanError> {
     let s = ExternalCheckpointSubmit { header, via: via::HISTORY, child: Vec::new(), anchor };
-    eth_ops::check_checkpoint(&s)?;
+    eth_ops::check_checkpoint(&s, rules)?;
     Ok(s)
 }

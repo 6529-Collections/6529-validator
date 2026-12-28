@@ -19,7 +19,7 @@ pub(super) fn ai() -> Vec<J> {
     );
     let created = node.run(register, |_| keys::provider(&provider), true);
     let bond = ask("PROVIDER_BOND_ADD", json!({"amount":ONE.to_string()}));
-    let added = node.run(bond, |_| [&[0xe1, 0x30][..], &asset, &provider].concat(), true);
+    let added = node.run(bond, |_| keys::provider_bond(&asset, &provider), true);
     assert_eq!(chain_exec::handlers::ai_payments::bond(&node.state, &provider, &asset).unwrap().bond, ONE);
     vec![created, added]
 }

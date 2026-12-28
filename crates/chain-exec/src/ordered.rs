@@ -126,6 +126,20 @@ pub(crate) fn is_ballot(item: &Admitted) -> bool {
         && matches!((item.tx.op_type, item.tx.op_version), (0x1113, 1 | 2))
 }
 
+pub(crate) fn is_ballot_in(item: &Admitted, rules: &chain_tx::Rules) -> bool {
+    is_ballot(item)
+        || (matches!((item.tx.op_type, item.tx.op_version), (0x1113, 1 | 2))
+            && item.tx.network_id == rules.network_id
+            && item.tx.header.rule_version == rules.version
+            && chain_tx::actions::active(rules))
+}
+
+/// Select with the complete execution profile on both block and pool paths.
+/// Older private committee ballots do not use the paid count journal.
+pub fn needs_in(item: &Admitted, rules: &chain_tx::Rules) -> bool {
+    matches!((item.tx.op_type, item.tx.op_version), (ACT, 4)) || is_ballot_in(item, rules)
+}
+
 /// Whether a protected position is mandatory. Admission still validates
 /// the wire version and the complete declared envelope before dispatch.
 pub fn needs(item: &Admitted) -> bool {
@@ -147,13 +161,13 @@ enum Action<'a> {
 }
 
 impl Action<'_> {
-    fn accepts(&self, item: &Admitted) -> bool {
+    fn accepts(&self, item: &Admitted, rules: &chain_tx::Rules) -> bool {
         match self {
             Self::Open(open) => open.accepts(item),
             Self::Terminal(owner) => owner.accepts(item),
             Self::Vote => {
                 let h = &item.tx.header;
-                is_ballot(item)
+                is_ballot_in(item, rules)
                     && item.op.code() == item.tx.op_type
                     && item.op.version() == item.tx.op_version
                     && h.key_type == 1
@@ -229,12 +243,13 @@ impl<'a> Opening<'a> {
         // This seam never replaces an alternative envelope or a composite
         // handler. Its consumer must recognize exactly the approved opening.
         let h = &item.tx.header;
-        if !needs(item)
+        let rules = frame.schedule.rules_at(frame.to).ok_or_else(|| Fail::field(codes::NOT_RELEASED, 0))?;
+        if !needs_in(item, rules)
             || h.is_epoch_key()
             || h.principal == ZERO32
             || h.fee_mode != 3
             || h.sponsor_ref != ZERO32
-            || (!is_ballot(item) && h.tip_per_ru != 0)
+            || (!is_ballot_in(item, rules) && h.tip_per_ru != 0)
             || fees::is_personal_act(item)
             || crate::wallet::handles(item)
             || matches!(&item.op, Op::MixedRequest(_) | Op::ProposalApprove3(_))
@@ -266,7 +281,7 @@ impl<'a> Opening<'a> {
         } else {
             Action::Vote
         };
-        if !action.accepts(item) {
+        if !action.accepts(item, rules) {
             return Err(Fail::field(codes::NOT_AUTHORIZED_FOR_OBJECT, 0));
         }
         // A terminal must prepare at the immutable state before any
@@ -332,7 +347,7 @@ impl Dispatch<'_> {
         item: &Admitted,
         cx: &Cx<'_>,
     ) -> Result<(), Fail> {
-        if !self.is_vote() || !self.action.accepts(item) {
+        if !self.is_vote() || !self.action.accepts(item, &cx.params.rules) {
             return Err(Fail::field(codes::NOT_RELEASED, 0));
         }
         self.check(item, cx)?;

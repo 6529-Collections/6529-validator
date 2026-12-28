@@ -258,6 +258,12 @@ impl Cursor<'_> {
 struct Tail {
     #[cfg(any(test, feature = "test-clock"))]
     devnet: bool,
+    #[cfg(feature = "test-clock")]
+    action_clock: bool,
+    #[cfg(feature = "test-clock")]
+    model_panel: Option<crate::actions::model_panel::Panel>,
+    #[cfg(feature = "test-clock")]
+    nft_limits: Option<crate::actions::nft_limits::Trial>,
     #[cfg(any(test, feature = "test-clock"))]
     preview: Option<bool>,
     network_id: B32,
@@ -275,6 +281,8 @@ struct Tail {
     /// `rules::RuleSet`'s doc): 0 for every other schedule.
     #[cfg(any(test, feature = "test-clock"))]
     log_keys: u8,
+    #[cfg(feature = "test-clock")]
+    gateway_trial: Option<crate::actions::gateway::Trial>,
     /// Whether entry 0's rule set reads the handle corrections' stand-in
     /// registry (`Schedule::new_handle_fixes_stand_in`): this crate's tests
     /// alone.
@@ -388,6 +396,7 @@ struct Prev {
     import_file_hash: Option<B32>,
     /// Rule version 18's lines where the rule set registers them.
     eth_lines: Option<[crate::eth_lines::EthLineParam; 32]>,
+    nft_bridges: [Option<crate::params::NftBridgeParam>; 3],
     complete: bool,
 }
 
@@ -496,10 +505,18 @@ impl Tail {
             rule_set_l,
             #[cfg(any(test, feature = "test-clock"))]
             log_keys: 0,
+            #[cfg(feature = "test-clock")]
+            gateway_trial: None,
             #[cfg(test)]
             handle_fixes_stand_in: false,
             #[cfg(any(test, feature = "test-clock"))]
             devnet: false,
+            #[cfg(feature = "test-clock")]
+            action_clock: false,
+            #[cfg(feature = "test-clock")]
+            model_panel: None,
+            #[cfg(feature = "test-clock")]
+            nft_limits: None,
             #[cfg(any(test, feature = "test-clock"))]
             preview: None,
             definition: crate::versions::definition,
@@ -554,6 +571,7 @@ impl Tail {
             handle_fix_file_hash: l.rules.handle_fix_file_hash,
             import_file_hash: held_import_hash(&l.rules),
             eth_lines: held_lines(&l.rules),
+            nft_bridges: l.rules.nft_bridges,
             complete: l.complete,
         });
         // The identity control rule's start (`Rules::control_since_ms`): set
@@ -579,8 +597,15 @@ impl Tail {
         };
         let changes_version = prev.as_ref().is_some_and(|l| l.rule_version != e.rule_version);
         r.version = e.rule_version;
+        #[cfg(feature = "test-clock")]
+        if self.action_clock {
+            r.action_fixture = true;
+            r.action_prefix = crate::actions::predecessor(r.version);
+            r.model_panel = self.model_panel.filter(|_| crate::actions::candidate(r.version));
+            r.nft_limits = self.nft_limits.filter(|_| crate::actions::candidate(r.version));
+        }
         #[cfg(any(test, feature = "test-clock"))]
-        let rehearsal = self.devnet && matches!(e.rule_version, 19 | 20);
+        let rehearsal = self.devnet && matches!(crate::rules::joint_version(e.rule_version), 19 | 20);
         #[cfg(not(any(test, feature = "test-clock")))]
         let rehearsal = false;
         #[cfg(any(test, feature = "test-clock"))]
@@ -619,6 +644,13 @@ impl Tail {
             }
             Err(err) => Some(err.why()),
         };
+        #[cfg(feature = "test-clock")]
+        if crate::actions::candidate(r.version) {
+            r.gateway_trial = self.gateway_trial;
+        }
+        if changes_version && r.actions_since_ms == 0 && crate::actions::shape(&r) && r.joint_19() {
+            r.actions_since_ms = e.activation_time_ms;
+        }
         if r.control_rule() && !had_control {
             r.control_since_ms = e.activation_time_ms;
         }
@@ -631,8 +663,8 @@ impl Tail {
         let mut faults = Vec::new();
         #[cfg(any(test, feature = "test-clock"))]
         if rehearsal {
-            let predecessor = prev.as_ref().map(|l| l.rule_version);
-            if !matches!((predecessor, r.version), (Some(18 | 19), 19) | (Some(19 | 20), 20))
+            let predecessor = prev.as_ref().map(|l| crate::rules::joint_version(l.rule_version));
+            if !matches!((predecessor, r.joint_version()), (Some(18 | 19), 19) | (Some(19 | 20), 20))
                 || !(if direct {
                     self.preview.is_none() && (r.direct_allowances() || r.direct_orders() || r.private_set())
                 } else if display {
@@ -655,7 +687,11 @@ impl Tail {
         if missing > 0 {
             faults.push(format!("entry {i}: {missing} registered keys without a value"));
         } else {
-            if !rehearsal && !self.rule_set_l && matches!(e.rule_version, 19 | 20) && !r.joint_19() {
+            if !rehearsal
+                && !self.rule_set_l
+                && matches!(crate::rules::joint_version(e.rule_version), 19 | 20)
+                && !r.joint_19()
+            {
                 faults.push(format!("entry {i}: invalid rights and allowances definition or parameters"));
             }
             // Rule set L's entries are checked as the reference's L harness
@@ -848,6 +884,10 @@ impl Tail {
                             let f = entry_line_faults(l.eth_lines.as_ref(), prev_keys, &lines);
                             faults.extend(f.into_iter().map(|f| format!("entry {i}: {f}")));
                         }
+                        if prev_keys && crate::r19_bridge::registered_mirrors(&r) {
+                            let f = r.nft_bridge_changes(&l.nft_bridges, l.eth_lines.as_ref());
+                            faults.extend(f.into_iter().map(|f| format!("entry {i}: {f}")));
+                        }
                         let slot_ms = l.slot_ms;
                         match e.activation_time_ms.checked_sub(l.activation_time_ms).filter(|dt| *dt > 0) {
                             None => faults.push(format!("entry {i}: activation times strictly increase")),
@@ -992,6 +1032,26 @@ impl Schedule {
     pub fn rule19_devnet(entries: Vec<Entry>, network_id: B32) -> Schedule {
         let mut tail = Tail::new(network_id, false);
         tail.devnet = true;
+        Schedule::build(entries, tail)
+    }
+
+    /// Decode the ordinary sequence under the synthetic signing domain.
+    /// The release path never selects this constructor, even if handed
+    /// this network ID. There is no automatic switch of the currency.
+    #[cfg(feature = "test-clock")]
+    pub fn action_clock(entries: Vec<Entry>) -> Schedule {
+        let mut tail = Tail::new(crate::actions::NET, false);
+        tail.action_clock = true;
+        tail.model_panel = crate::actions::model_panel::select(&entries);
+        tail.nft_limits = crate::actions::nft_limits::select(&entries);
+        tail.definition = |v| {
+            if crate::actions::candidate(v) {
+                Some(crate::actions::definition())
+            } else {
+                crate::versions::definition(v)
+            }
+        };
+        tail.gateway_trial = crate::actions::gateway::select(&entries);
         Schedule::build(entries, tail)
     }
 
@@ -1748,6 +1808,60 @@ pub fn released_through_eighteen() -> Vec<Entry> {
     prior.to_vec()
 }
 
+/// Appends to a test schedule that ends in row 19's entry the rows after
+/// row 19 before the first chain's switch, a day apart and each with its
+/// row's parameters as `versions::entry_params` gives them (none while the
+/// switch follows row 19), and returns the
+/// activation slot and time a day after the last entry, the earliest the
+/// switch can take.
+#[cfg(any(test, feature = "test-utils"))]
+pub fn rows_to_switch(rows: &mut Vec<Entry>, slots_per_day: u64) -> (u64, u64) {
+    let row19 = rows.last().expect("row 19's entry").clone();
+    assert_eq!(row19.rule_version, 19, "a schedule that ends in row 19's entry");
+    for (v, k) in (20..crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION).zip(1u64..) {
+        let (slot, ms) = (row19.activation_slot + k * slots_per_day, row19.activation_time_ms + k * DAY_MS);
+        let mut values = crate::versions::entry_params(v).unwrap_or_default();
+        // The earlier rehearsal does not register the additional action keys.
+        if !crate::versions::JOINT_KEYS.iter().all(|k| row19.params.iter().any(|(key, _)| key == k)) {
+            values.retain(|(key, _)| crate::params::registered_keys(row19.rule_version).contains(key));
+        }
+        rows.push(Entry::new(v, values, slot, ms));
+    }
+    let last = rows.last().expect("an entry");
+    (last.activation_slot + slots_per_day, last.activation_time_ms + DAY_MS)
+}
+
+/// The rule set `rows_to_switch`'s rows put in force over `r`, row 19's:
+/// each row's parameters applied in turn, at the rule version before the
+/// switch (`r` itself while the switch follows row 19).
+#[cfg(any(test, feature = "test-utils"))]
+pub fn rules_before_switch(r: &Rules) -> Rules {
+    rules_before_switch_at(r, 0)
+}
+
+/// Apply the intervening rows to a synthetic calendar. A first-chain
+/// calendar supplies the first action midnight used by `rows_to_switch`.
+#[cfg(any(test, feature = "test-utils"))]
+pub fn rules_before_switch_at(r: &Rules, first_action_ms: u64) -> Rules {
+    let mut held = r.clone();
+    let regular = r.joint_19() && r.network_id == crate::ids::NETWORK_ID_CHAIN_1;
+    for v in 20..crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION {
+        held.version = v;
+        let mut values = crate::versions::entry_params(v).unwrap_or_default();
+        if regular {
+            held.define(crate::versions::definition(v).expect("an intervening row"));
+            if crate::actions::candidate(v) {
+                assert_ne!(first_action_ms, 0, "give the first action midnight");
+                held.actions_since_ms = first_action_ms;
+            }
+        } else {
+            values.retain(|(key, _)| held.registered().contains(key));
+        }
+        held.apply_params(&values).expect("the row's parameters");
+    }
+    held
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2135,12 +2249,14 @@ mod tests {
         let upto18 = [upto17.clone(), vec![at(17, 18, row18)]].concat();
         let upto19 = [upto18.clone(), vec![at(18, 19, Rules::joint_entry())]].concat();
         let domain = crate::ids::NETWORK_ID_CHAIN_1;
-        let first = Schedule::new([upto19.clone(), vec![switch(19, SWITCH)]].concat(), domain);
+        let mut upto_switch = upto19.clone();
+        let k = rows_to_switch(&mut upto_switch, day_slots).0 / day_slots;
+        let first = Schedule::new([upto_switch.clone(), vec![switch(k, SWITCH)]].concat(), domain);
         assert!(!Schedule::new(upto19.clone(), [5; 32]).check().is_empty());
         assert_eq!(first.check(), Vec::<String>::new());
-        assert_eq!((V4, V5, SWITCH), (4, 5, 20));
+        assert_eq!((V4, V5, SWITCH), (4, 5, 21));
         let r = |k: u64| first.rules_at(k * day_slots).unwrap();
-        let (r3, r4, r5, r6, r7) = (r(2), r(3), r(4), r(5), r(19));
+        let (r3, r4, r5, r6, r7) = (r(2), r(3), r(4), r(5), r(k));
         assert_eq!(*r3, Rules { version: 3, ..v1.clone() });
         assert_eq!(*r4, Rules { version: 4, backup_delay_ms: 15_000, ..v1.clone() });
         assert_eq!(
@@ -2151,8 +2267,10 @@ mod tests {
         assert_eq!((r4.tdh_agree_mode(), r5.tdh_agree_mode(), r7.tdh_agree_mode()), (0, 1, 1));
         assert_eq!((r4.tdh_apply_from_ms, r5.tdh_apply_from_ms, r7.tdh_apply_from_ms), (7_200_000, 0, 0));
         assert!(r6.native_membership() && r6.identities() && !r5.identities());
-        assert_eq!((r7.version, r7.currency_asset, r7.min_tx_rule_version), (20, crate::ids::asset_6529(), 20));
-        assert_eq!(r7.registered(), r(18).registered());
+        assert_eq!((r7.version, r7.currency_asset, r7.min_tx_rule_version), (SWITCH, crate::ids::asset_6529(), SWITCH));
+        assert_eq!(r7.registered(), r(19).registered());
+        assert!(!r(18).registered().contains(&crate::params::AUDIT_REF_MAX));
+        assert!(r(19).registered().contains(&crate::params::AUDIT_REF_MAX));
         assert!(r(18).joint_19() && r7.joint_19());
         assert_eq!(r(17).version, 18);
         assert!(crate::params::KEYS_ROW18_ADDED
@@ -2207,12 +2325,13 @@ mod tests {
         assert_eq!(at5.check(), ["entry 4: 6 registered keys without a value"]);
         // The switch turning tdhAgreeMode back to 0 is refused: under $6529
         // the mode is 1 (3.6, 8.10).
-        let mut back = switch(19, SWITCH);
+        let mut back = switch(k, SWITCH);
         back.params.push((0x0A04, vec![0]));
         back.params.sort_unstable();
         back.params_hash = crate::params::params_hash(&back.params);
-        let back = Schedule::new([upto19.clone(), vec![back]].concat(), domain);
-        assert_eq!(back.check(), ["entry 19: tdhAgreeMode 1 under $6529 (3.6, 8.10)"]);
+        let back = Schedule::new([upto_switch.clone(), vec![back]].concat(), domain);
+        let fault = format!("entry {}: tdhAgreeMode 1 under $6529 (3.6, 8.10)", upto_switch.len());
+        assert_eq!(back.check(), [fault]);
         // Rule version 2 registers neither of rule version 3's keys, rule
         // version 3 not rule version 4's, and rule version 4 not rule
         // version 5's.
@@ -2717,10 +2836,10 @@ mod tests {
         let n = rows.len();
         let previous = rows.last().unwrap();
         assert_eq!(previous.rule_version, 18);
-        assert_eq!(FIRST_CHAIN.len(), 19);
+        assert_eq!(FIRST_CHAIN.len(), 20);
         assert!(!crate::versions::dormant(19));
         assert_ne!(crate::versions::definition(19), crate::versions::definition(18));
-        assert_eq!(crate::versions::definition(20), crate::versions::definition(19));
+        assert_ne!(crate::versions::definition(20), crate::versions::definition(19));
         assert!(!std::hint::black_box(SWITCH_SCHEDULABLE));
         let prior_rules = prior.rules(n - 1).unwrap();
         let slot = previous.activation_slot + DAY_MS / u64::from(prior_rules.slot_ms);
@@ -2751,24 +2870,24 @@ mod tests {
         assert!(r.params().len() <= MAX_PARAMS);
         assert_eq!(r.eth_start, prior_rules.eth_start);
         assert_eq!(r.currency_asset, prior_rules.currency_asset);
-        let at = t + DAY_MS;
-        let mut switched = r.clone();
-        switched.min_tx_rule_version = 20;
+        let (next, at) = rows_to_switch(&mut rows, DAY_MS / u64::from(r.slot_ms));
+        let before_switch = rules_before_switch(r);
+        let mut switched = before_switch.clone();
+        switched.min_tx_rule_version = crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
         switched.issuance_start_day = (at / DAY_MS) as u32;
         switched.currency_asset = ids::asset_6529();
-        let changed = switched.params().into_iter().filter(|p| !r.params().contains(p)).collect::<Vec<_>>();
+        let changed = switched.params().into_iter().filter(|p| !before_switch.params().contains(p)).collect::<Vec<_>>();
         assert_eq!(changed.len(), 3);
-        let next = slot + DAY_MS / u64::from(r.slot_ms);
-        rows.push(Entry::new(20, changed, next, at));
+        rows.push(Entry::new(crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION, changed, next, at));
         let bytes = encode_schedule_file(&rows).unwrap();
         let replay = Schedule::rule19_devnet(decode_schedule_file(&bytes).unwrap(), [7; 32]);
         assert_eq!(replay.check(), Vec::<String>::new());
         assert_eq!(encode_schedule_file(&replay.entries()[..n]).unwrap(), carried);
-        assert_eq!(replay.rules_at(next - 1), Some(r));
+        assert_eq!(replay.rules_at(next - 1), Some(&before_switch));
         let after = replay.rules_at(next).unwrap();
         let normal = Schedule::new(decode_schedule_file(&bytes).unwrap(), [7; 32]);
         assert!(!normal.check().is_empty());
-        switched.version = 20;
+        switched.version = crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
         assert!(switched.private_full_19());
         assert_eq!(after.registered(), r.registered());
         assert_eq!(schedule_root(normal.entries()), schedule_root(replay.entries()));
@@ -2778,18 +2897,24 @@ mod tests {
             let held = normal.rules_at(at).unwrap();
             assert!(!held.private_full_19() && !held.private_base_19());
             assert!(!held.accepts_op(0x1422, 1) && !held.accepts_op(0x1136, 1));
-            let found = if at == next { &switched } else { r };
+            let found = if at == next {
+                &switched
+            } else if at == slot {
+                r
+            } else {
+                &before_switch
+            };
             assert_eq!(found.version, expected.version);
             assert_eq!(Definition::of(found), Definition::of(expected));
             assert_eq!(found.params(), expected.params());
             assert_eq!(crate::params::params_hash(&found.params()), crate::params::params_hash(&expected.params()));
             assert_eq!(found.approvals_contract, prior_rules.approvals_contract);
         }
-        assert_eq!(after.version, 20);
+        assert_eq!(after.version, crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION);
         assert_eq!(after.currency_asset, ids::asset_6529());
         assert_eq!(Definition::of(after), Definition::of(r));
         assert_ne!(Definition::of(r), Definition::of(prior_rules));
-        rows[n + 1].rule_version = 19;
+        rows.last_mut().unwrap().rule_version = crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION - 1;
         assert!(!Schedule::rule19_devnet(rows, [7; 32]).check().is_empty());
     }
 
@@ -2801,12 +2926,12 @@ mod tests {
         let r = Rules::rule19_preview([7; 32]);
         let last = 18;
         let public = versions::FIRST_CHAIN.len() as u32 + 1;
-        assert_eq!(public, 20);
-        assert_eq!(versions::definition(public), versions::definition(last + 1));
+        assert_eq!(public, 21);
+        assert_eq!(versions::definition(public), versions::definition(public - 1));
+        assert_ne!(versions::definition(public), versions::definition(last + 1));
         assert_ne!(versions::definition(last + 1), versions::definition(last));
-        let switch = r.version + 1;
+        let switch = public;
         assert_eq!(last + 1, r.version);
-        assert_eq!(switch, 20);
         assert!(versions::definition(switch + 1).is_none());
         assert_ne!(versions::definition(switch), Some(&Definition::of(&r)));
         assert!(r.private_base_19());
@@ -2820,7 +2945,7 @@ mod tests {
         };
         let check = |s: &Rules| {
             let e = Entry::new(s.version, s.params(), 0, u64::from(day) * DAY_MS);
-            switch_faults(r.version, &r.currency_asset, r.issuance_start_day, r.vest_rule(), &e, s)
+            switch_faults(switch - 1, &r.currency_asset, r.issuance_start_day, r.vest_rule(), &e, s)
         };
         assert!(check(&next).is_empty());
         assert!(next.private_base_19());
@@ -2848,7 +2973,8 @@ mod tests {
             .collect();
         assert_eq!(changed, [0x0601, 0x0902, crate::params::CURRENCY_ASSET]);
         let p = params_hash(&r.params());
-        let q = params_hash(&next.params());
+        // The switch's full set as first numbered, at minTxRuleVersion 20.
+        let q = params_hash(&Rules { min_tx_rule_version: 20, ..next.clone() }.params());
         assert_ne!(p, q);
         assert_eq!(hex(&old), "0xcd6744e843ea9782e2f734bfeb75fb5ee5cb402188ad7f82d5507d0d5ed71e05");
         assert_eq!(hex(&d.digest()), "0x6fbda407c5d3cfc5dc99087fb9c201a4bbb68de86bf25cca7d02050acc90c081");

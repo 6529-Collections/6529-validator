@@ -28,7 +28,7 @@
 //! gives each server a new circuit, so the rounds sample many exits. Errors
 //! are written without IP addresses.
 
-use compare::fetch::{FetchError, Fetcher, Method, Request};
+use compare::transport::{FetchError, Fetcher, Method, Request};
 use eth::anchor::{now_unix, slot_at, LightClientAnchor};
 use eth::api::{self, BlockRef};
 use eth::beacon::{BeaconClient, BeaconEndpoint};

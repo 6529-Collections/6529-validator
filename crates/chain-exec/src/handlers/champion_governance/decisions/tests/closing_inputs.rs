@@ -541,7 +541,7 @@ fn stale_membership_or_cycle_cannot_restore_a_previous_holder() {
     let rows = vec![a, b, c, d, f];
     assert_eq!(collect(e, vec![make(e, 0, rows.clone())]), Ok(vec![(key(2), 14), (key(3), 5)]));
     for at in [
-        View { rules: 20, ..v },
+        View { rules: chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION, ..v },
         View { source: [72; 32], ..v },
         View { closes: v.closes - 1, ..v },
         View { completed_cycle: 11, ..v },

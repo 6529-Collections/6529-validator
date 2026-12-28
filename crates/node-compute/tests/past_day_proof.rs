@@ -52,7 +52,8 @@ fn a_past_day_from_the_store_gives_the_roots_the_node_signed() {
             other => panic!("day {day}: history kind {other:?} is never worked out again"),
         };
         let started = Instant::now();
-        let prepared = past_input_from(&store, day, kind).unwrap_or_else(|e| panic!("day {day}: the input: {e:?}"));
+        let prepared = past_input_from(&store, day, kind, node_api::UPDATE_BY_UNIX)
+            .unwrap_or_else(|e| panic!("day {day}: the input: {e:?}"));
         let read = started.elapsed();
         let cycle = recompute(&prepared, &net).unwrap_or_else(|e| panic!("day {day}: {e}"));
         let (root, history_root, history_count) =

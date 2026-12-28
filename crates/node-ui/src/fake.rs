@@ -1966,6 +1966,7 @@ impl FakeNode {
                 Install::Windows => r"C:\ProgramData\6529-validator\run\update\",
                 Install::MacApp => "/Users/you/Library/Application Support/6529-validator/run/update/",
                 Install::Deb(_) => "/var/lib/6529-validator/run/update/",
+                Install::AppImage => "/home/you/.local/share/6529-validator/run/update/",
             };
             // The bytes come evenly over the fake's few seconds; the time
             // left shows after the first second.
@@ -4008,8 +4009,8 @@ mod tests {
         assert_eq!(
             line,
             format!(
-                "Update to {NEXT_VERSION}, a test version: this release stops reading Ethereum on Fri 15 Jan 2027. \
-                 From then it makes no daily signatures and stops following the chain."
+                "Update to {NEXT_VERSION}, a test version: this validator stops reading Ethereum on Fri 15 Jan \
+                 2027. From then it makes no daily signatures and stops following the chain."
             )
         );
         let w = node_api::updates::desired(&a, Some(node_api::UPDATE_BY_UNIX), near);

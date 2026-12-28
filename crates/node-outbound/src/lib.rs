@@ -6,8 +6,7 @@
 //! | [`RoutePolicy`] | Direct or Tor, per URL and purpose: loopback, private, `localhost` and valid `tor.direct` hosts direct; `.onion` always Tor; everything else through Tor when on |
 //! | [`TorHttp`] | HTTP/1.1 over TLS over Arti streams: the name resolved by the exit, isolation per server per day (or per request), retries on new circuits, connect and request timeouts, body limits after decoding, redirects hop by hop |
 //! | [`OutboundTransport`] | `eth::Transport` over the policy: `HttpTransport` (redirects on the same host only) or [`TorHttp`] |
-//! | [`OutboundFetcher`] | `compare::Fetcher` over the policy (Arweave, the opt-in 6529.io API); a direct fetch follows a redirect only to a host the policy also sends direct |
-//! | [`ArweaveComparator`] | `node_api::Comparator` over the compare crate |
+//! | [`OutboundFetcher`] | HTTPS downloads under the routing policy. A direct request may follow a redirect only to a host the policy also sends direct. |
 //!
 //! **Fail closed.** A call the policy sends through Tor goes through Tor or
 //! fails: with no Tor client it is an error, never a direct call, and a
@@ -24,6 +23,9 @@
 
 #![forbid(unsafe_code)]
 
+// Retain offline coverage of pre-upgrade reports without linking a live source.
+#[cfg(test)]
+#[path = "../tests/legacy_comparison/mod.rs"]
 mod comparator;
 mod fetcher;
 mod pour;
@@ -31,7 +33,6 @@ mod route;
 mod stream;
 mod tor_http;
 
-pub use comparator::ArweaveComparator;
 pub use fetcher::{OutboundFetcher, DEFAULT_FETCH_TIMEOUT};
 
 /// Whether this build has the `test-feed` feature: the release check's

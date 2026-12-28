@@ -134,15 +134,19 @@ test("a created identity's page: the way to claim a handle, and that it can come
 
 test("Claim a handle: shut, in plain words and with Sign off, while the chain doesn't allow a claim", () => {
   const at = (hc, o = {}) => state(8, { path: "/identity/handle", mine: ID({ handleClaim: hc, ...o }) });
-  // not enough TDH from wallets held 30 days: the figures, and that it can come later
+  // The threshold applies to the eligible total. Each new wallet has its own wait.
   const tdh = at(CLAIM({ eligible: false, reason: "tdh", seasonedTdh: "240.5" }));
-  assert.match(words(tdh), /Handles need 1,000 TDH from wallets held 30 days\. Your identity has 240 now\. You can claim a handle later\./);
+  assert.match(words(tdh), /You need 1,000 eligible TDH for a handle\. You have 240 eligible TDH\. A newly linked wallet counts after 30 daily TDH updates\. Wallets imported with your identity count immediately\. You can claim a handle later\./);
+  const noTotal = X.claimWhy(CLAIM({ eligible: false, reason: "tdh", minTdh: "2500", seasonedTdh: null }));
+  assert.match(noTotal, /You need 2,500 eligible TDH/);
+  assert.doesNotMatch(noTotal, /You have/);
   assert.equal(inputs(tdh).length, 0, "nothing to type");
   assert.ok(signOff(tdh));
   // one change per 30 days: the day the next one can be
   const next = NOW + 12 * DAY;
   const wait = at(CLAIM({ eligible: false, reason: "wait", nextClaimAt: next }), { handle: "sample_holder" });
-  assert.match(words(wait), new RegExp(`One handle change per 30 days\\. Your identity can claim its next from ${L.dayDate(Math.floor(next / DAY))}\\.`));
+  assert.ok(words(wait).includes(`One handle change per 30 days. Your wait ends on ${L.dayDate(Math.floor(next / DAY))}. You still need enough TDH.`));
+  assert.equal(X.claimWhy({ eligible: false, reason: "wait" }), "One handle change per 30 days. You still need enough TDH.");
   assert.ok(signOff(wait));
   // a reason this release doesn't know: still shut, and still later
   assert.match(words(at(CLAIM({ eligible: false, reason: "other" }))), /This identity can't claim a handle now\. You can claim a handle later\./);
@@ -150,7 +154,7 @@ test("Claim a handle: shut, in plain words and with Sign off, while the chain do
   const said = (code) => X.refusalWords({ status: 400, data: { error: { message: `${code} detail` } } });
   assert.equal(said("0x2130 HANDLE_TOO_SHORT"), "Short handles open later.");
   assert.equal(said("0x2131 HANDLE_CLAIM_WAIT"), "One handle change per 30 days.");
-  assert.equal(said("0x2132 HANDLE_TDH_LOW"), "Handles need 1,000 TDH from wallets held 30 days.");
+  assert.equal(said("0x2132 HANDLE_TDH_LOW"), "You need 1,000 eligible TDH for a handle. A newly linked wallet counts after 30 daily TDH updates.");
 });
 
 test("Identity: the way to Claim a handle only while the chain allows a claim; else, with none yet, that it comes later", () => {

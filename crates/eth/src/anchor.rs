@@ -141,6 +141,18 @@ impl BeaconNetwork {
         }
     }
 
+    /// Ethereum mainnet with its fork horizon at Unix time `horizon` (the
+    /// one in force, the 6529 chain's ethKnownUntil): the first epoch that
+    /// starts at or after it is an unknown fork's, so no update signed from
+    /// it on is taken. [`BeaconNetwork::mainnet`] at the fallback date.
+    #[must_use]
+    pub fn mainnet_until(horizon: u64) -> Self {
+        let mut n = Self::mainnet();
+        let epoch = lightclient::config::epoch_at_or_after_time(MAINNET_GENESIS_TIME, horizon);
+        n.forks = n.forks.with_unknown_fork_epoch(epoch);
+        n
+    }
+
     /// A network of its own (a devnet's).
     ///
     /// # Errors
@@ -181,10 +193,11 @@ impl BeaconNetwork {
         Self::new(genesis_time, seconds_per_slot, genesis_validators_root, schedule)
     }
 
-    /// Whether this is mainnet.
+    /// Whether this is mainnet, at any fork horizon.
     #[must_use]
     pub fn is_mainnet(&self) -> bool {
-        *self == Self::mainnet()
+        let m = Self::mainnet();
+        *self == BeaconNetwork { forks: m.forks.with_unknown_fork_epoch(self.forks.unknown_fork_epoch()), ..m }
     }
 
     /// The slot at `unix_seconds`.

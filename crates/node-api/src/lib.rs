@@ -86,7 +86,7 @@ pub use ports::{
 /// status show it (language round 3: the page said "0.1.0" where every
 /// other screen said "0.1.0-rc.5"). Set it to the release's name when the
 /// release is cut; it is [`VERSION`] or a candidate of it.
-pub const RELEASE: &str = "0.31.18";
+pub const RELEASE: &str = "0.31.21";
 
 /// The version Cargo builds, which the archives, the installers and
 /// `release.json` carry: `0.1.0` for every candidate up to rc.26, the
@@ -96,13 +96,47 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 /// The TDH rule the release computes (P26 §10, D137).
 pub const RULE_VERSION: &str = tdh_core::RULE_VERSION;
 
-/// The time this release stops reading mainnet Ethereum, Unix seconds: the
-/// fork horizon it was built with (`eth::scan::MAINNET_HORIZON`, 2027-01-15
-/// 00:00 UTC from 0.1.0-rc.25). The status carries it for tools
-/// (`StatusSnapshot::update_by_unix`); people see it only in the
-/// `UPDATE_DEADLINE` alert, from 48 hours before it, once a newer release
-/// is listed (`updates::desired`).
+/// The fork horizon this release falls back to, Unix seconds
+/// (`eth::scan::MAINNET_HORIZON`, 2027-01-15 00:00 UTC from 0.1.0-rc.25):
+/// what [`EthHorizon`] gives where no rule set in force runs the Ethereum
+/// input, and before the node has read its schedule. The status carries the
+/// horizon in force for tools (`StatusSnapshot::update_by_unix`); people see
+/// it only in the `UPDATE_DEADLINE` alert, from 48 hours before it, once a
+/// newer release is listed (`updates::desired`).
 pub const UPDATE_BY_UNIX: u64 = eth::scan::MAINNET_HORIZON;
+
+/// What gives the Ethereum fork horizon in force at a time: Unix seconds
+/// in, the horizon in Unix seconds out ([`EthHorizon::set`]).
+pub type HorizonAt = std::sync::Arc<dyn Fn(u64) -> u64 + Send + Sync>;
+
+/// The Ethereum fork horizon in force, one value for every reader: the
+/// light client and the scan (node-compute's `EthSource`), the daily TDH's
+/// checks, the status and the update alerts (node). The node gives it the
+/// 6529 chain's schedule once it has read it (node's `eth_horizon`): the
+/// rule set in force at a time sets it (ethKnownUntil). Until then, and
+/// with no schedule, [`UPDATE_BY_UNIX`].
+#[derive(Clone, Default)]
+pub struct EthHorizon(std::sync::Arc<std::sync::RwLock<Option<HorizonAt>>>);
+
+impl EthHorizon {
+    /// The horizon in force at Unix time `now`.
+    pub fn at(&self, now: u64) -> u64 {
+        let reader = self.0.read().unwrap_or_else(std::sync::PoisonError::into_inner).clone();
+        reader.map_or(UPDATE_BY_UNIX, |f| f(now))
+    }
+
+    /// From now on the horizon is `reader`'s, for every clone of this one.
+    pub fn set(&self, reader: HorizonAt) {
+        *self.0.write().unwrap_or_else(std::sync::PoisonError::into_inner) = Some(reader);
+    }
+}
+
+impl std::fmt::Debug for EthHorizon {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let set = self.0.read().is_ok_and(|r| r.is_some());
+        f.debug_struct("EthHorizon").field("set", &set).finish()
+    }
+}
 
 /// A 32-byte value: a hash, a root, a keyId, a cid.
 pub type B32 = [u8; 32];

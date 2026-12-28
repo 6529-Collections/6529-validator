@@ -9,6 +9,23 @@ use chain_tx::hash::B32;
 use super::record;
 
 record! {
+    /// An irrevocable NETWORK authorization. The destination consumes its ID once.
+    OutboundAuthorization = fam::OUTBOUND_AUTHORIZATION;
+    network_id: B32 = "networkId",
+    authority: B32 = "authority",
+    proposal_id: B32 = "proposalId",
+    policy_hash: B32 = "policyHash",
+    action_hash: B32 = "actionHash",
+    destination_chain_id: u64 = "destinationChainId",
+    receiver: [u8; 20] = "receiver",
+    action_type: B32 = "actionType",
+    payload_hash: B32 = "payloadHash",
+    issued_at_ms: u64 = "issuedAtMs",
+    valid_from_ms: u64 = "validFromMs",
+    valid_until_ms: u64 = "validUntilMs",
+}
+
+record! {
     /// `OutboxEntry[index]`: a pending entry, every field of the
     /// catalogue's (`seq` and `prevExpiresAt` 0 for kinds 3 and 4),
     /// `hookRef` the issuing part's reference, not hashed. Deleted when the

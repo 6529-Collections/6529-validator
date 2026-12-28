@@ -31,6 +31,37 @@ const SECOND: [u8; 20] = [173; 20];
 const T: u64 = t::BLOCK.time_ms;
 const DAY: u64 = 86_400_000;
 
+#[cfg(feature = "test-clock")]
+#[test]
+fn collective_releases_and_compose_flags_require_the_trial_decoder() {
+    for wallet in [ZERO32, address_word(&SECOND)] {
+        for bits in [0u8, 2, 10, 15] {
+            let p = Release { step: 255, due: T, by: t::P, wallet, origin: A };
+            let mut b = Terms { mask: 4, release: Some(p) }.stored().unwrap();
+            b[5] = bits;
+            let old = wallet != ZERO32 && bits == 0;
+            assert_eq!(Terms::decode(&b).is_ok(), old);
+            assert_eq!(chain_state::records::decode_value_in(0x1741, &b).is_ok(), old);
+            let (flags, terms) = Terms::trial_release(&b).unwrap();
+            assert_eq!(flags, u16::from(bits));
+            assert_eq!(terms.mask, 4);
+            assert_eq!(terms.release.unwrap().origin, A);
+            assert_eq!(terms.release.unwrap().wallet, wallet);
+            for i in [0, 3, 4, 5, 6, 53, 54, 111, 162] {
+                let mut bad = b.clone();
+                bad[i] ^= 0x80;
+                assert!(Terms::trial_release(&bad).is_err(), "changed byte {i}");
+            }
+            for r in [71..79, 79..111, 164..196] {
+                let mut bad = b.clone();
+                bad[r].fill(0);
+                assert!(Terms::trial_release(&bad).is_err());
+            }
+            assert!(Terms::trial_release(&b[..195]).is_err());
+        }
+    }
+}
+
 fn params(target: u32) -> Params {
     let mut r = Rules::v1(chain_tx::ids::NETWORK_ID_CHAIN_1);
     for i in 1..=target {
@@ -40,9 +71,9 @@ fn params(target: u32) -> Params {
             r.apply_params(&e).unwrap();
         }
     }
-    if target == 20 {
+    if target == chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION {
         r.currency_asset = chain_tx::ids::asset_6529();
-        r.min_tx_rule_version = 20;
+        r.min_tx_rule_version = chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
         r.issuance_start_day = 20810;
     }
     assert_eq!(r.joint_19(), target >= 19);
@@ -62,6 +93,40 @@ fn class() -> NftClass {
         cap: 10,
         ..NftClass::default()
     }
+}
+
+#[cfg(feature = "test-clock")]
+#[test]
+fn only_the_static_numbered_trial_path_recognizes_the_price_cap() {
+    use chain_tx::{actions, beyond::classes::CAPPED};
+    let r = actions::rules(&Rules::v1(actions::NET));
+    let mut capped = NftClass { binding: CAPPED, gift_rule: n::gift::NONE, ..class() };
+    capped.binding_ref[31] = 8;
+    assert!(identity::capped_trial(&capped, &r));
+    assert!(!identity::numbered_trial(&capped));
+    assert!(!identity::capped_trial(&capped, &params(19).rules));
+    capped.numbering = n::numbering::NONE;
+    assert!(!identity::capped_trial(&capped, &r));
+    capped.numbering = n::numbering::AT_MINT;
+    capped.binding_ref = ZERO32;
+    assert!(!identity::capped_trial(&capped, &r));
+    capped.supply_rule = n::supply::WINDOW;
+    capped.price = 2;
+    capped.binding_arg = 4_999;
+    assert!(!identity::capped_trial(&capped, &r));
+    capped.binding_arg = 5_000;
+    assert!(identity::capped_trial(&capped, &r));
+    capped.sale_floor = 2;
+    assert!(!identity::capped_trial(&capped, &r));
+    capped.sale_floor = 1;
+    capped.schedule_steps = 1;
+    assert!(!identity::capped_trial(&capped, &r));
+    capped.schedule_steps = 0;
+    capped.pay_asset = A;
+    assert!(!identity::capped_trial(&capped, &r));
+    capped.pay_asset = ZERO32;
+    capped.gift_rule = n::gift::FREE;
+    assert!(!identity::capped_trial(&capped, &r));
 }
 
 fn book(params: &Params, mask: u8, delay: u8) -> State {
@@ -180,7 +245,7 @@ fn binding_release_wire_limits_and_guard() {
     assert_eq!(chain_tx::schema::joint_registry().primary_type(OPEN, 1), None);
     assert_eq!(chain_tx::schema::joint_registry().primary_type(CANCEL, 2), None);
     assert_eq!(reg.primary_type(CANCEL, 2), Some("BindReleaseCancel"));
-    for target in [18, 19, 20] {
+    for target in [18, 19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
         let p = params(target);
         let selected = target >= 19 && EXPECT_RELEASE;
         assert_eq!(n::Open::of(&p).powers.contains(&n::power::BIND_RELEASE), selected);
@@ -221,7 +286,7 @@ fn binding_release_same_block_reopen_cannot_be_cancelled_by_stale_reference() {
     if !EXPECT_RELEASE {
         return;
     }
-    for target in [19, 20] {
+    for target in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
         let p = params(target);
         for mask in [0, 2, 62] {
             let mut s = book(&p, mask, 1);
@@ -256,7 +321,7 @@ fn binding_release_no_delay_is_immediate_and_final() {
     if !EXPECT_RELEASE {
         return;
     }
-    for target in [19, 20] {
+    for target in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
         let p = params(target);
         let mut s = book(&p, 0, 0);
         assert_eq!(act(&mut s, &p, A, T, t::ADDR, None), Ok(295));

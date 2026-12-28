@@ -1,3 +1,4 @@
+import { parts, tr } from "./language.js";
 // The localhost grant-signing page (UI-SPEC §7, ARCHITECTURE.md §7.4): the
 // node drafts the EIP-712 typed data, the browser's own wallet signs it
 // (EIP-1193; wallets found by EIP-6963), and the page posts the signature
@@ -42,9 +43,9 @@ export function checkTypedData(typed, o) {
   if (typed.primaryType !== "ValidatorGrant") p.push(`its primaryType is ${JSON.stringify(typed.primaryType)}, not ValidatorGrant`);
   const d = typed.domain || {};
   const dk = Object.keys(d).sort().join(",");
-  if (dk !== "name,salt,version") p.push(`its domain has ${dk || "no fields"}; a grant's has only name, version and salt`);
-  if (d.name !== DOMAIN_NAME) p.push(`its domain name is ${JSON.stringify(d.name)}`);
-  if (d.version !== DOMAIN_VERSION) p.push(`its domain version is ${JSON.stringify(d.version)}`);
+  if (dk !== "name,salt,version") p.push(tr`its domain has ${dk || "no fields"}; a grant's has only name, version and salt`);
+  if (d.name !== DOMAIN_NAME) p.push(tr`its domain name is ${JSON.stringify(d.name)}`);
+  if (d.version !== DOMAIN_VERSION) p.push(tr`its domain version is ${JSON.stringify(d.version)}`);
   if (!/^0x[0-9a-f]{64}$/i.test(String(d.salt || ""))) p.push("its domain salt isn't 32 bytes");
   else if (o.network === "mainnet" && String(d.salt).toLowerCase() !== MAINNET_SALT) p.push("its domain salt isn't the 6529-validator network family's");
   const t = typed.types || {};
@@ -53,10 +54,10 @@ export function checkTypedData(typed, o) {
   if (!same(t.ValidatorKey, KEY_TYPE)) p.push("its ValidatorKey type isn't the grant's");
   if (!same(t.EIP712Domain, [["name", "string"], ["version", "string"], ["salt", "bytes32"]])) p.push("its EIP712Domain type isn't the grant's");
   const extra = Object.keys(t).filter((k) => !["EIP712Domain", "ValidatorGrant", "ValidatorKey"].includes(k));
-  if (extra.length) p.push(`it defines other types: ${extra.join(", ")}`);
+  if (extra.length) p.push(tr`it defines other types: ${extra.join(", ")}`);
   const m = typed.message || {};
   if (m.purpose !== PURPOSE) p.push("its purpose isn't the grant's sentence, word for word");
-  if (!o.account || String(m.account || "").toLowerCase() !== o.account.toLowerCase()) p.push(`it is for ${m.account ? short(m.account) : "no wallet"}, not ${o.account ? short(o.account) : "the connected wallet"}`);
+  if (!o.account || String(m.account || "").toLowerCase() !== o.account.toLowerCase()) p.push(tr`it is for ${m.account ? short(m.account) : "no wallet"}, not ${o.account ? short(o.account) : "the connected wallet"}`);
   if (!Array.isArray(m.keys)) p.push("it lists no keys array");
   else {
     for (const k of m.keys) if (!/^0x[0-9a-f]{96}$/i.test(String(k.pubkey || ""))) p.push("a key in it isn't a 48-byte public key");
@@ -68,13 +69,13 @@ export function checkTypedData(typed, o) {
       const whole = m.keys.map((k) => hex(k.pubkey));
       const at = (c, i) => (o.pubkeys ? whole.indexOf(hex(o.pubkeys[i])) : got.indexOf(c));
       const missing = codes.filter((c, i) => at(c, i) < 0);
-      if (missing.length) p.push(`it doesn't list ${missing.join(", ")}`);
+      if (missing.length) p.push(tr`it doesn't list ${missing.join(", ")}`);
       if (new Set(got).size !== got.length) p.push("two of its keys end in the same characters");
-      if (o.exact && got.length !== codes.length) p.push(`it lists ${got.length} keys, not ${codes.length}`);
+      if (o.exact && got.length !== codes.length) p.push(tr`it lists ${got.length} keys, not ${codes.length}`);
       if (o.shares && o.exact && got.length === codes.length) {
         codes.forEach((c, i) => {
           const k = m.keys[at(c, i)];
-          if (k && o.shares[i] != null && String(k.share) !== String(o.shares[i])) p.push(`it gives ${c} a share of ${k.share}, not ${o.shares[i]}`);
+          if (k && o.shares[i] != null && String(k.share) !== String(o.shares[i])) p.push(tr`it gives ${c} a share of ${k.share}, not ${o.shares[i]}`);
         });
       }
     }
@@ -217,13 +218,13 @@ export function accountVerdict(S, acct) {
 export function noTdhWords(S, G) {
   const w = short(G.account);
   const d = G.acct && G.acct.tdh_day != null ? G.acct.tdh_day : null;
-  if (d == null) return `${w} holds no TDH that this validator has computed. If it joined your identity lately, it counts once today's TDH is in.`;
+  if (d == null) return tr`${w} holds no TDH that this validator has computed. If it joined your identity lately, it counts once today's TDH is in.`;
   const today = S.status ? S.status.today : null;
   const when = today != null && d + 1 === today ? "today's" : `${dayDate(d + 1)}'s`;
   // A wallet that left the account is said so (leftWarning): never a
   // "joined since" beside it.
-  if (G.left) return `${w} held no TDH on ${dayDate(d)}.`;
-  return `${w} held no TDH on ${dayDate(d)}. If it joined your identity since, it counts once ${when} TDH is in.`;
+  if (G.left) return tr`${w} held no TDH on ${dayDate(d)}.`;
+  return tr`${w} held no TDH on ${dayDate(d)}. If it joined your identity since, it counts once ${when} TDH is in.`;
 }
 
 // The full command a terminal needs: whole addresses, the key's code, every
@@ -339,15 +340,15 @@ export function walletCheck(S, G, plan) {
   if (plan.variant === "another") {
     const wallets = [G.account, ...((G.acct && G.acct.wallets) || [])];
     const here = wallets.map((w) => accountHere(S, w)).find(Boolean);
-    if (here && !newKeyOf(S, here)) return { phase: "error", msg: "This identity already signs on this computer. To add a key for it on another computer, use Keys › Add a computer." };
-    if (!here && accountViews(S).length >= MAX_ACCOUNTS) return { phase: "error", msg: `This computer signs for ${MAX_ACCOUNTS} identities, the most for one computer. Remove one in Keys first.` };
+    if (here && !newKeyOf(S, here)) return { phase: "error", msg: tr("This identity already signs on this computer. To add a key for it on another computer, use Keys › Add a computer.") };
+    if (!here && accountViews(S).length >= MAX_ACCOUNTS) return { phase: "error", msg: tr`This computer signs for ${MAX_ACCOUNTS} identities, the most for one computer. Remove one in Keys first.` };
     return null;
   }
   const unproven = foreignKeys(S, plan).filter((id) => !listedBy(G.acct, id));
   if (!["edit", "replace"].includes(plan.variant) || !plan.account || sameKey(plan.account, G.account) || !unproven.length) return null;
   const one = unproven.length === 1;
   return { phase: "error", msg: isDeparted(S, plan.account)
-    ? `Your other ${one ? "computer's key was" : "computers' keys were"} authorized by ${short(plan.account)}, which left your identity. Add ${one ? "it" : "each"} again with ${one ? "its" : "their"} join code in Keys › Add a computer.`
+    ? tr`Your other ${one ? "computer's key was" : "computers' keys were"} authorized by ${short(plan.account)}, which left your identity. Add ${one ? "it" : "each"} again with ${one ? "its" : "their"} join code in Keys › Add a computer.`
     : `Connect ${short(plan.account)}, the wallet that signed authorization #${plan.version || ""}. Your other ${one ? "computer's key" : "computers' keys"} can stay only in an authorization from that wallet.` };
 }
 
@@ -495,7 +496,7 @@ export function waitWords(S, G) {
   const facts = [];
   let allRefused = false;
   if (eth) {
-    if (tor && tor.ethereum) facts.push(torNot ? `${torNot} ${O.This} reads Ethereum through it.` : "Tor is connected.");
+    if (tor && tor.ethereum) facts.push(torNot ? tr`${torNot} ${O.This} reads Ethereum through it.` : tr("Tor is connected."));
     const beacon = (d.servers || []).filter((x) => x.role === "beacon");
     const ok = beacon.filter((x) => x.healthy).length;
     const of = c && c.of ? c.of : beacon.length;
@@ -503,34 +504,34 @@ export function waitWords(S, G) {
     const count = (s) => beacon.filter((x) => x.state === s).length;
     const refused = count("TOR_REFUSED");
     const kinds = [[ok, "answered"], [count("SLOW"), "timed out"], [count("FAILING"), "failed"], [refused, "turned Tor away"], [count("NOT_ASKED"), "not asked yet"]].filter(([n]) => n);
-    if (c && c.why === "CHECKPOINT") facts.push("The starting point this release has for Ethereum no longer works. Update the validator.");
+    if (c && c.why === "CHECKPOINT") facts.push(tr("The starting point this release has for Ethereum no longer works. Update the validator."));
     else if (c) {
       // Every server asked turned Tor away: said plainly, with the way
       // that exists behind its How? (B132; [tor] ethereum, node-api config).
       allRefused = !!refused && !ok && refused === beacon.length - count("NOT_ASKED");
-      if (allRefused) facts.push("Step 1 of 2: Ethereum's servers turn away connections through Tor.");
-      else if (beacon.length && kinds.length) facts.push(`Step 1 of 2, asking Ethereum's ${beacon.length} servers: ${kinds.map(([n, w]) => `${n} ${w}`).join(", ")}.`);
+      if (allRefused) facts.push(tr("Step 1 of 2: Ethereum's servers turn away connections through Tor."));
+      else if (beacon.length && kinds.length) facts.push(tr`Step 1 of 2, asking Ethereum's ${beacon.length} servers: ${kinds.map(([n, w]) => `${n} ${w}`).join(", ")}.`);
       else {
-        facts.push("Step 1 of 2: getting a starting point from Ethereum's servers.");
-        if (of) facts.push(`${ok} of ${of} answered${c.since_unix ? ` in ${agoWords(Math.max(0, now - c.since_unix))}` : ""}.`);
+        facts.push(tr("Step 1 of 2: getting a starting point from Ethereum's servers."));
+        if (of) facts.push(tr`${ok} of ${of} answered${c.since_unix ? ` in ${agoWords(Math.max(0, now - c.since_unix))}` : ""}.`);
       }
-      if (c.next_try_unix != null && c.next_try_unix > now) facts.push(`Next try in ${agoWords(c.next_try_unix - now)}.`);
+      if (c.next_try_unix != null && c.next_try_unix > now) facts.push(tr`Next try in ${agoWords(c.next_try_unix - now)}.`);
     } else if (!torNot && (ok || (stuck && /light-client|finality/i.test(st.net.warnings.join(" "))))) {
       // Started: a server answers since, or the node's warning names the
       // light client's updates (source.rs poll, after the start).
-      facts.push("Step 2 of 2: it has a starting point and checks the newest final block.");
-      if (beacon.length) facts.push(`${ok} of ${beacon.length} Ethereum servers answer.`);
+      facts.push(tr("Step 2 of 2: it has a starting point and checks the newest final block."));
+      if (beacon.length) facts.push(tr`${ok} of ${beacon.length} Ethereum servers answer.`);
     }
   } else {
-    if (st && st.net && st.net.peers === 0) facts.push(`It hasn't reached another validator yet.${torNot ? ` ${torNot}` : ""}`);
-    else facts.push("No validator has answered yet.");
+    if (st && st.net && st.net.peers === 0) facts.push(tr`It hasn't reached another validator yet.${torNot ? ` ${torNot}` : ""}`);
+    else facts.push(tr("No validator has answered yet."));
   }
   // The words for a usual wait; past ten minutes, that it is long.
   return {
-    title: eth ? "Waiting to reach Ethereum." : "Looking up your identity's keys.",
-    line: long || allRefused ? null : eth ? "This takes a minute or two after the validator starts." : "This validator asks other validators which keys your identity already has, so they stay.",
+    title: eth ? tr("Waiting to reach Ethereum.") : tr("Looking up your identity's keys."),
+    line: long || allRefused ? null : eth ? "This takes a minute or two after the validator starts." : tr("This validator asks other validators which keys your identity already has, so they stay."),
     facts: facts.join(" "),
-    way: allRefused ? howBox(`To reach them without Tor, set ethereum = false under [tor] in config.toml and restart the validator service. Other validators still reach ${O.this} only through Tor.`, "privacy", "tor", "What to do") : null,
+    way: allRefused ? howBox(`To reach them without Tor, set ethereum = false under [tor] in config.toml and restart the validator service. Other validators still reach ${O.this} only through Tor.`, "privacy", "tor", tr("What to do")) : null,
     long: long ? ["Over 10 minutes now, longer than it should take. ", h("a", { href: "/this", "data-nav": "" }, O.This), " shows the details."] : null,
   };
 }
@@ -608,7 +609,7 @@ export function staleDraft(plan, typed) {
 // Its way back: to where the stop was chosen, read again, never the same
 // plan (the error card, and the signing tool's form under its line).
 function staleBack(S, A, plan, cls) {
-  return h("div.btns.mt8", btn(plan.uninstall ? "Back to Uninstall" : "Back to Keys", { cls, on: () => { const to = entryPath(plan.variant, plan); S.grantPlan = null; resetFlow(S); A.go(to); A.refresh(); } }));
+  return h("div.btns.mt8", btn(plan.uninstall ? tr("Back to Uninstall") : tr("Back to Keys"), { cls, on: () => { const to = entryPath(plan.variant, plan); S.grantPlan = null; resetFlow(S); A.go(to); A.refresh(); } }));
 }
 
 async function draft(S, A, G = flow(S)) {
@@ -777,11 +778,11 @@ function mapError(S, A, e, G = flow(S)) {
   // After the wallet signed, the error is the validator's, never the
   // wallet's, and something was signed (LB12).
   G.afterSign = !!G.signed;
-  if (G.afterSign) { G.phase = "error"; G.msg = G.noAnswer ? "Keys shows whether it took the authorization." : msg; }
+  if (G.afterSign) { G.phase = "error"; G.msg = G.noAnswer ? tr("Keys shows whether it took the authorization.") : msg; }
   else if (code === 4001) G.phase = "rejected";
   else if (code === 4100 || code === 4200 || code === -32601 || /salt|chainid|chain id|domain/i.test(msg)) G.phase = "unsupported";
   else if (e && e.status) { G.phase = "error"; G.msg = msg; }
-  else { G.phase = "error"; G.msg = `${walletName(G)} returned an error: ${msg}. Nothing was signed.`; }
+  else { G.phase = "error"; G.msg = tr`${walletName(G)} returned an error: ${msg}. Nothing was signed.`; }
   A.rerender();
 }
 
@@ -790,7 +791,7 @@ function mapError(S, A, e, G = flow(S)) {
 // day by name on release night (it is the next day then).
 export function countsWords(S) {
   const st = S.status;
-  if (!st) return "the next day";
+  if (!st) return tr("the next day");
   const next = st.today + 1;
   const d1 = networkFirstDay(S);
   return d1 != null && next <= d1 ? `${dayDate(d1)}, the network's first day` : dayDate(next);
@@ -826,42 +827,42 @@ export function preview(S, G, plan) {
   // nobody saw why it wasn't 100%). Every authorization this page drafts is
   // out of 10,000; an older one, signed another way, in its own numbers.
   const sum = (all) => all.reduce((a, x) => a + Number(x.share), 0);
-  const shareText = (p, i, all) => `Share · ${fmt(Number(p.share))} (${pctText(apportion(all.map((x) => Number(x.share)), SHARE_TOTAL)[i])})`;
-  const k = (p, i, all) => h("div.wf", lab(all.length === 1 ? `Key ending ${keyCode(p.pubkey)}` : `Key ${i + 1}, ending ${keyCode(p.pubkey)}`), h("div.mono", `0x${hex(p.pubkey).slice(0, 6)}…${hex(p.pubkey).slice(-12, -8)}`, h("span.hl", keyCode(p.pubkey)),
+  const shareText = (p, i, all) => tr`Share · ${fmt(Number(p.share))} (${pctText(apportion(all.map((x) => Number(x.share)), SHARE_TOTAL)[i])})`;
+  const k = (p, i, all) => h("div.wf", lab(all.length === 1 ? tr`Key ending ${keyCode(p.pubkey)}` : tr`Key ${i + 1}, ending ${keyCode(p.pubkey)}`), h("div.mono", `0x${hex(p.pubkey).slice(0, 6)}…${hex(p.pubkey).slice(-12, -8)}`, h("span.hl", keyCode(p.pubkey)),
     h("em", shareText(p, i, all))));
   // Back to the split, which the Keys page keeps (the flow's own split
   // has its link beside the button).
   const adjust = keys && keys.length > 1 && plan.variant === "edit" && !plan.leaving && G.phase !== "signing" && G.phase !== "done"
-    ? h("p.cap.mt8", h("a", { href: "/keys", "data-nav": "" }, "Adjust shares")) : null;
+    ? h("p.cap.mt8", h("a", { href: "/keys", "data-nav": "" }, tr("Adjust shares"))) : null;
   const placeholder = (x) => h("div.ph", x);
-  const purpose = h("div.wf", lab("What it allows"), h("div", PURPOSE));
+  const purpose = h("div.wf", lab(tr("What it allows")), h("div", PURPOSE));
   // An empty list under the purpose sentence (to stop,
   // signing "these keys may sign" read as the opposite of the wish).
-  const none = h("div.wf", lab("Keys"), h("div", "None", h("em", `${W} starts every authorization with “These keys may sign…”. Here no key follows, so none may.`)));
+  const none = h("div.wf", lab(tr("Keys")), h("div", tr("None"), h("em", tr`${W} starts every authorization with “These keys may sign…”. Here no key follows, so none may.`)));
   // A picture of the request, said so above it (B34: "it is not
   // clear that to the right is like a sample image").
-  return h("details.why.prevwrap", { "data-key": "preview" }, h("summary", "The whole request"), h("div.wwin.preview.mt8", { "aria-label": `Preview of the request ${name} will show` },
-    h("div.wbar", onPhone(G) ? h("span.wl.none", icon("phone", "")) : G.wallet ? walletIcon(G.wallet) : h("span.wl.none", icon("wallet", "")), `${W} · Signature request`, h("span.tag.push", "Preview")),
+  return h("details.why.prevwrap", { "data-key": "preview" }, h("summary", tr("The whole request")), h("div.wwin.preview.mt8", { "aria-label": tr`Preview of the request ${name} will show` },
+    h("div.wbar", onPhone(G) ? h("span.wl.none", icon("phone", "")) : G.wallet ? walletIcon(G.wallet) : h("span.wl.none", icon("wallet", "")), tr`${W} · Signature request`, h("span.tag.push", tr("Preview"))),
     h("div.wbody",
       // From the phone, the request comes from 6529.io's signing page.
-      onPhone(G) ? h("div.wf", lab("Request from"), h("div", "6529.io", h("em", "the page your phone opens"))) : h("div.wf", lab("Request from"), h("div", location.host, h("em", machine(S).this))),
+      onPhone(G) ? h("div.wf", lab(tr("Request from")), h("div", "6529.io", h("em", tr("the page your phone opens")))) : h("div.wf", lab(tr("Request from")), h("div", location.host, h("em", machine(S).this))),
       purpose,
-      keys ? (keys.length ? keys.map(k) : none) : h("div.wf", lab("Key"), placeholder(`${machine(S).this}'s key, once you connect`)),
+      keys ? (keys.length ? keys.map(k) : none) : h("div.wf", lab(tr("Key")), placeholder(tr`${machine(S).this}'s key, once you connect`)),
       adjust,
-      h("details.why.wfold", { "data-key": "prevfold" }, h("summary", `Everything ${name} shows`),
-        h("p.cap.mt8", `${W} also shows a technical name in grey beside each line. You don't need to check them.${keys && keys.length ? ` ${W} counts shares out of ${fmt(sum(keys))}.` : ""}`),
-        h("div.wf", lab("Message"), h("div", `${DOMAIN_NAME} · version ${DOMAIN_VERSION}`)),
+      h("details.why.wfold", { "data-key": "prevfold" }, h("summary", tr`Everything ${name} shows`),
+        h("p.cap.mt8", tr`${W} also shows a technical name in grey beside each line. You don't need to check them.${keys && keys.length ? tr` ${W} counts shares out of ${fmt(sum(keys))}.` : ""}`),
+        h("div.wf", lab(tr("Message")), h("div", tr`${DOMAIN_NAME} · version ${DOMAIN_VERSION}`)),
         // The domain's salt, which the wallet shows beside the name: it
         // names the validator network, so the grant counts nowhere else
         // (docs/install/grant.md).
-        h("div.wf", lab("Network", "salt"), salt ? h("div.mono", `${salt.slice(0, 10)}…${salt.slice(-8)}`, h("em", isTest(S) ? "this test network only" : "the 6529 validator network")) : placeholder("set when you connect")),
-        h("div.wf", lab("Wallet", "account"), G.account || plan.account ? h("div.mono", G.account || plan.account) : placeholder("the wallet you connect")),
+        h("div.wf", lab(tr("Network"), "salt"), salt ? h("div.mono", `${salt.slice(0, 10)}…${salt.slice(-8)}`, h("em", isTest(S) ? tr("this test network only") : tr("the 6529 validator network"))) : placeholder("set when you connect")),
+        h("div.wf", lab(tr("Wallet"), "account"), G.account || plan.account ? h("div.mono", G.account || plan.account) : placeholder("the wallet you connect")),
         // The day it is valid from by name, in a sentence. The block the wallet also shows, said as nothing to
         // check. The node drafts with the newest final
         // block (api.rs).
-        h("div.wf", lab(n ? `Authorization #${n}` : "Authorization", "authVersion"), n ? h("div", n > 1 ? `Replaces #${n - 1}, valid from ${countsWords(S)}.` : `Your first authorization, valid from ${countsWords(S)}.`,
-          m.refBlockNumber != null ? h("em", `${W} also shows an Ethereum block number, ${fmt(Number(m.refBlockNumber))}.`) : null) : placeholder("set when you connect")))),
-    h("p.wnote", `You press Sign in ${name} itself.`)));
+        h("div.wf", lab(n ? `Authorization #${n}` : tr("Authorization"), "authVersion"), n ? h("div", n > 1 ? `Replaces #${n - 1}, valid from ${countsWords(S)}.` : tr`Your first authorization, valid from ${countsWords(S)}.`,
+          m.refBlockNumber != null ? h("em", tr`${W} also shows an Ethereum block number, ${fmt(Number(m.refBlockNumber))}.`) : null) : placeholder("set when you connect")))),
+    h("p.wnote", tr`You press Sign in ${name} itself.`)));
 }
 
 // The purpose sentence as the wallet shows it, in a plain labelled box: no
@@ -880,26 +881,26 @@ export const purposeHow = (plan, w = { name: "your wallet", this: "this computer
   const n = plan && plan.keys ? plan.keys.length + (plan.keep_current ? 1 : 0) : 1;
   const these = !n ? `“These keys” are the keys listed under it in ${w.name}. Here there are none, so no key may sign for your identity.`
     : n > 1 || (plan && plan.keep_current) ? `“These keys” are the keys listed under it in ${w.name}, here your computers' keys.` : `“These keys” are the keys listed under it in ${w.name}, here only ${w.this}'s.`;
-  return howBox(`${these} “TDH roots” are the daily results, each packed into one short code. “This account” is your identity, or this wallet alone if it's in no identity.${n ? " Signing allows nothing beyond the sentence." : ""}`, "keys", "authorize", "What it means");
+  return howBox(tr`${these} “TDH roots” are the daily results, each packed into one short code. “This account” is your identity, or this wallet alone if it's in no identity.${n ? " Signing allows nothing beyond the sentence." : ""}`, "keys", "authorize", tr("What it means"));
 };
 // Its two folds on one line under it (14 Nov: no fold alone on a
 // line below the card).
 // extra: the picture of the request, the third fold of the card it is
 // about (14 Nov: alone under the side card it read as a row's link).
-export const promise = (short, plan, w = { name: "your wallet", this: "this computer" }, extra = null) => h(short ? "div.promise.short" : "div.promise", h("span.label.mb8", "Your wallet will show this sentence"), h("q", PURPOSE), h("div.howrow", purposeHow(plan, w), publicHow(), extra));
+export const promise = (short, plan, w = { name: "your wallet", this: "this computer" }, extra = null) => h(short ? "div.promise.short" : "div.promise", h("span.label.mb8", tr("Your wallet will show this sentence")), h("q", PURPOSE), h("div.howrow", purposeHow(plan, w), publicHow(), extra));
 // Who can see the authorization ("how is it public?"), behind a
 // How? beside the button (all five read "strangers can
 // tie my wallet to this" on the open screen before the button, with
 // nothing to do about it): as public as the wallet already is, what it
 // shows and what it never does.
-const publicHow = () => howBox("The authorization is public, like everything your wallet does on Ethereum. It shows this wallet and its keys, never where you are, and it can't move anything.", "keys", "authorize", "Who sees it");
+const publicHow = () => howBox(tr("The authorization is public, like everything your wallet does on Ethereum. It shows this wallet and its keys, never where you are, and it can't move anything."), "keys", "authorize", tr("Who sees it"));
 // "9f3a2c71 at 60% and 4c1b77e0 at 40%": the keys and their parts, as
 // signed, in a sentence (no colon list).
 function splitWords(G) {
   const ks = (G.draft && G.draft.typed && G.draft.typed.message.keys) || [];
   const parts = apportion(ks.map((k) => Number(k.share)), SHARE_TOTAL);
   const each = ks.map((k, i) => `${keyCode(k.pubkey)} at ${pctText(parts[i])}`);
-  return each.length > 1 ? `${each.slice(0, -1).join(", ")} and ${each[each.length - 1]}` : each.join("");
+  return each.length > 1 ? tr`${each.slice(0, -1).join(", ")} and ${each[each.length - 1]}` : each.join("");
 }
 // The keys the signed authorization lists.
 const nKeys = (G) => (G.draft && G.draft.typed && Array.isArray(G.draft.typed.message.keys) ? G.draft.typed.message.keys.length : 1);
@@ -916,9 +917,9 @@ function keepChoice(S, A, G, variant) {
     onclick: async () => { if (!!G.keep === on) return; if (on) return toSplit(S, A, planOf(S)); G.keep = false; G.phase = "checking"; A.rerender(); await draft(S, A); } }, h("span.rd"), h("div", h("b", title), h("span", sub)));
   const where = G.others === 1 ? "another computer" : "other computers";
   return h("div.card.tight.mb16", h("b", `This identity already authorizes ${plural(G.others, "key")} on ${where}, in authorization #${v.auth_version || ""}. Signing here makes a new authorization that takes its place from the next day.`),
-    h("div.radios.full.mt12", { role: "radiogroup", "aria-label": "Keep the other keys?" },
-      radio(true, `Keep ${G.others === 1 ? "it" : "them"}, and add this computer`, "Each computer signs its own share of your identity. You choose the shares next."),
-      radio(false, "Keep only this computer's key", `${G.others === 1 ? "That computer stops" : "Those computers stop"} signing for this identity from the day this one counts. Past signatures stay in the record.`)));
+    h("div.radios.full.mt12", { role: "radiogroup", "aria-label": tr("Keep the other keys?") },
+      radio(true, tr`Keep ${G.others === 1 ? "it" : "them"}, and add this computer`, tr("Each computer signs its own share of your identity. You choose the shares next.")),
+      radio(false, tr("Keep only this computer's key"), tr`${G.others === 1 ? "That computer stops" : "Those computers stop"} signing for this identity from the day this one counts. Past signatures stay in the record.`)));
 }
 
 function checkCard(S, G, pubkeys, variant) {
@@ -930,8 +931,8 @@ function checkCard(S, G, pubkeys, variant) {
     // the list of accounts whose TDH counts" read as TDH lost on 6529.io).
     // "Your TDH on 6529.io never changes" read as TDH
     // that stops growing; what stopping leaves alone, said as such.
-    return h("div.card.tight.bad-card.mb16", h("b", "From the next day, no key signs for your identity, so it stops counting toward each day's agreement."),
-      howBox("Signatures already made stay in the record. Stopping doesn't touch your TDH, NFTs, funds or wallets, or anything on Ethereum.", "keys", "lost", "What stays"));
+    return h("div.card.tight.bad-card.mb16", h("b", tr("From the next day, no key signs for your identity, so it stops counting toward each day's agreement.")),
+      howBox(tr("Signatures already made stay in the record. Stopping doesn't touch your TDH, NFTs, funds or wallets, or anything on Ethereum."), "keys", "lost", tr("What stays")));
   }
   // Two checks, numbered ("One thing to check"
   // over two), each on its own line with what it checks (the key's chip floated at the title's edge, away from item 1).
@@ -940,10 +941,10 @@ function checkCard(S, G, pubkeys, variant) {
   const host = location.hostname || String(location.host || "").replace(/:\d+$/, "");
   const local = /^(127\.0\.0\.1|localhost|\[::1\])$/.test(host);
   return h("div.card.tight.you.mb16.check1",
-    h("b", `Two things to check in ${name}`),
-    h("div.spread.wrapgap.mt8", h("p.small.dim", `1. ${pubkeys.length > 1 ? "In this order, the keys end in" : "The key ends in"}`),
+    h("b", tr`Two things to check in ${name}`),
+    h("div.spread.wrapgap.mt8", h("p.small.dim", `1. ${pubkeys.length > 1 ? tr("In this order, the keys end in") : tr("The key ends in")}`),
       h("div.stack", pubkeys.map((p) => keycode(p)))),
-    h("p.cap.mt8", `2. At the top, ${name} shows who asked. It should start with `, h("b", host), `, ${local ? "this computer" : `${machine(S).this}'s own page`}. If not, press Reject.`));
+    h("p.cap.mt8", tr`2. At the top, ${name} shows who asked. It should start with `, h("b", host), `, ${local ? tr("this computer") : `${machine(S).this}'s own page`}. If not, press Reject.`));
 }
 
 // The first day this machine can have the history, when that is a later
@@ -972,21 +973,21 @@ function accountCard(S, G, foot = null) {
   // the "Your wallet" card with the buttons).
   if (G.phase === "connect" && !G.wallet && !G.account && !onPhone(G)) return null;
   if (G.phase === "checking" || !G.account) {
-    return h("div.card.tight.mb16.skeleton", { "aria-busy": "true" }, h("span.label.mb6", onPhone(G) ? "Wallet on your phone" : G.wallet ? `Connecting · ${walletName(G)}` : "Your wallet"),
-      h("b.big16.dim", onPhone(G) ? "Looking up this wallet…" : G.wallet ? "Asking the wallet for its address…" : "Not connected yet"), foot);
+    return h("div.card.tight.mb16.skeleton", { "aria-busy": "true" }, h("span.label.mb6", onPhone(G) ? tr("Wallet on your phone") : G.wallet ? tr`Connecting · ${walletName(G)}` : tr("Your wallet")),
+      h("b.big16.dim", onPhone(G) ? tr("Looking up this wallet…") : G.wallet ? tr("Asking the wallet for its address…") : tr("Not connected yet")), foot);
   }
   const v = G.verdict || accountVerdict(S, a);
   const inAccount = v === "ok";
   return h("div.card.tight.mb16",
     // The address and its tick on one baseline.
-    h("div.spread.acctrow", h("div", h("span.label.mb6", onPhone(G) ? "Wallet on your phone" : walletName(G)), h("b.mono.big16", short(G.account))), inAccount ? h("span.mark.ok", icon("check"), "in your identity") : null),
+    h("div.spread.acctrow", h("div", h("span.label.mb6", onPhone(G) ? tr("Wallet on your phone") : walletName(G)), h("b.mono.big16", short(G.account))), inAccount ? h("span.mark.ok", icon("check"), tr("in your identity")) : null),
     h("hr.rule.thin"),
     // Never "Your account: 1 wallet" for an address in no account.
     // The account and its keys first, TDH as the check it is
     // (C4: the first number at the moment of joining was wealth).
     inAccount && a ? h("dl.kv",
-      h("dt", "Your identity"), h("dd", plural(a.wallets.length, "wallet")),
-      h("dt", "Keys authorized"), h("dd", a.latest_grant ? String(a.latest_grant.keys.length) : "none"),
+      h("dt", tr("Your identity")), h("dd", plural(a.wallets.length, "wallet")),
+      h("dt", tr("Keys authorized")), h("dd", a.latest_grant ? String(a.latest_grant.keys.length) : tr("none")),
       // The day with the number (a bare date read as a
       // mistake).
       a.tdh != null ? [h("dt", "TDH"), h("dd", a.tdh_day ? `${fmt(a.tdh)}, as of ${dayDate(a.tdh_day)}` : fmt(a.tdh))] : null) : null,
@@ -1022,8 +1023,8 @@ function accountCard(S, G, foot = null) {
     // B31's two sentences in the open, the third behind its How? (lean,
     // docs/ui-words.md: the first screen held 356 words).
     // Its How? at the end of the sentence (14 Nov).
-    v === "unknown" ? h("div.unchecked", icon("info", "g dim"), h("div", h("p.small", h("b", "Can't check this wallet yet. "), "This validator looks up your identity's TDH once it has downloaded Ethereum's history.",
-      howBox(`If the wallet you sign with holds no TDH, Today says so once ${O.this} has the history${historyFrom(S) ? `, on ${dayDate(historyFrom(S))} or later` : ""}, and you sign again with another.`, "keys", "authorize"))))
+    v === "unknown" ? h("div.unchecked", icon("info", "g dim"), h("div", h("p.small", h("b", tr("Can't check this wallet yet. ")), tr("This validator looks up your identity's TDH once it has downloaded Ethereum's history."),
+      howBox(tr`If the wallet you sign with holds no TDH, Today says so once ${O.this} has the history${historyFrom(S) ? `, on ${dayDate(historyFrom(S))} or later` : ""}, and you sign again with another.`, "keys", "authorize"))))
       // The node's own TDH only, in the TDH row: before the history it
       // sends none (node api.rs account view: a sentence
       // about 6529.io's file that no rc.5 holder sees).
@@ -1038,15 +1039,15 @@ function receiptCard(S, G) {
   const keys = Array.isArray(m.keys) ? m.keys : [];
   const r = G.reply || {};
   const peers = S.status && S.status.net ? S.status.net.peers : 0;
-  return h("div.card.receiptcard", h("div.spread", h("span.label.m0", "Signed"), h("span.mark.ok", icon("check"), peers ? `Received by ${plural(peers, "validator")}` : "Received by this validator")),
+  return h("div.card.receiptcard", h("div.spread", h("span.label.m0", tr("Signed")), h("span.mark.ok", icon("check"), peers ? tr`Received by ${plural(peers, "validator")}` : tr("Received by this validator"))),
     // Facts read down a column, as the Update page's (docs/ui-words.md:
     // rows of data, counted apart; rc.10).
     h("dl.kv.mt12", { "data-words": "data" },
-      h("dt", "Authorization"), h("dd", `#${m.authVersion != null ? Number(m.authVersion) : ""}`),
-      h("dt", "Wallet"), h("dd.mono", short(G.account)),
-      h("dt", keys.length === 1 ? "Key" : "Keys"), h("dd", keys.length ? keys.map((k) => keyCode(k.pubkey)).join(", ") : "none"),
+      h("dt", tr("Authorization")), h("dd", `#${m.authVersion != null ? Number(m.authVersion) : ""}`),
+      h("dt", tr("Wallet")), h("dd.mono", short(G.account)),
+      h("dt", keys.length === 1 ? tr("Key") : tr("Keys")), h("dd", keys.length ? keys.map((k) => keyCode(k.pubkey)).join(", ") : tr("none")),
       // "Valid from", the authorization's own word for its day.
-      h("dt", "Valid from"), h("dd", r.effective_from_day ? fromSentence(S, r.effective_from_day) : "the next day")));
+      h("dt", tr("Valid from")), h("dd", r.effective_from_day ? fromSentence(S, r.effective_from_day) : tr("the next day"))));
 }
 
 // ---------------------------------------------------------------- the app's window and the browser
@@ -1110,12 +1111,12 @@ function browserButton(S, A, G, next) {
   const url = sessionLink(S, A, next);
   return h("a", { class: "btn btn-primary", id: "signbrowser", href: url || "#", target: url ? "_blank" : null, rel: "noopener noreferrer", "aria-disabled": url ? null : "true",
     onclick: (e) => {
-      if (!url) { e.preventDefault(); A.flash(mayLink(S) ? "The link is on its way. Press again in a moment." : "Open this page from 6529 Validator to sign in your browser.", !mayLink(S)); return; }
+      if (!url) { e.preventDefault(); A.flash(mayLink(S) ? tr("The link is on its way. Press again in a moment.") : tr("Open this page from 6529 Validator to sign in your browser."), !mayLink(S)); return; }
       // After the press: a link drawn away during its own click opens
       // nothing (a link must be in the page to be followed).
       G.opened = true;
       window.setTimeout(() => { usedLink(S, A, next); A.rerender(); }, 0);
-    } }, icon("globe", ""), h("span", "Sign in your browser"));
+    } }, icon("globe", ""), h("span", tr("Sign in your browser")));
 }
 
 // A one-time link for another browser on this computer, made by the page
@@ -1125,15 +1126,15 @@ function browserButton(S, A, G, next) {
 // happens while the press is fresh. With `next`, it opens that step, signed
 // in; without (Settings), the page. A phone has its own (deviceLinks).
 export function linkButton(S, A, primary, next, label = "Copy a one-time link") {
-  if (!mayLink(S)) return h("span", " Run ", h("span.mono", "validator open --print"), " on the validator for one.");
-  const done = (ok) => A.flash(ok ? (next ? "Copied. Paste it into the address bar of the browser that has your wallet. It works once, on this computer, within 5 minutes." : "Copied. Paste it into the address bar of another browser on this computer. It works once, within 5 minutes.") : "Couldn't copy here. Run validator open --print on the validator for a link.", !ok);
+  if (!mayLink(S)) return h("span", " ", ...parts`Run ${h("span.mono", "validator open --print")} on the validator for one.`);
+  const done = (ok) => A.flash(ok ? (next ? tr("Copied. Paste it into the address bar of the browser that has your wallet. It works once, on this computer, within 5 minutes.") : tr("Copied. Paste it into the address bar of another browser on this computer. It works once, within 5 minutes.")) : tr`Couldn't copy here. Run ${"validator open --print"} on the validator for a link.`, !ok);
   const ready = inApp(S) ? sessionLink(S, A, next) : null;
   return h("span.linkrow", btn(label, { cls: primary ? "btn-sm btn-primary" : "btn-sm btn-ghost", icon: "copy", on: async () => {
     if (ready) { const ok = await copyText(ready); usedLink(S, A, next); return done(ok); }
     try {
       const r = await postJson("/api/v1/session/login-url", localBody(next));
       done(r && r.url ? await copyText(r.url) : false);
-    } catch (_) { A.flash("Couldn't make a link here. Run validator open --print on the validator for one.", true); }
+    } catch (_) { A.flash(tr`Couldn't make a link here. Run ${"validator open --print"} on the validator for one.`, true); }
   } }));
 }
 
@@ -1150,7 +1151,7 @@ export function linkButton(S, A, primary, next, label = "Copy a one-time link") 
 export function signInRow(S, A, next, primary, lead = null) {
   if (!mayLink(S)) return h("p.small.mt8", lead ? [h("span.cap", lead), " "] : null, linkButton(S, A, primary, next));
   return h("div", h(`div.row.wrapgap.mt8.signrow${lead ? ".leadrow" : ""}`, lead ? h("span.cap.lead", lead) : null, ...twoButtons(S, A, next, primary)),
-    h("p.cap.mt4", "Each link is private and works once, within 5 minutes."), otherDevicePanel(S, A, next, true));
+    h("p.cap.mt4", tr("Each link is private and works once, within 5 minutes.")), otherDevicePanel(S, A, next, true));
 }
 
 // The page's two one-time links (0.30), each named for where it opens.
@@ -1180,7 +1181,7 @@ export const pageHere = (S) => {
 };
 // Each in a .linkrow, so the two sit on one line; this computer's only
 // where the page is on this computer.
-const otherButton = (S, A, next) => h("span.linkrow", btn("Link for another device", { cls: "btn-sm btn-ghost", icon: "globe", on: () => otherDevice(S, A, next) }));
+const otherButton = (S, A, next) => h("span.linkrow", btn(tr("Link for another device"), { cls: "btn-sm btn-ghost", icon: "globe", on: () => otherDevice(S, A, next) }));
 const twoButtons = (S, A, next, primary) => [pageHere(S) ? linkButton(S, A, primary, next, "Link for this computer") : null, otherButton(S, A, next)];
 // How long another device's link works (auth.rs NETWORK_LOGIN_TTL): past
 // it, the page shows it no more.
@@ -1216,18 +1217,18 @@ async function otherDevice(S, A, next) {
 export function otherDevicePanel(S, A, next, said = false) {
   const D = S.devLink;
   if (!D || D.next !== next || Date.now() - D.at > OTHER_LINK_MS || (D.url && !otherLink(D.url))) return null;
-  if (D.off) return h("p.small.mt8.devoff", "Another device opens this page only with Access on. ", h("a", { href: "/settings/access", "data-nav": "" }, "Turn it on in Settings"), ".");
-  if (D.busy) return h("p.small.mt8", { role: "status" }, "Making the link…");
+  if (D.off) return h("p.small.mt8.devoff", tr("Another device opens this page only with Access on. "), h("a", { href: "/settings/access", "data-nav": "" }, tr("Turn it on in Settings")), ".");
+  if (D.busy) return h("p.small.mt8", { role: "status" }, tr("Making the link…"));
   if (D.err) return h("p.small.bad.mt8", { role: "alert" }, D.err);
   const qr = qrCode(D.url, 4, "the one-time link for another device");
-  const copy = async () => { const ok = await copyText(D.url); A.flash(ok ? "Copied. Open it on the other device." : "Couldn't copy here. Select the link and copy it.", !ok); };
+  const copy = async () => { const ok = await copyText(D.url); A.flash(ok ? tr("Copied. Open it on the other device.") : tr("Couldn't copy here. Select the link and copy it."), !ok); };
   // One column, the code first: it sits in a side card on a wide window
   // too, where the phone's grid of two had no room.
   return h("div.card.tight.mt12.devpanel", qr ? h("div.phoneqr", qr) : null,
-    h(`p.small${qr ? ".mt12" : ""}`, qr ? "Scan it with your phone's camera, or open the link on the other device." : "Open the link on the other device."),
-    h("input.input.linkin.mt8", { type: "text", readonly: "", value: D.url, "aria-label": "The one-time link for another device", onfocus: (e) => e.currentTarget.select() }),
-    h("div.btns.mt8", btn("Copy the link", { cls: "btn-sm btn-ghost", icon: "copy", on: copy })),
-    h("p.cap.mt8", said ? "Open it on a device on the same home network." : "It works once, within 5 minutes, on a device on the same home network."));
+    h(`p.small${qr ? ".mt12" : ""}`, qr ? tr("Scan it with your phone's camera, or open the link on the other device.") : tr("Open the link on the other device.")),
+    h("input.input.linkin.mt8", { type: "text", readonly: "", value: D.url, "aria-label": tr("The one-time link for another device"), onfocus: (e) => e.currentTarget.select() }),
+    h("div.btns.mt8", btn(tr("Copy the link"), { cls: "btn-sm btn-ghost", icon: "copy", on: copy })),
+    h("p.cap.mt8", said ? tr("Open it on a device on the same home network.") : tr("It works once, within 5 minutes, on a device on the same home network.")));
 }
 
 // Every other way to sign, at once, one line each (rc.5: "show all
@@ -1236,16 +1237,16 @@ export function otherDevicePanel(S, A, next, said = false) {
 function waysCard(S, A, G, plan, o) {
   const app = inApp(S);
   const digest = G.draft && G.draft.digest;
-  return h("div.card.tight.mb16.wayscard", h("span.label", "Other ways to sign"), h("ul.list.ways4",
+  return h("div.card.tight.mb16.wayscard", h("span.label", tr("Other ways to sign")), h("ul.list.ways4",
     // One line each, the rest behind a How? (lean, docs/ui-words.md).
     // With no wallet here, the link is the page's own card (o.noBrowser).
-    o.noBrowser ? null : h("li", icon("globe"), h("span", h("b", "Another browser."), " Open this step there with a one-time link.", deviceLinks(S, A, o.next))),
-    h("li", icon("key"), h("span", h("b", "A hardware wallet."), app ? " Through MetaMask or Rabby in your browser." : " Through MetaMask or Rabby.",
-      howBox(digest ? `Most hardware wallets show the words. If yours shows only a long code, check that it starts ${digest.slice(0, 10)} and ends ${digest.slice(-8)}, then sign.` : "Most hardware wallets show the words. If yours shows only a long code, check it against the code the page shows after you connect.", "keys", "authorize"))),
+    o.noBrowser ? null : h("li", icon("globe"), h("span", h("b", tr("Another browser.")), tr(" Open this step there with a one-time link."), deviceLinks(S, A, o.next))),
+    h("li", icon("key"), h("span", h("b", tr("A hardware wallet.")), app ? tr(" Through MetaMask or Rabby in your browser.") : tr(" Through MetaMask or Rabby."),
+      howBox(digest ? tr`Most hardware wallets show the words. If yours shows only a long code, check that it starts ${digest.slice(0, 10)} and ends ${digest.slice(-8)}, then sign.` : tr("Most hardware wallets show the words. If yours shows only a long code, check it against the code the page shows after you connect."), "keys", "authorize"))),
     // Named for what it is, and opened by who it is for (three readers stopped at "Type your wallet's address" without
     // one).
-    h("li", icon("computer"), h("details.ways.grow", { "data-key": "elsewhere", open: G.x && G.x.typed ? true : null }, h("summary", h("b", "Sign somewhere else and paste the signature")), h("div.mt12", elsewhere(S, A, G, plan)))),
-    h("li", icon("terminal"), h("details.ways.grow", { "data-key": "terminal" }, h("summary", h("b", "A terminal")), h("div.mt8", o.terminal(),
+    h("li", icon("computer"), h("details.ways.grow", { "data-key": "elsewhere", open: G.x && G.x.typed ? true : null }, h("summary", h("b", tr("Sign somewhere else and paste the signature"))), h("div.mt12", elsewhere(S, A, G, plan)))),
+    h("li", icon("terminal"), h("details.ways.grow", { "data-key": "terminal" }, h("summary", h("b", tr("A terminal"))), h("div.mt8", o.terminal(),
       o.cmds.known || !(S.session && S.session.mode === "sign_page") ? null : h("p.cap.mt8", "Put your wallet's full address where it says 0xYOUR_WALLET.")))),
     o.other ? h("li", icon("key"), o.other) : null));
 }
@@ -1255,7 +1256,7 @@ function waysCard(S, A, G, plan, o) {
 // (a command with 0xYOUR_WALLET in it).
 function elsewhere(S, A, G, plan) {
   const X = G.x || (G.x = { account: G.account || plan.account || "", sig: "", err: null, typed: null });
-  const addr = h("input.input", { type: "text", spellcheck: "false", id: "offaddr", placeholder: "0x… your wallet's address", value: X.account, "aria-label": "Your wallet's address" });
+  const addr = h("input.input", { type: "text", spellcheck: "false", id: "offaddr", placeholder: tr("0x… your wallet's address"), value: X.account, "aria-label": tr("Your wallet's address") });
   addr.addEventListener("input", () => { X.account = addr.value.trim(); });
   const save = async () => {
     // This press: an answer for an earlier one changes nothing (its draft
@@ -1319,7 +1320,7 @@ function elsewhere(S, A, G, plan) {
     }
     A.rerender();
   };
-  const sigIn = h("input.input", { type: "text", spellcheck: "false", id: "offsig", placeholder: "0x… the signature (130 characters after 0x)", value: X.sig, "aria-label": "The signature" });
+  const sigIn = h("input.input", { type: "text", spellcheck: "false", id: "offsig", placeholder: tr("0x… the signature (130 characters after 0x)"), value: X.sig, "aria-label": tr("The signature") });
   sigIn.addEventListener("input", () => { X.sig = sigIn.value.trim(); });
   const submit = async () => {
     X.err = null;
@@ -1342,18 +1343,18 @@ function elsewhere(S, A, G, plan) {
   // readers couldn't follow from saving to pasting), opened by who it is
   // for (four readers couldn't picture signing a file).
   return h("div.card.tight.mb16.offline",
-    h("p.small.mb12", "Skip this unless you already use a signing tool."),
-    h("label.field", { for: "offaddr" }, h("span", "1. Type your wallet's address and press Save the message. That saves grant.json."), addr),
-    h("div.btns.eq2.mt8", btn("Save the message", { cls: "btn-sm btn-ghost", icon: "down", on: save })),
+    h("p.small.mb12", tr("Skip this unless you already use a signing tool.")),
+    h("label.field", { for: "offaddr" }, h("span", tr`1. Type your wallet's address and press Save the message. That saves ${"grant.json"}.`), addr),
+    h("div.btns.eq2.mt8", btn(tr("Save the message"), { cls: "btn-sm btn-ghost", icon: "down", on: save })),
     // The app saves it to the Downloads folder itself (crates/app), with no
     // browser bar to show where.
-    X.typed ? h("p.cap.mt8", grantSavedWords(S, X), X.digest ? [" If your tool shows only a code for the message, check that it starts ", h("span.mono", X.digest.slice(0, 10)), " and ends ", h("span.mono", X.digest.slice(-8)), "."] : null) : null,
-    h("p.small.mt16", "2. Sign grant.json with your signing tool and your wallet."),
-    h("label.field.mt16", { for: "offsig" }, h("span", "3. Paste the signature here and press Send the signature."), sigIn),
+    X.typed ? h("p.cap.mt8", grantSavedWords(S, X), X.digest ? [tr(" If your tool shows only a code for the message, check that it starts "), h("span.mono", X.digest.slice(0, 10)), tr(" and ends "), h("span.mono", X.digest.slice(-8)), "."] : null) : null,
+    h("p.small.mt16", tr`2. Sign ${"grant.json"} with your signing tool and your wallet.`),
+    h("label.field.mt16", { for: "offsig" }, h("span", tr("3. Paste the signature here and press Send the signature.")), sigIn),
     X.err ? h("p.small.bad.mt8", X.err) : null,
     X.err === STALE_DRAFT ? staleBack(S, A, plan, "btn-sm btn-ghost") : null,
     X.note ? h("p.small.mt8", { role: "status" }, X.note) : null,
-    h("div.btns.eq2.mt8", btn("Send the signature", { cls: "btn-sm btn-ghost", icon: "check", on: submit, disabled: !X.typed })));
+    h("div.btns.eq2.mt8", btn(tr("Send the signature"), { cls: "btn-sm btn-ghost", icon: "check", on: submit, disabled: !X.typed })));
 }
 
 // ---------------------------------------------------------------- on your phone (rc.10)
@@ -1371,8 +1372,8 @@ const ownPubkeys = (S) => [...(((S.status && S.status.keys) || [])), ...(((S.key
 // which opens the box for the address under it.
 const phoneOpen = (S, A, G) => () => { G.phoneForm = true; A.rerender(); };
 function phoneTile(S, A, G) {
-  return h("button.wallet.phonewallet", { type: "button", "aria-expanded": G.phoneForm ? "true" : "false", "aria-label": "Use the wallet on your phone", disabled: G.phase === "checking", onclick: phoneOpen(S, A, G) },
-    h("span.wl.none", icon("phone", "")), h("span", "Your phone"));
+  return h("button.wallet.phonewallet", { type: "button", "aria-expanded": G.phoneForm ? "true" : "false", "aria-label": tr("Use the wallet on your phone"), disabled: G.phase === "checking", onclick: phoneOpen(S, A, G) },
+    h("span.wl.none", icon("phone", "")), h("span", tr("Your phone")));
 }
 // The address of the wallet on the phone, and on: the account's address
 // already in the box where this page knows it (Keys' changes).
@@ -1384,7 +1385,7 @@ function phoneForm(S, A, G, plan) {
   const known = ["move", "another"].includes(plan.variant) ? "" : plan.account || (st && st.account && st.account.address) || "";
   const X = G.ph || (G.ph = { addr: known, err: null });
   const busy = G.phase === "checking";
-  const inp = h("input.input", { type: "text", spellcheck: "false", autocomplete: "off", id: "phoneaddr", placeholder: "0x… your wallet's address", value: X.addr, "aria-label": "Your wallet's address", disabled: busy });
+  const inp = h("input.input", { type: "text", spellcheck: "false", autocomplete: "off", id: "phoneaddr", placeholder: tr("0x… your wallet's address"), value: X.addr, "aria-label": tr("Your wallet's address"), disabled: busy });
   inp.addEventListener("input", () => { X.addr = inp.value; });
   const go = () => {
     if (flow(S).phase === "checking") return;
@@ -1396,8 +1397,8 @@ function phoneForm(S, A, G, plan) {
   };
   inp.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); go(); } });
   return h("div.phoneform.mt16",
-    h("label.field", { for: "phoneaddr" }, h("span", "Your wallet's address, from your phone")),
-    h("div.phonerow", inp, btn(busy ? "Looking it up…" : "Continue", { cls: "btn-sm btn-ghost", on: go, disabled: busy })),
+    h("label.field", { for: "phoneaddr" }, h("span", tr("Your wallet's address, from your phone"))),
+    h("div.phonerow", inp, btn(busy ? tr("Looking it up…") : tr("Continue"), { cls: "btn-sm btn-ghost", on: go, disabled: busy })),
     X.err ? h("p.small.bad.mt8", { role: "alert" }, X.err) : null);
 }
 
@@ -1410,7 +1411,7 @@ function phoneSign(S, A, G, pubkeys) {
   // A code up to four keys, while it fits version 15; past that, the link
   // alone (a four-key draft of a test network, with its salt, doesn't fit).
   const qr = link && pubkeys.length <= QR_MAX_KEYS ? qrCode(link, 4, "the link to sign on your phone") : null;
-  const sig = h("textarea.input.sigin", { id: "phonesig", rows: "3", spellcheck: "false", autocomplete: "off", placeholder: "0x… the signature from your phone", "aria-label": "The signature from your phone" });
+  const sig = h("textarea.input.sigin", { id: "phonesig", rows: "3", spellcheck: "false", autocomplete: "off", placeholder: tr("0x… the signature from your phone"), "aria-label": tr("The signature from your phone") });
   sig.value = G.psig || "";
   sig.addEventListener("input", () => { G.psig = sig.value; });
   // What to check on the phone before signing: every key it lists, in its
@@ -1422,24 +1423,24 @@ function phoneSign(S, A, G, pubkeys) {
   const copy = async () => {
     const ok = link ? await copyText(link) : false;
     if (!ok) G.showLink = true;
-    A.flash(ok ? "Copied. Send it to your phone, for example in a message to yourself, and open it there." : "Couldn't copy here. Select the link and copy it.", !ok);
+    A.flash(ok ? tr("Copied. Send it to your phone, for example in a message to yourself, and open it there.") : tr("Couldn't copy here. Select the link and copy it."), !ok);
     if (!ok) A.rerender();
   };
   // The link as text to select, where there is no code or Copy failed.
-  const linkText = link && (!qr || G.showLink) ? h("input.input.linkin.mt8", { type: "text", readonly: "", value: link, "aria-label": "The link to sign on your phone", onfocus: (e) => e.currentTarget.select() }) : null;
+  const linkText = link && (!qr || G.showLink) ? h("input.input.linkin.mt8", { type: "text", readonly: "", value: link, "aria-label": tr("The link to sign on your phone"), onfocus: (e) => e.currentTarget.select() }) : null;
   return h("div.card.tight.mb16.phonesign",
-    h("b", { "data-answer": "" }, qr ? "Scan with your phone, sign there, then paste the signature here." : "Open the link on your phone, sign there, then paste the signature here."),
+    h("b", { "data-answer": "" }, qr ? tr("Scan with your phone, sign there, then paste the signature here.") : tr("Open the link on your phone, sign there, then paste the signature here.")),
     h("div.phonegrid.mt12",
       qr ? h("div.phoneqr", qr) : null,
       h("div.phonesteps",
-        link ? null : h("p.small.bad", "No link to show: this request isn't a 6529 Validator authorization."),
+        link ? null : h("p.small.bad", tr("No link to show: this request isn't a 6529 Validator authorization.")),
         h("p.small", check),
-        link ? h("div.btns.mt8", btn("Copy the link", { cls: "btn-sm btn-ghost", icon: "copy", on: copy })) : null,
+        link ? h("div.btns.mt8", btn(tr("Copy the link"), { cls: "btn-sm btn-ghost", icon: "copy", on: copy })) : null,
         linkText,
         h("div.mt16", sig),
         G.perr ? h("p.small.bad.mt8", { role: "alert" }, G.perr) : null,
         G.checking ? h("p.small.mt8", { role: "status" }, CHECKING) : null,
-        h("div.btns.mt12", { "data-answer": "" }, btn(G.checking ? "Checking…" : G.sending ? "Sending…" : "Send the signature", { icon: "check", on: () => pasteSigned(S, A), disabled: !link || G.sending, busy: G.sending })))));
+        h("div.btns.mt12", { "data-answer": "" }, btn(G.checking ? tr("Checking…") : G.sending ? tr("Sending…") : tr("Send the signature"), { icon: "check", on: () => pasteSigned(S, A), disabled: !link || G.sending, busy: G.sending })))));
 }
 
 // The grant flow's body. o: {variant, setup}: returns {main, side, h1, lede}.
@@ -1453,13 +1454,13 @@ export function flagWords(S, variant, n, me, leaving) {
   if (variant === "revoke" || n < (leaving ? 1 : 2)) return null;
   const many = leaving ? n > 1 : n > 2;
   const adds = ["add", "setup", "cli", "move", "replace", "another"].includes(variant) && me && me.key && me.key.pubkey;
-  if (adds) return many ? `If your other computers' alerts name key ${keyCode(me.key.pubkey)}, press That was me on each.` : `If your other computer's alert names key ${keyCode(me.key.pubkey)}, press That was me there.`;
-  return many ? "Your other computers will show an alert: press That was me on each." : "Your other computer will show an alert: press That was me there.";
+  if (adds) return many ? tr`If your other computers' alerts name key ${keyCode(me.key.pubkey)}, press That was me on each.` : tr`If your other computer's alert names key ${keyCode(me.key.pubkey)}, press That was me there.`;
+  return many ? tr("Your other computers will show an alert: press That was me on each.") : tr("Your other computer will show an alert: press That was me there.");
 }
 
 // What counts as your identity: how many wallets count as one, by the
 // chain's most where the node gives it, else with no number.
-export const capLine = (cap) => (cap != null ? `Up to ${cap} wallets count as one identity.` : "All the wallets in an identity count as one.");
+export const capLine = (cap) => (cap != null ? tr`Up to ${cap} wallets count as one identity.` : tr("All the wallets in an identity count as one."));
 export function grantBody(S, A, o = {}) {
   const G = flow(S);
   const plan = planOf(S);
@@ -1474,27 +1475,27 @@ export function grantBody(S, A, o = {}) {
   let h1 = null, lede = null, main, side;
   // The wallet's button is the primary button on every page, revoke included
   // (README, "Buttons"): the page around it says what stopping does.
-  const signBtn = (label) => btn(label || `Open ${name} to sign`, { cls: "btn-primary", icon: "wallet", on: () => sign(S, A) });
+  const signBtn = (label) => btn(label || tr`Open ${name} to sign`, { cls: "btn-primary", icon: "wallet", on: () => sign(S, A) });
   // The terminal way, folded under the one button: its
   // commands are in Settings › Advanced, or here on the page that
   // `validator grant sign-page` serves alone.
   const terminal = () => (S.session && S.session.mode === "sign_page")
-    ? [cmdline("Save the message:", cmds.draft), cmdline("Bring back the signature:", cmds.import)]
-    : h("p.small", "The terminal commands are in ", h("a", { href: "/settings#advanced", "data-nav": "" }, "Settings, under Advanced"), ".");
+    ? [cmdline(tr("Save the message:"), cmds.draft), cmdline(tr("Bring back the signature:"), cmds.import)]
+    : h("p.small", tr("The terminal commands are in "), h("a", { href: "/settings#advanced", "data-nav": "" }, tr("Settings, under Advanced")), ".");
   // The code check said as for one kind of wallet only (
   // all five tried it, and three asked which of two checks mattered), with
   // the condition first (a Ledger owner couldn't tell
   // whether it applied). On a stop the one check in the wallet is the
   // empty list (no key ending to check).
-  const otherWays = (digest) => h("details.ways.mt16", h("summary", "Hardware wallet or terminal"),
+  const otherWays = (digest) => h("details.ways.mt16", h("summary", tr("Hardware wallet or terminal")),
     h("div.mt8", terminal(),
       // A Ledger owner feared blind-signing: most show
       // the words, and the code is the fallback.
-      digest ? h("p.cap.mt12", "Most hardware wallets show these words. If yours shows only a long code, check that it starts ", h("span.mono", digest.slice(0, 10)), " and ends ", h("span.mono", digest.slice(-8)), ", then sign.") : null));
+      digest ? h("p.cap.mt12", tr("Most hardware wallets show these words. If yours shows only a long code, check that it starts "), h("span.mono", digest.slice(0, 10)), tr(" and ends "), h("span.mono", digest.slice(-8)), ", then sign.") : null));
   const na = S.network && S.network.next_accounts;
   // The count only from a node with weights, which resolves wallets to
   // accounts ("the 3 accounts" while 5 had).
-  const joins = variant === "setup" && na > 1 && hasWeights(S) ? h("p.cap.mt12", `With this signature your identity joins the ${plural(na, "identity", "identities")} that have authorized keys so far.`) : null;
+  const joins = variant === "setup" && na > 1 && hasWeights(S) ? h("p.cap.mt12", tr`With this signature your identity joins the ${plural(na, "identity", "identities")} that have authorized keys so far.`) : null;
   switch (G.phase) {
     case "connect": case "checking": {
       // Lean (docs/ui-words.md, setup budget 70): the purpose sentence, the
@@ -1517,11 +1518,11 @@ export function grantBody(S, A, o = {}) {
       // consolidated, in the open (14 Nov: no fold named as a
       // question; no 6529.io where nobody need go).
       // 0.31.7: another account, a wallet of that account.
-      const which = h("p.cap.mt12", variant === "another" ? "Use a wallet of the identity you are adding. Wallets of the identities already here can't authorize this key." : "Use any of the wallets in the identity that holds your TDH. No identity? Use the wallet with the most TDH.");
+      const which = h("p.cap.mt12", variant === "another" ? tr("Use a wallet of the identity you are adding. Wallets of the identities already here can't authorize this key.") : tr("Use any of the wallets in the identity that holds your TDH. No identity? Use the wallet with the most TDH."));
       // A closed link that opens the other computer's way (the join code was a new idea in the way of a first setup).
       // One of the other ways to sign, in their card (14 Nov: no
       // fold alone under the page).
-      const other = ["setup", "cli"].includes(variant) && S.status && S.status.keys[0] ? h("details.ways.grow", { "data-key": "fromother" }, h("summary", h("b", "Another computer that runs the validator")), fromOther(S, A, G)) : null;
+      const other = ["setup", "cli"].includes(variant) && S.status && S.status.keys[0] ? h("details.ways.grow", { "data-key": "fromother" }, h("summary", h("b", tr("Another computer that runs the validator"))), fromOther(S, A, G)) : null;
       if (inApp(S)) {
         // The app's window: one button that opens the step in the default
         // browser, where the wallet is; the window moves on by itself once
@@ -1536,10 +1537,10 @@ export function grantBody(S, A, o = {}) {
           // The answer is the button and what it does; a wallet in another
           // browser is the other way, after it (rc.10: app-grant-add's
           // answer was 53 of 40 words with it).
-          h("div.mt24.mb16.browsersign", h("div", { "data-answer": "" }, h("div.btns", browserButton(S, A, G, entryPath(variant, plan)), btn("Sign with your phone's wallet", { cls: "btn-ghost", icon: "phone", on: phoneOpen(S, A, G) })),
-            G.opened ? h("p.small.mt12.waitline", { role: "status" }, icon("busy", "g you"), h("span", step ? "Finish in your browser. This window moves on once you've signed." : "Finish in your browser. Keys shows the change here once your wallet has signed."))
-              : h("p.cap.mt12", step ? "This step opens in your default browser." : "Keys opens in your default browser. Make the same change there and sign.")),
-            signInRow(S, A, entryPath(variant, plan), false, "Wallet in another browser?")),
+          h("div.mt24.mb16.browsersign", h("div", { "data-answer": "" }, h("div.btns", browserButton(S, A, G, entryPath(variant, plan)), btn(tr("Sign with your phone's wallet"), { cls: "btn-ghost", icon: "phone", on: phoneOpen(S, A, G) })),
+            G.opened ? h("p.small.mt12.waitline", { role: "status" }, icon("busy", "g you"), h("span", step ? tr("Finish in your browser. This window moves on once you've signed.") : tr("Finish in your browser. Keys shows the change here once your wallet has signed.")))
+              : h("p.cap.mt12", step ? tr("This step opens in your default browser.") : tr("Keys opens in your default browser. Make the same change there and sign."))),
+            signInRow(S, A, entryPath(variant, plan), false, tr("Wallet in another browser?"))),
           phoneForm(S, A, G, plan)];
         side = [ways(true)];
         break;
@@ -1549,10 +1550,10 @@ export function grantBody(S, A, o = {}) {
       // "Your wallet" card beside it (UI-04).
       const none = !list.length && !G.account && !G.wallet;
       main = [promise(false, plan, who, preview(S, G, plan)), joins, none
-        ? h("div.card.tight.mt24.mb16", { "data-answer": "" }, h("span.label", "No wallet in this browser"),
-          h("p.small", "Open this step where your wallet is, with a one-time link."), signInRow(S, A, entryPath(variant, plan), true),
-          h("div.btns.mt12", btn("Sign with your phone's wallet", { cls: "btn-sm btn-ghost", icon: "phone", on: phoneOpen(S, A, G) })), phoneForm(S, A, G, plan), which)
-        : h("div.card.tight.mt24.mb16", { "data-answer": "" }, h("span.label", "Your wallet"),
+        ? h("div.card.tight.mt24.mb16", { "data-answer": "" }, h("span.label", tr("No wallet in this browser")),
+          h("p.small", tr("Open this step where your wallet is, with a one-time link.")), signInRow(S, A, entryPath(variant, plan), true),
+          h("div.btns.mt12", btn(tr("Sign with your phone's wallet"), { cls: "btn-sm btn-ghost", icon: "phone", on: phoneOpen(S, A, G) })), phoneForm(S, A, G, plan), which)
+        : h("div.card.tight.mt24.mb16", { "data-answer": "" }, h("span.label", tr("Your wallet")),
           // "Each wallet supplies its own name and
           // icon" made a reader ask whether a fake wallet could show
           // MetaMask's name, and answered nothing.
@@ -1560,7 +1561,7 @@ export function grantBody(S, A, o = {}) {
           // (rc.9: the first screen within its 120 words at 1440).
           // rc.10: the phone beside them, as one more wallet.
           list.length ? h("div.wallets", list.map((w) => h("button.wallet", { type: "button", disabled: G.phase === "checking", onclick: () => connect(S, A, w) }, walletIcon(w), h("span", w.info.name, G.phase === "checking" && G.wallet === w ? h("small", "asking…") : null))), phoneTile(S, A, G))
-            : h("p.small", "No wallet found in this browser."), phoneForm(S, A, G, plan), which)];
+            : h("p.small", tr("No wallet found in this browser.")), phoneForm(S, A, G, plan), which)];
       // The other ways beside the wallets (rc.5: "show all options at
       // the same time"), under the card the wallet fills.
       side = [none ? null : accountCard(S, G), ways(none)];
@@ -1582,7 +1583,7 @@ export function grantBody(S, A, o = {}) {
       main = h("div.reviewflow", waiting ? null : promise(true, plan, who, preview(S, G, plan)), h(waiting ? "div.reviewact" : "div.mt20.reviewact",
         leftWarning(S, G), crossWallet(G),
         pooled(S, G, plan),
-        G.split && !waiting ? h("p.cap.mb12", h("a", { href: "#", onclick: (e) => { e.preventDefault(); if (G.phase === "signing") return; G.phase = "split"; G.split = null; G.draft = null; A.rerender(); } }, "Adjust shares")) : keepChoice(S, A, G, variant),
+        G.split && !waiting ? h("p.cap.mb12", h("a", { href: "#", onclick: (e) => { e.preventDefault(); if (G.phase === "signing") return; G.phase = "split"; G.split = null; G.draft = null; A.rerender(); } }, tr("Adjust shares"))) : keepChoice(S, A, G, variant),
         // The founding count stays at the moment of decision, above the checks, so nothing comes between them and the
         // button.
         joins && !waiting ? h("p.small.mb12.joins", joins.textContent) : null,
@@ -1590,18 +1591,18 @@ export function grantBody(S, A, o = {}) {
         // screen of a short laptop.
         // On the phone: the code, the link and the box for the signature
         // in the check's place, together (rc.10).
-        onPhone(G) ? [phoneSign(S, A, G, pubkeys), h("div.btns", h("button.btn.btn-quiet.alt", { type: "button", onclick: () => { resetFlow(S); A.rerender(); } }, "Use another wallet"))]
+        onPhone(G) ? [phoneSign(S, A, G, pubkeys), h("div.btns", h("button.btn.btn-quiet.alt", { type: "button", onclick: () => { resetFlow(S); A.rerender(); } }, tr("Use another wallet")))]
           : waiting ? null : checkCard(S, G, pubkeys, variant),
-        onPhone(G) ? null : waiting ? h("div.card.tight.row.mb16.waitcard", { role: "status", "data-answer": "" }, icon("busy", "g you"), G.checking ? h("div.grow", h("b", CHECKING)) : h("div.grow", h("b", `Waiting for ${name}…`), h("p.small.dim", codes.length ? ["Check the key ends in ", h("b.mono", codes.join(", ")), ", then press Sign there. Nothing is sent until you do."] : "Press Sign there. Nothing is sent until you do.")),
-          h("button.btn.btn-sm.btn-ghost", { type: "button", onclick: () => { resetFlow(S); A.rerender(); } }, "Cancel"))
+        onPhone(G) ? null : waiting ? h("div.card.tight.row.mb16.waitcard", { role: "status", "data-answer": "" }, icon("busy", "g you"), G.checking ? h("div.grow", h("b", CHECKING)) : h("div.grow", h("b", tr`Waiting for ${name}…`), h("p.small.dim", codes.length ? [tr("Check the key ends in "), h("b.mono", codes.join(", ")), ", then press Sign there. Nothing is sent until you do."] : tr("Press Sign there. Nothing is sent until you do."))),
+          h("button.btn.btn-sm.btn-ghost", { type: "button", onclick: () => { resetFlow(S); A.rerender(); } }, tr("Cancel")))
           // The second choice as text.
-          : h("div.btns", { "data-answer": "" }, signBtn(), h("button.btn.btn-quiet.alt", { type: "button", onclick: () => { resetFlow(S); A.rerender(); } }, "Use another wallet")),
+          : h("div.btns", { "data-answer": "" }, signBtn(), h("button.btn.btn-quiet.alt", { type: "button", onclick: () => { resetFlow(S); A.rerender(); } }, tr("Use another wallet"))),
         // No word of networks: the domain has no chainId (P53 §5.2,
         // eip712.rs), so the wallet never asks to switch (
         // the line raised a question nobody had).
         // Said under the button, so it stays on the first screen (B32);
         // the account card says it while it can't check the wallet.
-        G.acct && G.acct.wallets_known === false && G.acct.tdh_state !== "ZERO" && !unknown ? h("p.cap.mt8", "This validator can't see your identity's other wallets until it has downloaded Ethereum's history. You can still sign now.") : null,
+        G.acct && G.acct.wallets_known === false && G.acct.tdh_state !== "ZERO" && !unknown ? h("p.cap.mt8", tr("This validator can't see your identity's other wallets until it has downloaded Ethereum's history. You can still sign now.")) : null,
         // While the wallet is open, only its status.
         waiting || onPhone(G) ? null : otherWays(G.draft && G.draft.digest ? G.draft.digest : null)));
       // While the wallet is open the promise card isn't shown, so the
@@ -1618,7 +1619,7 @@ export function grantBody(S, A, o = {}) {
       main = h("div.reviewflow", h("div.reviewact",
         leftWarning(S, G), crossWallet(G),
         waitCard(S, G),
-        h("div.btns", { "data-answer": "" }, btn(onPhone(G) ? "Show the code" : `Open ${name} to sign`, { cls: "btn-primary", icon: onPhone(G) ? "phone" : "wallet", disabled: true }), h("button.btn.btn-quiet.alt", { type: "button", onclick: () => { resetFlow(S); A.rerender(); } }, "Use another wallet"))));
+        h("div.btns", { "data-answer": "" }, btn(onPhone(G) ? tr("Show the code") : tr`Open ${name} to sign`, { cls: "btn-primary", icon: onPhone(G) ? "phone" : "wallet", disabled: true }), h("button.btn.btn-quiet.alt", { type: "button", onclick: () => { resetFlow(S); A.rerender(); } }, tr("Use another wallet")))));
       side = [accountCard(S, G, preview(S, G, plan))];
       break;
     }
@@ -1635,91 +1636,91 @@ export function grantBody(S, A, o = {}) {
       main = [h("div.card.tight.mb16", h("b", `This identity already authorizes ${plural(G.others, "key")} on ${where}, in authorization #${v.auth_version || ""}.`),
           // Each computer signs only its own share ("more
           // computers means more risk?").
-          h("p.small.mt4", "Choose each computer's share of your identity."),
-          howBox("The shares add up to 100%. Each computer signs its own share, so one that's off leaves only that share unsigned that day.", "keys", "rules")),
+          h("p.small.mt4", tr("Choose each computer's share of your identity.")),
+          howBox(tr("The shares add up to 100%. Each computer signs its own share, so one that's off leaves only that share unsigned that day."), "keys", "rules")),
         leftWarning(S, G), crossWallet(G),
-        h("div.card", h("span.label", "Your identity's keys"), splitEditor(S, A, G.E, { noAdd: true, label: `Continue to ${name}`, onDone: (keys, pubkeys) => { G.split = { keys, pubkeys }; G.phase = "checking"; A.rerender(); draft(S, A); } })),
+        h("div.card", h("span.label", tr("Your identity's keys")), splitEditor(S, A, G.E, { noAdd: true, label: `Continue to ${name}`, onDone: (keys, pubkeys) => { G.split = { keys, pubkeys }; G.phase = "checking"; A.rerender(); draft(S, A); } })),
         // "Keep only", never "list only" (read as removing
         // the other computer by list).
-        h("div.card.tight.mt16", h("b", "Or keep only this computer's key"),
-          h("p.small.mt4", `${G.others === 1 ? "The other computer then stops" : "The other computers then stop"} signing for this identity from the day this authorization counts. Past signatures stay in the record.`),
-          h("div.btns.mt12", btn(`Remove ${them}`, { cls: "btn-sm btn-danger", on: () => { G.keep = false; G.split = null; G.phase = "checking"; A.rerender(); draft(S, A); } })))];
+        h("div.card.tight.mt16", h("b", tr("Or keep only this computer's key")),
+          h("p.small.mt4", tr`${G.others === 1 ? tr("The other computer then stops") : tr("The other computers then stop")} signing for this identity from the day this authorization counts. Past signatures stay in the record.`),
+          h("div.btns.mt12", btn(tr`Remove ${them}`, { cls: "btn-sm btn-danger", on: () => { G.keep = false; G.split = null; G.phase = "checking"; A.rerender(); draft(S, A); } })))];
       side = [accountCard(S, G, preview(S, G, plan))];
       break;
     }
     case "refused": {
-      main = [h("div.card.tight.bad-card.mb16", h("div.row", icon("alert", "g bad"), h("b", "This request doesn't look like a 6529 Validator authorization, so it wasn't sent to your wallet.")),
-          h("ul.list.tight.mt8", G.draft.problems.map((p) => h("li", icon("stop", "g bad"), h("span", `It ${p.replace(/^it /, "")}.`)))),
-          h("p.small.mt8", `Nothing was signed. Restart the validator service and try again. If it happens again, report it ${REPORT_WHERE}.`)),
-        h("div.btns", btn("Start again", { on: () => { resetFlow(S); A.rerender(); } }))];
+      main = [h("div.card.tight.bad-card.mb16", h("div.row", icon("alert", "g bad"), h("b", tr("This request doesn't look like a 6529 Validator authorization, so it wasn't sent to your wallet."))),
+          h("ul.list.tight.mt8", G.draft.problems.map((p) => h("li", icon("stop", "g bad"), h("span", tr`It ${p.replace(/^it /, "")}.`)))),
+          h("p.small.mt8", tr`Nothing was signed. Restart the validator service and try again. If it happens again, report it ${REPORT_WHERE}.`)),
+        h("div.btns", btn(tr("Start again"), { on: () => { resetFlow(S); A.rerender(); } }))];
       side = preview(S, G, plan);
       break;
     }
     case "wrongacct": case "contract": {
-      h1 = G.phase === "contract" ? "Sign with an ordinary wallet." : "Try a wallet in your identity.";
+      h1 = G.phase === "contract" ? tr("Sign with an ordinary wallet.") : tr("Try a wallet in your identity.");
       // B28's sentence once on the page, in the card that says
       // what counts (three times on one screen).
       // A vault, said as one ("smart contract" and
       // "multisig" were jargon, and a collector couldn't tell whether a
       // vault wallet ruled them out).
       // 20 words (docs/ui-words.md); the card under it says which wallet.
-      lede = G.phase === "contract" ? "A vault, such as a Safe, can't sign in this version. Sign with the ordinary wallet you use on 6529.io." : "Any TDH above zero is enough.";
-      main = [leftWarning(S, G), G.phase === "wrongacct" ? h("div.card.tight.bad-card.mb16", h("div.row", icon("info", "g bad"), h("b", G.acct && G.acct.delegate_only ? `${short(G.account)} is a wallet you only delegated to. Delegation doesn't make it part of your identity, so it can't authorize a validator.` : noTdhWords(S, G))),
-          h("p.small.mt8", onPhone(G) ? "Paste the address of another wallet in your identity." : `In ${name}, switch to another wallet in your identity, then connect again.`)) : null,
+      lede = G.phase === "contract" ? "A vault such as a Safe can't sign this authorization. Use an ordinary wallet in the same identity." : tr("Any TDH above zero is enough.");
+      main = [leftWarning(S, G), G.phase === "wrongacct" ? h("div.card.tight.bad-card.mb16", h("div.row", icon("info", "g bad"), h("b", G.acct && G.acct.delegate_only ? tr`${short(G.account)} is a wallet you only delegated to. Delegation doesn't make it part of your identity, so it can't authorize a validator.` : noTdhWords(S, G))),
+          h("p.small.mt8", onPhone(G) ? tr("Paste the address of another wallet in your identity.") : tr`In ${name}, switch to another wallet in your identity, then connect again.`)) : null,
         // From the phone, back to the box for the address, open.
-        h("div.btns", { "data-answer": "" }, btn(onPhone(G) ? "Paste another address" : "Connect again", { on: () => { const ph = onPhone(G); resetFlow(S); if (ph) S.gf.phoneForm = true; A.rerender(); } }))];
+        h("div.btns", { "data-answer": "" }, btn(onPhone(G) ? tr("Paste another address") : tr("Connect again"), { on: () => { const ph = onPhone(G); resetFlow(S); if (ph) S.gf.phoneForm = true; A.rerender(); } }))];
       // The answer, not a link to it (the card ended over
       // 400 px of nothing). A heading that says what the card says. One line each, the rest behind its How? (lean,
       // docs/ui-words.md); that any TDH counts is the lede's.
-      side = [h("div.card", h("span.label", "What counts as your identity"), h("ul.list.tight",
+      side = [h("div.card", h("span.label", tr("What counts as your identity")), h("ul.list.tight",
           // B28's sentence with the one under it wherever it
           // shows (two readers didn't know whether they
           // had ever consolidated).
-          h("li", icon("checkc", "g ok"), h("span", "Any of the wallets in the identity that holds your TDH. A wallet in no identity counts on its own: use the one with the most TDH.")),
+          h("li", icon("checkc", "g ok"), h("span", tr("Any of the wallets in the identity that holds your TDH. A wallet in no identity counts on its own: use the one with the most TDH."))),
           // the chain's most, where the node gives it (lib.js walletCap);
           // never a number of the page's own
           h("li", icon("checkc", "g ok"), h("span", capLine(walletCap(S)))),
-          h("li", icon("stop", "g dim"), h("div", h("span", "A vault such as a Safe can't sign in this version."), howBox("Sign with the ordinary wallet you use on 6529.io, if it's consolidated with the vault.", "keys", "authorize"))),
+          h("li", icon("stop", "g dim"), h("div", h("span", tr("A vault such as a Safe can't sign in this version.")), howBox("Use an ordinary wallet in the same identity as the vault.", "keys", "authorize"))),
           // Which wallet then (a collector mints with a
           // delegated wallet), never the struck "holds your cards" (B28), and
           // no "hot wallet" (jargon to a collector who had
           // delegated on 6529.io).
           // Two readers mint with a delegated wallet and
           // still didn't know which to use.
-          h("li", icon("stop", "g dim"), h("div", h("span", "A wallet you only delegated to can't sign."), howBox("A wallet you only delegated to on 6529.io, for example to mint, can't sign. Sign with the wallet you delegated from.", "keys", "authorize")))))];
+          h("li", icon("stop", "g dim"), h("div", h("span", tr("A wallet you only delegated to can't sign.")), howBox("Permission to mint does not authorize a validator. Use the wallet you delegated from if it belongs to this identity.", "keys", "authorize")))))];
       break;
     }
     case "rejected": {
       // What happened and Try again first, on the first screen
       // (the button sat at the fold under the quote).
       // Dashed and neutral: nothing is wrong.
-      main = [h("div.card.tight.dashed.mb16", h("div.row", icon("info", "g dim"), h("b", `You cancelled in ${name}. Nothing was signed.`)),
+      main = [h("div.card.tight.dashed.mb16", h("div.row", icon("info", "g dim"), h("b", tr`You cancelled in ${name}. Nothing was signed.`)),
           // rc.5 has no password to type ("locked" read as
           // one).
           // No date here (one date per page, the first
           // signature's, and that page comes after signing).
-          h("p.small.dim.mt8", variant === "setup" ? `Your key is still on ${machine(S).this}. Sign whenever you're ready.` : "Your current authorization stays as it is. Sign whenever you're ready.")),
-        h("div.btns.mb24", btn("Try again", { icon: "wallet", on: () => sign(S, A) }), btn("Later", { href: "/", cls: "btn-ghost" })),
-        variant === "setup" ? h("p.cap.mb16", "Later takes you to Today. You can come back to this step from there.") : null,
+          h("p.small.dim.mt8", variant === "setup" ? tr`Your key is still on ${machine(S).this}. Sign whenever you're ready.` : tr("Your current authorization stays as it is. Sign whenever you're ready."))),
+        h("div.btns.mb24", btn(tr("Try again"), { icon: "wallet", on: () => sign(S, A) }), btn(tr("Later"), { href: "/", cls: "btn-ghost" })),
+        variant === "setup" ? h("p.cap.mb16", tr("Later takes you to Today. You can come back to this step from there.")) : null,
         promise(true, plan, who, preview(S, G, plan))];
       // the connected card stays, so the column doesn't reflow between states
       side = [accountCard(S, G)];
       break;
     }
     case "unsupported": {
-      main = [h("div.card.tight.mb16", h("div.row", icon("info", "g dim"), h("b", "This wallet can't sign this kind of message.")),
+      main = [h("div.card.tight.mb16", h("div.row", icon("info", "g dim"), h("b", tr("This wallet can't sign this kind of message."))),
           h("p.small.dim.mt8", "Use MetaMask or Rabby, a hardware wallet through them, or the command line.")),
         terminal(),
-        h("div.btns.mt16", btn("Use another wallet", { cls: "btn-ghost", on: () => { resetFlow(S); A.rerender(); } }))];
+        h("div.btns.mt16", btn(tr("Use another wallet"), { cls: "btn-ghost", on: () => { resetFlow(S); A.rerender(); } }))];
       side = [accountCard(S, G, preview(S, G, plan))];
       break;
     }
     case "error": {
-      main = [h("div.card.tight.bad-card.mb16", h("b", !G.afterSign ? "That didn't work. Nothing was signed." : G.noAnswer ? "Your wallet signed, but the validator didn't answer." : "Your wallet signed, but the validator didn't take it."), h("p.small.mt8", G.msg || "")),
-        /another device prepared|stale|already/i.test(G.msg || "") ? h("p.cap.mb16", "Another device may have prepared an authorization. Wait for it to spread, then try again.") : null,
+      main = [h("div.card.tight.bad-card.mb16", h("b", !G.afterSign ? tr("That didn't work. Nothing was signed.") : G.noAnswer ? tr("Your wallet signed, but the validator didn't answer.") : tr("Your wallet signed, but the validator didn't take it.")), h("p.small.mt8", G.msg || "")),
+        /another device prepared|stale|already/i.test(G.msg || "") ? h("p.cap.mb16", tr("Another device may have prepared an authorization. Wait for it to spread, then try again.")) : null,
         // From the phone, back to the box with the address in it.
         G.msg === STALE_DRAFT ? staleBack(S, A, plan)
-          : h("div.btns", btn("Try again", { on: () => { const ph = onPhone(G) ? G.ph : null; resetFlow(S); if (ph) Object.assign(S.gf, { phoneForm: true, ph }); A.rerender(); } }))];
+          : h("div.btns", btn(tr("Try again"), { on: () => { const ph = onPhone(G) ? G.ph : null; resetFlow(S); if (ph) Object.assign(S.gf, { phoneForm: true, ph }); A.rerender(); } }))];
       side = preview(S, G, plan);
       break;
     }
@@ -1737,13 +1738,13 @@ export function grantBody(S, A, o = {}) {
       // name is the new one here.
       const flagKey = variant === "another" && plan.pubkeys && plan.pubkeys[0] ? { key: { pubkey: plan.pubkeys[0] } } : me;
       // Prose values left-aligned beside their labels (right-aligned two-line sentences).
-      main = [r.already_submitted ? h("p.small.mb16", { role: "status" }, "Your first send went through. The validator had it already.") : null,
+      main = [r.already_submitted ? h("p.small.mb16", { role: "status" }, tr("Your first send went through. The validator had it already.")) : null,
         h("div.card.tight.mb16", h("dl.kv.words",
-          h("dt", "Sent"), h("dd", S.session && S.session.mode === "sign_page" ? "The terminal that opened this page says whether the running validator has sent it to the other validators." : sentWords(peers, machine(S))),
+          h("dt", tr("Sent")), h("dd", S.session && S.session.mode === "sign_page" ? tr("The terminal that opened this page says whether the running validator has sent it to the other validators.") : sentWords(peers, machine(S))),
           // "Public part" and "internet address", as every other screen
           // says them.
           // The key by its code, as every setup screen shows it ("public part" was jargon to the artist).
-          h("dt", "Contains"), h("dd", n === 0 ? "Your wallet address and an empty key list." : `Your wallet address, ${n === 1 ? "the key's code and its share" : "the keys' codes and their shares"}. It doesn't contain your internet address or where you are.`))),
+          h("dt", tr("Contains")), h("dd", n === 0 ? tr("Your wallet address and an empty key list.") : tr`Your wallet address, ${n === 1 ? "the key's code and its share" : "the keys' codes and their shares"}. It doesn't contain your internet address or where you are.`))),
         // After a move, the old account's authorization (B24).
         // What is done, then what is left (all five lost
         // the thread of "stops using ... still lists it, so that key's share
@@ -1755,8 +1756,8 @@ export function grantBody(S, A, o = {}) {
         // All five saw a trap in the long sentence; what
         // this computer no longer does in the open, the old key's share
         // behind its How?.
-        variant === "move" && plan.from && G.retired !== false ? h("div.mb16", h("p.small", `${machine(S).This} no longer signs for ${short(plan.from)}${plan.retire && G.retired ? `, and its old key ${plan.replaces || ""} is retired` : ""}.`),
-          howBox(`That identity still lists ${plan.replaces ? `key ${plan.replaces}` : "the old key"}, so its share there goes unsigned until a wallet of that identity removes it in Keys.`, "keys", "lost")) : null,
+        variant === "move" && plan.from && G.retired !== false ? h("div.mb16", h("p.small", tr`${machine(S).This} no longer signs for ${short(plan.from)}${plan.retire && G.retired ? `, and its old key ${plan.replaces || ""} is retired` : ""}.`),
+          howBox(tr`That identity still lists ${plan.replaces ? `key ${plan.replaces}` : "the old key"}, so its share there goes unsigned until a wallet of that identity removes it in Keys.`, "keys", "lost")) : null,
         // A computer left signing for no account says what is next (B58),
         // with no role's name (the names belong to This
         // computer and Keys), and the record that stays.
@@ -1764,7 +1765,7 @@ export function grantBody(S, A, o = {}) {
         // whether to delete it).
         // When it stops is the headline's (rc.10: "From Sun 15 Nov, this
         // Mac signs for no account." said it again).
-        variant === "revoke" && (mine || !me || (!me.granted_for && !me.authorized_by)) ? h("p.small.mb16", `To sign for another identity, make a new key in Keys.${S.status && S.status.cycles && record(S).certs ? ` ${record(S).certs === 1 ? `The one day ${machine(S).this} signed stays` : `The ${record(S).certs} days ${machine(S).this} signed stay`} in the network's public record.` : ""}`) : null,
+        variant === "revoke" && (mine || !me || (!me.granted_for && !me.authorized_by)) ? h("p.small.mb16", tr`To sign for another identity, make a new key in Keys.${S.status && S.status.cycles && record(S).certs ? tr` ${record(S).certs === 1 ? `The one day ${machine(S).this} signed stays` : `The ${record(S).certs} days ${machine(S).this} signed stay`} in the network's public record.` : ""}`) : null,
         // The sign page's server stops once the grant is in: no button to
         // a page that no longer answers.
         // The account's other computers raise GRANT_CHANGED for it, as
@@ -1773,11 +1774,11 @@ export function grantBody(S, A, o = {}) {
         // key is the new one, so the holder checks it before That was me
         // (review 7).
         flagWords(S, variant, n, flagKey, plan.leaving) ? h("p.small.mb16", flagWords(S, variant, n, flagKey, plan.leaving)) : null,
-        S.session && S.session.mode === "sign_page" ? h("p.cap", "To open your validator's page, run validator open in a terminal.")
-          : variant === "revoke" && !plan.uninstall ? h("div.btns", { "data-answer": "" }, btn("Back to Today", { href: "/", arrow: true }))
+        S.session && S.session.mode === "sign_page" ? h("p.cap", tr("To open your validator's page, run validator open in a terminal."))
+          : variant === "revoke" && !plan.uninstall ? h("div.btns", { "data-answer": "" }, btn(tr("Back to Today"), { href: "/", arrow: true }))
             // Uninstall's second step comes next (rc.20).
-            : plan.uninstall ? h("div.btns", { "data-answer": "" }, btn("Back to Uninstall", { href: "/leave/uninstall", arrow: true }))
-            : h("div.btns", { "data-answer": "" }, btn("Back to Keys", { href: "/keys", arrow: true }))];
+            : plan.uninstall ? h("div.btns", { "data-answer": "" }, btn(tr("Back to Uninstall"), { href: "/leave/uninstall", arrow: true }))
+            : h("div.btns", { "data-answer": "" }, btn(tr("Back to Keys"), { href: "/keys", arrow: true }))];
       // The receipt replaces the request once it is signed.
       side = receiptCard(S, G);
       break;
@@ -1816,17 +1817,17 @@ export const pctsOf = (shares) => apportion(shares.map(Number), SHARE_TOTAL).map
 export const equalPcts = (n) => pctsOf(Array(n).fill(1));
 // The percentages typed, to shares out of 10,000: {shares} or {err}.
 export function sharesOf(pcts) {
-  if (!pcts.length) return { err: "An authorization needs at least one key." };
-  if (pcts.length > MAX_KEYS) return { err: `An authorization lists at most ${MAX_KEYS} keys.` };
+  if (!pcts.length) return { err: tr("An authorization needs at least one key.") };
+  if (pcts.length > MAX_KEYS) return { err: tr`An authorization lists at most ${MAX_KEYS} keys.` };
   const parts = [];
   for (const x of pcts) {
     const t = String(x).trim().replace(",", ".");
     if (!/^\d{1,3}(\.\d{1,2})?$/.test(t)) return { err: "Type each share as a percentage, such as 60 or 33.33." };
     parts.push(Math.round(Number(t) * 100));
   }
-  if (parts.some((p) => p < 1)) return { err: "Each key needs a share above 0%. To leave a key out, remove it." };
+  if (parts.some((p) => p < 1)) return { err: tr("Each key needs a share above 0%. To leave a key out, remove it.") };
   const total = parts.reduce((a, b) => a + b, 0);
-  if (total !== SHARE_TOTAL) return { err: `The shares add up to ${pctText(total)}. Make them add up to 100%.` };
+  if (total !== SHARE_TOTAL) return { err: tr`The shares add up to ${pctText(total)}. Make them add up to 100%.` };
   return { shares: parts };
 }
 // The other computer's key code, pasted: one line of JSON with its public
@@ -1835,17 +1836,17 @@ export function sharesOf(pcts) {
 // the proof itself when it drafts.
 export function parseKeyCode(text, account, listed) {
   const t = String(text || "").trim();
-  if (!t) return { err: "Paste the other computer's join code." };
-  if (/^[0-9a-f]{8}$/i.test(t)) return { err: "That's the key's 8-character code. Paste the whole join code, the long line the other computer shows." };
+  if (!t) return { err: tr("Paste the other computer's join code.") };
+  if (/^[0-9a-f]{8}$/i.test(t)) return { err: tr("That's the key's 8-character code. Paste the whole join code, the long line the other computer shows.") };
   const a = t.indexOf("{"), b = t.lastIndexOf("}");
   let v = null;
   try { v = a >= 0 && b > a ? JSON.parse(t.slice(a, b + 1)) : null; } catch (_) { v = null; }
-  if (!v || typeof v !== "object") return { err: "That isn't a join code. Copy the whole line the other computer shows." };
+  if (!v || typeof v !== "object") return { err: tr("That isn't a join code. Copy the whole line the other computer shows.") };
   const pubkey = String(v.pubkey || ""), pop = String(v.pop || ""), acct = String(v.account || "");
-  if (!/^0x[0-9a-f]{96}$/i.test(pubkey)) return { err: "The join code has no valid public key." };
-  if (!/^0x[0-9a-f]{192}$/i.test(pop)) return { err: "The join code has no valid proof that its computer holds the key." };
-  if (account && !sameKey(acct, account)) return { err: `This join code is for ${ADDRESS.test(acct) ? short(acct) : "another wallet"}. On the other computer, make it for ${short(account)}.` };
-  if ((listed || []).some((p) => sameKey(p, pubkey))) return { err: `Key ${keyCode(pubkey)} is already listed.` };
+  if (!/^0x[0-9a-f]{96}$/i.test(pubkey)) return { err: tr("The join code has no valid public key.") };
+  if (!/^0x[0-9a-f]{192}$/i.test(pop)) return { err: tr("The join code has no valid proof that its computer holds the key.") };
+  if (account && !sameKey(acct, account)) return { err: tr`This join code is for ${ADDRESS.test(acct) ? short(acct) : "another wallet"}. On the other computer, make it for ${short(account)}.` };
+  if ((listed || []).some((p) => sameKey(p, pubkey))) return { err: tr`Key ${keyCode(pubkey)} is already listed.` };
   return { pubkey, code: JSON.stringify({ pubkey, pop, account: acct }) };
 }
 // The public key of one of this machine's keys, by keyId.
@@ -1885,15 +1886,15 @@ export function splitEditor(S, A, E, o = {}) {
     const inp = h("input.input.pctin", { type: "text", inputmode: "decimal", id: `pct-${i}`, value: r.pct, "aria-label": `${r.mine ? O.This : r.pubkey ? keyName(S, r.pubkey) : "Another computer"}${r.pubkey ? `, key ${keyCode(r.pubkey)}` : ""}: share in percent` });
     inp.addEventListener("input", () => { r.pct = inp.value; A.update(); });
     return h("div.splitrow",
-      h("div.who", h("div.wname", h("span", r.mine ? keyNameOf(S, r.pubkey) || O.device : r.pubkey ? keyName(S, r.pubkey) : "Another computer"), r.mine && (keyNameOf(S, r.pubkey) || O.device !== O.This) ? h("span.tag", O.This) : null),
-        r.pubkey ? keycode(r.pubkey) : h("span.cap", "key code not known")),
+      h("div.who", h("div.wname", h("span", r.mine ? keyNameOf(S, r.pubkey) || O.device : r.pubkey ? keyName(S, r.pubkey) : tr("Another computer")), r.mine && (keyNameOf(S, r.pubkey) || O.device !== O.This) ? h("span.tag", O.This) : null),
+        r.pubkey ? keycode(r.pubkey) : h("span.cap", tr("key code not known"))),
       h("div.pctbox", inp, h("span", "%")),
       // Percentages only ("share 6,000" beside "60 %");
       // the wallet's own numbers are said on the review.
       h("span.cap.sharev", ""),
-      E.rows.length > 1 ? h("button.btn.btn-sm.btn-quiet", { type: "button", "aria-label": r.pubkey ? `Remove key ${keyCode(r.pubkey)}` : "Remove this key", onclick: () => { E.rows.splice(i, 1); A.rerender(); } }, "Remove") : h("span"));
+      E.rows.length > 1 ? h("button.btn.btn-sm.btn-quiet", { type: "button", "aria-label": r.pubkey ? tr`Remove key ${keyCode(r.pubkey)}` : tr("Remove this key"), onclick: () => { E.rows.splice(i, 1); A.rerender(); } }, tr("Remove")) : h("span"));
   });
-  const ta = h("textarea.input.codein", { id: "keycode-add", rows: "3", spellcheck: "false", placeholder: "Paste the join code from the other computer", "aria-label": "The other computer's join code" });
+  const ta = h("textarea.input.codein", { id: "keycode-add", rows: "3", spellcheck: "false", placeholder: tr("Paste the join code from the other computer"), "aria-label": tr("The other computer's join code") });
   ta.value = E.add || "";
   ta.addEventListener("input", () => { E.add = ta.value; });
   const add = () => {
@@ -1913,15 +1914,15 @@ export function splitEditor(S, A, E, o = {}) {
     E.note ? h("p.small.mb16", E.note) : null,
     h("div.splitrows", rows),
     res.err ? h("p.small.bad.mt12", { "data-live": "split" }, res.err)
-      : h("p.cap.mt12", { "data-live": "split" }, "They add up to 100%."),
-    E.rows.length > 1 ? h("div.btns.mt8", btn("Split equally", { cls: "btn-sm btn-ghost", on: equal })) : null,
+      : h("p.cap.mt12", { "data-live": "split" }, tr("They add up to 100%.")),
+    E.rows.length > 1 ? h("div.btns.mt8", btn(tr("Split equally"), { cls: "btn-sm btn-ghost", on: equal })) : null,
     o.noAdd ? null : h("div.addkey.mt20",
-      h("label.field", { for: "keycode-add" }, h("span", "Join code"), ta),
+      h("label.field", { for: "keycode-add" }, h("span", tr("Join code")), ta),
       E.addErr ? h("p.small.bad.mt8", E.addErr) : null,
-      h("div.btns.mt8", btn("Add this key", { cls: "btn-sm btn-ghost", icon: "plus", on: add }))),
-    h("p.cap.mt20", `${E.version ? `The new authorization counts from the next day and replaces authorization #${E.version}.` : "The authorization counts from the next day."} Anyone can see its keys and their shares.`),
-    h("div.btns.mt12", btn(o.label || "Review and sign", { icon: "wallet", disabled: !res.shares, on: () => res.shares && o.onDone(E.rows.map((r, i) => [r.code || r.id, res.shares[i]]), E.rows.map((r) => r.pubkey), res.shares) }),
-      o.cancel ? h("button.btn.btn-quiet", { type: "button", onclick: o.cancel }, "Cancel") : null));
+      h("div.btns.mt8", btn(tr("Add this key"), { cls: "btn-sm btn-ghost", icon: "plus", on: add }))),
+    h("p.cap.mt20", tr`${E.version ? `The new authorization counts from the next day and replaces authorization #${E.version}.` : tr("The authorization counts from the next day.")} Anyone can see its keys and their shares.`),
+    h("div.btns.mt12", btn(o.label || tr("Review and sign"), { icon: "wallet", disabled: !res.shares, on: () => res.shares && o.onDone(E.rows.map((r, i) => [r.code || r.id, res.shares[i]]), E.rows.map((r) => r.pubkey), res.shares) }),
+      o.cancel ? h("button.btn.btn-quiet", { type: "button", onclick: o.cancel }, tr("Cancel")) : null));
 }
 
 // This computer's key code for an account, to add it from another computer
@@ -1930,7 +1931,7 @@ function fromOther(S, A, G) {
   const me = S.status && S.status.keys[0];
   if (!me) return null;
   const X = G.other || (G.other = { account: "", code: null, err: null });
-  const inp = h("input.input", { type: "text", id: "other-account", spellcheck: "false", placeholder: "0x… a wallet in your identity", value: X.account, "aria-label": "A wallet in your identity" });
+  const inp = h("input.input", { type: "text", id: "other-account", spellcheck: "false", placeholder: tr("0x… a wallet in your identity"), value: X.account, "aria-label": tr("A wallet in your identity") });
   inp.addEventListener("input", () => { X.account = inp.value.trim(); });
   const show = async () => {
     X.err = null; X.code = null;
@@ -1946,20 +1947,20 @@ function fromOther(S, A, G) {
     // in order (four readers met "join code" with
     // nothing saying what it is; "Its wallet" was ambiguous).
     // The question is the fold's summary, so the steps.
-    h("p.small", "Paste the address of a wallet in your identity below. This page then shows this computer's join code. On the other computer, open Keys › Add a computer and paste it there. Your wallet signs once there, and this computer signs its share from the next day."),
-    h("label.field.mt12", { for: "other-account" }, h("span", "A wallet in your identity"), inp),
-    h("div.btns.mt8", btn("Show this computer's join code", { cls: "btn-sm btn-ghost", on: show })),
+    h("p.small", tr("Paste the address of a wallet in your identity below. This page then shows this computer's join code. On the other computer, open Keys › Add a computer and paste it there. Your wallet signs once there, and this computer signs its share from the next day.")),
+    h("label.field.mt12", { for: "other-account" }, h("span", tr("A wallet in your identity")), inp),
+    h("div.btns.mt8", btn(tr("Show this computer's join code"), { cls: "btn-sm btn-ghost", on: show })),
     X.err ? h("p.small.bad.mt8", X.err) : null,
-    X.code ? [h("p.cap.mt12", `The join code of key ${keyCode(me.key.pubkey)}, for ${short(X.account)}. It holds the key's public part, a proof that this computer has the key, and your wallet's address. None of it can sign anything, so it's safe to copy.`), h("pre.codebox", X.code),
-      h("div.btns.mt8", btn("Copy the join code", { cls: "btn-sm btn-ghost", icon: "copy", on: async () => { const ok = await copyText(X.code); A.flash(ok ? "Copied. Paste it on the other computer." : "Couldn't copy here. Select the text and copy it.", !ok); } }))] : null);
+    X.code ? [h("p.cap.mt12", tr`The join code of key ${keyCode(me.key.pubkey)}, for ${short(X.account)}. It holds the key's public part, a proof that this computer has the key, and your wallet's address. None of it can sign anything, so it's safe to copy.`), h("pre.codebox", X.code),
+      h("div.btns.mt8", btn(tr("Copy the join code"), { cls: "btn-sm btn-ghost", icon: "copy", on: async () => { const ok = await copyText(X.code); A.flash(ok ? tr("Copied. Paste it on the other computer.") : tr("Couldn't copy here. Select the text and copy it."), !ok); } }))] : null);
 }
 
 // rc.26: the connected wallet left the account (AccountView.departed): said
 // before the wallet signs, never refused (the holder may mean it).
 export function leftWarning(S, G) {
   if (!G.left || !G.account) return null;
-  return h("div.card.tight.bad-card.mb16", h("b", `${short(G.account)} left your identity.`),
-    h("p.small.mt4", "An authorization it signs doesn't count for your identity any more. To change your identity's keys, use a wallet still in it."));
+  return h("div.card.tight.bad-card.mb16", h("b", tr`${short(G.account)} left your identity.`),
+    h("p.small.mt4", tr("An authorization it signs doesn't count for your identity any more. To change your identity's keys, use a wallet still in it.")));
 }
 // What the holder signs differs from what the account now has (B32): the
 // account's authorization is another wallet's, or this validator can't
@@ -1970,7 +1971,7 @@ function crossWallet(G) {
   const ag = a.account_grant;
   if (ag && !sameKey(ag.account, G.account) && (ag.keys || []).length) {
     return h("div.card.tight.mb16", h("b", `Your identity's current authorization, #${ag.auth_version}, is from ${short(ag.account)} and lists ${plural(ag.keys.length, "key")}.`),
-      h("p.small.mt4", `An authorization from ${short(G.account)} replaces it and can't keep those keys, because each key's proof is made for the wallet that signs. To keep them, connect ${short(ag.account)} instead.`));
+      h("p.small.mt4", tr`An authorization from ${short(G.account)} replaces it and can't keep those keys, because each key's proof is made for the wallet that signs. To keep them, connect ${short(ag.account)} instead.`));
   }
   return null;
 }
@@ -1992,11 +1993,11 @@ export function pooled(S, G, plan) {
   const ours = (w) => sameKey(w, G.account) || ((G.acct && G.acct.wallets) || []).some((x) => sameKey(x, w));
   const hit = ks.find((k) => ids.some((id) => sameKey(id, k.key.key_id)) && holder(k) && G.account && !ours(holder(k)));
   if (!hit) return null;
-  return h("div.card.tight.bad-card.mb16", h("b", `Key ${keyCode(hit.key.pubkey)} is still in ${short(holder(hit))}'s authorization.`),
+  return h("div.card.tight.bad-card.mb16", h("b", tr`Key ${keyCode(hit.key.pubkey)} is still in ${short(holder(hit))}'s authorization.`),
     // "two accounts list this computer's key" left four
     // readers asking how, and which wallet fixes it.
-    h("p.small.mt4", "Another identity already lists this computer's key. If this identity lists it too, the key counts for neither until one removes it in Keys. Sign with a wallet of the identity this computer signs for, or make a new key first."),
-    h("div.btns.mt8", btn(`Withdraw it from ${short(holder(hit))}`, { cls: "btn-sm btn-ghost", href: "/keys/stop" })));
+    h("p.small.mt4", tr("Another identity already lists this computer's key. If this identity lists it too, the key counts for neither until one removes it in Keys. Sign with a wallet of the identity this computer signs for, or make a new key first.")),
+    h("div.btns.mt8", btn(tr`Withdraw it from ${short(holder(hit))}`, { cls: "btn-sm btn-ghost", href: "/keys/stop" })));
 }
 
 // "It lists 5e6f7a8b instead of 9f3a2c71": the new key from the plan, the
@@ -2004,9 +2005,9 @@ export function pooled(S, G, plan) {
 export function replaceLine(plan, me) {
   const fresh = plan && plan.pubkeys && plan.pubkeys[0] ? keyCode(plan.pubkeys[0]) : null;
   const old = plan && plan.replaces ? plan.replaces : me && fresh && keyCode(me.key.pubkey) !== fresh ? keyCode(me.key.pubkey) : null;
-  if (fresh && old) return `It lists ${fresh} instead of ${old}.`;
-  if (fresh) return `It lists ${fresh}, the new key.`;
-  return "It lists the new key instead of the old one.";
+  if (fresh && old) return tr`It lists ${fresh} instead of ${old}.`;
+  if (fresh) return tr`It lists ${fresh}, the new key.`;
+  return tr("It lists the new key instead of the old one.");
 }
 
 // /grant: opened from Keys (add, replace, stop) or `validator grant sign-page`.
@@ -2023,15 +2024,15 @@ export function grantPage(S, A) {
     const g = latestGrant(S);
     const main = h("main#main.anim", { tabindex: "-1" }, h("div.wrap", h("section.setup.wide", h("div",
       h("span.label.rise", { "data-answer": "" }, `Authorization #${g.auth_version}`),
-      h("h1.display.rise.d1.mt14", { "data-answer": "" }, "This computer's key is already authorized."),
+      h("h1.display.rise.d1.mt14", { "data-answer": "" }, tr("This computer's key is already authorized.")),
       // 20 words at most (docs/ui-words.md); adding a computer is Keys'.
       h("p.lede.rise.d2.mb24", { "data-answer": "" }, `Authorization #${g.auth_version} lists ${keyCode(me.key.pubkey)}, so there is nothing to sign.`),
       // "Keys authorized" ("Keys it lists" was an odd
       // phrase).
-      h("div.btns", { "data-answer": "" }, btn("Back to Keys", { href: "/keys", arrow: true }))), h("aside.side.rise.d3", h("div.card", h("span.label", "Keys authorized"), h("p.small", plural((g.keys || []).length, "key")), h("p.cap.mt8", "Your wallet decides which keys count. Every change is one new signature, and the newest replaces the last."))))));
+      h("div.btns", { "data-answer": "" }, btn(tr("Back to Keys"), { href: "/keys", arrow: true }))), h("aside.side.rise.d3", h("div.card", h("span.label", tr("Keys authorized")), h("p.small", plural((g.keys || []).length, "key")), h("p.cap.mt8", tr("Your wallet decides which keys count. Every change is one new signature, and the newest replaces the last.")))))));
     // Nothing to sign here, so the footer that says "This page asks your
     // wallet to sign one message" gives way to the anti-scam line alone.
-    return { top: { crumb: "Authorize keys", plain: true }, main, foot: { minimal: true }, title: "Authorize keys" };
+    return { top: { crumb: tr("Authorize keys"), plain: true }, main, foot: { minimal: true }, title: tr("Authorize keys") };
   }
   const b = grantBody(S, A, {});
   // Once signed, the eyebrow names the authorization just made, the same
@@ -2046,26 +2047,26 @@ export function grantPage(S, A) {
   // costs (docs/ui-words.md: 28 to 40 words on Keys'
   // wallet steps). What each key's share is, the preview shows.
   const T = {
-    setup: ["Authorize this key", "Your wallet signs one message. It lets this validator key sign your identity's daily TDH result."],
-    cli: ["Authorize this key", S.session && S.session.account ? `This computer's key needs one signature from ${short(S.session.account)}.` : "This computer's key needs one signature from a wallet in your identity."],
-    add: ["Add this computer", "It lists your keys and this computer's."],
+    setup: [tr("Authorize this key"), tr("Your wallet signs one message. It lets this validator key sign your identity's daily TDH result.")],
+    cli: [tr("Authorize this key"), S.session && S.session.account ? tr`This computer's key needs one signature from ${short(S.session.account)}.` : tr("This computer's key needs one signature from a wallet in your identity.")],
+    add: [tr("Add this computer"), tr("It lists your keys and this computer's.")],
     // The old key's code from the plan, made before the grant: after it the
     // machine's first key is the new one ("It
     // lists the new key instead of e5d35c73", the new key's own code).
-    replace: ["Authorize the new key", replaceLine(plan, me)],
+    replace: [tr("Authorize the new key"), replaceLine(plan, me)],
     // The protocol's sentence stays (B29), and what an empty list under it
     // means is said under the preview's empty list (preview: signing "these keys may sign" to stop read as the
     // opposite of the wish). One name for it everywhere, "Stop your keys".
-    revoke: ["Stop your keys", "Your wallet signs a new authorization that lists no keys."],
+    revoke: [tr("Stop your keys"), tr("Your wallet signs a new authorization that lists no keys.")],
     // One label for changing shares ("Change the keys",
     // "Change the split" and Replace read as the same thing).
-    edit: plan.leaving ? ["Stop this computer's key", `It lists only ${plan.keys.length === 1 ? "your other computer's key" : "your other computers' keys"}.`]
-      : [plan.adding ? "Add a computer" : "Change shares", `It lists ${plural(plan.keys.length, "key")}, each with the share you chose.`],
-    move: ["Sign for another identity", "Connect a wallet of the identity this computer joins."],
-    drop: ["Keep only this computer's key", "It lists only this computer's key."],
+    edit: plan.leaving ? [tr("Stop this computer's key"), tr`It lists only ${plan.keys.length === 1 ? "your other computer's key" : "your other computers' keys"}.`]
+      : [plan.adding ? tr("Add a computer") : tr("Change shares"), tr`It lists ${plural(plan.keys.length, "key")}, each with the share you chose.`],
+    move: [tr("Sign for another identity"), tr("Connect a wallet of the identity this computer joins.")],
+    drop: [tr("Keep only this computer's key"), tr("It lists only this computer's key.")],
     // 0.31.7, the family pack, on one page: the key is made once the wallet
     // is known.
-    another: ["Add another identity", `${machine(S).This} makes a new key for it, and that identity's wallet authorizes the key. Your own key keeps signing.`],
+    another: [tr("Add another identity"), tr`${machine(S).This} makes a new key for it, and that identity's wallet authorizes the key. Your own key keeps signing.`],
   }[v] || ["Authorize keys", ""];
   // The name typed for the account being added, else its address.
   const added = v === "another" ? (String(plan.name || "").trim() || (G.account ? short(G.account) : "that identity")) : null;
@@ -2078,26 +2079,26 @@ export function grantPage(S, A) {
   // ("Done." twice). A stop ends on what it did, with no closing
   // line.
   const first = G.phase === "done" && (v === "cli" || v === "setup") && next === 1;
-  const doneH1 = G.phase === "done" ? (v === "replace" ? `The new key signs from ${from}.` : v === "revoke" ? `Your keys stop signing on ${from}.` : first ? "You're a validator."
-    : v === "edit" && plan.leaving ? `This computer's key stops signing on ${from}.`
-    : v === "add" || (v === "edit" && plan.adding) ? (nk > 2 ? `Your ${nk} computers sign from ${from}.` : `Both computers sign from ${from}.`) : v === "edit" ? `The new shares count from ${from}.`
-      : v === "move" ? `This computer signs for ${G.account ? short(G.account) : "that identity"} from ${from}.` : v === "drop" ? `Only this computer's key signs from ${from}.`
-        : v === "another" ? `${machine(S).This} signs for ${added} from ${from}.` : `Your authorization counts from ${from}.`) : null;
+  const doneH1 = G.phase === "done" ? (v === "replace" ? tr`The new key signs from ${from}.` : v === "revoke" ? tr`Your keys stop signing on ${from}.` : first ? tr("You're a validator.")
+    : v === "edit" && plan.leaving ? tr`This computer's key stops signing on ${from}.`
+    : v === "add" || (v === "edit" && plan.adding) ? (nk > 2 ? tr`Your ${nk} computers sign from ${from}.` : tr`Both computers sign from ${from}.`) : v === "edit" ? tr`The new shares count from ${from}.`
+      : v === "move" ? tr`This computer signs for ${G.account ? short(G.account) : "that identity"} from ${from}.` : v === "drop" ? tr`Only this computer's key signs from ${from}.`
+        : v === "another" ? tr`${machine(S).This} signs for ${added} from ${from}.` : tr`Your authorization counts from ${from}.`) : null;
   // What the authorization lists; the account is the eyebrow's and the day
   // the headline's (B58: "Done. No key signs from Mon 2 Nov." named
   // no account), in 20 words (docs/ui-words.md: 30).
   // A key not retired yet is a step the holder takes, so it stays here.
-  const what = v === "revoke" ? "The new authorization lists no keys."
-    : v === "edit" && plan.leaving ? `It lists only ${nk === 1 ? "your other computer's key" : "your other computers' keys"}.`
+  const what = v === "revoke" ? tr("The new authorization lists no keys.")
+    : v === "edit" && plan.leaving ? tr`It lists only ${nk === 1 ? "your other computer's key" : "your other computers' keys"}.`
     : v === "replace" ? replaceLine(plan, me)
-      : v === "move" ? `It lists ${plural(nk, "key")}, ${splitWords(G)}.${plan.retire && G.retired === false ? ` The old key, ${plan.replaces || ""}, isn't retired yet. Retire it in Keys before ${from}, or it goes on signing for ${plan.from ? short(plan.from) : "the old identity"}.` : ""}`
-        : nk > 1 ? `It lists ${plural(nk, "key")}, ${splitWords(G)}.`
-          : first ? `It lists this computer's key, which signs for this identity from ${from}.` : v === "another" ? "It lists this computer's new key." : "It lists this computer's key.";
+      : v === "move" ? tr`It lists ${plural(nk, "key")}, ${splitWords(G)}.${plan.retire && G.retired === false ? ` The old key, ${plan.replaces || ""}, isn't retired yet. Retire it in Keys before ${from}, or it goes on signing for ${plan.from ? short(plan.from) : "the old identity"}.` : ""}`
+        : nk > 1 ? tr`It lists ${plural(nk, "key")}, ${splitWords(G)}.`
+          : first ? tr`It lists this computer's key, which signs for this identity from ${from}.` : v === "another" ? tr("It lists this computer's new key.") : tr("It lists this computer's key.");
   const doneLede = G.phase === "done" ? `${what} It cost no gas.` : null;
   const main = h("main#main.anim", { tabindex: "-1" }, h("div.wrap", h("section.setup.wide",
     // The address keeps its case in an uppercase eyebrow (
     // "FOR 0XF39F…2266").
-    h("div", h("span.label.rise", { "data-answer": "" }, next ? [`Authorization #${next}`, G.account ? [" · for ", h("span.nocase", short(G.account))] : null] : "Authorize keys"),
+    h("div", h("span.label.rise", { "data-answer": "" }, next ? [`Authorization #${next}`, G.account ? [" · for ", h("span.nocase", short(G.account))] : null] : tr("Authorize keys")),
       h("h1.display.rise.d1.mt14", { "data-answer": "" }, doneH1 || b.h1 || `${T[0]}.`),
       // "It replaces" only where there is one to replace.
       // That #n replaces the last one, where nothing else on the page says
@@ -2108,7 +2109,7 @@ export function grantPage(S, A) {
       // replaces, in the screen's words (docs/ui-words.md: 120 on the first
       // screen, once the eyebrow names the number, LB17).
       h("p.lede.rise.d2.mb24", { "data-answer": "" }, doneLede || b.lede || (next != null && next > 1 && G.phase !== "split" && v !== "revoke"
-        ? `${v === "add" ? "" : `${T[1]} `}It replaces #${next - 1} from the next day and costs no gas.` : `${T[1]} It costs no gas.`)),
+        ? `${v === "add" ? "" : `${T[1]} `}It replaces #${next - 1} from the next day and costs no gas.` : tr`${T[1]} It costs no gas.`)),
       // 0.31.7: adding another account, what sharing this computer means and
       // its name here, then the wallet; once signed, the account in one
       // line, so a wrong wallet is easy to spot.
@@ -2118,15 +2119,15 @@ export function grantPage(S, A) {
       v === "another" && G.phase !== "done" ? addHead(S, plan) : null,
       v === "another" && G.phase === "done" ? addedLine(G.acct, (plan.pubkeys || [])[0], G.account) : null,
       b.main),
-    h("aside.side.rise.d3", v === "another" ? h("div.card.mb16.fpdesk", h("span.label", `Identities on ${machine(S).this}`), places(),
-      h("p.cap.mt8", `Up to ${MAX_ACCOUNTS} identities, each with its own key on ${machine(S).this}. A key belongs to one identity only.`)) : null, b.side))));
+    h("aside.side.rise.d3", v === "another" ? h("div.card.mb16.fpdesk", h("span.label", tr`Identities on ${machine(S).this}`), places(),
+      h("p.cap.mt8", tr`Up to ${MAX_ACCOUNTS} identities, each with its own key on ${machine(S).this}. A key belongs to one identity only.`)) : null, b.side))));
   // On the validator's own page the nav stays (after signing
   // the page lost its way back); the CLI's sign page has none to show.
   const own = S.session && S.session.mode === "node";
   // One footer under the app's top bar (the setup
   // footer sat under the app's own bar); the CLI's sign page keeps the
   // setup footer, which says what the page asks.
-  return { top: own ? { on: "keys" } : { crumb: "Authorize keys", plain: true }, main, foot: own ? undefined : { setup: true, grant: true }, title: "Authorize keys", tab: own ? "keys" : undefined };
+  return { top: own ? { on: "keys" } : { crumb: tr("Authorize keys"), plain: true }, main, foot: own ? undefined : { setup: true, grant: true }, title: tr("Authorize keys"), tab: own ? "keys" : undefined };
 }
 
 export { copyText, rich, keycode };

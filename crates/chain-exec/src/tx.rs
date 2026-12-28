@@ -24,7 +24,8 @@
 //!    (`money::signed_before_check`, 0x290E, header field 1); from rule
 //!    version 18 a key-type-2 CAPABILITY_GRANT at a champion signed below
 //!    18 (`champions::signed_before_keys`, 0x315B, header field 1); the
-//!    claim's items (`handlers::pending::check_items`);
+//!    claim's items (`handlers::pending::check_items`) or a delivery
+//!    claim's earned job (`jobs::check_claim`);
 //!    section 6's fee coverage and the fee allowance (`fees::cover`,
 //!    `fees::check`); the work bound; and section 6's block budget
 //!    (`fees::block_budget`, 0x030B). The work bound: the largest opWork
@@ -46,7 +47,8 @@
 //!    handler does. A co-signer is a member a SHARED_CREATE or POLICY_SET
 //!    found proven, so its Receivable is already there and adds no state.
 //!    Then `reserve` leaves the payer (`fees::take_reserve`); a claim's
-//!    handler takes it from the claimed total instead.
+//!    handler takes it from the claimed total instead. A self-paid
+//!    delivery job settlement reserves after returning the escrow.
 //! 4. Step 10: the handler, in an overlay of its own, under 5.4's meter
 //!    (`meter`): its base opWork when it starts, each extra at the point
 //!    its text names, a list's work item by item, and each write's state
@@ -421,7 +423,7 @@ pub fn execute_signed<V: StateView + ?Sized>(
     a: &Admitted,
     cosigners: &[[u8; 20]],
 ) -> Result<TxOutcome, ExecError> {
-    if !handlers::supports(&a.op) {
+    if !handlers::supports_in(&a.op, &env.params.rules) {
         return Err(ExecError::unsupported_op(a.op.code()));
     }
     let op_work = start_op_work(a, &env.params.rules)?;
@@ -551,20 +553,93 @@ fn execute_charged_at<V: StateView + ?Sized>(
     fee: &FeeStep<'_>,
     ordered: Option<crate::ordered::Dispatch<'_>>,
 ) -> Result<TxOutcome, ExecError> {
+    if a.op.code() == chain_tx::actions::FOLLOW {
+        // A reader without the accepted branch cannot charge a valid caller.
+        // The branch belongs to the parent and position bound by the frame.
+        let unavailable = TxOutcome::Inadmissible(Reject::new(codes::NOT_RELEASED));
+        let Some(position) = fee.champion_position() else { return Ok(unavailable) };
+        let Some(history) = position.timeline() else { return Ok(unavailable) };
+        let Some(body) = follow_body(env, a) else { return Ok(unavailable) };
+        let branch = handlers::standing::follow::Input {
+            parent: history.parent(),
+            history: history.view(),
+            verifier: position.bls,
+        };
+        return execute_via(view, env, rosters, a, cosigners, listed, fee, ordered, |s, cx| {
+            if !position.matches(cx)
+                || position.op != chain_tx::actions::FOLLOW
+                || position.op_version() != 1
+                || position.admitted_body() != body.value()
+                || position.ordinal != 0
+                || position.is_member_draft()
+                || position.is_wallet_preview()
+            {
+                return Err(ExecError::Invariant("store evidence for another transaction").into());
+            }
+            body.check(cx.header, cx.params)?;
+            handlers::standing::follow::run(s, cx, body.value(), &branch)
+        });
+    }
+    execute_via(view, env, rosters, a, cosigners, listed, fee, ordered, |s, cx| handlers::run(s, cx, &a.op))
+}
+
+fn follow_body<'a>(env: &Env<'_>, a: &'a Admitted) -> Option<&'a chain_tx::devnet::Body> {
+    let Op::Devnet(body) = &a.op else { return None };
+    (a.op.code() == chain_tx::actions::FOLLOW
+        && chain_tx::actions::active(env.params)
+        && a.tx.op_version == 1
+        && body.value() == &a.tx.body
+        && body.row().code == a.tx.op_type)
+        .then_some(body)
+}
+
+/// Explicit fixture input to compare against the frame's bound history.
+/// The extra input belongs to the executor, never to the signed body.
+/// All ordinary admission, fee, nonce, conflict and write checks are shared.
+#[cfg(feature = "test-clock")]
+pub fn execute_follow<V: StateView + ?Sized>(
+    view: &V,
+    env: &Env<'_>,
+    a: &Admitted,
+    cosigners: &[[u8; 20]],
+    fee: &FeeStep<'_>,
+    branch: &handlers::standing::follow::Input<'_>,
+) -> Result<TxOutcome, ExecError> {
+    let Some(body) = follow_body(env, a) else {
+        return Ok(TxOutcome::Inadmissible(Reject::new(codes::NOT_RELEASED)));
+    };
+    execute_via(view, env, &NoRosters, a, cosigners, &[], fee, None, |s, cx| {
+        body.check(cx.header, cx.params)?;
+        handlers::standing::follow::run(s, cx, body.value(), branch)
+    })
+}
+
+#[allow(clippy::too_many_arguments)]
+fn execute_via<V: StateView + ?Sized>(
+    view: &V,
+    env: &Env<'_>,
+    rosters: &dyn RosterLists,
+    a: &Admitted,
+    cosigners: &[[u8; 20]],
+    listed: &[ListEntry],
+    fee: &FeeStep<'_>,
+    ordered: Option<crate::ordered::Dispatch<'_>>,
+    handler: impl FnOnce(&mut dyn StateWrite, &Cx<'_>) -> Result<(), Fail>,
+) -> Result<TxOutcome, ExecError> {
     // The fee step's Rules and the block's Params come from one rule set:
     // the values both hold must agree (`Params::agrees_with`).
     if !env.params.agrees_with(fee.rules) {
         return Err(ExecError::Invariant("Params and Rules of different rule sets"));
     }
-    if ordered.is_none() && crate::ordered::needs(a) {
+    if ordered.is_none() && crate::ordered::needs_in(a, &env.params.rules) {
         return Ok(TxOutcome::Inadmissible(Reject::new(codes::NOT_RELEASED)));
     }
-    if !handlers::supports(&a.op) {
+    if !handlers::supports_in(&a.op, &env.params.rules) {
         return Err(ExecError::unsupported_op(a.op.code()));
     }
     let op_work = start_op_work(a, &env.params.rules)?;
     let op_work = handlers::standing::price_used(view, &a.op, op_work)?;
-    run_in(view, env, rosters, a, cosigners, listed, op_work, Some(fee), ordered, |s, cx| handlers::run(s, cx, &a.op))
+    run_in(view, env, rosters, a, cosigners, listed, op_work, Some(fee), ordered, handler)
 }
 
 /// `execute_charged` with the handler and the base opWork given: the seam
@@ -844,8 +919,8 @@ where
             Err(Fail::Stop(e)) => return Err(e),
         }
     }
-    if (crate::ordered::needs(a) && ordered.is_none())
-        || ordered.as_ref().is_some_and(|d| d.is_vote() != crate::ordered::is_ballot(a))
+    if (crate::ordered::needs_in(a, &env.params.rules) && ordered.is_none())
+        || ordered.as_ref().is_some_and(|d| d.is_vote() != crate::ordered::is_ballot_in(a, &env.params.rules))
         || (fees::is_rotation(a) && ordered.is_some())
         || ordered.as_ref().is_some_and(|d| d.is_terminal() && !fees::is_voted_act(a))
     {
@@ -963,6 +1038,22 @@ fn least_of<V: StateView + ?Sized>(
             return Err(error);
         }
         return minimum.ok_or(ExecError::Invariant("mixed work is unavailable after eligibility checks"));
+    }
+    if chain_tx::delivery::OPS.contains(&a.op.code()) && chain_tx::actions::active(&params.rules) {
+        let (head, first) = match &a.op {
+            Op::DecisionExport(o) => (crate::jobs::stored_export_head(view, &o.decision_id)?, false),
+            Op::DeliveryJobFund(o) => (0, crate::jobs::stored_first_job(view, o.index)?),
+            _ => (0, false),
+        };
+        return chain_tx::work::delivery::admission_bound(
+            &a.op,
+            &a.tx.signatures,
+            &params.rules,
+            policy_bytes.is_some(),
+            head,
+            first,
+        )
+        .ok_or(ExecError::unsupported_op(a.op.code()));
     }
     let stored = stored_for_admission(view, &a.op, &a.tx.header.principal)?;
     // A BALANCE_TRANSFER under held transfers that is never held (an
@@ -1456,6 +1547,11 @@ where
         if let Op::PendingClaim(o) = &a.op {
             pending::check_items(view, h, o, block.time_ms, &params.currency_asset)?;
         }
+        if let Op::DeliveryFeeClaim(o) = &a.op {
+            if crate::jobs::enabled(&params.rules) {
+                crate::jobs::check_claim(view, h, o, block.time_ms, &params.currency_asset)?;
+            }
+        }
         if let Op::AwardClaim(o) = &a.op {
             // AWARD_CLAIM's check reads section 7's values and prices, never
             // the vesting rule (D181).
@@ -1711,13 +1807,16 @@ where
         None => None,
     };
     let envelope = tx.diff().clone();
-    // 6.3: `reserve` leaves the payer, outside the meter, so the handler
-    // sees the balance without it.
+    // A self-paid job settle can return its own reservation. Step 9
+    // counted that escrow only if this entry can end now (1.31).
+    let after_return =
+        matches!(a.op, Op::DeliveryJobSettle(_)) && h.fee_mode == 3 && crate::jobs::enabled(&env.params.rules);
+    // Other reservations leave the payer before the handler (6.3).
     if let Some(f) = fee {
         if rotation {
             let checked = direct_fee.as_ref().ok_or(ExecError::Invariant("missing installation approval"))?;
             fees::champion_payg::reserve(&mut tx, f, checked)?;
-        } else {
+        } else if !after_return {
             fees::take_reserve(&mut tx, a, f, &env.params.currency_asset)?;
         }
         f.held_back(0);
@@ -1830,6 +1929,21 @@ where
         }
         (Err(f), _) => Err(f),
     };
+    // A carried creation shares the approved payment's discardable overlay.
+    // The prefix includes the actual reservation, nonce and first action.
+    let result = result.and_then(|()| {
+        let child = fee.and_then(|f| f.store_creation);
+        let expected = direct_fee.is_some() && crate::handlers::standing::follow::producer::required(view, &cx, a)?;
+        if expected != child.is_some() {
+            use crate::handlers::standing::follow::producer::SIDECAR_MISMATCH;
+            return Err(ExecError::Input(SIDECAR_MISMATCH).into());
+        }
+        let Some(child) = child else { return Ok(()) };
+        let approval = direct_fee.as_ref().ok_or(ExecError::Invariant("missing direct approval for store"))?;
+        let mut prefix = tx.diff().clone();
+        prefix.extend(inner.diff().clone());
+        child.execute(&mut Metered::new(&mut inner, &before, &meter), &cx, a, approval, prefix)
+    });
     // Rule version 17 (delayed large payments): the section's writes once
     // the handler has succeeded, metered as the handler's own.
     let result = result.and_then(|()| {
@@ -1957,6 +2071,11 @@ where
     let Some(f) = fee else { return Ok(TxOutcome::Executed(done)) };
     let mut charged = Overlay::new(view);
     charged.absorb(done.diff);
+    if after_return {
+        // Also charge a pending entry's failed attempt, which step 9
+        // required the wallet to cover without a return.
+        fees::take_reserve(&mut charged, a, f, &env.params.currency_asset)?;
+    }
     let c = if rotation {
         let checked = direct_fee.as_ref().ok_or(ExecError::Invariant("missing installation reserve"))?;
         fees::champion_payg::settle(&mut charged, f, checked, done.ru_used, done.code)?
@@ -2015,10 +2134,7 @@ pub fn lock_bound<V: StateView + ?Sized>(
     bound: u64,
 ) -> Result<u64, ExecError> {
     use chain_tx::r19_bridge as lock;
-    if !lock::person_locks(p) || !matches!(a.tx.op_type, lock::CLAIM | lock::REFUND | lock::CREATE) {
-        return Ok(bound);
-    }
-    if a.tx.op_type == lock::CREATE {
+    if a.tx.op_type == lock::CREATE && lock::person_locks(p) {
         let id = chain_tx::ids::object_id(
             &a.tx.tx_id().map_err(|_| ExecError::Invariant("invalid signed create"))?,
             0,
@@ -2031,11 +2147,31 @@ pub fn lock_bound<V: StateView + ?Sized>(
         }
         return Ok(bound);
     }
-    let id = lock::bound_id(&a.tx.body).ok_or(ExecError::Invariant("missing hashlock id"))?;
-    if personal_record(view, &id)? || (a.tx.op_type, a.tx.op_version) != (lock::REFUND, 1) {
+    lock_trigger_bound(view, (a.tx.op_type, a.tx.op_version), &a.tx.body, p, bound)
+}
+
+/// A claim or refund names the stored lock. The wallet can price these
+/// triggers before it has a signature or a transaction ID.
+pub fn lock_trigger_bound<V: StateView + ?Sized>(
+    view: &V,
+    form: (u16, u16),
+    body: &chain_tx::schema::Value,
+    p: &Rules,
+    bound: u64,
+) -> Result<u64, ExecError> {
+    use chain_tx::r19_bridge as lock;
+    if !lock::person_locks(p) || !matches!(form.0, lock::CLAIM | lock::REFUND) {
+        return Ok(bound);
+    }
+    let id = lock::bound_id(body).ok_or(ExecError::Invariant("missing hashlock id"))?;
+    if personal_record(view, &id)? || form != (lock::REFUND, 1) {
         return Ok(bound);
     }
     let bytes = chain_tx::work::TRANSFER_HANDLER_STATE_BYTES - lock::state_bytes(lock::REFUND).expect("refund row");
+    // A wallet refund can make the sender's first ADDRESS number as
+    // well as its balance. Keep the whole transfer allowance on the
+    // active rules. Earlier rules reserved only the balance.
+    let bytes = if chain_tx::actions::active(p) { 0 } else { bytes };
     let delta = chain_tx::work::identity_refund_extra() + bytes * u64::from(p.state_ru_per_byte);
     bound.checked_sub(delta).ok_or(ExecError::Invariant("refund bound underflow"))
 }

@@ -31,6 +31,7 @@ use chain_tx::{
 
 const TARGET: B32 = [0x31; 32];
 const ONE: u128 = 1_000_000_000_000_000_000;
+const SWITCH: u32 = chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
 
 fn fixture(code: u16) -> Chain {
     // Day four's fix includes active keys from both prior epochs.
@@ -63,9 +64,10 @@ fn fixture(code: u16) -> Chain {
     initial.outbox_value_register = 1;
     initial.outbox_open_register = 2;
     initial.outbox_end_tries = 1;
+    initial.version = SWITCH - 1;
     let switched = Rules {
-        version: 20,
-        min_tx_rule_version: 20,
+        version: SWITCH,
+        min_tx_rule_version: SWITCH,
         issuance_start_day: V5_DAY + 1,
         currency_asset: ids::asset_6529(),
         ..initial.clone()
@@ -339,7 +341,7 @@ fn replay(code: u16, save: bool) -> serde_json::Value {
         expires_at: T0 + 55 * SLOT_MS,
         creator_indices: vec![index],
     };
-    let (raw, tx_id) = signed(&w, Op::NetworkCreate(create), 19, 0, 19);
+    let (raw, tx_id) = signed(&w, Op::NetworkCreate(create), 19, 0, SWITCH - 1);
     let id = ids::proposal_id(&tx_id);
     let mut initial = None;
     for slot in [19, 20, 24, 25, 26, 27, 28] {
@@ -392,24 +394,24 @@ fn replay(code: u16, save: bool) -> serde_json::Value {
                     let saved = c.sched.clone();
                     c.sched = saved.clone().map_rule_sets(|r| {
                         let mut r = r.clone();
-                        if r.version == 20 {
+                        if r.version == SWITCH {
                             r.network_delay_ms += 1;
                         }
                         r
                     });
-                    let stale = c
-                        .draft(slot, Body { txs: vec![signed(&w, vote(digest), slot, 1, 20).0], ..Default::default() });
+                    let late = signed(&w, vote(digest), slot, 1, SWITCH).0;
+                    let stale = c.draft(slot, Body { txs: vec![late], ..Default::default() });
                     assert_eq!(verdict(c.run_draft(&stale)).results[0].code, codes::PROPOSAL_CLOSED);
                     c.sched = saved;
                     assert_eq!(roots, c.state.roots());
                 }
-                vec![signed(&w, vote(digest), slot, slot - 23, 20).0]
+                vec![signed(&w, vote(digest), slot, slot - 23, SWITCH).0]
             }
             _ => {
                 if slot == 28 {
                     expected[0] = codes::PROPOSAL_CLOSED;
                 }
-                vec![signed(&w, Op::ProposalExecute2(id), slot, slot - 23, 20).0]
+                vec![signed(&w, Op::ProposalExecute2(id), slot, slot - 23, SWITCH).0]
             }
         };
         // LOWER may still address the registered gateway after retirement.
@@ -429,7 +431,7 @@ fn replay(code: u16, save: bool) -> serde_json::Value {
         }
         assert_eq!(a.results.iter().map(|r| r.code).collect::<Vec<_>>(), expected, "{code:04x} slot {slot}");
         assert_eq!(c.state.roots(), peer.state.roots());
-        assert_eq!(b.block.header.rule_version, if slot == 19 { 19 } else { 20 });
+        assert_eq!(b.block.header.rule_version, if slot == 19 { SWITCH - 1 } else { SWITCH });
         let p = proposal(&c, &id);
         assert_eq!(p.pair(), (code, 1));
         if save {

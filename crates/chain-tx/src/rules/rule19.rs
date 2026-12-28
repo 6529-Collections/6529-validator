@@ -1,6 +1,6 @@
 //! Rule 19 devnet draft. Build on the full preceding rule, leaving the
 //! first chain's definition, registry and switch index untouched.
-use super::{Rules, B32};
+use super::{joint_version, Rules, B32};
 use crate::{network, params, pools, versions, wallet_delegates};
 
 // Keep the former tag reserved in the uniqueness check. No profile sets this byte.
@@ -70,7 +70,7 @@ impl Rules {
     #[cfg(feature = "test-clock")]
     pub(crate) fn direct_shape(&self) -> bool {
         (Self::allowance_net(&self.network_id) || Self::orders_net(&self.network_id) || Self::set_net(&self.network_id))
-            && (self.version == 19 || (self.version == 20 && Self::allowance2_net(&self.network_id)))
+            && (self.joint_version() == 19 || (self.joint_version() == 20 && Self::allowance2_net(&self.network_id)))
             && !self.rule_set.is_l()
             && self.rule_set.log_keys() == 0
             && versions::Definition::of(self) == Self::direct_definition(&self.network_id)
@@ -82,11 +82,11 @@ impl Rules {
 
     pub(crate) fn display_definition(version: u32, net: &B32) -> versions::Definition {
         use crate::nft_rights::{END, GRANT};
-        assert!(matches!(version, 19 | 20));
+        assert!(matches!(joint_version(version), 19 | 20));
         let mut d = versions::definition(18).unwrap().clone();
         if Self::pool_book_net(net) {
             for c in [crate::ops::code::COLLECTION_CREATE, GRANT, END] {
-                if version == 20 && c != END {
+                if joint_version(version) == 20 && c != END {
                     continue;
                 }
                 assert!(!d.runs(c, 2));
@@ -100,14 +100,14 @@ impl Rules {
             }
             return d;
         }
-        if Self::identity_class_net(net) && version == 19 {
+        if Self::identity_class_net(net) && joint_version(version) == 19 {
             let c = crate::ops::code::CLASS_ADD;
             assert!(!d.runs(c, 2));
             d.ops.push((c, 2));
         }
         let book = Self::book_net(net);
         for code in [GRANT, END] {
-            if version == 20 && code == GRANT {
+            if joint_version(version) == 20 && code == GRANT {
                 continue;
             }
             assert!(!d.runs(code, 1));
@@ -126,7 +126,7 @@ impl Rules {
         (Self::book_net(&self.network_id)
             || Self::pool_book_net(&self.network_id)
             || crate::nft_rights::narrow_domain(&self.network_id))
-            && matches!(self.version, 19 | 20)
+            && matches!(self.joint_version(), 19 | 20)
             && !self.rule_set.is_l()
             && self.rule_set.log_keys() == 0
             && versions::Definition::of(self) == Self::display_definition(self.version, &self.network_id)
@@ -144,7 +144,11 @@ impl Rules {
     /// prices, key types, grants and wallet restrictions. Never infer a
     /// profile from a subset of operations.
     pub(super) fn draft_matches(&self, extended: bool) -> bool {
-        if !matches!(self.version, 19 | 20) {
+        #[cfg(feature = "test-clock")]
+        if extended && crate::actions::agent_grants::profile(self).is_some() {
+            return true;
+        }
+        if !matches!(self.joint_version(), 19 | 20) {
             return false;
         }
         let net = self.network_id;
@@ -159,7 +163,7 @@ impl Rules {
         #[cfg(not(feature = "test-clock"))]
         let index_trial = false;
         let writer = crate::nft_rights::writer_domain(&net);
-        if writer && (!extended || self.version != 19 || self.max_work_classes != 16) {
+        if writer && (!extended || self.joint_version() != 19 || self.max_work_classes != 16) {
             return false;
         }
         if crate::nft_rights::narrow_domain(&net)
@@ -170,17 +174,17 @@ impl Rules {
             return false;
         }
         let display = crate::nft_rights::display_domain(&net);
-        if display && (!extended || self.version != 19) {
+        if display && (!extended || self.joint_version() != 19) {
             return false;
         }
         let payment = crate::r19_bridge::delivery_domain(&net);
-        if payment && (!extended || self.version != 19) {
+        if payment && (!extended || self.joint_version() != 19) {
             return false;
         }
         if !payment && !fixture && net != HOLD02 && !index_trial && !writer && !display {
             return false;
         }
-        let currency = match self.version {
+        let currency = match self.joint_version() {
             19 => crate::ids::asset_fake6529(),
             20 => crate::ids::asset_6529(),
             _ => return false,
@@ -195,7 +199,7 @@ impl Rules {
     /// Recognize only an exact definition over an unmodified V1 rule set.
     /// Admission additionally checks network and currency in draft_matches.
     pub(crate) fn draft_definition_matches(&self, extended: bool) -> bool {
-        if self.rule_set.is_l() || self.rule_set.log_keys() != 0 || !matches!(self.version, 19 | 20) {
+        if self.rule_set.is_l() || self.rule_set.log_keys() != 0 || !matches!(self.joint_version(), 19 | 20) {
             return false;
         }
         use std::sync::OnceLock;
@@ -302,10 +306,11 @@ mod tests {
         let switch = versions::definition(super::super::FIRST_CHAIN_SWITCH_RULE_VERSION).unwrap();
         let r = Rules::rule19_preview([7; 32]);
         assert_eq!(r.version, 19);
-        assert_eq!(switch, versions::definition(19).unwrap());
+        assert_eq!(switch, versions::definition(20).unwrap());
+        assert!(switch.ops.starts_with(&versions::definition(19).unwrap().ops));
         assert_ne!(switch, before);
         let mut next = r.clone();
-        next.version = 20;
+        next.version = crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
         next.currency_asset = crate::ids::asset_6529();
         assert!(r.private_base_19() && next.private_base_19());
         assert!(r.bridge() && r.curation() && r.private_groups() && r.eth_approvals());
@@ -380,7 +385,7 @@ mod tests {
             assert_eq!(SignedTx::decode_admitted(&raw, &old), Err(want));
         }
         let mut next = rules;
-        next.version = 20;
+        next.version = crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
         next.currency_asset = crate::ids::asset_6529();
         assert!(next.private_base_19());
         assert_eq!(SignedTx::decode_admitted(&raw, &next), Ok(tx));
@@ -406,10 +411,10 @@ mod preview_parity {
         r.version = 19;
         let mut ordinary = r.clone();
         ordinary.currency_asset = crate::ids::asset_6529();
-        ordinary.version = 20;
-        ordinary.define(versions::definition(20).expect("switch"));
+        ordinary.version = crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
+        ordinary.define(versions::definition(crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION).expect("switch"));
         assert_ne!(versions::definition(18), versions::definition(19));
-        assert_eq!(versions::definition(20), versions::definition(19));
+        assert_ne!(versions::definition(20), versions::definition(19));
         assert!(!ordinary.joint_19());
         assert!(!ordinary.private_full_19() && !ordinary.private_base_19());
         assert!(!ordinary.accepts_op(0x1404, 1));
@@ -442,7 +447,7 @@ mod preview_parity {
         assert!(!crate::ai_payments::preview(&wrong));
         assert!(!wrong.accepts_op(0x1501, 1));
         assert!(!r.private_base_19() && r.private_full_19());
-        r.version = 20;
+        r.version = crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
         assert!(!r.private_full_19());
         r.currency_asset = crate::ids::asset_6529();
         assert!(r.private_full_19());

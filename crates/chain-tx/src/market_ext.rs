@@ -111,7 +111,12 @@ pub fn fields(code: u16) -> Option<Fields> {
 }
 
 pub fn check(code: u16, body: &Value, h: &TxHeader, rules: &Rules) -> Result<(), Reject> {
-    if !matches!(h.rule_version, 19 | 20) || h.rule_version != rules.version {
+    check_version(code, 1, body, h, rules)
+}
+
+/// The signed version selects the body, including the minimum for a basket sale.
+pub fn check_version(code: u16, version: u16, body: &Value, h: &TxHeader, rules: &Rules) -> Result<(), Reject> {
+    if !matches!(h.joint_version(), 19 | 20) || h.rule_version != rules.version {
         return Err(Reject::header(0x010a, 1));
     }
     if code == 0x1427 && rules.joint_19() {
@@ -132,6 +137,18 @@ pub fn check(code: u16, body: &Value, h: &TxHeader, rules: &Rules) -> Result<(),
     if !crate::devnet::wallet_entry(code, h, rules) {
         return Err(Reject::header(0x020d, 3));
     }
+    if version != 1 {
+        if version != 2 || code != 0x142c || !crate::actions::active(rules) || !rules.accepts_op(code, version) {
+            return Err(Reject::new(crate::codes::UNKNOWN_VERSION));
+        }
+        let a = body.as_struct().filter(|a| a.len() == 7).ok_or(Reject::field(0x109, 0, 0))?;
+        validate(code, &Value::Struct(a[..6].to_vec()))?;
+        let min = a[6].as_uint().filter(|v| *v <= rules.max_amount).ok_or(Reject::field(0x0109, 7, 0))?;
+        if min > 0 && (a[1].as_list() != Some(&[]) || a[3].as_list() != Some(&[])) {
+            return Err(Reject::field(0x010d, 7, 0));
+        }
+        return Ok(());
+    }
     validate(code, body)?;
     if code == 0x142d {
         let clauses = body.as_struct().and_then(|a| a[9].as_list()).ok_or(Reject::new(0x109))?;
@@ -140,7 +157,7 @@ pub fn check(code: u16, body: &Value, h: &TxHeader, rules: &Rules) -> Result<(),
             let enabled = match field {
                 4 => rules.runs(crate::nft_works::STATE_FIRE, 1),
                 5 => rules.runs(0x1430, 1),
-                6 => rules.runs(crate::nft_works::SEED_FINALIZE, 1),
+                6 => crate::nft_works::seed::available(rules),
                 _ => true,
             };
             if !enabled {
@@ -496,9 +513,9 @@ mod tests {
     fn active_market_version_only() {
         let body = Value::Struct(vec![Value::b32(&[1; 32])]);
         let mut r = Rules::market_preview(ZERO32);
-        for v in 18..=20 {
+        for v in 18..=crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION {
             r.version = v;
-            for h in 18..=20 {
+            for h in 18..=crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION {
                 let header = TxHeader { rule_version: h, key_type: 1, ..Default::default() };
                 assert_eq!(check(0x1424, &body, &header, &r).is_ok(), v == h && v >= 19);
             }

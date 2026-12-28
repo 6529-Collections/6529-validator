@@ -100,7 +100,11 @@ fn with_items(
     let prepared = changes.prepare().unwrap();
     let mut after = state.fork();
     after.commit(prepared.clone()).unwrap();
-    let beside = Beside::default();
+    let mut beside = Beside::default();
+    if height > 0 {
+        beside.history = store.beside(parent).unwrap().unwrap().history;
+        beside.history.push([tag; 32]);
+    }
     let commitment = beside.finalized_commitment(&after, sched, slot, height).unwrap();
     let mut results = Vec::new();
     let mut leaves = Vec::new();
@@ -187,6 +191,8 @@ fn finalize(store: &mut impl Store, h: &Held, s: &Schedule) {
     remember(store, h, s).unwrap();
     store.commit_finalized(&h.record.root, h.header.height, h.applied.prepared.diff()).unwrap();
 }
+
+mod export_checks;
 
 fn tree(store: &impl Store) -> Tree {
     let f = store.finalized().unwrap();

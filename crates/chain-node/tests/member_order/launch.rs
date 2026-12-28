@@ -49,7 +49,7 @@ fn launch() -> WorkCreate {
 
 #[test]
 fn no_reserved_room_for_a_ballot_or_a_paid_count_during_a_launch() {
-    for version in [19, 20] {
+    for version in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
         let r = rules(version);
         // First the vote wins, then it loses to ordinary launch traffic,
         // then everyone pays the same rate. Each has a distinct nonce lane.

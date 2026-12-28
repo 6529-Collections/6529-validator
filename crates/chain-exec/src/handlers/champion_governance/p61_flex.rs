@@ -163,7 +163,7 @@ impl Statement {
             self.grant_id,
         ]
         .contains(&ZERO32)
-            || !matches!(self.rule, 19 | 20)
+            || !matches!(chain_tx::rules::joint_version(self.rule), 19 | 20)
             || self.anchor_height == 0
             || self.release_slot > self.trigger_slot
             || (self.attempt != 0 && usize::from(self.seats) != chain_tx::champion_keys::JOINT_SEATS)
@@ -364,7 +364,7 @@ pub(crate) fn action_source(rule: u32, action: &Action, ballot: Option<&Ballot>,
             && c.term == r.term
             && c.revision == r.revision
     };
-    if !matches!(rule, 19 | 20)
+    if !matches!(chain_tx::rules::joint_version(rule), 19 | 20)
         || action.payments.len() != 1
         || ballot.is_some()
         || !charge_ok(&action.charge, 0x1103, terms.max_fee)

@@ -3,8 +3,8 @@
 // bar, footer), keeps the clock ticking and runs the two motion timelines
 // (§2.5). Nothing is fetched from anywhere but this validator.
 
-import { appTalks, tellApp, h, icon, btn, clear, getJson, postJson, setCsrf, sendChecked, CHECKING, controlError, store, clockText, localDate, localTimeShown, utcHere, reducedMotion, frameParam, focusMark, focusAgain, holdState, markDrawn, setLocalTime, localTimeOf, backParent, backButton, navMenu, phoneTabs, importKeyNames, staleStep, tabNote } from "./lib.js";
-import { statusTarget, today, certificate, card, firstCertificate, momentDay, derive, machine, isFinal, isTest, testName, orderKeys, networkFirstDay, firstSigned, urgentUpdate, updateAvailable, updateBanner, runningVersion, mixedBanner, releaseShown, backgroundWords, torIsTheWay, torCarries, historyHeld } from "./views.js";
+import { appTalks, tellApp, h, s, icon, btn, clear, getJson, postJson, setCsrf, sendChecked, CHECKING, controlError, store, clockText, localDate, localTimeShown, utcHere, reducedMotion, frameParam, focusMark, focusAgain, holdState, markDrawn, setLocalTime, localTimeOf, backParent, backButton, navMenu, phoneTabs, importKeyNames, staleStep, tabNote } from "./lib.js";
+import { statusTarget, today, certificate, card, firstCertificate, momentDay, derive, machine, isFinal, isTest, testName, orderKeys, networkFirstDay, firstSigned, urgentUpdate, updateAvailable, updateBanner, imageWarning, runningVersion, mixedBanner, releaseShown, backgroundWords, torIsTheWay, torCarries, historyHeld } from "./views.js";
 import { network, keys, keysHow, history as historyPage, settings, update, releases as releasesPage, leave, thisMachine, needsYou, deadlineNeeds, reopenWords, signedOutWords, staleWords, startWords, restartWords, nextStartWords } from "./pages.js";
 import { welcome, lockKey, authorize, peak, peakFigure, testVersion, signedElsewhere } from "./setup.js";
 import { grantPage, resetFlow } from "./grant.js";
@@ -39,6 +39,7 @@ import { chainAuthPage, myWallet, readAuth, authUrl, authRead, authFailed, authE
 import { help, topic, isTopic } from "./explain.js";
 import { whatsNewDue, releasesKey } from "./notes.js";
 import { TABS, ACTIONS } from "./nav.js";
+import { language, languagePicker, languageWarning, tr, useLanguage } from "./language.js";
 import { viewOf, accountSwitch, pick, picked, familyTops, accountViews, removePage, allToday, allNote, chainNote, ALL, MAX_ACCOUNTS } from "./family.js";
 import { onChainIdentity } from "./chainpaths.js";
 import { rosterDue, rosterEvery, chainOf } from "./network.js";
@@ -72,6 +73,37 @@ function applyTheme() {
   html.setAttribute("data-theme", light ? "light" : "dark");
 }
 if (window.matchMedia) window.matchMedia("(prefers-color-scheme: light)").addEventListener("change", applyTheme);
+
+// The app's private window loses its storage when it closes. Ordinary
+// browsers keep independent choices on each device.
+const inWindow = () => S.session.app && S.session.admin && S.session.mode === "node";
+let saveLocale = Promise.resolve();
+async function applyLanguage(choice, save) {
+  const browser = typeof navigator === "undefined" ? [] : navigator.languages || [navigator.language];
+  if (!await useLanguage(choice, browser, getJson)) return;
+  const { locale, labels, selected } = language();
+  html.setAttribute("lang", locale);
+  html.setAttribute("dir", labels.dir);
+  if (!save) return;
+  store("validator.language", selected);
+  if (inWindow()) {
+    saveLocale = saveLocale.then(() => postJson("/api/v1/ui", { language: selected })).catch(() => {
+      A.flash("Could not save the language for next time.", true);
+    });
+  }
+  // A help fold's ordinary key contains its wording. Preserve an open
+  // explanation across translations when the same topics are still here.
+  const folds = () => [...root.querySelectorAll("details.how[data-key]")];
+  const topic = (fold) => fold.dataset.key.split(":").slice(0, 3).join(":");
+  const previous = folds().map((fold) => ({ topic: topic(fold), open: fold.open }));
+  render(true);
+  const current = folds();
+  if (current.length === previous.length && current.every((fold, i) => topic(fold) === previous[i].topic)) {
+    current.forEach((fold, i) => { fold.open = previous[i].open; });
+  }
+  const picker = document.getElementById("language");
+  if (picker) picker.focus({ preventScroll: true });
+}
 
 // ---------------------------------------------------------------- data
 const last = {};
@@ -107,6 +139,7 @@ async function loadSession() {
   const was = S.session;
   S.session = await getJson("/api/v1/session");
   setCsrf(S.session.csrf);
+  if (!was) await applyLanguage(inWindow() ? S.session.language : store("validator.language"), false);
   // Signed in before, not now: the validator restarted (sessions live in
   // its memory), or the sign-in expired or made room for newer ones
   // (LB19). Say so, with the way back in the system's words
@@ -552,8 +585,8 @@ function statusPill(k, word) {
   const m = PILL[k] || PILL.ok;
   // Where the bar has no room for its words (a phone during setup), the
   // pill is its glyph and the words stay its name.
-  const w = word || m[2];
-  const short = !word && m[3] ? m[3] : null;
+  const w = word ? tr(word) : tr(m[2]);
+  const short = !word && m[3] ? tr(m[3]) : null;
   return h("a", { class: `status ${m[0]}`, href: statusTarget(k), "data-nav": "", "aria-label": w, title: w }, icon(m[1]), h("span.sword", short || w));
 }
 // The release under the name (rc.10: testers asked which one they
@@ -615,12 +648,12 @@ function topbar(T, d) {
   const off = T.setup != null || !st;
   // One tab, in the bar and in ≡'s list alike.
   const tab = (t) => {
-    if (off) return h("span", { class: "off", "aria-disabled": "true" }, t.label);
+    if (off) return h("span", { class: "off", "aria-disabled": "true" }, tr(t.label));
     const on = onTab(T.on) === t.key;
     // The badge in words (a lone number).
     // Where the bar is narrow its words give way to the number (B60).
-    return h("a", { href: t.route, "data-nav": "", "data-tab": t.key, class: on ? "on" : null, "aria-current": on ? "page" : null }, t.label,
-      t.key === "history" && need ? h("span.count", String(need), h("span.cwords", ` ${need === 1 ? "needs" : "need"} you`)) : null,
+    return h("a", { href: t.route, "data-nav": "", "data-tab": t.key, class: on ? "on" : null, "aria-current": on ? "page" : null }, tr(t.label),
+      t.key === "history" && need ? h("span.count", String(need), h("span.cwords", tr` ${need === 1 ? "needs" : "need"} you`)) : null,
       t.key === "settings" && upd ? updDot(upd) : null);
   };
   let mid;
@@ -628,13 +661,13 @@ function topbar(T, d) {
     const parts = [];
     ["Welcome", "Your key", "Authorize"].forEach((n, i) => {
       if (i) parts.push(h("span.bar"));
-      parts.push(h("span", { class: i < T.setup ? "done" : i === T.setup ? "on" : null, "aria-current": i === T.setup ? "step" : null }, h("i", i < T.setup ? icon("check", "gi") : String(i + 1)), h("b", n)));
+      parts.push(h("span", { class: i < T.setup ? "done" : i === T.setup ? "on" : null, "aria-current": i === T.setup ? "step" : null }, h("i", i < T.setup ? icon("check", "gi") : String(i + 1)), h("b", tr(n))));
     });
-    mid = h("nav.stepper", { "aria-label": `Setup, step ${T.setup + 1} of 3` }, parts);
+    mid = h("nav.stepper", { "aria-label": tr`Setup, step ${T.setup + 1} of 3` }, parts);
   } else {
     // a page without a tab names itself where the tabs give way to the menu
     // (Update's crumb)
-    mid = [h("nav.nav", { "aria-label": "Screens" }, TABS.map(tab)), T.crumb ? h("span.crumb", T.crumb) : null, upd ? updateNotice(upd) : null];
+    mid = [h("nav.nav", { "aria-label": tr("Screens") }, TABS.map(tab)), T.crumb ? h("span.crumb", T.crumb) : null, upd ? updateNotice(upd) : null];
   }
   // The pill follows Today's state and its word (the
   // release-night pill said Waiting, Ready or All good with the headline).
@@ -649,15 +682,15 @@ function topbar(T, d) {
   // on the first screen read as a fault); the stepper says where it is.
   // A newer release on a quiet day: the pill says so and opens Update
   // (a blue dot by Settings was the only sign).
-  const pill = st && T.setup == null ? (updPill && status === "ok" && !S.lost ? h("a", { class: "status busy updpill", href: "/update", "data-nav": "", "aria-label": `Update available: ${updPill}`, title: `${updPill} is available` }, icon("down"), h("span.sword", "Update available")) : statusPill(status, word)) : null;
+  const pill = st && T.setup == null ? (updPill && status === "ok" && !S.lost ? h("a", { class: "status busy updpill", href: "/update", "data-nav": "", "aria-label": tr`Update available: ${updPill}`, title: tr`${updPill} is available` }, icon("down"), h("span.sword", tr("Update available"))) : statusPill(status, word)) : null;
   // What the bar shows, for the app's own screens, which draw the same bar
   // (barState; 9 Nov 2026: their header changed between screens).
   // The same tabs too: History's count (with no rose banner beside it
   // there) and Settings' dot.
   const pm = PILL[status] || PILL.ok;
   S.barState = {
-    pill: !pill ? null : updPill && status === "ok" && !S.lost ? { kind: "busy", icon: "down", word: "Update available", title: `${updPill} is available`, href: "/update" }
-      : { kind: pm[0], icon: pm[1], word: (!word && pm[3]) || word || pm[2], title: word || pm[2], href: statusTarget(status) },
+    pill: !pill ? null : updPill && status === "ok" && !S.lost ? { kind: "busy", icon: "down", word: tr("Update available"), title: tr`${updPill} is available`, href: "/update" }
+      : { kind: pm[0], icon: pm[1], word: tr((!word && pm[3]) || word || pm[2]), title: tr(word || pm[2]), href: statusTarget(status) },
     machine: { name: O.device, icon: O.icon, dot: st ? pm[0] : null },
     need: off ? 0 : needsYou(st ? st.alerts : []) + (st && deadlineNeeds(S) && !urgentUpdate(S) ? 1 : 0),
     update: off ? null : updPill,
@@ -670,31 +703,32 @@ function topbar(T, d) {
   const sw = T.setup == null && st && S.session.mode === "node" ? accountSwitch(S, { open: !!S.acctOpen, toggle: toggleAcct, choose: chooseAcct }) : null;
   // While setting up, the list's pages are the setup's steps (it listed Today, Keys and History, which can't be used yet).
   const pages = T.setup != null
-    ? [["/setup/welcome", "Welcome"], ["/setup/key", "Your key"], ["/setup/authorize", "Authorize"]].map(([href, n], i) => i <= T.setup ? h("a", { href, "data-nav": "", class: i === T.setup ? "on" : null, "aria-current": i === T.setup ? "step" : null }, `${i + 1}. ${n}`) : h("span", { class: "off", "aria-disabled": "true" }, `${i + 1}. ${n}`))
-    : [TABS.map(tab), upd && !off ? h("a.updmenu", { href: "/update", "data-nav": "" }, icon("down", ""), `${upd} is available`) : null];
+    ? [["/setup/welcome", "Welcome"], ["/setup/key", "Your key"], ["/setup/authorize", "Authorize"]].map(([href, n], i) => i <= T.setup ? h("a", { href, "data-nav": "", class: i === T.setup ? "on" : null, "aria-current": i === T.setup ? "step" : null }, `${i + 1}. ${tr(n)}`) : h("span", { class: "off", "aria-disabled": "true" }, `${i + 1}. ${tr(n)}`))
+    : [TABS.map(tab), upd && !off ? h("a.updmenu", { href: "/update", "data-nav": "" }, icon("down", ""), tr`${upd} is available`) : null];
   const panel = navMenu({ on: T.on, setup: T.setup != null, pages, app: appTalks(S), open: S.menuOpen, close: () => closeMenu(false),
     clock: st ? h("span", clockWords().map((x) => { if (x.removeAttribute) x.removeAttribute("id"); return x; })) : null,
     // the release, where the bar shows the mark alone (rc.10)
     release: releaseShown(S) ? releaseShown(S).one : null });
-  const menuBtn = h("button.iconbtn.menubtn", { type: "button", "aria-label": "Menu", "aria-controls": "topmenu", "aria-expanded": S.menuOpen ? "true" : "false", onclick: (ev) => {
+  const menuBtn = h("button.iconbtn.menubtn", { type: "button", "aria-label": tr("Menu"), "aria-controls": "topmenu", "aria-expanded": S.menuOpen ? "true" : "false", onclick: (ev) => {
     S.menuOpen = !S.menuOpen;
     panel.classList.toggle("open", S.menuOpen);
     ev.currentTarget.setAttribute("aria-expanded", S.menuOpen ? "true" : "false");
   } }, icon("menu", ""));
   const fitCls = S.barFit || "";
-  return h("header", { class: `topbar${T.setup != null ? " insetup" : ""}${fitCls ? ` ${fitCls}` : ""}` }, h("div.wrap", brand(), sw, h("div.topmid", mid), h("div.topend", clock, pill, machinePill(O, "", st ? status : null), h("div.menuwrap", menuBtn, panel))));
+  const picker = languagePicker(h, s, (choice) => applyLanguage(choice, true));
+  return h("header", { class: `topbar${T.setup != null ? " insetup" : ""}${fitCls ? ` ${fitCls}` : ""}` }, h("div.wrap", brand(), sw, h("div.topmid", mid), h("div.topend", clock, pill, machinePill(O, "", st ? status : null), picker, h("div.menuwrap", menuBtn, panel))));
 }
 // A newer release, quietly (blue: you, act when it suits you): a dot on
 // Settings, which names it to a screen reader and on hover.
 function updDot(v) {
   // No brackets in the phone's menu.
-  return h("span.updot", { title: `${v} is available` }, h("span.vh", ` · ${v} is available`));
+  return h("span.updot", { title: tr`${v} is available` }, h("span.vh", " · ", tr`${v} is available`));
 }
 // The notice itself, to Update, in the bar's middle where the tabs give
 // way to the menu; beside six tabs, and on a phone, the dot alone
 // (app.css).
 function updateNotice(v) {
-  return h("a.updnote", { href: "/update", "data-nav": "" }, icon("down", ""), h("span", `${v} is available`));
+  return h("a.updnote", { href: "/update", "data-nav": "" }, icon("down", ""), h("span", tr`${v} is available`));
 }
 // Escape, a press outside ≡ and its list, or the focus leaving them closes
 // the list; Escape from inside it puts the focus back on ≡.
@@ -770,8 +804,12 @@ function fitBar() {
   const end = wrap && wrap.querySelector(".topend");
   if (!end || typeof end.getBoundingClientRect !== "function" || typeof getComputedStyle !== "function") return;
   const mid = wrap.querySelector(".topmid .nav, .topmid .stepper");
+  const rtl = language().labels.dir === "rtl";
   const edge = () => wrap.getBoundingClientRect().right - (parseFloat(getComputedStyle(wrap).paddingRight) || 0);
-  const fits = (f) => (f.startsWith("fold") || (!!mid && mid.getClientRects().length > 0)) && end.getBoundingClientRect().right <= edge() + 0.5;
+  const inside = () => rtl
+    ? end.getBoundingClientRect().left >= wrap.getBoundingClientRect().left + (parseFloat(getComputedStyle(wrap).paddingLeft) || 0) - 0.5
+    : end.getBoundingClientRect().right <= edge() + 0.5;
+  const fits = (f) => (f.startsWith("fold") || (!!mid && mid.getClientRects().length > 0)) && inside();
   const set = (f) => { const on = f.split(" "); for (const x of FIT_CLASSES) bar.classList.toggle(x, on.includes(x)); };
   let fit = FITS[FITS.length - 1];
   bar.classList.add("measure");
@@ -826,8 +864,8 @@ function testBanner() {
   if (!S.session || !isTest(S)) return null;
   const name = testName(S);
   return h("div.banner.test", { role: "note" }, h("div.wrap", icon("info", "g"),
-    h("span.long", h("b", `Test network “${name}”.`), " Nothing this validator signs counts on the real network, and a wallet authorization made here doesn't work there."),
-    h("span.short", h("b", `Test network “${name}”`), " · nothing here counts")));
+    h("span.long", h("b", tr`Test network “${name}”.`), tr(" Nothing this validator signs counts on the real network, and a wallet authorization made here doesn't work there.")),
+    h("span.short", h("b", tr`Test network “${name}”`), " · nothing here counts")));
 }
 
 // The pill everywhere but Today follows Today's state: it says how the
@@ -863,7 +901,7 @@ function sessionStrip() {
   // the status.
   if (S.stale && !S.reloading) {
     const [b, rest] = staleWords(!!S.sessionLost);
-    return h("div.flash.stale", { role: "status" }, h("div.wrap", icon("info", "g"), h("span", h("b", b), rest), btn("Reload", { cls: "btn-sm btn-ghost", on: () => reloadTo(S.stale, !!S.sessionLost || !!S.session.admin, false) })));
+    return h("div.flash.stale", { role: "status" }, h("div.wrap", icon("info", "g"), h("span", h("b", b), rest), btn(tr("Reload"), { cls: "btn-sm btn-ghost", on: () => reloadTo(S.stale, !!S.sessionLost || !!S.session.admin, false) })));
   }
   if (!S.status) return null;
   // "is it broken?", and "only show things" unclear.
@@ -880,7 +918,7 @@ function sessionStrip() {
   // one-time link?".
   // "what app, if this page is the app?": the app by
   // its name.
-  return h("div.flash.ro", { role: "status" }, h("div.wrap", icon("eye", "g"), h("span", h("b", "Read-only preview. "), `This page wasn't opened ${app ? "from 6529 Validator" : "with the validator's one-time link"}. To change settings, ${reopenWords(O)}`)));
+  return h("div.flash.ro", { role: "status" }, h("div.wrap", icon("eye", "g"), h("span", h("b", tr("Read-only preview. ")), tr`This page wasn't opened ${app ? tr("from 6529 Validator") : tr("with the validator's one-time link")}. To change settings, ${reopenWords(O)}`)));
 }
 
 // The phone's tab bar (14 Nov 2026; lib.js phoneTabs): Today,
@@ -911,7 +949,7 @@ document.addEventListener("focusin", (ev) => { if (!inMore(ev.target)) closeMore
 // installers and the CLI say it (B16: testers DM their logs to 6529).
 const ANTI_SCAM = "6529 never starts a DM with you or asks for a seed phrase";
 // Help covers the daily TDH and the chain (rc.18), so it is named Help.
-const plainWords = () => h("a", { href: "/help", "data-nav": "" }, "Help");
+const plainWords = () => h("a", { href: "/help", "data-nav": "" }, tr("Help"));
 
 // In the app's window only, first in the footer on every page (rc.10;
 // the footer counts in no screen's word budget).
@@ -920,12 +958,12 @@ const bgLine = () => appTalks(S) ? h("span.bgline", backgroundWords(machine(S)))
 // window, as ≡'s list has them (9 Nov: rc.9 had left them in a menu
 // only). A browser can show neither.
 const appLinks = () => appTalks(S) ? h("span.applinks", ACTIONS.filter((a) => a.key === "log" || a.key === "report").map((a, i) => [i ? h("span", { "aria-hidden": "true" }, " · ") : null,
-  h("button.linkbtn", { type: "button", onclick: () => tellApp(a.app) }, a.label)])) : null;
+  h("button.linkbtn", { type: "button", onclick: () => tellApp(a.app) }, tr(a.label))])) : null;
 
 function footer(f) {
   if (f === false) return null;
   if (f && f.minimal) {
-    return h("footer.foot", h("div.wrap", h("span", icon("lock", "g"), `${ANTI_SCAM}.`)));
+    return h("footer.foot", h("div.wrap", h("span", icon("lock", "g"), `${tr(ANTI_SCAM)}.`)));
   }
   if (f && f.setup) {
     // No lost-computer link while setting up: a first-time holder has none. Keys and Help keep it.
@@ -940,7 +978,7 @@ function footer(f) {
     // The top bar already names the release under 6529 Validator
     // (14 Nov: a version said twice), so the footer names only a test
     // network.
-    return h("footer.foot", h("div.wrap", bgLine(), f.welcome && S.status && isTest(S) ? h("span", testVersion(runningVersion(S), S)) : null, h("span", icon("lock", "g"), `${ANTI_SCAM}. ${f.grant ? "This page asks your wallet to sign one message." : "In setup, your wallet signs one message, on the Authorize step."}`),
+    return h("footer.foot", h("div.wrap", bgLine(), f.welcome && S.status && isTest(S) ? h("span", testVersion(runningVersion(S), S)) : null, h("span", icon("lock", "g"), `${tr(ANTI_SCAM)}. ${f.grant ? tr("This page asks your wallet to sign one message.") : tr("In setup, your wallet signs one message, on the Authorize step.")}`),
       h("span.push", plainWords()), appLinks()));
   }
   const st = S.status;
@@ -948,14 +986,14 @@ function footer(f) {
   return h("footer.foot", h("div.wrap", bgLine(),
     // No internal word ("(main)"), and never a
     // count ("6529 validators" read as 6,529 of them).
-    st ? h("span", isTest(S) ? `Network: test network “${testName(S)}”` : "Main network") : null,
+    st ? h("span", isTest(S) ? tr`Network: test network “${testName(S)}”` : tr("Main network")) : null,
     // The app's release, in its window, when the service runs another
     // (rc.10); the version alone is the top bar's (14 Nov: said
     // twice on every page).
     st && releaseShown(S) && releaseShown(S).differs ? h("span", releaseShown(S).one) : null,
     // No independence claim: nothing on this machine can check it, and the
     // release's only built-in peers are 6529's (D149).
-    h("span", icon("lock", "g"), ANTI_SCAM),
+    h("span", icon("lock", "g"), tr(ANTI_SCAM)),
     plainWords(), appLinks()));
 }
 
@@ -968,11 +1006,11 @@ function torBanner() {
   const su = S.setup;
   const can = !!su && (su.configurable || []).includes("tor_enabled") && S.session.admin;
   const on = can ? btn("Turn Tor back on", { cls: "btn-sm btn-primary", on: () => A.control({ command: "configure", tor_enabled: true }, null) })
-    : h("a.btn.btn-sm.btn-ghost", { href: "/settings", "data-nav": "" }, "Settings");
+    : h("a.btn.btn-sm.btn-ghost", { href: "/settings", "data-nav": "" }, tr("Settings"));
   return h("div.banner.need", { role: "alert", id: "tor-off" }, h("div.wrap", icon("alert", "g"),
     // "where you live" overstates what an address shows.
-    h("span.long", h("b", `Tor is off on ${machine(S).this}. `), "Other validators and the servers it reads from see its internet address, which shows roughly where it is."),
-    h("span.short", h("b", "Tor is off."), " Others see this computer's address."),
+    h("span.long", h("b", tr`Tor is off on ${machine(S).this}. `), tr("Other validators and the servers it reads from see its internet address, which shows roughly where it is.")),
+    h("span.short", h("b", tr("Tor is off.")), tr(" Others see this computer's address.")),
     h("div.act", on)));
 }
 
@@ -1089,11 +1127,11 @@ function addAccount() {
 function notFound(where) {
   const help = where === "help";
   const main = h("main#main", { tabindex: "-1" }, h("div.wrap", h("section.setup", h("div",
-    h("span.label", help ? "Help" : "Not found"),
-    h("h1.display.mt14", "This page doesn't exist."),
-    h("p.lede", help ? "Help has no page by that name." : "The validator has no page at this address."),
-    h("div.btns", help ? btn("Go to Help", { href: "/help", arrow: true }) : [btn("Go to Today", { href: "/", arrow: true }), btn("Help", { href: "/help", cls: "btn-quiet" })])))));
-  return { top: { on: help ? "help" : "" }, main, title: "Not found" };
+    h("span.label", help ? tr("Help") : tr("Not found")),
+    h("h1.display.mt14", tr("This page doesn't exist.")),
+    h("p.lede", help ? tr("Help has no page by that name.") : tr("The validator has no page at this address.")),
+    h("div.btns", help ? btn(tr("Go to Help"), { href: "/help", arrow: true }) : [btn(tr("Go to Today"), { href: "/", arrow: true }), btn(tr("Help"), { href: "/help", cls: "btn-quiet" })])))));
+  return { top: { on: help ? "help" : "" }, main, title: tr("Not found") };
 }
 
 // The day details' part of the redraw key: their records' certificates and
@@ -1126,9 +1164,9 @@ function render(force) {
     // The grant page's own way in (a second browser was told
     // to run validator open --print, the wrong command for this page).
     const sign = S.session.mode === "sign_page";
-    view = { top: { plain: true }, main: h("main#main", h("div.wrap", h("div.sheetwrap", h("div.sheet", h("span.label", "6529 Validator"), h("h1.h1", sign ? "Open the link the grant page printed." : "Open the link the validator printed."), h("p.lede.lede-s", loginWords() || (sign ? "Each link works once. For a new one, run validator grant sign-page again on this computer." : "This page answers on your private network only for a browser that opened the one-time link. On the validator, run validator open --print for one.")))))), foot: { minimal: true } };
+    view = { top: { plain: true }, main: h("main#main", h("div.wrap", h("div.sheetwrap", h("div.sheet", h("span.label", "6529 Validator"), h("h1.h1", sign ? tr("Open the link the grant page printed.") : tr("Open the link the validator printed.")), h("p.lede.lede-s", loginWords() || (sign ? tr`Each link works once. For a new one, run ${"validator grant sign-page"} again on this computer.` : tr`This page answers on your private network only for a browser that opened the one-time link. On the validator, run ${"validator open --print"} for one.`)))))), foot: { minimal: true } };
   } else if (S.session.mode === "node" && !S.status) {
-    view = { top: { plain: true }, main: h("main#main", h("p.loading", S.lost ? "The validator service isn't answering. Check that it is running." : "Reading this validator's state…")), foot: false };
+    view = { top: { plain: true }, main: h("main#main", h("p.loading", S.lost ? tr("The validator service isn't answering. Check that it is running.") : tr("Reading this validator's state…"))), foot: false };
   } else {
     const st = S.status;
     if (st && (st.setup_pending || []).includes("KEY") && (S.path === "/" || S.path === "/setup/authorize") && S.session.mode === "node") {
@@ -1190,7 +1228,7 @@ function brokenView(e) {
     if (typeof console !== "undefined") console.error(e);
     if (appTalks(S)) tellApp(`page-error\n${S.path} ${why}`);
   }
-  return { top: {}, main: h("main#main", h("div.wrap", h("p.loading", `This screen couldn't be shown (${why}). The other screens still work.`))) };
+  return { top: {}, main: h("main#main", h("div.wrap", h("p.loading", tr`This screen couldn't be shown (${why}). The other screens still work.`))) };
 }
 
 function draw(view, fresh) {
@@ -1207,13 +1245,14 @@ function draw(view, fresh) {
   const scrollY = window.scrollY || 0;
   const open = new Set([...root.querySelectorAll("details[data-key][open], details.receipt[open]")].map((x) => x.dataset.key || "receipt"));
   const d = view.derived || null;
-  const parts = [h("a.skip", { href: "#main" }, "Skip to the page"), topbar(view.top || {}, d)];
+  const parts = [h("a.skip", { href: "#main" }, tr("Skip to the page")), topbar(view.top || {}, d)];
   // What to do, in this system's words (the
   // strip frightened without saying).
   // Neutral: a sleeping computer isn't an emergency.
-  if (S.lost && S.status) parts.push(h("div.flash.lost", { role: "status" }, h("div.wrap", icon("info", "g"), h("span", h("b", "The validator service isn't answering."), ` This page shows what it said last and keeps trying. ${startWords(machine(S))} While it's off, your identity keeps counting as long as any of its keys signed in the last 7 days.`))));
+  if (S.lost && S.status) parts.push(h("div.flash.lost", { role: "status" }, h("div.wrap", icon("info", "g"), h("span", h("b", tr("The validator service isn't answering.")), tr` This page shows what it said last and keeps trying. ${startWords(machine(S))} While it's off, your identity keeps counting as long as any of its keys signed in the last 7 days.`))));
   // The test strip first, then what just happened (the
   // confirmation was wedged between the bar and the strip).
+  parts.push(languageWarning(h, (choice) => applyLanguage(choice, true)));
   parts.push(testBanner());
   if (S.flashMsg) parts.push(h("div", { class: `flash${S.flashMsg[0] ? " bad" : ""}`, role: "status" }, h("div.wrap", icon(S.flashMsg[0] ? "alert" : "checkc", S.flashMsg[0] ? "g bad" : "g ok"), h("span", S.flashMsg[1]))));
   // A celebration keeps its first screen: a page that can only look says
@@ -1221,7 +1260,9 @@ function draw(view, fresh) {
   const strip = sessionStrip();
   if (!view.stripAfter) parts.push(strip);
   // An urgent update or an unsafe release: red, on every page but Update.
-  if (S.status && S.session.mode === "node" && S.path !== "/update") parts.push(updateBanner(S, { noStep: !!(view.top && view.top.updateInSlot) }));
+  if (S.status && S.session.mode === "node" && S.path !== "/update") {
+    parts.push(updateBanner(S, { noStep: !!(view.top && view.top.updateInSlot) }), imageWarning(S));
+  }
   // A mixed install: red, on every page (rc.8).
   if (S.status && S.session.mode === "node") parts.push(mixedBanner(S));
   if (view.banner) parts.push(view.banner);
@@ -1258,7 +1299,7 @@ function draw(view, fresh) {
     const dx = son.getBoundingClientRect().left - sn.getBoundingClientRect().left;
     sn.scrollLeft = Math.max(0, sn.scrollLeft + dx - 16);
   }
-  document.title = `${view.title || "Today"} · 6529 Validator`;
+  document.title = tr`${view.title || "Today"} · 6529 Validator`;
   // Commands drawn with this system's prompt: none on Windows, where they
   // are PowerShell's (B52).
   if (S.setup && S.setup.os) html.setAttribute("data-os", S.setup.os);
@@ -1302,7 +1343,7 @@ function followHash() {
   if (!S.hashScrolled) { el.scrollIntoView({ block: "start" }); S.hashScrolled = true; }
   if (id === "needs-you") el.focus({ preventScroll: true });
   const open = peer && document.getElementById("add-peer");
-  const b = peer && !open ? [...el.querySelectorAll("button")].find((x) => /Add a peer/.test(x.textContent)) : null;
+  const b = peer && !open ? el.querySelector("#open-add-peer") : null;
   // The list may still be loading: its button comes with a later draw.
   if (peer && !open && !b) return;
   S.wantHash = null;
@@ -1369,27 +1410,27 @@ function tick() {
 // answer, by the page's one rule for times (B134: it was this computer's
 // time whatever the setting).
 function lastHeard() {
-  return S.fetchedAt ? `Last heard ${clockText(Math.floor(S.fetchedAt / 1000))}` : "Not answering";
+  return S.fetchedAt ? tr`Last heard ${clockText(Math.floor(S.fetchedAt / 1000))}` : tr("Not answering");
 }
 
 // The node's restart warning in this system's words (the
 // Mac app has no window to quit, and reopening it doesn't restart a
 // running validator; Windows has no app to reopen).
 function warningWords(w) {
-  if (/^Saved to config\.toml\. Restart the validator/.test(String(w || "")) && S.status) return `Saved. ${nextStartWords(S, machine(S))} ${restartWords(S, machine(S))}`;
+  if (/^Saved to config\.toml\. Restart the validator/.test(String(w || "")) && S.status) return tr`Saved. ${nextStartWords(S, machine(S))} ${restartWords(S, machine(S))}`;
   return w;
 }
 
 function loginWords() {
   const p = new URLSearchParams(location.search).get("login");
   // The way back in the system's words, never a terminal first.
-  const again = S.setup && S.setup.os ? reopenWords(machine(S)) : "open 6529 Validator from Applications (on Windows, from the Start menu).";
-  if (p === "refused") return `That one-time link was used already or has expired. For a new one, ${again}`;
+  const again = S.setup && S.setup.os ? reopenWords(machine(S)) : tr("open 6529 Validator from Applications (on Windows, from the Start menu).");
+  if (p === "refused") return tr`That one-time link was used already or has expired. For a new one, ${again}`;
   // Who sent it, and the way in ("who sent me a bad
   // link?").
   // "is someone trying to get into my page?".
   // "someone tried something. Who?".
-  if (p === "elsewhere") return `A link from another website opened this page. The page ignores such links, so nothing changed. To use the page, ${again}`;
+  if (p === "elsewhere") return tr`A link from another website opened this page. The page ignores such links, so nothing changed. To use the page, ${again}`;
   return null;
 }
 
@@ -1465,7 +1506,7 @@ async function start() {
     await loadSession();
   } catch (_) {
     clear(root);
-    root.appendChild(h("p.loading", "This validator isn't answering. Check that it is running."));
+    root.appendChild(h("p.loading", tr("This validator isn't answering. Check that it is running.")));
     window.setTimeout(start, 3000);
     return;
   }

@@ -50,15 +50,15 @@ struct Local {
 }
 impl Local {
     fn new() -> Self {
-        // The example supplies the clock and isolated balances. Read the
-        // operation and pricing tables from the actual dormant definition.
-        let mut rules = Rules::rule19_preview(NETWORK);
-        rules.define(chain_tx::versions::definition(19).expect("rule 19"));
+        // All signed examples stay on the original local clock.
+        let rules = Rules::rule19_devnet(NETWORK);
+        assert!(rules.private_full_19());
         Self::with_rules(rules)
     }
 
     fn with_rules(rules: Rules) -> Self {
-        let schedule = Schedule::new(vec![Entry::new(1, Rules::v1(NETWORK).params(), 0, T0)], NETWORK)
+        let network = rules.network_id;
+        let schedule = Schedule::new(vec![Entry::new(1, Rules::v1(network).params(), 0, T0)], network)
             .map_rule_sets(|_| rules.clone());
         let signer = Wallet::from_seed(b"local example");
         let mut state = State::new();
@@ -109,7 +109,7 @@ impl Local {
         let (app_state_root, registration_root) = s.roots();
         let time_ms = self.schedule.slot_start_ms(self.slot).unwrap();
         let fields = StateCommitment {
-            network_id: NETWORK,
+            network_id: self.params.rules.network_id,
             rule_version: self.params.rules.version,
             height: self.slot,
             native_time: time_ms,
@@ -129,7 +129,7 @@ impl Local {
             finalized: view(),
             above: vec![],
             schedule: self.schedule.clone(),
-            network_id: NETWORK,
+            network_id: self.params.rules.network_id,
             made_ms: time_ms,
         });
     }
@@ -159,11 +159,18 @@ impl Local {
     }
 
     fn execute(&mut self, request: J, key: impl FnOnce(&B32) -> Vec<u8>, member: bool, expected: u16) -> J {
+        assert_eq!(self.params.rules.network_id, NETWORK);
+        assert!(self.params.rules.private_full_19());
         let d = self.query(Request::post("/v1/draft", &serde_json::to_vec(&request).unwrap()));
         let id = unhex32(d["txId"].as_str().unwrap()).unwrap();
-        let payload =
-            json!({"unsigned":d["unsigned"],"signatures":[{"role":0,"keyType":1,"sig":h(&self.signer.sign(&id))}]});
-        let bytes = draft::signed_bytes(payload.as_object().unwrap()).unwrap();
+        let mut bytes = unhex(d["unsigned"].as_str().unwrap()).unwrap();
+        let sig = chain_tx::header::SigEntry {
+            role: chain_tx::header::ROLE_SIGNER,
+            key_type: 1,
+            sig: self.signer.sign(&id).to_vec(),
+            proof: Vec::new(),
+        };
+        chain_tx::header::encode_signatures(&[sig], &mut bytes);
         let views = self.hub.views().unwrap();
         let checked = draft::precheck(&views, &bytes).unwrap();
         assert_eq!(checked.tx_id, id);
@@ -716,7 +723,7 @@ mod tests {
         let node = Local::new();
         let row = &delegate()[0];
         let mut bytes = unhex(row["signed"].as_str().unwrap()).unwrap();
-        let mut tx = chain_tx::envelope::SignedTx::decode(&bytes).unwrap();
+        let mut tx = chain_tx::envelope::SignedTx::decode_admitted(&bytes, &node.params.rules).unwrap();
         tx.signatures[0].sig.fill(0);
         bytes = tx.encode().unwrap();
         let request = Request::post("/v1/submit", &serde_json::to_vec(&json!({"signed":h(&bytes)})).unwrap());
@@ -726,12 +733,111 @@ mod tests {
     }
 
     #[test]
+    fn rehearsal_auction_signatures_stay_local_when_the_first_chain_registers_auctions() {
+        let local = Local::new();
+        let limits = Limits::of(&Config::new("127.0.0.1:0".parse().unwrap(), PathBuf::new()));
+        let steps = demo::market();
+        assert_eq!(steps.len(), 3);
+        let preview = Local::with_rules(Rules::rule19_preview(NETWORK));
+        let mut changed = local.params.rules.clone();
+        changed.ops.swap(0, 1);
+        assert!(!changed.private_full_19());
+        let incomplete = Local::with_rules(changed);
+        for (code, step) in (0x1422..=0x1424).zip(&steps) {
+            let bytes = unhex(step["signed"].as_str().unwrap()).unwrap();
+            let tx = chain_tx::envelope::SignedTx::decode_admitted(&bytes, &local.params.rules).unwrap();
+            assert_eq!((tx.op_type, tx.op_version), (code, 1));
+            assert_eq!(tx.network_id, NETWORK);
+            assert_eq!(step["typedData"]["domain"]["salt"], h32(&NETWORK));
+            assert!(tx.action_registry(&local.params.rules).is_none());
+            assert!(chain_api::send::typed_data(&tx).is_none());
+            let request = Request::post("/v1/draft", &serde_json::to_vec(&step["draftRequest"]).unwrap());
+            assert!(incomplete.params.rules.runs(code, 1));
+            for node in [&preview, &incomplete] {
+                assert_eq!(routes::handle(&node.hub, &request, &limits).status, 422);
+                assert!(draft::precheck(&node.hub.views().unwrap(), &bytes).is_err());
+            }
+            for version in 18..=chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION {
+                let rules = published(version);
+                assert!(!rules.private_full_19());
+                assert_eq!(rules.runs(code, 1), version >= 20);
+                assert_eq!(rules.accepts_op(code, 1), version == 20);
+                assert!(chain_tx::envelope::admit(&bytes, &rules).is_err());
+                let mut node = Local::with_rules(rules);
+                // The example bidder pays for its own requests.
+                if node.signer.key_id() != tx.header.key_id {
+                    let asset = node.params.rules.currency_asset;
+                    money::credit(&mut node.state, HolderKind::Address, &tx.header.key_id, &asset, 10u128.pow(20))
+                        .unwrap();
+                    node.publish();
+                }
+                assert!(draft::precheck(&node.hub.views().unwrap(), &bytes).is_err());
+                let answer = routes::handle(&node.hub, &request, &limits);
+                if version == 20 {
+                    assert_eq!(answer.status, 200, "operation {code:04x}");
+                    review_auction(&node, &answer.json()["data"], step, &tx);
+                } else {
+                    assert_eq!(answer.status, 422, "rule {version}, operation {code:04x}");
+                }
+            }
+        }
+    }
+
+    // The first chain's clock must re-draft the very same body on its own
+    // domain. Check the wallet view without signing or submitting anything.
+    fn review_auction(node: &Local, made: &J, step: &J, source: &chain_tx::envelope::SignedTx) {
+        let rules = &node.params.rules;
+        assert_eq!(made["typedData"]["domain"]["salt"], h32(&rules.network_id));
+        assert_ne!(made["txId"], step["receipt"]["txId"]);
+        assert_eq!(made["typedData"]["primaryType"], step["typedData"]["primaryType"]);
+        assert_eq!(made["typedData"]["message"]["body"], step["typedData"]["message"]["body"]);
+        let payload = json!({"unsigned":made["unsigned"],"signatures":[]});
+        let read = node.query(Request::post("/v1/describe", &serde_json::to_vec(&payload).unwrap()));
+        for key in ["txId", "typedData", "opType", "opVersion"] {
+            assert_eq!(read[key], made[key]);
+        }
+        assert_eq!(read["complete"], false);
+        assert_eq!(read["ready"], false);
+        assert_eq!(read["submit"], json!([]));
+        let mut wire = unhex(made["unsigned"].as_str().unwrap()).unwrap();
+        chain_tx::header::encode_signatures(&[], &mut wire);
+        let tx = chain_tx::envelope::SignedTx::decode_admitted(&wire, rules).unwrap();
+        assert!(tx.signatures.is_empty());
+        assert!(tx.action_registry(rules).is_some());
+        assert_eq!(made["txId"], h32(&tx.tx_id().unwrap()));
+        assert_eq!((tx.op_type, tx.op_version), (source.op_type, source.op_version));
+        assert_eq!(tx.header.key_id, source.header.key_id);
+        assert_eq!(tx.body, source.body);
+        assert!(draft::precheck(&node.hub.views().unwrap(), &wire).is_err());
+    }
+
+    // Discovery uses the published rule tables. The wallet in the
+    // example signs only on its separate network.
+    fn published(version: u32) -> Rules {
+        use chain_tx::{ids, rules::FIRST_CHAIN_SWITCH_RULE_VERSION as SWITCH, versions};
+        let mut rules = Rules::v1(ids::NETWORK_ID_CHAIN_1);
+        for v in 1..=version.min(SWITCH - 1) {
+            rules.version = v;
+            rules.define(versions::definition(v).unwrap());
+            if let Some(params) = versions::entry_params(v) {
+                rules.apply_params(&params).unwrap();
+            }
+        }
+        if version == SWITCH {
+            rules.version = SWITCH;
+            rules.define(versions::definition(SWITCH).unwrap());
+            rules.currency_asset = ids::asset_6529();
+            rules.min_tx_rule_version = SWITCH;
+        }
+        rules
+    }
+
+    #[test]
     fn discovery_matches_the_definition_in_an_ordinary_build() {
-        use chain_tx::{network, versions::definition};
-        for version in [18, 19, 20] {
-            let mut rules = Rules::rule19_preview(NETWORK);
-            rules.version = version;
-            rules.define(definition(version).unwrap());
+        use chain_tx::{network, rules::FIRST_CHAIN_SWITCH_RULE_VERSION as SWITCH};
+        for version in 18..=SWITCH {
+            let rules = published(version);
+            assert_eq!(rules.joint_19(), version >= 19);
             let node = Local::with_rules(rules.clone());
             let result = node.query(Request::get("/v1/ops"));
             let rows = result["ops"].as_array().unwrap();
@@ -740,7 +846,18 @@ mod tests {
                 .map(|r| (r["opType"].as_u64().unwrap() as u16, r["opVersion"].as_u64().unwrap() as u16))
                 .collect();
             pairs.sort_unstable();
-            let mut expected = rules.ops.to_vec();
+            // The hypothetical switch inherits the definition, but has no
+            // retained listing and does not open the row 20 action table.
+            let mut expected = if version == SWITCH {
+                assert_eq!(rules.ops, published(20).ops);
+                let before = published(19).ops;
+                for &(t, v) in rules.ops.iter().filter(|pair| !before.contains(pair)) {
+                    assert!(!rules.accepts_op(t, v));
+                }
+                before
+            } else {
+                rules.ops.to_vec()
+            };
             expected.sort_unstable();
             assert_eq!(pairs, expected, "rule {version}");
             let cases = rows
@@ -766,9 +883,14 @@ mod tests {
             assert_eq!(draft.status, 200, "{:?}", draft.json());
             let data = &draft.json()["data"];
             assert_eq!(data["typedData"]["primaryType"], "ProviderBondAdd");
-            let payload = json!({"unsigned":data["unsigned"],"signatures":[{"role":0,"keyType":1,"sig":h(&[0;65])}]});
-            let bytes = draft::signed_bytes(payload.as_object().unwrap()).unwrap();
-            let mut tx = chain_tx::envelope::SignedTx::decode(&bytes).unwrap();
+            let payload = json!({"unsigned":data["unsigned"],"signatures":[]});
+            let reviewed = node.query(Request::post("/v1/describe", &serde_json::to_vec(&payload).unwrap()));
+            assert_eq!(reviewed["typedData"], data["typedData"]);
+            assert_eq!(reviewed["txId"], data["txId"]);
+            assert_eq!(reviewed["ready"], false);
+            let mut bytes = unhex(data["unsigned"].as_str().unwrap()).unwrap();
+            chain_tx::header::encode_signatures(&[], &mut bytes);
+            let mut tx = chain_tx::envelope::SignedTx::decode_admitted(&bytes, &rules).unwrap();
             let read = |tx: &chain_tx::envelope::SignedTx| chain_api::tx_ops::op_of(tx, &[1; 32]);
             assert_eq!(read(&tx).unwrap().kind, "provider_bond_add");
             for old in (1..=18).chain([u32::MAX]) {
@@ -850,7 +972,7 @@ mod tests {
             assert_eq!(routes::handle(&old.hub, &request, &limits).status, 422);
             let bytes = unhex(step["signed"].as_str().unwrap()).unwrap();
             assert!(draft::precheck(&old.hub.views().unwrap(), &bytes).is_err());
-            let tx = chain_tx::envelope::SignedTx::decode(&bytes).unwrap();
+            let tx = chain_tx::envelope::SignedTx::decode_admitted(&bytes, &current.params.rules).unwrap();
             let op =
                 chain_api::tx_ops::op_of(&tx, &unhex32(step["receipt"]["txId"].as_str().unwrap()).unwrap()).unwrap();
             assert_eq!(op.kind, body["opType"].as_str().unwrap().to_ascii_lowercase());

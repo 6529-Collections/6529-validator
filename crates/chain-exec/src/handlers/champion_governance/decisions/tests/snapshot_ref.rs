@@ -280,7 +280,7 @@ mod legacy {
 
     #[test]
     fn authenticated_parent_or_current_view_cannot_replace_the_frozen_action_position() {
-        for version in [19, 20] {
+        for version in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
             let at = position(version);
             let (p, source) = sample(at);
             for stale in [
@@ -335,7 +335,7 @@ mod legacy {
 
     #[test]
     fn full_source_and_encodable_ballot_remain_separate_when_a_member_is_recused() {
-        for version in [19, 20] {
+        for version in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
             let at = position(version);
             for size in [63usize, 64, 65, 128, 257] {
                 let mut rows = Vec::new();
@@ -427,7 +427,7 @@ mod legacy {
 
     #[test]
     fn native_readback_preserves_exclusions_and_original_admission_details() {
-        for version in [19, 20] {
+        for version in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
             let at = position(version);
             let (p, retained) = sample(at);
             assert_eq!(compare(at, &p, Some(&retained), &p), Ok(retained.declared));
@@ -448,7 +448,7 @@ mod legacy {
     // A passing test is evidence of the old path's limitation, not a close proof.
     #[test]
     fn the_old_running_score_is_not_a_close_time_census() {
-        for version in [19, 20] {
+        for version in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
             let params = profile(version);
             let (mut state, lists) = setup(5, &params);
             let digest = [194; 32];
@@ -693,7 +693,7 @@ mod close {
         assert_eq!(eligible_at_close(at, None), Err(Gap::Missing));
         for different in [
             Cut { network: [210; 32], ..at },
-            Cut { rule_version: 20, ..at },
+            Cut { rule_version: chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION, ..at },
             Cut { action_kind: 3, ..at },
             Cut { action: [211; 32], ..at },
             Cut { accepted_tx: [212; 32], ..at },

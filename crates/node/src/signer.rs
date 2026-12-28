@@ -37,8 +37,10 @@ use node_api::types::{Address, KeyInfo};
 use node_api::{DataDir, NetworkParams, B32};
 use protocol::messages::{CompareReport, CompareReportBody, CycleReport, CycleReportBody, Report, Vote};
 use std::collections::BTreeMap;
+use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, RwLock};
+use zeroize::Zeroizing;
 
 use champion_keys::msgkey::MessageKey;
 use keys::bls::SecretKey;
@@ -79,7 +81,7 @@ pub struct KeystoreSigner {
     data: DataDir,
     network: NetworkParams,
     state: SignerState,
-    password: Option<String>,
+    password: Option<Zeroizing<String>>,
     keys: RwLock<BTreeMap<B32, Held>>,
     /// The session key, when one is held.
     session: RwLock<Option<Session>>,
@@ -123,6 +125,13 @@ fn bare(b: &B32) -> String {
     keys::hex::encode(b)
 }
 
+/// Guard the allocation from the start, including a partial read on error.
+fn read_secret_text(path: &Path) -> std::io::Result<Zeroizing<String>> {
+    let mut text = Zeroizing::new(String::new());
+    std::fs::File::open(path)?.read_to_string(&mut text)?;
+    Ok(text)
+}
+
 impl KeystoreSigner {
     /// Opens the keys: reads the password file (when there is one),
     /// decrypts every keystore, opens the signer state for `network`.
@@ -135,8 +144,12 @@ impl KeystoreSigner {
     /// [`SignerError::Keystore`] for a keystore that does not open, I/O.
     pub fn open(data: &DataDir, keys: &KeysSection, network: &NetworkParams) -> Result<Self, SignerError> {
         let pw_path = data.password(&keys.password_file);
-        let password = match std::fs::read_to_string(&pw_path) {
-            Ok(p) => Some(p.trim_end_matches(['\r', '\n']).to_string()),
+        let password = match read_secret_text(&pw_path) {
+            Ok(mut p) => {
+                let len = p.trim_end_matches(['\r', '\n']).len();
+                p.truncate(len);
+                Some(p)
+            }
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
             Err(e) => return Err(io(e)),
         };
@@ -165,9 +178,10 @@ impl KeystoreSigner {
                             "{name}: a plaintext key, and keys.allow_plaintext is off"
                         )));
                     }
-                    let text = std::fs::read_to_string(dir.join(&name)).map_err(io)?;
-                    let b =
-                        keys::hex::decode(text.trim()).map_err(|e| SignerError::Keystore(format!("{name}: {e}")))?;
+                    let text = read_secret_text(&dir.join(&name)).map_err(io)?;
+                    let b = keys::hex::decode(text.trim())
+                        .map(Zeroizing::new)
+                        .map_err(|e| SignerError::Keystore(format!("{name}: {e}")))?;
                     let sk = SecretKey::from_bytes(&b).map_err(|e| SignerError::Keystore(format!("{name}: {e}")))?;
                     (id.to_string(), sk)
                 } else {
@@ -264,7 +278,7 @@ impl KeystoreSigner {
         Ok(())
     }
 
-    fn bare(data: &DataDir, network: &NetworkParams, password: Option<String>) -> Result<Self, SignerError> {
+    fn bare(data: &DataDir, network: &NetworkParams, password: Option<Zeroizing<String>>) -> Result<Self, SignerError> {
         std::fs::create_dir_all(data.signer()).map_err(io)?;
         let state = match network.signer_tag() {
             None => SignerState::open(data.signer(), network.network_id),
@@ -332,6 +346,7 @@ impl KeystoreSigner {
     /// directory can't be made.
     #[cfg(any(test, feature = "test-support"))]
     pub fn with_password(mut self, password: String) -> Result<Self, SignerError> {
+        let password = Zeroizing::new(password);
         if !self.in_memory {
             return Err(SignerError::Keystore("only an in-memory test signer takes a password here".into()));
         }
@@ -519,7 +534,7 @@ impl KeystoreSigner {
         let key_id = node_api::hex::parse32(&info.key_id).map_err(io)?;
         let path = self.data.key_record(&key_id);
         let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-        crate::store::write_durably(&self.data.keys(), &name, &json).map_err(io)
+        crate::store::write_private_durably(&self.data.keys(), &name, &json).map_err(io)
     }
 }
 
@@ -527,7 +542,7 @@ fn write_new(dir: &Path, name: &str, bytes: &[u8]) -> Result<(), SignerError> {
     if dir.join(name).exists() {
         return Err(SignerError::Io(format!("{} exists", dir.join(name).display())));
     }
-    crate::store::write_durably(dir, name, bytes).map_err(io)
+    crate::store::write_private_durably(dir, name, bytes).map_err(io)
 }
 
 impl Signer for KeystoreSigner {
@@ -673,6 +688,20 @@ mod tests {
         DataDir::new(d)
     }
 
+    #[cfg(unix)]
+    #[test]
+    fn new_signer_files_are_owner_only() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let d = temp("modes");
+        for dir in [d.keys(), d.keys().join("session")] {
+            write_new(&dir, "sample", b"fixture").unwrap();
+            let file = std::fs::metadata(dir.join("sample")).unwrap();
+            assert_eq!(file.permissions().mode() & 0o777, 0o600);
+        }
+        std::fs::remove_dir_all(d.root()).unwrap();
+    }
+
     pub(crate) fn root(net: &NetworkParams, day: u32, salt: u8) -> SignableRoot {
         let header = node_api::types::CycleHeader {
             cycle_day: day,
@@ -813,6 +842,41 @@ mod tests {
         // A wrong password fails loudly.
         std::fs::write(&pw, "wrong").unwrap();
         assert!(matches!(KeystoreSigner::open(&d, &keys_cfg, &net), Err(SignerError::Keystore(_))));
+        let _ = std::fs::remove_dir_all(d.root());
+    }
+
+    #[test]
+    fn password_buffer_preserves_spaces_and_trims_only_line_endings() {
+        let d = temp("password-lines");
+        let net = NetworkParams::devnet("signer").unwrap();
+        let cfg = KeysSection::default();
+        let path = d.password(&cfg.password_file);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        for (input, expected) in [(" sample \r\n\n", " sample "), ("\r\n", ""), ("sample", "sample")] {
+            std::fs::write(&path, input).unwrap();
+            let s = KeystoreSigner::open(&d, &cfg, &net).unwrap();
+            let stored: &Zeroizing<String> = s.password.as_ref().unwrap();
+            assert!(stored.as_str() == expected);
+        }
+        let _ = std::fs::remove_dir_all(d.root());
+    }
+
+    #[test]
+    fn valid_plaintext_key_opens_only_when_enabled() {
+        let d = temp("plain-enabled");
+        let net = NetworkParams::devnet("signer").unwrap();
+        let bytes = [0x0a; keys::bls::SECRET_LEN];
+        let kid = SecretKey::from_bytes(&bytes).unwrap().public_key().key_id();
+        std::fs::create_dir_all(d.keys()).unwrap();
+        let text = format!(" 0x{}\r\n", keys::hex::encode(&bytes).to_ascii_uppercase());
+        std::fs::write(d.keys().join(format!("{}.secret", bare(&kid))), text).unwrap();
+        let mut cfg = KeysSection { allow_plaintext: false, ..KeysSection::default() };
+        assert!(matches!(KeystoreSigner::open(&d, &cfg, &net), Err(SignerError::Keystore(_))));
+        cfg.allow_plaintext = true;
+        let s = KeystoreSigner::open(&d, &cfg, &net).unwrap();
+        let keys = s.keys().unwrap();
+        assert_eq!(keys.len(), 1);
+        assert_eq!(node_api::hex::parse32(&keys[0].key_id).unwrap(), kid);
         let _ = std::fs::remove_dir_all(d.root());
     }
 

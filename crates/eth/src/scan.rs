@@ -79,16 +79,17 @@ use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
-/// The mainnet fork horizon of this release (P52 TP11; RG3 as amended for
-/// rc.25): 2027-01-15 00:00:00 UTC, day 20,833. Glamsterdam, Ethereum's
-/// next fork, has no mainnet date set: its Hoodi upgrade was postponed on
-/// 22 Oct 2026 with no new date, and mid-January 2027 is the earliest date
-/// reported. (P27 §2.5 still gives the December candidates until the spec
-/// is updated.) The light client's horizon is the same time
-/// (`lightclient::config::MAINNET_NEXT_FORK_EARLIEST_TIME`), and program
-/// B's default (`ethverify_b::fork::MAINNET_HORIZON`). A release that adds
-/// the Amsterdam schema moves it to the fork after.
-pub const MAINNET_HORIZON: u64 = 20_833 * DAY;
+/// The mainnet fork horizon this release falls back to (P52 TP11; RG3 as
+/// amended for rc.25): 2027-01-15 00:00:00 UTC, day 20,833, the light
+/// client's `lightclient::config::MAINNET_NEXT_FORK_EARLIEST_TIME`, and
+/// program B's default (`ethverify_b::fork::MAINNET_HORIZON`). Glamsterdam,
+/// Ethereum's next fork, has no mainnet date set: its Hoodi upgrade was
+/// postponed on 22 Oct 2026 with no new date, and mid-January 2027 is the
+/// earliest date reported. A node reads by the rule set in force
+/// (ethKnownUntil, [`ScanConfig::mainnet_until`]); this date only where no
+/// rule sets one. A release that adds the Amsterdam schema moves it to the
+/// fork after.
+pub const MAINNET_HORIZON: u64 = lightclient::config::MAINNET_NEXT_FORK_EARLIEST_TIME;
 
 /// The earliest fork horizon among the releases that may still read this
 /// store: 0.1.0-rc.24's, 2026-12-01 00:00:00 UTC (day 20,788). The updater
@@ -142,12 +143,21 @@ pub struct ScanConfig {
 
 impl ScanConfig {
     /// TDH v1.4's address set on the mainnet schedule with this release's
-    /// horizon, and defaults sized for a public server.
+    /// fallback horizon ([`MAINNET_HORIZON`]), and defaults sized for a
+    /// public server.
     #[must_use]
     pub fn mainnet() -> Self {
+        Self::mainnet_until(MAINNET_HORIZON)
+    }
+
+    /// [`ScanConfig::mainnet`] with the fork horizon `horizon`, Unix
+    /// seconds: the one in force (the 6529 chain's ethKnownUntil). No
+    /// header stamped at or after it decodes.
+    #[must_use]
+    pub fn mainnet_until(horizon: u64) -> Self {
         ScanConfig {
             addresses: contracts::address_set(),
-            schedule: Schedule::mainnet().with_horizon(MAINNET_HORIZON),
+            schedule: Schedule::mainnet().with_horizon(horizon),
             header_batch: 100,
             receipts_batch: 4,
             workers: 4,
@@ -1256,6 +1266,8 @@ mod tests {
         assert_eq!(lightclient::ForkSchedule::mainnet().unknown_fork_epoch(), MAINNET_UNKNOWN_FORK_EPOCH);
     }
 
+    /// The fallback, pinned: 15 Jan 2027 is the light client's date and
+    /// the release's scan horizon (program B's: a page test).
     #[test]
     fn the_mainnet_horizon_is_the_earliest_reported_date_of_glamsterdam() {
         // 2027-01-15 00:00:00 UTC: day 20,737 is 2026-10-11, 96 days before.
@@ -1264,5 +1276,17 @@ mod tests {
         assert_eq!(ScanConfig::mainnet().schedule.horizon(), Some(MAINNET_HORIZON));
         // Glamsterdam went live on Sepolia at 1,791,294,816 (P27 §2.5).
         const { assert!(MAINNET_HORIZON > 1_791_294_816) };
+    }
+
+    /// The horizon in force, earlier or later than the fallback, is the
+    /// scan's: no other schema change, and the fallback only by default.
+    #[test]
+    fn the_scan_reads_by_the_horizon_it_is_given() {
+        for h in [MAINNET_HORIZON - 10 * DAY, MAINNET_HORIZON, MAINNET_HORIZON + 7 * DAY] {
+            let cfg = ScanConfig::mainnet_until(h);
+            assert_eq!(cfg.schedule.horizon(), Some(h));
+            assert_eq!(cfg.schedule.entries(), ScanConfig::mainnet().schedule.entries());
+            assert_eq!(ScanConfig { schedule: ScanConfig::mainnet().schedule, ..cfg }, ScanConfig::mainnet());
+        }
     }
 }

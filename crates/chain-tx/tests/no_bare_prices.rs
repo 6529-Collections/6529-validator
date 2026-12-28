@@ -93,6 +93,9 @@ const BASE_NAMED: [(&str, &str, &str, &str); 2] =
 /// default for a caller. A choice names both tables, so one that names
 /// either twice fails.
 const SITES: &[(&str, &str, &str, &[&str])] = &[
+    // Only the synthetic clock's first rule. All later slots are priced
+    // through the schedule. The production build omits the entire module.
+    ("chain-tx", "actions.rs", "clock_genesis", &["Rules::v1"]),
     // `Prices::of`, private to work: a price table's prices, which
     // `Rules::prices` (the rule set's `price_table`),
     // `Prices::for_3_2_system_rules` (3.2's system rules, at rule version
@@ -114,6 +117,9 @@ const SITES: &[(&str, &str, &str, &[&str])] = &[
     // changes to in force (`Rules::define`, which sets the price table).
     ("chain-tx", "params.rs", "from_params", &["Rules::v1"]),
     ("chain-tx", "schedule.rs", "push", &["Rules::v1", "define("]),
+    // The test helper applies the actual definition of each intervening
+    // row to the preceding clock, just as Schedule::push does.
+    ("chain-tx", "schedule.rs", "rules_before_switch_at", &["define("]),
     // 3.2's system rules, which price at rule version 1 by design: the
     // worst system day, 7.5's walk at a seat and over the roster, the
     // sweep's day and the system commit.

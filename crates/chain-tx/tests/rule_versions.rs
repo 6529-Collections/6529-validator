@@ -263,7 +263,7 @@ fn old_registry(v: u32) -> Vec<u16> {
             k.sort_unstable();
             k
         }
-        19 | 20 => {
+        19..=FIRST_CHAIN_SWITCH_RULE_VERSION => {
             let mut k = old_registry(18);
             k.extend([
                 0x0643, 0x0644, 0x0645, 0x0646, 0x0654, 0x0803, 0x0804, 0x0b6f, 0x0d01, 0x0d02, 0x0d03, 0x0d04, 0x0d05,
@@ -271,6 +271,12 @@ fn old_registry(v: u32) -> Vec<u16> {
                 0x0d17, 0x0d18, 0x1007, 0x1009, 0x1027, 0x1030, 0x1031, 0x1032, 0x1033, 0x1034, 0x1035, 0x1036, 0x1039,
                 0x103b, 0x103c, 0x103d, 0x1040, 0x1041, 0x1042, 0x1048, 0x1049, 0x104a, 0x104b, 0x104d, 0x1068, 0x1069,
             ]);
+            if v >= 20 {
+                k.extend([
+                    0x021d, 0x0b6d, 0x1052, 0x1053, 0x1054, 0x1055, 0x1056, 0x1060, 0x1061, 0x1062, 0x1063, 0x1064,
+                    0x1065,
+                ]);
+            }
             k.sort_unstable();
             k
         }
@@ -293,9 +299,9 @@ fn rule_18_adds_exactly_the_specified_keys() {
 
 #[test]
 fn the_registry_is_the_old_ranges() {
-    for v in 0..=21 {
+    for v in 0..=FIRST_CHAIN_SWITCH_RULE_VERSION + 1 {
         assert_eq!(params::registered_keys(v), old_registry(v).as_slice(), "rule version {v}");
-        assert_eq!(params::is_known_version(v), (1..=20).contains(&v), "rule version {v}");
+        assert_eq!(params::is_known_version(v), (1..=FIRST_CHAIN_SWITCH_RULE_VERSION).contains(&v), "rule version {v}");
     }
     assert_eq!(params::registered_keys(1).len(), 81, "3.2: rule version 1's 81 keys");
     assert_eq!(params::registered_keys(5).len(), 90, "rule version 5's six keys on rule version 4's 84");
@@ -313,8 +319,14 @@ fn the_registry_is_the_old_ranges() {
     assert_eq!(params::registered_keys(17).len(), 175 + params::KEYS_ROW17_ADDED.len(), "row 17's on row 16's 175");
     assert_eq!(params::registered_keys(18).len(), 179 + params::KEYS_ROW18_ADDED.len(), "row 18's on row 17's 179");
     assert_eq!(params::registered_keys(19).len(), 297);
-    assert_eq!(params::registered_keys(20), params::registered_keys(19));
-    assert_eq!(FIRST_CHAIN_SWITCH_RULE_VERSION, 20);
+    let mut next = params::registered_keys(19).to_vec();
+    next.extend([
+        0x021d, 0x0b6d, 0x1052, 0x1053, 0x1054, 0x1055, 0x1056, 0x1060, 0x1061, 0x1062, 0x1063, 0x1064, 0x1065,
+    ]);
+    next.sort_unstable();
+    assert_eq!(params::registered_keys(20), next);
+    assert_eq!(params::registered_keys(20).len(), 310);
+    assert_eq!(FIRST_CHAIN_SWITCH_RULE_VERSION, 21);
     let mut keys = old_registry(18);
     keys.extend(params::KEYS_NETWORK);
     keys.extend(params::KEYS_POOLS);
@@ -410,12 +422,16 @@ fn the_entries_params_are_as_before() {
     es.push(next);
     assert!(!Schedule::new(es.clone(), NET).check().is_empty());
     assert!(Schedule::new(es.clone(), ids::NETWORK_ID_CHAIN_1).check().is_empty());
+    for v in 20..s {
+        let day = u32::try_from(N0).unwrap() + v - 1;
+        es.push(rule_entry(&Schedule::new(es.clone(), ids::NETWORK_ID_CHAIN_1), v, Some(day)).unwrap());
+    }
     let switch = rule_entry(&Schedule::new(es, ids::NETWORK_ID_CHAIN_1), s, Some(u32::try_from(N0).unwrap() + s - 1));
     assert_eq!(switch, Err(format!("no entry for rule version {s}")), "the switch builds its own (3.6)");
 }
 
 // Fork only the private test clock after the exact carried prefix. The
-// canonical and rehearsal switches at 20 retain distinct definitions.
+// canonical and rehearsal switches retain distinct definitions.
 fn rehearsal_rows() -> &'static [Rules; 2] {
     static ROWS: OnceLock<[Rules; 2]> = OnceLock::new();
     ROWS.get_or_init(|| {
@@ -436,20 +452,20 @@ fn rehearsal_rows() -> &'static [Rules; 2] {
         assert_eq!(preview.rules_at(slot - 1), Some(before));
         let r = preview.rules_at(slot).unwrap();
         let mut switched = r.clone();
-        let at = t + DAY_MS;
-        switched.min_tx_rule_version = 20;
+        let (next, at) = chain_tx::schedule::rows_to_switch(&mut rows, DAY_MS / u64::from(r.slot_ms));
+        switched.min_tx_rule_version = chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
         switched.issuance_start_day = (at / DAY_MS) as u32;
         switched.currency_asset = ids::asset_6529();
         let old = r.params();
         let changed: Vec<_> = switched.params().into_iter().filter(|p| !old.contains(p)).collect();
         assert_eq!(changed.len(), 3);
-        let next = slot + DAY_MS / u64::from(r.slot_ms);
-        rows.push(Entry::new(20, changed, next, at));
+        rows.push(Entry::new(FIRST_CHAIN_SWITCH_RULE_VERSION, changed, next, at));
         let replay = Schedule::rule19_devnet(rows, [7; 32]);
         assert!(replay.check().is_empty());
-        assert_eq!(replay.rules_at(next - 1), Some(r));
+        let held = chain_tx::schedule::rules_before_switch(r);
+        assert_eq!(replay.rules_at(next - 1), Some(&held));
         let after = replay.rules_at(next).unwrap();
-        assert_eq!((r.version, after.version), (19, 20));
+        assert_eq!((r.version, after.version), (19, FIRST_CHAIN_SWITCH_RULE_VERSION));
         assert!(r.private_full_19() && after.private_full_19());
         [r.clone(), after.clone()]
     })
@@ -517,7 +533,7 @@ fn a_schedule_of_todays_shapes_builds_the_same_rule_sets() {
 /// D270 excludes Network appeals, including forms of later versions.
 #[test]
 fn network_rules_exclude_reserved_appeal_operations() {
-    for v in 1..=20 {
+    for v in 1..=chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION {
         let row = versions::definition(v).unwrap();
         for &(op, form) in &row.ops {
             assert!(!matches!(op, 0x1033 | 0x1111), "rule {v}, {op:04x}/{form}");
@@ -621,11 +637,10 @@ fn every_definition_through_rule_version_5_is_rule_version_1s() {
     assert_ne!(versions::definition(17), versions::definition(16), "row 17 opens edits, holds, champions, co-signing");
     assert_ne!(versions::definition(18), versions::definition(17), "row 18 opens the bridge, devices, approvals, more");
     assert_ne!(versions::definition(19), versions::definition(18));
-    assert_eq!(versions::definition(20), versions::definition(19));
+    assert_ne!(versions::definition(20), versions::definition(19));
     let [draft, switch] = rehearsal_rows();
     assert_ne!(&Definition::of(draft), versions::definition(18).unwrap());
     assert_eq!(Definition::of(draft), Definition::of(switch));
-    assert_eq!(versions::definition(21), None);
     assert_eq!(versions::definition(FIRST_CHAIN_SWITCH_RULE_VERSION + 1), None);
 }
 
@@ -726,7 +741,26 @@ fn the_shipped_definitions_are_pinned() {
     for v in 19..=FIRST_CHAIN_SWITCH_RULE_VERSION {
         // Prove the exact changes from the earlier joint profile. The wallet,
         // zero-principal and grant lists are independent of the signed forms.
-        let current = versions::definition(v).unwrap();
+        let current = versions::definition(19).unwrap();
+        let held = versions::definition(v).unwrap();
+        if v > 19 {
+            assert_eq!(held.ops.len(), 308);
+            assert!(held.ops.starts_with(&current.ops));
+            assert!(held.wallet_only_ops.starts_with(&current.wallet_only_ops));
+            assert!(held.principal_zero_ops.starts_with(&current.principal_zero_ops));
+            assert!(held.principal_zero_only_ops.starts_with(&current.principal_zero_only_ops));
+            assert_eq!(
+                hex(held.digest()),
+                "de3e0ada5a8b2987fb449e8fc04737ef20bd0d3a3e9f1e6821a62150a1e5c9a4",
+                "rule version {v}"
+            );
+            let mut historical = held.clone();
+            historical.ops.truncate(current.ops.len());
+            historical.wallet_only_ops.truncate(current.wallet_only_ops.len());
+            historical.principal_zero_ops.truncate(current.principal_zero_ops.len());
+            historical.principal_zero_only_ops.truncate(current.principal_zero_only_ops.len());
+            assert_eq!(&historical, current, "all other rule fields must be inherited");
+        }
         let mut prior = current.clone();
         let direct = [(0x1112, 3), (0x1103, 3), (0x1103, 4)];
         let ballots = [(0x1113, 1), (0x1113, 2), (0x1114, 1)];

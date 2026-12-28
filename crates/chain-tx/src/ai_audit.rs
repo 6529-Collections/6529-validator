@@ -233,7 +233,7 @@ pub fn parse(code: u16, body: &Value, h: &TxHeader) -> Result<Operation, Reject>
     })
 }
 pub fn check(code: u16, body: &Value, h: &TxHeader, rules: &Rules) -> Result<(), Reject> {
-    if !matches!(rules.version, 19 | 20) || h.rule_version != rules.version || !rules.runs(code, 1) {
+    if !matches!(rules.joint_version(), 19 | 20) || h.rule_version != rules.version || !rules.runs(code, 1) {
         return Err(Reject::new(codes::RULE_VERSION_NOT_ACCEPTED));
     }
     parse(code, body, h).map(drop)

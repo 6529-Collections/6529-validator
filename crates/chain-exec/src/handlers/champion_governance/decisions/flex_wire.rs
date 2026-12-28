@@ -85,6 +85,55 @@ fn appointment<'a>(body: &'a Value, source: &B32) -> Result<(profile::Statement,
     Ok((s, raw))
 }
 
+/// Wallet projection of the payer and limits committed by a rotation source.
+/// The engine must still verify the endorsements against the selected history.
+pub struct RotationQuote {
+    champion: B32,
+    terms: Terms,
+    valid_from: u64,
+    expires: u64,
+}
+
+impl RotationQuote {
+    pub fn read(body: &Value, rules: &chain_tx::Rules) -> Option<Self> {
+        let source = source_id(body, wire::RESHARE).ok()?;
+        let (s, _) = appointment(body, &source).ok()?;
+        (rules.accepts_op(wire::RESHARE, V3)
+            && s.network == rules.network_id
+            && s.rule == rules.version
+            && s.terms.asset == rules.currency_asset
+            && s.terms.max_bytes as usize <= rules.max_tx_bytes
+            && s.terms.max_work <= rules.max_tx_work)
+            .then_some(Self {
+                champion: s.champion,
+                terms: s.terms,
+                valid_from: s.valid_from_ms,
+                expires: s.expires_ms,
+            })
+    }
+
+    pub fn max_fee(&self) -> u128 {
+        self.terms.max_fee
+    }
+
+    pub fn max_work(&self) -> u64 {
+        self.terms.max_work
+    }
+
+    pub fn expires_at(&self) -> u64 {
+        self.terms.expires_at
+    }
+
+    pub fn valid_from(&self) -> u64 {
+        self.valid_from
+    }
+
+    pub fn payer(&self, h: &chain_tx::TxHeader, size: usize) -> Option<B32> {
+        (h.fee_mode == 3 && h.sponsor_ref == ZERO32 && h.not_before < self.expires && self.terms.matches(h, size))
+            .then_some(self.champion)
+    }
+}
+
 pub(crate) fn flex_appointment_wire(body: &Value, source: &B32) -> Result<Vec<u8>, Fail> {
     Ok(appointment(body, source)?.1.to_vec())
 }
