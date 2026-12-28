@@ -31,14 +31,20 @@ fn request(root: B32, day: u32) -> SnapshotRequest {
     }
 }
 
-fn plan(tree: &Tree, store: &impl Store, request: SnapshotRequest) -> Result<Plan, export::SnapshotError> {
+fn plan(
+    tree: &Tree,
+    store: &impl Store,
+    rules: &Arc<Schedule>,
+    request: SnapshotRequest,
+) -> Result<Plan, export::SnapshotError> {
+    // The engine already has a schedule when it starts the snapshot clock.
     let expires = Instant::now() + Duration::from_secs(2);
-    Plan::selected(tree, store, Arc::new(schedule()), request, expires, expires)
+    Plan::selected(tree, store, rules.clone(), request, expires, expires)
 }
 
 #[test]
 fn historical_openings_survive_restart_and_live_list_retirement() {
-    let s = schedule();
+    let s = Arc::new(schedule());
     let path = std::env::temp_dir().join(format!("retained-{}", chain_tx::hash::hex(&crate::store::file::random32())));
     std::fs::create_dir(&path).unwrap();
     let mut store = DiskStore::open(&path).unwrap();
@@ -46,7 +52,7 @@ fn historical_openings_survive_restart_and_live_list_retirement() {
     let query = request(root, day);
     let (record, entries) = list(day);
     let t = tree(&store);
-    let first = plan(&t, &store, query.clone()).unwrap().finish().unwrap();
+    let first = plan(&t, &store, &s, query.clone()).unwrap().finish().unwrap();
     assert_eq!(first.roster, entries);
     assert_eq!(first.results.iter().map(|r| r.code).collect::<Vec<_>>(), [0, 0x315a]);
     assert_eq!(first.block, store.block_bytes(&root).unwrap().unwrap());
@@ -64,21 +70,21 @@ fn historical_openings_survive_restart_and_live_list_retirement() {
     drop(store);
     let mut store = DiskStore::open(&path).unwrap();
     let t = tree(&store);
-    assert_eq!(plan(&t, &store, query.clone()).unwrap().finish(), Ok(first));
+    assert_eq!(plan(&t, &store, &s, query.clone()).unwrap().finish(), Ok(first));
     let mut wrong = entries;
     wrong[0].active = false;
     store.put_history_roster(day, &record.roster_root, &wrong).unwrap();
-    assert_eq!(plan(&t, &store, query.clone()).unwrap().finish(), Err(Unavailable));
+    assert_eq!(plan(&t, &store, &s, query.clone()).unwrap().finish(), Err(Unavailable));
     store.put_history_roster(day, &record.roster_root, &entries).unwrap();
     store.put_history(&later, &[0; 8]).unwrap();
-    assert_eq!(plan(&t, &store, query).unwrap().finish(), Err(Unavailable));
+    assert_eq!(plan(&t, &store, &s, query).unwrap().finish(), Err(Unavailable));
     drop(store);
     std::fs::remove_dir_all(path).unwrap();
 }
 
 #[test]
 fn pending_openings_follow_the_selected_parent_and_expire_on_a_head_change() {
-    let s = schedule();
+    let s = Arc::new(schedule());
     let mut store = MemStore::new();
     let (_, base, day) = branch(&mut store, &s);
     let mut t = tree(&store);
@@ -90,34 +96,35 @@ fn pending_openings_follow_the_selected_parent_and_expire_on_a_head_change() {
     }
     let query = |root| SnapshotRequest { height: 3, ..request(root, day) };
     t.set_head(&ids[0]).unwrap();
-    assert!(matches!(plan(&t, &store, query(ids[1])), Err(Unavailable)));
-    let got = plan(&t, &store, query(ids[0])).unwrap().finish().unwrap();
+    assert!(matches!(plan(&t, &store, &s, query(ids[1])), Err(Unavailable)));
+    let got = plan(&t, &store, &s, query(ids[0])).unwrap().finish().unwrap();
     StateProof::decode(&got.proofs[1]).unwrap().verify(&ids[0]).unwrap();
-    let stale = plan(&t, &store, query(ids[0])).unwrap();
+    let stale = plan(&t, &store, &s, query(ids[0])).unwrap();
     t.set_head(&ids[1]).unwrap();
     assert_eq!(stale.finish(), Err(Unavailable));
     let mut q = query(ids[1]);
     q.keys.push(keys::randao_mix(8));
-    assert!(matches!(plan(&t, &store, q), Err(Unavailable)));
+    assert!(matches!(plan(&t, &store, &s, q), Err(Unavailable)));
     let mut q = query(ids[1]);
     q.keys.clear();
-    assert!(matches!(plan(&t, &store, q.clone()), Err(Unavailable)));
+    assert!(matches!(plan(&t, &store, &s, q.clone()), Err(Unavailable)));
     q.day = None;
-    assert!(plan(&t, &store, q).unwrap().finish().unwrap().proofs.is_empty());
+    assert!(plan(&t, &store, &s, q).unwrap().finish().unwrap().proofs.is_empty());
 }
 
 #[test]
 fn missing_lists_and_wrong_roots_never_produce_absence() {
     let mut store = MemStore::new();
-    let (root, later, day) = branch(&mut store, &schedule());
+    let s = Arc::new(schedule());
+    let (root, later, day) = branch(&mut store, &s);
     let t = tree(&store);
-    assert!(matches!(plan(&t, &store, request(later, day)), Err(Unavailable)));
+    assert!(matches!(plan(&t, &store, &s, request(later, day)), Err(Unavailable)));
     let q = request(root, day);
+    let select = |until, expires| Plan::selected(&t, &store, s.clone(), q.clone(), until, expires);
     let expired = Instant::now();
-    let future = expired + Duration::from_secs(2);
-    let select = |until, expires| Plan::selected(&t, &store, Arc::new(schedule()), q.clone(), until, expires);
-    assert!(matches!(select(expired, future), Err(Unavailable)));
-    assert_eq!(select(future, expired).unwrap().finish(), Err(Unavailable));
+    let future = || Instant::now() + Duration::from_secs(2);
+    assert!(matches!(select(expired, future()), Err(Unavailable)));
+    assert_eq!(select(future(), expired).unwrap().finish(), Err(Unavailable));
     store.drop_roster(day, &list(day).0.roster_root).unwrap();
-    assert_eq!(plan(&t, &store, q).unwrap().finish(), Err(Pruned));
+    assert_eq!(plan(&t, &store, &s, q).unwrap().finish(), Err(Pruned));
 }
