@@ -40,7 +40,8 @@ export function publicLabel(st) {
   if (!l) return null;
   const kind = l.infrastructure === "rack" ? "data center" : l.infrastructure || (st.mode === "rack" ? "data center" : "home");
   const continent = l.continent ? CONTINENT_NAME[l.continent] || l.continent : null;
-  const country = l.country ? countryOf(l.country) : null;
+  const detectedSpace = l.country === "XS" && l.country_source !== "CONFIGURED";
+  const country = l.country && !detectedSpace ? countryOf(l.country) : null;
   const shown = !!(l.country_published && l.country);
   const tier1 = l.continent_published !== false;
   const hosting = l.hosting || null;
@@ -55,7 +56,7 @@ export function publicLabel(st) {
 // a data center, the country first, then the kind and the provider.
 export const NO_PLACE = "Nothing about where it is";
 export function labelWords({ continent, kind, country, tier1 = true, provider = null, dc = false }) {
-  const parts = dc && country ? [country, ...(tier1 ? [kind, ...(provider ? [provider] : [])] : [])]
+  const parts = (dc || country === "Space") && country ? [country, ...(tier1 ? [kind, ...(provider ? [provider] : [])] : [])]
     : [...(tier1 ? (continent ? [continent, kind] : [`${kind} (no continent yet)`]) : []), ...(country ? [country] : [])];
   return parts.length ? parts.join(" · ") : NO_PLACE;
 }

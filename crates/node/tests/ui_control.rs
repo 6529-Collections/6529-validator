@@ -265,6 +265,11 @@ fn a_country_picked_in_settings_is_the_reports_continent_at_once() {
         assert_eq!(api.status().location.unwrap().country, file, "what runs is the file's");
         assert_eq!(api.setup().unwrap().settings_saved, None);
     }
+    assert!(matches!(api.control(pick("SPACE")), Ok(ControlReply::Configured { restart: false, .. })));
+    assert_eq!(Config::load(&data.config()).unwrap().location.country.as_deref(), Some("SPACE"));
+    let space = api.status().location.unwrap();
+    assert_eq!(space.country.as_deref(), Some("XS"));
+    assert!(space.continent.is_none() && !space.country_published);
     assert!(matches!(api.control(pick("GR")), Ok(ControlReply::Configured { restart: false, .. })));
     assert_eq!(api.status().location.unwrap().country.as_deref(), Some("GR"));
 

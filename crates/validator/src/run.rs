@@ -475,7 +475,7 @@ pub fn bridge_plan(l: &Loaded) -> Option<node_net::bridges::Plan> {
     // carries UDP: the connect machine leaves its row out while one is set.
     plan.proxy = t.proxy.clone();
     // The bridge service is told the country only when the holder set it.
-    plan.country = l.config.config.location.country.clone();
+    plan.country = l.config.config.location.country.clone().filter(|c| c != "SPACE" && c != "XS");
     Some(plan)
 }
 

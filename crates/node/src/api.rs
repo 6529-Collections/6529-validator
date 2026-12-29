@@ -2483,7 +2483,7 @@ pub struct ConfigPatch {
     pub publish_continent: Option<bool>,
     /// `location.publish_country` ("Show my country").
     pub publish_country: Option<bool>,
-    /// `location.country`: a code [`crate::labels::continent_of`] knows;
+    /// `location.country`: a code [`crate::labels::continent_of`] knows or SPACE;
     /// empty removes it.
     pub country: Option<String>,
     /// `location.outside_lookup`.
@@ -2702,11 +2702,10 @@ pub fn configure_with(
         c.location.publish_country = Some(v);
     }
     if let Some(code) = &patch.country {
-        // The continent is read from it: a code without one would publish
-        // no continent, so it is refused here, not kept.
+        // Only the explicit Space choice has no continent.
         let code = code.trim().to_ascii_uppercase();
-        if !code.is_empty() && crate::labels::continent_of(&code).is_none() {
-            return Err(invalid("country", "a two-letter country code, such as GR"));
+        if !code.is_empty() && code != "SPACE" && crate::labels::continent_of(&code).is_none() {
+            return Err(invalid("country", "a two-letter country code, such as GR, or SPACE"));
         }
         c.location.country = (!code.is_empty()).then_some(code);
     }

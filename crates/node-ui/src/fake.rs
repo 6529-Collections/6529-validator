@@ -1359,6 +1359,7 @@ impl FakeNode {
         };
         let found = self.country();
         let (country, source) = match set {
+            Some(c) if c == "SPACE" => (Some("XS".into()), node_api::status::COUNTRY_CONFIGURED),
             Some(c) => (Some(c), node_api::status::COUNTRY_CONFIGURED),
             None => (found.map(str::to_string), node_api::status::COUNTRY_DETECTED),
         };
@@ -1369,7 +1370,8 @@ impl FakeNode {
             infrastructure: Some(if self.rack() || hosting.is_some() { "rack" } else { "home" }.into()),
             continent_published: tier1,
             country_source: country.as_ref().map(|_| source.into()),
-            country_published: show.unwrap_or(self.data_center()) && country.is_some(),
+            country_published: show.unwrap_or(self.data_center() && country.as_deref() != Some("XS"))
+                && country.is_some(),
             country,
             state: None,
             metro: None,
@@ -3404,7 +3406,7 @@ impl StatusApi for FakeNode {
                 // apply_location): a code with no continent is refused.
                 if let Some(c) = country {
                     let c = c.trim().to_ascii_uppercase();
-                    if !(c.is_empty() || continent_of(&c).is_some()) {
+                    if !(c.is_empty() || c == "SPACE" || continent_of(&c).is_some()) {
                         return Err(ControlError::Invalid("country: a two-letter country code, such as GR".into()));
                     }
                     st.set_country = Some((!c.is_empty()).then_some(c));

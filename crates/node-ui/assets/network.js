@@ -1142,11 +1142,12 @@ function whereTheyRun(S, A, O, mem, o = {}) {
   const wrap = (body) => (o.fold ? h("details.card.foldcard.mt32.wherefold", { "data-key": "wherefold" }, h("summary", head), body) : h("section.section", head, body));
   if (!n) return wrap(h("div.card.mt12", h("p.small", tr`No validator's daily report has reached ${O.this} yet.`)));
   const kinds = new Map(), conts = new Map(), countries = new Map();
-  let noKind = 0, noCont = 0, inCountry = 0;
+  let noKind = 0, noCont = 0, inCountry = 0, inSpace = 0;
   for (const k of ks) {
     const r = k.report;
     const kind = r && KIND[r.infrastructure];
     if (kind) kinds.set(kind, (kinds.get(kind) || 0) + 1); else noKind++;
+    if (r?.country === "XS") { inSpace++; continue; }
     const c = r && continentName(r.continent);
     if (c) conts.set(c, (conts.get(c) || 0) + 1); else noCont++;
     const ct = r && r.country && countryName(r.country);
@@ -1156,7 +1157,7 @@ function whereTheyRun(S, A, O, mem, o = {}) {
   // Home and office first (the copy
   // rules: home and office validators before data centers).
   const kindRows = Object.values(KIND).filter((k) => kinds.get(k)).map((k) => [k, kinds.get(k)]).concat(noKind ? [["Not reported", noKind, true]] : []);
-  const contRows = order(conts).concat(noCont ? [["Not reported", noCont, true]] : []);
+  const contRows = order(conts).concat(inSpace ? [["Space", inSpace]] : []).concat(noCont ? [["Not reported", noCont, true]] : []);
   const named = order(countries);
   const homeLike = (kinds.get("Home") || 0) + (kinds.get("Office") || 0);
   const noneSaid = n === 1 ? "Its report doesn't say." : `None of the ${n} said which.`;
@@ -1171,7 +1172,7 @@ function whereTheyRun(S, A, O, mem, o = {}) {
   // caption said it again, 11 words over the page's 160).
   const body = [h("div.card.where3.mt12",
       col("Home, office or data center", homeLike ? `${homeLike} of ${n} run at home or in an office.` : kinds.size ? `None of the ${n} run at home or in an office.` : noneSaid, countRows(kindRows, n)),
-      col("Continent", conts.size ? tr`On ${plural(conts.size, "continent")}.` : noneSaid, countRows(contRows, n)),
+      col(inSpace ? "Continent or space" : "Continent", inSpace ? tr`In space: ${inSpace} of ${n}.` : conts.size ? tr`On ${plural(conts.size, "continent")}.` : noneSaid, countRows(contRows, n)),
       col("Country", !inCountry && n > 1 ? `None of the ${n} named a country.` : inCountry === n && n > 1 ? `All ${n} named a country.` : `${inCountry} of ${n} named a country.`,
         named.length ? countRows(shown, n, ".ccounts") : null,
         many ? h("button.linkbtn.showall", { type: "button", "aria-expanded": all ? "true" : "false", onclick: () => { S.countriesAll = !all; if (A) A.rerender(); } }, all ? tr`Show the first ${first}` : tr`Show all ${named.length} countries`) : null)),

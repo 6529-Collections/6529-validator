@@ -107,7 +107,7 @@ test("the picker names no country and guesses nothing from the time zone, finds 
   // rc.5: "don't make Greece the guess"; the zone said Asia for Athens (B2)
   assert.doesNotMatch(textOf(picker), /time zone|suggests|Asia|Europe|Greece/);
   const input = all(picker, "#countryq")[0];
-  assert.equal(input.getAttribute("placeholder"), "Start typing your country");
+  assert.equal(input.getAttribute("placeholder"), "Type a country or Space");
   input.value = "atlantis";
   input.listeners.input.forEach((f) => f());
   assert.equal(textOf(all(picker, "#countrylist")[0]), "No country by that name. Try its two-letter code.");
@@ -346,4 +346,28 @@ test("rc.5: outside services are a plain switch, shown only with Tor off or alre
   all(row, "button")[0].click();
   await new Promise((r) => setTimeout(r, 0));
   assert.deepEqual(A.calls.map((c) => c[1]), [{ command: "configure", outside_lookup: true }]);
+});
+
+test("Space is chosen explicitly and sharing starts off", async () => {
+  store.clear();
+  assert.equal(C.countryOf("XS").name, "Space");
+  assert.equal(C.findCountries("space")[0].code, "SPACE");
+  assert.equal(C.countryOf("ZZ"), null);
+  const S = node(GR, { country: "GR", publish_country: true });
+  S.countryEdit = true;
+  const A = actions();
+  A.rerender = () => {};
+  A.control = async (cmd) => { A.calls.push(cmd); return { restart: true }; };
+  const v = P.settings(S, A, "");
+  const input = all(v.main, "#countryq")[0];
+  input.value = "space";
+  input.listeners.input.forEach((f) => f());
+  const list = all(v.main, "#countrylist")[0];
+  assert.doesNotMatch(textOf(list), /undefined/);
+  buttonOf(list, "Choose Space").click();
+  await new Promise((r) => setTimeout(r, 0));
+  assert.deepEqual(A.calls[0], { command: "configure", country: "SPACE", publish_country: false });
+  const space = { ...GR, country: "XS", continent: null, country_published: true };
+  assert.equal(U.publicLabel({ location: space }).text, "Space · home");
+  assert.doesNotMatch(U.publicLabel({ location: { ...space, country_source: "DETECTED" } }).text, /Space/);
 });
