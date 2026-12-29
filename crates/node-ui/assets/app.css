@@ -2885,6 +2885,7 @@ table.tspeed td.tst { white-space: nowrap; }
 .tl-figs dt { font-size: var(--fs-meta); line-height: var(--lh-meta); font-weight: 500; color: var(--ink-3); }
 .tl-figs dd { margin: 2px 0 0; font-size: 22px; line-height: 28px; font-weight: 600; color: var(--ink-1); font-variant-numeric: tabular-nums; }
 .tl-figs .tl-next { display: block; max-width: 300px; margin-top: 4px; font-size: var(--fs-meta); line-height: var(--lh-meta); color: var(--ink-3); }
+.award-budget { display: flex; flex-wrap: wrap; column-gap: 12px; }
 .tl-card { margin: 24px 0 0; }
 .tl-inner { padding: 20px 24px 14px; }
 .tl-cap { margin: 0 0 6px; font-size: var(--fs-title); line-height: var(--lh-title); font-weight: 600; color: var(--ink-1); }

@@ -10,7 +10,8 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { installDom } from "./dom.mjs";
+import { readFileSync } from "node:fs";
+import { installDom, textOf } from "./dom.mjs";
 import { status } from "./fixtures.mjs";
 
 const { win } = installDom();
@@ -75,6 +76,32 @@ test("the page has started and refreshes every second", () => {
   assert.ok(count("/api/v1/session") >= 1);
   assert.equal(count("/api/v1/status"), 1);
   assert.equal(intervals.length, 2, "the clock's tick and the refresh");
+});
+
+test("Balance refreshes the estimate when the node status stays the same", async (t) => {
+  const { chain, awards, days } = JSON.parse(readFileSync(new URL("./fakechain.json", import.meta.url), "utf8")).stories.awardslinear;
+  let estimate = awards.today.estimate;
+  held["/api/v1/chain"] = async () => ok(chain);
+  held["/api/v1/awards"] = async () => ok({ ...awards, today: { ...awards.today, estimate } });
+  held["/api/v1/awards/days"] = async () => ok(days);
+  const visit = async (path) => {
+    location.pathname = path;
+    for (const f of listeners.popstate) f();
+    await settle();
+  };
+  t.after(async () => {
+    delete held["/api/v1/chain"];
+    delete held["/api/v1/awards"];
+    delete held["/api/v1/awards/days"];
+    await visit("/");
+  });
+  await visit("/account");
+  assert.match(textOf(root), /8,200 today so far/);
+  estimate = "9500000000000000000000";
+  clock += 11000;
+  intervals[1]();
+  await settle();
+  assert.match(textOf(root), /9,500 today so far/);
 });
 
 test("a forced read waits for the one pending, then asks once for all the forced reads meanwhile", async () => {

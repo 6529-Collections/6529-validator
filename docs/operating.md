@@ -122,6 +122,17 @@ The ring on **Today** stops changing when the chain applies the result.
 Your [certificate](glossary.md#certificate) can include later signatures.
 The two percentages can therefore differ for the same result.
 
+## Check what your validator earned
+
+Your validator can earn by voting without making a block. Open **Balance**
+to see today’s estimate and how the network divides its daily awards.
+
+The network sets aside half its [daily award budget](rule-19.md#issuance-and-settlement)
+for votes and half for blocks. Your share depends on the weight of your
+recorded votes and the blocks you make. To earn either share, your key
+must sign a TDH result for that day. The chain must record the signature
+before it applies the next day’s result.
+
 ## When the validator waits
 
 | What you see | What to do |

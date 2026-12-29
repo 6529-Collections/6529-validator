@@ -225,6 +225,18 @@ export function figures(a) {
   return { earned: figure(() => amount(a.totals.earned)), released: figure(() => amount(a.totals.released)), vesting: vc == null ? DASH : centsText(vc), vestingCents: vc, balance: figure(() => amount(a.spendable)) };
 }
 
+export const VOTE_AWARDS = "Your validator can earn by voting without making a block.";
+
+function showAwardBudget(S) {
+  const a = S.awards;
+  return S.chain.state === "live" && a.role === "signer" && (!a.roster || a.roster.on) && !(a.next_payout && a.next_payout.expected);
+}
+
+function awardBudget() {
+  return h("p.small.mt12.award-budget", h("span", "The network’s daily award budget"),
+    h("span.nowrap", h("b", "50%"), " for votes · ", h("b", "50%"), " for blocks"));
+}
+
 // The headline (HEADLINE above): what was earned, big; today so far and
 // when it settles; then the balance and what is still vesting, with
 // the next payout under it. The state's own line goes above it: off the
@@ -293,6 +305,7 @@ function hero(S, cur, days) {
       ? h("div.hbody.mt16", h("p.cap.act", "Check that it's online and connected to other validators, on Network."), h("div.btns", btn("Open Network", { href: "/network" })))
       : null;
   return h("section.tlhero", eyebrow(S, cur), hl.line, hl.head,
+    showAwardBudget(S) ? awardBudget() : null,
     stale ? h("p.small.dim.asof", icon("info", "g"), `As of ${here(sec(a.as_of.time))}: ${c.state === "no_peers" ? "no other validator is connected" : "no block has become final since"}.`) : null,
     act, timeline(S, cur, days));
 }
@@ -764,7 +777,8 @@ function eachDay(S, A, days) {
     h("div.dayhead", h("div.legend", h("span", h("i.e"), "Earned"), h("span", h("i.r"), "Released"),
       paidRuns(series).length ? h("span", h("i.p"), "Paid together") : null,
       series.some((r) => r.gap && !r.unread) ? h("span", h("i.g"), "Not paid yet") : null,
-      t.estimate && lineOnce(() => units(t.estimate) > 0n, () => false) ? h("span", h("i.t"), "Today so far") : null), h("span.cap", "Each day's award starts vesting at 00:04 UTC the next morning.")),
+      t.estimate && lineOnce(() => units(t.estimate) > 0n, () => false) ? h("span", h("i.t"), "Today so far") : null),
+    showAwardBudget(S) ? null : h("span.cap", "Each day's award starts vesting at 00:04 UTC the next morning.")),
     days.length ? [dayChart(series, t, false), dayChart(series, t, false, true), dayChart(series.slice(-13), t, true)] : null,
     off ? h("p.cap.mt8", "While it isn't validating, each day's release reaches you at the next payout.") : null,
     h("table.table.daytable", { "data-words": "data" }, h("thead", h("tr", h("th", "Day"), h("th.num", "Earned"), h("th.num", "Released"), h("th.num.ph-hide", "Fees earned"), h("th.num.ph-hide", "Still vesting"))), h("tbody", todayRow, pendingRow, rows)),
@@ -971,17 +985,19 @@ function firstDays(S, cur) {
   const today = chainToday(S.chain);
   // nothing is earned before the chain's first slot, even on its first day
   const joined = joins != null && joins <= today && S.chain.state !== "before_start";
+  const showBudget = joined && showAwardBudget(S);
   // collected for the first roster, or seated by the genesis (rc.16: by the
   // daily grant, in_roster from the first day): on it from that day
   const first1 = au.state === "collected" || (au.state === "in_roster" && S.chain.state === "before_start");
   const line = joined
-    ? h("p.earnline.busy", icon("busy", "g"), "Your validator is earning today.")
+    ? h("p.earnline.busy", icon("busy", "g"), showBudget ? VOTE_AWARDS : "Your validator is earning today.")
     : first1 && joins == null ? h("p.earnline.calm", icon("clock", "g"), "Your key validates from the chain's first day.")
     : joins != null && first1 ? h("p.earnline.calm", icon("clock", "g"), `Your key validates from ${joins === today ? "today, " : joins === today + 1 ? "tomorrow, " : ""}${S.chain.state === "before_start" && joins === S.chain.start_day && startsAt(S.chain) ? startsAt(S.chain) : dayDate(joins)}, the chain's first day.`)
       : joins != null ? h("div.earnwrap", h("p.earnline.calm", icon("clock", "g"), `Your key joins the chain ${joins === today + 1 ? "tomorrow, " : ""}${dayDate(joins)}.`),
         howBox(au.cut_time != null ? "The chain's first validators were set before you signed. A later signature joins the day after the chain starts." : "The chain starts with 6529's own validators. Everyone who signed before it starts joins the next day.", null, null, "Why not the first day")) : null;
   return h("section.hero.awhero", h("div.htext", eyebrow(S, cur), line, h("div", { "data-answer": "" }, h("h1.h1", `No ${cur} yet.`),
     h("p.lede", [joined || joins == null ? "" : "It earns from that day. ", first != null ? `Your first ${cur} is available ${dayDate(first)} after 00:04 UTC.` : ""].join("")),
+    showBudget ? awardBudget() : null,
     h("div.hbody", nothingToDo()))),
   releaseFigure(S, cur, true));
 }

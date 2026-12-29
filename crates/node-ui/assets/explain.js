@@ -14,6 +14,7 @@ import { machine, reportProblem, torSees, hidePrivacyWords, blocksShown, hideUpl
 import { startWords, TERMINAL_LINE, LEAVE_TODAY, STEP_WITH_RULES } from "./pages.js";
 import { chainSigning, selfJoin, joinsWhen, rejoinsLine, tdhApplied, switchWords } from "./chainauth.js";
 import { rulesV7, ruleKnown, heldTransfers, MIN_WAITING, WAITING_DAYS } from "./chain.js";
+import { VOTE_AWARDS } from "./awards.js";
 
 // ---------------------------------------------------------------- the node's numbers
 // Each is the node's own constant (named beside it); explain.test.mjs reads
@@ -245,8 +246,11 @@ const GROUPS = {
 
   awards: [
     ["earn", "How do I earn awards?", (S, O) => [
-      P("By making blocks and voting on the 6529 chain. Each day's awards are split in half:"),
-      UL(["Half to the validators that made blocks, by blocks made.", "Half to the validators whose votes reached the chain, by each vote's weight."]),
+      P(VOTE_AWARDS),
+      UL(["The network sets aside half its daily awards for votes. Your share depends on the weight of your votes that reach the chain.",
+        "The other half is for making blocks. Your share depends on how many blocks your validator makes."]),
+      !ruleKnown(S.chain) || S.chain.rule_version >= 5
+        ? P("To earn either share, your validator must sign a Total Days Held (TDH) result for that day. The chain must record the signature before it applies the next day’s result.") : null,
       P("Your validator also earns part of the fees that transfers pay. Fees don't vest."),
       go("awards", "netAwards")]],
     ["payout", "When are awards paid out?", (S, O) => [

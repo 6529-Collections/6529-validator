@@ -1,10 +1,25 @@
-//! The page's own logic (assets/*.js) against made-up node answers: the
-//! tests in tools/*.test.mjs, under Node's test runner, so `cargo test`
-//! runs them with the rest. Without Node they are skipped, except in CI
-//! (the `CI` variable set), where a missing Node fails the test.
+//! Check the award split against the release schedule and run the page
+//! tests with Node. Only the page tests need Node. CI requires it.
 
 use std::path::Path;
 use std::process::Command;
+
+#[test]
+fn balance_and_help_match_the_award_split_at_every_activation() {
+    use chain_tx::ids::NETWORK_ID_CHAIN_1;
+    use chain_tx::schedule::{decode_schedule_file, node_schedule};
+
+    let entries = decode_schedule_file(include_bytes!("../../chain-node/release/schedule.bin")).unwrap();
+    let schedule = node_schedule(&entries, &[], &entries[0], NETWORK_ID_CHAIN_1).unwrap();
+    for entry in schedule.entries() {
+        let rules = schedule.rules_at(entry.activation_slot).unwrap();
+        assert_eq!(
+            rules.proposer_share_bps, 5_000,
+            "Rule version {} at slot {} changes the award split. Update Balance, Help and docs/operating.md.",
+            rules.version, entry.activation_slot
+        );
+    }
+}
 
 #[test]
 fn the_page_logic_tests_pass_under_node() {
