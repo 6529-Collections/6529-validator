@@ -7,8 +7,13 @@ use std::process::Command;
 #[test]
 fn balance_and_help_match_the_award_split_at_every_activation() {
     use chain_tx::ids::NETWORK_ID_CHAIN_1;
-    use chain_tx::schedule::{decode_schedule_file, node_schedule};
+    use chain_tx::schedule::{decode_schedule_file, is_value_key, node_schedule};
 
+    const PROPOSER_SHARE_BPS_KEY: u16 = 0x0903;
+    assert!(
+        !is_value_key(PROPOSER_SHARE_BPS_KEY),
+        "A release list can change the block share. Review the 50/50 wording in Balance, Help and docs/operating.md."
+    );
     let entries = decode_schedule_file(include_bytes!("../../chain-node/release/schedule.bin")).unwrap();
     let schedule = node_schedule(&entries, &[], &entries[0], NETWORK_ID_CHAIN_1).unwrap();
     for entry in schedule.entries() {
