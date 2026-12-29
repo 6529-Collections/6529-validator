@@ -232,7 +232,7 @@ export function keyPlace(p) {
 // at directly ("Frankfurt (europe-west3) · data center · Google",
 // AccountKeyView.link_place), else its newest report's place; null
 // without either.
-export const accountKeyPlace = (a) => (a && (a.link_place || keyPlace(a.place))) || null;
+export const accountKeyPlace = (a) => a?.place?.country === "XS" ? keyPlace(a.place) : (a && (a.link_place || keyPlace(a.place))) || null;
 // A key's first signed day, said as the node is sure of it
 // (KeyView.first_signed_sure, the Network page's rule: rc.26, audit row 3,
 // a node installed on Friday said "Signing since Fri" of a key signing for

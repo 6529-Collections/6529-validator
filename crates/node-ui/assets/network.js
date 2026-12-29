@@ -579,8 +579,8 @@ export function placeOf(r) {
 // address of a machine it reaches directly at a hosting provider, to the
 // region ("Frankfurt (europe-west3) · data center · Google": B78,
 // MemberMachine.place, which no report carries), else what its report
-// declares.
-export const whereOf = (k) => k.place || placeOf(k.report);
+// declares. A ground gateway cannot locate an orbital computer.
+export const whereOf = (k) => k.report?.country === "XS" ? placeOf(k.report) : k.place || placeOf(k.report);
 
 // The time of a signature, short, in UTC or, with Show this computer's
 // time on, the holder's time zone (the caption says which once, under the

@@ -350,6 +350,10 @@ test("rc.5: outside services are a plain switch, shown only with Tor off or alre
 
 test("Space is chosen explicitly and sharing starts off", async () => {
   store.clear();
+  const N = await import("../assets/network.js");
+  const report = { country: "XS", continent: null };
+  assert.equal(N.whereOf({ report, place: "Frankfurt" }), "Space");
+  assert.equal(P.accountKeyPlace({ place: report, link_place: "Frankfurt" }), "Space");
   assert.equal(C.countryOf("XS").name, "Space");
   assert.equal(C.findCountries("space")[0].code, "SPACE");
   assert.equal(C.countryOf("ZZ"), null);
