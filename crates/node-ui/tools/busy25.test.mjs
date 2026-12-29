@@ -78,30 +78,55 @@ test("the page has started and refreshes every second", () => {
   assert.equal(intervals.length, 2, "the clock's tick and the refresh");
 });
 
-test("Balance refreshes the estimate when the node status stays the same", async (t) => {
-  const { chain, awards, days } = JSON.parse(readFileSync(new URL("./fakechain.json", import.meta.url), "utf8")).stories.awardslinear;
-  let estimate = awards.today.estimate;
+test("Balance refreshes the estimate, daily awards and transfers independently", async (t) => {
+  const { stories } = JSON.parse(readFileSync(new URL("./fakechain.json", import.meta.url), "utf8"));
+  const { chain, awards, days } = stories.awardslinear;
+  let estimate, daily, transfers;
   held["/api/v1/chain"] = async () => ok(chain);
   held["/api/v1/awards"] = async () => ok({ ...awards, today: { ...awards.today, estimate } });
-  held["/api/v1/awards/days"] = async () => ok(days);
+  held["/api/v1/awards/days"] = async () => ok(daily);
+  held["/api/v1/transfers"] = async () => ok(transfers);
   const visit = async (path) => {
     location.pathname = path;
     for (const f of listeners.popstate) f();
+    await settle();
+  };
+  const refresh = async (ms) => {
+    clock += ms;
+    intervals[1]();
     await settle();
   };
   t.after(async () => {
     delete held["/api/v1/chain"];
     delete held["/api/v1/awards"];
     delete held["/api/v1/awards/days"];
+    delete held["/api/v1/transfers"];
     await visit("/");
   });
-  await visit("/account");
-  assert.match(textOf(root), /8,200 today so far/);
-  estimate = "9500000000000000000000";
-  clock += 11000;
-  intervals[1]();
-  await settle();
-  assert.match(textOf(root), /9,500 today so far/);
+  for (const path of ["/account", "/awards"]) {
+    estimate = awards.today.estimate;
+    daily = { ...days, days: days.days.slice(1) };
+    transfers = stories.awardslinear.transfers;
+    clock += 61000; // Both paths share the same refresh timers.
+    await visit(path);
+    assert.match(textOf(root), /8,200 today so far/);
+    estimate = "9500000000000000000000";
+    await refresh(11000);
+    assert.match(textOf(root), /9,500 today so far/);
+
+    await t.test(`${path} shows a new transfer`, async () => {
+      assert.match(textOf(root), /Nothing sent or received yet/);
+      transfers = stories.awards.transfers;
+      await refresh(6000);
+      assert.match(textOf(root), /Sent to/);
+    });
+    await t.test(`${path} shows the latest daily award`, async () => {
+      assert.doesNotMatch(textOf(root), /13,608\.07/);
+      daily = days;
+      await refresh(61000);
+      assert.match(textOf(root), /13,608\.07/);
+    });
+  }
 });
 
 test("a forced read waits for the one pending, then asks once for all the forced reads meanwhile", async () => {
