@@ -31,6 +31,15 @@ pub fn run(s: &mut dyn StateWrite, cx: &Cx<'_>, body: &Body) -> Result<(), Fail>
         return super::champion_lifecycle::amendments::text::run(s, cx, body.value());
     }
     let code = body.row().code;
+    if body.work_version().is_some() {
+        return super::beyond::run_extended(s, cx, code, body.value());
+    }
+    if chain_tx::beyond::DIRECT.contains(&code) {
+        return super::beyond::run(s, cx, code, body.value());
+    }
+    if code == chain_tx::actions::POST && chain_tx::actions::active(cx.params) {
+        return super::ai_payments::request::post(s, cx, body.value());
+    }
     if body.is_binding_release() {
         return super::nft_rights::release::dispatch(s, cx, code, body.value());
     }
@@ -54,7 +63,7 @@ pub fn run(s: &mut dyn StateWrite, cx: &Cx<'_>, body: &Body) -> Result<(), Fail>
         Family::Works => super::nft::works::run(s, cx, code, body.value()),
         Family::Payments => super::ai_payments::run(s, cx, code, body.value()),
         Family::Rights => super::nft_rights::run(s, cx, code, body.value()),
-        Family::Market => super::market::extended::run(s, cx, code, body.value()),
+        Family::Market => super::market::extended::run_checked(s, cx, body),
         Family::Bridge => super::r19_bridge::run(s, cx, code, body.value()),
         Family::Standing => super::standing::run(s, cx, code, body.value()),
     }

@@ -43,18 +43,15 @@
 //!   then Apache-2.0, MIT, BSD-3-Clause, CC-BY-4.0 and CC-BY-NC-4.0 by
 //!   their SPDX identifiers. A later rule version that
 //!   adds a license adds it here.
-//! - **No key, no AuditRef.** The list registers no key and its entry adds
-//!   no params (`params::KEYS_AI_MODELS` is empty). 6529 AI's part A holds
-//!   the number of AuditRefs a body may carry in a key of its own,
-//!   AUDIT_REF_MAX (0x0B6D), 0 until its proved-class row; rule version 12
-//!   doesn't register it (`params::KEYS_NOT_OPENED`) and takes no AuditRef
-//!   as a rule of its own, step 6's check 15, which gives the same answers.
-//!   The AuditRef's checks and the ProofKind records they read come with
-//!   6529 AI's proved-class row.
-//! - **Prices**: the list keeps the price table before it; its operations'
-//!   opWork is `work::ai_models`, the same in every table.
-//! - `minTxRuleVersion` stays: the list admits only what the rule versions
-//!   before it refused at step 1.
+//! - **Audit references.** Rule version 12 registers no new key and requires
+//!   an empty list at step 6. The first chain's rule version 20 registers
+//!   AUDIT_REF_MAX (0x0B6D). A file-backed model can carry one reference
+//!   under the current header when its rules enable the audit panel.
+//!   Step 6 checks the reference fields. Execution checks the proof kind,
+//!   context and supported decode mode.
+//! - **Prices.** `work::ai_models` charges for the additional reference
+//!   bytes and proof kind read. A plain registration keeps its prior price.
+//! - The list leaves `minTxRuleVersion` unchanged.
 
 use crate::codes::{self, Reject};
 use crate::hash::{keccak256, B32, ZERO32};
@@ -278,6 +275,38 @@ pub fn raw_digest(c: &[u8]) -> Option<&[u8]> {
 /// 15. `auditRef` empty (0x0109, field 16): rule version 12 takes no
 ///     AuditRef.
 pub fn check_register(o: &ModelRegister) -> Result<(), Reject> {
+    check_register_count(o, 0)
+}
+
+pub(crate) fn check_panel_register(o: &ModelRegister, rules: &crate::rules::Rules) -> Result<(), Reject> {
+    let limit = if crate::actions::model_panel::enabled(o, rules) { rules.audit_ref_max } else { 0 };
+    check_register_count(o, limit)?;
+    // Check the single entry only where this chain opens the field. The
+    // execution check still decides which kinds and contexts the panel accepts.
+    if let (true, [a]) = (rules.network_id == crate::ids::NETWORK_ID_CHAIN_1, o.audit_ref.as_slice()) {
+        check_reference(a)?;
+    }
+    Ok(())
+}
+
+fn check_reference(a: &AuditRef) -> Result<(), Reject> {
+    if a.commit_scheme != 1 {
+        return Err(Reject::field(codes::BAD_ENUM, 16, 1));
+    }
+    if a.int_files_root == ZERO32
+        || a.int_spec_sha256 == ZERO32
+        || a.intref_build == ZERO32
+        || a.prover_config_root == ZERO32
+        || a.max_context == 0
+        || a.decode_modes & 1 == 0
+        || !(1..=MAX_PROOF_KINDS as usize).contains(&a.proof_kinds.len())
+    {
+        return Err(Reject::field(codes::FIELD_RULE, 16, 1));
+    }
+    Ok(())
+}
+
+fn check_register_count(o: &ModelRegister, limit: u8) -> Result<(), Reject> {
     let rule = |field| Err(Reject::field(codes::FIELD_RULE, field, 0));
     let enumerated = |field| Err(Reject::field(codes::BAD_ENUM, field, 0));
     if !(kind::MODEL..=kind::AGENT_IMAGE).contains(&o.kind) {
@@ -336,7 +365,7 @@ pub fn check_register(o: &ModelRegister) -> Result<(), Reject> {
     if (o.relation != relation::NONE) != (o.base_model_id != ZERO32) {
         return rule(15);
     }
-    if !o.audit_ref.is_empty() {
+    if o.audit_ref.len() > usize::from(limit) {
         return Err(Reject::field(codes::FIELD_BOUND, 16, 0));
     }
     Ok(())
@@ -419,6 +448,148 @@ mod tests {
         ModelRegister { kind: kind::AGENT_IMAGE, inputs: 0, outputs: 0, engines: 0, ..text_model() }
     }
 
+    #[cfg(feature = "test-clock")]
+    #[test]
+    fn only_the_opted_in_calendar_allows_a_model_reference() {
+        use crate::actions::{self, model_panel};
+        use crate::params::AUDIT_REF_MAX;
+        use crate::schedule::{decode_schedule_file, encode_schedule_file, schedule_root, Schedule};
+        let plain = actions::calendar(&actions::clock_genesis());
+        let panel = model_panel::calendar();
+        let last = panel.entries().len() - 1;
+        assert_eq!(&plain.entries()[..last], &panel.entries()[..last]);
+        assert_ne!(schedule_root(plain.entries()), schedule_root(panel.entries()));
+        let copy =
+            Schedule::action_clock(decode_schedule_file(&encode_schedule_file(panel.entries()).unwrap()).unwrap());
+        let r = copy.rules_at(u64::MAX).unwrap();
+        assert!(copy.check().is_empty() && model_panel::active(r));
+        assert!(r.registered().contains(&AUDIT_REF_MAX));
+        assert_eq!(r.param(AUDIT_REF_MAX), Some(vec![1]));
+        let item = ModelRegister { audit_ref: vec![proof_ref(vec![1])], ..text_model() };
+        let denied = Err(Reject::field(codes::FIELD_BOUND, 16, 0));
+        assert_eq!(check_register(&item), denied);
+        assert_eq!(check_panel_register(&item, r), Ok(()));
+        let pair = ModelRegister { audit_ref: vec![item.audit_ref[0].clone(); 2], ..item.clone() };
+        assert_eq!(check_panel_register(&pair, r), denied);
+        assert!(body_ce(&pair).is_none());
+        let altered = Rules { audit_ref_max: 2, ..r.clone() };
+        assert_eq!(check_panel_register(&item, &altered), denied);
+        assert_eq!(check_panel_register(&pair, &altered), denied);
+        for row in plain.entries() {
+            let before = plain.rules_at(row.activation_slot).unwrap();
+            assert!(!before.registered().contains(&AUDIT_REF_MAX));
+            assert_eq!(check_panel_register(&item, before), denied);
+            assert_eq!(check_panel_register(&item, &Rules { audit_ref_max: 1, ..before.clone() }), denied);
+        }
+        for mut other in [upstream(), agent_image()] {
+            other.audit_ref = item.audit_ref.clone();
+            assert_eq!(check_panel_register(&other, r), denied);
+        }
+        assert!(!Schedule::new(panel.entries().to_vec(), actions::NET).check().is_empty());
+        let mut mixed = actions::store_calendar().entries().to_vec();
+        mixed[last] = panel.entries()[last].clone();
+        assert!(!Schedule::action_clock(mixed).check().is_empty());
+        let mut wrong = panel.entries().to_vec();
+        wrong[last].params.iter_mut().find(|p| p.0 == AUDIT_REF_MAX).unwrap().1 = vec![2];
+        wrong[last].params_hash = crate::params::params_hash(&wrong[last].params);
+        assert!(!Schedule::action_clock(wrong).check().is_empty());
+    }
+
+    #[test]
+    fn first_chain_checks_the_reference_before_looking_up_a_proof_kind() {
+        use crate::{actions::model_panel, Op, TxHeader};
+        let mut rules = Rules::v1(crate::ids::NETWORK_ID_CHAIN_1);
+        for version in 1..=20 {
+            rules.version = version;
+            rules.define(definition(version).unwrap());
+            if let Some(params) = crate::versions::entry_params(version) {
+                rules.apply_params(&params).unwrap();
+            }
+        }
+        assert!(model_panel::active(&rules));
+        let h = TxHeader { rule_version: 20, ..Default::default() };
+        let check = |a| {
+            let o = ModelRegister { audit_ref: vec![a], ..text_model() };
+            Op::ModelRegister(Box::new(o)).check(&h, &rules)
+        };
+        let good = proof_ref(vec![model_panel::PANEL_KIND]);
+        assert_eq!(check(good.clone()), Ok(()));
+        let bad = Err(Reject::field(codes::FIELD_RULE, 16, 1));
+        for a in [
+            AuditRef { int_files_root: ZERO32, ..good.clone() },
+            AuditRef { int_spec_sha256: ZERO32, ..good.clone() },
+            AuditRef { intref_build: ZERO32, ..good.clone() },
+            AuditRef { prover_config_root: ZERO32, ..good.clone() },
+            AuditRef { max_context: 0, ..good.clone() },
+            AuditRef { decode_modes: 0, ..good.clone() },
+            AuditRef { decode_modes: 2, ..good.clone() },
+            proof_ref(vec![]),
+        ] {
+            assert_eq!(check(a), bad);
+        }
+        let scheme = AuditRef { commit_scheme: 2, ..good.clone() };
+        assert_eq!(check(scheme), Err(Reject::field(codes::BAD_ENUM, 16, 1)));
+        // These have a complete reference. The original panel checks still
+        // refuse an unavailable kind, a short context and unsupported modes.
+        for a in [
+            proof_ref(vec![2]),
+            proof_ref(vec![1, 2, 3, 4]),
+            AuditRef { max_context: 255, ..good.clone() },
+            AuditRef { decode_modes: 3, ..good },
+        ] {
+            assert_eq!(check(a.clone()), Ok(()));
+            let item = ModelRegister { audit_ref: vec![a], ..text_model() };
+            assert!(!model_panel::accepts(&item, &rules));
+        }
+    }
+
+    #[cfg(feature = "test-clock")]
+    #[test]
+    fn only_a_current_header_can_register_a_model_with_a_panel_reference() {
+        use crate::{actions::model_panel, Op, TxHeader};
+        let schedule = model_panel::calendar();
+        let rules = schedule.rules_at(u64::MAX).unwrap();
+        let plain = Op::ModelRegister(Box::new(text_model()));
+        let audited = Op::ModelRegister(Box::new(ModelRegister {
+            audit_ref: vec![proof_ref(vec![model_panel::PANEL_KIND])],
+            ..text_model()
+        }));
+        for rule_version in [rules.version - 1, rules.version, rules.version + 1] {
+            let h = TxHeader { rule_version, ..Default::default() };
+            assert_eq!(plain.check(&h, rules), Ok(()));
+            let denied = Err(Reject::field(codes::FIELD_BOUND, 16, 0));
+            assert_eq!(audited.check(&h, rules), if rule_version == rules.version { Ok(()) } else { denied });
+        }
+    }
+
+    #[cfg(feature = "test-clock")]
+    #[test]
+    fn one_panel_reference_prices_the_read_and_every_added_byte() {
+        use crate::actions::model_panel;
+        use crate::header::SigEntry;
+        use crate::ops::Op;
+        use crate::work::{self, ai_models as price};
+        let calendar = model_panel::calendar();
+        let rules = calendar.rules_at(u64::MAX).unwrap();
+        let mut item = text_model();
+        let plain = Op::ModelRegister(Box::new(item.clone()));
+        let mut reference = proof_ref(vec![1]);
+        reference.max_context = 256;
+        item.audit_ref = vec![reference];
+        assert!(model_panel::accepts(&item, rules));
+        let bytes = body_ce(&item).unwrap().len() - body_ce(&text_model()).unwrap().len();
+        assert_eq!(bytes as u64, price::PANEL_REFERENCE_BYTES);
+        let listed = Op::ModelRegister(Box::new(item));
+        let sig = [SigEntry { role: 0, key_type: 1, sig: vec![0; 65], proof: vec![] }];
+        let start = |o| work::operation_base(o, rules).unwrap();
+        let bound = |o| work::admission_bound(o, &sig, rules, false).unwrap();
+        let safe = |o| price::least_max_work(o, &sig, rules).unwrap();
+        assert_eq!(start(&plain), price::REGISTER_START);
+        assert_eq!(start(&listed) - start(&plain), 3_700);
+        assert_eq!(bound(&listed) - bound(&plain), 3_700);
+        assert_eq!(safe(&listed) - safe(&plain), 3_700 + 141 * u64::from(rules.state_ru_per_byte));
+    }
+
     fn proof_ref(kinds: Vec<u16>) -> AuditRef {
         AuditRef {
             int_files_root: [1; 32],
@@ -492,14 +663,14 @@ mod tests {
         }
     }
 
-    /// The list registers no key, so its entry adds no params. Part A's
-    /// AUDIT_REF_MAX keeps its name and type in 3.2's table, and no rule
-    /// version registers it yet.
+    /// The list registers no key, so its entry adds no params.
+    /// The name and type in 3.2's table precede the panel's registration.
     #[test]
     fn the_list_adds_no_key() {
         assert_eq!(entry_params(), Vec::<Param>::new());
         assert!(crate::params::KEYS_AI_MODELS.is_empty());
-        assert!(crate::params::KEYS_NOT_OPENED.contains(&0x0B6D));
+        assert!(!crate::params::registered_keys(12).contains(&0x0B6D));
+        assert!(crate::params::registered_keys(20).contains(&0x0B6D));
         // Named as 3.2 names its keys; the registry compares names on
         // letters and digits alone, so it is part A's AUDIT_REF_MAX.
         assert_eq!(crate::params::key_name_type(0x0B6D), Some(("auditRefMax".into(), crate::params::Ce::U8)));

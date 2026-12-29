@@ -1,3 +1,4 @@
+import { tr } from "./language.js";
 // AI providers (the AI row, P61 1.17; 6529 AI's chain transactions at
 // the draft): a wallet lists itself as a 6529 AI provider (PROVIDER_REGISTER),
 // changes its listing or pauses it (PROVIDER_UPDATE), and publishes the
@@ -122,11 +123,11 @@ export function resetProviderFlow(S) { if (S.pvf) Object.assign(S.pvf, { phase: 
 export function txEntries(S) {
   if (!opsOpen(S, ...PROVIDER_OPS)) return null;
   const e = (route, glyph, name, line, op) => ({ route, glyph, name, line, op, start: resetProviderFlow });
-  return { key: "ai", label: "AI providers", entries: [
-    e(PV.register, "chip", "Become an AI provider", "Lists a wallet as a 6529 AI provider. That wallet signs and pays the fee.", "PROVIDER_REGISTER"),
-    e(PV.listing, "cert", "Change your provider listing", "What you offer, where you're reached, or a pause. The provider's wallet signs and pays the fee.", "PROVIDER_UPDATE"),
-    e(PV.keys, "key", "Publish serving keys", "The keys your AI computers sign with. The provider's wallet signs.", "SERVING_GRANT"),
-    e(PV.post, "in", "Post a signed key list", "One a provider's wallet signed and gave you. Your wallet pays the fee.", "SERVING_GRANT"),
+  return { key: "ai", label: tr("AI providers"), entries: [
+    e(PV.register, "chip", tr("Become an AI provider"), tr("Lists a wallet as a 6529 AI provider. That wallet signs and pays the fee."), "PROVIDER_REGISTER"),
+    e(PV.listing, "cert", tr("Change your provider listing"), tr("What you offer, where you're reached, or a pause. The provider's wallet signs and pays the fee."), "PROVIDER_UPDATE"),
+    e(PV.keys, "key", tr("Publish serving keys"), tr("The keys your AI computers sign with. The provider's wallet signs."), "SERVING_GRANT"),
+    e(PV.post, "in", tr("Post a signed key list"), tr("One a provider's wallet signed and gave you. Your wallet pays the fee."), "SERVING_GRANT"),
   ] };
 }
 const isBusy = (F) => ["connecting", "drafting", "signing", "sending"].includes(F.phase);
@@ -204,19 +205,19 @@ const LEDES = {
 export function providersPage(S, A) {
   const p = S.path;
   const tx = TX_PATH.exec(p);
-  const top = { on: "transactions", crumb: "AI provider" };
-  const wrap = (...kids) => ({ top, main: h("main#main.anim", { tabindex: "-1" }, h("div.wrap.idpage", kids)), tab: "transactions", title: "AI provider" });
+  const top = { on: "transactions", crumb: tr("AI provider") };
+  const wrap = (...kids) => ({ top, main: h("main#main.anim", { tabindex: "-1" }, h("div.wrap.idpage", kids)), tab: "transactions", title: tr("AI provider") });
   const sc = screenOf(S);
-  if (sc === "loading") return wrap(h("p.loading", "Reading the 6529 chain…"));
-  if (sc === "no-answer") return wrap(answer("AI providers", "This validator didn't answer. This page asks it again every few seconds."));
-  if (sc === "no-chain") return wrap(answer("AI providers aren't here yet.", "This release of the validator doesn't run the 6529 chain."));
-  if (sc === "chain-off") return wrap(answer("AI providers", "The 6529 chain isn't running on this computer now."));
-  if (sc === "chain-soon") return wrap(answer("AI providers", "AI providers open once the 6529 chain starts and its rules take them."));
-  if (sc === "catching-up") return wrap(answer("AI providers", "This computer is catching up with the 6529 chain. These screens open once it has the latest blocks."));
-  if (sc === "no-routes") return wrap(answer("AI providers aren't here yet.", "This release of the validator doesn't read AI providers. They come with an update."));
-  if (sc === "not-open") return wrap(answer("AI providers aren't open yet.", "They open with a chain update. This page shows them once the chain's rules take them."));
+  if (sc === "loading") return wrap(h("p.loading", tr("Reading the 6529 chain…")));
+  if (sc === "no-answer") return wrap(answer(tr("AI providers"), tr("This validator didn't answer. This page asks it again every few seconds.")));
+  if (sc === "no-chain") return wrap(answer(tr("AI providers aren't here yet."), tr("This release of the validator doesn't run the 6529 chain.")));
+  if (sc === "chain-off") return wrap(answer(tr("AI providers"), tr("The 6529 chain isn't running on this computer now.")));
+  if (sc === "chain-soon") return wrap(answer(tr("AI providers"), tr("AI providers open once the 6529 chain starts and its rules take them.")));
+  if (sc === "catching-up") return wrap(answer(tr("AI providers"), tr("This computer is catching up with the 6529 chain. These screens open once it has the latest blocks.")));
+  if (sc === "no-routes") return wrap(answer(tr("AI providers aren't here yet."), tr("This release of the validator doesn't read AI providers. They come with an update.")));
+  if (sc === "not-open") return wrap(answer(tr("AI providers aren't open yet."), tr("They open with a chain update. This page shows them once the chain's rules take them.")));
   if (tx) return wrap(changePage(S, A, lc(tx[1])));
-  if (!TITLES[p]) return wrap(answer("AI providers", "Choose what to do on Transactions.", h("div.btns", btn("Open Transactions", { href: "/transactions" }))));
+  if (!TITLES[p]) return wrap(answer(tr("AI providers"), tr("Choose what to do on Transactions."), h("div.btns", btn(tr("Open Transactions"), { href: "/transactions" }))));
   return wrap(screen(S, A, p));
 }
 function answer(title, lede, extra) {
@@ -229,13 +230,13 @@ function screen(S, A, path) {
   const F = flow(S);
   const head = [h("h1.h1", TITLES[path]), h("p.lede", LEDES[path])];
   const lay = (body, side) => layout(".idflow", head, body, side);
-  if (S.session && S.session.admin === false) return lay([h("p.cap.mt16", "This page was opened without the validator's one-time link, so it can only show things. Open it from 6529 Validator to make changes.")], []);
+  if (S.session && S.session.admin === false) return lay([h("p.cap.mt16", tr("This page was opened without the validator's one-time link, so it can only show things. Open it from 6529 Validator to make changes."))], []);
   if (appTalks(S)) return lay(appWindow(S, A, path), []);
   discover(() => A.rerender());
   if (!F.wallet) return lay(chooseWallet(S, A), otherWays(S, A, path));
   listen(S, A, F.wallet);
   // a signed key list made here: the text to hand on, nothing else
-  if (path === PV.keys && F.handover && same(F.handover.account, F.account)) return lay(handoverView(S, A), [walletCard(S, A, { who: { ok: true, words: "The provider's wallet. It signed the list." } })]);
+  if (path === PV.keys && F.handover && same(F.handover.account, F.account)) return lay(handoverView(S, A), [walletCard(S, A, { who: { ok: true, words: tr("The provider's wallet. It signed the list.") } })]);
   const form = formFor(S, A, path);
   const busy = isBusy(F);
   const ready = form.ready && form.who.ok && !form.blocked;
@@ -272,22 +273,22 @@ function listen(S, A, w) {
 }
 function chooseWallet(S, A) {
   const F = flow(S), wallets = foundWallets();
-  return [wallets.length ? h("div.card", h("span.label", "Wallets in this browser"), h("div.wallets", wallets.map((w) => h("button.wallet", { type: "button", onclick: () => connect(S, A, w) },
+  return [wallets.length ? h("div.card", h("span.label", tr("Wallets in this browser")), h("div.wallets", wallets.map((w) => h("button.wallet", { type: "button", onclick: () => connect(S, A, w) },
       w.info.icon && /^data:image\/(png|svg\+xml|webp|jpeg|gif);/i.test(w.info.icon) ? h("img", { src: w.info.icon, alt: "" }) : h("span.wl.other", (w.info.name || "?").slice(0, 1).toUpperCase()),
-      h("span", w.info.name || "Browser wallet", h("small", F.phase === "connecting" && F.wallet === w ? "Connecting…" : "found"))))))
-    : h("div.card.dashed", h("p.statehead", icon("info", "g"), "No wallet in this browser."), h("p.small.m0", "Use the browser where your wallet is, or one of the other ways.")),
+      h("span", w.info.name || tr("Browser wallet"), h("small", F.phase === "connecting" && F.wallet === w ? tr("Connecting…") : "found"))))))
+    : h("div.card.dashed", h("p.statehead", icon("info", "g"), tr("No wallet in this browser.")), h("p.small.m0", tr("Use the browser where your wallet is, or one of the other ways."))),
   F.msg ? h("p.fielderr", icon("alert", "g"), F.msg) : null,
-  h("div.btns.mt20", btn("Cancel", { href: "/transactions", cls: "btn-quiet" }))];
+  h("div.btns.mt20", btn(tr("Cancel"), { href: "/transactions", cls: "btn-quiet" }))];
 }
 function otherWays(S, A, path) {
-  return h("div.card", h("span.label", "Other ways to sign"), h("ul.list.tight",
-    h("li", icon("globe", "g"), h("span", h("b", "Another browser on this computer. "), "Copy a one-time link, then paste it into the address bar of the browser with your wallet.", h("br"), linkButton(S, A, false, path))),
-    h("li", icon("key", "g"), h("span", h("b", "A hardware wallet. "), "Connect it through MetaMask or Rabby in your browser."))));
+  return h("div.card", h("span.label", tr("Other ways to sign")), h("ul.list.tight",
+    h("li", icon("globe", "g"), h("span", h("b", tr("Another browser on this computer. ")), tr("Copy a one-time link, then paste it into the address bar of the browser with your wallet."), h("br"), linkButton(S, A, false, path))),
+    h("li", icon("key", "g"), h("span", h("b", tr("A hardware wallet. ")), "Connect it through MetaMask or Rabby in your browser."))));
 }
 function appWindow(S, A, path) {
   const url = sessionLink(S, A, path);
-  return [h("div.btns", h("a", { class: "btn btn-primary", href: url || "#", target: url ? "_blank" : null, rel: "noopener noreferrer", "aria-disabled": url ? null : "true", onclick: (e) => { if (!url) { e.preventDefault(); A.flash("The link is on its way. Press again in a moment."); } } }, icon("globe", ""), h("span", "Sign in your browser"))),
-    h("p.cap.mt12", "This opens the step in your default browser, signed in. Your wallet signs there.")];
+  return [h("div.btns", h("a", { class: "btn btn-primary", href: url || "#", target: url ? "_blank" : null, rel: "noopener noreferrer", "aria-disabled": url ? null : "true", onclick: (e) => { if (!url) { e.preventDefault(); A.flash(tr("The link is on its way. Press again in a moment.")); } } }, icon("globe", ""), h("span", tr("Sign in your browser")))),
+    h("p.cap.mt12", tr("This opens the step in your default browser, signed in. Your wallet signs there."))];
 }
 async function connect(S, A, w) {
   const F = flow(S);
@@ -302,7 +303,7 @@ async function connect(S, A, w) {
     Object.assign(F, { account: acct, phase: "idle" });
   } catch (e) {
     if (F.req !== req) return;
-    Object.assign(F, { wallet: null, phase: "idle", msg: e && e.code === 4001 ? `You cancelled in ${w.info.name || "your wallet"}. Nothing was connected.` : `${w.info.name || "Your wallet"} didn't answer. Try again.` });
+    Object.assign(F, { wallet: null, phase: "idle", msg: e && e.code === 4001 ? tr`You cancelled in ${w.info.name || "your wallet"}. Nothing was connected.` : tr`${w.info.name || "Your wallet"} didn't answer. Try again.` });
   }
   A.rerender();
 }
@@ -311,7 +312,7 @@ function walletCard(S, A, form) {
   const who = form.who || { ok: true, words: "" };
   const line = h(who.ok ? "div.wline" : "div.wline.bad", icon(who.ok ? "checkc" : "alert", "g"), h("span", who.words));
   return h("div.card.walletcard", h("div.wname", h("span.wl.mm.sm", (name || "?").slice(0, 1)), name), h("div.waddr", short(F.account)), line,
-    !who.ok ? h("div.btns.mt16", btn("Connect again", { cls: "btn-sm btn-ghost", on: () => connect(S, A, F.wallet) })) : null);
+    !who.ok ? h("div.btns.mt16", btn(tr("Connect again"), { cls: "btn-sm btn-ghost", on: () => connect(S, A, F.wallet) })) : null);
 }
 
 // ---------------------------------------------------------------- the fee
@@ -348,14 +349,14 @@ function feeLine(S, A, form) {
   const F = flow(S), cur = curOf(S), payer = lc(F.account);
   const pre = F.draft && F.draft.fee ? { maxFee: String(F.draft.fee.maxFee), worst: F.draft.fee.worst != null ? String(F.draft.fee.worst) : null } : F.pre && F.pre.state === "ok" ? F.pre : null;
   F.shownMost = pre ? pre.maxFee : null;
-  if (!pre) return { node: F.pre && F.pre.state === "fail" ? h("div.fnote.bad", icon("alert", "g"), h("span", F.pre.words || "This validator couldn't work out the fee. Sign tries again.")) : h("p.idfee", "Fee: working it out…"), short: !!(F.pre && F.pre.words), most: null };
+  if (!pre) return { node: F.pre && F.pre.state === "fail" ? h("div.fnote.bad", icon("alert", "g"), h("span", F.pre.words || tr("This validator couldn't work out the fee. Sign tries again."))) : h("p.idfee", tr("Fee: working it out…")), short: !!(F.pre && F.pre.words), most: null };
   const bal = balanceOf(S, A, payer);
   // a signed list's poster pays; when that is the provider's own wallet, it says so
   const by = form.poster && !form.mine ? ["Your wallet pays it: ", mono(payer)] : form.poster ? ["Paid by this wallet, the provider's own, ", mono(payer)] : ["Paid by this wallet, ", mono(payer)];
-  const line = h("p.idfee", `Fee: up to ${feeAmount(pre.maxFee, true)} ${cur}. `, by, digits(bal) ? `, which holds ${amount(bal)}.` : ".", form.poster && !form.mine ? " The provider's wallet pays nothing." : "");
+  const line = h("p.idfee", tr`Fee: up to ${feeAmount(pre.maxFee, true)} ${cur}. `, by, digits(bal) ? `, which holds ${amount(bal)}.` : ".", form.poster && !form.mine ? tr(" The provider's wallet pays nothing.") : "");
   const need = reserveOf(pre.maxFee, pre.worst);
   if (!digits(bal) || BigInt(bal) >= need) return { node: line, short: false, most: pre.maxFee };
-  return { node: h("div.idfeewrap", line, h("div.fnote.bad", icon("alert", "g"), h("span", `This wallet holds ${amount(bal)} ${cur}, less than the fee. Send it a little ${cur} from another wallet.`))), short: true, most: pre.maxFee };
+  return { node: h("div.idfeewrap", line, h("div.fnote.bad", icon("alert", "g"), h("span", tr`This wallet holds ${amount(bal)} ${cur}, less than the fee. Send it a little ${cur} from another wallet.`))), short: true, most: pre.maxFee };
 }
 
 // ---------------------------------------------------------------- the forms
@@ -374,15 +375,15 @@ function formFor(S, A, path) {
   const C = { S, A, F, f, busy, acct, name, note, field };
   if (path === PV.post) return postForm(C);
   const rec = recordOf(S, A, acct);
-  const waiting = (words) => ({ fields: h("div.card.sendcard", note(["dim", words])), ready: false, blocked: true, who: { ok: true, words: "Checking this wallet…" } });
+  const waiting = (words) => ({ fields: h("div.card.sendcard", note(["dim", words])), ready: false, blocked: true, who: { ok: true, words: tr("Checking this wallet…") } });
   if (rec === undefined) return waiting("Checking whether this wallet is a provider…");
-  if (rec === "?") return { ...waiting("This validator didn't say whether this wallet is a provider. It asks again in a moment."), who: { ok: false, words: "Not checked yet." } };
+  if (rec === "?") return { ...waiting("This validator didn't say whether this wallet is a provider. It asks again in a moment."), who: { ok: false, words: tr("Not checked yet.") } };
   if (path === PV.register) {
-    if (rec) return { fields: h("div.card.sendcard", note(["bad", "This wallet is already an AI provider. Change its listing instead."]), h("div.btns.mt16", btn("Change the listing", { href: PV.listing, cls: "btn-ghost" }))), ready: false, blocked: true, who: { ok: false, words: ["This wallet is a provider already. Switch in ", name, " to another wallet to register it."] } };
+    if (rec) return { fields: h("div.card.sendcard", note(["bad", tr("This wallet is already an AI provider. Change its listing instead.")]), h("div.btns.mt16", btn(tr("Change the listing"), { href: PV.listing, cls: "btn-ghost" }))), ready: false, blocked: true, who: { ok: false, words: [tr("This wallet is a provider already. Switch in "), name, " to another wallet to register it."] } };
     return listingForm(C, null);
   }
   if (!rec) {
-    return { fields: h("div.card.sendcard", note(["bad", "This wallet isn't an AI provider yet."]), h("div.btns.mt16", btn("Become an AI provider", { href: PV.register, cls: "btn-ghost" }))), ready: false, blocked: true, who: { ok: false, words: ["Not a provider. Switch in ", name, " to your provider's wallet."] } };
+    return { fields: h("div.card.sendcard", note(["bad", tr("This wallet isn't an AI provider yet.")]), h("div.btns.mt16", btn(tr("Become an AI provider"), { href: PV.register, cls: "btn-ghost" }))), ready: false, blocked: true, who: { ok: false, words: [tr("Not a provider. Switch in "), name, " to your provider's wallet."] } };
   }
   return path === PV.listing ? listingForm(C, rec) : keysForm(C, rec);
 }
@@ -429,23 +430,23 @@ function listingForm(C, rec) {
   const classChips = L.offers & K.AI_MODELS ? h("div.idchips", K.CLASSES.map(([bit, label]) => chip(C, !!(L.classes & bit), label, () => { f.classes = (Number(f.classes) || 0) ^ bit; A.rerender(); }))) : null;
   const paused = rec && rec.status === "paused";
   const pause = Number(f.pause) || 0;
-  const status = rec ? field("Requests", null, h("div.idchips",
-    chip(C, pause === 0, paused ? "Stay paused" : "Keep taking requests", () => { f.pause = 0; A.rerender(); }),
-    paused ? chip(C, pause === 2, "Resume", () => { f.pause = 2; A.rerender(); }) : chip(C, pause === 1, "Pause", () => { f.pause = 1; A.rerender(); })),
-  h("p.cap.m0", paused ? "Paused now: the network sends it no requests." : "Taking requests now. A paused provider gets none until it resumes.")) : null;
+  const status = rec ? field(tr("Requests"), null, h("div.idchips",
+    chip(C, pause === 0, paused ? tr("Stay paused") : tr("Keep taking requests"), () => { f.pause = 0; A.rerender(); }),
+    paused ? chip(C, pause === 2, tr("Resume"), () => { f.pause = 2; A.rerender(); }) : chip(C, pause === 1, tr("Pause"), () => { f.pause = 1; A.rerender(); })),
+  h("p.cap.m0", paused ? tr("Paused now: the network sends it no requests.") : tr("Taking requests now. A paused provider gets none until it resumes."))) : null;
   // nothing would change (the chain refuses it, 0x100C): said, and Sign stays off
   const unchanged = rec && pause === 0 && L.offers === rec.offers && L.classes === rec.classes && lc(L.docCid) === lc(rec.docCid) && lc(L.docHash) === lc(rec.docHash) && JSON.stringify(L.contact) === JSON.stringify((rec.contact || []).map(lc));
   // a missing kind of AI is said under the kinds, anything else under the offers
   const noKind = !!(L.offers & K.AI_MODELS) && !L.classes;
   const fields = h("div.card.sendcard",
-    field("What it offers", null, offerChips, note(L.problems.offers && !noKind && f.offers !== undefined ? ["bad", L.problems.offers] : null)),
-    classChips ? field("Kinds of AI", null, classChips, noKind ? note(["bad", L.problems.offers]) : h("p.cap.m0", KINDS_LINE)) : null,
-    field("Where it's reached", h("span", "Up to 3"), textBox(C, "contacts", "Where it's reached", 3, "/onion3/…:443"), note(L.problems.contacts ? ["bad", L.problems.contacts] : null), h("p.cap.m0", "Public on the chain for good. Copy them from your 6529 AI app.")),
-    field("Provider document", h("span", "Optional"), lineBox(C, "cid", "Provider document", "bafk…"), note(L.problems.cid ? ["bad", L.problems.cid] : null),
-      L.problems.cid ? null : h("p.cap.m0", "The document your 6529 AI app publishes about your provider. Copy its ID from the app."),
-      L.docCid !== "0x" && !L.raw ? [lineBox(C, "hash", "The document's fingerprint", "0x…"), note(L.problems.hash ? ["bad", L.problems.hash] : ["dim", "Its fingerprint, as your 6529 AI app shows it."])] : null),
+    field(tr("What it offers"), null, offerChips, note(L.problems.offers && !noKind && f.offers !== undefined ? ["bad", L.problems.offers] : null)),
+    classChips ? field(tr("Kinds of AI"), null, classChips, noKind ? note(["bad", L.problems.offers]) : h("p.cap.m0", KINDS_LINE)) : null,
+    field(tr("Where it's reached"), h("span", tr("Up to 3")), textBox(C, "contacts", "Where it's reached", 3, "/onion3/…:443"), note(L.problems.contacts ? ["bad", L.problems.contacts] : null), h("p.cap.m0", tr("Public on the chain for good. Copy them from your 6529 AI app."))),
+    field(tr("Provider document"), h("span", tr("Optional")), lineBox(C, "cid", tr("Provider document"), "bafk…"), note(L.problems.cid ? ["bad", L.problems.cid] : null),
+      L.problems.cid ? null : h("p.cap.m0", tr("The document your 6529 AI app publishes about your provider. Copy its ID from the app.")),
+      L.docCid !== "0x" && !L.raw ? [lineBox(C, "hash", tr("The document's fingerprint"), "0x…"), note(L.problems.hash ? ["bad", L.problems.hash] : ["dim", tr("Its fingerprint, as your 6529 AI app shows it.")])] : null),
     status,
-    unchanged ? note(["bad", "Nothing would change. Change a field, or pause or resume."]) : null);
+    unchanged ? note(["bad", tr("Nothing would change. Change a field, or pause or resume.")]) : null);
   const ready = L.ok && !unchanged;
   const cur = curOf(S);
   const body = rec
@@ -455,12 +456,12 @@ function listingForm(C, rec) {
   const offers = K.offerWords(L.offers), kinds = L.classes ? ` (${K.classWords(L.classes)})` : "";
   const reached = plural(L.contact.length, "address", "addresses");
   const what = rec
-    ? [h("p.m0", pause === 1 ? "Your provider pauses: the network sends it no requests until you resume." : pause === 2 ? "Your provider resumes taking requests." : "Your listing changes. Your serving keys stay as they are."),
+    ? [h("p.m0", pause === 1 ? tr("Your provider pauses: the network sends it no requests until you resume.") : pause === 2 ? tr("Your provider resumes taking requests.") : tr("Your listing changes. Your serving keys stay as they are.")),
       changes(rec, L, pause)]
-    : [h("p.m0", mono(acct), ` becomes a 6529 AI provider offering ${offers}${kinds}, reached at ${reached}.`), h("p.cap.m0", "It takes no requests until you publish serving keys.")];
+    : [h("p.m0", mono(acct), tr` becomes a 6529 AI provider offering ${offers}${kinds}, reached at ${reached}.`), h("p.cap.m0", tr("It takes no requests until you publish serving keys."))];
   return {
     fields, ready, tx: true, spec, what,
-    who: rec ? { ok: true, words: "The provider's wallet, so it can sign. It pays the fee." } : { ok: true, words: "This wallet becomes the provider. It signs and pays the fee." },
+    who: rec ? { ok: true, words: tr("The provider's wallet, so it can sign. It pays the fee.") } : { ok: true, words: tr("This wallet becomes the provider. It signs and pays the fee.") },
     check: () => checkCard(S, [
       ...(rec ? [["expectedVersion", String(rec.version), "the listing you're changing"]] : []),
       ["offers", String(L.offers), upFirst(offers)],
@@ -476,13 +477,13 @@ function listingForm(C, rec) {
 // What Change changes, field by field: now, and after.
 function changes(rec, L, pause) {
   const rows = [];
-  if (L.offers !== rec.offers || L.classes !== rec.classes) rows.push(["Offers", `${upFirst(K.offerWords(rec.offers))}${rec.classes ? ` (${K.classWords(rec.classes)})` : ""}`, `${upFirst(K.offerWords(L.offers))}${L.classes ? ` (${K.classWords(L.classes)})` : ""}`]);
+  if (L.offers !== rec.offers || L.classes !== rec.classes) rows.push([tr("Offers"), `${upFirst(K.offerWords(rec.offers))}${rec.classes ? ` (${K.classWords(rec.classes)})` : ""}`, `${upFirst(K.offerWords(L.offers))}${L.classes ? ` (${K.classWords(L.classes)})` : ""}`]);
   const was = (rec.contact || []).map((c) => K.contactText(c) || short(c)), now = L.contact.map((c) => K.contactText(c) || short(c));
-  if (JSON.stringify(was) !== JSON.stringify(now)) rows.push(["Reached at", was.join(", "), now.join(", ")]);
-  if (lc(L.docCid) !== lc(rec.docCid) || lc(L.docHash) !== lc(rec.docHash)) rows.push(["Document", rec.docCid === "0x" ? "None" : "A document", L.docCid === "0x" ? "None" : lc(L.docCid) === lc(rec.docCid) ? "The same, a new fingerprint" : "Another document"]);
-  if (pause) rows.push(["Requests", pause === 1 ? "Taking them" : "Paused", pause === 1 ? "Paused" : "Taking them"]);
+  if (JSON.stringify(was) !== JSON.stringify(now)) rows.push([tr("Reached at"), was.join(", "), now.join(", ")]);
+  if (lc(L.docCid) !== lc(rec.docCid) || lc(L.docHash) !== lc(rec.docHash)) rows.push([tr("Document"), rec.docCid === "0x" ? tr("None") : tr("A document"), L.docCid === "0x" ? tr("None") : lc(L.docCid) === lc(rec.docCid) ? tr("The same, a new fingerprint") : tr("Another document")]);
+  if (pause) rows.push([tr("Requests"), pause === 1 ? tr("Taking them") : tr("Paused"), pause === 1 ? tr("Paused") : tr("Taking them")]);
   if (!rows.length) return null;
-  return h("table.idchecktab.pvdiff", h("thead", h("tr", h("th", ""), h("th", "Now"), h("th", "After"))), h("tbody", rows.map(([k, a, b]) => h("tr", h("td", k), h("td", a), h("td", b)))));
+  return h("table.idchecktab.pvdiff", h("thead", h("tr", h("th", ""), h("th", tr("Now")), h("th", tr("After")))), h("tbody", rows.map(([k, a, b]) => h("tr", h("td", k), h("td", a), h("td", b)))));
 }
 
 // ---------------------------------------------------------------- serving keys
@@ -508,14 +509,14 @@ export function keyList(S, A, rec, f, account) {
   const added = addedKeys(f.added);
   const seen = new Set(kept.map((k) => k.publicKey));
   let problem = null, waiting = false;
-  const say = (a, words) => { if (!problem) problem = added.length > 1 || a.line > 1 ? `Line ${a.line}: ${words}` : upFirst(words); };
+  const say = (a, words) => { if (!problem) problem = added.length > 1 || a.line > 1 ? tr`Line ${a.line}: ${words}` : upFirst(words); };
   // the chain's counts first (step 1), before any line's key or proof is
   // checked: of the keys typed, each counts once and only when the provider
   // doesn't list it already (that line says so on its own, below)
   const typed = [...new Map(added.filter((a) => a.key && !listed.some((k) => k.publicKey === a.key)).map((a) => [a.key, a])).values()];
   const count = kept.length + typed.length, fresh = typed.filter((a) => a.proof).length;
-  if (count > K.MAX_KEYS) problem = `A key list holds at most ${K.MAX_KEYS} keys. Stop some first.`;
-  else if (fresh > K.MAX_NEW) problem = `Add at most ${K.MAX_NEW} new keys at once. Publish the rest in a second list.`;
+  if (count > K.MAX_KEYS) problem = tr`A key list holds at most ${K.MAX_KEYS} keys. Stop some first.`;
+  else if (fresh > K.MAX_NEW) problem = tr`Add at most ${K.MAX_NEW} new keys at once. Publish the rest in a second list.`;
   for (const a of problem ? [] : added) {
     if (a.problem) { say(a, a.problem); continue; }
     if (listed.some((k) => k.publicKey === a.key)) { say(a, "this key already serves. Keep it in the list above instead of adding it."); continue; }
@@ -531,18 +532,18 @@ export function keyList(S, A, rec, f, account) {
   }
   const keys = [...kept.map((k) => k.publicKey), ...added.filter((a) => a.key).map((a) => a.key)];
   const proofs = added.filter((a) => a.proof).map((a) => a.proof);
-  if (!problem && Number(rec.nextKeyIndex) + proofs.length > K.MAX_KEY_INDEXES) problem = "This provider has used all its key numbers. Register another wallet as a provider.";
+  if (!problem && Number(rec.nextKeyIndex) + proofs.length > K.MAX_KEY_INDEXES) problem = tr("This provider has used all its key numbers. Register another wallet as a provider.");
   return { keys, proofs, kept, added: added.filter((a) => a.key), stopped, problem, waiting };
 }
 
 // A key in a list: short, its whole in the tooltip and its copy button.
 function keyRow(C, k, tags, extra) {
   return h("li.idwrow.pvkey", h("span.idwaddr", h("span.mono", { title: k }, short(k, 6, 6))),
-    h("button.idcopy", { type: "button", "aria-label": `Copy ${k}`, title: "Copy the key", onclick: () => copyText(k).then((ok) => C.A.flash(ok ? "Copied." : "Couldn't copy here.", !ok)) }, icon("copy", "")),
+    h("button.idcopy", { type: "button", "aria-label": tr`Copy ${k}`, title: tr("Copy the key"), onclick: () => copyText(k).then((ok) => C.A.flash(ok ? tr("Copied.") : tr("Couldn't copy here."), !ok)) }, icon("copy", "")),
     tags.length ? h("span.idwtags", tags) : null, extra || null);
 }
 // When a listed key serves: "Serving since …", or "Starts …" before it does.
-const servesWords = (k, now) => (Number(k.activeFrom) > now ? `Starts ${whenHere(sec(k.activeFrom))}` : `Serving since ${whenHere(sec(k.activeFrom))}`);
+const servesWords = (k, now) => (Number(k.activeFrom) > now ? tr`Starts ${whenHere(sec(k.activeFrom))}` : tr`Serving since ${whenHere(sec(k.activeFrom))}`);
 
 // SERVING_GRANT from the provider's own wallet, in either form.
 function keysForm(C, rec) {
@@ -567,22 +568,22 @@ function keysForm(C, rec) {
   const current = listed.length ? h("ul.idwlist", listed.map((k) => {
     const off = !!(f.stop || {})[lc(k.publicKey)];
     // its state in the tag; one quiet button turns it, as a wallet's Leave on Identity
-    return keyRow(C, lc(k.publicKey), [h("span", { class: `tag${off ? " partial" : ""}` }, off ? "Stops" : "Kept")],
-      h("span.pvkeyact", h("small.dim", servesWords(k, now)), h("button.idwact.quiet", { type: "button", disabled: C.busy, "aria-label": `${off ? "Keep" : "Stop"} ${short(k.publicKey, 6, 6)}`, onclick: () => { f.stop = { ...(f.stop || {}), [lc(k.publicKey)]: !off }; f.allOk = false; A.rerender(); } }, off ? "Keep it" : "Stop it")));
-  })) : h("p.cap.m0", "None yet.");
+    return keyRow(C, lc(k.publicKey), [h("span", { class: `tag${off ? " partial" : ""}` }, off ? tr("Stops") : tr("Kept"))],
+      h("span.pvkeyact", h("small.dim", servesWords(k, now)), h("button.idwact.quiet", { type: "button", disabled: C.busy, "aria-label": `${off ? "Keep" : "Stop"} ${short(k.publicKey, 6, 6)}`, onclick: () => { f.stop = { ...(f.stop || {}), [lc(k.publicKey)]: !off }; f.allOk = false; A.rerender(); } }, off ? tr("Keep it") : tr("Stop it"))));
+  })) : h("p.cap.m0", tr("None yet."));
   const fields = h("div.card.sendcard",
-    field("Your keys on the chain", h("span", `${listed.length} of ${K.MAX_KEYS}`), current),
-    field("Add keys", h("span", `Up to ${K.MAX_NEW} at once`), textBox(C, "added", "Add keys", 3, "0x… key, then 0x… proof"),
-      note(L.problem ? ["bad", L.problem] : L.waiting ? ["dim", "Checking the keys…"] : L.added.length ? ["ok", `${plural(L.added.length, "new key")}, each with its proof.`] : null),
-      h("p.cap.m0", "One key a line, with its proof after it, as your serving computer shows them.")),
-    field("Who posts it", null, h("div.idchips", chip(C, form === "own", "This wallet, now", () => { f.form = "own"; A.rerender(); }), chip(C, form === "signed", "Someone else, later", () => { f.form = "signed"; A.rerender(); })),
-      h("p.cap.m0", form === "own" ? "This wallet signs the transaction and pays its fee." : "This wallet signs the list and pays nothing. Whoever posts it pays the fee, such as one of your computers.")),
-    form === "signed" ? field("It can be posted for", null, h("div.idchips", [1, 3, 7].map((d) => chip(C, days === d, d === 1 ? "A day" : d === 7 ? "A week" : `${d} days`, () => { f.days = d; A.rerender(); }))),
-      anchorOk ? h("p.cap.m0", `Until ${whenHere(sec(postBefore))}.`) : null,
-      !anchorOk ? note(anchor === undefined ? ["dim", "Reading the chain's latest final point…"] : anchor === "?" ? ["dim", "This node didn't answer. It's asked again in a moment."] : ["bad", "This node can't name a recent final point of the chain yet, so a signed list can't be made now. You can publish from this wallet instead."]) : null,
-      anchorOk ? h("p.cap.m0", "The list is tied to the chain's latest final point, so it can be posted only within a week of it.") : null) : null,
-    all && listed.length ? field("Before you sign", null, note(["bad", "This stops every serving key. Your provider can't serve until you publish keys again."]),
-      h("div.idchips", chip(C, f.allOk === true, "Stop every key", () => { f.allOk = !f.allOk; A.rerender(); }))) : null);
+    field(tr("Your keys on the chain"), h("span", tr`${listed.length} of ${K.MAX_KEYS}`), current),
+    field(tr("Add keys"), h("span", tr`Up to ${K.MAX_NEW} at once`), textBox(C, "added", "Add keys", 3, "0x… key, then 0x… proof"),
+      note(L.problem ? ["bad", L.problem] : L.waiting ? ["dim", tr("Checking the keys…")] : L.added.length ? ["ok", `${plural(L.added.length, "new key")}, each with its proof.`] : null),
+      h("p.cap.m0", tr("One key a line, with its proof after it, as your serving computer shows them."))),
+    field(tr("Who posts it"), null, h("div.idchips", chip(C, form === "own", tr("This wallet, now"), () => { f.form = "own"; A.rerender(); }), chip(C, form === "signed", tr("Someone else, later"), () => { f.form = "signed"; A.rerender(); })),
+      h("p.cap.m0", form === "own" ? tr("This wallet signs the transaction and pays its fee.") : tr("This wallet signs the list and pays nothing. Whoever posts it pays the fee, such as one of your computers."))),
+    form === "signed" ? field(tr("It can be posted for"), null, h("div.idchips", [1, 3, 7].map((d) => chip(C, days === d, d === 1 ? tr("A day") : d === 7 ? tr("A week") : tr`${d} days`, () => { f.days = d; A.rerender(); }))),
+      anchorOk ? h("p.cap.m0", tr`Until ${whenHere(sec(postBefore))}.`) : null,
+      !anchorOk ? note(anchor === undefined ? ["dim", tr("Reading the chain's latest final point…")] : anchor === "?" ? ["dim", tr("This node didn't answer. It's asked again in a moment.")] : ["bad", tr("This node can't name a recent final point of the chain yet, so a signed list can't be made now. You can publish from this wallet instead.")]) : null,
+      anchorOk ? h("p.cap.m0", tr("The list is tied to the chain's latest final point, so it can be posted only within a week of it.")) : null) : null,
+    all && listed.length ? field(tr("Before you sign"), null, note(["bad", tr("This stops every serving key. Your provider can't serve until you publish keys again.")]),
+      h("div.idchips", chip(C, f.allOk === true, tr("Stop every key"), () => { f.allOk = !f.allOk; A.rerender(); }))) : null);
   const ready = !L.problem && !L.waiting && allOk && anchorOk && (L.keys.length > 0 || listed.length > 0 || f.allOk === true);
   const point = form === "signed" && anchorOk && anchor ? { anchorEpoch: String(anchor.epoch), anchorMix: anchor.mix } : {};
   const g = { account: acct, authVersion, keys: L.keys, keyProofs: L.proofs, postBefore: String(postBefore), ...point };
@@ -591,25 +592,25 @@ function keysForm(C, rec) {
   const start = here(sec(secondHour(now))), stop = here(sec(nextHour(now)));
   const leaves = !!(L.stopped.length || all);
   const when = [
-    leaves ? `Keys left out stop at the next full hour after it's in a block, about ${stop}.` : null,
-    L.added.length ? (leaves ? `New keys start an hour after that, about ${start}.` : `New keys start at the second full hour after it's in a block, about ${start}.`) : null,
-    !L.added.length && !leaves ? `It also ends any key list this wallet signed for number ${authVersion} that hasn't been posted.` : null,
+    leaves ? tr`Keys left out stop at the next full hour after it's in a block, about ${stop}.` : null,
+    L.added.length ? (leaves ? tr`New keys start an hour after that, about ${start}.` : tr`New keys start at the second full hour after it's in a block, about ${start}.`) : null,
+    !L.added.length && !leaves ? tr`It also ends any key list this wallet signed for number ${authVersion} that hasn't been posted.` : null,
   ].filter(Boolean).join(" ");
   const what = [
-    h("p.m0", all ? "Every serving key stops." : `Your serving keys become these ${L.keys.length}: ${[L.kept.length ? `${L.kept.length} kept` : null, L.added.length ? `${L.added.length} new` : null].filter(Boolean).join(", ")}.`,
-      !all && L.stopped.length ? ` ${plural(L.stopped.length, "key")} ${L.stopped.length === 1 ? "stops" : "stop"} serving.` : "",
-      !L.added.length && !L.stopped.length && !all ? " Nothing else changes." : ""),
+    h("p.m0", all ? tr("Every serving key stops.") : tr`Your serving keys become these ${L.keys.length}: ${[L.kept.length ? tr`${L.kept.length} kept` : null, L.added.length ? tr`${L.added.length} new` : null].filter(Boolean).join(", ")}.`,
+      !all && L.stopped.length ? tr` ${plural(L.stopped.length, "key")} ${L.stopped.length === 1 ? "stops" : "stop"} serving.` : "",
+      !L.added.length && !L.stopped.length && !all ? tr(" Nothing else changes.") : ""),
     h("p.cap.m0", form === "own" ? when : LEFT_OUT),
   ];
   const spec = () => ({ ...SPECS.OWN, signer: acct, body, compare: body });
   const yours = (a) => (a.back ? "back" : "new");
   return {
     fields, ready, tx: form === "own", spec, what, signed: form === "signed", grant: () => g,
-    who: { ok: true, words: form === "own" ? "The provider's wallet, so it can sign. It pays the fee." : "The provider's wallet. It signs the list; whoever posts it pays." },
+    who: { ok: true, words: form === "own" ? tr("The provider's wallet, so it can sign. It pays the fee.") : tr("The provider's wallet. It signs the list; whoever posts it pays.") },
     check: () => (form === "own"
-      ? checkCard(S, [["account", acct.slice(-4), "your provider's wallet", true], ["authVersion", authVersion, `key list number ${authVersion}`],
-        ["keys", "", L.keys.length ? `the ${plural(L.keys.length, "key")} above, as hex` : "none"], ["keyProofs", "", L.proofs.length ? `${plural(L.proofs.length, "proof")}, one for each new key` : "none: no new key"], ["keyCount", String(L.keys.length), plural(L.keys.length, "key")],
-        ["postBefore", String(postBefore), `posted before ${whenHere(sec(postBefore))}`], ["postBeforeSeconds", K.secs(postBefore), "the same time, in seconds"]])
+      ? checkCard(S, [[tr("account"), acct.slice(-4), "your provider's wallet", true], ["authVersion", authVersion, tr`key list number ${authVersion}`],
+        [tr("keys"), "", L.keys.length ? tr`the ${plural(L.keys.length, "key")} above, as hex` : tr("none")], ["keyProofs", "", L.proofs.length ? `${plural(L.proofs.length, "proof")}, one for each new key` : "none: no new key"], ["keyCount", String(L.keys.length), plural(L.keys.length, "key")],
+        ["postBefore", String(postBefore), tr`posted before ${whenHere(sec(postBefore))}`], ["postBeforeSeconds", K.secs(postBefore), "the same time, in seconds"]])
       : grantCheckCard(S, g, L.keys.length)),
     record: { op: "GRANT", added: L.added.map((a) => [a.key, yours(a)]), stopped: L.stopped.map((k) => k.publicKey), kept: L.kept.map((k) => k.publicKey), authVersion, cur },
   };
@@ -620,17 +621,17 @@ function keysForm(C, rec) {
 function grantCheckCard(S, g, n) {
   const F = flow(S), name = (F.wallet && F.wallet.info.name) || "your wallet";
   const rows = [
-    ["purpose", "These keys may serve 6529 AI offers…", "the fixed sentence: nothing else"],
-    ["account", lc(g.account).slice(-4), "your provider's wallet", true],
+    ["purpose", tr("These keys may serve 6529 AI offers…"), "the fixed sentence: nothing else"],
+    [tr("account"), lc(g.account).slice(-4), "your provider's wallet", true],
     ["networkId", lc(S.chain.network_id).slice(-4), "this chain", true],
-    ["authVersion", String(g.authVersion), `key list number ${g.authVersion}`],
-    ["postBefore", String(g.postBefore), `posted before ${whenHere(sec(g.postBefore))}`],
+    ["authVersion", String(g.authVersion), tr`key list number ${g.authVersion}`],
+    ["postBefore", String(g.postBefore), tr`posted before ${whenHere(sec(g.postBefore))}`],
     ["keyCount", String(n), plural(n, "key")],
     ...anchorRows(g),
-    ["keys", "", n ? `the ${plural(n, "key")} above, each in full` : "none"],
+    [tr("keys"), "", n ? tr`the ${plural(n, "key")} above, each in full` : tr("none")],
   ];
-  return h("div.card.you.checkcard.idcheck", h("h3", `Check this in ${name}`),
-    h("p.small.idwallet", `${name} opens a Signature request from 6529 AI. Under Message, find these lines. It costs nothing to sign.`),
+  return h("div.card.you.checkcard.idcheck", h("h3", tr`Check this in ${name}`),
+    h("p.small.idwallet", tr`${name} opens a Signature request from 6529 AI. Under Message, find these lines. It costs nothing to sign.`),
     checkTable(rows));
 }
 // The anchor's two lines as a wallet shows them, in words.
@@ -638,7 +639,7 @@ const anchorRows = (g) => [
   ["anchorEpoch (Chain epoch)", String(g.anchorEpoch), "a recent point of the chain: the list can be posted only within 7 days after it"],
   ["anchorMix (not every wallet shows it)", lc(g.anchorMix).slice(-4), "the chain's random number at that point, so the list fits this chain alone", true],
 ];
-const checkTable = (rows) => h("table.idchecktab", h("thead", h("tr", h("th", "Your wallet shows"), h("th", "Means"))),
+const checkTable = (rows) => h("table.idchecktab", h("thead", h("tr", h("th", tr("Your wallet shows")), h("th", tr("Means")))),
   h("tbody", rows.map(([k, v, meaning, ends]) => h("tr", h("td", h("span.idfield", k), v ? [" ", ends ? h("span.idends", "ends ", h("span.tail", v)) : h("span.tail", v)] : null), h("td", meaning || "–")))));
 // What to check in the wallet for a transaction: its lines, then the fee
 // limit, the draft's own figure once it's back.
@@ -647,8 +648,8 @@ function checkCard(S, lines) {
   const most = F.draft && F.draft.fee ? String(F.draft.fee.maxFee) : F.shownMost;
   const pretty = (x) => `${amount(x, { dp: 18 }).replace(/\.?0+$/, "")} ${cur}`;
   const fee = most ? [["maxFee", most, `at most ${pretty(most)}, written with 18 decimal places`]] : [];
-  return h("div.card.you.checkcard.idcheck", h("h3", `Check this in ${name}`),
-    h("p.small.idwallet", `${name} opens a Signature request from this page. Under Message, find these lines.`), checkTable([...lines, ...fee]));
+  return h("div.card.you.checkcard.idcheck", h("h3", tr`Check this in ${name}`),
+    h("p.small.idwallet", tr`${name} opens a Signature request from this page. Under Message, find these lines.`), checkTable([...lines, ...fee]));
 }
 
 // ---------------------------------------------------------------- the signed form, handed on
@@ -659,15 +660,15 @@ export const handoverText = (networkId, g, signature) => JSON.stringify({ type: 
 // The text read back: { list } or { problem }, in words.
 export function readHandover(text) {
   let v;
-  try { v = JSON.parse(String(text || "").trim()); } catch (_) { return { problem: "That isn't a signed key list. Copy the whole text again." }; }
+  try { v = JSON.parse(String(text || "").trim()); } catch (_) { return { problem: tr("That isn't a signed key list. Copy the whole text again.") }; }
   const want = ["type", "network", "account", "authVersion", "keys", "keyProofs", "postBefore", "anchorEpoch", "anchorMix", "signature"];
   // a list an older release made: the same type, and no point of the chain
   const older = want.filter((k) => k !== "anchorEpoch" && k !== "anchorMix");
-  if (v && typeof v === "object" && v.type === HANDOVER_TYPE && Object.keys(v).length === older.length && older.every((k) => k in v)) return { problem: "This list was made by an older release and can't be posted. Ask the provider for a new one." };
-  if (!v || typeof v !== "object" || v.type !== HANDOVER_TYPE || Object.keys(v).some((k) => !want.includes(k)) || want.some((k) => !(k in v))) return { problem: "That isn't a signed key list. Copy the whole text again." };
+  if (v && typeof v === "object" && v.type === HANDOVER_TYPE && Object.keys(v).length === older.length && older.every((k) => k in v)) return { problem: tr("This list was made by an older release and can't be posted. Ask the provider for a new one.") };
+  if (!v || typeof v !== "object" || v.type !== HANDOVER_TYPE || Object.keys(v).some((k) => !want.includes(k)) || want.some((k) => !(k in v))) return { problem: tr("That isn't a signed key list. Copy the whole text again.") };
   const hex = (x, n) => typeof x === "string" && new RegExp(`^0x[0-9a-f]{${n}}$`).test(x);
-  if (!hex(v.network, 64) || !isAddress(v.account) || !/^\d{1,20}$/.test(v.authVersion) || !/^\d{1,20}$/.test(v.postBefore) || !/^\d{1,20}$/.test(v.anchorEpoch) || !hex(v.anchorMix, 64) || !Array.isArray(v.keys) || !Array.isArray(v.keyProofs) || typeof v.signature !== "string" || !/^0x[0-9a-f]*$/.test(v.signature)) return { problem: "Part of that key list is damaged. Copy the whole text again." };
-  if (!v.keys.every((k) => hex(k, 64)) || !v.keyProofs.every((p) => typeof p === "string" && /^0x[0-9a-f]*$/.test(p))) return { problem: "Part of that key list is damaged. Copy the whole text again." };
+  if (!hex(v.network, 64) || !isAddress(v.account) || !/^\d{1,20}$/.test(v.authVersion) || !/^\d{1,20}$/.test(v.postBefore) || !/^\d{1,20}$/.test(v.anchorEpoch) || !hex(v.anchorMix, 64) || !Array.isArray(v.keys) || !Array.isArray(v.keyProofs) || typeof v.signature !== "string" || !/^0x[0-9a-f]*$/.test(v.signature)) return { problem: tr("Part of that key list is damaged. Copy the whole text again.") };
+  if (!v.keys.every((k) => hex(k, 64)) || !v.keyProofs.every((p) => typeof p === "string" && /^0x[0-9a-f]*$/.test(p))) return { problem: tr("Part of that key list is damaged. Copy the whole text again.") };
   return { list: { network: v.network, account: lc(v.account), authVersion: v.authVersion, keys: v.keys, keyProofs: v.keyProofs, postBefore: v.postBefore, anchorEpoch: v.anchorEpoch, anchorMix: v.anchorMix, signature: v.signature } };
 }
 
@@ -676,54 +677,54 @@ export function readHandover(text) {
 // handler's checks 1 to 8) against this node's state. The words for the
 // first that fails; null when the chain takes it; "wait" while a read is out.
 export function listProblem(S, A, g, rec, now) {
-  if (g.keys.length > K.MAX_KEYS) return `It lists more than ${K.MAX_KEYS} keys, so the chain refuses it.`;
-  if (g.keyProofs.length > K.MAX_NEW) return `It adds more than ${K.MAX_NEW} keys at once, so the chain refuses it.`;
-  if (/^0x0{40}$/.test(g.account)) return "It names no provider.";
-  if (BigInt(g.authVersion) < 1n) return "Its key list number is 0, which the chain refuses.";
+  if (g.keys.length > K.MAX_KEYS) return tr`It lists more than ${K.MAX_KEYS} keys, so the chain refuses it.`;
+  if (g.keyProofs.length > K.MAX_NEW) return tr`It adds more than ${K.MAX_NEW} keys at once, so the chain refuses it.`;
+  if (/^0x0{40}$/.test(g.account)) return tr("It names no provider.");
+  if (BigInt(g.authVersion) < 1n) return tr("Its key list number is 0, which the chain refuses.");
   const dup = new Set();
   for (const [i, k] of g.keys.entries()) {
-    if (dup.has(k)) return `Key ${i + 1} is listed twice, so the chain refuses it.`;
+    if (dup.has(k)) return tr`Key ${i + 1} is listed twice, so the chain refuses it.`;
     dup.add(k);
-    if (!enrollableKey(S, k)) return `Key ${i + 1} isn't a key the chain takes.`;
+    if (!enrollableKey(S, k)) return tr`Key ${i + 1} isn't a key the chain takes.`;
   }
-  if (g.keyProofs.length > g.keys.length) return "It has more proofs than keys, so the chain refuses it.";
-  if (g.keyProofs.some((p) => (K.hexBytes(p) || []).length !== 64)) return "One of its proofs isn't 64 bytes, so the chain refuses it.";
+  if (g.keyProofs.length > g.keys.length) return tr("It has more proofs than keys, so the chain refuses it.");
+  if (g.keyProofs.some((p) => (K.hexBytes(p) || []).length !== 64)) return tr("One of its proofs isn't 64 bytes, so the chain refuses it.");
   const sp = K.signatureProblem(g.signature);
-  if (sp) return `Its signature ${sp}, so the chain refuses it.`;
-  if (lc(g.network) !== lc(S.chain.network_id)) return "It was signed for another network, so this chain can't take it.";
+  if (sp) return tr`Its signature ${sp}, so the chain refuses it.`;
+  if (lc(g.network) !== lc(S.chain.network_id)) return tr("It was signed for another network, so this chain can't take it.");
   // the record's checks: the window, the record, its number, the wallet's signature, each key
   const pb = Number(g.postBefore);
-  if (pb <= now) return `It could be posted only until ${whenHere(sec(pb))}. Ask the provider for a new one.`;
-  if (pb - now > K.MAX_POST_MS) return `It can be posted only in its last 7 days, from ${whenHere(sec(pb - K.MAX_POST_MS))}.`;
+  if (pb <= now) return tr`It could be posted only until ${whenHere(sec(pb))}. Ask the provider for a new one.`;
+  if (pb - now > K.MAX_POST_MS) return tr`It can be posted only in its last 7 days, from ${whenHere(sec(pb - K.MAX_POST_MS))}.`;
   // its point of the chain, at this node's head: ended, within 7 days, the
   // same random number
   const an = anchorAt(S, A, g.anchorEpoch);
   if (an === undefined || an === "?") return "wait";
-  if (!an) return "This node hasn't reached that point of the chain yet, or it is more than a week old. Wait a minute, or ask the provider for a new list.";
-  if (an.mix !== lc(g.anchorMix)) return "It's tied to a point on another branch of the chain, so the chain refuses it. Ask the provider for a new one.";
-  if (an.until <= now) return `It could be posted only until ${whenHere(sec(an.until))}, a week after its point of the chain. Ask the provider for a new one.`;
+  if (!an) return tr("This node hasn't reached that point of the chain yet, or it is more than a week old. Wait a minute, or ask the provider for a new list.");
+  if (an.mix !== lc(g.anchorMix)) return tr("It's tied to a point on another branch of the chain, so the chain refuses it. Ask the provider for a new one.");
+  if (an.until <= now) return tr`It could be posted only until ${whenHere(sec(an.until))}, a week after its point of the chain. Ask the provider for a new one.`;
   // the list's real end, the earlier of its date and its point's: too close
   // to it, the transaction would reach a block after it and the fee be lost
   const end = Math.min(pb, an.until);
-  if (end - now < POST_MARGIN_MS) return `It can be posted only until ${whenHere(sec(end))}, too soon to reach a block. Ask the provider for a new one.`;
+  if (end - now < POST_MARGIN_MS) return tr`It can be posted only until ${whenHere(sec(end))}, too soon to reach a block. Ask the provider for a new one.`;
   if (rec === undefined) return "wait";
   if (rec === "?") return "wait";
-  if (!rec) return "That wallet isn't an AI provider, so the chain refuses it.";
+  if (!rec) return tr("That wallet isn't an AI provider, so the chain refuses it.");
   const next = BigInt(rec.grantVersion || "0") + 1n;
   const n = BigInt(g.authVersion);
-  if (n < next) return `It's key list number ${n}, and the provider has published number ${next - 1n} already, so it can't be posted. Ask the provider for a new one.`;
-  if (n > next) return `It's key list number ${n}, and the provider's next is number ${next}. It can be posted only once number ${n - 1n} is on the chain.`;
+  if (n < next) return tr`It's key list number ${n}, and the provider has published number ${next - 1n} already, so it can't be posted. Ask the provider for a new one.`;
+  if (n > next) return tr`It's key list number ${n}, and the provider's next is number ${next}. It can be posted only once number ${n - 1n} is on the chain.`;
   const digest = K.grantDigest(S.chain.network_id, g);
-  if (!digest || !same(K.recoverAddress(digest, g.signature), g.account)) return "Its signature isn't the provider wallet's, so the chain refuses it.";
+  if (!digest || !same(K.recoverAddress(digest, g.signature), g.account)) return tr("Its signature isn't the provider wallet's, so the chain refuses it.");
   const listed = new Set((rec.keys || []).map((k) => lc(k.publicKey)));
   const fresh = g.keys.filter((k) => !listed.has(lc(k)));
   // every key's owner asked at once, then read in the list's order
   const owners = g.keys.map((k) => ownerOf(S, A, k));
   if (owners.some((o) => o === undefined || o === "?")) return "wait";
-  for (const [i, o] of owners.entries()) if (o && !same(o.provider, g.account)) return `Key ${i + 1} belongs to another provider, so the chain refuses it.`;
-  if (g.keyProofs.length !== fresh.length) return fresh.length > g.keyProofs.length ? "It lists a key as kept that the provider no longer has, so the chain refuses it. Ask the provider for a new list." : "It carries a proof for a key the provider already has, so the chain refuses it.";
-  for (const [j, k] of fresh.entries()) if (!proofHolds(S, k, g.keyProofs[j], g.account)) return `The proof of new key ${j + 1} isn't that key's, so the chain refuses it.`;
-  if (Number(rec.nextKeyIndex) + fresh.length > K.MAX_KEY_INDEXES) return "The provider has used all its key numbers, so the chain refuses it.";
+  for (const [i, o] of owners.entries()) if (o && !same(o.provider, g.account)) return tr`Key ${i + 1} belongs to another provider, so the chain refuses it.`;
+  if (g.keyProofs.length !== fresh.length) return fresh.length > g.keyProofs.length ? tr("It lists a key as kept that the provider no longer has, so the chain refuses it. Ask the provider for a new list.") : tr("It carries a proof for a key the provider already has, so the chain refuses it.");
+  for (const [j, k] of fresh.entries()) if (!proofHolds(S, k, g.keyProofs[j], g.account)) return tr`The proof of new key ${j + 1} isn't that key's, so the chain refuses it.`;
+  if (Number(rec.nextKeyIndex) + fresh.length > K.MAX_KEY_INDEXES) return tr("The provider has used all its key numbers, so the chain refuses it.");
   return null;
 }
 
@@ -739,26 +740,26 @@ function postForm(C) {
   const listed = rec && rec.keys ? rec.keys.map((k) => lc(k.publicKey)) : [];
   const fresh = g ? g.keys.filter((k) => !listed.includes(lc(k))) : [];
   const gone = rec && g ? listed.filter((k) => !g.keys.includes(k)) : [];
-  const showList = ok ? h("ul.idwlist", g.keys.map((k) => keyRow(C, k, [h("span.tag", fresh.includes(k) ? "New" : "Kept")]))) : null;
+  const showList = ok ? h("ul.idwlist", g.keys.map((k) => keyRow(C, k, [h("span.tag", fresh.includes(k) ? tr("New") : tr("Kept"))]))) : null;
   const fields = h("div.card.sendcard",
-    field("Signed key list", null, textBox(C, "list", "Signed key list", 4, "{\"type\":\"6529-ai-key-list\", …}"),
-      !read ? h("p.cap.m0", "Paste the whole text the provider's wallet made on Publish serving keys.") : null,
-      note(read && read.problem ? ["bad", read.problem] : why === "wait" ? ["dim", "Checking it against the chain…"] : why ? ["bad", why] : ok ? ["ok", ["Signed by the provider's wallet, ", mono(g.account), `. Key list number ${g.authVersion}.`]] : null)),
-    ok ? field("Its keys", h("span", `${g.keys.length} of ${K.MAX_KEYS}`), g.keys.length ? showList : h("p.cap.m0", "None: it stops every key the provider has."), gone.length ? note(["dim", `${plural(gone.length, "key")} the provider has now ${gone.length === 1 ? "stops" : "stop"} serving.`]) : null) : null,
-    ok ? h("p.cap.m0", `It can be posted until ${whenHere(sec(g.postBefore))}.`) : null);
+    field(tr("Signed key list"), null, textBox(C, "list", "Signed key list", 4, "{\"type\":\"6529-ai-key-list\", …}"),
+      !read ? h("p.cap.m0", tr("Paste the whole text the provider's wallet made on Publish serving keys.")) : null,
+      note(read && read.problem ? ["bad", read.problem] : why === "wait" ? ["dim", tr("Checking it against the chain…")] : why ? ["bad", why] : ok ? ["ok", [tr("Signed by the provider's wallet, "), mono(g.account), `. Key list number ${g.authVersion}.`]] : null)),
+    ok ? field(tr("Its keys"), h("span", tr`${g.keys.length} of ${K.MAX_KEYS}`), g.keys.length ? showList : h("p.cap.m0", tr("None: it stops every key the provider has.")), gone.length ? note(["dim", tr`${plural(gone.length, "key")} the provider has now ${gone.length === 1 ? "stops" : "stop"} serving.`]) : null) : null,
+    ok ? h("p.cap.m0", tr`It can be posted until ${whenHere(sec(g.postBefore))}.`) : null);
   const body = g ? { account: g.account, authVersion: g.authVersion, keys: g.keys, keyProofs: g.keyProofs, keyCount: g.keys.length, postBefore: g.postBefore, anchorEpoch: g.anchorEpoch, anchorMix: g.anchorMix, signature: g.signature } : null;
   // the provider's own wallet may post its list too: then it pays, and the words say so
   const mine = !!g && same(g.account, acct);
   const keysLine = g && g.keys.length ? `${plural(g.keys.length, "key")}, ${fresh.length} new` : "none, so every key stops";
   return {
     fields, ready: ok, tx: true, poster: true, mine,
-    who: { ok: true, words: mine ? "The provider's own wallet. It posts the list and pays the fee." : "This wallet posts the list and pays the fee." },
+    who: { ok: true, words: mine ? tr("The provider's own wallet. It posts the list and pays the fee.") : tr("This wallet posts the list and pays the fee.") },
     spec: () => ({ ...SPECS.POST, signer: acct, body, compare: body }),
     what: ok ? [h("p.m0", ...(mine ? [`You post your provider's serving keys: ${keysLine}.`] : ["You post serving keys for ", mono(g.account), `: ${keysLine}.`])),
       h("p.cap.m0", LEFT_OUT)] : null,
-    check: () => ok ? checkCard(S, [["account", g.account.slice(-4), "the provider's wallet", true], ["authVersion", g.authVersion, `key list number ${g.authVersion}`],
-      ["keys", "", g.keys.length ? `the ${plural(g.keys.length, "key")} above` : "none"], ["keyCount", String(g.keys.length), plural(g.keys.length, "key")],
-      ["postBefore", g.postBefore, `posted before ${whenHere(sec(g.postBefore))}`], ...anchorRows(g), ["signature", g.signature.slice(-4), "the provider wallet's signature", true]]) : null,
+    check: () => ok ? checkCard(S, [[tr("account"), g.account.slice(-4), "the provider's wallet", true], ["authVersion", g.authVersion, tr`key list number ${g.authVersion}`],
+      [tr("keys"), "", g.keys.length ? `the ${plural(g.keys.length, "key")} above` : tr("none")], ["keyCount", String(g.keys.length), plural(g.keys.length, "key")],
+      ["postBefore", g.postBefore, tr`posted before ${whenHere(sec(g.postBefore))}`], ...anchorRows(g), [tr("signature"), g.signature.slice(-4), "the provider wallet's signature", true]]) : null,
     record: ok ? { op: "POST", provider: g.account, added: fresh.map((k) => [k, "new"]), stopped: gone, kept: g.keys.filter((k) => !fresh.includes(k)), authVersion: g.authVersion, cur: curOf(S) } : null,
   };
 }
@@ -767,25 +768,25 @@ function postForm(C) {
 function handoverView(S, A) {
   const F = flow(S), H = F.handover;
   return [h("div.card.sendcard",
-    h("p.statehead", icon("checkc", "g you"), h("b", "Signed. Hand this text to whoever posts it.")),
-    h("span", { class: "inp addr" }, h("textarea.v.mono", { rows: "5", readonly: true, "aria-label": "The signed key list" }, H.text)),
-    h("div.btns.mt16", btn("Copy", { icon: "copy", on: () => copyText(H.text).then((ok) => A.flash(ok ? "Copied." : "Couldn't copy here.", !ok)) }), btn("Done", { href: "/transactions", cls: "btn-quiet", on: () => resetProviderFlow(S) })),
-    h("p.small", `Anyone with this text can post it once, until ${whenHere(sec(H.postBefore))}, on Post a signed key list. They pay the fee; your wallet pays nothing.`),
-    h("p.cap.m0", `It sets your keys only while key list number ${H.authVersion} is the next one. To cancel it before it's posted, publish a key list yourself from this wallet now: that ends it.`))];
+    h("p.statehead", icon("checkc", "g you"), h("b", tr("Signed. Hand this text to whoever posts it."))),
+    h("span", { class: "inp addr" }, h("textarea.v.mono", { rows: "5", readonly: true, "aria-label": tr("The signed key list") }, H.text)),
+    h("div.btns.mt16", btn(tr("Copy"), { icon: "copy", on: () => copyText(H.text).then((ok) => A.flash(ok ? tr("Copied.") : tr("Couldn't copy here."), !ok)) }), btn(tr("Done"), { href: "/transactions", cls: "btn-quiet", on: () => resetProviderFlow(S) })),
+    h("p.small", tr`Anyone with this text can post it once, until ${whenHere(sec(H.postBefore))}, on Post a signed key list. They pay the fee; your wallet pays nothing.`),
+    h("p.cap.m0", tr`It sets your keys only while key list number ${H.authVersion} is the next one. To cancel it before it's posted, publish a key list yourself from this wallet now: that ends it.`))];
 }
 
 // ---------------------------------------------------------------- signing
 function actionRow(S, A, form, can) {
   const F = flow(S), name = F.wallet.info.name || "your wallet";
   if (isBusy(F)) {
-    const words = F.phase === "signing" ? `Waiting for ${name}…` : F.phase === "drafting" ? "Getting it ready…" : F.phase === "connecting" ? "Connecting…" : "Sending…";
+    const words = F.phase === "signing" ? tr`Waiting for ${name}…` : F.phase === "drafting" ? tr("Getting it ready…") : F.phase === "connecting" ? tr("Connecting…") : tr("Sending…");
     return h("div.card.tight.row.waitcard", { role: "status" }, icon("busy", "g you"), h("div.grow", h("b", words),
-      h("p.small.dim.m0", F.phase === "signing" ? `Check the table, then sign in ${name}.` : "Nothing changes until you sign.")),
-      F.phase === "signing" ? btn("Cancel", { cls: "btn-ghost btn-sm", on: () => { F.req++; Object.assign(F, { phase: "idle", draft: null }); A.rerender(); } }) : null);
+      h("p.small.dim.m0", F.phase === "signing" ? tr`Check the table, then sign in ${name}.` : tr("Nothing changes until you sign."))),
+      F.phase === "signing" ? btn(tr("Cancel"), { cls: "btn-ghost btn-sm", on: () => { F.req++; Object.assign(F, { phase: "idle", draft: null }); A.rerender(); } }) : null);
   }
-  const label = form.signed ? `Sign the list with ${name}` : `Sign with ${name}`;
-  return h("div.signrow", h("div.btns", btn(label, { on: () => (form.signed ? signList(S, A, form) : start(S, A, form)), disabled: !can }), btn("Cancel", { href: "/transactions", cls: "btn-quiet" })),
-    can ? h("p.cap", form.signed ? "Signing costs nothing and sends nothing." : "Nothing changes until you sign.") : null);
+  const label = form.signed ? tr`Sign the list with ${name}` : tr`Sign with ${name}`;
+  return h("div.signrow", h("div.btns", btn(label, { on: () => (form.signed ? signList(S, A, form) : start(S, A, form)), disabled: !can }), btn(tr("Cancel"), { href: "/transactions", cls: "btn-quiet" })),
+    can ? h("p.cap", form.signed ? tr("Signing costs nothing and sends nothing.") : tr("Nothing changes until you sign.")) : null);
 }
 
 // The node's refusal as the page says it: the chain's words for a code it
@@ -807,13 +808,13 @@ const WORDS = {
 };
 export function refusalWords(e) {
   const err = e && e.data && e.data.error && typeof e.data.error === "object" ? e.data.error : null;
-  if (err && err.code === "not_admitted") return "The chain's rules don't take this yet, so nothing was changed.";
+  if (err && err.code === "not_admitted") return tr("The chain's rules don't take this yet, so nothing was changed.");
   const m = /^0x[0-9a-fA-F]{4} ([A-Z0-9_]+)/.exec(err ? String(err.message || "") : "");
-  if (m && WORDS[m[1]]) return `${WORDS[m[1]]} Nothing was changed.`;
-  if (e && e.status === 404) return "This validator doesn't run AI providers, so nothing was changed.";
-  if (e && (e.status === 503 || e.status === 504)) return "This validator didn't answer in time. Nothing was changed. Try again in a minute.";
-  if (m) return `The chain refused it (${m[1].toLowerCase().replace(/_/g, " ")}). Nothing was changed.`;
-  return "This validator couldn't prepare it. Nothing was changed. Try again in a moment.";
+  if (m && WORDS[m[1]]) return tr`${WORDS[m[1]]} Nothing was changed.`;
+  if (e && e.status === 404) return tr("This validator doesn't run AI providers, so nothing was changed.");
+  if (e && (e.status === 503 || e.status === 504)) return tr("This validator didn't answer in time. Nothing was changed. Try again in a minute.");
+  if (m) return tr`The chain refused it (${m[1].toLowerCase().replace(/_/g, " ")}). Nothing was changed.`;
+  return tr("This validator couldn't prepare it. Nothing was changed. Try again in a moment.");
 }
 
 // One change at a time in the provider wallet's nonce namespace at
@@ -835,10 +836,10 @@ export function listSignWait(S, F, g, now, changed = () => {}) {
   const acct = lc(g.account);
   const mine = pendingSent(S, now).filter(([, r]) => LIST_CHANGES.includes(r.op) && same(r.provider, acct));
   for (const [id] of mine) askAbout(S, id, now, changed);
-  if (mine.length) return "Your last change to this provider is still waiting for a block. Sign a key list once it's in.";
+  if (mine.length) return tr("Your last change to this provider is still waiting for a block. Sign a key list once it's in.");
   const H = F && F.handover;
   if (H && same(H.account, acct) && BigInt(H.authVersion) >= BigInt(g.authVersion) && Number(H.postBefore) > now) {
-    return `You handed on key list number ${H.authVersion} for this wallet, which can be posted until ${whenHere(sec(H.postBefore))}. Sign a new one after it's posted or after that time.`;
+    return tr`You handed on key list number ${H.authVersion} for this wallet, which can be posted until ${whenHere(sec(H.postBefore))}. Sign a new one after it's posted or after that time.`;
   }
   return null;
 }
@@ -867,24 +868,24 @@ async function start(S, A, form) {
   if (F.req !== req) return;
   const problems = d && d.typedData ? checkIdentityDraft(d.typedData, { spec: { primary: spec.primary, body: spec.fields }, body: spec.compare, principal: null, signer: spec.signer, networkId: S.chain.network_id, txId: d.txId, maxFee: d.fee && d.fee.maxFee, now: nodeNow(S), mainnet: !!(S.session && S.session.network === "mainnet") }) : ["it isn't a draft"];
   if (problems.length) {
-    Object.assign(F, { phase: "idle", msg: `This validator prepared a different transaction from the one you asked for, so it never reached ${name}: ${problems[0]}. Nothing was changed.` });
+    Object.assign(F, { phase: "idle", msg: tr`This validator prepared a different transaction from the one you asked for, so it never reached ${name}: ${problems[0]}. Nothing was changed.` });
     return A.rerender();
   }
   // fees rose since the page showed its limit: show the new one first
   if (shown != null && d.fee && BigInt(String(d.fee.maxFee)) > BigInt(shown)) {
     F.pre = { key: JSON.stringify(ask), state: "ok", maxFee: String(d.fee.maxFee), worst: d.fee.worst != null ? String(d.fee.worst) : null };
-    Object.assign(F, { phase: "idle", msg: `Fees went up while you filled this in. The fee can now be as much as ${feeAmount(String(d.fee.maxFee), true)} ${curOf(S)}. Check it, then sign again.` });
+    Object.assign(F, { phase: "idle", msg: tr`Fees went up while you filled this in. The fee can now be as much as ${feeAmount(String(d.fee.maxFee), true)} ${curOf(S)}. Check it, then sign again.` });
     return A.rerender();
   }
   // the signing wallet pays: checked again at the draft's own figures
   const bal = (F.ask[`b:${lc(spec.signer)}`] || {}).value;
   if (digits(bal) && BigInt(bal) < reserveOf(String(d.fee.maxFee), d.fee.worst != null ? String(d.fee.worst) : null)) {
-    Object.assign(F, { phase: "idle", msg: `This wallet holds ${amount(bal)} ${curOf(S)}, less than the fee. Send it a little ${curOf(S)} from another wallet. Nothing was changed.` });
+    Object.assign(F, { phase: "idle", msg: tr`This wallet holds ${amount(bal)} ${curOf(S)}, less than the fee. Send it a little ${curOf(S)} from another wallet. Nothing was changed.` });
     return A.rerender();
   }
   // the wallet still connected is the one the draft names
   if (!same(F.account, spec.signer)) {
-    Object.assign(F, { phase: "idle", msg: `${name} is on ${short(F.account)} now. Switch back to ${short(spec.signer)}, then sign again. Nothing was changed.` });
+    Object.assign(F, { phase: "idle", msg: tr`${name} is on ${short(F.account)} now. Switch back to ${short(spec.signer)}, then sign again. Nothing was changed.` });
     return A.rerender();
   }
   F.draft = d;
@@ -895,11 +896,11 @@ async function start(S, A, form) {
     sig = normalizeSig(await F.wallet.provider.request({ method: "eth_signTypedData_v4", params: [F.account, JSON.stringify(d.typedData)] }));
   } catch (e) {
     if (F.req !== req) return;
-    Object.assign(F, { phase: "idle", draft: null, msg: e && e.code === 4001 ? `You cancelled in ${name}. Nothing was changed.` : `${name} didn't sign. Nothing was changed.` });
+    Object.assign(F, { phase: "idle", draft: null, msg: e && e.code === 4001 ? tr`You cancelled in ${name}. Nothing was changed.` : tr`${name} didn't sign. Nothing was changed.` });
     return A.rerender();
   }
   if (F.req !== req) return;
-  if (!sig) { Object.assign(F, { phase: "idle", draft: null, msg: `${name} gave a signature the chain can't use. Nothing was changed.` }); return A.rerender(); }
+  if (!sig) { Object.assign(F, { phase: "idle", draft: null, msg: tr`${name} gave a signature the chain can't use. Nothing was changed.` }); return A.rerender(); }
   F.phase = "sending";
   A.rerender();
   const until = Number(d.typedData.message.header.expiresAt);
@@ -942,14 +943,14 @@ async function signList(S, A, form) {
     sig = normalizeSig(await F.wallet.provider.request({ method: "eth_signTypedData_v4", params: [F.account, JSON.stringify(typed)] }));
   } catch (e) {
     if (F.req !== req) return;
-    Object.assign(F, { phase: "idle", msg: e && e.code === 4001 ? `You cancelled in ${name}. Nothing was signed.` : `${name} didn't sign. Nothing was signed.` });
+    Object.assign(F, { phase: "idle", msg: e && e.code === 4001 ? tr`You cancelled in ${name}. Nothing was signed.` : tr`${name} didn't sign. Nothing was signed.` });
     return A.rerender();
   }
   if (F.req !== req) return;
   // a signature this page can't recover to the provider's wallet is never handed on
   const by = sig ? K.recoverAddress(K.grantDigest(S.chain.network_id, g), sig) : null;
   if (!sig || !same(by, g.account)) {
-    Object.assign(F, { phase: "idle", msg: `${name} signed as another wallet, or in a form the chain can't use. Nothing was handed on. Check that ${name} is on ${short(g.account)}, then sign again.` });
+    Object.assign(F, { phase: "idle", msg: tr`${name} signed as another wallet, or in a form the chain can't use. Nothing was handed on. Check that ${name} is on ${short(g.account)}, then sign again.` });
     return A.rerender();
   }
   F.handover = { account: g.account, authVersion: g.authVersion, postBefore: Number(g.postBefore), text: handoverText(S.chain.network_id, g, sig) };
@@ -985,28 +986,28 @@ const STEP = (cls, title, when) => h("div", { class: `step ${cls}` }, h("span.do
 // was, and once a block holds it, its record, as Chain's page shows it.
 function changePage(S, A, id) {
   const V = pv(S), t = V.tx[id], rec = recalled(S, id), cur = curOf(S);
-  const [doneW, goingW, failW] = (rec && HEADS[rec.op]) || ["Done.", "It's on its way.", "It didn't go through."];
-  const link = h("dl.kv", h("dt", "Change ID"), h("dd", h("a.mono", { href: `/chain/tx/${id}`, "data-nav": "" }, short(id))));
-  if (t === undefined) return h("p.loading", "Reading the change…");
+  const [doneW, goingW, failW] = (rec && HEADS[rec.op]) || [tr("Done."), tr("It's on its way."), tr("It didn't go through.")];
+  const link = h("dl.kv", h("dt", tr("Change ID")), h("dd", h("a.mono", { href: `/chain/tx/${id}`, "data-nav": "" }, short(id))));
+  if (t === undefined) return h("p.loading", tr("Reading the change…"));
   // Seen in a block that wasn't kept (txstate.js): waiting for a later
   // block; past its expiry, to look for it first. A 503 or no answer
   // leaves the page as it was.
   const m = memo(S), fin = S.chain && S.chain.finalized ? S.chain.finalized.time : null;
   const after = afterWords(m, afterBlock(m, id, t, { finalTime: fin, until: rec && rec.until, redraw: A && A.rerender ? () => A.rerender() : null }), id, { now: nodeNow(S), at: (ms) => whenHere(sec(ms)) });
-  if (after && t === null) return h("div.idresult", h("div", { "data-answer": "" }, h("h1.h1.mb12", after.label ? `${after.label}.` : "It hasn't shown up yet."), h("p.lede", after.note)), h("div.card.txcard", link));
+  if (after && t === null) return h("div.idresult", h("div", { "data-answer": "" }, h("h1.h1.mb12", after.label ? `${after.label}.` : tr("It hasn't shown up yet.")), h("p.lede", after.note)), h("div.card.txcard", link));
   if (t === null) {
     const until = rec && Number(rec.until);
-    if (until && nodeNow(S) < until + 180000) return h("div.idresult", h("div", { "data-answer": "" }, h("h1.h1.mb12", "It hasn't shown up yet."), h("p.lede", `It can still go out until ${whenHere(sec(until))}. Don't sign it again before then. This page checks every few seconds.`)), h("div.card.txcard", link));
-    return h("div.idresult", h("div", { "data-answer": "" }, h("h1.h1.mb12", "No such change here."), h("p.lede", "This validator has no change with that ID.")));
+    if (until && nodeNow(S) < until + 180000) return h("div.idresult", h("div", { "data-answer": "" }, h("h1.h1.mb12", tr("It hasn't shown up yet.")), h("p.lede", tr`It can still go out until ${whenHere(sec(until))}. Don't sign it again before then. This page checks every few seconds.`)), h("div.card.txcard", link));
+    return h("div.idresult", h("div", { "data-answer": "" }, h("h1.h1.mb12", tr("No such change here.")), h("p.lede", tr("This validator has no change with that ID."))));
   }
   const rv = V.ex[id] || null;
   const prov = rv ? providerOf(rv) : null;
   const record = rv ? providerRecord(S, A, rv, prov ? recordOf(S, A, prov) : null) : null;
   if (t.status === "failed") {
     const paid = t.result && digits(String(t.result.feePaid)) ? `${feeAmount(String(t.result.feePaid))} ${cur}` : null;
-    const words = t.result && WORDS[t.result.name] ? WORDS[t.result.name] : "The chain refused it in its block.";
+    const words = t.result && WORDS[t.result.name] ? WORDS[t.result.name] : tr("The chain refused it in its block.");
     return h("div.idresult", h("div", { "data-answer": "" }, h("h1.h1.mb12", failW), h("p.lede", words)),
-      h("div.card.bad-card.failcard", h("p.statehead.bad", icon("alert", "g"), h("span", `Only the fee was paid${paid ? `: ${paid}, from the signing wallet` : ""}, in block ${Number(t.height).toLocaleString("en-US")}. Nothing else changed.`))),
+      h("div.card.bad-card.failcard", h("p.statehead.bad", icon("alert", "g"), h("span", tr`Only the fee was paid${paid ? `: ${paid}, from the signing wallet` : ""}, in block ${Number(t.height).toLocaleString("en-US")}. Nothing else changed.`))),
       h("div.card.txcard", link));
   }
   // done as soon as it is in a block with its result, with the note until
@@ -1014,11 +1015,11 @@ function changePage(S, A, id) {
   const final = t.status === "final", inBlock = final || t.status === "in_block";
   const done = final || (inBlock && !!t.result);
   return h("div.idresult", h("div", { "data-answer": "" }, h("h1.h1.mb12", after ? `${after.label || WAITING}.` : done ? doneW : goingW),
-    h("p.lede", after ? after.note : final ? nextWords(rec) : done ? `${FINAL_SOON}. ${nextWords(rec)}` : inBlock ? `It's in a block. ${FINAL_SOON}. You can close this page.` : "It's waiting for a block, which usually takes under a minute.")),
-  h("div.card.txcard", h("div.steps.txsteps", STEP("done", "Signed", ""), STEP(inBlock ? "done" : "now", "In a block", t.height != null ? `Block ${Number(t.height).toLocaleString("en-US")}` : "Waiting"), STEP(final ? "ok-final" : inBlock ? "now" : "", "Final", "")), link),
+    h("p.lede", after ? after.note : final ? nextWords(rec) : done ? `${FINAL_SOON}. ${nextWords(rec)}` : inBlock ? tr`It's in a block. ${FINAL_SOON}. You can close this page.` : tr("It's waiting for a block, which usually takes under a minute."))),
+  h("div.card.txcard", h("div.steps.txsteps", STEP("done", tr("Signed"), ""), STEP(inBlock ? "done" : "now", tr("In a block"), t.height != null ? tr`Block ${Number(t.height).toLocaleString("en-US")}` : tr("Waiting")), STEP(final ? "ok-final" : inBlock ? "now" : "", tr("Final"), "")), link),
   record);
 }
-const nextWords = (rec) => (!rec ? "It's on the chain." : rec.op === "REGISTER" ? "Publish your serving keys next, so your computers can serve." : rec.op === "UPDATE" ? (rec.pause === 1 ? "Your provider is paused. It takes no requests until you resume." : "The new listing is on the chain.") : "Keys left out stop at the next hour, and new keys start an hour after that.");
+const nextWords = (rec) => (!rec ? tr("It's on the chain.") : rec.op === "REGISTER" ? tr("Publish your serving keys next, so your computers can serve.") : rec.op === "UPDATE" ? (rec.pause === 1 ? tr("Your provider is paused. It takes no requests until you resume.") : tr("The new listing is on the chain.")) : tr("Keys left out stop at the next hour, and new keys start an hour after that."));
 
 // ---------------------------------------------------------------- the record
 // A provider change's record from the explorer's transaction JSON (node-api
@@ -1138,28 +1139,28 @@ export function providerRecord(S, A, t, now) {
   const tag = (w, cls) => h("span", { class: `tag${cls ? ` ${cls}` : ""}` }, w);
   const who = (a) => h("a.mono", { href: `/chain/account/${a}`, "data-nav": "" }, short(a));
   if (r.kind !== "grant") {
-    rows.push(["Provider", who(r.provider)]);
-    rows.push(["Offers", `${upFirst(K.offerWords(r.offers))}${r.classes ? ` (${K.classWords(r.classes)})` : ""}`]);
-    rows.push(["Reached at", h("span", r.contacts.map((c, i) => [i ? h("br") : null, h("span.mono", c)]))]);
-    rows.push(["Document", r.doc ? h("span.mono", { title: r.doc }, `${r.doc.slice(0, 10)}…${r.doc.slice(-6)}`) : "None"]);
-    rows.push(["Requests", { new: "It takes them once it has serving keys", paused: "Paused: it takes none until it resumes", resumed: "Resumed: it takes them again", same: "As they were" }[r.requests]]);
+    rows.push([tr("Provider"), who(r.provider)]);
+    rows.push([tr("Offers"), `${upFirst(K.offerWords(r.offers))}${r.classes ? ` (${K.classWords(r.classes)})` : ""}`]);
+    rows.push([tr("Reached at"), h("span", r.contacts.map((c, i) => [i ? h("br") : null, h("span.mono", c)]))]);
+    rows.push([tr("Document"), r.doc ? h("span.mono", { title: r.doc }, `${r.doc.slice(0, 10)}…${r.doc.slice(-6)}`) : tr("None")]);
+    rows.push([tr("Requests"), { new: "It takes them once it has serving keys", paused: "Paused: it takes none until it resumes", resumed: "Resumed: it takes them again", same: "As they were" }[r.requests]]);
   } else {
-    rows.push(["Provider", who(r.provider)]);
-    rows.push(["Sent", r.signed ? (same(r.payer, r.provider) ? "Signed and posted by the provider's wallet" : ["Signed by the provider's wallet, posted by ", who(r.payer)]) : "By the provider's own wallet"]);
-    rows.push(["Key list", `Number ${r.number}`]);
-    rows.push([r.went ? "Keys after" : "Keys it listed", r.keys.length ? h("ul.idwlist", r.keys.map((k) => keyRow(C, k.key, k.fresh === true ? [tag("New")] : k.fresh === false ? [tag("Kept")] : []))) : r.went ? "None: every key stopped" : "None"]);
+    rows.push([tr("Provider"), who(r.provider)]);
+    rows.push([tr("Sent"), r.signed ? (same(r.payer, r.provider) ? tr("Signed and posted by the provider's wallet") : [tr("Signed by the provider's wallet, posted by "), who(r.payer)]) : tr("By the provider's own wallet")]);
+    rows.push([tr("Key list"), tr`Number ${r.number}`]);
+    rows.push([r.went ? tr("Keys after") : tr("Keys it listed"), r.keys.length ? h("ul.idwlist", r.keys.map((k) => keyRow(C, k.key, k.fresh === true ? [tag("New")] : k.fresh === false ? [tag("Kept")] : []))) : r.went ? tr("None: every key stopped") : tr("None")]);
     if (r.went && r.stops) {
       const at = here(sec(r.stops));
-      if (!r.stopped) rows.push(["Stopped", `Any key it left out stopped at ${at}`]);
-      else if (!r.stopped.length) rows.push(["Stopped", "None"]);
-      else rows.push([`Stopped at ${at}`, [h("span", r.stopped.map((k, i) => [i ? ", " : "", h("span.mono", { title: k }, short(k, 6, 6))])), r.exact ? null : h("small", STOPPED_BY)]]);
+      if (!r.stopped) rows.push([tr("Stopped"), tr`Any key it left out stopped at ${at}`]);
+      else if (!r.stopped.length) rows.push([tr("Stopped"), tr("None")]);
+      else rows.push([tr`Stopped at ${at}`, [h("span", r.stopped.map((k, i) => [i ? ", " : "", h("span.mono", { title: k }, short(k, 6, 6))])), r.exact ? null : h("small", STOPPED_BY)]]);
     }
-    if (r.went && r.starts && r.keys.some((k) => k.fresh)) rows.push(["New keys start", whenHere(sec(r.starts))]);
+    if (r.went && r.starts && r.keys.some((k) => k.fresh)) rows.push([tr("New keys start"), whenHere(sec(r.starts))]);
   }
   // refused in its block: why, in the chain's words for its code
   const why = t.result && !t.result.ok ? WORDS[CODES[lc(t.result.code)]] : null;
-  if (why) rows.push(["Why it failed", `${why} Only the fee was paid.`]);
-  rows.push(["Paid by", [who(r.payer), r.kind === "grant" && r.signed && !same(r.payer, r.provider) ? ", not the provider" : ", the signing wallet"]]);
-  return h("section.section.pvrecord", h("h2.sechead", r.went ? (r.kind === "grant" ? "What it set" : "The listing it set") : "What it asked for"),
+  if (why) rows.push([tr("Why it failed"), tr`${why} Only the fee was paid.`]);
+  rows.push([tr("Paid by"), [who(r.payer), r.kind === "grant" && r.signed && !same(r.payer, r.provider) ? ", not the provider" : ", the signing wallet"]]);
+  return h("section.section.pvrecord", h("h2.sechead", r.went ? (r.kind === "grant" ? tr("What it set") : tr("The listing it set")) : tr("What it asked for")),
     h("div.card.exdlcard", h("dl.exdl.wide", rows.map(([k, v]) => h("div", h("dt", k), h("dd", v))))));
 }

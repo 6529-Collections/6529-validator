@@ -1,3 +1,4 @@
+import { tr } from "./language.js";
 // Fees that just work (P61 "Fee sponsors", fee mode 1). When a live
 // sponsorship covers this operation for the connected wallet, a screen
 // drafts in fee mode 1 by default and says whose sponsorship pays. "Pay the
@@ -187,7 +188,7 @@ export function coverRefused(S, cover, e) {
   if (!cover || !cover.use) return null;
   const r = refusalOf(e);
   if (!r || !(SPONSOR_CODES.includes(r.code) || (r.code === "0x0305" && r.detail === 0))) return null;
-  const words = r.words || "It can't pay for this now.";
+  const words = r.words || tr("It can't pay for this now.");
   state(S).bad[cover.allowanceId] = words;
   return words;
 }
@@ -209,13 +210,13 @@ export function coverLine(S, A, cover) {
   const T = state(S);
   const flip = (own) => () => { T.own[cover.key] = own; if (A) A.rerender(); };
   // the node is still checking it (a screen's probe draft, send.js): nothing said of who pays yet
-  if (cover.checking) return h("p.small.dim.cover", icon("info", "g"), ` Checking ${cover.name}'s sponsorship…`);
+  if (cover.checking) return h("p.small.dim.cover", icon("info", "g"), tr` Checking ${cover.name}'s sponsorship…`);
   if (cover.why) return h("p.small.dim.cover", icon("info", "g"), ` ${cover.name}'s sponsorship can't pay for this now: ${cover.why} You pay the fee.`);
   if (!cover.use) {
-    return h("p.small.cover", "You pay the fee. ", h("button.linkbtn", { type: "button", onclick: flip(false) }, `Let ${cover.name}'s sponsorship pay it`));
+    return h("p.small.cover", tr("You pay the fee. "), h("button.linkbtn", { type: "button", onclick: flip(false) }, tr`Let ${cover.name}'s sponsorship pay it`));
   }
-  return h("div.cover", h("p.small.m0", icon("checkc", "g"), ` Fee paid by ${cover.name}'s sponsorship. `, h("button.linkbtn", { type: "button", onclick: flip(true) }, "Pay the fee myself")),
-    cover.paysFailures ? null : h("p.small.dim.m0", "If it fails, you pay its fee."),
+  return h("div.cover", h("p.small.m0", icon("checkc", "g"), tr` Fee paid by ${cover.name}'s sponsorship. `, h("button.linkbtn", { type: "button", onclick: flip(true) }, tr("Pay the fee myself"))),
+    cover.paysFailures ? null : h("p.small.dim.m0", tr("If it fails, you pay its fee.")),
     cover.asideFrom ? h("p.small.dim.m0", `${cover.asideFrom.name}'s sponsorship was set aside: ${cover.asideFrom.why}`) : null);
 }
 // The wallet's lines that show the sponsorship: feeMode and sponsorRef.

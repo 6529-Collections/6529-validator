@@ -1,3 +1,4 @@
+import { language, tr } from "./language.js";
 // Network (UI-SPEC §5.8), Keys and its flows (§5.9), History (§5.10),
 // Settings (§5.11), Update (§5.12), Leave (§5.13) and Help (§5.14).
 
@@ -5,7 +6,7 @@ import { h, icon, rich, fmt, plural, pct, short, keyCode, keyNameOf, saveKeyName
 import { rosetteSvg, keycode } from "./picture.js";
 import { quilt, bar } from "./shield.js";
 import { SIGNER_STATE_WORDS, NO_TDH_WORDS, noteOpen, noteText, isDeparted, GRANT_CHANGED_WHO, grantSegments, grantChangedWords, grantIdentityWords, blockAge, certCommands, machine, howKeys, daysLine, DAYS_CAPTION, derive, isFinal, mainCert, certWeight, ringCounts, ownKey, dayTag, record, recordWords, deadline, levelWord, netFacts, latestGrant, listsKey, countsFrom, recordCtx, countable, keyDays, isTest, missWhy, finalNow, seatCounts, networkFirstDay, keysSoFar, notHeldWhy, firstSigned, signedDayOne, unheldOf, heardWords, certsWords, hasWeights, updateBy, signsNoMore, pastHorizon, PAST_HORIZON, horizonStep, NO_DAILY, URGENT_PAST, isHorizonAlert, horizonAlert, normPath, firstSignDay, ethState, today, roleOf, updateView, updateAvailable, sentence, downloadPage, runningVersion, updateDue, dueDay, countsFromWords, pastDaysHow, REPORT_WHERE, onceListed, certsStay, agoWords, leanCaption, agreedHow, FEW_DECIDE, WEEK_WORDS, updateStep, catchingUp, firstSignLine, firstSignShort, firstSignWhy, recordOf, torWay, torNow, torBlockedLede, torOptions, directAsk, bridgeName, excludedFrom, ownRoot, keyAgainst, makeTorReport, torReportBody, authNote, proxyAddress, setProxy, torBlockedHere, torStuckWords, elapsedWords, onionsOnly, torRestarts, onionWords } from "./views.js";
-import { keyOf } from "./views.js";
+import { imageRestart, imageWarning, keyOf } from "./views.js";
 import { accountsCard, addLink, pick, accountOf } from "./family.js";
 import { otherKeyStoppedText, otherKeyStoppedLine } from "./views.js";
 import { grantCommands, deviceLinks, splitEditor, splitInit, apportion, pctText, pctsOf, SHARE_TOTAL, localPubkey } from "./grant.js";
@@ -47,9 +48,9 @@ function accountCard(S, foot = null) {
   // (SCORECARD C4).
   // The account by its address, the authorization a row under it
   // ("Authorization #1" as a headline read as paperwork).
-  return h("div.card", h("span.label", S.family ? S.family.name : "Your identity"),
-    h("div.num.num-m", g ? short(g.account) : a && a.address ? short(a.address) : "Not authorized yet"),
-    g ? null : h("p.cap.mt4", `Your wallet authorizes ${O.this}'s key in setup.`),
+  return h("div.card", h("span.label", S.family ? S.family.name : tr("Your identity")),
+    h("div.num.num-m", g ? short(g.account) : a && a.address ? short(a.address) : tr("Not authorized yet")),
+    g ? null : h("p.cap.mt4", tr`Your wallet authorizes ${O.this}'s key in setup.`),
     h("hr.rule"),
     // The account's facts, rows of data (docs/ui-words.md: counted apart).
     h("dl.kv", { "data-words": "data" },
@@ -57,9 +58,9 @@ function accountCard(S, foot = null) {
       // "Valid from" in the authorization's own detail, the one place its
       // first day is said ("counts from Sun 1 Nov" beside
       // "first signs Mon 2 Nov or later" read as two dates for one thing).
-      g ? [h("dt", "Authorization"), h("dd", `#${g.auth_version}${from != null ? `, valid from ${dayDate(from)}` : ""}`)] : null,
+      g ? [h("dt", tr("Authorization")), h("dd", `#${g.auth_version}${from != null ? `, valid from ${dayDate(from)}` : ""}`)] : null,
       // "Keys it lists" was an odd word.
-      h("dt", "Keys authorized"), h("dd", String(nkeys)),
+      h("dt", tr("Keys authorized")), h("dd", String(nkeys)),
       // The value on its line, its detail beneath, a second dd across the
       // card's width so it keeps one line (B70: "3 wallets · 0.3% of
       // the network's weight" wrapped mid-phrase).
@@ -72,9 +73,9 @@ function accountCard(S, foot = null) {
       // 13 Nov" read as a mistake), and the account's part of today's TDH
       // left to Today, where today is ("it sits under
       // Fri 13 Nov and says today").
-      a && a.tdh != null ? [h("dt", "TDH"), h("dd", fmt(a.tdh)), a.tdh_day != null ? h("dd.cap.ddsub", `as of ${dayDate(a.tdh_day)}`) : null] : [h("dt", "TDH"), h("dd", `once ${O.this} has computed it`)],
+      a && a.tdh != null ? [h("dt", "TDH"), h("dd", fmt(a.tdh)), a.tdh_day != null ? h("dd.cap.ddsub", tr`as of ${dayDate(a.tdh_day)}`) : null] : [h("dt", "TDH"), h("dd", tr`once ${O.this} has computed it`)],
       // A count beside its own label, said once ("Wallets · 3 wallets").
-      a && a.tdh != null ? [h("dt", "Wallets"), h("dd", String(a.wallets.length))] : null),
+      a && a.tdh != null ? [h("dt", tr("Wallets")), h("dd", String(a.wallets.length))] : null),
     foot);
 }
 
@@ -95,14 +96,14 @@ export function retireBlock(S, A, k) {
   const O = machine(S);
   const code = keyCode(k.key.pubkey);
   const w = (k.departed_wallets || [])[0];
-  const why = h("p.small.mt4", k.departed_only ? `Only an old authorization from ${w ? short(w) : "a wallet"}, which left your identity, lists it, so it can't sign for your identity again without a new authorization.`
-    : "Your identity's authorization no longer lists it, so it can't sign for your identity again without a new authorization.");
-  if (S.retireAsk !== k.key.key_id) return [why, h("div.btns.mt8", btn("Retire", { cls: "btn-sm btn-ghost", on: () => { S.retireAsk = k.key.key_id; A.rerender(); } }))];
-  return [why, h("div.card.tight.bad-card.mt8", { role: "alertdialog", "aria-label": `Retire key ${code}?` },
-    h("b", `Retire key ${code}?`),
-    h("p.small.mt4", `${O.This} stops using it for good. Its past signatures stay in the record.`),
+  const why = h("p.small.mt4", k.departed_only ? tr`Only an old authorization from ${w ? short(w) : "a wallet"}, which left your identity, lists it, so it can't sign for your identity again without a new authorization.`
+    : tr("Your identity's authorization no longer lists it, so it can't sign for your identity again without a new authorization."));
+  if (S.retireAsk !== k.key.key_id) return [why, h("div.btns.mt8", btn(tr("Retire"), { cls: "btn-sm btn-ghost", on: () => { S.retireAsk = k.key.key_id; A.rerender(); } }))];
+  return [why, h("div.card.tight.bad-card.mt8", { role: "alertdialog", "aria-label": tr`Retire key ${code}?` },
+    h("b", tr`Retire key ${code}?`),
+    h("p.small.mt4", tr`${O.This} stops using it for good. Its past signatures stay in the record.`),
     h("div.btns.mt12", btn(`Retire key ${code}`, { cls: "btn-sm btn-danger", on: async () => { S.retireAsk = null; await A.control({ command: "retire_key", key_id: k.key.key_id }, `Key ${code} is retired.`); } }),
-      btn("Cancel", { cls: "btn-sm btn-quiet", on: () => { S.retireAsk = null; A.rerender(); } })))];
+      btn(tr("Cancel"), { cls: "btn-sm btn-quiet", on: () => { S.retireAsk = null; A.rerender(); } })))];
 }
 // What Keys says first about this computer's key: it counts for an account
 // this computer doesn't know (KeyView.unknown_account; a warning, it still
@@ -114,22 +115,22 @@ export function keysNotice(S) {
   const me = (S.status.keys || [])[0] || null;
   if (!me || me.excluded_until != null) return null;
   const code = keyCode(me.key.pubkey);
-  const replace = h("div.btns.mt12", btn("Replace with a new key", { href: "/keys/replace", cls: "btn-sm btn-primary", icon: "swap" }));
+  const replace = h("div.btns.mt12", btn(tr("Replace with a new key"), { href: "/keys/replace", cls: "btn-sm btn-primary", icon: "swap" }));
   const counts = !!me.granted_for || me.standing === "AUTHORIZED" || me.standing === "AUTHORIZED_LATER";
   if (me.unknown_account) {
-    return h("div.card.tight.bad-card.mb16", h("b", `Key ${code} counts for an identity ${O.this} doesn't know.`),
-      h("p.small.mt4", `Today it signs for the identity of ${short(me.unknown_account)}, and no wallet that authorized ${O.this} is in it. If it isn't your identity, replace the key with a new one signed by a wallet in your identity.`), replace);
+    return h("div.card.tight.bad-card.mb16", h("b", tr`Key ${code} counts for an identity ${O.this} doesn't know.`),
+      h("p.small.mt4", tr`Today it signs for the identity of ${short(me.unknown_account)}, and no wallet that authorized ${O.this} is in it. If it isn't your identity, replace the key with a new one signed by a wallet in your identity.`), replace);
   }
   // rc.26: listed but counting for no account (two accounts' authorizations
   // list it, or it is barred): signing again doesn't help, a new key does.
   if (me.uncountable) {
-    return h("div.card.tight.bad-card.mb16", h("b", me.uncountable === "POOLED" ? `Key ${code} counts for no identity: two identities' authorizations list it.` : `Key ${code} can't count for its identity.`),
-      h("p.small.mt4", "Signing again doesn't change that. Replace the key with a new one signed by a wallet in your identity."), replace);
+    return h("div.card.tight.bad-card.mb16", h("b", me.uncountable === "POOLED" ? tr`Key ${code} counts for no identity: two identities' authorizations list it.` : tr`Key ${code} can't count for its identity.`),
+      h("p.small.mt4", tr("Signing again doesn't change that. Replace the key with a new one signed by a wallet in your identity.")), replace);
   }
   const w = (me.departed_wallets || [])[0];
   if (!w) return null;
-  return h("div.card.tight.bad-card.mb16", h("b", counts ? `A wallet that left your identity, ${short(w)}, still lists key ${code} in an old authorization.` : me.departed_only ? `Only an old authorization from ${short(w)}, a wallet that left your identity, lists key ${code}.` : `A wallet that left your identity, ${short(w)}, lists key ${code} in an old authorization, and the key doesn't count.`),
-    h("p.small.mt4", `${counts || !me.departed_only ? "" : "It can't count for your identity again. "}Replace the key with a new one signed by a wallet in your identity, then retire the old one.`), replace);
+  return h("div.card.tight.bad-card.mb16", h("b", counts ? tr`A wallet that left your identity, ${short(w)}, still lists key ${code} in an old authorization.` : me.departed_only ? tr`Only an old authorization from ${short(w)}, a wallet that left your identity, lists key ${code}.` : tr`A wallet that left your identity, ${short(w)}, lists key ${code} in an old authorization, and the key doesn't count.`),
+    h("p.small.mt4", `${counts || !me.departed_only ? "" : tr("It can't count for your identity again. ")}Replace the key with a new one signed by a wallet in your identity, then retire the old one.`), replace);
 }
 
 // ---------------------------------------------------------------- Your account's keys (B24)
@@ -190,8 +191,8 @@ export function voidedCard(S) {
   const rank = (x) => [Number(x.ref_block_number) || 0, Number(x.auth_version) || 0];
   if (now && (sameKeyId(now.account, g.account) ? now.auth_version > g.auth_version : rank(now)[0] > rank(g)[0] || (rank(now)[0] === rank(g)[0] && rank(now)[1] > rank(g)[1]))) return null;
   return h("div.card.tight.bad-card.mt20", h("b", `Authorization #${g.auth_version} is void.`),
-    h("p.small.mt4", "Your wallet signed two different authorizations with this number, so neither counts. Sign a new one."),
-    h("div.btns.mt12", btn("Sign again", { href: "/setup/authorize", cls: "btn-sm btn-primary" })));
+    h("p.small.mt4", tr("Your wallet signed two different authorizations with this number, so neither counts. Sign a new one.")),
+    h("div.btns.mt12", btn(tr("Sign again"), { href: "/setup/authorize", cls: "btn-sm btn-primary" })));
 }
 // Its last seven days from what the node knows: a day before it counted
 // is a quiet slot, a day whose signers aren't known here another, never a
@@ -251,9 +252,9 @@ function accountKeys(S, A, x) {
   // the page shows it because All accounts is chosen.
   const removable = !!(S.family && !S.family.all);
   if (E) {
-    return h("div.card", h("span.label", S.family ? "This identity's keys" : "Your identity's keys"),
-      h("p.small.mb16", "Choose each computer's share of your identity. Each key signs only for its own share, and a computer that is off leaves its share uncounted that day."),
-      splitEditor(S, A, E, { label: "Review and sign", cancel: () => { S.keyEdit = null; A.rerender(); },
+    return h("div.card", h("span.label", S.family ? tr("This identity's keys") : tr("Your identity's keys")),
+      h("p.small.mb16", tr("Choose each computer's share of your identity. Each key signs only for its own share, and a computer that is off leaves its share uncounted that day.")),
+      splitEditor(S, A, E, { label: tr("Review and sign"), cancel: () => { S.keyEdit = null; A.rerender(); },
         onDone: (keys, pubkeys) => { S.grantPlan = { variant: "edit", account: E.account, keys, pubkeys, version: E.version }; A.go("/grant"); } }));
   }
   // Every key this validator holds is this computer's (rc.10: a tester's
@@ -278,7 +279,7 @@ function accountKeys(S, A, x) {
     if (at >= 0) E.rows.splice(at, 1);
     const p = pctsOf(E.rows.map((x2) => Number(g.keys.find(([kid]) => sameKeyId(kid, x2.id))[1])));
     E.rows.forEach((x2, i) => { x2.pct = p[i]; });
-    E.note = `Without ${pubkey ? keyCode(pubkey) : "that key"}, the other keys keep their proportions. Sign this, and from the next day that computer's key doesn't count.`;
+    E.note = tr`Without ${pubkey ? keyCode(pubkey) : "that key"}, the other keys keep their proportions. Sign this, and from the next day that computer's key doesn't count.`;
     S.keyEdit = E;
     A.rerender();
   };
@@ -322,8 +323,8 @@ function accountKeys(S, A, x) {
     // is getting ready, as This computer does.
     const laterFrom = r.mine ? x.from : since;
     const later = listed && laterFrom != null && laterFrom > st.today;
-    const role = r.mine && excluded ? h("span.rolechip.excluded", "Excluded") : r.mine && listed && x.waits ? h("span.rolechip", "Getting ready")
-      : signer ? h("span.rolechip.signer", "Signer") : h("span.rolechip", later ? `Watcher until ${dayDate(laterFrom)}` : "Watcher");
+    const role = r.mine && excluded ? h("span.rolechip.excluded", tr("Excluded")) : r.mine && listed && x.waits ? h("span.rolechip", tr("Getting ready"))
+      : signer ? h("span.rolechip.signer", tr("Signer")) : h("span.rolechip", later ? tr`Watcher until ${dayDate(laterFrom)}` : tr("Watcher"));
     const own = keyNameOf(S, r.pubkey);
     // Another computer by the name the holder gave it, else where it runs
     // (rc.6: "tell us where they are as opposed to 'another
@@ -334,14 +335,14 @@ function accountKeys(S, A, x) {
     // No tag that says the name again (a Linux computer's default name is
     // "This computer").
     const name = r.mine || lk ? [own || O.device, own || O.device !== O.This ? h("span.tag", O.This) : null] : [own || place || "Another computer"];
-    const placeNote = !r.mine && !own && !place && ak ? h("span.cap.kplace", catchingUp(S) ? `Where it runs shows once ${O.this} has its daily report.` : ak.place ? "Its daily report doesn't say where it runs." : `No report of it has reached ${O.this} yet.`) : null;
+    const placeNote = !r.mine && !own && !place && ak ? h("span.cap.kplace", catchingUp(S) ? tr`Where it runs shows once ${O.this} has its daily report.` : ak.place ? tr("Its daily report doesn't say where it runs.") : tr`No report of it has reached ${O.this} yet.`) : null;
     // The validator keeps the name (rc.20: the app's window forgot it when
     // it closed), so only a signed-in page can change it; one that isn't
     // says so and how to sign in, never a box that keeps nothing.
     const namer = r.pubkey && S.naming === r.pubkey ? (() => {
       // The strip at the top says why and how back.
-      if (!(S.session && S.session.admin)) return h("p.small.mt12", { role: "status" }, "This page can't rename keys.");
-      const inp = h("input.input.namein", { type: "text", id: `name-${keyCode(r.pubkey)}`, value: own || "", placeholder: r.mine || lk ? O.device : "Office PC", maxlength: "40", "aria-label": `A name for key ${keyCode(r.pubkey)}` });
+      if (!(S.session && S.session.admin)) return h("p.small.mt12", { role: "status" }, tr("This page can't rename keys."));
+      const inp = h("input.input.namein", { type: "text", id: `name-${keyCode(r.pubkey)}`, value: own || "", placeholder: r.mine || lk ? O.device : tr("Office PC"), maxlength: "40", "aria-label": tr`A name for key ${keyCode(r.pubkey)}` });
       const save = async () => {
         try {
           await saveKeyName(S, r.pubkey, inp.value);
@@ -350,35 +351,35 @@ function accountKeys(S, A, x) {
         } catch (e) {
           // Signed out since the box opened: the strip says how back.
           if (e && (e.status === 401 || e.status === 403)) { S.naming = null; return A.refresh(); }
-          A.flash("The name wasn't kept. Try again.", true);
+          A.flash(tr("The name wasn't kept. Try again."), true);
         }
       };
       inp.addEventListener("keydown", (e) => { if (e.key === "Enter") save(); if (e.key === "Escape") { S.naming = null; A.rerender(); } });
-      return h("div.row.namerow.mt12", inp, btn("Save", { cls: "btn-sm btn-ghost", on: save }));
+      return h("div.row.namerow.mt12", inp, btn(tr("Save"), { cls: "btn-sm btn-ghost", on: save }));
     })() : null;
     // Another computer's key stops by an authorization without it: the
     // split, that key left out, the others keeping their proportions.
     const stopOther = () => stopKey(r.id, r.pubkey);
     // Three buttons of one height and style, Stop in red (a borderless Rename beside bordered Replace and Stop).
-    const rename = r.pubkey ? btn("Rename", { cls: "btn-sm btn-ghost", on: () => { S.naming = S.naming === r.pubkey ? null : r.pubkey; A.rerender(); } }) : null;
+    const rename = r.pubkey ? btn(tr("Rename"), { cls: "btn-sm btn-ghost", on: () => { S.naming = S.naming === r.pubkey ? null : r.pubkey; A.rerender(); } }) : null;
     // An excluded account's key can never sign for it again (P53 §13.1):
     // a new key is the one thing to do.
     // Stop set apart from Rename and Replace (the red Stop
     // beside Rename was feared as a slip of the finger).
     const acts = several && (r.mine || r.local) ? [rename]
-      : r.mine && excluded ? [btn("Make a new key", { href: "/keys/replace", cls: "btn-sm btn-primary", icon: "key" })]
+      : r.mine && excluded ? [btn(tr("Make a new key"), { href: "/keys/replace", cls: "btn-sm btn-primary", icon: "key" })]
       // This computer's key, left out of an authorization that lists other
       // computers' keys: nothing of its own to stop or replace, and both
       // would sign one that drops theirs (rc.20).
       : r.mine && !listed && g && g.keys.length ? [rename]
       : r.mine
-      ? [rename, btn("Replace", { href: "/keys/replace", cls: "btn-sm btn-ghost", icon: "swap" }), btn("Stop", { href: "/keys/stop", cls: "btn-sm btn-danger kstop" })]
-      : [rename, listed && g.keys.length > 1 ? btn("Stop", { cls: "btn-sm btn-danger kstop", on: stopOther }) : null];
+      ? [rename, btn(tr("Replace"), { href: "/keys/replace", cls: "btn-sm btn-ghost", icon: "swap" }), btn(tr("Stop"), { href: "/keys/stop", cls: "btn-sm btn-danger kstop" })]
+      : [rename, listed && g.keys.length > 1 ? btn(tr("Stop"), { cls: "btn-sm btn-danger kstop", on: stopOther }) : null];
     // Percent only on Keys (percent and "share 6,000"
     // were two number systems for one thing); the wallet's own numbers
     // are said beside its picture. The word is share ("weight" beside "share" read as two things).
-    const share = r.mine && excluded ? `Your identity counts again from ${dayDate(me.excluded_until)}, with a new key`
-      : listed ? [h("b", pctText(parts[r.at])), S.family ? " share of this identity" : " share of your identity"] : r.mine && everListed ? "No longer in your authorization" : "Not in your authorization yet";
+    const share = r.mine && excluded ? tr`Your identity counts again from ${dayDate(me.excluded_until)}, with a new key`
+      : listed ? [h("b", pctText(parts[r.at])), S.family ? " share of this identity" : " share of your identity"] : r.mine && everListed ? tr("No longer in your authorization") : tr("Not in your authorization yet");
     const from = r.mine ? (listed ? x.from : null) : since != null ? since : g.effective_from_day;
     if (from != null && from <= st.today) anyDays = true;
     // This machine's key before its first day: when and why that day
@@ -395,11 +396,11 @@ function accountKeys(S, A, x) {
     return h("div.keyitem",
       h("span.face", icon(r.mine || lk ? O.icon : "computer", "")),
       h("div.kid", h("div.kname", h("span", name[0]), name.slice(1), role), placeNote,
-        h("div.kfp", r.pubkey ? keycode(r.pubkey) : h("span.cap", "key code not known"), r.mine ? h("span.cap", x.standing) : lk && signer && lk.first_signed_day != null ? h("span.cap", signingSince(lk, lk.first_signed_day)) : null), namer,
+        h("div.kfp", r.pubkey ? keycode(r.pubkey) : h("span.cap", tr("key code not known")), r.mine ? h("span.cap", x.standing) : lk && signer && lk.first_signed_day != null ? h("span.cap", signingSince(lk, lk.first_signed_day)) : null), namer,
         // An excluded account's key never counts for it again (P53 §13.1):
         // said on the key itself.
         // Excluded from what, said plainly ("banned?").
-        r.mine && me && me.excluded_until != null ? h("p.small.bad.mt8", `The network doesn't count your identity's signatures until ${dayDate(me.excluded_until)}. This key can never sign for your identity again, so make a new key.`) : null),
+        r.mine && me && me.excluded_until != null ? h("p.small.bad.mt8", tr`The network doesn't count your identity's signatures until ${dayDate(me.excluded_until)}. This key can never sign for your identity again, so make a new key.`) : null),
       h("div.kact", acts),
       h("div.kdays", days, ak ? otherKeyStoppedLine(S, r.id) : null),
       // Its share, a figure of the row (counted apart as data, rc.10);
@@ -409,9 +410,9 @@ function accountKeys(S, A, x) {
   const items = rows.map(block);
   return h("div.card.keyscard",
     // The authorization's number is the side card's row, said once.
-    h("div.spread.wrapgap", h("span.label.m0", S.family ? "This identity's keys" : "Your identity's keys"), g && g.keys.length > 1 ? h("span.cap", plural(g.keys.length, "key")) : null),
+    h("div.spread.wrapgap", h("span.label.m0", S.family ? tr("This identity's keys") : tr("Your identity's keys")), g && g.keys.length > 1 ? h("span.cap", plural(g.keys.length, "key")) : null),
     anyDays ? h("p.cap.mt4", DAYS_CAPTION) : null,
-    several ? h("div.twokeys.mt12", h("p.small", `${O.This} holds ${extra.length + 1} keys. ${extra.length === 1 ? "Both" : "All"} sign, so nothing is lost, and one is enough.`),
+    several ? h("div.twokeys.mt12", h("p.small", tr`${O.This} holds ${extra.length + 1} keys. ${extra.length === 1 ? "Both" : "All"} sign, so nothing is lost, and one is enough.`),
       h("div.btns.mt8", extra.map((r) => btn(`Stop key ${r.pubkey ? keyCode(r.pubkey) : ""}`.trim(), { cls: "btn-sm btn-ghost", on: () => stopKey(r.id, r.pubkey) })))) : null,
     h("div.keylist", items), x.olds,
     h("div.keysfoot"),
@@ -424,16 +425,16 @@ function accountKeys(S, A, x) {
     // signing for someone else).
     // How keys work is the foot's one link, with the two folds on its line
     // (14 Nov: folds stacked, each alone on a line).
-    h("div.btns", g && g.keys.length ? btn("Change shares", { cls: "btn-sm btn-ghost", on: () => { S.keyEdit = splitInit(S, g, []); A.rerender(); } }) : null,
-      btn("Add a computer", { href: "/keys/add", cls: "btn-sm btn-ghost", icon: "plus" }),
+    h("div.btns", g && g.keys.length ? btn(tr("Change shares"), { cls: "btn-sm btn-ghost", on: () => { S.keyEdit = splitInit(S, g, []); A.rerender(); } }) : null,
+      btn(tr("Add a computer"), { href: "/keys/add", cls: "btn-sm btn-ghost", icon: "plus" }),
       // 0.31.7: with two or more accounts here, this one can leave this
       // computer without its wallet (family.js removePage), for
       // the account its address names; not while All accounts is chosen,
       // so it never acts on an account nobody picked.
-      removable ? btn("Remove from this computer", { href: `/keys/remove-account/${S.family.address}`, cls: "btn-sm btn-ghost" }) : null),
+      removable ? btn(tr("Remove from this computer"), { href: `/keys/remove-account/${S.family.address}`, cls: "btn-sm btn-ghost" }) : null),
     // What Remove doesn't do, in the open under its button, never only in a
     // fold: it isn't a revocation.
-    removable ? h("p.small.mt8.removeline", "Remove from this computer retires its key here and needs no wallet. It doesn't change the identity's authorization on the chain; its wallet does that with Stop.") : null,
+    removable ? h("p.small.mt8.removeline", tr("Remove from this computer retires its key here and needs no wallet. It doesn't change the identity's authorization on the chain; its wallet does that with Stop.")) : null,
     h("div.howrow.mt8",
     // What Replace costs (it sat beside Rename as if
     // harmless), and what more computers are for, never a backup
@@ -441,8 +442,8 @@ function accountKeys(S, A, x) {
     // fold (14 Nov: one fold a card).
     // 0.31.7: what Stop does beside Remove, where both are offered (design
     // question 5: both stay).
-    howBox(`Replace makes a new key here and needs one wallet signature. So does Stop.${g && g.keys.length ? " Change shares sets each computer's part." : ""} Up to 16 computers can share ${S.family ? "this identity" : "your identity"}; one that's off leaves its share uncounted.${removable ? " Stop needs this identity's wallet and stops its keys on every computer." : ""}`, "keys", null, "What these buttons do"),
-    h("a.small", { href: "/keys/how", "data-nav": "" }, "How keys work")));
+    howBox(tr`Replace makes a new key here and needs one wallet signature. So does Stop.${g && g.keys.length ? tr(" Change shares sets each computer's part.") : ""} Up to 16 computers can share ${S.family ? "this identity" : "your identity"}; one that's off leaves its share uncounted.${removable ? tr(" Stop needs this identity's wallet and stops its keys on every computer.") : ""}`, "keys", null, tr("What these buttons do")),
+    h("a.small", { href: "/keys/how", "data-nav": "" }, tr("How keys work"))));
 }
 
 // Keys › Replace for the same account: the new key in the old key's place,
@@ -481,7 +482,7 @@ export function keys(S, A, sub) {
   // plans that list this computer's key (views.js keyOf; st.keys[0] with
   // one account).
   const mine = keyOf(S, acct) || me;
-  let main, h1, lede = "Each computer makes its own key and keeps it. Your wallet chooses which keys sign each day's result for your identity, and one new signature changes that at any time.";
+  let main, h1, lede = tr("Each computer makes its own key and keeps it. Your wallet chooses which keys sign each day's result for your identity, and one new signature changes that at any time.");
   const plan = (p) => { S.grantPlan = p; A.go("/grant"); };
   if (sub === "replace" || sub === "move") {
     // Another account on its own page, so Replace has one path.
@@ -490,13 +491,13 @@ export function keys(S, A, sub) {
     // account" read as signing for someone else).
     // "is my second wallet another account?", and the
     // warning on the page it guards.
-    h1 = other ? `Use ${O.this} for a different 6529 identity.` : `Replace ${O.this}'s key.`;
+    h1 = other ? tr`Use ${O.this} for a different 6529 identity.` : tr`Replace ${O.this}'s key.`;
     // Its own lede, not the Keys page's. Then, in one line,
     // what the old account is left with (three codes in
     // one sentence read as a trap).
     const alone = !!(other && g && g.keys.length === 1 && me && listsKey(g, me));
-    lede = other ? `${O.This} makes a new key for that identity.${alone && acct ? ` Then no computer signs for ${short(acct)} until you add one.` : " It stops using its old key."}`
-      : "Make a new key here and sign once with your wallet. From tomorrow it signs instead of the old key.";
+    lede = other ? tr`${O.This} makes a new key for that identity.${alone && acct ? tr` Then no computer signs for ${short(acct)} until you add one.` : tr(" It stops using its old key.")}`
+      : tr("Make a new key here and sign once with your wallet. From tomorrow it signs instead of the old key.");
     const fresh = S.freshKey;
     const make = async () => {
       // 0.31.7: with two or more accounts, made for the account shown, so it
@@ -507,13 +508,13 @@ export function keys(S, A, sub) {
     // "stored", never "encrypted" (the key's password
     // sits beside it, so was it locked or not?).
     main = h("div.card.you", h("ol.checks",
-      h("li", { class: fresh ? "done" : "now" }, icon(fresh ? "checkc" : "key"), h("div", `New key made on ${O.this}`, h("span.sub", fresh ? keycode(fresh.pubkey) : `The validator makes it here, on ${O.this}.`)), h("span.r", fresh ? "done" : "first")),
+      h("li", { class: fresh ? "done" : "now" }, icon(fresh ? "checkc" : "key"), h("div", tr`New key made on ${O.this}`, h("span.sub", fresh ? keycode(fresh.pubkey) : tr`The validator makes it here, on ${O.this}.`)), h("span.r", fresh ? "done" : "first")),
       other
-        ? h("li", { class: fresh ? "now" : "wait" }, icon("wallet"), h("div", "A wallet of the other identity signs its next authorization", h("span.sub", fresh ? `It adds ${keyCode(fresh.pubkey)} to that identity's keys, with the share you choose. No gas.` : "It adds the new key to that identity's keys. No gas.")), h("span.r", fresh ? "next" : ""))
-        : h("li", { class: fresh ? "now" : "wait" }, icon("wallet"), h("div", `Your wallet signs authorization #${g ? g.auth_version + 1 : 1}`, h("span.sub", fresh && me ? `It lists ${keyCode(fresh.pubkey)} instead of ${keyCode(me.key.pubkey)}. Your wallet shows the same sentence as before. Signing costs no gas.` : "Your wallet shows the same sentence as before. Signing costs no gas.")), h("span.r", fresh ? "next" : "")),
+        ? h("li", { class: fresh ? "now" : "wait" }, icon("wallet"), h("div", tr("A wallet of the other identity signs its next authorization"), h("span.sub", fresh ? tr`It adds ${keyCode(fresh.pubkey)} to that identity's keys, with the share you choose. No gas.` : tr("It adds the new key to that identity's keys. No gas."))), h("span.r", fresh ? "next" : ""))
+        : h("li", { class: fresh ? "now" : "wait" }, icon("wallet"), h("div", `Your wallet signs authorization #${g ? g.auth_version + 1 : 1}`, h("span.sub", fresh && me ? tr`It lists ${keyCode(fresh.pubkey)} instead of ${keyCode(me.key.pubkey)}. Your wallet shows the same sentence as before. Signing costs no gas.` : tr("Your wallet shows the same sentence as before. Signing costs no gas."))), h("span.r", fresh ? "next" : "")),
       other
-        ? h("li.wait", icon("ring"), h("div", "From tomorrow the new key signs for that identity.", h("span.sub", "The old key's past signatures stay in the record.")), h("span.r", ""))
-        : h("li.wait", icon("ring"), h("div", "From tomorrow the new key signs. The old one stops.", h("span.sub", "Its past signatures stay in the record.")), h("span.r", ""))),
+        ? h("li.wait", icon("ring"), h("div", tr("From tomorrow the new key signs for that identity."), h("span.sub", tr("The old key's past signatures stay in the record."))), h("span.r", ""))
+        : h("li.wait", icon("ring"), h("div", tr("From tomorrow the new key signs. The old one stops."), h("span.sub", tr("Its past signatures stay in the record."))), h("span.r", ""))),
       // The button says where it goes: the wallet step, where the holder
       // picks the wallet ("Open MetaMask to sign" opened no
       // wallet).
@@ -523,18 +524,18 @@ export function keys(S, A, sub) {
       // accounts lost every reader).
       // The rest behind its How? (the lede says what it
       // costs; 43 words over the button).
-      other && me && acct && listsKey(g, me) ? howBox(`That identity still lists key ${keyCode(me.key.pubkey)}, so its share there goes unsigned until a wallet of that identity removes it in Keys.`, "keys", "lost", "The old identity") : null,
+      other && me && acct && listsKey(g, me) ? howBox(tr`That identity still lists key ${keyCode(me.key.pubkey)}, so its share there goes unsigned until a wallet of that identity removes it in Keys.`, "keys", "lost", tr("The old identity")) : null,
       // The account the holder may think of as another.
-      other ? howBox("A second wallet in your identity is the same identity, so it needs no new key.", "keys", "authorize", "Another wallet of yours") : null,
+      other ? howBox(tr("A second wallet in your identity is the same identity, so it needs no new key."), "keys", "authorize", tr("Another wallet of yours")) : null,
       // Pressing Cancel now changes nothing.
-      fresh ? h("p.cap.mt8", "Nothing changes until your wallet signs.") : null,
-      h("div.btns.mt16", fresh ? btn("Continue to your wallet", { icon: "wallet", arrow: true, on: () => plan(other
+      fresh ? h("p.cap.mt8", tr("Nothing changes until your wallet signs.")) : null,
+      h("div.btns.mt16", fresh ? btn(tr("Continue to your wallet"), { icon: "wallet", arrow: true, on: () => plan(other
         ? { variant: "move", account: null, keys: [[fresh.key_id, SHARE_TOTAL]], pubkeys: [fresh.pubkey], retire: me ? me.key.key_id : undefined, from: acct, replaces: me ? keyCode(me.key.pubkey) : undefined }
-        : replacePlan(g, me, fresh, acct)) }) : btn("Make the new key", { icon: "key", on: make }),
-        h("a.btn.btn-quiet", { href: "/keys", "data-nav": "" }, "Cancel")),
+        : replacePlan(g, me, fresh, acct)) }) : btn(tr("Make the new key"), { icon: "key", on: make }),
+        h("a.btn.btn-quiet", { href: "/keys", "data-nav": "" }, tr("Cancel"))),
       fresh ? terminalLink("Other ways to sign") : null);
   } else if (sub === "stop") {
-    h1 = "Stop your keys.";
+    h1 = tr("Stop your keys.");
     // "Only a lost computer's key" keeps this computer's key alone, so only
     // where the authorization lists it (rc.20: on an old computer it would
     // have put its key back and stopped the new one's).
@@ -550,20 +551,20 @@ export function keys(S, A, sub) {
     // stop, I sign 'these keys may sign'").
     // When it stops is What happens' line, said once (rc.10: the phone's
     // first screen said it three times, 105 of 90 words).
-    lede = choice === "all" ? "Your wallet signs an authorization that lists no keys. It costs no gas."
-      : `Your wallet signs an authorization that lists only ${O.device}'s key, so the lost computer's key stops counting from tomorrow.`;
+    lede = choice === "all" ? tr("Your wallet signs an authorization that lists no keys. It costs no gas.")
+      : tr`Your wallet signs an authorization that lists only ${O.device}'s key, so the lost computer's key stops counting from tomorrow.`;
     const radio = (v, title, sub2) => h("button", { class: `radio${choice === v ? " on" : ""}`, type: "button", role: "radio", "aria-checked": choice === v ? "true" : "false", onclick: () => { S.stopChoice = v; A.rerender(); } }, h("span.rd"), h("div", h("b", title), h("span", sub2)));
     const tomorrow = st.today + 1;
     // One key: no choice to make, so no radio.
-    main = h("div.card", h("span.label", others.length && here ? "Which keys?" : others.length ? "The keys it stops" : "The key it stops"),
-      others.length && !here ? h("p.small", `${O.This}'s key ${onceListed(S, me) ? "is no longer" : "isn't"} in your authorization. This stops ${othersKeys(others.length)}, so no computer signs for your identity. You can start again later with a new key.`)
-      : others.length ? h("div.radios.full", { role: "radiogroup", "aria-label": "Which keys to stop" },
+    main = h("div.card", h("span.label", others.length && here ? tr("Which keys?") : others.length ? tr("The keys it stops") : tr("The key it stops")),
+      others.length && !here ? h("p.small", tr`${O.This}'s key ${onceListed(S, me) ? "is no longer" : "isn't"} in your authorization. This stops ${othersKeys(others.length)}, so no computer signs for your identity. You can start again later with a new key.`)
+      : others.length ? h("div.radios.full", { role: "radiogroup", "aria-label": tr("Which keys to stop") },
         // What stopping costs, said plainly ("stops
         // validating" was a new verb, and read as harm on 6529.io).
-        radio("all", "Every key", `${O.device} and any other computer. No computer signs for your identity after that. You can start again later with a new key.`),
-        radio("lost", "Only a lost computer's key", `Keep ${O.device} signing, and stop the other computer's key.`))
-        : h("p.small", me ? ["This stops ", h("b", `${O.device}'s key, `), keycode(me.key.pubkey), h("span", ", your identity's only key. You can start again later with a new key.")] : "This stops every key your identity has. You can start again later with a new key."),
-      h("hr.rule"), h("span.label", "What happens"),
+        radio("all", tr("Every key"), tr`${O.device} and any other computer. No computer signs for your identity after that. You can start again later with a new key.`),
+        radio("lost", tr("Only a lost computer's key"), tr`Keep ${O.device} signing, and stop the other computer's key.`))
+        : h("p.small", me ? [tr("This stops "), h("b", tr`${O.device}'s key, `), keycode(me.key.pubkey), h("span", ", your identity's only key. You can start again later with a new key.")] : tr("This stops every key your identity has. You can start again later with a new key.")),
+      h("hr.rule"), h("span.label", tr("What happens")),
       h("ul.list.tight",
         // P53 §6.2: an account counts only while its authorization lists a
         // key, so one with none leaves the list the day it counts ("stays on the daily list until Sun 22 Nov" was false).
@@ -571,55 +572,55 @@ export function keys(S, A, sub) {
         // Counting toward agreement, never "TDH counts" (
         // "leaves the daily list of accounts whose TDH counts" read as the
         // TDH on 6529.io stopping).
-        h("li", icon("info", "g dim"), h("span", h("b", `From ${dayDate(tomorrow)}`), choice === "all" ? " no key signs for your identity, so it stops counting toward each day's agreement." : ` only ${O.device} signs for your identity.`)),
-        h("li", icon("checkc", "g ok"), h("span", h("b", "Your TDH, NFTs, funds and wallets don't change."), " Signatures already made stay in the record."))),
+        h("li", icon("info", "g dim"), h("span", h("b", tr`From ${dayDate(tomorrow)}`), choice === "all" ? tr(" no key signs for your identity, so it stops counting toward each day's agreement.") : tr` only ${O.device} signs for your identity.`)),
+        h("li", icon("checkc", "g ok"), h("span", h("b", tr("Your TDH, NFTs, funds and wallets don't change.")), tr(" Signatures already made stay in the record.")))),
       // On a computer the authorization leaves out, the button says whose
       // key it stops (rc.20).
-      h("div.btns.mt22", btn(others.length && !here ? `Stop ${othersKeys(others.length)}` : "Continue to your wallet", { cls: "btn-primary", icon: "wallet", on: () => plan(choice === "all" ? { variant: "revoke", account: acct, keys: [], after: here ? undefined : L.top ?? undefined } : { variant: "drop", account: acct, keys: mine ? [[mine.key.key_id, SHARE_TOTAL]] : [] }) }),
-        h("a.btn.btn-quiet", { href: "/leave", "data-nav": "" }, "Pause signing instead")),
+      h("div.btns.mt22", btn(others.length && !here ? tr`Stop ${othersKeys(others.length)}` : tr("Continue to your wallet"), { cls: "btn-primary", icon: "wallet", on: () => plan(choice === "all" ? { variant: "revoke", account: acct, keys: [], after: here ? undefined : L.top ?? undefined } : { variant: "drop", account: acct, keys: mine ? [[mine.key.key_id, SHARE_TOTAL]] : [] }) }),
+        h("a.btn.btn-quiet", { href: "/leave", "data-nav": "" }, tr("Pause signing instead"))),
       terminalLink("Do it from a terminal"));
   } else if (sub === "add") {
-    h1 = "Add a computer.";
+    h1 = tr("Add a computer.");
     const cur = g ? g.keys.filter(([id]) => !me || id !== me.key.key_id).length : 0;
     if (me && listsKey(g, me)) {
       // Opened on a computer whose key is already in the authorization
       // (B50: "these look like action steps but they are not"):
       // what to do on the other computer, in plain text, then the controls
       // that act here.
-      lede = "Each computer has its own key. Add the other computer's key here and choose each computer's share of your identity.";
+      lede = tr("Each computer has its own key. Add the other computer's key here and choose each computer's share of your identity.");
       const E = S.addEdit || (S.addEdit = splitInit(S, g, []));
-      main = [h("div.card", h("span.label", "On the other computer"),
+      main = [h("div.card", h("span.label", tr("On the other computer")),
           h("ol.plainsteps.numbered",
             // rc.9: the fold's own name (it was renamed in rc.7), and the
             // first screen at 390 within its 90 words.
-            h("li", "Install the validator and run its setup until it has made its key."),
-            h("li", "At the Authorize step, under Other ways to sign, open “Another computer that runs the validator” and paste this wallet's address:", h("div.copyrow.mt8", h("span.mono", g.account), h("button.btn.btn-sm.btn-ghost", { type: "button", onclick: async () => { const ok = await copyText(g.account); A.flash(ok ? "Copied." : "Couldn't copy here.", !ok); } }, "Copy"))),
+            h("li", tr("Install the validator and run its setup until it has made its key.")),
+            h("li", tr("At the Authorize step, under Other ways to sign, open “Another computer that runs the validator” and paste this wallet's address:"), h("div.copyrow.mt8", h("span.mono", g.account), h("button.btn.btn-sm.btn-ghost", { type: "button", onclick: async () => { const ok = await copyText(g.account); A.flash(ok ? tr("Copied.") : tr("Couldn't copy here."), !ok); } }, tr("Copy")))),
             // A join code, never a "key code" (the key's
             // code is its 8 characters, and a reader feared copying a key).
             // What a join code holds ("a key has halves?").
             // What a join code is, where it is first named.
             // "scared to paste the wrong thing": the box
             // says so if it isn't one (grant.js readJoinCode).
-            h("li", "The other computer shows its join code. Paste it in the Join code box here. This page says so if it isn't one.")),
+            h("li", tr("The other computer shows its join code. Paste it in the Join code box here. This page says so if it isn't one."))),
           // The second way folded, so the page shows one (
           // readers asked which of the two to use), inside the card it is
           // about (14 Nov: a fold alone under the page).
           // Both choices that step offers (grant.js keepChoice: "adds its key" beside "the newest replaces the last").
-          h("details.ways.mt12", h("summary", "Another way"), h("p.small.mt8", "Or sign on the other computer instead. At its Authorize step, connect a wallet of this identity. The page then asks whether to add that computer's key to your keys or replace them with it."))),
-        h("div.card.mt20", h("span.label", "Here"), splitEditor(S, A, E, { label: "Review and sign", onDone: (keys, pubkeys) => { S.grantPlan = { variant: "edit", account: E.account, keys, pubkeys, version: E.version, adding: true }; A.go("/grant"); } }))];
+          h("details.ways.mt12", h("summary", tr("Another way")), h("p.small.mt8", tr("Or sign on the other computer instead. At its Authorize step, connect a wallet of this identity. The page then asks whether to add that computer's key to your keys or replace them with it.")))),
+        h("div.card.mt20", h("span.label", tr("Here")), splitEditor(S, A, E, { label: tr("Review and sign"), onDone: (keys, pubkeys) => { S.grantPlan = { variant: "edit", account: E.account, keys, pubkeys, version: E.version, adding: true }; A.go("/grant"); } }))];
     } else {
       // What a share means is Keys' How? (lean, docs/ui-words.md).
-      lede = "This computer made its own key. One wallet signature adds it to your identity, next to your other computer's key.";
-      main = h("div.card.you", h("span.label", `On the new computer: ${O.device}`), h("ul.checks",
-        h("li", { class: me ? "done" : "now" }, icon(me ? "checkc" : "key"), h("div", `${O.device} made its key`, h("span.sub", me ? keycode(me.key.pubkey) : "Make it first in setup.")), h("span.r", me ? "done" : "")),
-        h("li", { class: g ? "done" : "now" }, icon(g ? "checkc" : "ring"), h("div", "Read your current authorization from the network", h("span.sub", g ? `#${g.auth_version} lists ${plural(cur || g.keys.length, "key")}. You copy nothing from the other computer.` : "Connect your wallet, and the validator reads the network's copy for your identity.")), h("span.r", g ? "done" : "")),
-        h("li.now", icon("wallet"), h("div", `Sign authorization #${g ? g.auth_version + 1 : 2} with both keys`, h("span.sub", `Your other computer keeps signing its share, and ${O.device} signs its share from tomorrow. You choose the split in the next step.`)), h("span.r", "next"))),
-        h("div.btns.mt16", btn("Continue to your wallet", { icon: "wallet", on: () => plan({ variant: "add", account: acct, keys: mine ? [[mine.key.key_id, 1]] : [], keep_current: true }) })));
+      lede = tr("This computer made its own key. One wallet signature adds it to your identity, next to your other computer's key.");
+      main = h("div.card.you", h("span.label", tr`On the new computer: ${O.device}`), h("ul.checks",
+        h("li", { class: me ? "done" : "now" }, icon(me ? "checkc" : "key"), h("div", tr`${O.device} made its key`, h("span.sub", me ? keycode(me.key.pubkey) : tr("Make it first in setup."))), h("span.r", me ? "done" : "")),
+        h("li", { class: g ? "done" : "now" }, icon(g ? "checkc" : "ring"), h("div", tr("Read your current authorization from the network"), h("span.sub", g ? `#${g.auth_version} lists ${plural(cur || g.keys.length, "key")}. You copy nothing from the other computer.` : tr("Connect your wallet, and the validator reads the network's copy for your identity."))), h("span.r", g ? "done" : "")),
+        h("li.now", icon("wallet"), h("div", `Sign authorization #${g ? g.auth_version + 1 : 2} with both keys`, h("span.sub", tr`Your other computer keeps signing its share, and ${O.device} signs its share from tomorrow. You choose the split in the next step.`)), h("span.r", "next"))),
+        h("div.btns.mt16", btn(tr("Continue to your wallet"), { icon: "wallet", on: () => plan({ variant: "add", account: acct, keys: mine ? [[mine.key.key_id, 1]] : [], keep_current: true }) })));
     }
   } else {
     // Lean (docs/ui-words.md): the headline says who signs for the
     // account; how keys work is on Help (Your keys and their shares).
-    h1 = "Your keys.";
+    h1 = tr("Your keys.");
     lede = null;
     const R = record(S);
     const from = countsFrom(S);
@@ -648,7 +649,7 @@ export function keys(S, A, sub) {
     // One count per key ("12 of 13 days signed"
     // beside "7 of the last 7 days signed"): the seven markers keep theirs,
     // the whole record is on History and This computer.
-    const sinceWords = (when) => `Signing since ${when}`;
+    const sinceWords = (when) => tr`Signing since ${when}`;
     // The node's one answer, never read from Today's state, which another
     // state can mask (LB14).
     const noHistory = !historyHeld(st);
@@ -669,7 +670,7 @@ export function keys(S, A, sub) {
         // The first signature's day, the role chip saying what it is until
         // then (B76).
         // The days line says when and why that day (B92).
-        : listed || me.granted_for ? (from != null && from > st.today ? "" : noHistory ? firstSignShort(S) : `First signature ${from != null ? dayDate(Math.max(from, st.today)) : "the next day"}`) : "Not authorized yet";
+        : listed || me.granted_for ? (from != null && from > st.today ? "" : noHistory ? firstSignShort(S) : `First signature ${from != null ? dayDate(Math.max(from, st.today)) : tr("the next day")}`) : "Not authorized yet";
     // The machine's other keys: after a replacement the old one still
     // signs today (Keys hid it).
     // A key the newest authorization lists is a row of its own (rc.10).
@@ -683,7 +684,7 @@ export function keys(S, A, sub) {
     const acctWallets = (st.account && st.account.wallets_known && st.account.wallets) || [];
     const forOther = (k) => !!(k.granted_for && !retirable(S, k) && !isDeparted(S, k.granted_for) && acctWallets.length && !acctWallets.some((w) => sameKeyId(w, k.granted_for)));
     const oldRow = (k) => h("div.keyrow.old.mt16", h("span.face", icon("key", "")),
-      h("div.grow", h("h3.h3", forOther(k) ? "A key for another identity" : "Its previous key"), h("div.row.wrapgap.mt4", keycode(k.key.pubkey), h("span.cap", forOther(k) || (k.granted_for && isDeparted(S, k.granted_for)) ? `Signs for the identity of ${short(k.granted_for)}` : retirable(S, k) && k.granted_for ? "Signs for another identity" : k.granted_for && !listsKey(g, k) ? "Signs today; stops after today" : k.granted_for ? "Signing" : k.last_signed_day != null ? `Stopped · last signed ${dayDate(k.last_signed_day)}` : "Not signing")),
+      h("div.grow", h("h3.h3", forOther(k) ? tr("A key for another identity") : tr("Its previous key")), h("div.row.wrapgap.mt4", keycode(k.key.pubkey), h("span.cap", forOther(k) || (k.granted_for && isDeparted(S, k.granted_for)) ? tr`Signs for the identity of ${short(k.granted_for)}` : retirable(S, k) && k.granted_for ? tr("Signs for another identity") : k.granted_for && !listsKey(g, k) ? tr("Signs today; stops after today") : k.granted_for ? tr("Signing") : k.last_signed_day != null ? tr`Stopped · last signed ${dayDate(k.last_signed_day)}` : tr("Not signing"))),
         retirable(S, k) ? retireBlock(S, A, k) : null));
     // Every key of the account, with its share and its days (B24, B47).
     const counts = !!(me && !notCounted && (me.granted_for || (listed && from != null && from <= st.today)));
@@ -691,14 +692,14 @@ export function keys(S, A, sub) {
     const nk = g ? g.keys.filter(([id]) => !st.keys.slice(1).some((k) => String(k.key.key_id).toLowerCase() === String(id).toLowerCase())).length : 0;
     const excludedNow = !!(me && me.excluded_until != null);
     // Headlines of 8 words that state the state ("Your keys." over an excluded key stated nothing).
-    if (me && excludedNow) h1 = "This key can't sign again.";
+    if (me && excludedNow) h1 = tr("This key can't sign again.");
     // 0.31.7: with two or more accounts here, the one shown, by its name
     // ("This computer signs for Kids' wallet.").
-    else if (me && counts && canSign && listed) { const whom = S.family ? S.family.name : "your identity"; h1 = nk > 1 ? `${nk} computers sign for ${whom}.` : `${O.This} signs for ${whom}.`; }
-    else if (me && listed && from != null && from > st.today && !noHistory) h1 = `${O.This} signs from ${dayDate(from)}.`;
+    else if (me && counts && canSign && listed) { const whom = S.family ? S.family.name : "your identity"; h1 = nk > 1 ? tr`${nk} computers sign for ${whom}.` : tr`${O.This} signs for ${whom}.`; }
+    else if (me && listed && from != null && from > st.today && !noHistory) h1 = tr`${O.This} signs from ${dayDate(from)}.`;
     const waits = !!(me && listed && noHistory && first == null);
     main = [keysNotice(S), me ? accountKeys(S, A, { qd, from, standing, counts, waits, olds: olds.map(oldRow) })
-      : h("div.card", h("p", `${O.This} has no key yet.`), btn("Make one", { href: "/setup/key", icon: "key" })),
+      : h("div.card", h("p", tr`${O.This} has no key yet.`), btn(tr("Make one"), { href: "/setup/key", icon: "key" })),
       // Until its first signature, how close it is to signing
       // (2026-11-01): the bar and the step it is on, every step on Today.
       // The first signature's day is the key's own line here (rc.10:
@@ -708,7 +709,7 @@ export function keys(S, A, sub) {
       // rc.16: where this computer's chain authorization is
       chainKeysCard(S)];
   }
-  const out = mainOf(page([h("span.label", "Keys"), dayTag(S, st.today)], h1, lede),
+  const out = mainOf(page([h("span.label", tr("Keys")), dayTag(S, st.today)], h1, lede),
     // The keys list wider than the facts beside it (B70).
     // How keys work inside the account card on a step's page (14
     // Nov: a link alone under the card).
@@ -722,13 +723,13 @@ export function keys(S, A, sub) {
       // the Stop page.
       // Only on Keys itself: a step of Replace, Move or Add needs no other way
       // out on its page (UI-04: 177 words on Move's first screen).
-      sub ? null : h("div.card.mt16", h("span.label", "If a computer is lost"), h("p.small", "Its key can't move your NFTs or funds."), h("a.small", { href: "/keys/stop", "data-nav": "" }, "Stop a lost computer's key ", icon("arrow", "g"))),
+      sub ? null : h("div.card.mt16", h("span.label", tr("If a computer is lost")), h("p.small", tr("Its key can't move your NFTs or funds.")), h("a.small", { href: "/keys/stop", "data-nav": "" }, tr("Stop a lost computer's key "), icon("arrow", "g"))),
       // 0.31.7: the accounts on this computer, where there are two or more
       // (family.js accountsCard); with one, the one way in to adding
       // another (family.js addLink).
       sub ? null : accountsCard(S, A) || addLink(S),
       null)));
-  return { top: { on: "keys" }, main: out, tab: "keys", title: "Keys" };
+  return { top: { on: "keys" }, main: out, tab: "keys", title: tr("Keys") };
 }
 
 // ---------------------------------------------------------------- History
@@ -775,7 +776,7 @@ function monthGrid(S, month, voidFrom = null) {
     // as the holder's own first day).
     const mark = one ? "Network began" : voided ? "not counted" : firstSig === d ? "First signature" : null;
     cells.push(h("div", { class: `mg-day${one ? " dayone" : ""}${mark ? " marked" : ""}${voided ? " void" : ""}${x.st === "held" ? " held" : ""}` }, h("span.mg-n", String(new Date(d * DAY * 1000).getUTCDate())),
-      plain ? h("span.mg-plain", { "aria-hidden": "true" }) : quilt([x], true), mark ? (one ? h("span.mg-mark.two", h("span", "Network"), h("span", "began"))
+      plain ? h("span.mg-plain", { "aria-hidden": "true" }) : quilt([x], true), mark ? (one ? h("span.mg-mark.two", h("span", tr("Network")), h("span", "began"))
         : h("span.mg-mark", firstSig === d && !one && !voided ? [icon("sparkle", "g"), " first"] : mark)) : null));
   }
   const before = d1 != null && firstSig != null && firstSig > d1 && d1 >= start && d1 <= end;
@@ -785,7 +786,7 @@ function monthGrid(S, month, voidFrom = null) {
     // collector expected to sign day one).
     // Day one is marked on the grid; the line says why the first signature
     // came later, in fewer words (UI-04: History was 257 words closed).
-    before ? h("p.cap.mt8", `${machine(S).This} first signed on ${dayDate(firstSig)}, once it had the network's history.`) : null];
+    before ? h("p.cap.mt8", tr`${machine(S).This} first signed on ${dayDate(firstSig)}, once it had the network's history.`) : null];
 }
 
 // Every alert the node raises, in the page's words: what happened and
@@ -971,11 +972,9 @@ const ALERT_WORDS = {
   // (what window?).
   OFFLINE: ["dim", "ring", "This computer didn't sign. It may have been off or asleep. You don't need to do anything.", null, null],
   WINDOW_CLOSED: ["dim", "ring", "This computer didn't sign in time. You don't need to do anything.", null, null],
-  LIVE_GAP: ["dim", "ring", "6529.io didn't publish the day's file within 24 hours, so this validator made no comparison with it that day. Signing isn't affected.", null, null],
-  // The comparison's pause (compare's SchemaPause): a page word for every
-  // code, never the raw message ("schema pause: a live
-  // upload does not parse").
-  SCHEMA_PAUSE: ["dim", "ring", "6529.io's daily file came in a form this release can't read, so the comparison with 6529.io paused. Signing isn't affected. You don't need to do anything.", null, null],
+  // A previous version may have recorded one of these notices.
+  LIVE_GAP: ["dim", "ring", "An earlier version couldn't retrieve an external result. Your signatures are unaffected.", null, null],
+  SCHEMA_PAUSE: ["dim", "ring", "An earlier version couldn't read an external result. Your signatures are unaffected.", null, null],
   // How the holder would know, and where to report.
   // "a program error in what signs for my account".
   PANIC: ["dim", "info", `Part of the validator hit a program error, restarted and carried on. You don't need to do anything. If it shows on two days in a row, ${REPORT}.`, null, null],
@@ -1058,12 +1057,12 @@ const SERVICE_RESTART = "sudo validator service restart";
 const outsideService = (S) => !!(S && S.build && S.build.under_service === false);
 const inApp = (S) => { const O = machine(S); return O.os === "win" || (O.os === "mac" && !macService(S, O)); };
 function restartAdvice(S) {
-  if (outsideService(S)) return "If this lasts, stop the validator and run it again.";
+  if (outsideService(S)) return tr("If this lasts, stop the validator and run it again.");
   const O = machine(S);
   const menu = "If this lasts, stop and start the validator service: open the 6529 Validator icon's menu, choose Stop the validator service, then Start the validator service.";
-  if (O.os === "win") return `${menu} Windows asks for permission first. Closing the app window doesn't restart it.`;
-  if (inApp(S)) return `${menu} Closing the app window doesn't restart it.`;
-  return "If this lasts, restart the validator service with this command in a terminal:";
+  if (O.os === "win") return tr`${menu} Windows asks for permission first. Closing the app window doesn't restart it.`;
+  if (inApp(S)) return tr`${menu} Closing the app window doesn't restart it.`;
+  return tr("If this lasts, restart the validator service with this command in a terminal:");
 }
 // The command NO_PEERS's card shows in a box, where its words name one.
 export function noPeersCommand(S) {
@@ -1076,7 +1075,7 @@ export function noPeersWords(S) {
     return torRestarts(S).n >= 2 ? `${line} ${restartAdvice(S)}` : line;
   }
   const cause = st.net && st.net.alone && NO_PEERS_CAUSE[st.net.alone.cause];
-  return cause ? `${NO_PEERS_HEAD} ${cause} Without one, this computer can't send its signature or hear the others'. It keeps trying.` : ALERT_WORDS.NO_PEERS[2];
+  return cause ? tr`${NO_PEERS_HEAD} ${cause} Without one, this computer can't send its signature or hear the others'. It keeps trying.` : ALERT_WORDS.NO_PEERS[2];
 }
 // Whether an alert needs the holder is the node's word (alertNeeds, needsYou in views.js),
 // which Today's action slot reads too.
@@ -1174,7 +1173,7 @@ export function alertText(al, S) {
   // Never the node's own words either ("The
   // validator is waiting. It says: waiting for the certificate of cycle
   // …"): a code the page has no words for gets the same calm line.
-  return `The validator raised an alert. If it stays more than a day, ${REPORT}.`;
+  return tr`The validator raised an alert. If it stays more than a day, ${REPORT}.`;
 }
 
 // A release-check alert in the Update page's words, from the node's view
@@ -1199,7 +1198,8 @@ function updateWords(al, S) {
     // listed meanwhile.
     const to = restartFor(u.auto && u.auto.waiting_for);
     const paused = !!(S.status && S.status.signing_paused);
-    const auto = autoRestart(S) ? (to ? `${to} is installed. Restart Windows to finish installing it.` : restartStep(S))
+    const auto = imageRestart(u) || (u.install === "appimage" && autoNextStep(S) ? updateStep(S)
+      : autoRestart(S) ? (to ? `${to} is installed. Restart Windows to finish installing it.` : restartStep(S))
       : autoNextStep(S) && u.auto.state === "INSTALLING" ? "It's installing by itself now."
         : autoStalled(S) || macStalled(S) ? stalledStep(S)
           // Paused: no vote to wait for.
@@ -1210,13 +1210,13 @@ function updateWords(al, S) {
                 : refused === "REINSTALLED" ? "6529 Validator was installed again by hand here, so it doesn't install by itself. Update now installs it."
                   // Beside the horizon's line, never "when it suits you".
                   : horizonAlert(S) ? "Install it from the Update page."
-                    : "Install it when it suits you.";
+                    : "Install it when it suits you.");
     // Installed, Windows' restart to come: that, by name.
     if (autoRestart(S) && to) return `**${to} is installed.** Restart Windows to finish installing it.`;
     // Paused: signing stays as the holder left it, never "keeps signing".
     // Past the horizon this release makes no daily signatures (it still
     // votes until the block that applies that day).
-    return `**${latest} is available.** ${auto} ${paused ? "Signing stays paused until you resume it." : `Until then ${cur} ${signsNoMore(S) ? "makes no daily signatures" : "keeps signing"}.`}`;
+    return `**${latest} is available.** ${auto} ${paused ? tr("Signing stays paused until you resume it.") : tr`Until then ${cur} ${signsNoMore(S) ? "makes no daily signatures" : "keeps signing"}.`}`;
   }
   // The strip's step (views.js updateStep).
   if (al.code === "UPDATE_URGENT" && latest && m.includes(latest)) return `**${latest} is an urgent update.** ${u.reason ? `${sentence(u.reason)} ` : ""}${updateStep(S)}`;
@@ -1232,7 +1232,7 @@ function updateWords(al, S) {
     // rc.10: "pauses" only where pausing is the step (signsWrong).
     // With automatic updates on, a fixed release does install by itself.
     const auto = autoInstalls(S);
-    return `**${cur} is listed as unsafe.** ${updateStep(S)} ${sentence(u.unsafe_reason)}${S.status && S.status.signing_paused ? "" : signsWrong(S) ? (auto ? " Nothing pauses by itself." : " Nothing installs or pauses by itself.") : auto ? "" : " Nothing installs by itself."}`;
+    return `**${cur} is listed as unsafe.** ${updateStep(S)} ${sentence(u.unsafe_reason)}${S.status && S.status.signing_paused ? "" : signsWrong(S) ? (auto ? tr(" Nothing pauses by itself.") : tr(" Nothing installs or pauses by itself.")) : auto ? "" : tr(" Nothing installs by itself.")}`;
   }
   // The horizon's one line: the node's own words, the step bold
   // (rc.25).
@@ -1246,7 +1246,7 @@ function updateWords(al, S) {
     const busy = autoBusyElse(S) && u.newer && !backRestart(u.auto.waiting_for);
     return `${restartStep(S) ? `**${restartStep(S)}**` : autoHandles(S) ? autoSays(S, true) : busy ? `**${u.auto.waiting_for}**${restartedLine(u.auto.waiting_for) ? "" : ` ${CHECK_TAKES}`}` : autoWentBack(S) ? wentBackWords(S, true) : u.latest_unsafe ? `**6529 publishes the next release before ${day}.**` : `**Install a newer release before ${day}.**`}${due.reason ? ` ${sentence(due.reason)}` : ""}`;
   }
-  return m ? bold(m) : "A new release is out. Settings › Updates says which.";
+  return m ? bold(m) : tr("A new release is out. Settings › Updates says which.");
 }
 
 // History's days (rc.18): the last 30 as a strip of bars, one a
@@ -1295,7 +1295,7 @@ function eventParts(y) {
   return [s.replace(/\.$/, ""), rest.trim()];
 }
 // Where an event's link goes, in the place's own name.
-const placeWord = (href) => (href === "/" ? "Today" : /^\/setup\/authorize/.test(href) ? "Authorize" : /^\/certificate\//.test(href) ? "The day's certificate" : /^\/update/.test(href) ? "Settings › Updates" : /^\/keys/.test(href) ? "Keys" : /^\/settings/.test(href) ? "Settings" : /^\/help/.test(href) ? "Help" : "Open");
+const placeWord = (href) => (href === "/" ? tr("Today") : /^\/setup\/authorize/.test(href) ? tr("Authorize") : /^\/certificate\//.test(href) ? tr("The day's certificate") : /^\/update/.test(href) ? tr("Settings › Updates") : /^\/keys/.test(href) ? tr("Keys") : /^\/settings/.test(href) ? tr("Settings") : /^\/help/.test(href) ? tr("Help") : tr("Open"));
 // The alerts a day's row says by itself: the day off, held back, another
 // result, two results, not signed while excluded.
 const DAY_SAYS = ["OFFLINE", "WINDOW_CLOSED", "DUAL_RUN_MISMATCH", "SPLIT", "ROOT_NOT_STRONG", "EXCLUDED"];
@@ -1326,25 +1326,25 @@ function historyDay(S, O, r, d, x) {
     // The exclusion's own alert is said here once it was seen (KEY_EXCLUDED,
     // acknowledged), with how long it lasts.
     const whyVoid = d === x.voidFrom ? "One of your identity's keys signed a second result this day." : `Your identity is excluded${x.exclUntil != null ? ` until ${dayDate(x.exclUntil)}` : ""}.`;
-    if (voided) return { kind: "void", you: "Signed, not counted", sub: whyVoid, net, two, t };
+    if (voided) return { kind: "void", you: tr("Signed, not counted"), sub: whyVoid, net, two, t };
     // Signed, not final yet ("Signed Folded Dune. Final
     // at 20:30 here." at 09:57 read as done); past the final time, its
     // result not held here (rc.26).
-    if (!fin) return { kind: unheld ? "unheld" : "pending", you: "Signed", sub: x.fsig === d ? "Your first signature." : null, net, two, t };
+    if (!fin) return { kind: unheld ? "unheld" : "pending", you: "Signed", sub: x.fsig === d ? tr("Your first signature.") : null, net, two, t };
     // Its signature in a certificate over another result than the most
     // signed one (Today's "Agreed on a result this Mac didn't sign"), or
     // signed and in none.
-    if (o.in_certificate ? !ownRoot(r, c) : keyAgainst(r, c) === "SIGNED_OTHER") return { kind: "other", you: "Signed another result", sub: null, net, two, t };
-    if (!o.in_certificate) return { kind: "void", you: "Signed, not counted", sub: "Its signature isn't in the certificate.", net, two, t };
-    return { kind: "counted", you: "Signed and counted", sub: d === x.firstIn ? (d === x.d1 ? "The network's first certificate, and yours." : "Your first certificate.") : null, net, two, t };
+    if (o.in_certificate ? !ownRoot(r, c) : keyAgainst(r, c) === "SIGNED_OTHER") return { kind: "other", you: tr("Signed another result"), sub: null, net, two, t };
+    if (!o.in_certificate) return { kind: "void", you: tr("Signed, not counted"), sub: tr("Its signature isn't in the certificate."), net, two, t };
+    return { kind: "counted", you: tr("Signed and counted"), sub: d === x.firstIn ? (d === x.d1 ? tr("The network's first certificate, and yours.") : tr("Your first certificate.")) : null, net, two, t };
   }
   if (o && o.outcome === "NOT_SIGNED" && countable(x.ctx, d, o)) {
     // Held back ("Its two programs disagreed,
     // so it didn't sign").
-    if (o.reason === "DUAL_RUN_MISMATCH") return { kind: "held", you: "Held back", sub: "Its two TDH programs disagreed.", net, two, t };
+    if (o.reason === "DUAL_RUN_MISMATCH") return { kind: "held", you: tr("Held back"), sub: tr("Its two TDH programs disagreed."), net, two, t };
     // A closed signing time alone cannot tell us whether the computer slept.
-    const why = o.reason === "OFFLINE" ? "Off or asleep for the whole signing time." : sentence(missWhy(O, o.reason, r, S));
-    return { kind: "miss", you: "Not signed", sub: why, net, two, t, reason: o.reason };
+    const why = o.reason === "OFFLINE" ? tr("Off or asleep for the whole signing time.") : sentence(missWhy(O, o.reason, r, S));
+    return { kind: "miss", you: tr("Not signed"), sub: why, net, two, t, reason: o.reason };
   }
   if (d === x.today) return { kind: "open" };
   // A day before this key counted (keyDays' "pre"), or one this node
@@ -1393,7 +1393,7 @@ export function history(S, A) {
   // your authorization" per day.
   const d0 = derive(S);
   const endDay = d0.state === "ended" && g && g.keys.length === 0 && g.effective_from_day != null ? g.effective_from_day : null;
-  if (endDay != null) items.push({ k: "dim", ic: "stop", when: dayDate(endDay), text: "**Stopped.** You stopped validating, so from this day no key signs for your identity. Every signature already made stays in the record.", short: "You stopped validating", detail: "From this day no key signs for your identity. Every signature already made stays in the record.", t: endDay * DAY, day: endDay });
+  if (endDay != null) items.push({ k: "dim", ic: "stop", when: dayDate(endDay), text: "**Stopped.** You stopped validating, so from this day no key signs for your identity. Every signature already made stays in the record.", short: tr("You stopped validating"), detail: tr("From this day no key signs for your identity. Every signature already made stays in the record."), t: endDay * DAY, day: endDay });
   // The day a key signed twice: no "your signature is in it" from then on
   // (P53 §13.1: those signatures don't count).
   const voidFrom = excludedFrom(S);
@@ -1466,7 +1466,7 @@ export function history(S, A) {
     // any alert, by when it was raised (its words carry the date).
     // The node updates the count on one alert and keeps its first date.
     const turns = al.code === "CHAIN_TURNS_MISSED";
-    const when = turns ? `Alert first raised ${dayDate(raisedDay)}` : al.code === "UPDATE_DEADLINE" && dl.show && !isHorizonAlert(al, S) ? `${dl.passed ? "Since" : "Before"} ${dayDate(dueDay(S))}` : al.code === "KEY_EXCLUDED" ? dayDate(raisedDay) : al.cycle_day ? dayDate(al.cycle_day) : dayDate(raisedDay);
+    const when = turns ? tr`Alert first raised ${dayDate(raisedDay)}` : al.code === "UPDATE_DEADLINE" && dl.show && !isHorizonAlert(al, S) ? `${dl.passed ? "Since" : "Before"} ${dayDate(dueDay(S))}` : al.code === "KEY_EXCLUDED" ? dayDate(raisedDay) : al.cycle_day ? dayDate(al.cycle_day) : dayDate(raisedDay);
     // An unsafe release's row pauses signing itself (the
     // button was on another page).
     // Only where the release can sign wrong (rc.10).
@@ -1506,7 +1506,7 @@ export function history(S, A) {
     // The key's own first signature (rc.26: the computer's first, an
     // older key's, named a replaced key's day).
     const kfirst = me.first_signed_day != null ? me.first_signed_day : fsig;
-    const detail = `It signs for your identity from this day.${kfirst != null && kfirst > from ? ` Its first signature came on ${dayDate(kfirst)}, once ${O.this} had checked the history.` : ""}`;
+    const detail = `It signs for your identity from this day.${kfirst != null && kfirst > from ? tr` Its first signature came on ${dayDate(kfirst)}, once ${O.this} had checked the history.` : ""}`;
     items.push({ k: "ok", ic: "checkc", when: dayDate(from), text: `**${short}.** ${detail}`, short, detail, t: from * DAY, day: from });
   }
   items.sort((a, b) => b.t - a.t);
@@ -1524,7 +1524,7 @@ export function history(S, A) {
   // where something needs the holder (ten identical "See
   // the certificate" links).
   const rowOf = (x) => {
-    const inner = [icon(x.ic, "g " + x.k), h("div.grow", h("span.cap", x.when), h("div", rich(x.text)), x.compare ? h("p.small", "Compare the same key and TDH day on both computers. A signature made there may be missing from the certificate saved here.") : null, x.cmd ? cmdline(null, x.cmd) : null)];
+    const inner = [icon(x.ic, "g " + x.k), h("div.grow", h("span.cap", x.when), h("div", rich(x.text)), x.compare ? h("p.small", tr("Compare the same key and TDH day on both computers. A signature made there may be missing from the certificate saved here.")) : null, x.cmd ? cmdline(null, x.cmd) : null)];
     if (x.pause) return h("li", inner, h("div.btns.evbtns", pauseButton(S, A), x.a && x.href ? btn(x.a, { href: x.href, cls: "btn-sm btn-ghost" }) : null));
     if (x.mine) return h("li", inner, h("div.btns.evbtns", x.a && x.href ? btn(x.a, { href: x.href, cls: "btn-sm btn-primary" }) : null, btn("That was me", { cls: "btn-sm btn-ghost", on: () => A.control({ command: "acknowledge", ...x.mine }, "Dismissed. A later change of your identity's authorization shows here again.") })));
     const go = x.pick ? () => pick(x.pick) : undefined;
@@ -1548,14 +1548,14 @@ export function history(S, A) {
       return h("li", { "data-words": "data" }, h("a.drow", { href: y.day === firstIn ? `/card/${y.day}` : `/certificate/${y.day}`, "data-nav": "" },
         h("span.ddate", dayDate(y.day)),
         h("span.dme", h("span", { class: `dmark ${y.kind}`, "aria-hidden": "true" }), h("span", h("span.dyou", y.you), y.sub ? h("span.dsub", y.sub) : null)),
-        h("span.dnet", h("span.vh", "Network: "), y.net, y.two ? h("span.dsub", y.two) : null),
+        h("span.dnet", h("span.vh", tr("Network: ")), y.net, y.two ? h("span.dsub", y.two) : null),
         icon("arrow", "g chev")));
     }
     // Anything else that happened: one short line in the table's columns,
     // the rest one tap away (review, rc.18: a four-line paragraph across
     // both columns).
     const [short, more] = eventParts(y);
-    const head = [h("span.ddate", dayDate(y.day)), h("span.devt", icon(y.ic, "g " + y.k), h("span.dyou", y.turns ? "Alert first raised this day. " : null, rich(short)))];
+    const head = [h("span.ddate", dayDate(y.day)), h("span.devt", icon(y.ic, "g " + y.k), h("span.dyou", y.turns ? tr("Alert first raised this day. ") : null, rich(short)))];
     if (!more) return h("li", y.href ? h("a.drow.evt", { href: y.href, "data-nav": "" }, head, icon("arrow", "g chev")) : h("span.drow.evt", head));
     return h("li", h("details.devfold", { "data-key": `ev:${y.day}:${short.slice(0, 32)}` }, h("summary", h("span.drow.evt", head, h("span.dfold", { "aria-hidden": "true" }))),
       h("div.devmore", h("p.small", rich(more)), y.href ? h("a.small", { href: y.href, "data-nav": "" }, placeWord(y.href), " ", icon("arrow", "gi")) : null)));
@@ -1578,17 +1578,17 @@ export function history(S, A) {
     h(`div.dstrip${stripDays.length >= STRIP_FILL ? ".full" : ""}`, h("div.dbars", { role: "img", "aria-label": stripWords }, stripDays.map((y) => h("span", { class: `dmark ${y.kind}${y.day === st.today ? " today" : ""}`, title: `${dayDate(y.day)}: ${DAY_MARKS[y.kind]}` }))),
       // Under a short strip one line, so its ends don't run together
       // (review, rc.18: "Mon 2 Nov Today").
-      h("div.dticks", { "aria-hidden": "true" }, stripDays.length >= STRIP_ENDS ? [h("span", dayDate(stripDays[0].day)), h("span", "Today")] : h("span", stripDays.length > 1 ? `Since ${dayDate(stripDays[0].day)}` : "Today"))),
+      h("div.dticks", { "aria-hidden": "true" }, stripDays.length >= STRIP_ENDS ? [h("span", dayDate(stripDays[0].day)), h("span", tr("Today"))] : h("span", stripDays.length > 1 ? tr`Since ${dayDate(stripDays[0].day)}` : tr("Today")))),
     h("p.dlegend", kinds.map((k) => h("span", h("span", { class: `dmark ${k}`, "aria-hidden": "true" }), DAY_ROWS.includes(k) ? [h("b", String(tally[k])), " "] : null, DAY_MARKS[k]))),
     // A day off, said once (B56), not on every row.
-    stripDays.some((y) => y.kind === "miss" && y.reason !== "EXCLUDED") ? h("p.cap.mt4", "A day not signed is never a fault.") : null] : null;
-  const happened = h("div.card", h("div.spread", h("span.label.m0", open ? { id: "needs-you", tabindex: "-1" } : {}, open ? "What needs you" : "What happened"), hasStrip && stripDays.length === HISTORY_DAYS ? h("span.cap", `Last ${HISTORY_DAYS} days`) : null),
+    stripDays.some((y) => y.kind === "miss" && y.reason !== "EXCLUDED") ? h("p.cap.mt4", tr("A day not signed is never a fault.")) : null] : null;
+  const happened = h("div.card", h("div.spread", h("span.label.m0", open ? { id: "needs-you", tabindex: "-1" } : {}, open ? tr("What needs you") : tr("What happened")), hasStrip && stripDays.length === HISTORY_DAYS ? h("span.cap", tr`Last ${HISTORY_DAYS} days`) : null),
     leadRows.length ? h("ul.list.events.mt12", leadRows.map(rowOf)) : null,
     strip,
-    rows.length ? [h("div.dhead", { "aria-hidden": "true" }, h("span.ddate", "Day"), h("span.dme", O.This), h("span.dnet", "Network")),
-      h("ul#evdays.daylist", { "aria-label": `What ${O.this} and the network did, newest first` }, shownDays.map(dayRow)),
-      hidden ? h("button#evmore.linkbtn.evmore", { type: "button", "aria-expanded": S.historyAll ? "true" : "false", "aria-controls": "evdays", onclick: () => { S.historyAll = !S.historyAll; if (A) A.rerender(); } }, S.historyAll ? "Show fewer" : `${hidden} more`) : null]
-      : leadRows.length || hasStrip ? null : h("p.small.dim.mt12", "Nothing yet. Each day's result appears here."));
+    rows.length ? [h("div.dhead", { "aria-hidden": "true" }, h("span.ddate", tr("Day")), h("span.dme", O.This), h("span.dnet", tr("Network"))),
+      h("ul#evdays.daylist", { "aria-label": tr`What ${O.this} and the network did, newest first` }, shownDays.map(dayRow)),
+      hidden ? h("button#evmore.linkbtn.evmore", { type: "button", "aria-expanded": S.historyAll ? "true" : "false", "aria-controls": "evdays", onclick: () => { S.historyAll = !S.historyAll; if (A) A.rerender(); } }, S.historyAll ? tr("Show fewer") : tr`${hidden} more`) : null]
+      : leadRows.length || hasStrip ? null : h("p.small.dim.mt12", tr("Nothing yet. Each day's result appears here.")));
   // After an exclusion the days count as counted or not (
   // a day signed twice showed as "not signed").
   // The days a key signed twice and after: signed, not counted ("11 counted" included the day signed twice).
@@ -1605,18 +1605,18 @@ export function history(S, A) {
   // The month's pictures under the list, in a fold closed until opened
   // (rc.18: one graphic above the fold, the 30-day strip); open
   // across redraws (data-key). What a picture is, said where they are.
-  const calendar = h("details.card.foldcard", { "data-key": "daypics" }, h("summary", h("span.label.m0", "Each day's picture")),
-    h("p.cap.mt8", "Each signed day has a small picture of that day's result. It isn't an NFT."),
-    h("div.spread.mt16", h("span.label.m0", monthName(historyMonth(S))), h("span.cap", voided ? [`${counted + voided} signed (${named((x) => x.st === "signed" && x.day >= voidFrom)} not counted)`, missedWords].filter(Boolean).join(" · ") : [signed ? `${signed} signed${final < signed ? ` · ${final} final` : ""}` : "none signed yet", missedWords, held ? `${held} held back (${named((x) => x.st === "held")})` : null].filter(Boolean).join(" · "))),
+  const calendar = h("details.card.foldcard", { "data-key": "daypics" }, h("summary", h("span.label.m0", tr("Each day's picture"))),
+    h("p.cap.mt8", tr("Each signed day has a small picture of that day's result. It isn't an NFT.")),
+    h("div.spread.mt16", h("span.label.m0", monthName(historyMonth(S))), h("span.cap", voided ? [tr`${counted + voided} signed (${named((x) => x.st === "signed" && x.day >= voidFrom)} not counted)`, missedWords].filter(Boolean).join(" · ") : [signed ? tr`${signed} signed${final < signed ? ` · ${final} final` : ""}` : "none signed yet", missedWords, held ? tr`${held} held back (${named((x) => x.st === "held")})` : null].filter(Boolean).join(" · "))),
     h("div.mt16", monthGrid(S, month, voidFrom)),
     // The legend where its marks are; "not yet" a plain
     // dot, apart from "not signed"; held back and not
     // counted where the month has them.
-    h("p.cap.evlegend.mt16", icon("checkc", "g ok"), " signed ", icon("sparkle", "g ok"), " first signature ", h("span.legdot.miss"), " not signed ", held ? [h("span.legdot.held"), " held back "] : null, voided ? [h("span.legdot.void"), " not counted "] : null, h("span.legdot.ahead.dot"), " not yet"),
+    h("p.cap.evlegend.mt16", icon("checkc", "g ok"), " signed ", icon("sparkle", "g ok"), tr(" first signature "), h("span.legdot.miss"), tr(" not signed "), held ? [h("span.legdot.held"), tr(" held back ")] : null, voided ? [h("span.legdot.void"), tr(" not counted ")] : null, h("span.legdot.ahead.dot"), tr(" not yet")),
     // Where a picture comes from, behind its How? (the
     // lede's "drawn from the day's result code" was jargon).
     // Both folds on one line (14 Nov).
-    h("div.howrow.mt8", signed ? howBox("Each picture is drawn from the day's result, so everyone who signed the same result sees the same picture.", "certificate", "final", "Where the pictures come from") : null,
+    h("div.howrow.mt8", signed ? howBox(tr("Each picture is drawn from the day's result, so everyone who signed the same result sees the same picture."), "certificate", "final", tr("Where the pictures come from")) : null,
       pastDaysHow(S)));
   // The list first, its strip the page's graphic; the pictures under it
   // (rc.18). Something to know leads the list's card.
@@ -1630,12 +1630,12 @@ export function history(S, A) {
   // Final copy pass: no count of alerts over "Nothing needs you" ("1
   // alert. Nothing needs you." over a held-back day read as trouble).
   const dlWaits = dl.show && !dlNeeds;
-  const head = !alertsMode ? "What your validator did each day." : open ? `${plural(Math.max(nAlerts, open), "alert")}. ${open} ${open === 1 ? "needs" : "need"} you.` : nAlerts && dlWaits ? `${plural(nAlerts, "alert")}. One needs you before ${dayDate(dueDay(S))}.` : "Nothing needs you.";
+  const head = !alertsMode ? tr("What your validator did each day.") : open ? `${plural(Math.max(nAlerts, open), "alert")}. ${open} ${open === 1 ? "needs" : "need"} you.` : nAlerts && dlWaits ? `${plural(nAlerts, "alert")}. One needs you before ${dayDate(dueDay(S))}.` : tr("Nothing needs you.");
   // Under "Nothing needs you", the day that isn't signed, said calmly
   // (the headline sat over a missed day).
   const calm = alertsMode && !open ? (d0.state === "missed" ? `${O.This} didn't sign ${dayDate(st.today)}. That is never a fault.` : d0.state === "error" ? `${O.This} held back ${dayDate(st.today)}. It tries again tomorrow by itself.` : d0.state === "differs" ? `${O.This} signed a result that differs from the agreed one. That isn't a fault.` : null) : null;
   // One plain line on the pictures; nothing about minting (saying "nothing is minted" planted the idea).
-  const main = mainOf(page([h("span.label", "History"), dayTag(S, st.today)], head,
+  const main = mainOf(page([h("span.label", tr("History")), dayTag(S, st.today)], head,
       // "result code" was jargon, and readers asked whether
       // the pictures were NFTs they got; the same picture for the same result
       // is the calendar's How?.
@@ -1643,20 +1643,20 @@ export function history(S, A) {
       alertsMode ? calm : null,
       // what this computer's wallets did on the 6529 chain, beside what the
       // validator did (Transactions' list, txhistory.js HISTORY_PATH)
-      h("p.cap.mt8", "What your wallets and your identity sent and signed on the 6529 chain is in ", h("a", { href: "/transactions/history", "data-nav": "" }, "All your transactions"), ".")),
+      h("p.cap.mt8", tr("What your wallets and your identity sent and signed on the 6529 chain is in "), h("a", { href: "/transactions/history", "data-nav": "" }, tr("All your transactions")), ".")),
     h("section.split", h("div", left),
-    h("aside.sticky", h("div.card", h("span.label", "Your record"), h("dl.kv.stack",
+    h("aside.sticky", h("div.card", h("span.label", tr("Your record")), h("dl.kv.stack",
         // The network's first day, pinned.
-        signedDayOne(S) ? [h("dt", "The network's first day"), h("dd", "Signed")] : null,
+        signedDayOne(S) ? [h("dt", tr("The network's first day")), h("dd", tr("Signed"))] : null,
         // With the days signed and not final yet, so it agrees with Today's
         // count of days signed.
-        h("dt", "Certificates with your signature"), h("dd", certsWords(S, R, { dd: true })),
+        h("dt", tr("Certificates with your signature")), h("dd", certsWords(S, R, { dd: true })),
         // What the date is the first of ("First" under a
         // count of 0 certificates).
-        h("dt", "First signature"), h("dd", firstSigned(S) != null ? dayDate(firstSigned(S)) : "not yet"),
+        h("dt", tr("First signature")), h("dd", firstSigned(S) != null ? dayDate(firstSigned(S)) : tr("not yet")),
 
-        held ? [h("dt", "Days held back"), h("dd", String(held))] : null,
-        excl ? [h("dt", "Exclusions"), h("dd", `1, until ${dayDate(excl)}`)] : null)),
+        held ? [h("dt", tr("Days held back")), h("dd", String(held))] : null,
+        excl ? [h("dt", tr("Exclusions")), h("dd", `1, until ${dayDate(excl)}`)] : null)),
       // 0.1.0 has no tray, so no notification is promised;
       // one way back, in this system's words ("bookmark it"
       // led to a page that could only look).
@@ -1668,18 +1668,18 @@ export function history(S, A) {
       // Lean (docs/ui-words.md): a closed fold, led by
       // the reassurance ("I'll forget, and a real problem could sit
       // unseen").
-      h("details.card.mt16.foldcard", { "data-key": "alertsfold" }, h("summary", h("span.label.m0", "How alerts reach you")), h("ul.list.tight.mt12",
+      h("details.card.mt16.foldcard", { "data-key": "alertsfold" }, h("summary", h("span.label.m0", tr("How alerts reach you"))), h("ul.list.tight.mt12",
         // Nothing is lost by not looking, and how a need shows ("I'll forget, and nothing will tell me").
         // "I'll forget to look, and miss the one thing
         // that matters". Final copy pass: the fact first, and no "nothing is
         // lost" (a release listed unsafe or a blocked Tor can wait unseen,
         // and a week without a signature stops the account counting).
-        h("li", icon("info", "g dim"), h("span", "This release sends no notifications, so look here or at Today about once a week. A day it doesn't sign is never a fault. When something needs you, every page's top bar says “Needs you” in red.")),
+        h("li", icon("info", "g dim"), h("span", tr("This release sends no notifications, so look here or at Today about once a week. A day it doesn't sign is never a fault. When something needs you, every page's top bar says “Needs you” in red."))),
         // B56's words for a day off, and what a week without a
         // signature does, as Leave says it.
-        h("li", icon("info", "g dim"), h("span", `${WEEK_OFF} A missed or held-back day needs nothing from you.`)),
+        h("li", icon("info", "g dim"), h("span", tr`${WEEK_OFF} A missed or held-back day needs nothing from you.`)),
         h("li", icon("info", "g dim"), h("span", `${startsAgain(S, O)}To see this page again, ${reopenWords(O)}`)))))));
-  return { top: { on: "history", alerts: need, status: need ? "need" : undefined }, main, tab: "history", title: "History" };
+  return { top: { on: "history", alerts: need, status: need ? "need" : undefined }, main, tab: "history", title: tr("History") };
 }
 
 // ---------------------------------------------------------------- Settings
@@ -1692,30 +1692,30 @@ function peersFallback(S, A, O, can) {
   const st = S.status;
   const id = st.net.peer_id || null;
   const lines = bootstrapLines(st);
-  const copy = (text, what) => h("button.copy", { type: "button", "aria-label": `Copy ${what}`, onclick: async (e) => { const b = e.currentTarget; const ok = await copyText(text); b.lastChild.textContent = ok ? "Copied" : "Select and copy"; } }, icon("copy", ""), h("span", "Copy"));
+  const copy = (text, what) => h("button.copy", { type: "button", "aria-label": tr`Copy ${what}`, onclick: async (e) => { const b = e.currentTarget; const ok = await copyText(text); b.lastChild.textContent = ok ? tr("Copied") : tr("Select and copy"); } }, icon("copy", ""), h("span", tr("Copy")));
   const cfg = (S.setup && S.setup.settings) || {};
   const have = Array.isArray(cfg.bootstrap) ? cfg.bootstrap : [];
   const editable = can("bootstrap");
   const box = S.peerEdit ? (() => {
-    const ta = h("textarea.input", { rows: 3, spellcheck: "false", "aria-label": "Peer addresses, one per line", placeholder: "/onion3/…:4001/p2p/12D3KooW…  or  /ip4/192.0.2.10/tcp/4001/p2p/12D3KooW…" });
+    const ta = h("textarea.input", { rows: 3, spellcheck: "false", "aria-label": tr("Peer addresses, one per line"), placeholder: "/onion3/…:4001/p2p/12D3KooW…  or  /ip4/192.0.2.10/tcp/4001/p2p/12D3KooW…" });
     ta.value = have.join("\n");
     // Only a validator with an address can send one (a
     // blocker): at home that is one with Help new validators find the
     // network on (peers.js selfBlock: otherwise it only connects out).
-    return h("div.pastebox", h("p.small", "A holder you know whose validator has Help new validators find the network on can send you its address. Put one address on each line."), ta,
+    return h("div.pastebox", h("p.small", tr("A holder you know whose validator has Help new validators find the network on can send you its address. Put one address on each line.")), ta,
       h("div.btns.mt12", btn("Save peers", { cls: "btn-sm btn-primary", on: async () => { const r = await A.control({ command: "configure", bootstrap: ta.value.split(/\n+/).map((x) => x.trim()).filter(Boolean) }, null); if (r) S.peerEdit = false; A.rerender(); } }),
-        h("button.btn.btn-sm.btn-quiet", { type: "button", onclick: () => { S.peerEdit = false; A.rerender(); } }, "Cancel")));
+        h("button.btn.btn-sm.btn-quiet", { type: "button", onclick: () => { S.peerEdit = false; A.rerender(); } }, tr("Cancel"))));
   })() : null;
   const none = st.net.peers === 0;
-  return h("div.card.mt20", { id: "peers" }, h("span.label", "Peers"),
-    h("div.setrow", h("div", h("b", "Other validators"), h("span", none ? `None found yet. ${O.This} needs one to send its signature and to fetch the history.` : `Connected to ${plural(st.net.peers, "other validator")}.`)),
-      h("div.val", none ? h("span.mark", icon("ring", "g dim"), "None yet") : h("span.mark.ok", icon("check"), String(st.net.peers)))),
-    h("div.setrow", h("div", h("b", "Add a peer"), h("span", editable ? (have.length ? `${plural(have.length, "address", "addresses")} added by hand.` : "Validators usually find each other, so you rarely need this. If the count stays at none for more than 10 minutes, add one.")
-      : "Validators usually find each other, so you rarely need this. If the count stays at none for more than 10 minutes, add a validator's address under p2p.bootstrap in config.toml and restart the validator service.")),
-      h("div.val", editable && !S.peerEdit ? h("button.small.copy", { type: "button", onclick: () => { S.peerEdit = true; A.rerender(); } }, "Add a peer") : editable ? null : h("span.cap", "In config.toml"))),
+  return h("div.card.mt20", { id: "peers" }, h("span.label", tr("Peers")),
+    h("div.setrow", h("div", h("b", tr("Other validators")), h("span", none ? tr`None found yet. ${O.This} needs one to send its signature and to fetch the history.` : tr`Connected to ${plural(st.net.peers, "other validator")}.`)),
+      h("div.val", none ? h("span.mark", icon("ring", "g dim"), tr("None yet")) : h("span.mark.ok", icon("check"), String(st.net.peers)))),
+    h("div.setrow", h("div", h("b", tr("Add a peer")), h("span", editable ? (have.length ? tr`${plural(have.length, "address", "addresses")} added by hand.` : tr("Validators usually find each other, so you rarely need this. If the count stays at none for more than 10 minutes, add one."))
+      : tr`Validators usually find each other, so you rarely need this. If the count stays at none for more than 10 minutes, add a validator's address under ${"p2p.bootstrap"} in ${"config.toml"} and restart the validator service.`)),
+      h("div.val", editable && !S.peerEdit ? h("button.small.copy", { type: "button", onclick: () => { S.peerEdit = true; A.rerender(); } }, tr("Add a peer")) : editable ? null : h("span.cap", tr`In ${"config.toml"}`))),
     box,
-    id ? h("div.setrow.wide", h("div", h("b", "This validator's peer ID"), h("span", "What other validators need to reach it."), h("code.peerid", id)), h("div.val", copy(id, "the peer ID"))) : null,
-    lines.length ? h("div.setrow.wide", h("div", h("b", "This validator's address"), h("span", "Send it to someone whose validator should connect to this one. It lists only public or onion addresses and leaves out a home address."), lines.map((l) => h("code.peerid", l))), h("div.val", copy(lines.join("\n"), "this validator's address"))) : null);
+    id ? h("div.setrow.wide", h("div", h("b", tr("This validator's peer ID")), h("span", tr("What other validators need to reach it.")), h("code.peerid", id)), h("div.val", copy(id, "the peer ID"))) : null,
+    lines.length ? h("div.setrow.wide", h("div", h("b", tr("This validator's address")), h("span", tr("Send it to someone whose validator should connect to this one. It lists only public or onion addresses and leaves out a home address.")), lines.map((l) => h("code.peerid", l))), h("div.val", copy(lines.join("\n"), "this validator's address"))) : null);
 }
 
 // The one line of belonging in Settings › About: whose
@@ -1747,7 +1747,7 @@ function belonging(S) {
 // "rc.5" meant nothing, and "a test version" read as a
 // fake network.
 export function versionWords(v) {
-  return testRelease(v) ? `Test version ${v}` : String(v || "");
+  return testRelease(v) ? tr`Test version ${v}` : String(v || "");
 }
 // Every release below 1.0 is a test release (D137): the 0.1.0-rc.N up to
 // rc.26, and the plain numbers from 0.27.0 (rc.27) on. So is a release
@@ -1772,7 +1772,7 @@ export function rcWords(v) {
   if (!m) return null;
   const n = Number(m[2]);
   const nth = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth"][n - 1] || `${n}th`;
-  return `rc.${n} means the ${nth} test version of ${m[1]}.`;
+  return tr`rc.${n} means the ${nth} test version of ${m[1]}.`;
 }
 
 // Light, dark or the device's own, kept in this browser (
@@ -1794,8 +1794,8 @@ function themeChoice(S, A) {
   };
   // One control of three parts, the full width on a phone (rc.18:
   // three stacked buttons at 390 px).
-  return h("div.seg.themechoice", { role: "group", "aria-label": "Theme" },
-    [["light", "Light"], ["dark", "Dark"], ["device", "This device"]].map(([v, t]) => h("button.segbtn", { type: "button", "aria-pressed": cur === v ? "true" : "false", "aria-label": v === "device" ? "Same as this device" : null, onclick: () => set(v) }, t)));
+  return h("div.seg.themechoice", { role: "group", "aria-label": tr("Theme") },
+    [["light", tr("Light")], ["dark", tr("Dark")], ["device", tr("This device")]].map(([v, t]) => h("button.segbtn", { type: "button", "aria-pressed": cur === v ? "true" : "false", "aria-label": v === "device" ? tr("Same as this device") : null, onclick: () => set(v) }, t)));
 }
 
 // Why this computer has no country (LocationView.not_found), in one line,
@@ -1808,11 +1808,11 @@ function themeChoice(S, A) {
 // none.
 export function notFoundWords(L, st, O) {
   switch (L && L.notFound) {
-    case "NO_ADDRESS": return st.tor.enabled ? `${O.This} couldn't work it out by itself. With Tor on, it asks no outside service.`
-      : `${O.This} couldn't work it out by itself, and asking outside services is off.`;
-    case "NO_ADDRESS_OUTSIDE": return `${O.This} couldn't find its internet address, even through outside services.`;
-    case "NOT_IN_DATA": return `The country list has no country for ${O.this}'s internet address.`;
-    case "NO_IP_DATA": return "This version of the validator has no country list.";
+    case "NO_ADDRESS": return st.tor.enabled ? tr`${O.This} couldn't work it out by itself. With Tor on, it asks no outside service.`
+      : tr`${O.This} couldn't work it out by itself, and asking outside services is off.`;
+    case "NO_ADDRESS_OUTSIDE": return tr`${O.This} couldn't find its internet address, even through outside services.`;
+    case "NOT_IN_DATA": return tr`The country list has no country for ${O.this}'s internet address.`;
+    case "NO_IP_DATA": return tr("This version of the validator has no country list.");
     default: return null;
   }
 }
@@ -1838,14 +1838,14 @@ export function reportPlace({ continent, kind, country, tier1, dc }) {
 // · no continent"). The country is Show my country's to say. Any kind of
 // place (home, office, data center, off grid, at sea), said by example.
 export function locationWords(on, { continent, country }, O) {
-  if (on) return continent ? "Daily reports say your continent and the kind of place, such as home or data center."
-    : "Daily reports say the kind of place, and your continent once your country is set.";
-  return country ? "Daily reports say only your country, because Show my country is on." : `Daily reports say nothing about where ${O.this} is.`;
+  if (on) return continent ? tr("Daily reports say your continent and the kind of place, such as home or data center.")
+    : tr("Daily reports say the kind of place, and your continent once your country is set.");
+  return country ? tr("Daily reports say only your country, because Show my country is on.") : tr`Daily reports say nothing about where ${O.this} is.`;
 }
 // The Ethereum server's sentence (2026-11-02; node-compute
 // source.rs: the server whose answers passed the most checks, or the own
 // node's clients and versions when its cross-check passes).
-export const alsoInReports = () => "The Ethereum server used most, or your own node's software and version.";
+export const alsoInReports = () => tr("The Ethereum server used most, or your own node's software and version.");
 // A change the running validator takes at its next start (a node that
 // can't apply [location] at once): said once, next to the value, in
 // Settings' one phrase for it.
@@ -1865,7 +1865,7 @@ export function locationRows(S, A, O, { row, sw, can, act }) {
   const L = publicLabel(st);
   const cfg = (su && su.settings) || {};
   // An older node says nothing of its label: no label row, never a guess.
-  if (!L) return [row("Show my country", "Off by default. If you show your country, anyone can see which country your identity signs from.", sw("publish_country", !!cfg.publish_country, "Show my country"))];
+  if (!L) return [row(tr("Show my country"), tr("Off by default. If you show your country, anyone can see which country your identity signs from."), sw("publish_country", !!cfg.publish_country, "Show my country"))];
   const saved = (su && su.settings_saved) || null;
   const pend = S.cfgPending || (S.cfgPending = {});
   const busy = S.cfgBusy || (S.cfgBusy = {});
@@ -1913,16 +1913,16 @@ export function locationRows(S, A, O, { row, sw, can, act }) {
       if (cmd.publish_country === false) pend.publish_country = false;
     } else if (r) { delete pend.publish_continent; delete pend.publish_country; }
     A.rerender();
-  }, !can("publish_continent"), "Show my location");
-  rows.push(row("Show my location", locationWords(locOn, { continent: !!next || !!L.continent, country: countryOn }, O), locSwitch, "locrow"));
+  }, !can("publish_continent"), tr("Show my location"));
+  rows.push(row(tr("Show my location"), locationWords(locOn, { continent: !!next || !!L.continent, country: countryOn }, O), locSwitch, "locrow"));
 
   // 2. Your country: what the continent is read from. Why it isn't set,
   // only while it isn't.
   const why = known && !next ? notFoundWords(L, st, O) : null;
-  const countryVal = !known && L.continent ? h("span.valnow", "Hidden on this page")
-    : [h(next ? "span.valnow" : "span.valnow.dim", next ? next.name : "Not set"),
-      editable && !S.countryEdit ? act(next ? "Change" : "Pick your country", open) : editable ? null : h("span.cap", "Not in this version")];
-  rows.push(row("Your country", why, countryVal, "countryrow"));
+  const countryVal = !known && L.continent ? h("span.valnow", tr("Hidden on this page"))
+    : [h(next ? "span.valnow" : "span.valnow.dim", next ? next.name : tr("Not set")),
+      editable && !S.countryEdit ? act(next ? tr("Change") : tr("Pick your country"), open) : editable ? null : h("span.cap", tr("Not in this version"))];
+  rows.push(row(tr("Your country"), why, countryVal, "countryrow"));
   if (S.countryEdit && editable) rows.push(countryPicker(S, A, O, { pend, current: next }));
 
   // The outside lookup only where its address is no secret: Tor off, as
@@ -1934,7 +1934,7 @@ export function locationRows(S, A, O, { row, sw, can, act }) {
   if (can("outside_lookup") && (on || !st.tor.enabled || noAddress)) {
     // What it gives away, said the same with the switch on or off
     // (rc.18: "Leave this off unless…" beside a switch that was on).
-    rows.push(row(OUTSIDE_TITLE, `${on ? "Outside" : "When on, outside"} services see ${O.this}'s internet address if it can't find it by itself.`,
+    rows.push(row(OUTSIDE_TITLE, tr`${on ? "Outside" : "When on, outside"} services see ${O.this}'s internet address if it can't find it by itself.`,
       sw("outside_lookup", on, OUTSIDE_TITLE)));
   }
 
@@ -1942,10 +1942,10 @@ export function locationRows(S, A, O, { row, sw, can, act }) {
   // a data center, whose address is public (D159). Shown while Show my
   // location is on, or while it is on by itself.
   if ((next || (!known && L.continent)) && (locOn || countryOn)) {
-    const words = !known ? "When on, daily reports name your country too."
-      : L.dc ? (showOn ? "On by default here, since a data center's address is public." : `When on, daily reports name ${next.name} too, as a data center's do by default.`)
-        : `When on, daily reports name ${next.name} too.`;
-    rows.push(row("Show my country", words, sw("publish_country", !!cfg.publish_country, "Show my country")));
+    const words = !known ? tr("When on, daily reports name your country too.")
+      : L.dc ? (showOn ? tr("On by default here, since a data center's address is public.") : tr`When on, daily reports name ${next.name} too, as a data center's do by default.`)
+        : tr`When on, daily reports name ${next.name} too.`;
+    rows.push(row(tr("Show my country"), words, sw("publish_country", !!cfg.publish_country, "Show my country")));
   }
 
   // 4. What daily reports show now, and what they show once a change the
@@ -1957,9 +1957,9 @@ export function locationRows(S, A, O, { row, sw, can, act }) {
   // Why "data center" ("Hetzner?"): the company that
   // owns the address, which no report names (D159).
   const dcWhy = L.dc && L.tier1 ? `${L.provider ? `${L.provider}, a hosting company,` : "A hosting company"} owns ${O.this}'s address, so it counts as a data center.` : null;
-  rows.push(row("Daily reports show now", waits ? `${afterWords} ${NEXT_START}.` : dcWhy, h("span.valnow", nowWords), "nowrow"));
+  rows.push(row(tr("Daily reports show now"), waits ? `${afterWords} ${NEXT_START}.` : dcWhy, h("span.valnow", nowWords), "nowrow"));
   // 5. What else every report carries.
-  rows.push(row("Also in daily reports", alsoInReports(), null, "alsorow"));
+  rows.push(row(tr("Also in daily reports"), alsoInReports(), null, "alsorow"));
   return rows;
 }
 
@@ -1968,9 +1968,9 @@ export function locationRows(S, A, O, { row, sw, can, act }) {
 // country and no guess from the time zone (rc.5: "don't make Greece
 // the guess"; the zone said Asia for Athens, as in B2).
 function countryPicker(S, A, O, { pend, current }) {
-  const input = h("input#countryq.input", { type: "search", autocomplete: "off", spellcheck: "false", "aria-label": "Search for your country", placeholder: "Start typing your country" });
+  const input = h("input#countryq.input", { type: "search", autocomplete: "off", spellcheck: "false", "aria-label": tr("Search for your country"), placeholder: tr("Start typing your country") });
   input.value = S.countryQ || "";
-  const list = h("ul.list.tight.picklist.mt12", { id: "countrylist", "aria-label": "Countries", "aria-live": "polite" });
+  const list = h("ul.list.tight.picklist.mt12", { id: "countrylist", "aria-label": tr("Countries"), "aria-live": "polite" });
   const close = () => { S.countryEdit = false; S.countryStray = false; S.countryQ = ""; A.rerender(); };
   const write = async (code) => {
     const cmd = { command: "configure", country: code };
@@ -1999,14 +1999,14 @@ function countryPicker(S, A, O, { pend, current }) {
     close();
   };
   // The whole row is the button: one tap on a phone, no column of buttons.
-  const item = (c) => h("li", h("button.pick", { type: "button", "aria-label": `Choose ${c.name}`, onclick: () => write(c.code) },
-    icon("globe", "g dim"), h("span.pickwho", h("b", c.name), h("span.cap", `${CONTINENT_NAME[c.continent]} · ${c.code}`)), h("span.pickgo", "Choose")));
+  const item = (c) => h("li", h("button.pick", { type: "button", "aria-label": tr`Choose ${c.name}`, onclick: () => write(c.code) },
+    icon("globe", "g dim"), h("span.pickwho", h("b", c.name), h("span.cap", `${CONTINENT_NAME[c.continent]} · ${c.code}`)), h("span.pickgo", tr("Choose"))));
   const fill = () => {
     S.countryQ = input.value;
     clear(list);
     const found = findCountries(input.value);
     found.forEach((c) => list.appendChild(item(c)));
-    if (input.value.trim() && !found.length) list.appendChild(h("li.cap", "No country by that name. Try its two-letter code."));
+    if (input.value.trim() && !found.length) list.appendChild(h("li.cap", tr("No country by that name. Try its two-letter code.")));
   };
   input.addEventListener("input", fill);
   fill();
@@ -2014,8 +2014,8 @@ function countryPicker(S, A, O, { pend, current }) {
   return h("div.pastebox", { id: "countrypicker" },
     h("div.mt12", input), list,
     h("div.btns.mt12",
-      current && (S.setup.settings || {}).country ? btn("Remove my country", { cls: "btn-sm btn-ghost", on: () => write("") }) : null,
-      h("button.btn.btn-sm.btn-quiet", { type: "button", onclick: close }, "Cancel")));
+      current && (S.setup.settings || {}).country ? btn(tr("Remove my country"), { cls: "btn-sm btn-ghost", on: () => write("") }) : null,
+      h("button.btn.btn-sm.btn-quiet", { type: "button", onclick: close }, tr("Cancel"))));
 }
 
 // Settings › Ethereum: the servers in use, each with its live state
@@ -2049,17 +2049,17 @@ export function serverRows(S) {
     return live ? live.state || (live.healthy ? "OK" : "FAILING") : "NOT_ASKED";
   };
   const mark = (e) => {
-    if (e.role === "logs" && !unchecked) return h("span.mark", icon("ring", "g dim"), "Not used");
+    if (e.role === "logs" && !unchecked) return h("span.mark", icon("ring", "g dim"), tr("Not used"));
     const live = st.data.servers.find((x) => x.name === e.name && x.role === e.role) || (e.role.startsWith("own-") ? st.data.servers.find((x) => x.role === e.role) : null);
     const why = live && live.last_error ? { title: live.last_error } : {};
     return {
-      OK: h("span.mark.ok", why, icon("check"), "Answering"),
-      SLOW: h("span.mark", why, icon("info", "g dim"), "Slow"),
-      FAILING: h("span.mark", why, icon("alert", "g bad"), "Failing"),
-      TOR_REFUSED: h("span.mark", why, icon("alert", "g bad"), "Refuses Tor"),
-    }[stateOf(e)] || h("span.mark", icon("ring", "g dim"), torWait ? "Waiting for Tor" : "Not asked yet");
+      OK: h("span.mark.ok", why, icon("check"), tr("Answering")),
+      SLOW: h("span.mark", why, icon("info", "g dim"), tr("Slow")),
+      FAILING: h("span.mark", why, icon("alert", "g bad"), tr("Failing")),
+      TOR_REFUSED: h("span.mark", why, icon("alert", "g bad"), tr("Refuses Tor")),
+    }[stateOf(e)] || h("span.mark", icon("ring", "g dim"), torWait ? tr("Waiting for Tor") : tr("Not asked yet"));
   };
-  const list = h("ul.list.tight.peerlist.srvlist.mt12", { "aria-label": "Ethereum servers in use" },
+  const list = h("ul.list.tight.peerlist.srvlist.mt12", { "aria-label": tr("Ethereum servers in use") },
     entries.map((e) => h("li.peerrow", icon("eth", "g dim"),
       h("div.peerwho", h("b", SERVER_NAMES[e.name] || e.name), h("span.srvline", `${ROLE_WORDS[e.role] || e.role} · `, h("span.mono", host(e.url)))),
       h("div.peeract", mark(e)))));
@@ -2075,20 +2075,25 @@ export function serverRows(S) {
   const slow = states.filter((x) => x === "SLOW").length;
   const asked = states.filter((x) => x !== "NOT_ASKED").length;
   const parts = !asked ? [torWait ? "waiting for Tor" : "not asked yet"]
-    : [ok ? (ok === pub.length ? "all answering" : `${ok} answering`) : null, slow ? `${slow} slow` : null, bad ? `${bad} failing` : null, asked < pub.length ? `${pub.length - asked} not asked yet` : null].filter(Boolean);
+    : [ok ? (ok === pub.length ? "all answering" : tr`${ok} answering`) : null, slow ? tr`${slow} slow` : null, bad ? tr`${bad} failing` : null, asked < pub.length ? tr`${pub.length - asked} not asked yet` : null].filter(Boolean);
   const chosen = !!(cfg.servers && cfg.servers.length);
-  const summary = !pub.length ? "Your own node" : `${plural(pub.length, chosen ? "server" : "public server")} · ${parts.join(", ")}`;
+  const summary = !pub.length ? tr("Your own node") : `${plural(pub.length, chosen ? "server" : "public server")} · ${parts.join(", ")}`;
   // Their names are their own, said above the list (
   // "MEV Blocker" sounded like a trading bot or a hacking tool).
   // Through Tor only where Tor is the way out here (never without Tor on
   // this network).
   const torEth = torIsTheWay(st) && st.tor.ethereum !== false;
+  // The summary counts every public role. An archive or beacon reply
+  // tells us nothing about requests for current execution data.
+  const current = entries.filter((e) => e.role === "execution" || e.role === "own-execution");
+  const failed = current.length > 0 && current.every((e) => ["FAILING", "TOR_REFUSED"].includes(stateOf(e)));
   return { summary, bad: bad > 0,
     list: h("div.srvopen", { id: "serverlist" },
+      failed ? h("p.small", "Every server for current Ethereum data failed its last check. Block confirmations and older data have separate checks.") : null,
       // What they are, once ("MEV Blocker" read as a
       // trading bot; "the services' own names" told no one anything).
       // 6529's own node is one of them, through its gateway (D154).
-      h("p.small", `These are public Ethereum servers anyone can use. ${machine(S).This} only reads from them${torEth ? ", through Tor," : ""} and sends no transactions.${pub.some((e) => e.name.startsWith("6529")) ? " 6529's own Ethereum node is among them, named 6529." : ""}`), list) };
+      h("p.small", tr`These are public Ethereum servers anyone can use. ${machine(S).This} only reads from them${torEth ? ", through Tor," : ""} and sends no transactions.${pub.some((e) => e.name.startsWith("6529")) ? " 6529's own Ethereum node is among them, named 6529." : ""}`), list) };
 }
 
 // The Servers row's line (14 Nov), by how requests are sent, in
@@ -2099,9 +2104,9 @@ export function serverRows(S) {
 // checked either way.
 export function serverWords(S) {
   const cfg = (S.setup && S.setup.settings) || {};
-  if (cfg.servers && cfg.servers.length) return `You chose ${plural(cfg.servers.length, "server")}: ${cfg.servers.map((x) => x.split("=")[0]).join(", ")}. Every answer is checked.`;
-  if (cfg.own_node) return "Your own node answers first, then these, and every answer is checked.";
-  return "Each request for blocks goes to one at random, and every answer is checked.";
+  if (cfg.servers && cfg.servers.length) return tr`You chose ${plural(cfg.servers.length, "server")}: ${cfg.servers.map((x) => x.split("=")[0]).join(", ")}. Every answer is checked.`;
+  if (cfg.own_node) return tr("Your own node answers first, then these, and every answer is checked.");
+  return tr("Each request for blocks goes to one at random, and every answer is checked.");
 }
 
 // Ethereum's state in one row sentence (docs/ui-words.md): how fresh the
@@ -2110,7 +2115,7 @@ export function serverWords(S) {
 export function ethLine(S, e) {
   const age = blockAge(S.status, S.now ? S.now() : S.status.now_unix);
   // Checks failing in a row: the node's words (DataView.failing).
-  if (e.state === "done" && !(S.status.data.failing && S.status.data.failing.words)) return age != null ? `Checked up to ${agoWords(age)} ago.` : "Up to date.";
+  if (e.state === "done" && !(S.status.data.failing && S.status.data.failing.words)) return age != null ? tr`Checked up to ${agoWords(age)} ago.` : tr("Up to date.");
   return e.lean || e.detail;
 }
 
@@ -2129,13 +2134,13 @@ function updateRow(S, A, can) {
     // Update's words for a list another validator passes on ("strangers passing releases sounds risky").
     // The fixed sentence in the row, the rest behind its How?
     // (41 words in a row).
-    h("div", h("b", "Check for new releases"), h("span", `Asks 6529.io for 6529's signed list of releases once an hour${tor ? ", through Tor at home" : ""}.`)),
+    h("div", h("b", tr("Check for new releases")), h("span", tr`Asks ${"6529.io"} for 6529's signed list of releases once an hour${tor ? ", through Tor at home" : ""}.`)),
     h("div.val", switchEl(shown, async (v) => {
       S.updCheckPending = v;
-      await A.control({ command: "configure", update_check: v }, v ? "The validator now asks 6529.io for new releases." : "The validator no longer asks 6529.io. The release list can still reach it from other validators.");
+      await A.control({ command: "configure", update_check: v }, v ? tr`The validator now asks ${"6529.io"} for new releases.` : tr`The validator no longer asks ${"6529.io"}. The release list can still reach it from other validators.`);
       S.updCheckPending = null;
       A.rerender();
-    }, !can("update_check"), "Check for new releases")));
+    }, !can("update_check"), tr("Check for new releases"))));
 }
 // "Install updates automatically" (`[update] auto`; the automatic
 // updates plan): the row's words with the switch on and off, and the line
@@ -2159,7 +2164,7 @@ export const AUTO_AGAIN = "Automatic updates download it again by themselves lat
 // (service_sm::auto::VOTE_CHECK, which auto14.test.mjs holds them to).
 export const VOTE_CHECK = "This validator checks it through its first day's vote, about ";
 // That line, the time in the holder's zone, as every time on the page.
-export const voteCheckWords = (c, now) => `${c.version} is installed. ${VOTE_CHECK}${hereFrom(c.at_unix, now)}.`;
+export const voteCheckWords = (c, now) => tr`${c.version} is installed. ${VOTE_CHECK}${hereFrom(c.at_unix, now)}.`;
 // A newer release downloaded meanwhile waits for that check
 // (service_sm::auto::INSTALL_WAIT), in the holder's time.
 export const INSTALL_WAIT = "It installs once this validator has checked ";
@@ -2170,14 +2175,14 @@ export const installWaitWords = (c, now) => `${INSTALL_WAIT}${c.version} through
 export function autoWaits(w) {
   const t = String(w || "").trim();
   if (!t) return VOTE_WAIT;
-  const said = /^(after|once|when|until|before|at)\b/i.test(t) ? `It installs by itself ${t.charAt(0).toLowerCase()}${t.slice(1)}` : t;
+  const said = /^(after|once|when|until|before|at)\b/i.test(t) ? tr`It installs by itself ${t.charAt(0).toLowerCase()}${t.slice(1)}` : t;
   return /[.!?]$/.test(said) ? said : `${said}.`;
 }
 
 // Settings › About: the automatic updates switch, in effect at once like
 // the check's above it. Only where this install updates by itself
 // (UpdateView.auto: not a development build, an archive unpacked by hand,
-// the AppImage or a Mac set up in Terminal). While the check is off it can
+// a shared AppImage or a Mac set up in Terminal). While the check is off it can
 // be turned off but not on, and says why; while the updater can't install
 // here, its line takes the promise's place.
 function autoRow(S, A, can) {
@@ -2190,26 +2195,29 @@ function autoRow(S, A, can) {
   // off with the check off: why it can't go on, under the words.
   // The app's own words first, when it couldn't set the updater up (rc.26).
   const blocked = appUpdaterFailed(S) || (a.state === "BLOCKED" && a.blocked ? a.blocked : null);
-  const words = !shown ? AUTO_OFF_WORDS : !check ? AUTO_NEEDS_CHECK : blocked || AUTO_ON_WORDS;
+  const image = u.install === "appimage";
+  const onWords = image ? "Stop and reopen the validator after it replaces the AppImage." : AUTO_ON_WORDS;
+  const offWords = image ? "Download each new AppImage from the Update page." : AUTO_OFF_WORDS;
+  const words = !shown ? offWords : !check ? AUTO_NEEDS_CHECK : blocked || onWords;
   return h("div.setrow.updrow", { id: "update-auto" },
-    h("div", h("b", "Install updates automatically"), h("span", words), !check && !shown ? h("span.autonote", AUTO_NEEDS_CHECK) : null),
+    h("div", h("b", tr("Install updates automatically")), h("span", words), !check && !shown ? h("span.autonote", AUTO_NEEDS_CHECK) : null),
     h("div.val", switchEl(shown, async (v) => {
       S.updAutoPending = v;
       // On: what the updater's last status says blocks it, if anything
       // (the node passes it on while off).
-      await A.control({ command: "configure", update_auto: v }, v ? (a.blocked ? `Automatic updates are on. ${a.blocked}` : "Automatic updates are on.") : "You now install each update yourself, from the Update page.");
+      await A.control({ command: "configure", update_auto: v }, v ? (a.blocked ? `Automatic updates are on. ${a.blocked}` : "Automatic updates are on.") : image ? offWords : "You now install each update yourself, from the Update page.");
       S.updAutoPending = null;
       A.rerender();
-    }, (!check && !shown) || !can("update_auto"), "Install updates automatically")));
+    }, (!check && !shown) || !can("update_auto"), tr("Install updates automatically"))));
 }
 // About's newest release: a link to Update when it's another one; when
 // it was checked is Update's to say.
 function newestRow(S) {
   const u = updateView(S);
   if (!u || !u.latest) return null;
-  return [h("dt", "Newest release"), h("dd", u.newer ? h("a", { href: "/update", "data-nav": "" }, `${u.latest} is available`) : "This one"),
+  return [h("dt", tr("Newest release")), h("dd", u.newer ? h("a", { href: "/update", "data-nav": "" }, tr`${u.latest} is available`) : tr("This one")),
     // Every release's notes, as the node keeps them (notes.js).
-    h("dt", "Release notes"), h("dd", h("a", { href: "/releases", "data-nav": "" }, "Every release, newest first"))];
+    h("dt", tr("Release notes")), h("dd", h("a", { href: "/releases", "data-nav": "" }, tr("Every release, newest first")))];
 }
 
 // Settings › Appearance: UTC, or this computer's time beside it (B134: a
@@ -2223,14 +2231,14 @@ function timeRow(S, A, can) {
   const on = S.localTimePending != null ? S.localTimePending : localTimeOf(S.setup);
   return h("div.setrow", { id: "time-shown" },
     // What it does in the row's second line, no How? (rc.18).
-    h("div", h("b", "Show this computer's time"), h("span", "Off by default, so a screenshot doesn't show your time zone."), h("span", "When on, times show in local time, with UTC beside them.")),
+    h("div", h("b", tr("Show this computer's time")), h("span", tr("Off by default, so a screenshot doesn't show your time zone.")), h("span", tr("When on, times show in local time, with UTC beside them."))),
     h("div.val", switchEl(on, async (v) => {
       S.localTimePending = v;
       A.rerender();
       const r = await A.control({ command: "configure", local_time: v }, v ? "Times now show in this computer's time, with UTC beside them." : "Times now show in UTC.");
       if (!r) S.localTimePending = null;
       A.rerender();
-    }, false, "Show this computer's time")));
+    }, false, tr("Show this computer's time"))));
 }
 
 // A saved change the running validator hasn't taken yet: a switch or the
@@ -2256,28 +2264,28 @@ function proxyRows(S, A, cfg, tw, row, act) {
   // that one is used, not where.
   const set = tw.proxyUrl || null;
   const sys = tw.systemProxy;
-  const words = set ? `Tor goes through the proxy at ${proxyAddress(set)}.` : tw.proxy ? "Tor goes through a proxy you set."
-    : "None. Tor connects without one.";
+  const words = set ? tr`Tor goes through the proxy at ${proxyAddress(set)}.` : tw.proxy ? tr("Tor goes through a proxy you set.")
+    : tr("None. Tor connects without one.");
   // Saved for the next start (a validator with its own onion service).
   const saved = S.setup && S.setup.settings_saved;
   // settings_saved is there only when the file differs: no tor_proxy in
   // it is none.
   const next = saved ? saved.tor_proxy || null : undefined;
   const pending = next !== undefined && next !== set && !(next === null && !tw.proxy)
-    ? h("p.cap.mt8", next ? `Tor goes through the proxy at ${proxyAddress(next)} from the next start.` : "Tor connects without a proxy from the next start.") : null;
+    ? h("p.cap.mt8", next ? tr`Tor goes through the proxy at ${proxyAddress(next)} from the next start.` : tr("Tor connects without a proxy from the next start.")) : null;
   const box = S.proxyEdit ? (() => {
-    const inp = h("input.input", { type: "text", spellcheck: "false", id: "torproxy", "aria-label": "Proxy for Tor", placeholder: "127.0.0.1:7890, or socks5://127.0.0.1:7891" });
+    const inp = h("input.input", { type: "text", spellcheck: "false", id: "torproxy", "aria-label": tr("Proxy for Tor"), placeholder: "127.0.0.1:7890, or socks5://127.0.0.1:7891" });
     inp.value = set || sys || "";
     return h("div.pastebox", inp,
-      h("div.btns.mt12", btn("Save proxy", { cls: "btn-sm btn-primary", on: async () => { const r = await setProxy(A, inp.value.trim(), "Tor goes through this proxy now."); if (r) S.proxyEdit = false; A.rerender(); } }),
-        set ? btn("Stop using it", { cls: "btn-sm btn-ghost", on: async () => { await setProxy(A, "", "Tor connects directly again."); S.proxyEdit = false; A.rerender(); } }) : null,
-        h("button.btn.btn-sm.btn-quiet", { type: "button", onclick: () => { S.proxyEdit = false; A.rerender(); } }, "Cancel")));
+      h("div.btns.mt12", btn(tr("Save proxy"), { cls: "btn-sm btn-primary", on: async () => { const r = await setProxy(A, inp.value.trim(), "Tor goes through this proxy now."); if (r) S.proxyEdit = false; A.rerender(); } }),
+        set ? btn(tr("Stop using it"), { cls: "btn-sm btn-ghost", on: async () => { await setProxy(A, "", "Tor connects directly again."); S.proxyEdit = false; A.rerender(); } }) : null,
+        h("button.btn.btn-sm.btn-quiet", { type: "button", onclick: () => { S.proxyEdit = false; A.rerender(); } }, tr("Cancel"))));
   })() : null;
   return [
-    row("Proxy for Tor", words, [set || tw.proxy ? h("span.mark.ok", icon("check"), "Set") : null, admin && !S.proxyEdit ? act(set ? "Change" : "Set a proxy", () => { S.proxyEdit = true; A.rerender(); }) : null]),
+    row(tr("Proxy for Tor"), words, [set || tw.proxy ? h("span.mark.ok", icon("check"), tr("Set")) : null, admin && !S.proxyEdit ? act(set ? tr("Change") : tr("Set a proxy"), () => { S.proxyEdit = true; A.rerender(); }) : null]),
     pending,
     box,
-    sys && sys !== set && admin ? h("p.cap.mt8", { id: "systemproxy" }, `This computer's proxy: ${proxyAddress(sys)}. `, btn("Use it", { cls: "btn-sm btn-ghost", on: () => setProxy(A, sys, "Tor goes through this computer's proxy now.") })) : null,
+    sys && sys !== set && admin ? h("p.cap.mt8", { id: "systemproxy" }, tr`This computer's proxy: ${proxyAddress(sys)}. `, btn(tr("Use it"), { cls: "btn-sm btn-ghost", on: () => setProxy(A, sys, "Tor goes through this computer's proxy now.") })) : null,
   ];
 }
 
@@ -2298,6 +2306,17 @@ export const AWAKE_TITLE = "Keep this computer awake while plugged in";
 export const AWAKE_LINE = "It signs and votes all day, and the screen still turns off.";
 export const AWAKE_LAPTOP = "On battery or with the lid closed, it sleeps as usual.";
 export const FILEVAULT = "After a restart, this Mac waits for your password to start.";
+
+function ageLabel(age) {
+  const { locale } = language();
+  if (!locale.startsWith("en-") && Number.isFinite(age) && typeof Intl.RelativeTimeFormat === "function") {
+    const time = new Intl.RelativeTimeFormat(locale);
+    const seconds = Math.max(0, Math.round(age));
+    const ago = seconds < 60 ? time.format(-seconds, "second") : time.format(-Math.floor(seconds / 60), "minute");
+    return "· " + tr`Its newest block is from ${ago}.`;
+  }
+  return `· newest block ${elapsedWords(age * 1000)} old`;
+}
 
 export function settings(S, A, sub) {
   const st = S.status;
@@ -2333,7 +2352,7 @@ export function settings(S, A, sub) {
     const later = field in pend ? pend[field] : savedOf(field, on);
     const waits = later !== undefined ? later : !!on;
     const shown = field in busy ? busy[field] : waits;
-    return [waits !== !!on && !(field in busy) ? h("span.mark", icon("info", "g dim"), waits ? "On from the next start" : "Off from the next start") : null,
+    return [waits !== !!on && !(field in busy) ? h("span.mark", icon("info", "g dim"), waits ? tr("On from the next start") : tr("Off from the next start")) : null,
       switchEl(shown, async (v) => {
         // A second press writes the running value back: the change undone.
         busy[field] = v;
@@ -2347,12 +2366,12 @@ export function settings(S, A, sub) {
   const act = (label, on) => h("button.btn.btn-sm.btn-ghost", { type: "button", onclick: on }, label);
   const sec = sub === "access" ? "Access" : "Privacy";
   // Sections on this page, then the pages Settings opens (with an arrow).
-  const nav = h("nav.setnav", { "aria-label": "Settings sections" }, ["Privacy", "Peers", "Ethereum", "Your key", "Appearance", "Where it lives", "About", "Advanced", O.This, "Access", "Updates", "Leave"].map((x) => {
+  const nav = h("nav.setnav", { "aria-label": tr("Settings sections") }, ["Privacy", "Peers", "Ethereum", "Your key", "Appearance", "Where it lives", "About", "Advanced", O.This, "Access", "Updates", "Leave"].map((x) => {
     // This machine's status page is the top bar's chip, hidden on a phone,
     // so Settings links it too (B59).
     const away = x === "Access" || x === "Leave" || x === "Updates" || x === O.This;
     const href = x === O.This ? "/this" : x === "Access" ? "/settings/access" : x === "Leave" ? "/leave" : x === "Updates" ? "/update" : `/settings${x === "Privacy" ? "" : "#" + x.toLowerCase().replace(/ /g, "-")}`;
-    return h("a", { class: [x === sec ? "on" : null, away ? "away" : null].filter(Boolean).join(" ") || null, href, "data-nav": href.includes("#") ? null : "", "aria-current": x === sec ? "page" : null }, x, away ? icon("arrow", "g") : null);
+    return h("a", { class: [x === sec ? "on" : null, away ? "away" : null].filter(Boolean).join(" ") || null, href, "data-nav": href.includes("#") ? null : "", "aria-current": x === sec ? "page" : null }, x === O.This ? x : tr(x), away ? icon("arrow", "g") : null);
   }));
   // The port this page answers on, for the SSH line (it
   // said 6529 whatever the node's port; B130: each install has its own).
@@ -2380,7 +2399,7 @@ export function settings(S, A, sub) {
     // The SSH card (Linux and a Pi) says where the commands are; a screen
     // without it says so in the line.
     const sshCard = O.os !== "win" && O.os !== "mac";
-    const advanced = () => h("a", { href: "/settings#advanced", "data-nav": "" }, "Settings, under Advanced");
+    const advanced = () => h("a", { href: "/settings#advanced", "data-nav": "" }, tr("Settings, under Advanced"));
     // Windows (rc.27): its firewall blocks other devices until the automatic
     // updater's task adds a rule as SYSTEM, at startup and every 15 minutes
     // (validator firewall.rs; session firewall). Said only while phones
@@ -2404,8 +2423,8 @@ export function settings(S, A, sub) {
     // once within 5 minutes (auth.rs NETWORK_LOGIN_TTL, LOCAL_LOGIN_TTL).
     const linkDay = "Each link works once, within 5 minutes.";
     const after = !waits ? `${linkDay} ${lasts}` : updaterRuns ? `${linkDay} ${waits}` : waits;
-    const blocked = fw === "blocked" ? h("p.cap", icon("alert", "g bad"), " Windows Firewall still blocks phones, because the validator couldn't add its rule.") : null;
-    panels = [h("div.card", h("span.label", "Access"),
+    const blocked = fw === "blocked" ? h("p.cap", icon("alert", "g bad"), tr(" Windows Firewall still blocks phones, because the validator couldn't add its rule.")) : null;
+    panels = [h("div.card", h("span.label", tr("Access")),
       // The switch shows what was saved, and says when it applies; a second
       // press undoes it (it showed Off after "Saved" and
       // could not be turned back).
@@ -2415,18 +2434,18 @@ export function settings(S, A, sub) {
       // over plain HTTP. The row keeps to two short lines (ui-words.md); how
       // a phone gets in, and for how long, is in the line under it.
       row("Open this page from your phone or another computer at home", "When on, browsers on private and local networks can open it too. Its traffic isn't encrypted, so use it only on networks you trust.", [lanPending != null ? h("span.mark", icon("info", "g dim"), lanPending ? "On from the next start" : "Off from the next start") : null, switchEl(lanShown, (v) => { S.lanPending = v === lanNow ? null : v; A.control({ command: "configure", ui_lan: v }, v === lanNow ? "The setting is back as it was." : `Saved. It turns ${v ? "on" : "off"} the next time the validator service starts, ${nextStartWhen(S, O)}.`); }, !can("ui_lan"), "Open this page on the home network")]),
-      dc ? h("div.mt8", h("p.cap", `It answers only on ${O.this}'s private network`, lanAt ? [", at ", lanAt] : null, ".", sshCard ? null : " The safe way in is an SSH tunnel.", waits ? ` ${waits}` : null), blocked)
+      dc ? h("div.mt8", h("p.cap", tr`It answers only on ${O.this}'s private network`, lanAt ? [", at ", lanAt] : null, ".", sshCard ? null : tr(" The safe way in is an SSH tunnel."), waits ? ` ${waits}` : null), blocked)
         // With it off, the phone's line says when it applies (rc.26:
         // it read as true under a switch that was off on Linux).
-        : O.rack || O.os === "linux" || O.os === "pi" ? h("p.cap.mt8", ...(lanNow ? [...opens, ", which the validator prints."] : ["Once it's on, a phone opens it with a one-time link, which the validator prints."]), sshCard ? null : [" The commands are in ", advanced(), "."])
+        : O.rack || O.os === "linux" || O.os === "pi" ? h("p.cap.mt8", ...(lanNow ? [...opens, ", which the validator prints."] : ["Once it's on, a phone opens it with a one-time link, which the validator prints."]), sshCard ? null : [tr(" The commands are in "), advanced(), "."])
           // The button only once the page answers at home (
           // it sat under a switch that was off).
           : lanNow ? h("div.mt8", blocked || h("p.cap", ...opens, `, made here. ${after}`), deviceLinks(S, A, null, false, { otherOnly: true, said: true }))
-            : h("p.cap.mt8", "Make each phone's link here once it's on."),
-      h("hr.rule"), h("span.label", "Devices that can open this page"),
+            : h("p.cap.mt8", tr("Make each phone's link here once it's on.")),
+      h("hr.rule"), h("span.label", tr("Devices that can open this page")),
       h("ul.list.tight", h("li", icon(O.icon, "g dim"), h("span", h("b", O.This), " · always")))),
       // SSH and sudo only where they are this system's words (Linux commands on a Windows PC).
-      sshCard ? h("div.card.mt20", h("span.label", "On a computer with no screen"), h("p.small", dc ? "An SSH tunnel is the safe way in. The commands are in " : "Open it through SSH. The commands are in ", advanced(), ".")) : null];
+      sshCard ? h("div.card.mt20", h("span.label", tr("On a computer with no screen")), h("p.small", dc ? tr("An SSH tunnel is the safe way in. The commands are in ") : tr("Open it through SSH. The commands are in "), advanced(), ".")) : null];
   } else {
     // "Add bridges" on the Tor screens lands here with the box open: how to
     // get bridge lines by hand and where they go.
@@ -2435,13 +2454,13 @@ export function settings(S, A, sub) {
     // bad_bridges), each by its start and why, and one click removes them
     // (no restart: the validator already runs without them).
     const badLines = (saved ? saved.bad_bridges : cfg.bad_bridges) || [];
-    const badWhy = (b) => (b.why === "WEB_ADDRESS" ? "The address of the page that gives bridge lines, not a line itself."
-      : b.why === "TRANSPORT" ? `Needs ${b.transport}, which this validator doesn't have.`
-        : b.why === "NO_PROGRAM" ? `Needs ${b.transport}, and Tor's bridge program isn't beside the validator.` : "Tor can't read it as a bridge line.");
+    const badWhy = (b) => (b.why === "WEB_ADDRESS" ? tr("The address of the page that gives bridge lines, not a line itself.")
+      : b.why === "TRANSPORT" ? tr`Needs ${b.transport}, which this validator doesn't have.`
+        : b.why === "NO_PROGRAM" ? tr`Needs ${b.transport}, and Tor's bridge program isn't beside the validator.` : tr("Tor can't read it as a bridge line."));
     const badCard = badLines.length && can("bridges") ? h("div.card.tight.bad-card.mt12", { id: "bridges-skipped" },
-      h("b.bad", badLines.length === 1 ? "Tor skips a bridge line it can't use." : `Tor skips ${badLines.length} bridge lines it can't use.`),
+      h("b.bad", badLines.length === 1 ? tr("Tor skips a bridge line it can't use.") : tr`Tor skips ${badLines.length} bridge lines it can't use.`),
       h("ul.list.tight.mt8", badLines.map((b) => h("li", h("span", h("span.mono", b.line), h("br"), h("span.small", badWhy(b)))))),
-      h("p.small.mt8", `${O.This} runs without ${badLines.length === 1 ? "it" : "them"}.`),
+      h("p.small.mt8", tr`${O.This} runs without ${badLines.length === 1 ? "it" : "them"}.`),
       h("div.btns.mt12", btn(badLines.length === 1 ? "Remove it" : "Remove them", { cls: "btn-sm btn-primary", on: () => A.control({ command: "configure", remove_bad_bridges: true }, badLines.length === 1 ? "Removed the line." : "Removed the lines.") }))) : null;
     const bridgeBox = [badCard, S.bridgeEdit ? (() => {
       // Plain lines, which BRIDGES_AT gives; from rc.8 obfs4 lines work as
@@ -2450,7 +2469,7 @@ export function settings(S, A, sub) {
       // the box checks each line as it is typed or pasted (lib.js
       // bridgeCheck); the node's refusal at save shows under it too. What
       // was typed stays across the page's redraws.
-      const ta = h("textarea.input", { id: "bridgelines", rows: 4, spellcheck: "false", autocomplete: "off", "aria-label": "Bridge lines, one per line", "aria-describedby": "bridgecheck", placeholder: "192.0.2.10:443 <fingerprint>" });
+      const ta = h("textarea.input", { id: "bridgelines", rows: 4, spellcheck: "false", autocomplete: "off", "aria-label": tr("Bridge lines, one per line"), "aria-describedby": "bridgecheck", placeholder: "192.0.2.10:443 <fingerprint>" });
       ta.value = S.bridgeText || "";
       const said = h("div#bridgecheck", { role: "status", "aria-live": "polite" });
       const show = (m) => { clear(said); if (m) said.appendChild(h("p.fielderr", icon("alert", "g bad"), h("span", m))); };
@@ -2465,18 +2484,18 @@ export function settings(S, A, sub) {
       // Written out, never a link: the page links off this machine only
       // for DB-IP's credit and the feedback wave (assets.rs).
       return h("div.pastebox", { id: "bridges" },
-        h("div.card.tight", h("span.label", "1. Get bridge lines"), h("p.small", "To get some, open this address in a browser and copy the lines it shows. If this network blocks it, open it on another network, such as your phone's."),
+        h("div.card.tight", h("span.label", tr("1. Get bridge lines")), h("p.small", tr("To get some, open this address in a browser and copy the lines it shows. If this network blocks it, open it on another network, such as your phone's.")),
           // The site's name shown, the whole address copied.
-          h("div.copyrow.mt8", h("span.mono", { title: BRIDGES_AT }, BRIDGES_SHOWN), h("button.btn.btn-sm.btn-ghost", { type: "button", "aria-label": "Copy the bridge page's address", onclick: async () => { const ok = await copyText(BRIDGES_AT); A.flash(ok ? "Copied the address. Open it in a browser." : "Couldn't copy here.", !ok); } }, "Copy address"))),
-        h("label.label.mt20", { for: "bridgelines" }, "2. Paste the lines here"),
-        h("p.small", "Paste the lines the bridge page gave you, one per line."), ta, said,
-        h("div.btns.mt12", btn("Save bridges", { cls: "btn-sm btn-primary", on: async () => {
+          h("div.copyrow.mt8", h("span.mono", { title: BRIDGES_AT }, BRIDGES_SHOWN), h("button.btn.btn-sm.btn-ghost", { type: "button", "aria-label": tr("Copy the bridge page's address"), onclick: async () => { const ok = await copyText(BRIDGES_AT); A.flash(ok ? tr("Copied the address. Open it in a browser.") : tr("Couldn't copy here."), !ok); } }, tr("Copy address")))),
+        h("label.label.mt20", { for: "bridgelines" }, tr("2. Paste the lines here")),
+        h("p.small", tr("Paste the lines the bridge page gave you, one per line.")), ta, said,
+        h("div.btns.mt12", btn(tr("Save bridges"), { cls: "btn-sm btn-primary", on: async () => {
           const r = await A.control({ command: "configure", bridges: ta.value.split(/\n+/).map((x) => x.trim()).filter(Boolean) }, null);
           // Refused: the node's words under the box, the lines kept.
           if (r) { S.bridgeEdit = false; S.bridgeText = ""; S.bridgeErr = null; } else { S.bridgeText = ta.value; S.bridgeErr = (S.flashMsg && S.flashMsg[1]) || "That didn't work."; S.flashMsg = null; }
           A.rerender();
         } }),
-          h("button.btn.btn-sm.btn-quiet", { type: "button", onclick: () => { S.bridgeEdit = false; S.bridgeText = ""; S.bridgeErr = null; A.rerender(); } }, "Cancel")));
+          h("button.btn.btn-sm.btn-quiet", { type: "button", onclick: () => { S.bridgeEdit = false; S.bridgeText = ""; S.bridgeErr = null; A.rerender(); } }, tr("Cancel"))));
     })() : null];
     const torCfg = saved && saved.tor_enabled != null ? saved.tor_enabled : cfg.tor_enabled;
     const torOn = torCfg != null ? torCfg : st.tor.enabled;
@@ -2487,31 +2506,31 @@ export function settings(S, A, sub) {
       if (!v && home) { S.torConfirm = true; S.torFocus = true; A.rerender(); return; }
       S.torConfirm = false;
       A.control({ command: "configure", tor_enabled: v }, null);
-    }, !can("tor_enabled"), "Private connection through Tor");
+    }, !can("tor_enabled"), tr("Private connection through Tor"));
     // Opened from Welcome's and Today's "Connect without Tor" too; "Keep
     // Tor on" takes the focus, so Enter cancels.
     if (S.wantHash === "tor-off" && home && torOn && !S.torConfirm) { S.torConfirm = true; S.torFocus = true; }
     if (S.torFocus) { S.torFocus = false; setTimeout(() => { const b = document.getElementById("keeptor"); if (b) b.focus({ preventScroll: true }); }, 0); }
-    const torConfirm = S.torConfirm ? h("div.card.tight.bad-card.mt12", { role: "alertdialog", "aria-label": "Turn Tor off?", id: "tor-off" },
-      h("b.bad", "Turn Tor off on this home machine?"),
-      h("p.small.mt4", `Other validators and the servers ${O.this} reads from would see its internet address. Next to your identity's public signatures, that can link your identity to your home's internet address. Turn it off only where Tor cannot work at all.`),
-      h("div.btns.mt12", btn("Keep Tor on", { cls: "btn-sm btn-primary", id: "keeptor", on: () => { S.torConfirm = false; A.rerender(); } }),
+    const torConfirm = S.torConfirm ? h("div.card.tight.bad-card.mt12", { role: "alertdialog", "aria-label": tr("Turn Tor off?"), id: "tor-off" },
+      h("b.bad", tr("Turn Tor off on this home machine?")),
+      h("p.small.mt4", tr`Other validators and the servers ${O.this} reads from would see its internet address. Next to your identity's public signatures, that can link your identity to your home's internet address. Turn it off only where Tor cannot work at all.`),
+      h("div.btns.mt12", btn(tr("Keep Tor on"), { cls: "btn-sm btn-primary", id: "keeptor", on: () => { S.torConfirm = false; A.rerender(); } }),
         btn("Turn Tor off anyway", { cls: "btn-sm btn-ghost", on: async () => { S.torConfirm = false; await A.control({ command: "configure", tor_enabled: false }, null); A.rerender(); } }))) : null;
     // A change waiting for a restart says so on the row itself
     // (the switch showed off under "✓ Connected").
     const torAfter = torCfg != null && torCfg !== st.tor.enabled;
     const torPending = torAfter
-      ? h("p.cap.mt8", torCfg ? `Tor turns on the next time the validator service starts. ${restartWords(S, O)}` : `Tor turns off the next time the validator service starts.${home ? " This computer's address is then visible." : ""}`) : null;
+      ? h("p.cap.mt8", torCfg ? tr`Tor turns on the next time the validator service starts. ${restartWords(S, O)}` : tr`Tor turns off the next time the validator service starts.${home ? " This computer's address is then visible." : ""}`) : null;
     // What Tor covers here, from the settings ("Ethereum
     // servers can't see" with Ethereum reached directly).
     const torEth = cfg.tor_ethereum != null ? cfg.tor_ethereum : st.tor.ethereum;
     // B119: off on this network only, by the holder's choice, with the way
     // back; a bridge it connected through, named.
     const tw = torWay(S);
-    const torWords = !home ? "Off by default in a data center, where its address is public anyway."
-      : tw.direct ? `You chose to connect without Tor on this network. Elsewhere ${O.this} uses Tor.`
-      : torOn ? (torEth ? `Validators and Ethereum servers can't see where ${O.this} is.` : isTest(S) ? `Other validators can't see where ${O.this} is.` : `Other validators can't see where ${O.this} is. Ethereum servers are reached directly and see its address.`)
-        : "Validators and servers see its internet address, which shows roughly where it is.";
+    const torWords = !home ? tr("Off by default in a data center, where its address is public anyway.")
+      : tw.direct ? tr`You chose to connect without Tor on this network. Elsewhere ${O.this} uses Tor.`
+      : torOn ? (torEth ? tr`Validators and Ethereum servers can't see where ${O.this} is.` : isTest(S) ? tr`Other validators can't see where ${O.this} is.` : tr`Other validators can't see where ${O.this} is. Ethereum servers are reached directly and see its address.`)
+        : tr("Validators and servers see its internet address, which shows roughly where it is.");
     // Server choice (P53 §15.2 step 2): remote servers, and the holder's own
     // node (both of its clients). Every answer is checked either way; the
     // row's line is serverWords'. The list opens from the row's status
@@ -2520,38 +2539,38 @@ export function settings(S, A, sub) {
     const srvToggle = srv ? h("button.srvtoggle", { type: "button", "aria-expanded": S.srvOpen ? "true" : "false", "aria-controls": "serverlist", onclick: () => { S.srvOpen = !S.srvOpen; A.rerender(); } },
       srv.bad ? icon("alert", "g bad") : null, srv.summary, h("i.chev", { "aria-hidden": "true" })) : null;
     const serverBox = S.serverEdit ? (() => {
-      const ta = h("textarea.input", { rows: 4, spellcheck: "false", "aria-label": "Ethereum servers, one per line", placeholder: "One per line: the server's URL, or name=URL. Empty: automatic." });
+      const ta = h("textarea.input", { rows: 4, spellcheck: "false", "aria-label": tr("Ethereum servers, one per line"), placeholder: "One per line: the server's URL, or name=URL. Empty: automatic." });
       // Prefilled with the list in use: the chosen servers, else the
       // automatic ones (rc.3: the box was empty).
       ta.value = (cfg.servers && cfg.servers.length ? cfg.servers : (cfg.server_list || []).filter((e) => e.role === "execution").map((e) => `${e.name}=${e.url}`)).join("\n");
-      return h("div.pastebox", h("p.small", "List the servers this validator reads Ethereum data from, in this order. Every answer is checked, so a bad server can only slow it down."), ta,
+      return h("div.pastebox", h("p.small", tr("List the servers this validator reads Ethereum data from, in this order. Every answer is checked, so a bad server can only slow it down.")), ta,
 
         h("div.btns.mt12", btn("Save servers", { cls: "btn-sm btn-primary", on: async () => { await A.control({ command: "configure", servers: ta.value.split(/\n+/).map((x) => x.trim()).filter(Boolean) }, null); S.serverEdit = false; A.rerender(); } }),
           (cfg.servers && cfg.servers.length) ? btn("Back to automatic", { cls: "btn-sm btn-ghost", on: async () => { await A.control({ command: "configure", servers: [] }, null); S.serverEdit = false; A.rerender(); } }) : null,
-          h("button.btn.btn-sm.btn-quiet", { type: "button", onclick: () => { S.serverEdit = false; A.rerender(); } }, "Cancel")));
+          h("button.btn.btn-sm.btn-quiet", { type: "button", onclick: () => { S.serverEdit = false; A.rerender(); } }, tr("Cancel"))));
     })() : null;
     const ownBox = S.ownEdit ? (() => {
-      const ex = h("input.input", { type: "text", spellcheck: "false", "aria-label": "Execution client URL", placeholder: "Your execution client's URL (usually port 8545)" });
-      const be = h("input.input.mt8", { type: "text", spellcheck: "false", "aria-label": "Consensus client beacon API URL", placeholder: "Your consensus client's beacon API URL (usually port 5052)" });
+      const ex = h("input.input", { type: "text", spellcheck: "false", "aria-label": tr("Execution client URL"), placeholder: tr("Your execution client's URL (usually port 8545)") });
+      const be = h("input.input.mt8", { type: "text", spellcheck: "false", "aria-label": tr("Consensus client beacon API URL"), placeholder: tr("Your consensus client's beacon API URL (usually port 5052)") });
       ex.value = cfg.own_node || "";
       be.value = cfg.own_node_beacon || "";
-      return h("div.pastebox", h("p.small", "Enter both of your node's clients. This validator's signatures then say it read your own node, and it still checks every answer against its own light client."), ex, be,
+      return h("div.pastebox", h("p.small", tr("Enter both of your node's clients. This validator's signatures then say it read your own node, and it still checks every answer against its own light client.")), ex, be,
         h("div.btns.mt12", btn("Save my node", { cls: "btn-sm btn-primary", on: async () => { const r = await A.control({ command: "configure", own_node: ex.value.trim(), own_node_beacon: be.value.trim() }, null); if (r) { S.ownEdit = false; } A.rerender(); } }),
           cfg.own_node ? btn("Stop using it", { cls: "btn-sm btn-ghost", on: async () => { await A.control({ command: "configure", own_node: "" }, null); S.ownEdit = false; A.rerender(); } }) : null,
-          h("button.btn.btn-sm.btn-quiet", { type: "button", onclick: () => { S.ownEdit = false; A.rerender(); } }, "Cancel")));
+          h("button.btn.btn-sm.btn-quiet", { type: "button", onclick: () => { S.ownEdit = false; A.rerender(); } }, tr("Cancel"))));
     })() : null;
-    panels = [h("div.card", { id: "privacy" }, h("span.label", "Privacy"),
-        row("Private connection (Tor)", torWords, [torAfter ? h("span.mark", icon("info", "g dim"), torCfg ? "On from the next start" : "Off from the next start")
+    panels = [h("div.card", { id: "privacy" }, h("span.label", tr("Privacy")),
+        row(tr("Private connection (Tor)"), torWords, [torAfter ? h("span.mark", icon("info", "g dim"), torCfg ? tr("On from the next start") : tr("Off from the next start"))
           : tw.direct ? [h("span.mark", icon("alert", "g bad"), "Off on this network"), S.session.admin ? btn("Use Tor here again", { cls: "btn-sm btn-ghost", on: () => A.control({ command: "use_tor_here" }, `${O.This} uses Tor on this network again.`) }) : null]
-          : tw.ready ? h("span.mark.ok", icon("check"), tw.via && tw.via !== "relays" ? `Connected by ${bridgeName(tw.via)}` : "Connected")
-          : tw.relays ? h("span.mark", icon("alert", "g bad"), "Through your relays")
-          : tw.lost ? h("span.mark", icon("busy", "g you"), "Reconnecting")
-          : tw.offline ? h("span.mark", icon("alert", "g bad"), "No internet")
-          : tw.portal ? h("span.mark", icon("alert", "g bad"), "Sign-in needed")
-          : tw.proxyDown ? h("span.mark", icon("alert", "g bad"), "Proxy not answering")
-          : torStuck(st) ? h("span.mark", icon("alert", "g bad"), "Blocked")
-          : tw.trying && tw.trying !== "relays" ? h("span.mark", icon("busy", "g you"), "Trying bridges")
-          : tw.use === "OFF" && home ? h("span.mark", icon("alert", "g bad"), "Not private") : null, tw.direct ? null : torSwitch], "torrow"),
+          : tw.ready ? h("span.mark.ok", icon("check"), tw.via && tw.via !== "relays" ? tr`Connected by ${bridgeName(tw.via)}` : tr("Connected"))
+          : tw.relays ? h("span.mark", icon("alert", "g bad"), tr("Through your relays"))
+          : tw.lost ? h("span.mark", icon("busy", "g you"), tr("Reconnecting"))
+          : tw.offline ? h("span.mark", icon("alert", "g bad"), tr("No internet"))
+          : tw.portal ? h("span.mark", icon("alert", "g bad"), tr("Sign-in needed"))
+          : tw.proxyDown ? h("span.mark", icon("alert", "g bad"), tr("Proxy not answering"))
+          : torStuck(st) ? h("span.mark", icon("alert", "g bad"), tr("Blocked"))
+          : tw.trying && tw.trying !== "relays" ? h("span.mark", icon("busy", "g you"), tr("Trying bridges"))
+          : tw.use === "OFF" && home ? h("span.mark", icon("alert", "g bad"), tr("Not private")) : null, tw.direct ? null : torSwitch], "torrow"),
         torConfirm, torPending,
         // W10 (13 Nov): Hide which blocks are mine ([tor]
         // hide_block_turns), off by default. A block-sized message every
@@ -2567,7 +2586,7 @@ export function settings(S, A, sub) {
           // What it does and what it costs in the row's two lines, no How?
           // (the row pattern, 14 Nov: one How? a card, the
           // bridges').
-          ? row("Hide which blocks are mine", hideApplies(st) ? [`Every ${slotSeconds(S)} seconds it sends a block or padding, so those messages don't show which blocks are yours.`, `About ${hideUpload(S)} a day more upload, and up to as much more download when blocks are full.`] : hideDoesNothing(st), sw("hide_block_turns", cfg.hide_block_turns, "Hide which blocks are mine"))
+          ? row(tr("Hide which blocks are mine"), hideApplies(st) ? [tr`Every ${slotSeconds(S)} seconds it sends a block or padding, so those messages don't show which blocks are yours.`, tr`About ${hideUpload(S)} a day more upload, and up to as much more download when blocks are full.`] : hideDoesNothing(st), sw("hide_block_turns", cfg.hide_block_turns, "Hide which blocks are mine"))
           : null,
         // A block sent as it was (late, or no peer took the message) showed
         // the account: the row says so, as the privacy line stops saying its
@@ -2579,7 +2598,7 @@ export function settings(S, A, sub) {
         // Welcome's definition (no word said what a
         // bridge is), in the row's line: no How? in Settings, the card's
         // foot link says the rest (rc.18). "an unlisted entrance" read as something illegal.
-        row("Bridges", ["A bridge is a way into Tor that isn't on public lists, so networks that block Tor often miss it.", st.tor.bridges ? `${plural(st.tor.bridges, "bridge")} added, in place of Tor's built-in ones.` : "The validator tries Tor's built-in bridges by itself. Bridges you add here replace them."], can("bridges") ? act(st.tor.bridges ? "Change bridges" : "Add bridges", () => { S.bridgeEdit = true; A.rerender(); }) : h("span.cap", "Not in this version")),
+        row(tr("Bridges"), [tr("A bridge is a way into Tor that isn't on public lists, so networks that block Tor often miss it."), st.tor.bridges ? tr`${plural(st.tor.bridges, "bridge")} added, in place of Tor's built-in ones.` : tr("The validator tries Tor's built-in bridges by itself. Bridges you add here replace them.")], can("bridges") ? act(st.tor.bridges ? tr("Change bridges") : tr("Add bridges"), () => { S.bridgeEdit = true; A.rerender(); }) : h("span.cap", tr("Not in this version"))),
         bridgeBox,
         // Never try Tor's plain relays, where a node offers
         // it (configurable always_bridge). Off by default. Not while the
@@ -2603,14 +2622,14 @@ export function settings(S, A, sub) {
         can("tor_proxy") && home && torOn ? proxyRows(S, A, cfg, tw, row, act) : null,
         // rc.10: a Tor report in one press, what Tor tried on this
         // network, to paste where you ask for help (node-api diagnose.rs).
-        tw.use !== "OFF" && !tw.direct ? row("Tor report", "What Tor tried on this network. Paste it when you ask for help.", S.torReport && S.torReport.text && S.torReport.made_unix ? h("span.cap", `Made at ${here(S.torReport.made_unix)}`) : act(S.torReportBusy ? "Making the report…" : "Make a report", () => makeTorReport(S, A))) : null,
+        tw.use !== "OFF" && !tw.direct ? row(tr("Tor report"), tr("What Tor tried on this network. Paste it when you ask for help."), S.torReport && S.torReport.text && S.torReport.made_unix ? h("span.cap", tr`Made at ${here(S.torReport.made_unix)}`) : act(S.torReportBusy ? tr("Making the report…") : tr("Make a report"), () => makeTorReport(S, A))) : null,
         tw.use !== "OFF" && !tw.direct && (S.torReport || S.torReportBusy) ? h("div.mt12.mb16", torReportBody(S, A)) : null,
         // Your location, one group under its own label (14 Nov), and
         // the card's one link to Help at its foot.
-        h("div.setgroup", { id: "location" }, h("span.label", "Your location"),
+        h("div.setgroup", { id: "location" }, h("span.label", tr("Your location")),
           ...locationRows(S, A, O, { row, sw, can, act }),
-          h("p.cap.mt12", "Daily reports are public. ", helpLink("privacy", null, "What leaves your computer")))),
-      h("div.card.mt20", { id: "ethereum" }, h("span.label", "Ethereum"),
+          h("p.cap.mt12", tr("Daily reports are public. "), helpLink("privacy", null, tr("What leaves your computer"))))),
+      h("div.card.mt20", { id: "ethereum" }, h("span.label", tr("Ethereum")),
         // Where it reads Ethereum and how up to date it is, in a holder's
         // words (B43; 14 Nov: "Ethereum on this computer",
         // "✓ Up to date · checked 18 min ago"). The age is the newest final
@@ -2622,72 +2641,72 @@ export function settings(S, A, sub) {
           const e = ethState(S);
           const fresh = !e.failing && e.state === "done" && !(st.data.failing && st.data.failing.words);
           const age = blockAge(st, S.now ? S.now() : st.now_unix);
-          return row(`Ethereum on ${O.this}`, fresh ? `${O.This} checks the signatures on every Ethereum block, so no server can fake one.` : ethLine(S, e),
-            fresh ? h("span.mark.ok", icon("check"), "Up to date", age != null ? h("span.ethage", `· newest block ${elapsedWords(age * 1000)} old`) : null)
-              : h("span.cap", e.failing ? "Not up to date" : e.right === "behind" ? "Behind" : e.link ? "No server answers" : "Not up to date yet"), "ethrow");
+          return row(tr`Ethereum on ${O.this}`, fresh ? tr`${O.This} checks the signatures on every Ethereum block, so no server can fake one.` : ethLine(S, e),
+            fresh ? h("span.mark.ok", icon("check"), tr("Up to date"), age != null ? h("span.ethage", ageLabel(age)) : null)
+              : h("span.cap", e.failing ? tr("Not up to date") : e.right === "behind" ? tr("Behind") : e.link ? tr("No server answers") : tr("Not up to date yet")), "ethrow");
         })(),
         // A test network reads a recorded history: no server is used
         // ("Automatic: 2 public servers" on a devnet).
-        isTest(S) ? row("Servers", "Not used on a test network, which reads a recorded history instead of Ethereum.", h("span.cap", "Not used"))
-          : row("Servers", [srvToggle, serverWords(S)],
-            can("servers") && !S.serverEdit ? act((cfg.servers && cfg.servers.length) ? "Change servers" : "Use my own servers", () => { S.serverEdit = true; A.rerender(); }) : h("span", (cfg.servers && cfg.servers.length) ? "Chosen" : "Automatic"), "srvrow"),
+        isTest(S) ? row(tr("Servers"), tr("Not used on a test network, which reads a recorded history instead of Ethereum."), h("span.cap", tr("Not used")))
+          : row(tr("Servers"), [srvToggle, serverWords(S)],
+            can("servers") && !S.serverEdit ? act((cfg.servers && cfg.servers.length) ? tr("Change servers") : tr("Use my own servers"), () => { S.serverEdit = true; A.rerender(); }) : h("span", (cfg.servers && cfg.servers.length) ? tr("Chosen") : tr("Automatic")), "srvrow"),
         srv && S.srvOpen ? srv.list : null,
         isTest(S) ? null : serverBox,
         // What the reports say of an own node: its clients and versions
         // while its cross-check passes (node-compute source.rs), else the
         // checked server's name, as without one.
-        row("Your own Ethereum node", cfg.own_node ? `Used first: ${cfg.own_node}${cfg.own_node_beacon ? ` and ${cfg.own_node_beacon}` : ""}.` : "Optional. If you run one, the validator reads from it first, and daily reports say so while it passes the checks.",
-          [cfg.own_node ? h("span.mark.ok", icon("check"), "Set") : null, can("own_node") && !S.ownEdit ? act(cfg.own_node ? "Change" : "Use my node", () => { S.ownEdit = true; A.rerender(); }) : (cfg.own_node ? null : h("span.cap", "Not in this version"))]),
+        row(tr("Your own Ethereum node"), cfg.own_node ? tr`Used first: ${cfg.own_node}${cfg.own_node_beacon ? ` and ${cfg.own_node_beacon}` : ""}.` : tr("Optional. If you run one, the validator reads from it first, and daily reports say so while it passes the checks."),
+          [cfg.own_node ? h("span.mark.ok", icon("check"), tr("Set")) : null, can("own_node") && !S.ownEdit ? act(cfg.own_node ? tr("Change") : tr("Use my node"), () => { S.ownEdit = true; A.rerender(); }) : (cfg.own_node ? null : h("span.cap", tr("Not in this version")))]),
         ownBox,
         // A plain reason beside a switch that can't move here (
         // config syntax and a bare "Off").
-        can("python") || cfg.python ? row("A third check (Python)", can("python") ? "Runs the Python reference too. It needs Python 3.10." : "Runs the Python reference too. It is on here.",
+        can("python") || cfg.python ? row(tr("A third check (Python)"), can("python") ? "Runs the Python reference too. It needs Python 3.10." : tr("Runs the Python reference too. It is on here."),
           sw("python", !!cfg.python, "A third check in Python")) : null,
-        h("p.cap.mt12", helpLink("day", "ethereum", "What it reads from Ethereum"))),
+        h("p.cap.mt12", helpLink("day", "ethereum", tr("What it reads from Ethereum")))),
       // Only what this release can set (node api.rs CONFIGURABLE): the key's
       // row, under its own title ("Power and password"
       // over no power and no password setting).
-      h("div.card.mt20", { id: "your-key" }, h("span.label", awake || can("run_before_login") ? "Power and your key" : "Your validator key"),
+      h("div.card.mt20", { id: "your-key" }, h("span.label", awake || can("run_before_login") ? tr("Power and your key") : tr("Your validator key")),
         // rc.27: in effect within seconds, so never "from the next start".
         // Two lines at most: what it does, then why it didn't take, else a
         // laptop's lid.
         awake ? row(AWAKE_TITLE, [AWAKE_LINE, awake.on && awake.problem ? h("span.bad", awake.problem) : awake.laptop ? AWAKE_LAPTOP : null],
           sw("keep_awake", awake.on, AWAKE_TITLE)) : null,
-        O.os === "mac" && can("run_before_login") ? row("Sign even when no one is logged in", "Runs before login, after a power cut. macOS asks you once.", sw("run_before_login", false, "Sign before login")) : null,
+        O.os === "mac" && can("run_before_login") ? row(tr("Sign even when no one is logged in"), tr("Runs before login, after a power cut. macOS asks you once."), sw("run_before_login", false, "Sign before login")) : null,
         // rc.5 keeps the key's password in a file beside the key and never
         // asks for one (B76: no password state), the reason first
         // ("a lock with the key taped to it").
         // The state in the row, the password's file behind its How?
         // ("a password on a sticky note").
-        row("Where it's kept", `On ${O.this} only, with its password in a file beside it, so the validator starts by itself.`),
+        row(tr("Where it's kept"), tr`On ${O.this} only, with its password in a file beside it, so the validator starts by itself.`),
         // The card's one link, at its foot (14 Nov).
-        h("p.cap.mt12", h("a.howmore", { href: "/keys/how", "data-nav": "" }, "How keys work", " ", icon("arrow", "gi")))),
+        h("p.cap.mt12", h("a.howmore", { href: "/keys/how", "data-nav": "" }, tr("How keys work"), " ", icon("arrow", "gi")))),
       // How the page looks, apart from what the validator does.
-      h("div.card.mt20", { id: "appearance" }, h("span.label", "Appearance"),
+      h("div.card.mt20", { id: "appearance" }, h("span.label", tr("Appearance")),
         timeRow(S, A, can),
-        row("Motion", "Text and the circle move into place as a page opens.", switchEl(store("validator.motion") !== "off", (v) => { store("validator.motion", v ? null : "off"); }, false, "Motion")),
-        row("Theme", S.session && S.session.admin ? "The validator keeps your choice." : "This browser remembers your choice.", themeChoice(S, A))),
+        row(tr("Motion"), tr("Text and the circle move into place as a page opens."), switchEl(store("validator.motion") !== "off", (v) => { store("validator.motion", v ? null : "off"); }, false, tr("Motion"))),
+        row(tr("Theme"), S.session && S.session.admin ? tr("The validator keeps your choice.") : tr("This browser remembers your choice."), themeChoice(S, A))),
       whereCard(S, O),
-      h("div.card.mt20", { id: "about" }, h("span.label", "About"),
-        autoInstalls(S) ? h("p.small.mb16", h("b", "Only releases 6529 signed install by themselves."), " Nobody else can change the program on your computer.")
+      h("div.card.mt20", { id: "about" }, h("span.label", tr("About")),
+        autoInstalls(S) ? h("p.small.mb16", h("b", tr("Only releases 6529 signed install by themselves.")), tr(" Nobody else can change the program on your computer."))
           // On, but the updater can't install here now: its line says why.
-          : autoBlocked(S) ? h("p.small.mb16", h("b", "Updates don't install by themselves now."), " The line under Install updates automatically says why.")
-            : h("p.small.mb16", h("b", "You install every update yourself."), " Nobody else, 6529 included, can change the program on your computer."),
+          : autoBlocked(S) ? h("p.small.mb16", h("b", tr("Updates don't install by themselves now.")), tr(" The line under Install updates automatically says why."))
+            : h("p.small.mb16", h("b", tr("You install every update yourself.")), tr(" Nobody else, 6529 included, can change the program on your computer.")),
         updateRow(S, A, can),
         autoRow(S, A, can),
         h("dl.kv",
           // A test network reads no Ethereum, so no date. The deadline with what to do (an expiry date with no next step).
           // The version and its last day, the reason on Updates
           // (a paragraph in a row of facts).
-          h("dt", "Version"), h("dd", versionWords(runningVersion(S))),
+          h("dt", tr("Version")), h("dd", versionWords(runningVersion(S))),
           // No horizon date here (rc.25: only the node's alert says
           // it, from 48 hours before it).
-          updateBy(S) == null ? [h("dt", "Reads"), h("dd", "A recorded test history")] : null,
-          h("dt", "Updates"), h("dd", autoInstalls(S) ? "By themselves, after the day's vote" : autoBlocked(S) ? "By hand for now" : "Only when you install them"),
+          updateBy(S) == null ? [h("dt", tr("Reads")), h("dd", tr("A recorded test history"))] : null,
+          h("dt", tr("Updates")), h("dd", autoInstalls(S) ? tr("By themselves, after the day's vote") : autoBlocked(S) ? tr("By hand for now") : tr("Only when you install them")),
           newestRow(S),
           // What the tag is ("is there a 1.3?").
-          h("dt", "Rules"), h("dd", "TDH v1.4"),
-          h("dt", "Network"), h("dd", isTest(S) ? `Test network “${st.network.chain_id}”` : "Main network")),
+          h("dt", tr("Rules")), h("dd", "TDH v1.4"),
+          h("dt", tr("Network")), h("dd", isTest(S) ? tr`Test network “${st.network.chain_id}”` : tr("Main network"))),
         // What rc.5 means is said on Updates (
         // trivia here).
         // DB-IP's credit and licence, here and not in Privacy.
@@ -2698,16 +2717,16 @@ export function settings(S, A, sub) {
         // restart a running validator (launcher.sh): restart the computer.
         // Only while a change waits for one (the
         // note pointed at no mark).
-        can("tor_enabled") ? (pendingRestart(S) ? h("p.cap.mt12", `Changes marked “from the next start” take effect the next time the validator service starts, ${nextStartWhen(S, O)}. ${restartWords(S, O)}`) : null) : h("p.cap.mt12", "This version shows its settings here. Change them in the validator's settings file."),
+        can("tor_enabled") ? (pendingRestart(S) ? h("p.cap.mt12", tr`Changes marked “from the next start” take effect the next time the validator service starts, ${nextStartWhen(S, O)}. ${restartWords(S, O)}`) : null) : h("p.cap.mt12", tr("This version shows its settings here. Change them in the validator's settings file.")),
         // The card's one link, at its foot (rc.18: it sat mid-card).
-        updateView(S) ? h("p.cap.mt12", helpLink("privacy", "updates", "What the update check sends")) : null),
+        updateView(S) ? h("p.cap.mt12", helpLink("privacy", "updates", tr("What the update check sends"))) : null),
       advancedCard(S, O, port)];
     panels.splice(1, 0, peersCard(S, A) || peersFallback(S, A, O, can));
   }
   // The line of belonging leads the page (the last line of
   // the last card).
-  const main = mainOf(page(h("span.label", "Settings"), `${O.This}'s validator.`, belonging(S)), h("section.set", nav, h("div.setmain", panels)));
-  return { top: { on: "settings" }, main, tab: "settings", title: "Settings" };
+  const main = mainOf(page(h("span.label", tr("Settings")), tr`${O.This}'s validator.`, belonging(S)), h("section.set", nav, h("div.setmain", panels)));
+  return { top: { on: "settings" }, main, tab: "settings", title: tr("Settings") };
 }
 
 // Where the validator lives on this machine (B52: "all i see is a
@@ -2723,19 +2742,19 @@ function whereCard(S, O, first) {
   // A Mac runs the app as you, in your Library; a validator set up in
   // Terminal as a system service keeps its folder in /Library instead.
   const macSvc = macService(S, O);
-  const svc = test ? ["Started from a terminal", "A test validator runs until you stop it there."]
-    : O.os === "win" ? ["6529 Validator service, in the Services app", "Windows starts it with the computer, before anyone logs in, so it signs even when nobody is logged in."]
-      : macSvc ? ["A system service, set up in Terminal", "macOS starts it with the computer."]
-      : O.os === "mac" ? ["A background item that macOS starts when you log in", [h("span.nowrap", "System Settings › General › Login Items"), " (Login Items & Extensions on newer macOS) lists it under Allow in the Background, as 6529 Collection LLC (the maker of 6529 Validator)."]]
-        : ["6529-validator (systemd)", "Linux starts it with the computer."];
+  const svc = test ? [tr("Started from a terminal"), tr("A test validator runs until you stop it there.")]
+    : O.os === "win" ? ["6529 Validator service, in the Services app", tr("Windows starts it with the computer, before anyone logs in, so it signs even when nobody is logged in.")]
+      : macSvc ? [tr("A system service, set up in Terminal"), tr("macOS starts it with the computer.")]
+      : O.os === "mac" ? [tr("A background item that macOS starts when you log in"), [h("span.nowrap", tr("System Settings › General › Login Items")), " (Login Items & Extensions on newer macOS) lists it under Allow in the Background, as 6529 Collection LLC (the maker of 6529 Validator)."]]
+        : ["6529-validator (systemd)", tr("Linux starts it with the computer.")];
   // Uninstalling keeps the key and data on every system unless the folder
   // is deleted too (launcher.sh, validator.wxs), so the way out is Leave,
   // which stops this computer's key first, if the authorization lists it,
   // and never another computer's unless asked (rc.20).
   const L = S.status ? leaveKeys(S) : null;
-  const leave = !L || !L.listed ? `It shows how to remove the app and its folder.${L && L.others.length ? ` ${O.This}'s key isn't in your authorization, so there's no key to stop.` : ""}`
-    : L.others.length ? `It stops ${O.this}'s key first, then shows how to remove the app and its folder. ${othersKeep(L.others.length)}`
-      : "It stops your keys first, then shows how to remove the app and its folder.";
+  const leave = !L || !L.listed ? tr`It shows how to remove the app and its folder.${L && L.others.length ? tr` ${O.This}'s key isn't in your authorization, so there's no key to stop.` : ""}`
+    : L.others.length ? tr`It stops ${O.this}'s key first, then shows how to remove the app and its folder. ${othersKeep(L.others.length)}`
+      : tr("It stops your keys first, then shows how to remove the app and its folder.");
   // Three kinds of stopping, each with when to choose it (Pause, Login Items and Stop the keys, with no way to choose; "on
   // the This Mac page" on that page itself).
   // Pause only where This computer offers it (a key that can sign).
@@ -2750,40 +2769,40 @@ function whereCard(S, O, first) {
   // rc.18: three paragraphs under Stop and start. The break and
   // the off switch, a line each; ending the keys is Uninstall's and
   // Leave's.
-  const pause = canPause(S) ? (first ? "For a break, press Pause signing on this page." : ["For a break, press Pause signing in ", h("span.nowrap", `Settings › ${O.This}`), "."]) : null;
+  const pause = canPause(S) ? (first ? "For a break, press Pause signing on this page." : ["For a break, press Pause signing in ", h("span.nowrap", tr`Settings › ${O.This}`), "."]) : null;
   // With the app (crates/app), its menu turns the program off and on:
   // `validator service stop` keeps it off after a restart until Start,
   // and on a Mac the app's LaunchAgent stays disabled until Start.
   // The menu item reads "Start the validator service" while it is off
   // (crates/app sm/window.rs service_text). Review, rc.18: say how to
   // start it again, and never make the menu item a sentence's subject.
-  const menuOff = (where) => `To turn it off, choose Stop the validator service in the 6529 Validator menu ${where}. It stays off, even after a restart, until you choose Start the validator service.`;
-  const off = O.os === "win" ? menuOff("by the clock")
+  const menuOff = (where) => tr`To turn it off, choose Stop the validator service in the 6529 Validator menu ${where}. It stays off, even after a restart, until you choose Start the validator service.`;
+  const off = O.os === "win" ? menuOff(tr("by the clock"))
     : macSvc ? "To turn it off, stop the validator service as an administrator in Terminal."
-      : O.os === "mac" ? menuOff("in the menu bar")
+      : O.os === "mac" ? menuOff(tr("in the menu bar"))
         : ["To turn it off until ", O.this, " restarts, type ", h("span.mono", "sudo systemctl stop 6529-validator"), " in a terminal, and ", h("span.mono", "sudo systemctl start 6529-validator"), " to turn it on."];
   const stop = test ? null : [pause, off].filter(Boolean);
   // Who can read the folder, as each system has it: on a Mac the app runs
   // as you, in your user folder (packaging/macos/launcher.sh).
-  const folder = macSvc ? "It holds the validator key, its signing record and its settings file (config.toml). Only the validator's service account and administrators can read it."
-    : O.os === "mac" ? "It holds the validator key, its signing record and its settings. It's in your user folder, and Time Machine leaves it out."
-    : O.os === "win" ? "It holds the validator key, its signing record and its settings file (config.toml). Only the validator's service and administrators can read it."
-      : "It holds the validator key, its signing record and its settings file (config.toml). Only the validator's own account can read it.";
+  const folder = macSvc ? tr("It holds the validator key, its signing record and its settings file (config.toml). Only the validator's service account and administrators can read it.")
+    : O.os === "mac" ? tr("It holds the validator key, its signing record and its settings. It's in your user folder, and Time Machine leaves it out.")
+    : O.os === "win" ? tr("It holds the validator key, its signing record and its settings file (config.toml). Only the validator's service and administrators can read it.")
+      : tr("It holds the validator key, its signing record and its settings file (config.toml). Only the validator's own account can read it.");
   // On This computer a closed fold under the status (status first); in Settings its own card.
-  const label = h("span.label", "Where it lives");
+  const label = h("span.label", tr("Where it lives"));
   // "Hidden on this page": a page that can only look isn't sent paths
   // ("Not known to this page", not known what?).
   // Stopping and removing on rows of their own.
   // "is this page on the internet?".
   const facts = [
-    ["Program", pl.program ? pathCode(pl.program) : "Hidden on this page"],
-    ["Data folder", pl.data_dir ? pathCode(pl.data_dir) : "Hidden on this page", folder],
-    ["Runs as", svc[0], svc[1]],
-    stop ? ["Stop and start", ...stop] : null,
-    stop ? ["Uninstall", ["Use ", h("span.nowrap", "Settings › Leave › Uninstall"), `. ${leave}`]] : null,
+    [tr("Program"), pl.program ? pathCode(pl.program) : tr("Hidden on this page")],
+    [tr("Data folder"), pl.data_dir ? pathCode(pl.data_dir) : tr("Hidden on this page"), folder],
+    [tr("Runs as"), svc[0], svc[1]],
+    stop ? [tr("Stop and start"), ...stop] : null,
+    stop ? [tr("Uninstall"), ["Use ", h("span.nowrap", tr("Settings › Leave › Uninstall")), `. ${leave}`]] : null,
     // rc.26: no "never answers on the internet"; with Access
     // on, node-ui answers browsers on private and local networks only.
-    ["This page", `It comes from the validator on ${O.this}.`, local ? [`Only ${O.this} can open it, unless you turn on `, h("span.nowrap", "Settings › Access"), "."] : `Other computers on ${O.this}'s private and local networks can open it too, with a one-time link (Settings › Access).`],
+    [tr("This page"), tr`It comes from the validator on ${O.this}.`, local ? [tr`Only ${O.this} can open it, unless you turn on `, h("span.nowrap", tr("Settings › Access")), "."] : tr`Other computers on ${O.this}'s private and local networks can open it too, with a one-time link (Settings › Access).`],
   ].filter(Boolean);
   // In Settings, Settings' rows: a title and its lines, no bold values
   // (rc.18); on This computer, the fold's list.
@@ -2791,7 +2810,7 @@ function whereCard(S, O, first) {
     return h("div.card.mt20.wherecard", { id: "where-it-lives" }, label,
       facts.map(([k, ...lines]) => h("div.setrow", h("div", h("b", k), lines.filter(Boolean).map((x) => h("span", typeof x === "string" && !/[.!?]$/.test(x) ? `${x}.` : x))))));
   }
-  return h("details.card.wherecard.foldcard", { id: "where-it-lives", "data-key": "wherefold" }, h("summary", h("span.label.m0", "Where it lives")),
+  return h("details.card.wherecard.foldcard", { id: "where-it-lives", "data-key": "wherefold" }, h("summary", h("span.label.m0", tr("Where it lives"))),
     h("dl.kv.where.mt12", facts.map(([k, v, ...more]) => { const m = more.filter(Boolean); return row(k, v, m.length > 1 ? m.map((x) => h("span.way", x)) : m[0] || null); })));
 }
 
@@ -2868,14 +2887,14 @@ export function sourcesWords(S, O, src) {
 // this one hidden from one at a public address. No closing line on
 // accounts (rc.8 testers: "None of them runs an authorized key" answered
 // no question a holder has).
-export const SOURCES_HEAD = (O) => `Who sent ${O.this} the history`;
+export const SOURCES_HEAD = (O) => tr`Who sent ${O.this} the history`;
 export function sourcesList(S, O, src, cls = ".mt12") {
   // Said only where Tor is the way out here (never without Tor on this
   // network).
   const tor = !!S.status && torIsTheWay(S.status);
   const pub = src.filter((m) => PUBLIC_AT(String(m.location || ""))).length;
   return [h(`ul.list.tight.srclist${cls}`, { "data-words": "data", "aria-label": SOURCES_HEAD(O) }, src.map((m) => h("li", { title: m.peer_id }, sourceLine(m)))),
-    tor && pub ? h("p.cap.mt8",`${O.This} reached ${pub === 1 ? "the one at a public address" : "those at public addresses"} through Tor, so ${pub === 1 ? "it" : "they"} didn't see where ${O.this} is.`) : null];
+    tor && pub ? h("p.cap.mt8",tr`${O.This} reached ${pub === 1 ? "the one at a public address" : "those at public addresses"} through Tor, so ${pub === 1 ? "it" : "they"} didn't see where ${O.this} is.`) : null];
 }
 
 // This computer's headline while the day's state stops its signing, as
@@ -2956,23 +2975,23 @@ export function thisMachine(S, A) {
   const watcherUntil = d.state === "authorized" && !!later && firstSig == null && role.role !== "Signer";
   const roleWord = watcherUntil ? `Watcher until ${dayDate(Math.max(later.counts_from_day, firstSignDay(S)))}` : waits ? "Getting ready to sign" : later && role.role === "Watcher" ? `Watcher until ${dayDate(later.counts_from_day)}` : role.words;
   // What the role is, behind its How? (docs/ui-words.md: a status row is a
-  // title and a state). Its key still signs the daily report to 6529.io
+  // title and a state). Its key still signs the daily status report
   // (reports.rs not_signed_body), so a Watcher doesn't sign "the day's
   // result", never "signs nothing".
-  const roleHow = watcherUntil ? (noHistory ? "It follows and checks the network and gets its history, but doesn't sign the day's result until its authorization counts." : "It follows and checks the network but doesn't sign the day's result until its authorization counts.")
-    : waits ? `It needs the network's history before its first signature, and it downloads and checks it by itself.`
+  const roleHow = watcherUntil ? (noHistory ? tr("It follows and checks the network and gets its history, but doesn't sign the day's result until its authorization counts.") : tr("It follows and checks the network but doesn't sign the day's result until its authorization counts."))
+    : waits ? tr(`It needs the network's history before its first signature, and it downloads and checks it by itself.`)
     : ({
       Signer: "A Signer has a key your wallet authorized. It computes TDH and signs each day.",
       Sentry: "It has no key. It relays for the validator behind it.",
       Bootstrap: "It has no key. New validators start from it and take the network's history from it.",
-    }[role.role] || (later ? "It follows and checks the network but doesn't sign the day's result until its authorization counts." : "It follows and checks the network but doesn't sign the day's result. It becomes a Signer once a wallet authorizes its key."));
+    }[role.role] || (later ? tr("It follows and checks the network but doesn't sign the day's result until its authorization counts.") : tr("It follows and checks the network but doesn't sign the day's result. It becomes a Signer once a wallet authorizes its key.")));
   // Signing as it is, never a bare "On" beside a Watcher or a blocked
   // Tor.
   const blocked = torStuck(st);
   const signing = paused ? ["Paused", `Since ${st.paused_unix ? whenHere(st.paused_unix) : "you paused it"}.`]
     : me && me.elsewhere ? ["Stopped", "Its key also signed on another computer. Today says what to do."]
     : waits || watcherUntil || (later && role.role === "Watcher") ? ["Not yet", null]
-      : role.role !== "Signer" ? ["Not yet", me ? "Its key isn't authorized for today." : "It has no key."]
+      : role.role !== "Signer" ? [tr("Not yet"), me ? tr("Its key isn't authorized for today.") : tr("It has no key.")]
         : blocked ? ["On, but blocked until Tor gets through", null]
           : ["On", null];
   // The record, where it has one.
@@ -2994,16 +3013,16 @@ export function thisMachine(S, A) {
   // signs each day by itself" beside a Signing row that said Stopped; the
   // usual way a copied key is found is both computers signing, then each
   // seeing the other's vote).
-  const [h1, lede] = !d.state ? [`${O.This} runs the validator.`, null]
+  const [h1, lede] = !d.state ? [tr`${O.This} runs the validator.`, null]
     : PROBLEM_HEAD(O, st)[d.state] ? PROBLEM_HEAD(O, st)[d.state]
-    : signedToday && !paused ? [`${O.This} signed today.`, "It signs each day by itself."]
-      : paused ? ["Signing is paused.", `${O.This} runs the validator but signs nothing until you resume.`]
-        : waits ? ["Getting ready to sign.", `${O.This} runs the validator. Today shows each step.`]
-          : later && role.role === "Watcher" ? [`${O.This} signs from ${dayDate(later.counts_from_day)}.`, `${O.This} runs the validator and checks each day until then.`]
-            : blocked && role.role === "Signer" && !torBlockedHere(st) ? [`${torStuckWords(st)}.`, `${O.This} can't ${st.tor.ethereum !== false ? "read Ethereum or " : ""}reach other validators until Tor gets through. Today says what to do.`]
-            : blocked && role.role === "Signer" ? ["Tor is blocked on this network.", `${O.This} can't ${st.tor.ethereum !== false ? "read Ethereum or " : ""}reach other validators until Tor gets through. ${tw.bridges ? "It is trying bridges by itself." : "Bridges may help."}`]
-              : role.role === "Signer" ? [`${O.This} runs the validator.`, "It signs each day by itself."]
-                : [`${O.This} runs the validator.`, "It isn't signing yet."];
+    : signedToday && !paused ? [tr`${O.This} signed today.`, tr("It signs each day by itself.")]
+      : paused ? [tr("Signing is paused."), tr`${O.This} runs the validator but signs nothing until you resume.`]
+        : waits ? [tr("Getting ready to sign."), tr`${O.This} runs the validator. Today shows each step.`]
+          : later && role.role === "Watcher" ? [tr`${O.This} signs from ${dayDate(later.counts_from_day)}.`, tr`${O.This} runs the validator and checks each day until then.`]
+            : blocked && role.role === "Signer" && !torBlockedHere(st) ? [`${torStuckWords(st)}.`, tr`${O.This} can't ${st.tor.ethereum !== false ? "read Ethereum or " : ""}reach other validators until Tor gets through. Today says what to do.`]
+            : blocked && role.role === "Signer" ? [tr("Tor is blocked on this network."), tr`${O.This} can't ${st.tor.ethereum !== false ? "read Ethereum or " : ""}reach other validators until Tor gets through. ${tw.bridges ? tr("It is trying bridges by itself.") : tr("Bridges may help.")}`]
+              : role.role === "Signer" ? [tr`${O.This} runs the validator.`, tr("It signs each day by itself.")]
+                : [tr`${O.This} runs the validator.`, tr("It isn't signing yet.")];
   const v = runningVersion(S);
   const seen = thisVisible(S, O);
   const choice = modeChoice(S, A);
@@ -3019,54 +3038,54 @@ export function thisMachine(S, A) {
   // its state, where the switch is while it's off, why it didn't take, and
   // FileVault on a Mac.
   const awake = awakeOf(S, O);
-  const awakeWord = !awake || !awake.power ? null : !awake.on ? "Sleeps as this computer is set" : awake.held ? "Kept awake while plugged in"
-    : awake.battery ? "On battery, so it can sleep" : awake.problem ? "Not kept awake" : "Turning on";
-  const awakeSub = !awakeWord ? [] : [!awake.on ? [h("a", { href: "/settings#your-key", "data-nav": "" }, "Settings"), " can keep it awake while plugged in."] : null,
+  const awakeWord = !awake || !awake.power ? null : !awake.on ? tr("Sleeps as this computer is set") : awake.held ? tr("Kept awake while plugged in")
+    : awake.battery ? tr("On battery, so it can sleep") : awake.problem ? tr("Not kept awake") : tr("Turning on");
+  const awakeSub = !awakeWord ? [] : [!awake.on ? [h("a", { href: "/settings#your-key", "data-nav": "" }, tr("Settings")), " can keep it awake while plugged in."] : null,
     awake.on && awake.problem && !awake.held ? awake.problem : null, awake.filevault ? FILEVAULT : null].filter(Boolean).flatMap((x, i) => (i ? [" ", x] : [x]));
-  const status = h("div.card", h("span.label", "Status"), h("dl.kv.where",
+  const status = h("div.card", h("span.label", tr("Status")), h("dl.kv.where",
     // No first signature's day while paused (rc.5): it signs once
     // resumed, which the headline and its Resume say.
     // The first signature as a fact, never "or later" (B92, B100).
-    srow("Role", roleWord, waits && !paused ? `${firstSignShort(S)}.` : null, roleHow),
+    srow(tr("Role"), roleWord, waits && !paused ? `${firstSignShort(S)}.` : null, roleHow),
     // Today's headline where it says something this page's doesn't
     // ("Getting ready to sign" three times).
-    head && head.textContent !== h1 ? srow("Today", head.textContent) : null,
-    atNow ? srow("Now", atNow.title, nowSub) : null,
+    head && head.textContent !== h1 ? srow(tr("Today"), head.textContent) : null,
+    atNow ? srow(tr("Now"), atNow.title, nowSub) : null,
     // "Running" stayed on the locked and blocked pages; it only ever meant
     // not paused. Today's line says what is happening.
-    srow("Signing", signing[0], signing[1]),
+    srow(tr("Signing"), signing[0], signing[1]),
     // rc.27: power and sleep on a Mac or a PC, the switch in Settings, and
     // a Mac that waits for its password after a restart (FileVault).
-    awakeWord ? srow("Power", awakeWord, awakeSub.length ? awakeSub : null,
+    awakeWord ? srow(tr("Power"), awakeWord, awakeSub.length ? awakeSub : null,
       "With Keep this computer awake on, the validator keeps it from sleeping while plugged in, so it signs and votes all day. The screen still turns off; a closed laptop still sleeps.") : null,
-    firstSig != null && R.total ? srow("Record", `${R.signed} of ${plural(R.total, "day")} signed since ${dayDate(firstSig)}`) : null,
+    firstSig != null && R.total ? srow(tr("Record"), tr`${R.signed} of ${plural(R.total, "day")} signed since ${dayDate(firstSig)}`) : null,
     // A test release on the main network, said once (a
     // test version, the main network and a test network read as three
     // things).
-    srow("Version", testRelease(v) && !isTest(S) ? `${v}, a test release on the main network` : versionWords(v), testRelease(v) && !isTest(S) ? TESTING_WORDS : null),
+    srow(tr("Version"), testRelease(v) && !isTest(S) ? `${v}, a test release on the main network` : versionWords(v), testRelease(v) && !isTest(S) ? TESTING_WORDS : null),
     // What connected validators can see, behind the row's How? (D158). rc.26: a mode chosen by itself, or one this
     // machine suits, as Welcome says it, with the switch (setup.js
     // modeChoice).
-    srow("Where it runs", `${st.mode === "rack" ? "Data center" : "Home"}${torIsTheWay(st) ? ", through Tor" : ""}`,
-      [tw.use !== "OFF" ? `Tor ${tor}.` : `Tor is off, so other validators and servers see ${O.this}'s address.`, choice ? ` ${choice.line}` : null,
+    srow(tr("Where it runs"), `${st.mode === "rack" ? tr("Data center") : "Home"}${torIsTheWay(st) ? ", through Tor" : ""}`,
+      [tw.use !== "OFF" ? tr`Tor ${tor}.` : tr`Tor is off, so other validators and servers see ${O.this}'s address.`, choice ? ` ${choice.line}` : null,
         choice && choice.button ? h("span.btns.mt8", choice.button) : null, (choice && choice.confirm) || null], seen || null),
     // rc.27: the machine's memory and its daily peak, Tight's words under
     // it as Welcome's Hardware row has them (setup.js memory); the
     // validator's own peak behind the fold, alone on a Mac.
-    mem ? srow("Memory", mem.peak ? `${S.setup.ram_gb} GB, daily peak ${mem.peak}` : `${S.setup.ram_gb} GB`, mem.line,
+    mem ? srow(tr("Memory"), mem.peak ? tr`${S.setup.ram_gb} GB, daily peak ${mem.peak}` : `${S.setup.ram_gb} GB`, mem.line,
       mem.peak ? `The most memory in use on ${O.this} today or yesterday${mem.own ? `, ${mem.own} of it the validator's` : ""}.`
         : mem.own ? `The most memory the validator held today or yesterday: ${mem.own}.` : null) : null,
-    srow("Network", st.net.peers ? `Connected to ${plural(st.net.peers, "validator")}` : "No other validator connected yet"),
+    srow(tr("Network"), st.net.peers ? tr`Connected to ${plural(st.net.peers, "validator")}` : tr("No other validator connected yet")),
     // A state and how fresh it is, never the block number ("a number that means nothing"); how it checks is its How?.
     // Checks failing in a row: never "Up to date" or "catching up" beside
     // them (the CLI's row says so too).
-    srow("Ethereum", e.failing ? "Not up to date" : e.state === "done" ? (isTest(S) ? "A recorded test history" : "Up to date") : e.right === "behind" ? "Behind, catching up" : "Not up to date yet", isTest(S) ? null : ethLine(S, e), isTest(S) ? null : `${O.This} checks the signatures on every Ethereum block, so no server can fake one.`),
+    srow(tr("Ethereum"), e.failing ? tr("Not up to date") : e.state === "done" ? (isTest(S) ? tr("A recorded test history") : tr("Up to date")) : e.right === "behind" ? tr("Behind, catching up") : tr("Not up to date yet"), isTest(S) ? null : ethLine(S, e), isTest(S) ? null : `${O.This} checks the signatures on every Ethereum block, so no server can fake one.`),
     // Its first signature, the date a holder looks for; the authorization's
     // first day is on Keys (two dates). The key's own
     // (rc.26: never an older key's), else from an older node the
     // computer's.
-    srow("Key", me ? keycode(me.key.pubkey) : "None yet", me ? (acct ? `Authorized by ${short(acct)}.${keyFirst != null ? ` First signed ${dayDate(keyFirst)}.` : ""}` : "Not authorized yet.") : null)),
-    means.length ? h("details.why.mt12", { "data-key": "this-means" }, h("summary", "What these mean"), h("ul.list.tight.mt8.checkmeans", means.map(([k, t]) => h("li", h("b", `${k}. `), t)))) : null,
+    srow(tr("Key"), me ? keycode(me.key.pubkey) : tr("None yet"), me ? (acct ? `Authorized by ${short(acct)}.${keyFirst != null ? tr` First signed ${dayDate(keyFirst)}.` : ""}` : "Not authorized yet.") : null)),
+    means.length ? h("details.why.mt12", { "data-key": "this-means" }, h("summary", tr("What these mean")), h("ul.list.tight.mt8.checkmeans", means.map(([k, t]) => h("li", h("b", `${k}. `), t)))) : null,
     // B145: a restart during the join, under the rows.
     RR ? restartNotice(S) : null);
   // D156: the machines that served the history this machine took from the
@@ -3078,11 +3097,11 @@ export function thisMachine(S, A) {
     h("p.small.mt12", sourcesWords(S, O, src)), sourcesList(S, O, src)) : null;
   // Pause only for a key that can sign (Pause on
   // a computer that signs nothing yet); one name for stopping the keys.
-  const controls = h("div.card.mt20", h("span.label", "Controls"),
-    h("div.btns", blocked ? btn("Add bridges", { href: "/settings#bridges", cls: "btn-sm btn-ghost" }) : null,
+  const controls = h("div.card.mt20", h("span.label", tr("Controls")),
+    h("div.btns", blocked ? btn(tr("Add bridges"), { href: "/settings#bridges", cls: "btn-sm btn-ghost" }) : null,
       // Resume is the page's one action while paused, under its headline.
       canPause(S) && !paused ? btn("Pause signing", { cls: "btn-sm btn-ghost", icon: "pause", on: () => A.control({ command: "pause_signing" }, "Signing is paused. Resume any time from here.") }) : null,
-      h("a.btn.btn-sm.btn-quiet", { href: "/leave", "data-nav": "" }, "Stop your keys or uninstall")));
+      h("a.btn.btn-sm.btn-quiet", { href: "/leave", "data-nav": "" }, tr("Stop your keys or uninstall"))));
   // While paused, Resume under the headline: the one action (rc.5;
   // views.js holderStep).
   const main = mainOf(page([h("span.label", O.This), O.device !== O.This ? h("span.tag", O.device) : null], h1, lede, paused ? h("div.btns.mt20", { "data-answer": "" }, resumeButton(A)) : null),
@@ -3111,8 +3130,9 @@ export function update(S, A) {
   const st = S.status;
   const O = machine(S);
   const last = store("validator.release");
-  const done = last && last !== st.release;
-  if (!last) store("validator.release", st.release);
+  const image = updateView(S)?.install === "appimage";
+  const done = last && last !== st.release && !image;
+  if (!last || image && last !== st.release) store("validator.release", st.release);
   // Whole sentences per system, and a server's own words (
   // "open the download and press Install." to a rack, starting lowercase).
   // A Mac set up in Terminal as a system service (B81): the app's steps
@@ -3122,8 +3142,9 @@ export function update(S, A) {
   // The system first, then the mode (UI-03: a Windows server in a data
   // center was told to install a Linux package): Windows and a Mac install
   // the same way in any mode.
-  const how = macService(S, O) ? MAC_SERVICE_STEPS
-    : O.rack && O.os !== "win" && O.os !== "mac" ? "Install the new package over this one, the way this server got the first; it keeps the key, the authorization and the history."
+  const how = image ? ["For a manual update, download the new AppImage and check it.", "Allow it to run as a program.", "Between votes, stop the old validator and open the new AppImage."]
+    : macService(S, O) ? MAC_SERVICE_STEPS
+    : O.rack && O.os !== "win" && O.os !== "mac" ? tr("Install the new package over this one, the way this server got the first; it keeps the key, the authorization and the history.")
     // A Mac's three steps, in order (crates/app). 1. The app quit first:
     // opening the app while an old copy runs only brings that copy forward
     // (sys/macos.rs single_instance), and Quit app leaves the LaunchAgent's
@@ -3133,15 +3154,15 @@ export function update(S, A) {
     // start restarts the agent on the new program when its version differs
     // from the one in run/app-version (prepare, restart_after_update): the
     // agent's file doesn't change, since an update keeps the app's path.
-    : O.os === "mac" ? ["Choose Quit for an update, in the menu of the 6529 Validator logo in the menu bar, or in the 6529 Validator menu at the top of the screen. It stops the validator until the new version opens, for 12 hours at most.", "Open the download and drag the app to Applications, replacing the old one.", "Open 6529 Validator. It starts the validator service on the new version."]
-      : { win: "Open the download and follow the installer. It replaces this version and keeps everything.", pi: "Install the new package over this one with apt; it keeps everything.", linux: "Install the new package over this one; it keeps everything." }[O.os] || "Install it over this one; it keeps everything.";
+    : O.os === "mac" ? [tr("Choose Quit for an update, in the menu of the 6529 Validator logo in the menu bar, or in the 6529 Validator menu at the top of the screen. It stops the validator until the new version opens, for 12 hours at most."), tr("Open the download and drag the app to Applications, replacing the old one."), tr("Open 6529 Validator. It starts the validator service on the new version.")]
+      : { win: "Open the download and follow the installer. It replaces this version and keeps everything.", pi: "Install the new package over this one with apt; it keeps everything.", linux: "Install the new package over this one; it keeps everything." }[O.os] || tr("Install it over this one; it keeps everything.");
   const sheet = done
-    ? h("div.sheet", h("span.mark.ok", icon("checkc"), "Updated"), h("h1.h1", `Now on ${runningVersion(S)}.`), h("p.lede.lede-s", "The validator kept your key, your authorization and your history. You don't need to do anything else."),
-      h("ul.list.mt16.mb24", h("li", icon("checkc", "g ok"), h("span", "Restarted and caught up.")), h("li", icon("checkc", "g ok"), h("span", "Your key and its signing record were kept."))),
-      btn("Back to Today", { href: "/", arrow: true, on: () => store("validator.release", st.release) }),
+    ? h("div.sheet", h("span.mark.ok", icon("checkc"), tr("Updated")), h("h1.h1", tr`Now on ${runningVersion(S)}.`), h("p.lede.lede-s", tr("The validator kept your key, your authorization and your history. You don't need to do anything else.")),
+      h("ul.list.mt16.mb24", h("li", icon("checkc", "g ok"), h("span", tr("Restarted and caught up."))), h("li", icon("checkc", "g ok"), h("span", tr("Your key and its signing record were kept.")))),
+      btn(tr("Back to Today"), { href: "/", arrow: true, on: () => store("validator.release", st.release) }),
       goBack(S, "mt16"))
     : null;
-  if (sheet) return { top: { on: "" }, main: h("main#main", { tabindex: "-1" }, h("div.sheetwrap", sheet)), tab: "settings", title: "Updates" };
+  if (sheet) return { top: { on: "" }, main: h("main#main", { tabindex: "-1" }, h("div.sheetwrap", sheet)), tab: "settings", title: tr("Updates") };
   if (updateView(S)) return updateChecked(S, A, O, how);
   // No release check in this build (update null): top aligned like every
   // page; a test network reads no Ethereum. No
@@ -3149,26 +3170,26 @@ export function update(S, A) {
   const by = updateBy(S);
   const ver = runningVersion(S);
   // Ledes of 20 words (docs/ui-words.md).
-  const main = mainOf(page(h("span.label", "Updates"), "No update yet.", by == null ? "A test network reads a recorded history, not Ethereum, so this version doesn't run out here." : "6529 publishes the next release on 6529.io/validator. Install it once it's out."),
+  const main = mainOf(page(h("span.label", tr("Updates")), tr("No update yet."), by == null ? "A test network reads a recorded history, not Ethereum, so this version doesn't run out here." : tr`6529 publishes the next release on ${"6529.io/validator"}. Install it once it's out.`),
     h("section.split", h("div", h("div.card",
-      h("span.label", "No automatic updates"),
-      h("p.small", `Nobody else, 6529 included, can change the program on your computer. ${signsNoMore(S) ? `${ver} no longer reads Ethereum, so it makes no daily signatures until you install the next release.` : `Until you install the next release it keeps signing on ${ver}.`}`),
-      h("hr.rule"), h("span.label", "When it's out"), howSteps(how, ""),
+      h("span.label", tr("No automatic updates")),
+      h("p.small", tr`Nobody else, 6529 included, can change the program on your computer. ${signsNoMore(S) ? tr`${ver} no longer reads Ethereum, so it makes no daily signatures until you install the next release.` : tr`Until you install the next release it keeps signing on ${ver}.`}`),
+      h("hr.rule"), h("span.label", tr("When it's out")), howSteps(how, ""),
       // The check a holder can do, or none (
       // a fingerprint check needs a terminal).
       h("p.cap.mt8", osCheck(O, "6529.io/validator")))),
-      h("aside", h("div.card", h("span.label", "This validator"), by == null ? h("dl.kv", { "data-words": "data" }, h("dt", "Version"), h("dd", ver), h("dt", "Reads"), h("dd", "a recorded test history"))
-        : h("dl.kv", { "data-words": "data" }, h("dt", "Version"), h("dd", ver))))));
+      h("aside", h("div.card", h("span.label", tr("This validator")), by == null ? h("dl.kv", { "data-words": "data" }, h("dt", tr("Version")), h("dd", ver), h("dt", tr("Reads")), h("dd", tr("a recorded test history")))
+        : h("dl.kv", { "data-words": "data" }, h("dt", tr("Version")), h("dd", ver))))));
   // No crumb: the eyebrow names the page (a label after the
   // nav that read as a disabled tab).
-  return { top: { on: "" }, main, tab: "settings", title: "Updates" };
+  return { top: { on: "" }, main, tab: "settings", title: tr("Updates") };
 }
 
 // Settings › About › Release notes (notes.js).
 export function releases(S) {
   const { lede, body } = releasesParts(S, runningVersion(S));
-  const main = mainOf(page(h("span.label", "Settings · About"), "Release notes", lede), body);
-  return { top: { on: "settings" }, main, tab: "settings", title: "Release notes" };
+  const main = mainOf(page(h("span.label", tr("Settings · About")), tr("Release notes"), lede), body);
+  return { top: { on: "settings" }, main, tab: "settings", title: tr("Release notes") };
 }
 const sizeOf = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)} MB` : n >= 1e3 ? `${Math.round(n / 1e3)} KB` : plural(n, "byte"));
 // A SHA-256 in groups of eight, to compare by eye; a line breaks only
@@ -3179,7 +3200,7 @@ function shaOf(hex) {
   return h("code.sha", out);
 }
 function fileRow(f) {
-  const copy = h("button.copy", { type: "button", "aria-label": `Copy the SHA-256 of ${f.name}`, onclick: async (e) => { const b = e.currentTarget; const ok = await copyText(f.sha256); b.lastChild.textContent = ok ? "Copied" : "Select and copy"; } }, icon("copy", ""), h("span", "Copy"));
+  const copy = h("button.copy", { type: "button", "aria-label": tr`Copy the SHA-256 of ${f.name}`, onclick: async (e) => { const b = e.currentTarget; const ok = await copyText(f.sha256); b.lastChild.textContent = ok ? tr("Copied") : tr("Select and copy"); } }, icon("copy", ""), h("span", tr("Copy")));
   return h("li", h("div.fname", h("b", f.name), h("span.cap", sizeOf(f.size))), copy, shaOf(f.sha256));
 }
 // The files a holder on this system downloads (the app, or the package),
@@ -3193,9 +3214,9 @@ export function filesFor(O, files, svc = false) {
 // How to see a download's SHA-256 here: [where, command], by system first
 // (UI-03). A Linux server's download is in the folder it was fetched to.
 export function hashHow(O, name) {
-  if (O.os === "mac") return ["In Terminal:", `shasum -a 256 ~/Downloads/${name}`];
+  if (O.os === "mac") return [tr("In Terminal:"), `shasum -a 256 ~/Downloads/${name}`];
   if (O.os === "win") return ["In PowerShell:", `certutil -hashfile $HOME\\Downloads\\${name} SHA256`];
-  return ["In a terminal:", `sha256sum ${O.rack ? "" : "~/Downloads/"}${name}`];
+  return [tr("In a terminal:"), `sha256sum ${O.rack ? "" : "~/Downloads/"}${name}`];
 }
 // How to install the next release: a sentence, or steps in order (a Mac's).
 function howSteps(how, cls) {
@@ -3211,9 +3232,9 @@ function howSteps(how, cls) {
 // SHA-256 against the signed release list's, the fold below when the page
 // shows it, else the download page's list (UI-02).
 export function osCheck(O, site, below = false) {
-  return O.os === "mac" ? `Download it only from ${site}.`
-    : O.os === "win" ? `Windows checks the installer's signature when you open it. Download it only from ${site}.`
-      : `Download it only from ${site}. ${O.os === "linux" || O.os === "pi" ? "Linux doesn't check" : "Nothing checks"} who made the package, so ${below ? "check the download below" : `compare its SHA-256 with the one ${site} lists`} before you install it.`;
+  return O.os === "mac" ? tr`Download it only from ${site}.`
+    : O.os === "win" ? tr`Windows checks the installer's signature when you open it. Download it only from ${site}.`
+      : tr`Download it only from ${site}. ${O.os === "linux" || O.os === "pi" ? "Linux doesn't check" : "Nothing checks"} who made the package, so ${below ? "check the download below" : tr`compare its SHA-256 with the one ${site} lists`} before you install it.`;
 }
 
 // ---------------------------------------------------------------- Update now
@@ -3278,14 +3299,14 @@ function goBack(S, cls) {
   // `[update] auto = false`: the node says why Go back waits
   // (UpdateView.go_back_blocked), and the app refuses with the same words.
   const off = u.go_back_blocked || null;
-  return h(`div.${cls}`, btn(`Go back to ${prev}`, { cls: "btn-sm btn-ghost", disabled: !!off || null, on: () => tellApp("update-rollback") }),
+  return h(`div.${cls}`, btn(tr`Go back to ${prev}`, { cls: "btn-sm btn-ghost", disabled: !!off || null, on: () => tellApp("update-rollback") }),
     line, result,
     // The updater refuses a release the holder went back from.
     // A release before automatic updates takes the updater out once it runs
     // (the updater stops for good under it): from then on, by hand.
     h("p.cap.mt4", off || (byUpdater
-      ? `The updater goes back to ${prev} within 15 minutes, and the app closes and opens again. Your key, authorization and history stay. Settings you changed since the update go back to how they were. Automatic updates don't install ${runningVersion(S)} again.`
-      : `Installs ${prev} again, the way this update came. It keeps your key, your authorization and your history.${!u.auto ? "" : olderThanAuto(prev) ? ` ${prev} came before automatic updates: once it runs, you install each update yourself.` : ` Automatic updates don't install ${runningVersion(S)} again.`}`)));
+      ? tr`The updater goes back to ${prev} within 15 minutes, and the app closes and opens again. Your key, authorization and history stay. Settings you changed since the update go back to how they were. Automatic updates don't install ${runningVersion(S)} again.`
+      : tr`Installs ${prev} again, the way this update came. It keeps your key, your authorization and your history.${!u.auto ? "" : olderThanAuto(prev) ? ` ${prev} came before automatic updates: once it runs, you install each update yourself.` : ` Automatic updates don't install ${runningVersion(S)} again.`}`)));
 }
 // Whether `v` comes before 0.1.0-rc.14, the first release with automatic
 // updates (validator update.rs FIRST_AUTO).
@@ -3303,7 +3324,7 @@ function olderThanAuto(v) {
 // minutes later).
 function voteWords(st) {
   const left = (st.today + 1) * DAY - st.now_unix;
-  return left > 0 && left <= 15 * 60 ? `The day's vote starts in about ${plural(Math.max(1, Math.round(left / 60)), "minute")}.` : "Today's vote is under way.";
+  return left > 0 && left <= 15 * 60 ? tr`The day's vote starts in about ${plural(Math.max(1, Math.round(left / 60)), "minute")}.` : tr("Today's vote is under way.");
 }
 
 // How far a running download is (DownloadView): "42 MB of 94 MB, about 9
@@ -3324,17 +3345,21 @@ function updateNow(S, A, O, u, latest, unsafe, site) {
   const app = appTalks(S);
   const told = S.appUpd || {};
   const ext = { target: "_blank", rel: "noopener noreferrer" };
-  const manual = h("a.more.mt12", { href: u.download_url, ...ext }, h("span", `Get it on ${site}`), icon("out", ""));
+  const manual = h("a.more.mt12", { href: u.download_url, ...ext }, h("span", tr`Get it on ${site}`), icon("out", ""));
   const go = (command) => A && A.control({ command }, null);
+  const image = u.install === "appimage";
+  if (image && !autoInstalls(S) && (!dl || dl.state === "FAILED")) {
+    return [dl ? h("p.small.mt8", `The download failed. ${sentence(dl.error || "Try the download page")}`) : null, manual];
+  }
   // 6529.io no longer offers this release's files (HTTP 404): it serves the
   // newest release's only, so a newer one is out than this validator's list
   // says (a tester's list held while Tor couldn't reach 6529.io). Never a
   // broken update: check again, or get the newest from the site.
   if (dl && dl.state === "FAILED" && dl.superseded) {
     const checking = !!S.updChecking;
-    return [h("div.btns.mt22", btn(checking ? "Checking…" : "Check again", { cls: "btn-primary", disabled: checking, busy: checking, on: () => checkNow(S, A) })),
-      h("p.small.quietline.mt8", icon("info", "g dim"), h("span", `A newer release than ${latest} is out. ${site} offers only the newest release's files. Check again to see it, or get it from ${site}.`)),
-      h("a.more.mt12", { href: u.download_url, ...ext }, h("span", `Get the newest on ${site}`), icon("out", ""))];
+    return [h("div.btns.mt22", btn(checking ? tr("Checking…") : tr("Check again"), { cls: "btn-primary", disabled: checking, busy: checking, on: () => checkNow(S, A) })),
+      h("p.small.quietline.mt8", icon("info", "g dim"), h("span", tr`A newer release than ${latest} is out. ${site} offers only the newest release's files. Check again to see it, or get it from ${site}.`)),
+      h("a.more.mt12", { href: u.download_url, ...ext }, h("span", tr`Get the newest on ${site}`), icon("out", ""))];
   }
   if (!dl || dl.state === "FAILED") {
     // Secondary while the updater refuses this release (it went back from
@@ -3346,9 +3371,9 @@ function updateNow(S, A, O, u, latest, unsafe, site) {
     // The automatic updates line above gives this failure's reason already
     // (rc.26, AutoView.last_error): said once.
     const said = !!dl && !!u.auto && u.auto.state === "WAITING" && !!u.auto.last_error && u.auto.last_error === dl.error;
-    return [h("div.btns.mt22", btn(dl ? "Try again" : "Update now", { cls: unsafe || held ? "btn-ghost" : "btn-primary", on: () => go("download_update") })),
-      said ? null : dl ? h("p.small.quietline.mt8", icon("info", "g dim"), h("span", `Not downloaded: ${dl.error || "it didn't finish"}.`))
-        : h("p.cap.mt8", autoNextStep(S) ? `Downloads ${sizeOf(f.size)} now, so you can install it at once.` : `Downloads ${sizeOf(f.size)}. You choose when it installs.`),
+    return [h("div.btns.mt22", btn(dl ? tr("Try again") : image ? "Download now" : tr("Update now"), { cls: unsafe || held ? "btn-ghost" : "btn-primary", on: () => go("download_update") })),
+      said ? null : dl ? h("p.small.quietline.mt8", icon("info", "g dim"), h("span", tr`Not downloaded: ${dl.error || "it didn't finish"}.`))
+        : h("p.cap.mt8", image ? `Downloads ${sizeOf(f.size)}. Keep the validator running until the AppImage is ready.` : autoNextStep(S) ? tr`Downloads ${sizeOf(f.size)} now, so you can install it at once.` : tr`Downloads ${sizeOf(f.size)}. You choose when it installs.`),
       manual];
   }
   // Cancel or Remove the download don't stop a release that installs by
@@ -3358,15 +3383,21 @@ function updateNow(S, A, O, u, latest, unsafe, site) {
   // resumes where it was (docs/releases-feed.md section 8.2).
   if (dl.state === "DOWNLOADING") {
     const far = dlProgress(dl, st ? st.now_unix : 0);
-    return [h("div.btns.mt22", btn("Downloading…", { cls: "btn-primary", disabled: true, busy: true }), btn("Cancel", { cls: "btn-ghost", on: () => go("cancel_download") })),
-      far ? bar((100 * dl.done_bytes) / dl.size, "mt12") : null,
-      h("p.cap.mt8", `Downloading ${dl.version}${far ? `: ${far}` : ""}. The validator keeps working.`), again];
+    return [h("div.btns.mt22", btn(tr("Downloading…"), { cls: "btn-primary", disabled: true, busy: true }), btn(tr("Cancel"), { cls: "btn-ghost", on: () => go("cancel_download") })),
+      far ? h("div", { role: "progressbar", "aria-label": "Update download", "aria-valuenow": Math.min(100, Math.round(100 * dl.done_bytes / dl.size)), "aria-valuetext": far }, bar((100 * dl.done_bytes) / dl.size, "mt12")) : null,
+      h("p.cap.mt8", tr`Downloading ${dl.version}${far ? `: ${far}` : ""}. The validator keeps working.`), again];
   }
   // Checked and ready (the known issues are beside the notes): how it
   // installs here.
-  const remove = [btn("Remove the download", { cls: "btn-sm btn-ghost", on: () => go("cancel_download") })];
+  const remove = [btn(tr("Remove the download"), { cls: "btn-sm btn-ghost", on: () => go("cancel_download") })];
+  if (image) {
+    const note = autoInstalls(S)
+      ? "Keep the validator running until it replaces the AppImage."
+      : autoBlocked(S) ? null : "Turn on both update settings to use this download, or get the AppImage from the download page.";
+    return [note ? h("p.small.mt16", note) : null, h("div.btns.mt12", remove), again, manual];
+  }
   if (u.install === "deb") {
-    return [h("p.small.mt16", autoNextStep(S) ? "To install it now, run this in a terminal:" : "To install it, run this in a terminal:"),
+    return [h("p.small.mt16", autoNextStep(S) ? tr("To install it now, run this in a terminal:") : tr("To install it, run this in a terminal:")),
       // --reinstall: up to rc.19 every package said version 0.1.0, and apt
       // skips a version it thinks it has. Since rc.20 each says its own
       // (installers.py deb_version); --reinstall stays for a release
@@ -3374,38 +3405,38 @@ function updateNow(S, A, O, u, latest, unsafe, site) {
       cmdline(null, `sudo apt install --reinstall ${shellWord(dl.path || dl.name)}`), h("div.btns.mt12", remove), again];
   }
   if (!app) {
-    return [h("p.small.mt16", autoNextStep(S) ? "Open the 6529 Validator app on this computer to install it now." : "Open the 6529 Validator app on this computer to install it."), h("div.btns.mt12", remove), again];
+    return [h("p.small.mt16", autoNextStep(S) ? tr("Open the 6529 Validator app on this computer to install it now.") : tr("Open the 6529 Validator app on this computer to install it.")), h("div.btns.mt12", remove), again];
   }
   if (told.installing) {
-    return [h("div.btns.mt22", btn("Installing…", { cls: "btn-primary", disabled: true, busy: true })),
-      h("p.cap.mt8", O.os === "win" ? "Windows asks for permission, then the installer opens." : "Checking the new app. This app then closes and opens again on it.")];
+    return [h("div.btns.mt22", btn(tr("Installing…"), { cls: "btn-primary", disabled: true, busy: true })),
+      h("p.cap.mt8", O.os === "win" ? tr("Windows asks for permission, then the installer opens.") : tr("Checking the new app. This app then closes and opens again on it."))];
   }
   // Windows: Setup.exe is open (the app's word); its own window finishes
   // the update, and closes this app.
   // Setup.exe asked for a restart (3010): until Windows restarts, the
   // release before keeps running (a held validator.exe stays in place).
   if (told.restart) {
-    return [h("p.small.mt16", h("b", "Restart Windows to finish the update."), " Until then the release before keeps running.")];
+    return [h("p.small.mt16", h("b", tr("Restart Windows to finish the update.")), tr(" Until then the release before keeps running."))];
   }
   if (told.opened) {
-    return [h("p.small.mt16", h("b", "The installer is open."), " Follow its steps. It closes this app and opens the new version.")];
+    return [h("p.small.mt16", h("b", tr("The installer is open.")), tr(" Follow its steps. It closes this app and opens the new version."))];
   }
   // A Mac account that can't replace the app (BLOCKED): Install now opens
   // the download in Finder instead (app sys/macos.rs install_dmg).
-  const how = O.os === "win" ? "Windows asks for permission, then the installer opens."
+  const how = O.os === "win" ? tr("Windows asks for permission, then the installer opens.")
     // Only where Install now opens Finder (app sys/macos.rs install_dmg):
     // an account that can't replace the app, or an app on another disk.
     // The lines' starts are validator updater/macos.rs blocked_line and
     // other_disk_line.
-    : u.auto && u.auto.state === "BLOCKED" && /^(This Mac account can't replace |6529 Validator is on a different disk )/.test(u.auto.blocked || "") ? "The download opens in Finder. Choose 6529 Validator › Quit for an update, then drag the app over 6529 Validator where it is now."
+    : u.auto && u.auto.state === "BLOCKED" && /^(This Mac account can't replace |6529 Validator is on a different disk )/.test(u.auto.blocked || "") ? tr("The download opens in Finder. Choose 6529 Validator › Quit for an update, then drag the app over 6529 Validator where it is now.")
       : "The app reopens on the new version; the validator stops for a minute.";
   const soon = voteDueSoon(st);
   const btns = told.waiting_vote
-    ? [btn("Install now", { cls: "btn-ghost", on: () => tellApp("update-install") }), btn("Don't wait", { cls: "btn-ghost", on: () => tellApp("update-cancel-wait") })]
-    : [btn("Install now", { cls: "btn-primary", on: () => tellApp("update-install") }),
-      soon ? btn("Install after today's vote", { cls: "btn-ghost", on: () => tellApp("update-after-vote") }) : null];
+    ? [btn(tr("Install now"), { cls: "btn-ghost", on: () => tellApp("update-install") }), btn(tr("Don't wait"), { cls: "btn-ghost", on: () => tellApp("update-cancel-wait") })]
+    : [btn(tr("Install now"), { cls: "btn-primary", on: () => tellApp("update-install") }),
+      soon ? btn(tr("Install after today's vote"), { cls: "btn-ghost", on: () => tellApp("update-after-vote") }) : null];
   return [
-    told.waiting_vote ? h("p.small.mt16", h("b", "Installs once today's vote is out."), ` ${voteDueSoon(st) ? voteWords(st) : ""}`) : soon ? h("p.small.mt16", voteWords(st)) : null,
+    told.waiting_vote ? h("p.small.mt16", h("b", tr("Installs once today's vote is out.")), ` ${voteDueSoon(st) ? voteWords(st) : ""}`) : soon ? h("p.small.mt16", voteWords(st)) : null,
     h("div.btns.mt22", btns), h("p.cap.mt8", how),
     told.error ? h("p.small.quietline.mt8", icon("info", "g dim"), h("span", told.error)) : null,
     told.waiting_vote || soon ? null : [h("div.btns.mt12", remove), again]];
@@ -3424,7 +3455,7 @@ async function checkNow(S, A) {
   // What it found, said once; a check that didn't work shows on the page
   // itself, quietly ("Didn't work, just now").
   if (v && !v.error && v.latest) {
-    A.flash(`Checked just now. ${v.unsafe_reason ? `${v.current} is listed as unsafe` : !v.newer ? "You're on the newest release" : v.severity === "urgent" ? `${v.latest} is an urgent update` : `${v.latest} is available`}.`);
+    A.flash(tr`Checked just now. ${v.unsafe_reason ? tr`${v.current} is listed as unsafe` : !v.newer ? tr("You're on the newest release") : v.severity === "urgent" ? tr`${v.latest} is an urgent update` : tr`${v.latest} is available`}.`);
   } else A.rerender();
 }
 
@@ -3437,13 +3468,17 @@ async function checkNow(S, A) {
 // machine, for the one button it may offer (Connect without Tor).
 export function autoNext(S, u, now, A, O) {
   const a = u && u.auto;
-  if (!a || !u.check) return null;
   const quiet = (text) => h("p.small.quietline.mt16.autonext", icon("info", "g dim"), h("span", text));
+  if (imageRestart(u)) return null; // The headline says to reopen the AppImage.
+  if (u?.install === "appimage" && a?.state === "BLOCKED" && a.blocked) {
+    return h("p.small.quietline.mt16.autonext", icon("alert", "g you"), h("span", a.blocked));
+  }
+  if (!a || !u.check) return null;
   // Off while Windows' restart is still to come: Windows finishes it all
   // the same.
   // The headline says it.
   if (offRestart(S)) return null;
-  if (!a.on) return quiet(["Automatic updates are off (", h("a", { href: "/settings#update-auto", "data-nav": "" }, "Settings"), ")."]);
+  if (!a.on) return quiet([tr("Automatic updates are off ("), h("a", { href: "/settings#update-auto", "data-nav": "" }, tr("Settings")), ")."]);
   // rc.26: the app on this Mac couldn't set up the updater: its words, in
   // the node's line's place, while it tries again (views.js
   // appUpdaterFailed). The node's own "Open the 6529 Validator app" would
@@ -3456,8 +3491,8 @@ export function autoNext(S, u, now, A, O) {
   // network: the way past it, Connect without Tor on this network, with
   // its question first, as Today offers it.
   if (a.state === "WAITING" && a.last_error) return autoFailed(S, a, now, A, O);
-  if (a.state === "WAITING") return quiet(a.download_at != null ? `This validator downloads ${v} by itself at about ${hereFrom(a.download_at, now)}.` : `This validator downloads ${v} by itself within 30 minutes, or after the day's vote if the vote is near.`);
-  if (a.state === "DOWNLOADING") return quiet(`This validator is downloading ${v} by itself.`);
+  if (a.state === "WAITING") return quiet(a.download_at != null ? tr`This validator downloads ${v} by itself at about ${hereFrom(a.download_at, now)}.` : tr`This validator downloads ${v} by itself within 30 minutes, or after the day's vote if the vote is near.`);
+  if (a.state === "DOWNLOADING") return quiet(tr`This validator is downloading ${v} by itself.`);
   if (a.state === "READY") return quiet(a.vote_check && a.vote_check.version === u.current ? installWaitWords(a.vote_check, now) : autoWaits(a.waiting_for));
   // INSTALLING: the page's headline says it (the updater's own sentence,
   // when it has one), unless an unsafe release's headline comes first.
@@ -3466,10 +3501,10 @@ export function autoNext(S, u, now, A, O) {
   if (a.state === "INSTALLING") {
     // The headline says it, for an unsafe release too.
     if (a.waiting_for) return null;
-    if (!u.newer) return quiet(`This validator checks that ${u.current} runs properly. The check takes up to 10 minutes.`);
-    return u.unsafe_reason ? quiet(`This validator is installing ${v} now, and then restarts on it.`) : null;
+    if (!u.newer) return quiet(tr`This validator checks that ${u.current} runs properly. The check takes up to 10 minutes.`);
+    return u.unsafe_reason ? quiet(tr`This validator is installing ${v} now, and then restarts on it.`) : null;
   }
-  if (a.state === "BLOCKED") return h("p.small.quietline.mt16.autonext", icon("alert", "g you"), h("span", a.blocked || "This validator can't install updates by itself here."));
+  if (a.state === "BLOCKED") return h("p.small.quietline.mt16.autonext", icon("alert", "g you"), h("span", a.blocked || tr("This validator can't install updates by itself here.")));
   // A newer release with nothing scheduled: one the updater went back
   // from or couldn't install, which it doesn't try again while the list
   // offers that same file, or one the holder went back from by hand.
@@ -3487,14 +3522,14 @@ export function autoNext(S, u, now, A, O) {
     if (why === "ROLLED_BACK" && autoWentBack(S)) return u.severity === "urgent" ? null : quiet(wentBackWords(S));
     // Listed unsafe itself: the headline says it, in the list's words.
     if (u.latest_unsafe) return null;
-    return quiet(why === "ROLLED_BACK" ? `This validator went back from ${v}, so it doesn't install it by itself. Update now installs it by hand.`
-      : why === "FAILED" ? `${v} didn't install here, so this validator doesn't try it again by itself.`
-        : why === "BY_HAND" ? `You went back from ${v}, so it doesn't install by itself. Update now installs it by hand.`
+    return quiet(why === "ROLLED_BACK" ? tr`This validator went back from ${v}, so it doesn't install it by itself. Update now installs it by hand.`
+      : why === "FAILED" ? tr`${v} didn't install here, so this validator doesn't try it again by itself.`
+        : why === "BY_HAND" ? tr`You went back from ${v}, so it doesn't install by itself. Update now installs it by hand.`
           // The release that runs was installed again by hand (node-api
           // reinstalled_words): one by hand starts them again.
-          : why === "REINSTALLED" ? `6529 Validator was installed again by hand here, so ${v} doesn't install by itself. Update now installs it, and then updates install by themselves again.`
-          : !u.install_file ? `6529's list has no file of ${v} for this computer, so it doesn't install by itself.`
-            : `${v} doesn't install by itself here. Update now installs it by hand.`);
+          : why === "REINSTALLED" ? tr`6529 Validator was installed again by hand here, so ${v} doesn't install by itself. Update now installs it, and then updates install by themselves again.`
+          : !u.install_file ? tr`6529's list has no file of ${v} for this computer, so it doesn't install by itself.`
+            : tr`${v} doesn't install by itself here. Update now installs it by hand.`);
   }
   return null;
 }
@@ -3507,7 +3542,7 @@ export function autoNext(S, u, now, A, O) {
 export function autoFailed(S, a, now, A, O) {
   const why = String(a.last_error).trim().replace(/\.$/, "");
   const next = a.download_at != null ? `Next try about ${hereFrom(a.download_at, now)}.` : "It tries again within two hours.";
-  const line = h("p.small.quietline.mt16.autonext", icon("info", "g dim"), h("span", `The last download didn't work: ${why}. ${next}`));
+  const line = h("p.small.quietline.mt16.autonext", icon("info", "g dim"), h("span", tr`The last download didn't work: ${why}. ${next}`));
   const st = S.status;
   if (!A || !O || !torBlockedHere(st) || !torWay(S).canDirect) return line;
   const [ask, confirm] = directAsk(S, A, O);
@@ -3539,14 +3574,14 @@ function updateChecked(S, A, O, how) {
   // checking the release before.
   const fixing = newer && installing && !autoBusyElse(S);
   if (unsafe && fixing) {
-    tag = h("span.tag.urgent", "Unsafe");
-    h1 = `${cur} is listed as unsafe.`;
+    tag = h("span.tag.urgent", tr("Unsafe"));
+    h1 = tr`${cur} is listed as unsafe.`;
     // Installing, or installed with Windows' restart to come.
     // A release that can sign wrong: Pause first (updateStep), then the rest.
     lede = `${signsWrong(S) && !(st && st.signing_paused) ? updateStep(S) : autoSays(S)} ${sentence(u.unsafe_reason)}`;
   } else if (unsafe) {
-    tag = h("span.tag.urgent", "Unsafe");
-    h1 = `${cur} is listed as unsafe.`;
+    tag = h("span.tag.urgent", tr("Unsafe"));
+    h1 = tr`${cur} is listed as unsafe.`;
     // "unsafe, yet it keeps going: should I pause?": a holder can't judge the reason, so the page says what to do.
     // One instruction, the same on Today's strip and History, and why pausing is safe.
     // What to do and why it is safe, in the order a holder acts ("the unsafe version keeps going while I'm away").
@@ -3557,54 +3592,58 @@ function updateChecked(S, A, O, how) {
     // rc.10: pause only where the release can sign wrong (views.js
     // signsWrong), its reason beside the button; otherwise the step to
     // update, then what's wrong, in the lede.
-    lede = signsWrong(S) ? (newer ? `${updateStep(S)} A paused day is never a fault.` : `Press Pause signing now. Check ${site} for a fixed release, and install it once it's out.`)
-      : `${newer ? updateStep(S) : `Check ${site} for a fixed release, and install it once it's out.`} ${sentence(u.unsafe_reason)}`;
+    lede = signsWrong(S) ? (newer ? tr`${updateStep(S)} A paused day is never a fault.` : tr`Press Pause signing now. Check ${site} for a fixed release, and install it once it's out.`)
+      : `${newer ? updateStep(S) : tr`Check ${site} for a fixed release, and install it once it's out.`} ${sentence(u.unsafe_reason)}`;
+  } else if (imageRestart(u)) {
+    if (urgent) tag = h("span.tag.urgent", tr("Urgent"));
+    h1 = imageRestart(u);
+    lede = `Until then this validator runs ${cur}.${u.reason ? ` ${sentence(u.reason)}` : ""}`;
   } else if (offRestart(S) && offRestart(S).installed) {
     // Turned off while Windows' restart is still to come: installed, and
     // Windows finishes it all the same. Nothing to install.
-    h1 = `${offRestart(S).installed} is installed.`;
-    lede = `Restart Windows to finish installing it. Until then ${cur} keeps running.`;
+    h1 = tr`${offRestart(S).installed} is installed.`;
+    lede = tr`Restart Windows to finish installing it. Until then ${cur} keeps running.`;
   } else if (offRestart(S) && offRestart(S).back) {
     // Turned off while Windows waits to go back: it goes back all the same.
-    h1 = `${cur} didn't run properly.`;
-    lede = `Windows goes back to ${offRestart(S).back} at its next restart.`;
+    h1 = tr`${cur} didn't run properly.`;
+    lede = tr`Windows goes back to ${offRestart(S).back} at its next restart.`;
   } else if (autoInstalls(S) && u.auto.state === "INSTALLING" && u.auto.waiting_for) {
     // The updater's own sentence while it installs: Windows' restart, the
     // one thing to do, or its way back ("Going back to 0.1.0, because
     // 0.1.1 didn't run properly.").
     h1 = u.auto.waiting_for;
-    lede = restartFor(u.auto.waiting_for) ? `${restartFor(u.auto.waiting_for)} is installed. Until Windows restarts, ${cur} keeps running.`
+    lede = restartFor(u.auto.waiting_for) ? tr`${restartFor(u.auto.waiting_for)} is installed. Until Windows restarts, ${cur} keeps running.`
       // Windows finishes going back at its restart: the release that
       // didn't run properly runs until then.
-      : backRestart(u.auto.waiting_for) ? `${cur} didn't run properly. Until Windows restarts, ${cur} keeps running.`
+      : backRestart(u.auto.waiting_for) ? tr`${cur} didn't run properly. Until Windows restarts, ${cur} keeps running.`
         // The updater's look after Windows' restart says its own time.
         : `${restartedLine(u.auto.waiting_for) ? "" : `${CHECK_TAKES} `}There is nothing to do.`;
   } else if (newer && autoInstalls(S) && u.auto.state === "INSTALLING") {
     // The updater installs it now: nothing to press (docs/releases-feed.md
     // section 10).
-    if (urgent) tag = h("span.tag.urgent", "Urgent");
-    h1 = `Installing ${latest}.`;
-    lede = "This validator installs it by itself, and then restarts on it.";
+    if (urgent) tag = h("span.tag.urgent", tr("Urgent"));
+    h1 = tr`Installing ${latest}.`;
+    lede = tr("This validator installs it by itself, and then restarts on it.");
   } else if (newer && u.latest_unsafe) {
     // The newest release itself listed unsafe: nothing installs it.
-    tag = h("span.tag.urgent", "Unsafe");
-    h1 = `${latest} is listed as unsafe.`;
-    lede = `${sentence(u.latest_unsafe)} It isn't installed, by itself or from this page.`;
+    tag = h("span.tag.urgent", tr("Unsafe"));
+    h1 = tr`${latest} is listed as unsafe.`;
+    lede = tr`${sentence(u.latest_unsafe)} It isn't installed, by itself or from this page.`;
   } else if (readyDl(u)) {
     // Update now's checked download (node_api::install): what's new and
     // the known issues before Install (2026-11-06).
-    if (urgent) tag = h("span.tag.urgent", "Urgent");
-    h1 = `${latest} is ready to install.`;
-    lede = "Downloaded and checked against 6529's signed list.";
+    if (urgent) tag = h("span.tag.urgent", tr("Urgent"));
+    h1 = u.install === "appimage" ? `${latest} is downloaded.` : tr`${latest} is ready to install.`;
+    lede = tr("Downloaded and checked against 6529's signed list.");
   } else if (urgent) {
-    tag = h("span.tag.urgent", "Urgent");
-    h1 = `${latest} is an urgent update.`;
+    tag = h("span.tag.urgent", tr("Urgent"));
+    h1 = tr`${latest} is an urgent update.`;
     // rc.10: a deadline from the list, its own clear line.
     // One that installs by itself: the strip's words (views.js updateStep).
     // Past the horizon, the strip's one phrase, Update now (rc.25).
-    lede = `${u.reason ? `${sentence(u.reason)} ` : ""}${autoNextStep(S) || autoWentBack(S) ? updateStep(S) : signsNoMore(S) ? URGENT_PAST : dueWhen(S) ? `Install it before ${dueWhen(S)}.` : "Install it as soon as you can."}`;
+    lede = `${u.reason ? `${sentence(u.reason)} ` : ""}${autoNextStep(S) || autoWentBack(S) ? updateStep(S) : signsNoMore(S) ? URGENT_PAST : dueWhen(S) ? tr`Install it before ${dueWhen(S)}.` : tr("Install it as soon as you can.")}`;
   } else if (newer) {
-    h1 = `${latest} is available.`;
+    h1 = tr`${latest} is available.`;
     // Whether it is a test too.
     // Updates that install by themselves say when on the card below.
     // With automatic updates on, the line under the notes says what
@@ -3612,32 +3651,32 @@ function updateChecked(S, A, O, how) {
     // While the node's horizon line stands, its words, never "when it
     // suits you" (rc.25 review).
     const hz = horizonAlert(S);
-    lede = `${testRelease(latest) ? "It's a test version too. " : ""}It keeps your key, your authorization and your history.${hz ? ` ${hz.message}` : dl.show && !autoHandles(S) && !autoWentBack(S) ? ` Install it before ${day}.` : autoInstalls(S) ? "" : " Install it when it suits you."}`;
+    lede = `${testRelease(latest) ? tr("It's a test version too. ") : ""}It keeps your key, your authorization and your history.${hz ? ` ${hz.message}` : dl.show && !autoHandles(S) && !autoWentBack(S) ? tr` Install it before ${day}.` : autoInstalls(S) ? "" : tr(" Install it when it suits you.")}`;
   } else if (known) {
-    h1 = "You're on the newest release.";
+    h1 = tr("You're on the newest release.");
     // Why a list from a stranger can be trusted.
     // "a stranger's computer handed mine something".
     // When it was checked is the side card's row; a list another validator
     // passed on, said with its check ("update news from
     // a stranger's computer").
-    const when = peers && u.received_unix != null ? `6529's newest release list came ${ago(u.received_unix, now)}, passed on by another validator. 6529's signature on it checks out.` : "";
+    const when = peers && u.received_unix != null ? tr`6529's newest release list came ${ago(u.received_unix, now)}, passed on by another validator. 6529's signature on it checks out.` : "";
     // The list's deadline said with it, so "newest" never reads as
     // "nothing to do". No horizon date (rc.25).
     const next = due ? `The release list asks for a newer release before ${day}.${due.reason ? ` ${sentence(due.reason)}` : ""}`
       : "When a newer one is out, this page says so.";
     // Past the horizon "newest" never reads as nothing to do (rc.25):
     // the same step Today gives.
-    lede = signsNoMore(S) ? `This release no longer reads Ethereum. ${horizonStep(S)}` : when || next;
+    lede = signsNoMore(S) ? tr`This release no longer reads Ethereum. ${horizonStep(S)}` : when || next;
   } else if (u.error) {
-    h1 = "Couldn't check for updates.";
-    lede = `${/timed out|timeout/i.test(String(u.error)) ? "6529.io didn't answer." : sentence(u.error)} Nothing is wrong with this validator. It keeps working and signing${u.check ? ", and tries again within the hour" : ""}.`;
+    h1 = tr("Couldn't check for updates.");
+    lede = tr`${/timed out|timeout/i.test(String(u.error)) ? tr`${"6529.io"} didn't answer.` : sentence(u.error)} Nothing is wrong with this validator. It keeps working and signing${u.check ? ", and tries again within the hour" : ""}.`;
   } else {
-    h1 = "Not checked yet.";
-    lede = u.check ? "This validator asks 6529.io for the signed list of releases soon after it starts, then once an hour." : "The check of 6529.io is off, so this validator waits for another validator to pass a release list on.";
+    h1 = tr("Not checked yet.");
+    lede = u.check ? tr`This validator asks ${"6529.io"} for the signed list of releases soon after it starts, then once an hour.` : tr`The check of ${"6529.io"} is off, so this validator waits for another validator to pass a release list on.`;
   }
   const checking = !!S.updChecking;
-  const head = h("div.checknow", btn(checking ? "Checking…" : "Check now", { cls: "btn-sm btn-ghost", disabled: checking, busy: checking, on: () => checkNow(S, A) }),
-    checking ? h("span.cap", "Through Tor it can take a minute or two.") : null);
+  const head = h("div.checknow", btn(checking ? tr("Checking…") : tr("Check now"), { cls: "btn-sm btn-ghost", disabled: checking, busy: checking, on: () => checkNow(S, A) }),
+    checking ? h("span.cap", tr("Through Tor it can take a minute or two.")) : null);
   let left;
   if (newer) {
     const ext = { target: "_blank", rel: "noopener noreferrer" };
@@ -3650,11 +3689,11 @@ function updateChecked(S, A, O, how) {
     const shown = rels.length ? rels : [{ version: latest, date: u.date, summary: u.notes || "", notes_url: u.notes_url, full: null, text: null }];
     const bare = !shown[0].text && !String(shown[0].summary || "").trim();
     const files = u.files || [];
-    const mine = filesFor(O, files, macService(S, O));
+    const mine = u.install === "appimage" ? files.filter((f) => f.name.endsWith(".AppImage")) : filesFor(O, files, macService(S, O));
     const how2 = hashHow(O, (mine[0] || files.find((f) => f.name !== "release.json") || { name: "FILE" }).name);
     left = [h(`div.card.${unsafe || urgent ? "urgent" : "you"}.updnotes`,
-      h("div.wnbar", h("p.wnkick", `What's new in ${latest}`, whenOf(shown[0]))),
-      bare ? h("p.small.dim.mt8", "The release list gives no notes for it.") : null,
+      h("div.wnbar", h("p.wnkick", tr`What's new in ${latest}`, whenOf(shown[0]))),
+      bare ? h("p.small.dim.mt8", tr("The release list gives no notes for it.")) : null,
       // The known issues beside the notes once Update now's download is
       // checked, before Install (2026-11-06).
       whatsNewNotes(shown, latest, { key: "update", links: readyDl(u) ? [[`${u.download_url.replace(/\/$/, "")}/known-issues`, "Known issues"]] : [] }),
@@ -3666,81 +3705,82 @@ function updateChecked(S, A, O, how) {
       // unless Pause is.
       autoNext(S, u, now, A, O),
       // While the updater installs, nothing to press.
-      (autoInstalls(S) && u.auto.state === "INSTALLING") || offRestart(S) || u.latest_unsafe ? null
+      (autoInstalls(S) && u.auto.state === "INSTALLING") || offRestart(S) || imageRestart(u) || u.latest_unsafe ? null
         : u.install_file ? updateNow(S, A, O, u, latest, unsafe && signsWrong(S), site)
-        : [u.download_url ? h("div.btns.mt22", h(`a.btn.${unsafe && signsWrong(S) ? "btn-ghost" : "btn-primary"}`, { href: u.download_url, ...ext }, h("span", `Get ${latest} on ${site}`), icon("out", ""))) : null,
-          h("p.cap.mt8", "Opens in a new tab.")]),
+        : [u.download_url ? h("div.btns.mt22", h(`a.btn.${unsafe && signsWrong(S) ? "btn-ghost" : "btn-primary"}`, { href: u.download_url, ...ext }, h("span", tr`Get ${latest} on ${site}`), icon("out", ""))) : null,
+          h("p.cap.mt8", tr("Opens in a new tab."))]),
     // The promise once, in the side card; how to
     // install and check it as closed folds.
     // Not once Update now's download is checked: the card says how it
     // installs (word budgets, docs/ui-words.md).
     readyDl(u) || installing ? null : h("details.card.mt20.foldcard", { "data-key": "installfold" },
-      h("summary", h("span.label.m0", "Installing it")), howSteps(how, ".mt12"), h("p.cap.mt8", osCheck(O, site, files.length > 0))),
+      h("summary", h("span.label.m0", tr("Installing it"))), howSteps(how, ".mt12"), h("p.cap.mt8", osCheck(O, site, files.length > 0))),
       // This computer's file only, folded; the full list is on the
       // download page (a wall of SHA-256 codes).
       // On a Mac the page claims no check by macOS (osCheck), so the
       // fingerprint isn't called optional or a second check there
       // (a build before notarization is signed ad hoc).
       // Its own closed fold beside it, so what it needs shows.
-      files.length && !readyDl(u) && !installing ? h("details.card.mt12.foldcard", { "data-key": "checkfold" }, h("summary", h("span.label.m0", `Check the download (${O.os === "win" ? "optional, needs PowerShell" : O.os === "mac" ? "needs Terminal" : "needs a terminal"})`)),
+      files.length && !readyDl(u) && !installing ? h("details.card.mt12.foldcard", { "data-key": "checkfold" }, h("summary", h("span.label.m0", tr`Check the download (${O.os === "win" ? "optional, needs PowerShell" : O.os === "mac" ? "needs Terminal" : "needs a terminal"})`)),
         // Safe to skip, said first.
         // The reason is the line above it (osCheck).
-        h("p.small.mt8", `${O.os === "win" ? "You can skip this. For a second check, compare" : "To know the download is 6529's, compare"} the file's SHA-256 with the one below, from the release list 6529 signed. ${site} lists every file of ${latest}.`),
+        h("p.small.mt8", tr`${O.os === "win" ? tr("You can skip this. For a second check, compare") : tr("To know the download is 6529's, compare")} the file's SHA-256 with the one below, from the release list 6529 signed. ${site} lists every file of ${latest}.`),
         mine.length ? h("ul.files.mt16", mine.map(fileRow)) : null,
-        (() => { const list = files.find((f) => f.name === "release.json"); return list ? h("details.ways.mt16", h("summary", "The release's list of files"), h("ul.files.mt16", [fileRow(list)])) : null; })(),
-        h("details.ways.mt8", h("summary", "How to see a file's SHA-256"), cmdline(how2[0], how2[1]))) : null];
+        (() => { const list = files.find((f) => f.name === "release.json"); return list ? h("details.ways.mt16", h("summary", tr("The release's list of files")), h("ul.files.mt16", [fileRow(list)])) : null; })(),
+        h("details.ways.mt8", h("summary", tr("How to see a file's SHA-256")), cmdline(how2[0], how2[1]))) : null];
   } else {
-    left = [h("details.card.foldcard", { "data-key": "nextfold" }, h("summary", h("span.label.m0", "When the next one is out")), howSteps(how, ".mt12"), h("p.cap.mt8", osCheck(O, site)))];
+    left = [h("details.card.foldcard", { "data-key": "nextfold" }, h("summary", h("span.label.m0", tr("When the next one is out"))), howSteps(how, ".mt12"), h("p.cap.mt8", osCheck(O, site)))];
   }
   // First things first: Pause, before the release card,
   // with why beside it.
   // rc.10: Pause only where the release can sign wrong; the reason is
   // the lede's.
-  if (unsafe && signsWrong(S)) left.unshift(h("div.mb20", h("div.btns", pauseButton(S, A)), howBox(`${sentence(u.unsafe_reason)} ${autoInstalls(S) ? "Nothing pauses by itself." : "Nothing installs or pauses by itself."}`, "privacy", "updates", "Why it's unsafe")));
+  if (unsafe && signsWrong(S)) left.unshift(h("div.mb20", h("div.btns", pauseButton(S, A)), howBox(`${sentence(u.unsafe_reason)} ${autoInstalls(S) ? tr("Nothing pauses by itself.") : tr("Nothing installs or pauses by itself.")}`, "privacy", "updates", tr("Why it's unsafe"))));
   // This validator and its check, in the aside.
   const kv = [
     ["Version", cur],
-    known ? ["Newest release", newer ? `${latest}${unsafe ? " (replaces this unsafe version)" : urgent ? ", urgent" : ""}` : `${latest}, this one`] : null,
+    known ? [tr("Newest release"), newer ? `${latest}${unsafe ? " (replaces this unsafe version)" : urgent ? ", urgent" : ""}` : `${latest}, this one`] : null,
     // "a stranger's list, how do I know it's genuine?".
-    ["Release list", peers ? "From another validator, with 6529's signature checked" : u.source ? "From 6529.io" : "None yet"],
+    [tr("Release list"), peers ? tr("From another validator, with 6529's signature checked") : u.source ? "From 6529.io" : tr("None yet")],
     checked ? ["Checked", checked.charAt(0).toUpperCase() + checked.slice(1)] : null,
-    failed ? ["Last tried", ago(u.attempted_unix ?? now, now).replace(/^./, (c) => c.toUpperCase())] : null,
+    failed ? [tr("Last tried"), ago(u.attempted_unix ?? now, now).replace(/^./, (c) => c.toUpperCase())] : null,
     // In minutes while it is within the hour, so the line stays short.
-    readyDl(u) ? null : ["Next check", !u.check ? "Off" : u.next_check_unix == null ? "Within the hour" : u.next_check_unix - now < 60 ? "Any moment" : u.next_check_unix - now < 3600 ? `In ${plural(Math.round((u.next_check_unix - now) / 60), "minute")}` : `About ${hereFrom(u.next_check_unix, now)}`],
+    readyDl(u) ? null : [tr("Next check"), !u.check ? "Off" : u.next_check_unix == null ? tr("Within the hour") : u.next_check_unix - now < 60 ? tr("Any moment") : u.next_check_unix - now < 3600 ? tr`In ${plural(Math.round((u.next_check_unix - now) / 60), "minute")}` : tr`About ${hereFrom(u.next_check_unix, now)}`],
   ].filter(Boolean);
   // Check now inside the card it acts on.
-  const aside = [h("div.card", h("span.label", "This validator"),
+  const aside = [h("div.card", h("span.label", tr("This validator")),
     // This validator's facts, rows of data (docs/ui-words.md).
     h("dl.kv", { "data-words": "data" }, kv.map(([k, v]) => [h("dt", k), h("dd", v)])),
     h("div.checkrow.mt12", head),
-    failed && known ? h("p.small.quietline.mt12", icon("info", "g dim"), h("span", `The last check didn't work because ${u.error}. This page shows the list it held from before.`)) : null,
+    failed && known ? h("p.small.quietline.mt12", icon("info", "g dim"), h("span", tr`The last check didn't work because ${u.error}. This page shows the list it held from before.`)) : null,
     // Not where the lede already gives the date (rc.10: an urgent update,
     // or an unsafe release to update, with the list's deadline).
-    timeMs(u.deadline_unix, "s") !== null && !(dueWhen(S) && newer && (urgent || unsafe) && !signsWrong(S)) ? h("p.small.mt12", `The release list asks you to install a newer release before ${dayDate(Math.floor(u.deadline_unix / DAY))}.${u.deadline_reason ? ` ${sentence(u.deadline_reason)}` : ""}`) : null,
+    timeMs(u.deadline_unix, "s") !== null && (u.install === "appimage" || !(dueWhen(S) && newer && (urgent || unsafe) && !signsWrong(S))) ? h("p.small.mt12", tr`The release list asks you to install a newer release before ${dayDate(Math.floor(u.deadline_unix / DAY))}.${u.deadline_reason ? ` ${sentence(u.deadline_reason)}` : ""}`) : null,
     // The standing facts once, under a quiet heading (the same paragraphs on every state). Who passes release
     // news on, and why it can be trusted ("strangers
     // send me updates?").
-    h("hr.rule"), h("span.label", "About updates"),
+    h("hr.rule"), h("span.label", tr("About updates")),
     // How release news reaches it at the end of the paragraph (14
     // Nov: no fold alone on a line).
-    h("p.cap", autoInstalls(S) ? "This validator installs 6529's signed releases by itself, after the day's vote. Nobody else can change the program on your computer."
+    h("p.cap", u.install === "appimage" ? "Keep the hidden update folder beside the AppImage. If the new version fails to start, use the download page."
+      : autoInstalls(S) ? tr("This validator installs 6529's signed releases by itself, after the day's vote. Nobody else can change the program on your computer.")
       // On, but the updater can't install here now: the line on this page
       // says why.
-      : autoBlocked(S) ? "Updates don't install by themselves now, for the reason this page gives. Nobody else, 6529 included, can change the program on your computer."
-        : "You install every update yourself. Nobody else, 6529 included, can change the program on your computer.",
-      howBox(`News of a release can reach this validator from other validators. It trusts only lists that 6529 signed, so nobody else can fake one.${rcWords(cur) ? ` ${rcWords(cur)}` : ""}`, "privacy", "updates", "How release news reaches it")),
+      : autoBlocked(S) ? tr("Updates don't install by themselves now, for the reason this page gives. Nobody else, 6529 included, can change the program on your computer.")
+        : tr("You install every update yourself. Nobody else, 6529 included, can change the program on your computer."),
+      howBox(tr`News of a release can reach this validator from other validators. It trusts only lists that 6529 signed, so nobody else can fake one.${rcWords(cur) ? ` ${rcWords(cur)}` : ""}`, "privacy", "updates", tr("How release news reaches it"))),
     // With no newer release, automatic updates' line is here: off, or
     // what stops them.
     newer ? null : autoNext(S, u, now, A, O),
     goBack(S, "mt8"))];
   // The check of 6529.io switched off: said first, with the way back.
-  if (!u.check) left.unshift(h("div.card.tight.dashed.mb20", h("div.row", icon("info", "g dim"), h("b", "The check of 6529.io is off.")),
+  if (!u.check) left.unshift(h("div.card.tight.dashed.mb20", h("div.row", icon("info", "g dim"), h("b", tr`The check of ${"6529.io"} is off.`)),
     // Why Check now is still there.
-    h("p.small.dim.mt4", `Other validators still pass new release lists on, so this page still hears of a new release.${u.auto && u.auto.on ? " Nothing installs by itself while it's off." : ""} Check now asks 6529.io once.`),
-    h("a.more", { href: "/settings#update-check", "data-nav": "" }, h("span", "Turn it on in Settings"), icon("arrow", ""))));
-  const main = mainOf(page([h("span.label", "Updates"), tag], h1, lede),
+    h("p.small.dim.mt4", `Other validators still pass new release lists on, so this page still hears of a new release.${u.auto && u.auto.on ? tr(" Nothing installs by itself while it's off.") : ""} Check now asks 6529.io once.`),
+    h("a.more", { href: "/settings#update-check", "data-nav": "" }, h("span", tr("Turn it on in Settings")), icon("arrow", ""))));
+  const main = mainOf(page([h("span.label", tr("Updates")), tag], h1, lede),
     h("section.split", h("div", left), h("aside", aside)));
-  return { top: { on: "", crumb: "Updates" }, main, tab: "settings", title: "Updates" };
+  return { top: { on: "", crumb: tr("Updates") }, banner: imageWarning(S, true), main, tab: "settings", title: tr("Updates") };
 }
 
 // Pause signing where a page asks for it ("Press
@@ -3760,11 +3800,11 @@ function removeWords(S, O) {
   const dir = (S.setup && S.setup.places && S.setup.places.data_dir) || null;
   // How to find the folder, too (the Library folder is
   // hidden in Finder).
-  if (O.os === "mac") return `Quit the app, stop and remove its login item, the updater and the validator in Terminal (Settings › Leave › Uninstall shows the lines), drag the app to the Trash, then delete the folders ${dir || "~/Library/Application Support/6529-validator"} and ${MAC_APP_DIR}.`;
+  if (O.os === "mac") return tr`Quit the app, stop and remove its login item, the updater and the validator in Terminal (Settings › Leave › Uninstall shows the lines), drag the app to the Trash, then delete the folders ${dir || "~/Library/Application Support/6529-validator"} and ${MAC_APP_DIR}.`;
   // A hidden system folder, found the one way that works.
-  if (O.os === "win") return `Uninstall it in Windows Settings › Apps, then paste ${dir || "C:\\ProgramData\\6529-validator"} into File Explorer's address bar and delete that folder.`;
+  if (O.os === "win") return tr`Uninstall it in Windows Settings › Apps, then paste ${dir || "C:\\ProgramData\\6529-validator"} into File Explorer's address bar and delete that folder.`;
   if (O.os === "linux" || O.os === "pi") return "In a terminal, run sudo apt purge 6529-validator. It removes the program and its data folder.";
-  return "Remove the app, then delete the validator's data folder.";
+  return tr("Remove the app, then delete the validator's data folder.");
 }
 
 // The days signed stay in the public record, in Today's words (views.js
@@ -3799,13 +3839,13 @@ function removeSteps(S, O) {
   const pathLine = (p) => h("div.cmdline", h("div.cmdrow", h("code.cmd.pathcmd", pathParts(p, true)), copyBtn(p, "the folder's path")));
   return h("ol.plainsteps.numbered.mt8",
     // While it runs, the app starts the validator again when it stops.
-    h("li", "Quit the app: in the menu of the 6529 Validator logo in the menu bar, choose Quit app."),
-    h("li", "In Terminal, paste these three lines. They stop the app's login item, the updater and the validator, and delete the files that start them. If a line says “Boot-out failed: 3: No such process”, that one wasn't running, and that's fine.", cmdline(null, macAgentLines())),
-    h("li", "Drag the app from Applications to the Trash."),
+    h("li", tr("Quit the app: in the menu of the 6529 Validator logo in the menu bar, choose Quit app.")),
+    h("li", tr("In Terminal, paste these three lines. They stop the app's login item, the updater and the validator, and delete the files that start them. If a line says “Boot-out failed: 3: No such process”, that one wasn't running, and that's fine."), cmdline(null, macAgentLines())),
+    h("li", tr("Drag the app from Applications to the Trash.")),
     // What the folder holds ("afraid to delete a folder
     // in Library").
-    h("li", "In Finder, choose Go › Go to Folder, paste this path and delete that folder. It holds the validator's signing key, its record of the days it signed and its settings. To validate again later, install again and make a new key: don't keep a copy of this folder to put back.", pathLine(path)),
-    h("li", "Then delete the app's own folder the same way. It holds the app's settings, its log and the release before, kept for Go back. No key.", pathLine(MAC_APP_DIR)));
+    h("li", tr("In Finder, choose Go › Go to Folder, paste this path and delete that folder. It holds the validator's signing key, its record of the days it signed and its settings. To validate again later, install again and make a new key: don't keep a copy of this folder to put back."), pathLine(path)),
+    h("li", tr("Then delete the app's own folder the same way. It holds the app's settings, its log and the release before, kept for Go back. No key."), pathLine(MAC_APP_DIR)));
 }
 
 // This computer's place in the account's newest authorization (rc.20: on
@@ -3857,11 +3897,11 @@ export function leave(S, A, sub) {
     // The record being left, not three lines on an empty page.
     // Only the days signed: empty slots after the stop read as missed days.
     const days = first != null ? keyDays(S, Math.max(first, st.today - 13), st.today, true).filter((x) => x.st === "signed").map((x) => ({ ...x, today: false })) : [];
-    const main = mainOf(h("section.setup.center", h("div.center-text", h("span.mark.ok", icon("checkc"), "Done"), h("h1.display.mt14", "Thank you for validating."),
-      h("p.lede", n ? `Your key no longer counts. ${recordStays(n, "it")}` : "Your key no longer counts. Your authorization stays in the record."),
-      days.length ? h("div.card.tight.mt20.recordleft", h("span.label", "Your record"), quilt(days), h("p.cap.mt8", [first != null ? `First signature ${dayDate(first)}` : null, signedDayOne(S) ? "signed the network's first day" : null, recordWords(R)].filter(Boolean).join(" · "))) : null,
-      h("p.cap.mt16", `${isTest(S) ? "Stop the test validator in its terminal when you're done." : `To remove it now, ${removeWords(S, O).charAt(0).toLowerCase()}${removeWords(S, O).slice(1)}`} To validate again, install it again, make a new key and sign once with your wallet.`))));
-    return { top: { plain: true }, main, foot: false, title: "Thank you" };
+    const main = mainOf(h("section.setup.center", h("div.center-text", h("span.mark.ok", icon("checkc"), tr("Done")), h("h1.display.mt14", tr("Thank you for validating.")),
+      h("p.lede", n ? tr`Your key no longer counts. ${recordStays(n, "it")}` : tr("Your key no longer counts. Your authorization stays in the record.")),
+      days.length ? h("div.card.tight.mt20.recordleft", h("span.label", tr("Your record")), quilt(days), h("p.cap.mt8", [first != null ? `First signature ${dayDate(first)}` : null, signedDayOne(S) ? "signed the network's first day" : null, recordWords(R)].filter(Boolean).join(" · "))) : null,
+      h("p.cap.mt16", tr`${isTest(S) ? tr("Stop the test validator in its terminal when you're done.") : tr`To remove it now, ${removeWords(S, O).charAt(0).toLowerCase()}${removeWords(S, O).slice(1)}`} To validate again, install it again, make a new key and sign once with your wallet.`))));
+    return { top: { plain: true }, main, foot: false, title: tr("Thank you") };
   }
   if (sub === "uninstall") {
     const stopUnin = g && g.keys.length === 0 && g.effective_from_day != null && g.effective_from_day > st.today ? g.effective_from_day : null;
@@ -3886,15 +3926,15 @@ export function leave(S, A, sub) {
     const n = L.others.length;
     const record0 = `${R0.certs ? recordStays(R0.certs, O.this) : ""}${pendingToday ? `${R0.certs ? " " : ""}Today's signature joins its certificate at ${here(todayOwn ? todayRec.window.final_at : st.today * DAY + 19 * 3600 + 1800)}.` : ""}`;
     // Why there is nothing to sign, first (rc.20).
-    const why = !none ? "" : !me ? `${O.This} has no key, so there is nothing to sign.`
-      : `${O.This}'s key ${onceListed(S, me) ? "is no longer" : "isn't"} in your authorization, so your wallet has nothing to sign.${n ? ` ${othersKeep(n)}` : ""}`;
+    const why = !none ? "" : !me ? tr`${O.This} has no key, so there is nothing to sign.`
+      : tr`${O.This}'s key ${onceListed(S, me) ? "is no longer" : "isn't"} in your authorization, so your wallet has nothing to sign.${n ? ` ${othersKeep(n)}` : ""}`;
     const lede = [why, record0].filter(Boolean).join(" ");
     const radio = (v, title, sub2) => h("button", { class: `radio${(v === "every") === every ? " on" : ""}`, type: "button", role: "radio", "aria-checked": (v === "every") === every ? "true" : "false", onclick: () => { S.uninstallChoice = v; A.rerender(); } }, h("span.rd"), h("div", h("b", title), h("span", sub2)));
     const sign = () => { S.grantPlan = two && !every ? leavePlan(L) : { variant: "revoke", uninstall: true, account: g && g.account, after: L.top ?? undefined, keys: [] }; A.go("/grant"); };
     // How a Mac, Windows or a test removes it.
     const how = `${isTest(S) ? " Stop the validator in its terminal, then delete the data folder it ran with." : removeSteps(S, O) ? "" : ` ${removeWords(S, O)}`}`;
-    const steps = isTest(S) || !removeSteps(S, O) ? null : h("details.ways.mt8", { "data-key": "removesteps", open: doneFrom || none ? true : null }, h("summary", "The steps"), removeSteps(S, O));
-    const main = mainOf(h("section.setup", h("div", h("div", { "data-answer": "" }, h("span.label", "Leave · uninstall"), h("h1.display.mt14", none ? "Uninstall in one step." : "Uninstall in two steps."),
+    const steps = isTest(S) || !removeSteps(S, O) ? null : h("details.ways.mt8", { "data-key": "removesteps", open: doneFrom || none ? true : null }, h("summary", tr("The steps")), removeSteps(S, O));
+    const main = mainOf(h("section.setup", h("div", h("div", { "data-answer": "" }, h("span.label", tr("Leave · uninstall")), h("h1.display.mt14", none ? tr("Uninstall in one step.") : tr("Uninstall in two steps.")),
       // P53 §13.1: a stopped key can't sign a new day, but a copy can still
       // sign an old one a second time ("can never sign"
       // was false). Why the keys go first, and that nothing breaks if they
@@ -3906,35 +3946,35 @@ export function leave(S, A, sub) {
       none
         // One step, open, with nothing before it (rc.20).
         // The terminal's way inside the step, not alone under the card.
-        ? h("ol.checks.card.tight.mw620.mb24.mt16", h("li.now", icon("trash"), h("div", `Remove 6529 Validator from ${O.this}`, how.trim() ? h("span.sub", how.trim()) : null, steps, terminalLink("Do it from a terminal")), h("span.r", "")))
+        ? h("ol.checks.card.tight.mw620.mb24.mt16", h("li.now", icon("trash"), h("div", tr`Remove 6529 Validator from ${O.this}`, how.trim() ? h("span.sub", how.trim()) : null, steps, terminalLink("Do it from a terminal")), h("span.r", "")))
         : h("ol.checks.card.tight.mw620.mb24.mt16",
-          doneFrom ? h("li.done", icon("checkc"), h("div", stopUnin ? "Your wallet stopped your keys" : `Your wallet stopped ${O.this}'s key`, h("span.sub", stopUnin ? `Done. No key signs from ${dayDate(stopUnin)}.` : `Done. It signs nothing from ${dayDate(dropFrom)}. ${othersKeep(n)}`)), h("span.r", "done"))
+          doneFrom ? h("li.done", icon("checkc"), h("div", stopUnin ? tr("Your wallet stopped your keys") : tr`Your wallet stopped ${O.this}'s key`, h("span.sub", stopUnin ? tr`Done. No key signs from ${dayDate(stopUnin)}.` : tr`Done. It signs nothing from ${dayDate(dropFrom)}. ${othersKeep(n)}`)), h("span.r", "done"))
             // The button inside the step it belongs to (under
             // step 2 it read as coming after deleting the folder).
             // Fewer words; when it takes effect is the
             // Stop card's.
-            : h("li.now", icon("wallet"), h("div", two && !every ? `1. Your wallet signs once to stop ${O.this}'s key` : two ? "1. Your wallet signs once to stop every key" : "1. Your wallet signs once to stop your keys",
-              h("span.sub", "Every validator is told. Signing it costs no gas. ", two && !every
-                ? howBox(`If you only remove the app, nothing breaks, but ${O.this}'s share of your identity goes unsigned each day. Stopping its key ends it tomorrow, so no old copy can sign a new day.`, "keys", "lost", "Why stop its key first")
-                : howBox("If you only remove the app, nothing breaks. Your identity stops counting after 7 days without a signature. Stopping your keys ends them tomorrow, so no old copy can sign a new day.", "keys", "lost", "Why stop your keys first")),
-              two ? h("div.radios.full.mt12", { role: "radiogroup", "aria-label": "Which keys to stop" },
-                radio("this", `Only ${O.this}'s key`, othersKeep(n)),
-                radio("every", "Every key", `${n === 1 ? "Your other computer's key" : `Your ${n} other computers' keys`} too. Your identity stops counting until you authorize a new key.`)) : null,
-              h("div.btns.mt12", btn("Sign with your wallet", { icon: "wallet", on: sign }))), h("span.r", "")),
+            : h("li.now", icon("wallet"), h("div", two && !every ? tr`1. Your wallet signs once to stop ${O.this}'s key` : two ? tr("1. Your wallet signs once to stop every key") : tr("1. Your wallet signs once to stop your keys"),
+              h("span.sub", tr("Every validator is told. Signing it costs no gas. "), two && !every
+                ? howBox(tr`If you only remove the app, nothing breaks, but ${O.this}'s share of your identity goes unsigned each day. Stopping its key ends it tomorrow, so no old copy can sign a new day.`, "keys", "lost", tr("Why stop its key first"))
+                : howBox(tr("If you only remove the app, nothing breaks. Your identity stops counting after 7 days without a signature. Stopping your keys ends them tomorrow, so no old copy can sign a new day."), "keys", "lost", tr("Why stop your keys first"))),
+              two ? h("div.radios.full.mt12", { role: "radiogroup", "aria-label": tr("Which keys to stop") },
+                radio("this", tr`Only ${O.this}'s key`, othersKeep(n)),
+                radio("every", tr("Every key"), tr`${n === 1 ? "Your other computer's key" : `Your ${n} other computers' keys`} too. Your identity stops counting until you authorize a new key.`)) : null,
+              h("div.btns.mt12", btn(tr("Sign with your wallet"), { icon: "wallet", on: sign }))), h("span.r", "")),
           // When first, then how; "its page" said as what it shows (which page, and what will it say?).
           // When, in what step 1's page says; a Mac's
           // removal as numbered steps.
           // Where "Received by" shows, in fewer words.
-          h(doneFrom ? "li.now" : "li.wait", icon("trash"), h("div", `2. Remove 6529 Validator from ${O.this}`, h("span.sub", `${doneFrom ? `Do this from ${dayDate(doneFrom)}.` : "Do this after step 1 shows “Received by” and a number of validators."}${how}`), steps), h("span.r", ""))),
+          h(doneFrom ? "li.now" : "li.wait", icon("trash"), h("div", `2. Remove 6529 Validator from ${O.this}`, h("span.sub", `${doneFrom ? tr`Do this from ${dayDate(doneFrom)}.` : tr("Do this after step 1 shows “Received by” and a number of validators.")}${how}`), steps), h("span.r", ""))),
       // The two other ways on one line under the steps (14 Nov).
-      none ? null : h("div.howrow.otherways", doneFrom ? null : h("a.small", { href: "/keys/add", "data-nav": "" }, "Move to a new computer instead"), terminalLink("Do it from a terminal"))),
+      none ? null : h("div.howrow.otherways", doneFrom ? null : h("a.small", { href: "/keys/add", "data-nav": "" }, tr("Move to a new computer instead")), terminalLink("Do it from a terminal"))),
       // Step 2 says how, for this system; no side box repeating it word for
       // word. With no system known, all three.
-      O.os || isTest(S) ? null : h("aside.side", h("div.card", h("span.label", "Removing it"), h("ul.list.tight",
-        h("li", icon("computer"), h("span", h("b", "Mac. "), removeWords(S, { os: "mac" }))),
-        h("li", icon("computer"), h("span", h("b", "Windows. "), removeWords(S, { os: "win" }))),
-        h("li", icon("terminal"), h("span", h("b", "Linux. "), removeWords(S, { os: "linux" }))))))));
-    return { top: { on: "" }, main, tab: "settings", title: "Uninstall" };
+      O.os || isTest(S) ? null : h("aside.side", h("div.card", h("span.label", tr("Removing it")), h("ul.list.tight",
+        h("li", icon("computer"), h("span", h("b", tr("Mac. ")), removeWords(S, { os: "mac" }))),
+        h("li", icon("computer"), h("span", h("b", tr("Windows. ")), removeWords(S, { os: "win" }))),
+        h("li", icon("terminal"), h("span", h("b", tr("Linux. ")), removeWords(S, { os: "linux" }))))))));
+    return { top: { on: "" }, main, tab: "settings", title: tr("Uninstall") };
   }
   const choice = (ic, t, sp, b, o) => h(o.href ? "a" : "button", { class: `choice${o.last ? " last" : ""}${o.danger ? " danger" : ""}${o.lead ? " lead" : ""}`, href: o.href, "data-nav": o.href ? "" : null, type: o.href ? null : "button", onclick: o.on }, h("span.ci", icon(ic, "")), h("b", t), h("span", sp), h("span.go", b, " ", icon("arrow", "")));
   const paused = st.signing_paused;
@@ -3963,8 +4003,8 @@ export function leave(S, A, sub) {
   const me = st.keys[0] || null;
   const retire = stopping == null && !L.listed && retirable(S, me);
   const asked = retire && S.retireAsk === me.key.key_id;
-  const head = stopping != null ? "Your keys are stopping." : L.listed ? "Pause, stop your keys or uninstall." : retire ? "Pause, retire this key or uninstall." : "Pause or uninstall.";
-  const main = mainOf(page(h("span.label", "Leave"), head, stopping != null ? `From ${dayDate(stopping)} no key signs for your identity.${n ? ` ${recordStays(n, O.this)}` : ""}${pendingCert}` : "Pause changes the least. None of these touches your NFTs, funds or wallets."),
+  const head = stopping != null ? tr("Your keys are stopping.") : L.listed ? tr("Pause, stop your keys or uninstall.") : retire ? tr("Pause, retire this key or uninstall.") : tr("Pause or uninstall.");
+  const main = mainOf(page(h("span.label", tr("Leave")), head, stopping != null ? `From ${dayDate(stopping)} no key signs for your identity.${n ? ` ${recordStays(n, O.this)}` : ""}${pendingCert}` : "Pause changes the least. None of these touches your NFTs, funds or wallets."),
     h("section.choices",
       // History's words for a week without a signature, true only if no
       // other computer of yours signs; a neutral card,
@@ -3974,29 +4014,29 @@ export function leave(S, A, sub) {
       choice(paused ? "dot" : "pause", paused ? "Resume signing" : "Pause signing", paused ? `Signing is paused${st.paused_unix ? ` since ${whenHere(st.paused_unix)}` : ""}. Resume any time, and it signs again as soon as it can.` : `${O.This} signs nothing until you resume. Pausing is never a fault. If no key of yours signs for 7 days, your identity stops counting until one signs again.`, paused ? "Resume" : "Pause", { on: () => A.control({ command: paused ? "resume_signing" : "pause_signing" }, paused ? "Signing resumed." : `Signing is paused. Resume any time from here or the ${O.This} page.`) }),
       // Rose only for the step that removes the app.
       // Once the keys stop, the way back is the quiet lead.
-      stopping != null ? choice("checkc", "Keys stopped", `No key signs from ${dayDate(stopping)}. To validate again, authorize a key.`, "Validate again", { href: "/setup/authorize", lead: true })
+      stopping != null ? choice("checkc", tr("Keys stopped"), tr`No key signs from ${dayDate(stopping)}. To validate again, authorize a key.`, tr("Validate again"), { href: "/setup/authorize", lead: true })
         // What the signature does, before how (signing
         // to take permission away felt upside down).
         // Whether it is final, and the lost computer pointed to its own way
         // when the account has another key.
-        : L.listed ? choice("stop", "Stop your keys", `One signature from your wallet stops every key, from tomorrow. Your identity stops counting until you authorize a new key.${g.keys.length > 1 ? " For one lost computer, Keys › Stop a lost computer's key stops only its key." : ""}`, "Stop your keys", { href: "/keys/stop" })
-        : asked ? h("div.card.tight", h("b", `Retire key ${keyCode(me.key.pubkey)}`), retireBlock(S, A, me))
-        : retire ? choice("key", "Retire this key", `${O.This}'s key is no longer in your authorization, so there's no key to stop. Retire it and ${O.this} never signs with it again. No wallet signs.`, "Retire", { on: () => { S.retireAsk = me.key.key_id; A.rerender(); } })
+        : L.listed ? choice("stop", tr("Stop your keys"), tr`One signature from your wallet stops every key, from tomorrow. Your identity stops counting until you authorize a new key.${g.keys.length > 1 ? " For one lost computer, Keys › Stop a lost computer's key stops only its key." : ""}`, tr("Stop your keys"), { href: "/keys/stop" })
+        : asked ? h("div.card.tight", h("b", tr`Retire key ${keyCode(me.key.pubkey)}`), retireBlock(S, A, me))
+        : retire ? choice("key", tr("Retire this key"), tr`${O.This}'s key is no longer in your authorization, so there's no key to stop. Retire it and ${O.this} never signs with it again. No wallet signs.`, tr("Retire"), { on: () => { S.retireAsk = me.key.key_id; A.rerender(); } })
         : null,
       // Red only on the step that removes something (a red card before anything is removed).
       // What Uninstall stops, for this computer's place in the
       // authorization (rc.20): only its key when other computers sign too,
       // nothing when the authorization no longer lists it.
-      choice("trash", "Uninstall", !L.listed ? `Remove the app and its data from ${O.this}.${L.others.length ? ` ${othersKeep(L.others.length)}` : ""}`
-        : L.others.length ? `Stop ${O.this}'s key, then remove the app and its data. ${othersKeep(L.others.length)}`
-          : `Stop your keys, then remove the app and its data from ${O.this}.`, "Uninstall", { href: "/leave/uninstall", last: true })));
-  return { top: { on: "" }, main, tab: "settings", title: "Leave" };
+      choice("trash", tr("Uninstall"), !L.listed ? tr`Remove the app and its data from ${O.this}.${L.others.length ? ` ${othersKeep(L.others.length)}` : ""}`
+        : L.others.length ? tr`Stop ${O.this}'s key, then remove the app and its data. ${othersKeep(L.others.length)}`
+          : tr`Stop your keys, then remove the app and its data from ${O.this}.`, tr("Uninstall"), { href: "/leave/uninstall", last: true })));
+  return { top: { on: "" }, main, tab: "settings", title: tr("Leave") };
 }
 
 // How to open this page again, signed in, in the system's own words (the
 // installers' entries run `validator open`): no terminal for a desktop.
 export function reopenWords(O) {
-  if ((O.rack && O.os !== "win") || O.os === "pi" || (O.os === "linux" && O.tray == null)) return "run validator open --print on the validator and open the link it prints.";
+  if ((O.rack && O.os !== "win") || O.os === "pi" || (O.os === "linux" && O.tray == null)) return tr`run ${"validator open --print"} on the validator and open the link it prints.`;
   return { mac: "open 6529 Validator from Applications.", win: "open 6529 Validator from the Start menu.", linux: "open 6529 Validator from the app menu." }[O.os] || "open 6529 Validator from your apps.";
 }
 
@@ -4004,19 +4044,19 @@ export function reopenWords(O) {
 // way back in the system's words. After an update it says so (rc.20:
 // testers read the update's restart as something they had done).
 export function signedOutWords(O, updated) {
-  return [updated ? "The validator was updated, so this page was signed out. " : "This page was signed out. ", `To change settings again, ${reopenWords(O)}`];
+  return [updated ? tr("The validator was updated, so this page was signed out. ") : tr("This page was signed out. "), tr`To change settings again, ${reopenWords(O)}`];
 }
 // The line of a page left open across an update that didn't reload by
 // itself (app.js checkBuild, lib.js staleStep), beside its Reload button.
 export function staleWords(signedOut) {
-  return [signedOut ? "The validator was updated, so this page was signed out. " : "The validator was updated. ", "Reload for the new version."];
+  return [signedOut ? tr("The validator was updated, so this page was signed out. ") : tr("The validator was updated. "), tr("Reload for the new version.")];
 }
 
 // How to start the validator again when the page loses touch with it, in
 // the system's own words.
 export function startWords(O) {
   if ((O.rack && O.os !== "win") || O.os === "linux" || O.os === "pi") return "On the validator, validator status says whether the validator service is running, and the service manager starts it again.";
-  return { mac: "If the validator service isn't running, open 6529 Validator from Applications or restart this computer.", win: "If the validator service isn't running, restart this computer. That starts it." }[O.os] || "If the validator service isn't running, open 6529 Validator or restart the computer.";
+  return { mac: "If the validator service isn't running, open 6529 Validator from Applications or restart this computer.", win: "If the validator service isn't running, restart this computer. That starts it." }[O.os] || tr("If the validator service isn't running, open 6529 Validator or restart the computer.");
 }
 
 // How to restart the validator now, in this system's words (the Mac app has no window to quit, and reopening it doesn't
@@ -4029,17 +4069,17 @@ export function nextStartWhen(S, O) {
   if (O.os === "mac" && !macService(S, O) && !O.rack) return "such as when you next log in";
   return `such as when ${O.this} next starts`;
 }
-export const nextStartWords = (S, O) => `It takes effect the next time the validator service starts, ${nextStartWhen(S, O)}.`;
+export const nextStartWords = (S, O) => tr`It takes effect the next time the validator service starts, ${nextStartWhen(S, O)}.`;
 // By system first, then the mode (UI-03: a Windows server in a data center
 // was told to run systemctl). A Mac's system service restarts as
 // docs/install/operations.md says.
 export function restartWords(S, O) {
-  if (isTest(S)) return "To use it now, stop the validator in its terminal and start it again.";
-  if (O.os === "win") return "To use it now, open the Services app, right-click 6529 Validator service and choose Restart.";
+  if (isTest(S)) return tr("To use it now, stop the validator in its terminal and start it again.");
+  if (O.os === "win") return tr("To use it now, open the Services app, right-click 6529 Validator service and choose Restart.");
   if (O.os === "mac" && macService(S, O)) return "To use it now, run sudo launchctl kickstart -k system/io.6529.validator in Terminal.";
-  if (O.os === "mac") return "To use it now, click the 6529 Validator logo in the menu bar, choose Stop the validator service, then choose Start the validator service.";
+  if (O.os === "mac") return tr("To use it now, click the 6529 Validator logo in the menu bar, choose Stop the validator service, then choose Start the validator service.");
   if (O.rack || O.os === "linux" || O.os === "pi") return "To use it now, run sudo systemctl restart 6529-validator in a terminal.";
-  return `To use it now, restart ${O.this}.`;
+  return tr`To use it now, restart ${O.this}.`;
 }
 
 // " --data-dir DIR" where the node names the folder the CLI needs.
@@ -4065,38 +4105,36 @@ function dataDirArg(S) {
 // while this validator hasn't read the chain. docs/keys.md can't switch,
 // so it keeps the dated one, KEY_FAQ's (recheck the date at each cut).
 const LEAVE_STEP = "Take each wallet you keep out of the identity: on the validator's page, open Identity and choose Leave this identity, signed by the wallet that leaves.";
-export const LEAVE_STEPS = {
-  now: `${LEAVE_STEP} The wallet that leaves pays its fee when the identity has too little left in it, so keep a little in that wallet. Send nothing to the stolen wallet.`,
-  before: `${LEAVE_STEP} Each leave's fee comes from the identity's balance. If it's empty, add a little first with Add $fake6529 on the same page, and leave right after, because the thief can take it too.`,
-  dated: `${LEAVE_STEP} From Tuesday 1 December, the wallet that leaves pays its fee when the identity has too little left in it, so keep a little in that wallet. Send nothing to the stolen wallet. Before that, each leave's fee comes from the identity's balance: if it's empty, add a little first with Add $fake6529 on the same page, and leave right after, because the thief can take it too.`,
-};
+function leaveSteps() {
+  return {
+    now: tr`${tr(LEAVE_STEP)} The wallet that leaves pays its fee when the identity has too little left in it, so keep a little in that wallet. Send nothing to the stolen wallet.`,
+    before: tr`${tr(LEAVE_STEP)} Each leave's fee comes from the identity's balance. If it's empty, add a little first with Add ${"$fake6529"} on the same page, and leave right after, because the thief can take it too.`,
+    dated: tr`${tr(LEAVE_STEP)} From Tuesday 1 December, the wallet that leaves pays its fee when the identity has too little left in it, so keep a little in that wallet. Send nothing to the stolen wallet. Before that, each leave's fee comes from the identity's balance: if it's empty, add a little first with Add ${"$fake6529"} on the same page, and leave right after, because the thief can take it too.`,
+  };
+}
+export const LEAVE_STEPS = leaveSteps();
 // The stolen-wallet answer's way out without signing rules: where the
 // page can't remove another wallet yet (`where`: "this page" here, "the
 // validator's page" in docs/keys.md), and the step after leaving.
 export const STEP_WITH_RULES = "With signing rules, remove it on Identity: Remove a wallet.";
-export const STEP_INTRO = (where) => `${STEP_WITH_RULES} Without them, ${where} can't remove another wallet yet, so:`;
+export const STEP_INTRO = (where) => tr`${STEP_WITH_RULES} Without them, ${where} can't remove another wallet yet, so:`;
 export const LEAVE_TODAY = "Leave today too: if the stolen wallet is your only long-standing wallet, the thief can set signing rules at once that stop your wallets leaving on their own.";
 // KEY_FAQ as this validator shows it: the step for the rule it has read.
 export function keyFaq(S) {
   const c = S && S.chain;
-  const step = rulesV7(c) ? LEAVE_STEPS.now : ruleKnown(c) ? LEAVE_STEPS.before : null;
-  if (!step) return KEY_FAQ;
+  const steps = leaveSteps();
+  const step = rulesV7(c) ? steps.now : ruleKnown(c) ? steps.before : steps.dated;
   return KEY_FAQ.map(([q, blocks]) => [q, blocks.map((b) => (Array.isArray(b) ? b.map((x) => (x === LEAVE_STEPS.dated ? step : x)) : b))]);
 }
 export const KEY_FAQ = [
-  // Everything it signs ("only the result and two
-  // reports" left out the proofs it signs, keys bls.rs sign_pop and the
-  // statement node inbound.rs gives any validator that asks).
-  // Both proofs in one sentence ("a proof that your
-  // computer holds it, once for each wallet…, and a statement…" read as a
-  // door left open): keys bls.rs sign_pop, carried in the authorization,
-  // and node inbound.rs's statement for a validator that asks.
-  ["What the key is", ["The validator makes this key on your computer when you set it up. Each day the key signs your identity's TDH result and two short public reports, one on how your validator worked the result out and one on its check against 6529.io. It also signs two kinds of proof that it is a real validator key, one in your authorization and one for a connected validator that asks. It signs nothing else, and it isn't your wallet."]],
+  // The key also signs proof of possession in its authorization and
+  // a statement for a connected validator that asks.
+  ["What the key is", ["The validator makes this key on your computer when you set it up. The key signs your identity's daily TDH result. It can also sign reports on how your validator worked it out and how it compared with 6529.io. It signs two kinds of proof that it is a real validator key, one in your authorization and one for a connected validator that asks. When your validator takes part in the chain, it uses the key to sign blocks and votes."]],
   // How long, in plain lengths ("longer" meant nothing
   // until Help gave 365 and 1,461 days; protocol exclusion.rs
   // EXCLUSION_LADDER).
-  ["How much it matters", ["It matters much less than your wallet. It can't move NFTs or funds, and it can't touch anything in your wallet. If it is misused, the most that happens is that the network ignores your identity's signatures for 30 days, or a year or more if it has happened before in the past two years. Your NFTs, TDH and identity are never affected."]],
-  ["Why it lives on your computer", ["The validator signs by itself every day, so the key has to be on the computer where the validator runs. Your wallet stays separate. It signs once to authorize the key, and again only when you change your keys."]],
+  ["How much it matters", ["The validator key can't move NFTs or spend from your wallet. Keep the key on one computer. If it signs two different TDH results for the same day, the network stops counting your identity's signatures for 30 days. A repeat within two years can cost a year or more. You'll need fresh keys to return."]],
+  ["Why it lives on your computer", ["Your validator has to sign while you're away. Your wallet stays separate. It signs an authorization when you set up or change your keys. If you use a separate chain authorization, update it too when you replace the keys that vote on blocks."]],
   // Which backups and why, so the key step's "Time Machine is fine" and
   // this agree (from 0.28.1 the validator adds its folder
   // to Time Machine's exclusions at each start, whoever set it up).
@@ -4109,12 +4147,12 @@ export const KEY_FAQ = [
   // under it wherever it shows ("did I ever
   // consolidate?").
   ["How you authorize it", [
-    "Use any of the wallets in the identity that holds your TDH. A wallet in no identity counts on its own: use the one with the most TDH. A vault, such as a Safe, can't sign in this version. Sign with the ordinary wallet you use on 6529.io, if it's in the same identity as the vault. Your wallet signs one message, the authorization, which lists your validator keys and each key's share. A signed message isn't a transaction, so it costs no gas and moves nothing. The authorization usually counts from the next day's result, and it replaces the one before it. Until it counts, your computer is a Watcher, which follows the network and checks each day's result without signing. From then on it's a Signer.",
+    "Without signing rules, you can use any wallet in the identity that holds your TDH. With signing rules, use the wallet they name for your validator. A wallet in no identity counts on its own. A vault such as a Safe can't sign this authorization. Your wallet signs one message listing your validator keys and each key's share. Signing this authorization costs no gas and moves nothing. It usually counts from the next day's result and replaces the previous authorization. Until it counts, your computer is a Watcher. It follows the network and checks each day's result without signing. From then on it's a Signer.",
     "Your validator sends the authorization to the validator network. Every validator keeps a copy, so it can check that your keys may sign for your identity. Anyone who runs a validator or reads the network's daily records can see these:",
     ["your wallet address, each key's public code and its share;", "which of your keys signed each day;", "each key's daily report, which names its continent, the kind of place it runs in, such as a home or a data center, and the Ethereum server or node software it used."],
     // 2026-11-02 (D159): the home and data-center lines, and the
     // continent's switch.
-    "None of it holds your IP address or the keys themselves. Your country stays on this computer unless you turn on Show my country. In a data center your address is public, so your reports name the country. Switching off Show my location, in Settings, takes the continent and the kind of place out. Nothing goes to Ethereum or to the 6529.io website. It travels between validators, 6529's built-in peers among them."]],
+    "None of it holds your IP address or the keys themselves. Your country stays on this computer unless you turn on Show my country. In a data center your address is public, so your reports name the country. Switching off Show my location, in Settings, takes the continent and the kind of place out. Reports travel between validators, including the built-in peers. The validator sends no report to Ethereum."]],
   ["How your keys work together", ["An authorization lists up to 16 keys, one per computer, and you choose each key's share of your identity. The shares add up to 100%. Each key's signature counts only for its own share. If a computer is off, its share isn't counted that day, and the other keys don't sign for it. Never put one key on two computers."]],
   // A past day up to two years back: evidence counts for 730 days (P53
   // §13.1; protocol exclusion.rs REPEAT_WINDOW_CYCLES), checked against
@@ -4124,10 +4162,10 @@ export const KEY_FAQ = [
   // acts on purpose).
   ["If someone gets your key", [[
     "They could sign the daily result as your identity, for that key's share.",
-    "If the key signs two different results for one day, whoever does it, the network ignores your identity's signatures for 30 days, or a year or more if it has happened before in the past two years. This key, and any key authorized with it, can't sign for your identity again.",
+    "If the key signs two different TDH results for one day, your identity loses its vote for 30 days. A repeat within two years can cost a year or more. None of the keys in that day's authorization can ever count for your identity again.",
     "To stop the key, sign a new authorization without it. On the validator's page, open Keys and choose Stop a lost computer's key. The computer with that key becomes a Watcher again.",
     "A stopped key can't sign any new day. A copy someone kept could still sign a past day a second time, up to two years back. That can exclude your identity once at most, and it never touches your NFTs or funds.",
-    "Its password sits in a file beside it, so the validator starts by itself. Anyone who uses your computer could copy the key. Only a second copy of the key, running somewhere else, can do harm.",
+    "Its password sits in a file beside it, so the validator starts by itself. Anyone who uses your computer could copy the key. Keep access to the computer private.",
     "6529 never asks for your key, and the validator never sends it anywhere."]]],
   // Any wallet of the account may authorize keys (P53 §5.3, VA4), so one
   // stolen wallet can replace them. A wallet authorizes keys for its own
@@ -4152,9 +4190,9 @@ export const KEY_FAQ = [
   // VALIDATOR_COVER (0.31.1, rule version 12), and with rules the stolen wallet goes by
   // Identity's Remove a wallet. The same words as docs/keys.md.
   ["If someone gets a wallet in your identity", [
-    "Without signing rules, a thief with one of your wallets can replace your validator's keys with their own. Then they can make a key sign twice, which stops your identity counting for 30 days or more. With signing rules, a thief can do that only with the wallet whose validator stands for your identity, or with a wallet that can change your rules by itself: keys another wallet authorizes don't count for it. They can't move the NFTs in your other wallets.",
+    "Without signing rules, a thief with one of your wallets can replace your validator's keys with their own. Then they can make a key sign twice, which stops your identity counting for 30 days or more. With signing rules, a thief can do that only with the wallet whose validator stands for your identity, or with a wallet that can change your rules by itself. Keys another wallet authorizes don't count for it. They can't move the NFTs in your other wallets.",
     VALIDATOR_COVER_IN_GUIDE,
-    "Your wallets form one identity on the 6529 chain. Without signing rules, any wallet can take itself out, but only your long-standing wallets can add or remove other wallets or set your first signing rules. While the stolen wallet stays in, the thief can move the identity's balance, change its handle and edit it. They can rate others in its name, set and revoke its delegations, and let other keys sign for it. If the stolen wallet is long-standing, they can also start adding or removing wallets or setting signing rules. Such a change waits 7 days unless more than half of your long-standing wallets sign it, and any long-standing wallet can cancel it while it waits. If the stolen wallet is your only long-standing wallet, its changes apply at once. A long-standing wallet can also remove, at once, a wallet added in the past 7 days without more than half of your long-standing wallets signing. A change to a consolidation on 6529.io no longer moves any wallet.",
+    "Your wallets form one identity on the 6529 chain. Without signing rules, any wallet can take itself out, but only your long-standing wallets can add or remove other wallets or set your first signing rules. While the stolen wallet stays in, the thief can move the identity's balance, change its handle and edit it. They can rate others in its name, set and revoke its delegations, and let other keys sign for it. If the stolen wallet is long-standing, they can also start adding or removing wallets or setting signing rules. Such a change waits 7 days unless more than half of your long-standing wallets sign it, and any long-standing wallet can cancel it while it waits. If the stolen wallet is your only long-standing wallet, its changes apply at once. A long-standing wallet can also remove, at once, a wallet added in the past 7 days without more than half of your long-standing wallets signing. A change to a consolidation cannot move a wallet between identities.",
     STEP_INTRO("this page"),
     ["Today, move the NFTs out of the stolen wallet into a wallet the thief doesn't have. The thief can move them too, so be first.", LEAVE_STEPS.dated, LEAVE_TODAY, "The old identity keeps its handle, its balance and the rest.", "A day after they leave, one of your wallets can start a new identity, and the others can join it.", "Then make a new key on each of your computers, and authorize the new keys from a wallet in your new identity.", "Don't authorize the old keys again: the thief can keep listing them, and a key that two identities list counts for neither."]]],
   ["6529 can't sign with your key", ["The validator makes the key on your computer from random numbers, and 6529 never has a copy. Only a wallet in your identity can authorize a key to sign for it."]],
@@ -4167,17 +4205,17 @@ export function keysHow(S) {
   const st = S.status;
   const pending = st && (st.setup_pending || []);
   const back = pending && pending.includes("KEY") ? "/setup/key" : pending && pending.includes("GRANT") ? "/setup/authorize" : null;
-  const answer = (b) => (Array.isArray(b) ? h("ul.list.tight.mt8", b.map((x) => h("li", icon("dot", "g dim"), h("span", x)))) : h("p.small.mt8", b));
-  const main = mainOf(page(h("span.label", h("a.crumblink", { href: "/keys", "data-nav": "" }, "Keys"), " · How keys work"), "Your validator key.", "The key that signs for your identity each day, and what to do if a computer is lost."),
+  const answer = (b) => (Array.isArray(b) ? h("ul.list.tight.mt8", b.map((x) => h("li", icon("dot", "g dim"), h("span", tr(x))))) : h("p.small.mt8", tr(b)));
+  const main = mainOf(page(h("span.label", h("a.crumblink", { href: "/keys", "data-nav": "" }, tr("Keys")), " · How keys work"), tr("Your validator key."), "The key that signs for your identity each day, and what to do if a computer is lost."),
     // Each answer a closed fold under its heading (969 words in the open); the words stay docs/keys.md's.
-    h("section.split", h("div", keyFaq(S).map(([q, blocks], i) => h(`details.card.faq.foldcard${i ? ".mt12" : ""}`, { "data-key": `faq:${i}` }, h("summary", h("h2.h3", q)), h("div.mt8", blocks.map(answer))))),
+    h("section.split", h("div", keyFaq(S).map(([q, blocks], i) => h(`details.card.faq.foldcard${i ? ".mt12" : ""}`, { "data-key": `faq:${i}` }, h("summary", h("h2.h3", tr(q))), h("div.mt8", blocks.map(answer))))),
       h("aside",
-        back ? h("div.card", h("span.label", "Setting up"), h("a.small", { href: back, "data-nav": "" }, "Back to setup ", icon("arrow", "g"))) : null,
-        h(`div.card${back ? ".mt16" : ""}`, h("span.label", "If a computer is lost"), h("p.small", "Stop its key with one signature from your wallet. The lost key can't move your NFTs or funds in the meantime."), h("a.small", { href: "/keys/stop", "data-nav": "" }, "Stop a lost computer's key ", icon("arrow", "g"))),
+        back ? h("div.card", h("span.label", tr("Setting up")), h("a.small", { href: back, "data-nav": "" }, tr("Back to setup "), icon("arrow", "g"))) : null,
+        h(`div.card${back ? ".mt16" : ""}`, h("span.label", tr("If a computer is lost")), h("p.small", tr("Stop its key with one signature from your wallet. The lost key can't move your NFTs or funds in the meantime.")), h("a.small", { href: "/keys/stop", "data-nav": "" }, tr("Stop a lost computer's key "), icon("arrow", "g"))),
         // Another account, here and not under Keys' buttons (it read as signing for someone else).
         // "is my second wallet another account?".
-        back ? null : h("div.card.mt16", h("span.label", "A different 6529 identity"), h("p.small", "Most holders never need this. A second wallet in your identity is the same identity."), h("a.small", { href: "/keys/move", "data-nav": "" }, "Use this computer for a different 6529 identity ", icon("arrow", "g"))))));
-  return { top: { on: "keys" }, main, tab: "keys", title: "How keys work" };
+        back ? null : h("div.card.mt16", h("span.label", tr("A different 6529 identity")), h("p.small", tr("Most holders never need this. A second wallet in your identity is the same identity.")), h("a.small", { href: "/keys/move", "data-nav": "" }, tr("Use this computer for a different 6529 identity "), icon("arrow", "g"))))));
+  return { top: { on: "keys" }, main, tab: "keys", title: tr("How keys work") };
 }
 
 // ---------------------------------------------------------------- Help (§5.14)
@@ -4236,7 +4274,7 @@ export function terminalWays(S, O) {
   const service = unix && !isTest(S) && !(dir && /^\/(home|root)\//.test(dir));
   const flag = ` --data-dir ${shellWord(dir || "/var/lib/6529-validator")}`;
   return {
-    how: O.os === "mac" ? "Open Terminal: Applications › Utilities › Terminal." : "Open a terminal on the validator.",
+    how: O.os === "mac" ? tr("Open Terminal: Applications › Utilities › Terminal.") : tr("Open a terminal on the validator."),
     service,
     cmd: (args) => (service ? `sudo -u validator6529 validator ${args}${dd}` : `validator ${args}${dd}`),
     // `grant` reads only the folder it is given (common::data_dir), so it
@@ -4275,7 +4313,7 @@ export const TERMINAL_LINE = "The app does everything a holder needs. The termin
 // commands themselves.
 function terminalLink(summary) {
   return h("details.ways.mt16", h("summary", summary),
-    h("p.small.mt8", "The terminal commands for this computer are in ", h("a", { href: "/settings#advanced", "data-nav": "" }, "Settings, under Advanced"), "."));
+    h("p.small.mt8", tr("The terminal commands for this computer are in "), h("a", { href: "/settings#advanced", "data-nav": "" }, tr("Settings, under Advanced")), "."));
 }
 
 // Settings › Advanced: using a terminal. Every command the screens point to,
@@ -4297,30 +4335,30 @@ export function advancedCard(S, O, port) {
   // before day one offered to check Fri 30 Oct, which has none).
   const day = S.certDay || net.latest_final_day || null;
   const cert = day != null ? T.cert(certCommands(S, day), day) : null;
-  const sub = (label) => h("p.label.mt16", label);
+  const sub = (label) => h("p.label.mt16", tr(label));
   // Stopping the service (`validator service stop|start`, which finds its
   // folder by itself): as an administrator on Windows, as root on Linux.
   // The Mac app's own background item has no command: its menu stops it.
   const svc = test ? null : O.os === "win" ? (w) => T.cmd(`service ${w}`) : unix ? (w) => `sudo validator service ${w}` : null;
-  return h("div.card.mt20", { id: "advanced" }, h("span.label", "Advanced"),
-    h("p.small", TERMINAL_LINE),
+  return h("div.card.mt20", { id: "advanced" }, h("span.label", tr("Advanced")),
+    h("p.small", tr(TERMINAL_LINE)),
     h("p.cap.mt8", T.how),
     sub("How it is doing"),
-    cmdline("Status, as Today shows it:", T.cmd("status")),
-    cmdline("A one-time link to this page, for another browser:", T.cmd("open --print")),
+    cmdline(tr("Status, as Today shows it:"), T.cmd("status")),
+    cmdline(tr("A one-time link to this page, for another browser:"), T.cmd("open --print")),
     sub("Signing"),
-    cmdline("Pause signing:", T.cmd("pause")),
-    cmdline("Resume signing:", T.cmd("resume")),
-    svc ? [cmdline("Stop the validator service, until you start it again:", svc("stop")), cmdline("Start it:", svc("start"))] : null,
+    cmdline(tr("Pause signing:"), T.cmd("pause")),
+    cmdline(tr("Resume signing:"), T.cmd("resume")),
+    svc ? [cmdline(tr("Stop the validator service, until you start it again:"), svc("stop")), cmdline(tr("Start it:"), svc("start"))] : null,
     sub("Your authorization"),
-    cmdline("Save the message for your wallet:", T.grant(grant.draft)),
-    cmdline("Bring back its signature:", T.grant(grant.import)),
+    cmdline(tr("Save the message for your wallet:"), T.grant(grant.draft)),
+    cmdline(tr("Bring back its signature:"), T.grant(grant.import)),
     // Every key, said so: Uninstall's terminal way leads here (rc.20).
-    cmdline("Stop every key of your identity (an authorization with none):", T.grant(revoke.draft)),
+    cmdline(tr("Stop every key of your identity (an authorization with none):"), T.grant(revoke.draft)),
     // No colon joins ("in Downloads or in System32?").
-    T.service ? h("p.cap", "grant.json and sig.txt stay in your own folder. Your shell writes and reads them, because the validator's account can't.") : null,
+    T.service ? h("p.cap", tr`${"grant.json"} and ${"sig.txt"} stay in your own folder. Your shell writes and reads them, because the validator's account can't.`) : null,
     // Where the files go, without the why (robot words).
-    T.downloads ? h("p.cap", "These commands save their files in your Downloads folder.") : null,
+    T.downloads ? h("p.cap", tr("These commands save their files in your Downloads folder.")) : null,
     grant.known ? null : h("p.cap", "Put your wallet's full address where it says 0xYOUR_WALLET."),
     cert ? [sub(`Check the certificate of ${dayDate(day)}`),
       // Why a day has a number ("days have numbers?").
@@ -4330,19 +4368,19 @@ export function advancedCard(S, O, port) {
       // "days since 1 Jan 1970" read as robot talk).
       // The commands take the day by its date (views.js certCommands), so
       // no day number ("days have numbers?").
-      cmdline(`On ${O.this}, write it to files with the day's list of identities and their authorizations.`, cert.exportCmd),
-      cert.dirPlaceholder ? h("p.cap", "DIR: the data folder this test validator runs with (its --data-dir).") : null,
-      cmdline("Then, here or on any computer with the validator program (it prints “Result: valid.”):", cert.verify),
-      cmdline(`Or, on ${O.this}, rebuild the list and the result from its own data:`, cert.full),
+      cmdline(tr`On ${O.this}, write it to files with the day's list of identities and their authorizations.`, cert.exportCmd),
+      cert.dirPlaceholder ? h("p.cap", tr`DIR: the data folder this test validator runs with (its ${"--data-dir"}).`) : null,
+      cmdline(tr("Then, here or on any computer with the validator program (it prints “Result: valid.”):"), cert.verify),
+      cmdline(tr`Or, on ${O.this}, rebuild the list and the result from its own data:`, cert.full),
       T.service ? h("p.cap", "tar unpacks the files in your own folder, and your shell hands the certificate back with <.") : null,
-      T.downloads ? h("p.cap", "The files go in your Downloads folder.") : null] : null,
+      T.downloads ? h("p.cap", tr("The files go in your Downloads folder.")) : null] : null,
     unix ? [sub("From a computer with no screen"),
-      cmdline("On your laptop:", `ssh -L ${port || "PORT"}:127.0.0.1:${port || "PORT"} you@the-validator`),
-      cmdline("Then on the validator, and open the link it prints in your laptop's browser:", T.cmd("open --print")),
+      cmdline(tr("On your laptop:"), `ssh -L ${port || "PORT"}:127.0.0.1:${port || "PORT"} you@the-validator`),
+      cmdline(tr("Then on the validator, and open the link it prints in your laptop's browser:"), T.cmd("open --print")),
       h("p.cap", "Put the validator's user and address where it says you@the-validator.")] : null,
     test || O.os === "mac" ? null : [sub("Remove it"), O.os === "win"
-      ? [cmdline("For a validator you installed from a terminal, after stopping this computer's key, as an administrator:", T.cmd("service uninstall")), h("p.cap", "An installed 6529 Validator is removed in Windows Settings › Apps instead, which removes its service too.")]
-      : cmdline("After stopping this computer's key:", "sudo apt purge 6529-validator")]);
+      ? [cmdline(tr("For a validator you installed from a terminal, after stopping this computer's key, as an administrator:"), T.cmd("service uninstall")), h("p.cap", tr("An installed 6529 Validator is removed in Windows Settings › Apps instead, which removes its service too."))]
+      : cmdline(tr("After stopping this computer's key:"), "sudo apt purge 6529-validator")]);
 }
 
 // Help (§5.14) lives in explain.js with its topic pages (B75);

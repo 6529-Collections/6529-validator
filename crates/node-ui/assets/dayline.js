@@ -1,3 +1,4 @@
+import { tr } from "./language.js";
 // The day's TDH on the 6529 chain (rc.25, rule version 5): one line of the
 // day's steps, computed, signed, applied (passing the bar on the way) and
 // final, drawn on Today under the ring and in Chain's own card under the
@@ -193,8 +194,8 @@ export function dayModel(d, o = {}) {
   const whole = Math.floor((pm * 2) / 30);
   // What each step says under its name: a word, or a block's height.
   const subs = [
-    { done: agrees === true && passed ? "Matches" : "Done", warn: own === "abstain" ? "Held back" : "Differs", now: own === "lists_wait" ? "Needs a list" : "Computing", wait: "Waiting" }[computed],
-    { done: d.attest.block != null ? `Block ${n(d.attest.block)}` : "In a block", warn: at === "abstain" ? "No result" : "Other result", now: at === "signed" ? "Sending" : "Next", wait: "" }[attested],
+    { done: agrees === true && passed ? "Matches" : "Done", warn: own === "abstain" ? tr("Held back") : tr("Differs"), now: own === "lists_wait" ? "Needs a list" : "Computing", wait: "Waiting" }[computed],
+    { done: d.attest.block != null ? `Block ${n(d.attest.block)}` : "In a block", warn: at === "abstain" ? tr("No result") : tr("Other result"), now: at === "signed" ? "Sending" : "Next", wait: "" }[attested],
     d.applied ? `Block ${n(d.applied.height)}` : !t ? "" : passed ? "Over 2/3" : o.share ? `${whole}% signed` : "Signing",
     fin === "now" ? "Soon" : "",
   ];
@@ -220,25 +221,25 @@ export function daySentence(m, who, late = false) {
   const d = m.d, t = d.tally, own = d.own.state, at = d.attest.state;
   const it = who.replace(/^T/, "t").replace(/^Y/, "y");
   // what this node has read may be behind the chain's
-  if (d.catching_up) return `${who} is catching up with the chain, so the day may be further on.`;
+  if (d.catching_up) return tr`${who} is catching up with the chain, so the day may be further on.`;
   // what comes next, never the word under a step again
-  if (own === "lists_wait") return `${who} signs once it has ${dayDate(d.day - 1)}'s list.`;
-  if (m.agrees === false) return d.applied ? `The chain applied another result, and ${it} follows it.` : "Another result leads on the chain so far.";
-  if (own === "abstain") return d.applied ? `The chain applied the day without ${it}.` : `${who} has no result to sign for this day.`;
-  if (d.applied && d.final) return "The day's TDH is final on the chain.";
-  if (d.applied) return "Usually final in about 10 minutes.";
+  if (own === "lists_wait") return tr`${who} signs once it has ${dayDate(d.day - 1)}'s list.`;
+  if (m.agrees === false) return d.applied ? tr`The chain applied another result, and ${it} follows it.` : tr("Another result leads on the chain so far.");
+  if (own === "abstain") return d.applied ? tr`The chain applied the day without ${it}.` : tr`${who} has no result to sign for this day.`;
+  if (d.applied && d.final) return tr("The day's TDH is final on the chain.");
+  if (d.applied) return tr("Usually final in about 10 minutes.");
   // the accounts the node lists: at most WITHHOLDING_MOST, heaviest first
   const held = d.withholding || [];
   const count = held.length >= 50 ? "At least 50 identities haven't" : held.length === 1 ? "One identity hasn't" : `${held.length} identities haven't`;
   const missing = held.length ? `${count} signed yet.` : "";
   if (t) {
-    const when = late ? "Later than usual. " : "";
-    if (t.passed) return "The next block applies it.";
-    return missing ? `${when}${missing}` : late ? "Later than usual. Signatures are still coming in." : "Signatures are coming in.";
+    const when = late ? tr("Later than usual. ") : "";
+    if (t.passed) return tr("The next block applies it.");
+    return missing ? `${when}${missing}` : late ? tr("Later than usual. Signatures are still coming in.") : tr("Signatures are coming in.");
   }
   if (at === "signed") return `${who}'s signature counts once it's in a block.`;
-  if (own === "computed") return `${who} signs its result next.`;
-  return "Nothing is on the chain for this day yet.";
+  if (own === "computed") return tr`${who} signs its result next.`;
+  return tr("Nothing is on the chain for this day yet.");
 }
 
 // The share bar under Applied while it isn't yet, on Chain: the share
@@ -285,7 +286,7 @@ export function dayLine(S, day, o = {}) {
   // nothing of today, so no steps and no "nothing on the chain"
   // (1 Dec: "misleading - i think this is just bc I have not connected").
   if (o.unseen) return h("div.dayline.unseen", o.title ? h("div.dl-head", h("b", o.title), o.date === false ? null : h("span", dayDate(day))) : null,
-    h("p.dl-say", `${o.who || "This computer"} can't see the 6529 chain until it connects.`));
+    h("p.dl-say", tr`${o.who || tr("This computer")} can't see the 6529 chain until it connects.`));
   const m = dayModel(d, { share: !!o.bar });
   const who = o.who || "This computer";
   // Past the hour a day usually applies by: the node's own alert
@@ -302,10 +303,10 @@ export function dayLine(S, day, o = {}) {
     h("span.ds-sub", { "aria-hidden": "true" }, st.sub || String.fromCharCode(160)), bar(i, st) ? shareBar(m) : null);
   // Rows of data, each step its name and its state, under its group's
   // label (docs/ui-words.md: counted apart from the page's words).
-  const steps = h("div.dsteps", { role: "group", "aria-label": `The TDH of ${dayDate(day)} on the 6529 chain`, "data-words": "data" },
-    h("div.dsg.mine", h("p.dsg-l", o.mine || "Your validator"), ownNeeded(d) ? h("ol", m.steps.slice(0, 2).map((st, i) => step(st, i)))
-      : h("p.ds-none", "Not needed. The chain already has the result.")),
-    h("div.dsg.chain", h("p.dsg-l", "The chain"), h("ol", m.steps.slice(2).map((st, i) => step(st, i + 2)))));
+  const steps = h("div.dsteps", { role: "group", "aria-label": tr`The TDH of ${dayDate(day)} on the 6529 chain`, "data-words": "data" },
+    h("div.dsg.mine", h("p.dsg-l", o.mine || tr("Your validator")), ownNeeded(d) ? h("ol", m.steps.slice(0, 2).map((st, i) => step(st, i)))
+      : h("p.ds-none", tr("Not needed. The chain already has the result."))),
+    h("div.dsg.chain", h("p.dsg-l", tr("The chain")), h("ol", m.steps.slice(2).map((st, i) => step(st, i + 2)))));
   return h("div.dayline", { "data-step": m.steps.map((x) => x.state).join(" ") },
     o.title ? h("div.dl-head", h("b", o.title), o.date === false ? null : h("span", dayDate(day))) : null,
     steps,

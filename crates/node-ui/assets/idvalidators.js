@@ -1,3 +1,4 @@
+import { tr } from "./language.js";
 // The identity page's Validators: each validator of the identity, the days
 // it signed, which one counts for the identity on the 6529 chain, and the
 // identity's share of the day's agreement.
@@ -31,7 +32,7 @@ const failed = (x) => !x || (typeof x === "object" && !Array.isArray(x) && typeo
 const dataOf = (x) => (x && typeof x === "object" && !Array.isArray(x) && "data" in x && "read" in x ? x.data : x);
 const shortAddr = (a) => (typeof a === "string" && a.length > 12 ? `${a.slice(0, 6)}…${a.slice(-4)}` : String(a || ""));
 // An item the chain or this node doesn't carry yet: its label, then "Coming".
-export const coming = (label) => h("div.idp-coming", h("span", label), h("span.idp-tag", "Coming"));
+export const coming = (label) => h("div.idp-coming", h("span", label), h("span.idp-tag", tr("Coming")));
 
 // Today, from the page's clock (ms).
 const todayOf = (ctx) => Math.floor((Number(ctx && ctx.now) || Date.now()) / 1000 / DAY);
@@ -92,29 +93,29 @@ function consistentHistory(held, gaps, keys) {
 function signingHistory(ctx, answer, showPlaceholder) {
   const record = failed(answer) ? null : dataOf(answer);
   if (!record || lc(record.principalId) !== lc(ctx.principalId) || !Array.isArray(record.keys)) {
-    if (showPlaceholder && answer && answer.status === 404) return h("p.idv-cap", "This validator does not have per-key signing history.");
-    return answer && answer.status === 503 ? h("p.idv-cap", "Signing history is unavailable on this computer.") : null;
+    if (showPlaceholder && answer && answer.status === 404) return h("p.idv-cap", tr("This validator does not have per-key signing history."));
+    return answer && answer.status === 503 ? h("p.idv-cap", tr("Signing history is unavailable on this computer.")) : null;
   }
   if (!record.keys.length) return null;
   const held = record.held;
-  if (!held) return h("p.idv-cap", "This computer has no signing history for these days yet.");
+  if (!held) return h("p.idv-cap", tr("This computer has no signing history for these days yet."));
   if (!Array.isArray(record.gaps) || record.keys.some((k) => !k || !Array.isArray(k.signed) || !Array.isArray(k.missed))) return null;
-  if (!consistentHistory(held, record.gaps, record.keys)) return h("p.idv-cap", "Signing history is incomplete on this computer.");
+  if (!consistentHistory(held, record.gaps, record.keys)) return h("p.idv-cap", tr("Signing history is incomplete on this computer."));
   const dates = (days) => days.map((d) => dayDate(d)).join(", ");
   const header = held.from === held.to ? dayDate(held.from, true) : `${dayDate(held.from, true)} – ${dayDate(held.to, true)}`;
   return h("div.idv-history",
-    h("p.idv-label", "Signing history by validator"),
-    h("p.idv-cap", `${header} UTC. This count uses the marks the chain recorded for each key, so it can differ from the local account summary. A signature on any result counts here. An abstention counts as a miss. Each key counts only on days it was listed.`),
-    record.gaps.length ? h("p.idv-cap", `Unknown days excluded · ${dates(record.gaps)}`) : null,
+    h("p.idv-label", tr("Signing history by validator")),
+    h("p.idv-cap", tr`${header} UTC. This count uses the marks the chain recorded for each key, so it can differ from the local account summary. A signature on any result counts here. An abstention counts as a miss. Each key counts only on days it was listed.`),
+    record.gaps.length ? h("p.idv-cap", tr`Unknown days excluded · ${dates(record.gaps)}`) : null,
     record.keys.map((key) => {
       const where = key.wallet ? `Wallet ${shortAddr(key.wallet)}` : "Identity account";
       const status = key.status === "dropped" ? " · Removed" : "";
       const score = key.listed ? `Signed ${key.signed.length} of ${plural(key.listed, "day")}` : "No listed days";
       return h("details.idv-days.how", { "data-key": `days:${key.keyId}` },
         h("summary", h("span.idv-code", key.code), ` · ${score}${status}`),
-        h("p.idv-meta", where, h("span.idv-code", `Key ID ${key.keyId}`)),
-        key.missed.length ? h("p.idv-cap", `Missed · ${dates(key.missed)}`) : null,
-        key.signed.length ? h("p.idv-cap", `Signed · ${dates(key.signed)}`) : null);
+        h("p.idv-meta", where, h("span.idv-code", tr`Key ID ${key.keyId}`)),
+        key.missed.length ? h("p.idv-cap", tr`Missed · ${dates(key.missed)}`) : null,
+        key.signed.length ? h("p.idv-cap", tr`Signed · ${dates(key.signed)}`) : null);
     }));
 }
 
@@ -295,9 +296,9 @@ function shareCard(ctx, d) {
   if (!d) return null;
   const did = d.st in STATE_WORDS ? `${ctx.mine ? "your identity" : "it"} ${STATE_WORDS[d.st]}` : "whether it signed isn't known here yet";
   return h("div.idv-stat",
-    h("span.idv-label", "Share of the day's agreement"),
+    h("span.idv-label", tr("Share of the day's agreement")),
     h("span.idv-value", share(d.part)),
-    h("span.idv-sub", `of all TDH in ${dayDate(d.day)}'s agreement · ${did}`),
+    h("span.idv-sub", tr`of all TDH in ${dayDate(d.day)}'s agreement · ${did}`),
     // a day's agreement weighs each wallet's TDH of the day before (the
     // roster's, node-api ring.rs RingAccount.tdh)
     h("span.idv-sub", `${dayDate(d.day)}'s agreement uses the TDH counted on ${dayDate(d.day - 1)}.`));
@@ -361,7 +362,7 @@ export function seatWords(ctx, data, S) {
     // "From" that day; once it has come, "Since" it
     const today = Math.floor((Number(ctx.now) || Date.now()) / 86_400_000);
     const ahead = rule.from != null && rule.from > today;
-    const when = rule.from != null ? `${ahead ? "From" : "Since"} ${dayDate(rule.from)}` : "Soon";
+    const when = rule.from != null ? `${ahead ? "From" : "Since"} ${dayDate(rule.from)}` : tr("Soon");
     const sub = id.hasPolicy ? `${when}, ${you ? "your identity chooses" : "it chooses"} which of its validators counts.`
       : `${when}, an identity with signing rules chooses which of its validators counts.`;
     return { value: "Picked by the chain", sub, choose: false, when: rule.from != null ? when : null };
@@ -376,15 +377,15 @@ export function seatWords(ctx, data, S) {
     // (spec: a seat named but not admitted leaves the cluster with no seat)
     const gone = !!v && (v.status === 404 || (!failed(v) && !running));
     const value = name || (gone ? "None now" : `The validator of ${shortAddr(w)}`);
-    const how = chosen ? `Chosen with wallet ${shortAddr(w)}.` : `${you ? "Your" : "Its"} identity has one wallet, so its validator counts by itself.`;
+    const how = chosen ? tr`Chosen with wallet ${shortAddr(w)}.` : tr`${you ? "Your" : "Its"} identity has one wallet, so its validator counts by itself.`;
     const off = gone ? ` Its validator isn't on the chain now, so none of ${you ? "yours" : "its validators"} counts until it is.` : "";
     return { value, sub: `${how}${off}`, choose: false, wallet: w, gone };
   }
   if (id.hasPolicy) {
-    return you ? { value: "None chosen", sub: "Until you choose one, none of your validators counts for your identity on the 6529 chain.", choose: true }
-      : { value: "None chosen", sub: "Until it chooses one, none of its validators counts on the 6529 chain.", choose: false };
+    return you ? { value: "None chosen", sub: tr("Until you choose one, none of your validators counts for your identity on the 6529 chain."), choose: true }
+      : { value: "None chosen", sub: tr("Until it chooses one, none of its validators counts on the 6529 chain."), choose: false };
   }
-  return { value: "Picked by the chain", sub: you ? "Your identity has no signing rules, so the chain picks which validator counts. With signing rules, you choose it." : "It has no signing rules, so the chain picks which of its validators counts.", choose: false };
+  return { value: "Picked by the chain", sub: you ? tr("Your identity has no signing rules, so the chain picks which validator counts. With signing rules, you choose it.") : tr("It has no signing rules, so the chain picks which of its validators counts."), choose: false };
 }
 
 export const SEAT_HOW = "On the 6529 chain one wallet of an identity stands for it, with the validators that wallet runs: they carry the identity's TDH and earn its awards. With signing rules the identity chooses that wallet, so a stolen wallet can't take its place. At most it leaves the place empty until the identity chooses again.";
@@ -419,10 +420,10 @@ export function seatLine(ctx, s) {
   // rule version 2's roster: the chain seats one wallet of the identity (its
   // greatest authorization), and every validator that wallet runs counts;
   // from rule version 12 an identity with signing rules names that wallet
-  if (s.value === "Picked by the chain") return `Today the 6529 chain picks which of ${you ? "your" : "its"} wallets stands for ${whose}, and every validator that wallet runs counts.`;
+  if (s.value === "Picked by the chain") return tr`Today the 6529 chain picks which of ${you ? "your" : "its"} wallets stands for ${whose}, and every validator that wallet runs counts.`;
   if (s.gone || s.value === "None chosen" || s.value === "None now") return s.sub;
   const many = / and | of your validators$/.test(s.value);
-  return `${s.value} ${many ? "count" : "counts"} for ${whose} on the 6529 chain today.`;
+  return tr`${s.value} ${many ? "count" : "counts"} for ${whose} on the 6529 chain today.`;
 }
 
 // ---------------------------------------------------------------- this validator's own identity
@@ -468,7 +469,7 @@ function partOf(S, idPart, who) {
 
 function mineBody(ctx, data, day) {
   const S = stateOf(ctx, data);
-  if (!S) return [h("p.cap.idp-failed", { role: "status" }, "This validator's signing records didn't load. They show here when it answers.")];
+  if (!S) return [h("p.cap.idp-failed", { role: "status" }, tr("This validator's signing records didn't load. They show here when it answers."))];
   const R = record(S);
   const A = accountRecord(S, R);
   const seat = seatWords(ctx, data, S);
@@ -492,7 +493,7 @@ function mineBody(ctx, data, day) {
     });
   } else {
     const line = aloneLine(S, R);
-    head = R.total ? `Your identity signed ${R.signed || "none"} of ${plural(R.total, "day")}` : "Not signing yet";
+    head = R.total ? tr`Your identity signed ${R.signed || "none"} of ${plural(R.total, "day")}` : tr("Not signing yet");
     since = R.total > 1 && R.first != null ? `Since ${dayDate(R.first, true)}` : null;
     if (line) rows.push({ name: "This computer", line, part: null, counts: !!(own && own.key) && pubs.has(lc(own.key.pubkey)), named: namedOf(own && own.key && own.key.pubkey) });
   }
@@ -500,7 +501,7 @@ function mineBody(ctx, data, day) {
     h("div.idv-head", h("p.idv-big", signedMeans(head)), since ? h("p.idv-cap", since) : null),
     rows.length ? h("ul.idv-list", rows.map((r) => h("li.idv-row",
       h("p.idv-line", onceDated(r.line, r.named)),
-      r.named != null || r.counts ? h("p.idv-meta", r.named != null ? h("span", `Named on ${dayDate(r.named, true)}`) : null, r.counts ? h("span.idv-tag", "Counts for your identity") : null) : null))) : null,
+      r.named != null || r.counts ? h("p.idv-meta", r.named != null ? h("span", tr`Named on ${dayDate(r.named, true)}`) : null, r.counts ? h("span.idv-tag", tr("Counts for your identity")) : null) : null))) : null,
   ];
 }
 // A row's line and its "Named on" say the same day once: "since it
@@ -536,13 +537,13 @@ export function missedWords(missed) {
 export function keysWords(day, n) {
   const on = dayDate(day.day);
   if (day.st === "signed") {
-    if (day.keys < n) return `${day.keys} of its ${n} validators signed ${on}.`;
-    return n === 1 ? `Its validator signed ${on}.` : n === 2 ? `Both its validators signed ${on}.` : `All ${n} of its validators signed ${on}.`;
+    if (day.keys < n) return tr`${day.keys} of its ${n} validators signed ${on}.`;
+    return n === 1 ? tr`Its validator signed ${on}.` : n === 2 ? tr`Both its validators signed ${on}.` : tr`All ${n} of its validators signed ${on}.`;
   }
-  if (day.st === "other") return `${n === 1 ? "Its validator" : "Its validators"} signed another result on ${on}.`;
-  if (day.st === "missed") return `It didn't sign ${on}.`;
-  if (day.st === "open") return `${n === 1 ? "Its validator hasn't" : `Its ${n} validators haven't`} signed ${on} yet.`;
-  return `Whether ${n === 1 ? "its validator" : "its validators"} signed ${on} isn't known here yet.`;
+  if (day.st === "other") return tr`${n === 1 ? "Its validator" : "Its validators"} signed another result on ${on}.`;
+  if (day.st === "missed") return tr`It didn't sign ${on}.`;
+  if (day.st === "open") return tr`${n === 1 ? "Its validator hasn't" : `Its ${n} validators haven't`} signed ${on} yet.`;
+  return tr`Whether ${n === 1 ? "its validator" : "its validators"} signed ${on} isn't known here yet.`;
 }
 
 // An identity none of whose wallets names a validator on the chain.
@@ -553,22 +554,22 @@ function otherBody(ctx, days, day, runs, data) {
   const R = othersRecord(days);
   const n = day ? Number(day.acc.keys) || 0 : 0;
   const another = days.some((d) => d.st === "other" || (d.st === "signed" && !d.matchedResult));
-  const head = !days.length ? `This validator saw none of its validators in the last ${DAYS_SEEN} days`
-    : !R.total ? "Its days show here once today's signing is over"
-      : R.unknown === R.total ? `Signing is unknown here for ${plural(R.total, "day")}`
-      : R.unknown && !R.signed ? `Signing is unknown here for ${plural(R.unknown, "day")}${missedWords(R.missed)}`
-      : R.signed === R.total ? `Its validators signed all of the last ${plural(R.total, "day")}`
-        : `Its validators signed ${R.signed || "none"} of the last ${plural(R.total, "day")}${R.unknown ? `, ${R.unknown} not known here` : ""}${missedWords(R.missed)}`;
+  const head = !days.length ? tr`This validator saw none of its validators in the last ${DAYS_SEEN} days`
+    : !R.total ? tr("Its days show here once today's signing is over")
+      : R.unknown === R.total ? tr`Signing is unknown here for ${plural(R.total, "day")}`
+      : R.unknown && !R.signed ? tr`Signing is unknown here for ${plural(R.unknown, "day")}${missedWords(R.missed)}`
+      : R.signed === R.total ? tr`Its validators signed all of the last ${plural(R.total, "day")}`
+        : tr`Its validators signed ${R.signed || "none"} of the last ${plural(R.total, "day")}${R.unknown ? `, ${R.unknown} not known here` : ""}${missedWords(R.missed)}`;
   const keys = day && n ? keysWords(day, n) : null;
   const list = otherKeys(data, runs);
   return [
     h("div.idv-head", h("p.idv-big", another ? head : signedMeans(head)), keys ? h("p.idv-cap", keys) : null),
     // each wallet named once, then its validators, as 6529.io lists them
     ...[...new Set(list.map((k) => k.wallet))].map((w) => h("div.idv-onwallet",
-      h("p.idv-meta", `On its wallet ${shortAddr(w)}`),
+      h("p.idv-meta", tr`On its wallet ${shortAddr(w)}`),
       h("ul.idv-list.idv-keys", list.filter((k) => k.wallet === w).map((k) => h("li.idv-row",
-        h("p.idv-line", h("span", "Validator ", h("span.idv-code", k.code)), k.share ? h("span.idv-share", `Share ${k.share}`) : null),
-        k.named != null ? h("p.idv-meta", h("span", `Named on ${dayDate(k.named, true)}`)) : null))))),
+        h("p.idv-line", h("span", tr("Validator "), h("span.idv-code", k.code)), k.share ? h("span.idv-share", tr`Share ${k.share}`) : null),
+        k.named != null ? h("p.idv-meta", h("span", tr`Named on ${dayDate(k.named, true)}`)) : null))))),
   ];
 }
 // Another identity's validators one by one, as the chain's authorization
@@ -622,6 +623,6 @@ export function render(ctx, data) {
     // the choice of that wallet is Wallets and money's coming row; another
     // identity's wallet that runs its validators, where the node names none
     // (closed once the validators read answers: it names the wallet, or none)
-    !ctx.mine && seat && !runningWallet(seat, day, runs, standsForOf(data.vals)) && !valsRead(data.vals) ? coming("Which of its wallets runs its validators") : null,
-    seat ? howBox(seat.when ? `${SEAT_HOW} ${seat.when}, an identity with signing rules chooses that wallet.` : SEAT_HOW, null, null, "Why it's chosen") : null);
+    !ctx.mine && seat && !runningWallet(seat, day, runs, standsForOf(data.vals)) && !valsRead(data.vals) ? coming(tr("Which of its wallets runs its validators")) : null,
+    seat ? howBox(seat.when ? tr`${SEAT_HOW} ${seat.when}, an identity with signing rules chooses that wallet.` : SEAT_HOW, null, null, tr("Why it's chosen")) : null);
 }

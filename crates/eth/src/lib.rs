@@ -34,7 +34,7 @@
 //! anchor   = LightClientAnchor::bootstrap(&beacon, &checkpoint, now)?.sync(&beacon, now)?;
 //! era1::scan_dir(&mut store, &era1_dir, &accumulator, &cfg, HISTORY_START, MERGE_BLOCK - 1, ..)?; // once
 //! scanner.scan(&mut store, &anchor, cursor + 1, anchor.number())?;     // as blocks finalize; resumes
-//! prepared = canonical::prepare_checked(&store, day)?;                  // WAITING until B_N + 1 is scanned
+//! prepared = canonical::prepare_checked(&store, day, horizon)?;         // WAITING until B_N + 1 is scanned
 //! floors   = floors::read_floors(&rpc, &schedule, &prepared)?;          // promptly: P53 VR5
 //! input    = prepared.finish(floors)?;                                  // CanonicalInput<FullCheck>
 //! output   = input.signable().compute()?;

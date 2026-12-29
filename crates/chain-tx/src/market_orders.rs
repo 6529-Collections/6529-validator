@@ -122,7 +122,7 @@ pub fn counter_prepay(r: &Rules) -> u64 {
 // NF2 M-C, stored requests only. Admission counts signed positions,
 // including BEST_EFFORT misses. The execution meter charges actual work.
 fn stored_admission(body: &Value, r: &Rules) -> u64 {
-    (crate::work::TrialQuotes::W1.stored_fill_bound + market::binding_prepay(r)) * count(body)
+    (crate::work::TrialQuotes::W1.stored_fill_bound + market::binding_prepay(r) + market::lot_prepay(r)) * count(body)
 }
 
 pub fn admission_extra(code: u16, body: &Value, r: &Rules) -> u64 {
@@ -139,6 +139,7 @@ pub fn admission_extra(code: u16, body: &Value, r: &Rules) -> u64 {
             + counter_prepay(r)
             + market::FILL_PER_SHARE * 2 * u64::from(r.max_split_recipients)
             + r.prices().read()
+            + market::lot_prepay(r)
             + market::holder_prepay(r.state_ru_per_byte))
 }
 

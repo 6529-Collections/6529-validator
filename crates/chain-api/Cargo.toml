@@ -1,12 +1,17 @@
 [package]
 name = "chain-api"
-version = "0.31.18"
+version = "0.31.21"
 description = "The local API's chain routes over the running chain engine: node-api's ChainApi implemented from the driver's read of each pass and the API's indexes, the fake node's answers its parity test checks against"
 edition.workspace = true
 # node-api's, through eth.
 rust-version = "1.94.1"
 license.workspace = true
 publish.workspace = true
+
+# Run the in-memory transaction example with the ordinary package tests.
+[[example]]
+name = "verified_flow"
+test = true
 
 [features]
 test-clock = ["chain-tx/test-clock", "chain-exec/test-clock", "dep:wave-events"]

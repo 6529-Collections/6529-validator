@@ -1,10 +1,11 @@
 //! Result codes (the network P40 §4) and the field detail of §2.6.
 //!
-//! Codes 0x01xx-0x03xx make a transaction inadmissible: it is never in a
-//! valid block, keeps its nonce and pays nothing. 0x1000 and up are handler
-//! failures: the nonce is used and the failure fee is paid. Codes are
-//! consensus; their names and messages are not. A code once assigned is
-//! never reused.
+//! A refusal at admission keeps the nonce and costs nothing. Codes
+//! 0x01xx-0x03xx belong to that family, but a handler can return the same
+//! code after admission and still incur a charge. To tell whether a fee
+//! was paid, use the operation, signer and step, or read the receipt.
+//! Codes are consensus. Names and messages are for display and do not
+//! activate a rule. A code once assigned is never reused.
 
 // The registry of P40 §4.2 and §4.3, every code with its name, and the codes
 // CHAIN-SPEC (P61) adds.
@@ -450,6 +451,8 @@ pub const GRANT_LIMIT: u16 = 0x2302;
 pub const GRANT_NOT_OFFERED: u16 = 0x2303;
 pub const GRANT_NOT_LIVE: u16 = 0x2304;
 pub const CUTOFF_NOT_ALLOWED: u16 = 0x2305;
+// Keep the original capability name. P40 §4.3 reserves this number
+// within the assigned 0x2301–0x2306 range. No new result may take it.
 pub const GRANT_DELAY_REQUIRED: u16 = 0x2306;
 pub const GROUP_NOT_FOUND: u16 = 0x2401;
 pub const ROLE_EXCEEDS_ISSUER: u16 = 0x2402;
@@ -769,10 +772,8 @@ pub const LEAD_TIME: u16 = 0x2E02;
 pub const ALREADY_SCHEDULED: u16 = 0x2E03;
 pub const APPROVAL_INVALID: u16 = 0x2E04;
 pub const CANCEL_TOO_LATE: u16 = 0x2E05;
-// P61 1.17 (the AI row): 6529 AI's block 0x3001-0x305C,
-// three of them assigned. The model list (6529 AI's part A, rule version
-// 12) adds none: 0x3005, part D's proof kind check, comes with 6529 AI's
-// proved-class row.
+// P61 1.17 originally named three of the AI results. The model list
+// (part A, rule version 12) adds none. Part D uses 0x3005 below.
 /// SERVING_GRANT: a listed key another provider's ServingKeyOwner names
 /// (check 5, field 3), proofs that are not one for each new key (check 6,
 /// field 4) or one that fails (check 7, field 4, the item). From rule
@@ -1032,14 +1033,229 @@ pub const ASSET_NOT_IN_POOL: u16 = 0x3504;
 pub const TEST_POOL: u16 = 0x3505;
 pub const SWAP_HELD: u16 = 0x3506;
 
+// Additional assigned names in the rule version 20 catalogue. These
+// constants also describe earlier results returned as numbers.
+
+// Storage and follows.
+pub const FOLLOW_MISMATCH: u16 = 0x2B23;
+pub const LEAF_CHAIN: u16 = 0x2B24;
+pub const LEAF_NOT_ROOTED: u16 = 0x2B25;
+pub const LEAF_NOT_SIGNED: u16 = 0x2B26;
+pub const LEAF_FROZEN: u16 = 0x2B2E;
+
+// Outbox and export.
+pub const OUTBOX_WINDOW: u16 = 0x2D02;
+pub const LANE_SEQ: u16 = 0x2D03;
+pub const VOID_TARGET: u16 = 0x2D04;
+pub const NOTICE_TOO_SHORT: u16 = 0x2D05;
+pub const REGISTER_ENDING: u16 = 0x2D0A;
+pub const REGISTER_IN_USE: u16 = 0x2D0B;
+pub const NO_END_DECIDED: u16 = 0x2D0D;
+
+// AI service and proof checks.
+pub const CID_FORM: u16 = 0x3003;
+pub const MODEL_UNKNOWN: u16 = 0x3004;
+pub const PROOF_KIND: u16 = 0x3005;
+pub const BOND_LOW: u16 = 0x3009;
+pub const WRONG_ASSET: u16 = 0x3014;
+pub const INSUFFICIENT: u16 = 0x3019;
+pub const WINDOW_OPEN: u16 = 0x3031;
+pub const WINDOW_CLOSED: u16 = 0x3032;
+pub const ANCHOR_EXISTS: u16 = 0x3035;
+pub const REQUEST_EXISTS: u16 = 0x3036;
+pub const DEADLINE_PASSED: u16 = 0x3041;
+pub const AUDIT_EXISTS: u16 = 0x3044;
+pub const ROUND_STATE: u16 = 0x3045;
+pub const QUORUM: u16 = 0x3046;
+pub const CHALLENGE_LATE: u16 = 0x3048;
+pub const NOT_PROVABLE: u16 = 0x3049;
+pub const NOT_EQUIVOCATION: u16 = 0x304B;
+pub const FAULT_EXISTS: u16 = 0x304C;
+pub const COMMITMENT_STATE: u16 = 0x304D;
+pub const AUDITOR_REP: u16 = 0x304E;
+pub const COMMIT_INDEX: u16 = 0x304F;
+pub const TOO_FEW_AUDITORS: u16 = 0x3050;
+pub const TOO_MANY_PENDING: u16 = 0x3051;
+
+// Champion decisions.
+pub const NOT_DAEMON: u16 = 0x3101;
+pub const FOUNDER_SIGNATURE: u16 = 0x3102;
+pub const SETTINGS: u16 = 0x3103;
+pub const CHARTER_HASH: u16 = 0x3104;
+pub const PROTECTED_FIELD: u16 = 0x3105;
+pub const CONSTITUTION_BAR: u16 = 0x3107;
+pub const CHAMPION_TERM_FROZEN: u16 = 0x3108;
+pub const DORMANT: u16 = 0x3109;
+pub const RECUSAL: u16 = 0x310A;
+pub const NOT_DRAWN: u16 = 0x3111;
+pub const COMMIT_MISSING: u16 = 0x3112;
+pub const SCHEMA: u16 = 0x3114;
+pub const KIND_LIMIT: u16 = 0x3115;
+pub const DAILY_TOTAL: u16 = 0x3116;
+pub const MEMORY_ROOT: u16 = 0x3117;
+pub const CYCLE: u16 = 0x3118;
+pub const POOL_TOO_SMALL: u16 = 0x3119;
+pub const ATTESTATION: u16 = 0x311C;
+pub const MANDATE: u16 = 0x311D;
+pub const NOT_VOTER: u16 = 0x311F;
+pub const VOTE_CLOSED: u16 = 0x3120;
+pub const LIMITED_KEY: u16 = 0x3121;
+pub const SELF_PAY: u16 = 0x3122;
+pub const KIND_PAUSED: u16 = 0x3124;
+pub const FREEZE_VOIDED: u16 = 0x3125;
+pub const RECIPIENT: u16 = 0x3126;
+
+// Bridge line changes.
+pub const LINE_INVALID: u16 = 0x3306;
+pub const MOVE_PENDING: u16 = 0x3308;
+pub const NO_MOVE_WAITING: u16 = 0x3309;
+pub const HANDOVER_PENDING: u16 = 0x330A;
+
+// Created assets and NFT operations.
+pub const ASSET_RECIPIENT_NOT_BOUND: u16 = 0x3403;
+pub const MINT_WINDOW: u16 = 0x3415;
+pub const MINT_BY_SALE: u16 = 0x3416;
+pub const UNIT_BOUND: u16 = 0x3418;
+pub const GIFT_NOT_ALLOWED: u16 = 0x3419;
+pub const SALE_UNDER_GIFT: u16 = 0x3434;
+pub const AUCTION_TIME: u16 = 0x3437;
+pub const BID_TOO_LOW: u16 = 0x3438;
+pub const SALE_HORIZON: u16 = 0x3439;
+pub const MAKER_KEEP: u16 = 0x343E;
+pub const SWAP_NOT_ALLOWED: u16 = 0x3440;
+pub const SEALED_PHASE: u16 = 0x3441;
+pub const SEALED_OPENING: u16 = 0x3442;
+pub const SEALED_DEPOSIT: u16 = 0x3443;
+pub const BID_EXISTS: u16 = 0x3444;
+pub const NO_MATCH: u16 = 0x3445;
+pub const BASIS_FLOOR: u16 = 0x3446;
+pub const FILL_SHAPE: u16 = 0x3447;
+pub const ANY_UNIT_FROZEN: u16 = 0x3448;
+pub const SEED_TERMS: u16 = 0x345B;
+pub const SEED_NOT_READY: u16 = 0x345C;
+pub const HOLD_LIMIT: u16 = 0x3474;
+pub const CHILD_GRANTED: u16 = 0x3477;
+pub const BIND_GATE: u16 = 0x3479;
+pub const BIND_CAP: u16 = 0x347A;
+pub const CHILD_MUTABLE: u16 = 0x347B;
+pub const BIND_MOVE: u16 = 0x347C;
+pub const VAULT_FULL: u16 = 0x347D;
+pub const VAULT_DEPTH: u16 = 0x347E;
+pub const VAULT_ENTRY: u16 = 0x347F;
+pub const NOT_VAULTABLE: u16 = 0x3480;
+pub const SLOT_RULE: u16 = 0x3482;
+pub const RELEASE_PENDING: u16 = 0x3488;
+pub const CHILD_BOUND: u16 = 0x348B;
+pub const GATE_OPEN: u16 = 0x348F;
+pub const POT_CLOSED: u16 = 0x3490;
+pub const POT_ASSET: u16 = 0x3491;
+pub const POT_SMALL: u16 = 0x3492;
+pub const POT_NO_HOLDERS: u16 = 0x3493;
+pub const POT_INDEX_FULL: u16 = 0x3494;
+pub const POT_EXPORT: u16 = 0x3496;
+pub const LIEN_STATE: u16 = 0x3497;
+pub const LIEN_UNIT: u16 = 0x3498;
+pub const LIEN_TERM: u16 = 0x3499;
+pub const LIEN_RIGHT: u16 = 0x349A;
+pub const LIEN_FLOOR: u16 = 0x349B;
+pub const APPROVAL_PENDING: u16 = 0x349C;
+pub const APPROVAL_NOT_NEEDED: u16 = 0x349D;
+pub const POT_LOT: u16 = 0x349E;
+pub const LIEN_BINDING: u16 = 0x349F;
+pub const LIEN_TEST_WORK: u16 = 0x34A0;
+pub const LIEN_PAY: u16 = 0x34A1;
+pub const BRIDGE_NOT_OPEN: u16 = 0x34B0;
+pub const EXPORT_FORBIDDEN: u16 = 0x34B1;
+pub const NOT_EXPORTABLE: u16 = 0x34B2;
+pub const TRANSIT_OPEN: u16 = 0x34B4;
+pub const RETURN_BASIS_FLOOR: u16 = 0x34B5;
+pub const ARRIVAL_UNBACKED: u16 = 0x34B7;
+pub const CLASS_ASSET: u16 = 0x34BD;
+
+// Work, entries and issues (NF7–NF9).
+pub const FEATURE_OFF: u16 = 0x3801;
+pub const PARTY_RULE: u16 = 0x3802;
+pub const WORK_AUTH_KIND: u16 = 0x3803;
+pub const AUTH_SPENT: u16 = 0x3804;
+pub const AUTH_NO: u16 = 0x3805;
+pub const STATE_BLOCKS: u16 = 0x3806;
+pub const NOT_LIVE: u16 = 0x3807;
+pub const SEATS_FULL: u16 = 0x3808;
+pub const BALLOT_STATE: u16 = 0x3809;
+pub const WRITE_RULE: u16 = 0x380A;
+pub const FIELD_STALE: u16 = 0x380B;
+pub const TERM_RULE: u16 = 0x380C;
+pub const EMISSION_FULL: u16 = 0x380D;
+pub const EARN_RULE: u16 = 0x380E;
+pub const EARN_TAKEN: u16 = 0x380F;
+pub const RULE_RATCHET: u16 = 0x3810;
+pub const TERM_ENDED: u16 = 0x3811;
+pub const ROLE_RULE: u16 = 0x3812;
+pub const ASSET_RETIRED: u16 = 0x3813;
+pub const NO_REACH: u16 = 0x3840;
+pub const COURT_MAY: u16 = 0x3841;
+pub const UNDER_STOP: u16 = 0x3842;
+pub const ANCHORED: u16 = 0x3843;
+pub const ISSUE_PAUSED: u16 = 0x3844;
+pub const REFUND_UNFUNDED: u16 = 0x3845;
+pub const STOP_TERM: u16 = 0x3846;
+pub const FREEZE_GAP: u16 = 0x3847;
+pub const OUT_OF_REACH: u16 = 0x3848;
+pub const HOLDER_CHANGED: u16 = 0x3849;
+pub const NOT_STOPPED: u16 = 0x384A;
+pub const RECOVER_WAIT: u16 = 0x384B;
+pub const REVOKE_WINDOW: u16 = 0x384C;
+pub const NOT_NARROWER: u16 = 0x384D;
+pub const REACH_SHAPE: u16 = 0x384E;
+pub const STOP_LIVE: u16 = 0x384F;
+pub const NARROWING_PENDING: u16 = 0x3850;
+pub const TAKE_OPEN: u16 = 0x3851;
+pub const REFUND_ORDER: u16 = 0x3852;
+pub const TAKE_TERMS: u16 = 0x3853;
+pub const CUT_TIME: u16 = 0x3854;
+pub const TAKE_SIZE: u16 = 0x3855;
+pub const ENTRY_COUNT: u16 = 0x3856;
+pub const ACCOUNT_EXISTS: u16 = 0x3880;
+pub const ACCOUNT_RULE: u16 = 0x3881;
+pub const ACCOUNT_ASSET: u16 = 0x3882;
+pub const ACCOUNT_PAUSED: u16 = 0x3883;
+pub const ACCOUNT_SHORT: u16 = 0x3884;
+pub const ORDER_MISSING: u16 = 0x3885;
+pub const COURT_LIMIT: u16 = 0x3886;
+pub const ORDER_PLACED: u16 = 0x3887;
+pub const DRAW_STATE: u16 = 0x3888;
+pub const DRAW_LIMIT: u16 = 0x3889;
+pub const REDEEM_EARLY: u16 = 0x388A;
+pub const ESCROW_STATUS: u16 = 0x388B;
+pub const ESCROW_CONDITION: u16 = 0x388C;
+pub const ESCROW_REFUNDING: u16 = 0x388D;
+pub const ISSUE_ESCROW_NOT_DUE: u16 = 0x388E;
+pub const ESCROW_COVER: u16 = 0x388F;
+pub const ESCROW_RAISE: u16 = 0x3890;
+pub const ESCROW_ISSUE: u16 = 0x3891;
+pub const ORDER_NOT_DUE: u16 = 0x3892;
+pub const HOLDER_LIMIT: u16 = 0x3893;
+pub const HOLDING_LIMIT: u16 = 0x3894;
+pub const MINT_LIMIT: u16 = 0x3895;
+pub const CONTROL_THRESHOLD: u16 = 0x3896;
+pub const LIEN_RANK: u16 = 0x3897;
+pub const DATES_FEEDER: u16 = 0x3898;
+pub const CATEGORY_LIMIT: u16 = 0x3899;
+pub const LIEN_SALE: u16 = 0x389A;
+pub const LIEN_RESERVE: u16 = 0x389B;
+pub const REFUND_KEPT: u16 = 0x389C;
+pub const STAKE_AMOUNT: u16 = 0x389D;
+
 // System faults: the node halts.
 pub const INVARIANT: u16 = 0xF001;
 pub const SYSTEM_OVERFLOW: u16 = 0xF002;
 pub const MISSING_STATE: u16 = 0xF003;
 pub const CONSERVATION: u16 = 0xF004;
 
-/// Whether a code makes a transaction inadmissible (P40 §4.1): it never
-/// reaches a block, keeps its nonce and pays nothing. P40's 0x0100-0x03FF;
+/// Whether the admission table includes this code (P40 §4.1). A refusal
+/// at admission keeps the nonce and costs nothing. For a handler result
+/// consult the receipt and the applicable signer and operation rules.
+/// The table includes P40's 0x0100-0x03FF,
 /// 0x2903 NOT_PENDING_RECIPIENT, which CHAIN-SPEC 1.10 makes a step-9
 /// check of PENDING_CLAIM only; 0x2907 CLAIM_CREDITS_EXCEEDED, AWARD_CLAIM's
 /// (1.13); 0x2109 IDENTITY_HELD and 0x210B KEEP_CLOSED, 5.7's step-9
@@ -1191,7 +1407,7 @@ pub const fn detail(f: u32, i: u32) -> u32 {
 
 /// Every code of P40 §4.2 and §4.3, and those CHAIN-SPEC (P61) adds, with
 /// its name, ascending.
-pub const REGISTRY: [(u16, &str); 522] = [
+pub static REGISTRY: [(u16, &str); 718] = [
     (OK, "OK"),
     (MALFORMED, "MALFORMED"),
     (TRAILING_BYTES, "TRAILING_BYTES"),
@@ -1513,12 +1729,17 @@ pub const REGISTRY: [(u16, &str); 522] = [
     (VERSION_MISMATCH, "VERSION_MISMATCH"),
     (SERVING_REQUIRED, "SERVING_REQUIRED"),
     (NOT_PARTICIPANT, "NOT_PARTICIPANT"),
+    (FOLLOW_MISMATCH, "FOLLOW_MISMATCH"),
+    (LEAF_CHAIN, "LEAF_CHAIN"),
+    (LEAF_NOT_ROOTED, "LEAF_NOT_ROOTED"),
+    (LEAF_NOT_SIGNED, "LEAF_NOT_SIGNED"),
     (STORE_CLOSED, "STORE_CLOSED"),
     (NOT_SETTLED, "NOT_SETTLED"),
     (STANDING_ASSET_RETIRED, "STANDING_ASSET_RETIRED"),
     (SEAT_FREE, "SEAT_FREE"),
     (REVEAL_BUDGET, "REVEAL_BUDGET"),
     (STORE_IN_USE, "STORE_IN_USE"),
+    (LEAF_FROZEN, "LEAF_FROZEN"),
     (NOT_IN_ROSTER, "NOT_IN_ROSTER"),
     (NOT_CONFLICTING, "NOT_CONFLICTING"),
     (FAULT_RECORDED, "FAULT_RECORDED"),
@@ -1559,9 +1780,16 @@ pub const REGISTRY: [(u16, &str); 522] = [
     (AUTH_KEY_FENCED, "AUTH_KEY_FENCED"),
     (AUTH_VERSION_FAR, "AUTH_VERSION_FAR"),
     (OUTBOX_FULL, "OUTBOX_FULL"),
+    (OUTBOX_WINDOW, "OUTBOX_WINDOW"),
+    (LANE_SEQ, "LANE_SEQ"),
+    (VOID_TARGET, "VOID_TARGET"),
+    (NOTICE_TOO_SHORT, "NOTICE_TOO_SHORT"),
     (REGISTER_NOT_LIVE, "REGISTER_NOT_LIVE"),
     (ACTION_OUT_OF_BOUNDS, "ACTION_OUT_OF_BOUNDS"),
+    (REGISTER_ENDING, "REGISTER_ENDING"),
+    (REGISTER_IN_USE, "REGISTER_IN_USE"),
     (DESIGNATION_SAME, "DESIGNATION_SAME"),
+    (NO_END_DECIDED, "NO_END_DECIDED"),
     (EXPORT_NOT_SET, "EXPORT_NOT_SET"),
     (RESULT_NOT_EXPORTABLE, "RESULT_NOT_EXPORTABLE"),
     (RESULT_EXPORTED, "RESULT_EXPORTED"),
@@ -1579,12 +1807,18 @@ pub const REGISTRY: [(u16, &str); 522] = [
     (ALREADY_SCHEDULED, "ALREADY_SCHEDULED"),
     (APPROVAL_INVALID, "APPROVAL_INVALID"),
     (CANCEL_TOO_LATE, "CANCEL_TOO_LATE"),
+    (CID_FORM, "CID_FORM"),
+    (MODEL_UNKNOWN, "MODEL_UNKNOWN"),
+    (PROOF_KIND, "PROOF_KIND"),
     (SERVING_KEY, "SERVING_KEY"),
+    (BOND_LOW, "BOND_LOW"),
     (PROVIDER_UNDERBONDED, "PROVIDER_UNDERBONDED"),
     (PROVIDER_EXITING, "PROVIDER_EXITING"),
+    (WRONG_ASSET, "WRONG_ASSET"),
     (DEPOSIT_BOUNDS, "DEPOSIT_BOUNDS"),
     (BAD_EXPIRY, "BAD_EXPIRY"),
     (VOUCHER_KEYS, "VOUCHER_KEYS"),
+    (INSUFFICIENT, "INSUFFICIENT"),
     (CHANNEL_STATE, "CHANNEL_STATE"),
     (BAD_VOUCHER_SIG, "BAD_VOUCHER_SIG"),
     (OVER_DEPOSIT, "OVER_DEPOSIT"),
@@ -1593,13 +1827,56 @@ pub const REGISTRY: [(u16, &str); 522] = [
     (VOUCHER_EARLY, "VOUCHER_EARLY"),
     (OFFER_NOT_MADE, "OFFER_NOT_MADE"),
     (PAY_KEY_OF_PROVIDER, "PAY_KEY_OF_PROVIDER"),
+    (WINDOW_OPEN, "WINDOW_OPEN"),
+    (WINDOW_CLOSED, "WINDOW_CLOSED"),
+    (ANCHOR_EXISTS, "ANCHOR_EXISTS"),
+    (REQUEST_EXISTS, "REQUEST_EXISTS"),
+    (DEADLINE_PASSED, "DEADLINE_PASSED"),
     (BAD_PATH_OR_SIG, "BAD_PATH_OR_SIG"),
+    (AUDIT_EXISTS, "AUDIT_EXISTS"),
+    (ROUND_STATE, "ROUND_STATE"),
+    (QUORUM, "QUORUM"),
+    (CHALLENGE_LATE, "CHALLENGE_LATE"),
+    (NOT_PROVABLE, "NOT_PROVABLE"),
+    (NOT_EQUIVOCATION, "NOT_EQUIVOCATION"),
+    (FAULT_EXISTS, "FAULT_EXISTS"),
+    (COMMITMENT_STATE, "COMMITMENT_STATE"),
+    (AUDITOR_REP, "AUDITOR_REP"),
+    (COMMIT_INDEX, "COMMIT_INDEX"),
+    (TOO_FEW_AUDITORS, "TOO_FEW_AUDITORS"),
+    (TOO_MANY_PENDING, "TOO_MANY_PENDING"),
     (WITHDRAW_PENDING, "WITHDRAW_PENDING"),
     (DEPOSIT_STATE, "DEPOSIT_STATE"),
     (TICKET_LOSES, "TICKET_LOSES"),
     (TICKET_USED, "TICKET_USED"),
     (TICKET_EXPIRED, "TICKET_EXPIRED"),
     (STATUS, "STATUS"),
+    (NOT_DAEMON, "NOT_DAEMON"),
+    (FOUNDER_SIGNATURE, "FOUNDER_SIGNATURE"),
+    (SETTINGS, "SETTINGS"),
+    (CHARTER_HASH, "CHARTER_HASH"),
+    (PROTECTED_FIELD, "PROTECTED_FIELD"),
+    (CONSTITUTION_BAR, "CONSTITUTION_BAR"),
+    (CHAMPION_TERM_FROZEN, "CHAMPION_TERM_FROZEN"),
+    (DORMANT, "DORMANT"),
+    (RECUSAL, "RECUSAL"),
+    (NOT_DRAWN, "NOT_DRAWN"),
+    (COMMIT_MISSING, "COMMIT_MISSING"),
+    (SCHEMA, "SCHEMA"),
+    (KIND_LIMIT, "KIND_LIMIT"),
+    (DAILY_TOTAL, "DAILY_TOTAL"),
+    (MEMORY_ROOT, "MEMORY_ROOT"),
+    (CYCLE, "CYCLE"),
+    (POOL_TOO_SMALL, "POOL_TOO_SMALL"),
+    (ATTESTATION, "ATTESTATION"),
+    (MANDATE, "MANDATE"),
+    (NOT_VOTER, "NOT_VOTER"),
+    (VOTE_CLOSED, "VOTE_CLOSED"),
+    (LIMITED_KEY, "LIMITED_KEY"),
+    (SELF_PAY, "SELF_PAY"),
+    (KIND_PAUSED, "KIND_PAUSED"),
+    (FREEZE_VOIDED, "FREEZE_VOIDED"),
+    (RECIPIENT, "RECIPIENT"),
     (CHAMPION_FROZEN, "CHAMPION_FROZEN"),
     (CONSENT, "CONSENT"),
     (DAILY_OUT, "DAILY_OUT"),
@@ -1623,9 +1900,14 @@ pub const REGISTRY: [(u16, &str); 522] = [
     (BELOW_MINIMUM, "BELOW_MINIMUM"),
     (WRONG_LINE_KIND, "WRONG_LINE_KIND"),
     (NOT_EXPIRED, "NOT_EXPIRED"),
+    (LINE_INVALID, "LINE_INVALID"),
     (CONTRACT_NOT_LIVE, "CONTRACT_NOT_LIVE"),
+    (MOVE_PENDING, "MOVE_PENDING"),
+    (NO_MOVE_WAITING, "NO_MOVE_WAITING"),
+    (HANDOVER_PENDING, "HANDOVER_PENDING"),
     (ASSET_KIND, "ASSET_KIND"),
     (SUPPLY_CAP, "SUPPLY_CAP"),
+    (ASSET_RECIPIENT_NOT_BOUND, "ASSET_RECIPIENT_NOT_BOUND"),
     (COLLECTION_LOCKED, "COLLECTION_LOCKED"),
     (INSUFFICIENT_HOLDING, "INSUFFICIENT_HOLDING"),
     (SELF_FILL, "SELF_FILL"),
@@ -1638,7 +1920,11 @@ pub const REGISTRY: [(u16, &str); 522] = [
     (POWER_NOT_HELD, "POWER_NOT_HELD"),
     (COVENANT_BANNED, "COVENANT_BANNED"),
     (CLASS_CLOSED, "CLASS_CLOSED"),
+    (MINT_WINDOW, "MINT_WINDOW"),
+    (MINT_BY_SALE, "MINT_BY_SALE"),
     (PRICE_MISMATCH, "PRICE_MISMATCH"),
+    (UNIT_BOUND, "UNIT_BOUND"),
+    (GIFT_NOT_ALLOWED, "GIFT_NOT_ALLOWED"),
     (UNIT_STATE, "UNIT_STATE"),
     (RECEIPT_LIMIT, "RECEIPT_LIMIT"),
     (ORIGINAL_USED, "ORIGINAL_USED"),
@@ -1654,11 +1940,25 @@ pub const REGISTRY: [(u16, &str); 522] = [
     (ORDER_DEAD, "ORDER_DEAD"),
     (ORDER_NOT_STARTED, "ORDER_NOT_STARTED"),
     (ORDER_PRIVATE, "ORDER_PRIVATE"),
+    (SALE_UNDER_GIFT, "SALE_UNDER_GIFT"),
     (FILL_LIMIT, "FILL_LIMIT"),
     (BATCH_EMPTY, "BATCH_EMPTY"),
+    (AUCTION_TIME, "AUCTION_TIME"),
+    (BID_TOO_LOW, "BID_TOO_LOW"),
+    (SALE_HORIZON, "SALE_HORIZON"),
     (RESALE_NOT_LOWER, "RESALE_NOT_LOWER"),
     (RESALE_SIGNERS, "RESALE_SIGNERS"),
     (SALE_OPEN, "SALE_OPEN"),
+    (MAKER_KEEP, "MAKER_KEEP"),
+    (SWAP_NOT_ALLOWED, "SWAP_NOT_ALLOWED"),
+    (SEALED_PHASE, "SEALED_PHASE"),
+    (SEALED_OPENING, "SEALED_OPENING"),
+    (SEALED_DEPOSIT, "SEALED_DEPOSIT"),
+    (BID_EXISTS, "BID_EXISTS"),
+    (NO_MATCH, "NO_MATCH"),
+    (BASIS_FLOOR, "BASIS_FLOOR"),
+    (FILL_SHAPE, "FILL_SHAPE"),
+    (ANY_UNIT_FROZEN, "ANY_UNIT_FROZEN"),
     (FILL_HELD, "FILL_HELD"),
     (MODE_RULE, "MODE_RULE"),
     (OFFER_EARLY, "OFFER_EARLY"),
@@ -1671,6 +1971,8 @@ pub const REGISTRY: [(u16, &str); 522] = [
     (BLOB_RETIRED, "BLOB_RETIRED"),
     (BLOB_INCOMPLETE, "BLOB_INCOMPLETE"),
     (SCRIPT_RULE, "SCRIPT_RULE"),
+    (SEED_TERMS, "SEED_TERMS"),
+    (SEED_NOT_READY, "SEED_NOT_READY"),
     (SEED_PENDING, "SEED_PENDING"),
     (ENDOW_DRAWER, "ENDOW_DRAWER"),
     (ENDOW_BOUND, "ENDOW_BOUND"),
@@ -1686,22 +1988,60 @@ pub const REGISTRY: [(u16, &str); 522] = [
     (RIGHT_TAKEN, "RIGHT_TAKEN"),
     (NFT_GRANT_LIMIT, "NFT_GRANT_LIMIT"),
     (GRANT_FIXED, "GRANT_FIXED"),
+    (HOLD_LIMIT, "HOLD_LIMIT"),
     (HOLD_FIXED, "HOLD_FIXED"),
     (VOTE_ASSIGNED, "VOTE_ASSIGNED"),
+    (CHILD_GRANTED, "CHILD_GRANTED"),
     (TERM_RANGE, "TERM_RANGE"),
+    (BIND_GATE, "BIND_GATE"),
+    (BIND_CAP, "BIND_CAP"),
+    (CHILD_MUTABLE, "CHILD_MUTABLE"),
+    (BIND_MOVE, "BIND_MOVE"),
+    (VAULT_FULL, "VAULT_FULL"),
+    (VAULT_DEPTH, "VAULT_DEPTH"),
+    (VAULT_ENTRY, "VAULT_ENTRY"),
+    (NOT_VAULTABLE, "NOT_VAULTABLE"),
     (VAULT_NOT_EMPTY, "VAULT_NOT_EMPTY"),
+    (SLOT_RULE, "SLOT_RULE"),
     (RECIPE_RULE, "RECIPE_RULE"),
     (RECIPE_CLOSED, "RECIPE_CLOSED"),
     (RECIPE_SAME_WORK, "RECIPE_SAME_WORK"),
     (CITE_LICENSE, "CITE_LICENSE"),
     (DERIVE_SHARE, "DERIVE_SHARE"),
+    (RELEASE_PENDING, "RELEASE_PENDING"),
+    (CHILD_BOUND, "CHILD_BOUND"),
     (BOUND_NO_HOLD, "BOUND_NO_HOLD"),
     (DRAFT_FIXED, "DRAFT_FIXED"),
+    (GATE_OPEN, "GATE_OPEN"),
+    (POT_CLOSED, "POT_CLOSED"),
+    (POT_ASSET, "POT_ASSET"),
+    (POT_SMALL, "POT_SMALL"),
+    (POT_NO_HOLDERS, "POT_NO_HOLDERS"),
+    (POT_INDEX_FULL, "POT_INDEX_FULL"),
+    (POT_EXPORT, "POT_EXPORT"),
+    (LIEN_STATE, "LIEN_STATE"),
+    (LIEN_UNIT, "LIEN_UNIT"),
+    (LIEN_TERM, "LIEN_TERM"),
+    (LIEN_RIGHT, "LIEN_RIGHT"),
+    (LIEN_FLOOR, "LIEN_FLOOR"),
+    (APPROVAL_PENDING, "APPROVAL_PENDING"),
+    (APPROVAL_NOT_NEEDED, "APPROVAL_NOT_NEEDED"),
+    (POT_LOT, "POT_LOT"),
+    (LIEN_BINDING, "LIEN_BINDING"),
+    (LIEN_TEST_WORK, "LIEN_TEST_WORK"),
+    (LIEN_PAY, "LIEN_PAY"),
+    (BRIDGE_NOT_OPEN, "BRIDGE_NOT_OPEN"),
+    (EXPORT_FORBIDDEN, "EXPORT_FORBIDDEN"),
+    (NOT_EXPORTABLE, "NOT_EXPORTABLE"),
+    (TRANSIT_OPEN, "TRANSIT_OPEN"),
+    (RETURN_BASIS_FLOOR, "RETURN_BASIS_FLOOR"),
+    (ARRIVAL_UNBACKED, "ARRIVAL_UNBACKED"),
     (SET_APPROVAL, "SET_APPROVAL"),
     (SET_SHAPE, "SET_SHAPE"),
     (NO_TWIN, "NO_TWIN"),
     (SEAL_STATE, "SEAL_STATE"),
     (CUSTODY_TERM, "CUSTODY_TERM"),
+    (CLASS_ASSET, "CLASS_ASSET"),
     (SEAL_NOT_DUE, "SEAL_NOT_DUE"),
     (SEAL_MISMATCH, "SEAL_MISMATCH"),
     (ASSET_NOT_POOLABLE, "ASSET_NOT_POOLABLE"),
@@ -1710,6 +2050,78 @@ pub const REGISTRY: [(u16, &str); 522] = [
     (ASSET_NOT_IN_POOL, "ASSET_NOT_IN_POOL"),
     (TEST_POOL, "TEST_POOL"),
     (SWAP_HELD, "SWAP_HELD"),
+    (FEATURE_OFF, "FEATURE_OFF"),
+    (PARTY_RULE, "PARTY_RULE"),
+    (WORK_AUTH_KIND, "WORK_AUTH_KIND"),
+    (AUTH_SPENT, "AUTH_SPENT"),
+    (AUTH_NO, "AUTH_NO"),
+    (STATE_BLOCKS, "STATE_BLOCKS"),
+    (NOT_LIVE, "NOT_LIVE"),
+    (SEATS_FULL, "SEATS_FULL"),
+    (BALLOT_STATE, "BALLOT_STATE"),
+    (WRITE_RULE, "WRITE_RULE"),
+    (FIELD_STALE, "FIELD_STALE"),
+    (TERM_RULE, "TERM_RULE"),
+    (EMISSION_FULL, "EMISSION_FULL"),
+    (EARN_RULE, "EARN_RULE"),
+    (EARN_TAKEN, "EARN_TAKEN"),
+    (RULE_RATCHET, "RULE_RATCHET"),
+    (TERM_ENDED, "TERM_ENDED"),
+    (ROLE_RULE, "ROLE_RULE"),
+    (ASSET_RETIRED, "ASSET_RETIRED"),
+    (NO_REACH, "NO_REACH"),
+    (COURT_MAY, "COURT_MAY"),
+    (UNDER_STOP, "UNDER_STOP"),
+    (ANCHORED, "ANCHORED"),
+    (ISSUE_PAUSED, "ISSUE_PAUSED"),
+    (REFUND_UNFUNDED, "REFUND_UNFUNDED"),
+    (STOP_TERM, "STOP_TERM"),
+    (FREEZE_GAP, "FREEZE_GAP"),
+    (OUT_OF_REACH, "OUT_OF_REACH"),
+    (HOLDER_CHANGED, "HOLDER_CHANGED"),
+    (NOT_STOPPED, "NOT_STOPPED"),
+    (RECOVER_WAIT, "RECOVER_WAIT"),
+    (REVOKE_WINDOW, "REVOKE_WINDOW"),
+    (NOT_NARROWER, "NOT_NARROWER"),
+    (REACH_SHAPE, "REACH_SHAPE"),
+    (STOP_LIVE, "STOP_LIVE"),
+    (NARROWING_PENDING, "NARROWING_PENDING"),
+    (TAKE_OPEN, "TAKE_OPEN"),
+    (REFUND_ORDER, "REFUND_ORDER"),
+    (TAKE_TERMS, "TAKE_TERMS"),
+    (CUT_TIME, "CUT_TIME"),
+    (TAKE_SIZE, "TAKE_SIZE"),
+    (ENTRY_COUNT, "ENTRY_COUNT"),
+    (ACCOUNT_EXISTS, "ACCOUNT_EXISTS"),
+    (ACCOUNT_RULE, "ACCOUNT_RULE"),
+    (ACCOUNT_ASSET, "ACCOUNT_ASSET"),
+    (ACCOUNT_PAUSED, "ACCOUNT_PAUSED"),
+    (ACCOUNT_SHORT, "ACCOUNT_SHORT"),
+    (ORDER_MISSING, "ORDER_MISSING"),
+    (COURT_LIMIT, "COURT_LIMIT"),
+    (ORDER_PLACED, "ORDER_PLACED"),
+    (DRAW_STATE, "DRAW_STATE"),
+    (DRAW_LIMIT, "DRAW_LIMIT"),
+    (REDEEM_EARLY, "REDEEM_EARLY"),
+    (ESCROW_STATUS, "ESCROW_STATUS"),
+    (ESCROW_CONDITION, "ESCROW_CONDITION"),
+    (ESCROW_REFUNDING, "ESCROW_REFUNDING"),
+    (ISSUE_ESCROW_NOT_DUE, "ISSUE_ESCROW_NOT_DUE"),
+    (ESCROW_COVER, "ESCROW_COVER"),
+    (ESCROW_RAISE, "ESCROW_RAISE"),
+    (ESCROW_ISSUE, "ESCROW_ISSUE"),
+    (ORDER_NOT_DUE, "ORDER_NOT_DUE"),
+    (HOLDER_LIMIT, "HOLDER_LIMIT"),
+    (HOLDING_LIMIT, "HOLDING_LIMIT"),
+    (MINT_LIMIT, "MINT_LIMIT"),
+    (CONTROL_THRESHOLD, "CONTROL_THRESHOLD"),
+    (LIEN_RANK, "LIEN_RANK"),
+    (DATES_FEEDER, "DATES_FEEDER"),
+    (CATEGORY_LIMIT, "CATEGORY_LIMIT"),
+    (LIEN_SALE, "LIEN_SALE"),
+    (LIEN_RESERVE, "LIEN_RESERVE"),
+    (REFUND_KEPT, "REFUND_KEPT"),
+    (STAKE_AMOUNT, "STAKE_AMOUNT"),
     (INVARIANT, "INVARIANT"),
     (SYSTEM_OVERFLOW, "SYSTEM_OVERFLOW"),
     (MISSING_STATE, "MISSING_STATE"),
@@ -1821,7 +2233,8 @@ mod tests {
         // APPROVAL_ON_KEY_WALLET and 0x2128 APPROVER_SIGNS_BY_KEY.
         // Curation adds CURATION_CLOSED. Content changes add five more.
         // Six more codes cover pools and four cover delegates. NETWORK adds three.
-        assert_eq!(REGISTRY.len(), 522);
+        // Rule version 20 names another 196 results.
+        assert_eq!(REGISTRY.len(), 522 + 196);
         assert!(![APPROVAL_SIGNERS, APPROVAL_NOT_OWN, DESIGNATION_SAME].into_iter().any(is_inadmissible));
         assert_eq!((name(0x2214), name(0x2216)), ("APPROVAL_SIGNERS", "APPROVAL_NOT_OWN"));
         assert_eq!(name(0x2D0C), "DESIGNATION_SAME");
@@ -1889,6 +2302,77 @@ mod tests {
         // 2.8's header codes, 0x0416 under the registry's name.
         assert_eq!((name(HEADER_FIELD_RULE), name(EXECUTION_MISMATCH)), ("HEADER_FIELD", "EXECUTION_MISMATCH"));
         assert_eq!((HEADER_FIELD_RULE, EXECUTION_MISMATCH, HEADER_FIELD), (0x0416, 0x0417, 0x100));
+    }
+
+    /// The assigned result names in the reference, plus the historical
+    /// grant name. Each line has four uppercase hex digits, one space,
+    /// the canonical label and a line feed, in numeric order.
+    #[test]
+    fn every_number_keeps_its_canonical_name() {
+        use sha2::{Digest, Sha256};
+
+        let mut digest = Sha256::new();
+        for &(code, label) in &REGISTRY {
+            assert_eq!(name(code), label, "0x{code:04X}");
+            digest.update(format!("{code:04X} {label}\n"));
+        }
+        assert_eq!(
+            format!("{:x}", digest.finalize()),
+            "9292f2e7b1de0b48fc7aafb105ee8e0424be2426b59a072dd2fe1958bd9cbb47"
+        );
+        for (code, label) in [
+            (0x2306, "GRANT_DELAY_REQUIRED"),
+            (0x2601, "RESULT_PENDING"),
+            (0x2B04, "ESCROW_NOT_DUE"),
+            (0x2C10, "AUTH_KIND"),
+            (0x3108, "CHAMPION_TERM_FROZEN"),
+            (0x3140, "CHAMPION_FROZEN"),
+            (0x3803, "WORK_AUTH_KIND"),
+            (0x388E, "ISSUE_ESCROW_NOT_DUE"),
+        ] {
+            assert_eq!(name(code), label);
+        }
+    }
+
+    /// Naming a result does not move a check between admission and the
+    /// handler. Keep the expected numbers independent of the names. The
+    /// helpers classify results, they do not admit an operation or key.
+    #[test]
+    fn every_named_result_keeps_its_admission_class() {
+        let step_nine = [
+            0x042F, 0x0430, 0x0431, 0x0432, 0x0433, 0x2109, 0x210B, 0x210D, 0x2115, 0x2217, 0x2507, 0x251B, 0x251C,
+            0x251D, 0x2521, 0x2811, 0x2903, 0x2907, 0x290E, 0x3140, 0x3144, 0x3150, 0x3152, 0x315B,
+        ];
+        for (version, count) in [(19, 213), (20, 308)] {
+            let profile = crate::versions::definition(version).unwrap();
+            assert_eq!(profile.ops.len(), count);
+            assert!(profile.key_types.contains(&4));
+            for &(code, label) in &REGISTRY {
+                let common = (0x0100..=0x03FF).contains(&code) || step_nine.contains(&code);
+                assert_eq!(is_inadmissible(code), common, "{label}");
+                for &(op, _) in &profile.ops {
+                    let free = common
+                        || match op {
+                            0x0113 => code == 0x2212,                           // Identity merge
+                            0x0512 => code != 0,                                // Epoch proposal
+                            0x0903 => code == 0x2101,                           // Pending claim
+                            0x0904 => matches!(code, 0x2101 | 0x210C),          // Award delivery
+                            0x0905 => matches!(code, 0x1007 | 0x2101 | 0x210C), // Award claim
+                            0x0D0B => matches!(code, 0x1002 | 0x2D13..=0x2D15), // Delivery fee claim
+                            _ => false,
+                        };
+                    assert_eq!(is_inadmissible_for(op, code), free, "rule {version}, op {op:04X}, {label}");
+                    for &key in &profile.key_types {
+                        let signed = free || (key == 4 && code != 0);
+                        assert_eq!(
+                            is_inadmissible_signed(op, key, code),
+                            signed,
+                            "rule {version}, op {op:04X}, key {key}, {label}"
+                        );
+                    }
+                }
+            }
+        }
     }
 
     #[test]
@@ -1998,7 +2482,7 @@ mod tests {
     /// The codes of the listed contracts, the outbox and the bridge (P61
     /// 1.24, 1.25 and 1.26, rule version 18, proposed): four block codes
     /// after 0x042A, none inadmissible; the outbox's two, 0x2D41 and the
-    /// bridge's six, handlers' failures; 0x3306 unused.
+    /// bridge's six, handlers' failures. The new line checks add 0x3306.
     #[test]
     fn the_bridge_familys_codes() {
         let block = [
@@ -2026,7 +2510,8 @@ mod tests {
             assert_eq!(name(code), want);
             assert!(!is_inadmissible(code), "{want}");
         }
-        assert_eq!(name(0x3306), "UNNAMED");
+        assert_eq!(name(0x3306), "LINE_INVALID");
+        assert!(!is_inadmissible(0x3306));
     }
 
     /// The decision export's and the delivery jobs' ten (P61 1.31,
@@ -2055,7 +2540,7 @@ mod tests {
             assert_eq!(name(code), *n, "0x{code:04X}");
             assert!(!is_inadmissible(code), "{n}");
         }
-        assert_eq!((name(0x2D0D), name(0x2D18)), ("UNNAMED", "UNNAMED"));
+        assert_eq!((name(0x2D0D), name(0x2D18)), ("NO_END_DECIDED", "UNNAMED"));
         for code in [NOT_FOUND, JOB_STATE, NOT_RELAYER, RELAYER_NOT_BOUND] {
             assert!(is_inadmissible_for(DELIVERY_FEE_CLAIM, code), "0x{code:04X}");
             for op in [DECISION_EXPORT, DELIVERY_JOB_FUND, DELIVERY_JOB_SETTLE] {
@@ -2200,9 +2685,8 @@ mod tests {
         assert_eq!((name(0x2233), name(0x3A01), name(0x3A02)), ("UNNAMED", "UNNAMED", "UNNAMED"));
     }
 
-    /// The AI row's codes (P61 1.17, appendix B): three of 6529 AI's
-    /// block, each a handler's failure, none inadmissible; the block's
-    /// other codes unnamed.
+    /// P61 1.17, appendix B originally named three AI handler failures.
+    /// Part D adds the proof kind check.
     #[test]
     fn the_ai_rows_codes() {
         for (code, n) in [(SERVING_KEY, "SERVING_KEY"), (BAD_PATH_OR_SIG, "BAD_PATH_OR_SIG"), (STATUS, "STATUS")] {
@@ -2210,8 +2694,8 @@ mod tests {
             assert!(!is_inadmissible(code), "{n}");
         }
         assert_eq!((SERVING_KEY, BAD_PATH_OR_SIG, STATUS), (0x3008, 0x3043, 0x305C));
-        // 0x3005, part D's, waits for 6529 AI's proved-class row.
-        for c in [0x3001, 0x3005, 0x3007, 0x3042, 0x305B, 0x305D] {
+        assert_eq!(name(0x3005), "PROOF_KIND");
+        for c in [0x3001, 0x3007, 0x3042, 0x305B, 0x305D] {
             assert_eq!(name(c), "UNNAMED", "0x{c:04X}");
         }
     }
@@ -2232,14 +2716,12 @@ mod tests {
             assert_eq!((code, name(code)), (n, s));
             assert!(!is_inadmissible(code), "{s}");
         }
-        assert_eq!((name(0x290A), name(0x3403)), ("UNNAMED", "UNNAMED"));
+        assert_eq!((name(0x290A), name(0x3403)), ("UNNAMED", "ASSET_RECIPIENT_NOT_BOUND"));
     }
 
     /// Rule version 12's 6529 NFT (catalogue NF1.9): eighteen handler codes,
     /// none inadmissible, the held sends' two and WORK_CREATE's
-    /// SPLIT_UNSIGNED among them. The catalogue's codes for paths rule
-    /// version 12 leaves shut (a window, a sale, a bound unit, a delayed
-    /// act) are not named.
+    /// SPLIT_UNSIGNED among them. The catalogue also names later paths.
     #[test]
     fn the_nft_codes() {
         let want = [
@@ -2267,16 +2749,20 @@ mod tests {
             assert_eq!((code, name(code)), (n, s));
             assert!(!is_inadmissible(code), "{s}");
         }
-        for shut in [0x3403, 0x3415, 0x3416, 0x3418, 0x3419] {
-            assert_eq!(name(shut), "UNNAMED", "0x{shut:04X}");
+        for (code, expected) in [
+            (0x3403, "ASSET_RECIPIENT_NOT_BOUND"),
+            (0x3415, "MINT_WINDOW"),
+            (0x3416, "MINT_BY_SALE"),
+            (0x3418, "UNIT_BOUND"),
+            (0x3419, "GIFT_NOT_ALLOWED"),
+        ] {
+            assert_eq!(name(code), expected, "0x{code:04X}");
         }
     }
 
     /// Rule version 14's market (catalogue NF2.9, and FILL_HELD for the
     /// clearing step's held fill): seven handler codes, none inadmissible.
-    /// The catalogue's codes for what rule version 14 leaves shut (signed
-    /// orders, a counter, a gift minimum, batches, auctions, sales, a
-    /// seller's least to keep) are not named.
+    /// The catalogue adds gift, auction and sale checks to this range.
     #[test]
     fn the_market_codes() {
         let want = [
@@ -2295,14 +2781,22 @@ mod tests {
         }
         assert_eq!(name(0x3430), "ORDER_DEAD");
         assert_eq!(name(0x3436), "BATCH_EMPTY");
-        for shut in [0x3431, 0x3434, 0x3437, 0x3438, 0x3439, 0x343B, 0x343E] {
-            assert_eq!(name(shut), "UNNAMED", "0x{shut:04X}");
+        for (code, expected) in [
+            (0x3431, "UNNAMED"),
+            (0x3434, "SALE_UNDER_GIFT"),
+            (0x3437, "AUCTION_TIME"),
+            (0x3438, "BID_TOO_LOW"),
+            (0x3439, "SALE_HORIZON"),
+            (0x343B, "UNNAMED"),
+            (0x343E, "MAKER_KEEP"),
+        ] {
+            assert_eq!(name(code), expected, "0x{code:04X}");
         }
     }
 
     /// Rule version 18's content changes (the catalogue's NF1 and NF3.10):
-    /// five handler codes, none inadmissible. The codes of the parts rule
-    /// version 18 leaves shut (a machine, a script, a seed) are not named.
+    /// five handler codes, none inadmissible. Later seed checks use
+    /// the two numbers before SEED_PENDING.
     #[test]
     fn the_content_codes() {
         let want = [
@@ -2349,8 +2843,8 @@ mod tests {
         assert_eq!(name(0x3468), "ATTEST_LANE");
         assert_eq!(name(0x3469), "CLAIM_NOT_ALLOWED");
         assert_eq!(name(0x346A), "ATTEST_DEAD");
-        for shut in [0x345B, 0x345C] {
-            assert_eq!(name(shut), "UNNAMED", "0x{shut:04X}");
+        for (code, expected) in [(0x345B, "SEED_TERMS"), (0x345C, "SEED_NOT_READY")] {
+            assert_eq!(name(code), expected, "0x{code:04X}");
         }
     }
 

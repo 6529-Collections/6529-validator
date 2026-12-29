@@ -194,7 +194,7 @@ test("B82: the blocks step counts its blocks and the time left, one bar, never a
   const card = all(peak.main, ".peakready")[0];
   // rc.9: the peak leaves which blocks to Today's step (its first screen
   // within 120 words)
-  assert.match(textOf(card), /^\d of 8 steps done This computer has checked 41,200 of 96,000 Ethereum blocks, about 12 minutes left\./);
+  assert.match(textOf(card), /^\d of 7 steps done This computer has checked 41,200 of 96,000 Ethereum blocks, about 12 minutes left\./);
   assert.equal(all(card, "svg.readybar").length, 0, "no bar for the whole");
   assert.equal(all(card, "svg.pbar").length, 1, "the step's own bar");
   const today = V.today(S, actions());
@@ -254,7 +254,8 @@ test("rc.8: joining says the first signature's day once; the steps' names and st
   assert.ok(t.includes(day), day);
   assert.doesNotMatch(t, /It signs tomorrow, Thu 5 Nov, at about/, "the Ready row leaves the day to the lede");
   const rows = all(all(v.main, "ul.checks")[0], "li");
-  assert.equal(rows.length, 8);
+  assert.equal(rows.length, 7);
+  assert.doesNotMatch(t, /compare with|external comparison|6529\.io/i);
   for (const li of rows) {
     assert.equal(all(li, "span.stitle")[0].getAttribute("data-words"), "data", textOf(li));
     assert.equal(all(li, "span.r")[0].getAttribute("data-words"), "data");

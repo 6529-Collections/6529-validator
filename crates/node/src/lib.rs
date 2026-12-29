@@ -3,7 +3,7 @@
 //!
 //! | Module | Contents | P53 |
 //! | --- | --- | --- |
-//! | [`cycle`] | The per-cycle state machine: states, events, the transition table | §2 |
+//! | `node_api::sm::cycle` | The per-cycle state machine: states, events, the transition table | §2 |
 //! | [`node`] | [`Node`]: the ports wired together, start-up, the jobs, [`Node::tick`] and [`Node::run`] | §2, §9, §10 |
 //! | `driver` | One pass over every cycle: inputs, compute, signing, closing, certificates, outbox, comparison, evidence | §2, §5.6, §7-§10, §12, §13 |
 //! | [`core`] | The node's state between passes: the books and one record per cycle | §6, §9 |
@@ -48,6 +48,7 @@ pub mod devnet;
 pub mod devnet_chain;
 mod driver;
 pub mod elsewhere;
+pub mod eth_horizon;
 pub mod grant_watch;
 pub mod grantsync;
 pub mod history;

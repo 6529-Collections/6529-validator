@@ -3,6 +3,7 @@
 
 use super::{wire, Check, Execution, Need, Refusal, Version, B32, ZERO32};
 use chain_state::StateProof;
+use chain_tx::rules::joint_version;
 
 const SUPPORTED_RULE: u32 = 19;
 
@@ -101,7 +102,9 @@ pub(super) struct Origin {
 impl<'a> Ledger<'a> {
     pub fn open(execution: &'a Execution<'a>) -> Check<Self> {
         let parent = execution.parent.ok_or(Refusal::Unavailable(Need::Parent))?;
-        if execution.rule_version != SUPPORTED_RULE || parent.rule_version != SUPPORTED_RULE {
+        if joint_version(execution.rule_version) != SUPPORTED_RULE
+            || joint_version(parent.rule_version) != SUPPORTED_RULE
+        {
             return Err(Refusal::Unavailable(Need::RuleVersion));
         }
         if execution.network == ZERO32
@@ -124,7 +127,7 @@ impl<'a> Ledger<'a> {
             return Err(Refusal::Block);
         }
         let point = self.execution.history.checkpoint(&self.parent.root, height).ok_or(Refusal::Unavailable(need))?;
-        if point.rule_version != SUPPORTED_RULE {
+        if joint_version(point.rule_version) != SUPPORTED_RULE {
             return Err(Refusal::Unavailable(Need::RuleVersion));
         }
         if point.network != self.parent.network
@@ -164,7 +167,7 @@ impl<'a> Ledger<'a> {
     pub fn proven(&self, at: &Checkpoint, key: &[u8], need: Need) -> Check<Option<Vec<u8>>> {
         let proof = self.execution.history.proof(at, key).ok_or(Refusal::Unavailable(need))?;
         let fields = &proof.fields;
-        if fields.rule_version != at.rule_version || fields.rule_version != SUPPORTED_RULE {
+        if fields.rule_version != at.rule_version || joint_version(fields.rule_version) != SUPPORTED_RULE {
             return Err(Refusal::Unavailable(Need::RuleVersion));
         }
         if fields.height != at.height

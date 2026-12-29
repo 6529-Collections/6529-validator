@@ -209,7 +209,7 @@ fn provider(s: &mut dyn StateWrite, cx: &Cx<'_>, code: u16, f: &[Value]) -> Resu
                 return Err(Fail::field(codes::STATUS, 0));
             }
             if !b.commitments.is_empty() {
-                super::ai_audit::retire_all(s, id, &b.commitments, now, asset)?;
+                super::ai_audit::retire_at_exit(s, id, &b.commitments, now, cx.params)?;
                 b.last_retired = now;
                 b.commitments.clear();
             }
@@ -320,3 +320,5 @@ pub fn run_item(s: &mut dyn StateWrite, it: &Item, env: &Env<'_>) -> Result<(), 
 }
 #[cfg(test)]
 mod tests;
+
+pub(crate) mod request;

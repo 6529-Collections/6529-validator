@@ -12,15 +12,20 @@ use Ty::{BytesN as B, Uint as U};
 /// Isolated rehearsal only. The handler and step 9 use one scope.
 #[cfg(feature = "test-clock")]
 pub const INDEX_NETWORK: B32 = *b"AI-payments-legacy-rehearsal-v01";
-/// Exact joint payment cohort. Requests remain closed. Only Champion roots may be posted.
+/// The joint payment cohort admits channel posts only under the registered extension.
 /// A partial dependency set never opens it.
 pub fn extended(r: &Rules) -> bool {
     r.joint_19()
-        && matches!(r.version, 19 | 20)
+        && matches!(r.joint_version(), 19 | 20)
         && [0x1006, 0x1007, 0x1008, 0x1010, 0x1011, 0x1012, 0x1013, 0x1016, 0x1018, 0x1019, 0x101a, 0x1014, 0x101b]
             .iter()
             .all(|&code| r.runs(code, 1))
-        && !r.runs(0x1015, 1)
+        // The dormant switch carries POST's number but only the registered
+        // action set can admit a request. Earlier channel operations remain open.
+        && (!r.runs(crate::actions::POST, 1)
+            || crate::actions::active(r)
+            || (r.version == crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION
+                && !r.accepts_op(crate::actions::POST, 1)))
         && r.runs(crate::champion_anchor::CODE, 1)
 }
 
@@ -42,7 +47,7 @@ pub fn index_enabled(r: &Rules) -> bool {
         && [0x1006, 0x1011, 0x1014, 0x1018].iter().all(|&op| !r.runs(op, 1))
 }
 pub fn index_hold(r: &Rules) -> bool {
-    r.version == 19 && r.currency_asset == crate::ids::asset_fake6529() && index_enabled(r)
+    r.joint_version() == 19 && r.currency_asset == crate::ids::asset_fake6529() && index_enabled(r)
 }
 
 /// The ordinary row has only the original channel operations. Keep
@@ -52,7 +57,7 @@ pub fn channel_cap(r: &Rules) -> bool {
 }
 
 pub fn preview(r: &Rules) -> bool {
-    if !matches!(r.version, 19 | 20) || r.rule_set.is_l() {
+    if !matches!(r.joint_version(), 19 | 20) || r.rule_set.is_l() {
         return false;
     }
     r.private_base_19() || r.private_full_19()

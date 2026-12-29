@@ -37,6 +37,7 @@ use std::thread::JoinHandle;
 use std::time::Duration;
 
 use chain_api::authorization::left_out_reason;
+pub use chain_api::evidence::{check_state, checked_roster};
 use chain_api::{AskFn, ChainInfo, EngineChainApi, LeftOutFn, Mine, MineFn, OwnAllFn, OwnFn, SubmitFn};
 use chain_exec::consensus::Bls;
 use chain_exec::tdh::TdhLeaf;
@@ -51,7 +52,7 @@ use chain_node::driver::joiner::{Joiner, Picks};
 use chain_node::driver::planner::Planner;
 use chain_node::driver::ports::{Command, IndexPort, NetPort, Now, ReadPort};
 use chain_node::driver::ports::{Cx, SyncPort, VotePort};
-use chain_node::driver::proposer::{Proposer, Publish};
+use chain_node::driver::proposer::{Proposer, Publish, StoreInbox, StoreRefusal};
 use chain_node::driver::start_floor::{EngineWitness, FloorView, StartFloor, Wait};
 use chain_node::driver::vote_port::{SharedSums, VoteShell};
 use chain_node::driver::vote_shell::{Sums, VoteHost};
@@ -150,7 +151,7 @@ pub struct ChainSetup {
     /// coming. `None`: the stop says the release may need one.
     pub releases: Option<Releases>,
     /// A devnet's own chain checkpoint (`[chain] checkpoint`), in place of
-    /// the release's ([`chain_checkpoint_of`]); ignored off a devnet.
+    /// the release's (`chain_checkpoint_of`); ignored off a devnet.
     pub checkpoint: Option<String>,
 }
 
@@ -301,6 +302,8 @@ pub struct ChainRun {
 /// The driver's inboxes and the API's reads, set once the engine runs.
 #[derive(Default)]
 struct Handles {
+    storage_enabled: bool,
+    storage: OnceLock<Arc<StoreInbox>>,
     grants: chain_node::grant_views::GrantViews,
     inboxes: OnceLock<Arc<Inboxes<DiskChain>>>,
     reads: OnceLock<Reads>,
@@ -634,7 +637,10 @@ impl ChainRun {
             tag: genesis.as_ref().map(|g| g.tag()),
             genesis,
             state: Arc::new(RwLock::new(state)),
-            handles: Arc::default(),
+            handles: Arc::new(Handles {
+                storage_enabled: std::env::var("VALIDATOR_STORAGE_OFFERS").as_deref() == Ok("1"),
+                ..Handles::default()
+            }),
             driver: Arc::default(),
             closing: Arc::default(),
             pending: Mutex::new(None),
@@ -675,6 +681,43 @@ impl ChainRun {
         self.handles.inboxes.get().cloned()
     }
 
+    /// One opt-in local offer, never a submitted transaction. The driver
+    /// checks its selected branch first. A timed-out command cannot queue
+    /// the pair because only this waiter receives the admission ticket.
+    fn offer_store(&self, offer: chain_api::storage::Envelope) -> Result<[u8; 32], StoreRefusal> {
+        use chain_node::driver::ports::Follow;
+        use std::time::Instant;
+        if self.closing.load(Ordering::Acquire) || !matches!(self.chain(), ChainOnNode::Running { .. }) {
+            return Err(StoreRefusal::Unavailable);
+        }
+        let storage = self.handles.storage.get().ok_or(StoreRefusal::Unavailable)?;
+        let inboxes = self.inboxes().ok_or(StoreRefusal::Unavailable)?;
+        let request = storage.prepare(offer.slot, offer.parent, &offer.tx, &offer.attachment)?;
+        if !request.confirms(&offer.tx_id, offer.max_fee) {
+            return Err(StoreRefusal::Invalid);
+        }
+        let (send, recv) = std::sync::mpsc::sync_channel(1);
+        let until = Instant::now() + chain_api::ASK_WAIT;
+        let command = Box::new(move |cx: &mut Cx<'_, DiskChain>| {
+            let checked = if *cx.following() == Follow::Following && cx.chain.lists_wait().is_none() {
+                request.check_before(cx.chain, cx.now, until)
+            } else {
+                Err(StoreRefusal::Unavailable)
+            };
+            let _ = send.try_send(checked);
+        });
+        if inboxes.api.push(Peer::Own, command) != Pushed::Queued {
+            return Err(StoreRefusal::Busy);
+        }
+        let ticket = recv
+            .recv_timeout(until.saturating_duration_since(Instant::now()))
+            .map_err(|_| StoreRefusal::Unavailable)??;
+        if self.closing.load(Ordering::Acquire) || Instant::now() >= until {
+            return Err(StoreRefusal::Unavailable);
+        }
+        ticket.queue()
+    }
+
     /// The chain states that can count grants across days.
     pub fn grant_views(&self) -> chain_node::grant_views::GrantViews {
         self.handles.grants.clone()
@@ -696,10 +739,8 @@ impl ChainRun {
                 let _ = catch_unwind(AssertUnwindSafe(|| f()));
             }
             let Pending { genesis, dir, bls, wired, days, on_running } = p;
-            let opened = catch_unwind(AssertUnwindSafe(|| {
-                open_on(&genesis, &dir, clock, bls, wired, days, handles.grants.clone())
-            }))
-            .unwrap_or_else(|_| Err(OpenError::release("the chain's open panicked".into())));
+            let opened = catch_unwind(AssertUnwindSafe(|| open_on(&genesis, &dir, clock, bls, wired, days, &handles)))
+                .unwrap_or_else(|_| Err(OpenError::release("the chain's open panicked".into())));
             let set = |s: ChainOnNode| *state.write().unwrap_or_else(|e| e.into_inner()) = s;
             match opened {
                 Ok((started, reads)) => {
@@ -970,7 +1011,7 @@ impl ChainRun {
     /// while a lock is held the snapshot is left for the next read.
     ///
     /// The same pass ends a fetch of the chain from the release's
-    /// checkpoint once the chain is followed ([`end_refetch`]).
+    /// checkpoint once the chain is followed (`end_refetch`).
     pub fn turn_alerts_fn(&self) -> crate::ChainAlerts {
         let (board, clock) = (self.turns.clone(), self.clock.clone());
         let (state, log) = (self.state.clone(), self.import_log.clone());
@@ -1150,6 +1191,14 @@ impl ChainRun {
             genesis.left_out(w).map(|lo| LeftOut { reason: left_out_reason(lo.reason.code()), tdh_day: lo.tdh_day })
         });
         let api = api.with_left_out(left_out);
+        let api = if self.handles.storage_enabled {
+            let run = Arc::downgrade(self);
+            api.with_store_offer(Arc::new(move |request| {
+                run.upgrade().ok_or(StoreRefusal::Unavailable)?.offer_store(request)
+            }))
+        } else {
+            api
+        };
         // Each of these runs on the driver's thread as an API command, at
         // its next pass; the route waits for its answer. Before the engine
         // runs there are no inboxes, and nothing is asked.
@@ -1157,6 +1206,22 @@ impl ChainRun {
         let push = move |command: Command<DiskChain>| {
             let Some(inboxes) = handles.upgrade().and_then(|h| h.inboxes.get().cloned()) else { return false };
             inboxes.api.push(Peer::Own, command) == Pushed::Queued
+        };
+        let api = if std::env::var("VALIDATOR_FINALIZED_RECORD").as_deref() == Ok("1") {
+            let enqueue = push.clone();
+            let evidence = push.clone();
+            let snapshot = push.clone();
+            api.with_finalized_record(Arc::new(move |reply| {
+                enqueue(read_ports::finalized_record_command::<DiskStore>(reply))
+            }))
+            .with_evidence(Arc::new(move |read, from, limit, reply| {
+                evidence(read_ports::evidence_command::<DiskStore>(read, from, limit, reply))
+            }))
+            .with_snapshot(Arc::new(move |read, request, reply| {
+                snapshot(read_ports::snapshot_command::<DiskStore>(read, request, reply))
+            }))
+        } else {
+            api
         };
         let (p1, p2, p3, p4) = (push.clone(), push.clone(), push.clone(), push);
         let ask: AskFn = Arc::new(move |q| p1(read_ports::command::<DiskStore>(q)));
@@ -1852,6 +1917,15 @@ impl ChainRun {
             None => Arc::new(no_chain::NoSwitch),
         }
     }
+
+    /// The Ethereum fork horizon in force at a Unix time (seconds) on this
+    /// chain's schedule (`crate::eth_horizon::eth_horizon`), read even when
+    /// the chain is off; `None` with no genesis, where this release's date
+    /// stands.
+    pub fn eth_horizon(&self) -> Option<node_api::HorizonAt> {
+        let genesis = self.genesis.clone()?;
+        Some(Arc::new(move |now| crate::eth_horizon::eth_horizon(&genesis.schedule, now)))
+    }
 }
 
 /// How often [`ChainRun::identity_days`] asks again which day TDH starts
@@ -1899,7 +1973,7 @@ fn open_on(
     bls: Arc<dyn NodeBls + Send + Sync>,
     wired: Wired,
     days: Arc<OwnDays>,
-    grants: chain_node::grant_views::GrantViews,
+    handles: &Handles,
 ) -> Result<(Started<DiskStore>, Reads), OpenError> {
     let Wired {
         refetch,
@@ -2034,7 +2108,9 @@ fn open_on(
         }
         None => (None, None),
     };
-    let watches = Watches { unplanned, turns, joins, backup, attest, floor, eth_reading, eth_differs };
+    let storage = (handles.storage_enabled && outlets.is_some())
+        .then(|| handles.storage.get_or_init(|| Arc::new(StoreInbox::new(Arc::new(genesis.schedule.clone())))).clone());
+    let watches = Watches { unplanned, turns, joins, backup, attest, floor, eth_reading, eth_differs, storage };
     let lists = champion_keys.as_ref().map(|s| s.lists.clone());
     let duties = duties(
         &genesis.schedule,
@@ -2084,8 +2160,10 @@ fn open_on(
         read: Some(read),
     };
     step(OpenStep::Start)?;
-    let membership =
-        Some(chain_node::membership::Keeper::new(chain_node::membership::dir_beside(dir)).with_grants(grants));
+    let membership = Some(
+        chain_node::membership::Keeper::new(chain_node::membership::dir_beside(dir))
+            .with_grants(handles.grants.clone()),
+    );
     let started = start(ChainStart {
         membership,
         genesis: genesis.clone(),
@@ -2298,7 +2376,7 @@ fn duties(
     released_committee: bool,
     champion_keys: Option<super::champion_keys::Setup>,
 ) -> Duties<DiskChain> {
-    let Watches { unplanned, turns, joins, backup, attest, floor, eth_reading, eth_differs } = watches;
+    let Watches { unplanned, turns, joins, backup, attest, floor, eth_reading, eth_differs, storage } = watches;
     let (signer, errors) = duty_signer(&**keys);
     for e in &errors {
         tracing::warn!("{e}");
@@ -2337,6 +2415,9 @@ fn duties(
             source.is_none_or(|on| on())
         });
         let mut proposer = proposer.with_backup_switch(switch);
+        if let Some(storage) = storage {
+            proposer = proposer.with_store_inbox(storage);
+        }
         // Rule version 18: a proposer carries a committed head's events from
         // this computer's own Ethereum reading.
         let reading: Arc<dyn EthReading> = eth_reading.clone();
@@ -2514,6 +2595,7 @@ fn attested_of(v: &AttestView) -> node_api::tdh_alerts::Attested {
 /// own turns' board, the joiner's daily grants, the backup duty's switch
 /// the attester's view and the start floor's.
 struct Watches {
+    storage: Option<Arc<StoreInbox>>,
     unplanned: Arc<super::unplanned::Unplanned>,
     turns: Arc<super::turns::Board>,
     joins: Arc<RwLock<Option<JoinSource>>>,
@@ -3023,6 +3105,35 @@ bootstrap = true
         assert_eq!(stopped(), None, "free: read afresh");
         *run.state.write().unwrap() = off(Fix::Locked);
         assert_eq!(stopped().map(|s| s.fix), Some(Fix::Locked));
+    }
+
+    /// The horizon a run gives the node's readers is its genesis
+    /// schedule's, the chain off included: a rule entry that moves
+    /// ethKnownUntil moves it from the entry's slot. With no genesis, none,
+    /// and this release's date stands. Must fail: `eth_horizon` giving none.
+    #[test]
+    fn the_runs_horizon_is_its_genesis_schedules() {
+        use crate::eth_horizon::{tests::schedule, FALLBACK};
+        let early = FALLBACK - 10 * 86_400;
+        let (_, open) = schedule(&[]);
+        let (planted, _) = schedule(&[(open + 3, early)]);
+        let mut genesis = Arc::try_unwrap(crate::chain_engine::start::tests::genesis()).expect("its own genesis");
+        genesis.schedule = planted;
+        let facts = || NodeFacts { registry_domain: [3; 32], has_keys: false };
+        let clock: Arc<dyn Clock> = Arc::new(node_api::clock::ManualClock::at(1_794_096_000));
+        let off = ChainOnNode::Off {
+            reason: ChainReason::Error,
+            detail: "off".into(),
+            genesis: Some(Arc::new(genesis)),
+            fix: Fix::Disk,
+        };
+        let run = ChainRun::new(off, facts(), Arc::new(NoKeys), clock.clone());
+        let at = run.eth_horizon().expect("a run with a genesis reads its schedule");
+        let day = |d: u32| u64::from(d) * 86_400;
+        assert_eq!(at(day(open + 3) - 1), FALLBACK);
+        assert_eq!(at(day(open + 3)), early, "the entry's value from its slot");
+        let none = ChainRun::new(ChainOnNode::NoGenesis { detail: "none".into() }, facts(), Arc::new(NoKeys), clock);
+        assert!(none.eth_horizon().is_none());
     }
 
     /// The head state's applied TDH day reads as OwnDays takes it: none

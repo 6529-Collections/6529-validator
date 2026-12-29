@@ -693,6 +693,25 @@ fn network_proposal(
     out["creator"] = json!({"rosterAccount":h32(&p.creator)});
     out["action"] = if is_stage {
         json!({"decisionId":h32(&target)})
+    } else if p.pair() == chain_tx::network::OUTBOUND {
+        // Keep the original body alongside the same fields shown for the
+        // creation record. A later rule may have closed the proposal.
+        let invalid = || ApiError::bad("invalid outbound proposal");
+        if !chain_tx::versions::allows_outbound(p.rule_version)
+            || !rules.joint_19()
+            || rules.version < p.rule_version
+            || *network_id != rules.network_id
+        {
+            return Err(invalid());
+        }
+        let body = chain_tx::network::decode(p.pair(), &p.action).ok_or_else(invalid)?;
+        let action = chain_tx::network::NetworkAction { pair: p.pair(), body };
+        if action.hash() != Some(p.action_hash) {
+            return Err(invalid());
+        }
+        let mut detail = crate::tx_ops::outbound_fields(&action).ok_or_else(invalid)?;
+        detail["body"] = json!(h(&p.action));
+        detail
     } else if p.pair() == (0x0D03, 1) {
         // N3 stores the call without its data. Never advertise those
         // bytes to an approver as the full signed body.
@@ -731,6 +750,64 @@ fn network_proposal(
 mod network_tests {
     use super::*;
     use chain_exec::handlers::{network, proposal_actions};
+    #[test]
+    fn outbound_proposal_reads_the_committed_body_without_claiming_delivery() {
+        use chain_tx::network::{NetworkAction, Outbound, OUTBOUND};
+        let mut s = State::new();
+        let id = [3; 32];
+        let rules = crate::tests_tx_ops::joint_fixture(20);
+        let body = Outbound {
+            destination_chain_id: 31337,
+            receiver: [7; 20],
+            action_type: [8; 32],
+            payload_hash: [9; 32],
+            valid_from_ms: 1_900_000_000_001,
+            valid_until_ms: 1_900_086_400_003,
+        };
+        let action = NetworkAction { pair: OUTBOUND, body: body.value() };
+        let mut p = Proposal2 {
+            account: network::account(),
+            creator: [1; 32],
+            rule_version: 20,
+            policy_hash: network::policy_hash(&rules),
+            snapshot_active: 1000,
+            snapshot_total: 1000,
+            status: Proposal::OPEN,
+            op_type: OUTBOUND.0,
+            op_version: OUTBOUND.1,
+            action: action.stored_bytes().unwrap(),
+            action_hash: action.hash().unwrap(),
+            expires_ms: u64::MAX,
+            sums: vec![typed::WeightSum { sum: 0, count: 0 }],
+            ..Proposal2::default()
+        };
+        let page = |s: &State, r: &Rules| proposal(s, r, &r.network_id, &id, 10);
+        proposal_actions::put(&mut s, &id, &p).unwrap();
+        let first = page(&s, &rules).unwrap();
+        assert_eq!(first["action"]["type"], "outboundAuthorize");
+        assert_eq!(first["action"]["body"], h(&p.action));
+        assert_eq!(first["action"]["destination_chain_id"], "31337");
+        assert_eq!(first["action"]["receiver"], h(&body.receiver));
+        assert_eq!(first["action"]["payload_hash"], h32(&body.payload_hash));
+        assert_eq!(first["execute"], "notYet");
+        let after =
+            page(&s, &crate::tests_tx_ops::joint_fixture(chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION)).unwrap();
+        assert_eq!(after["action"], first["action"]);
+        assert_eq!(after["execute"], "closed");
+        assert!(after["approve"]["digest"].is_null());
+        assert!(page(&s, &crate::tests_tx_ops::joint_fixture(19)).is_err());
+        assert!(proposal(&s, &rules, &[7; 32], &id, 10).is_err());
+        let mut wrong = rules.clone();
+        wrong.currency_asset = chain_tx::ids::asset_6529();
+        assert!(page(&s, &wrong).is_err());
+        let mut unknown = rules.clone();
+        unknown.version = chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION + 1;
+        assert!(page(&s, &unknown).is_err());
+        p.action_hash[0] ^= 1;
+        proposal_actions::put(&mut s, &id, &p).unwrap();
+        assert!(page(&s, &rules).is_err());
+    }
+
     #[test]
     fn network_proposal_reads_the_snapshot_and_execution_state() {
         let mut s = State::new();

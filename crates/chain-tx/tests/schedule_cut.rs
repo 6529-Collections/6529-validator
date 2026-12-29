@@ -270,9 +270,9 @@ fn a_placeholder_and_what_rule_entry_refuses() {
     // The next rule version only.
     assert!(err(rule_entry(&sched(&[e0()]), 3, Some(d0() + 3))).contains("not the next"));
     assert!(err(rule_entry(&sched(&[e0(), e2()]), 2, Some(d0() + 3))).contains("not the next"));
-    // A version this release builds no entry for: the switch, rule
-    // version 20, after rows 6 (P61 1.14), 7 (1.15), 8 (the handle limits),
-    // 9 (P61 1.9, 1.29), the pTDH row (P65), rows 11 to 19, which it
+    // A version this release builds no entry for: the switch, after rows 6
+    // (P61 1.14), 7 (1.15), 8 (the handle limits), 9 (P61 1.9, 1.29), the
+    // pTDH row (P65), rows 11 to 19 and any row after them, which it
     // builds, as it builds rule version 5's.
     let e3 = rule_entry(&sched(&[e0(), e2()]), 3, Some(d0() + 3)).unwrap();
     let e4 = rule_entry(&sched(&[e0(), e2(), e3.clone()]), 4, Some(d0() + 4)).unwrap();
@@ -426,8 +426,13 @@ fn a_placeholder_and_what_rule_entry_refuses() {
     let placeholder = rule_entry(&after, 19, None).unwrap();
     assert!(is_placeholder(&placeholder));
     assert_eq!(placeholder.params, e19.params);
-    let nineteen = sched(&[after.entries().to_vec(), vec![e19]].concat());
-    assert!(err(rule_entry(&nineteen, 20, Some(d0() + 20))).contains("no entry for rule version 20"));
+    let mut joint = [after.entries().to_vec(), vec![e19]].concat();
+    let switch = chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
+    for v in 20..switch {
+        joint.push(rule_entry(&sched(&joint), v, Some(d0() + v)).unwrap());
+    }
+    let why = err(rule_entry(&sched(&joint), switch, Some(d0() + switch)));
+    assert!(why.contains(&format!("no entry for rule version {switch}")), "{why}");
     // No entry 0.
     assert_eq!(err(rule_entry(&sched(&[]), 1, Some(d0()))), NO_ENTRY_0);
 }

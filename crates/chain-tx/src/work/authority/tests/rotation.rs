@@ -49,7 +49,7 @@ fn grant(r: &Rules) -> CapabilityGrant {
 
 #[test]
 fn single_operation_term_grant_tracks_the_joint_forms_and_currency() {
-    for v in [18, 19, 20] {
+    for v in [18, 19, crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
         let r = profile(v);
         let h = relay(&r);
         let valid = grant(&r);
@@ -113,7 +113,7 @@ fn body() -> Value {
 
 #[test]
 fn relay_wire_count_and_admission_bill_every_declared_signature() {
-    for v in [19, 20] {
+    for v in [19, crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
         let r = profile(v);
         let h = relay(&r);
         let wire = body();

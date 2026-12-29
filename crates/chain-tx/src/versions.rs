@@ -170,10 +170,8 @@ pub struct Definition {
     /// that sticks: the row that opens it calls `cosign::open`, row 17's
     /// define first. It follows `champions` in field and digest order.
     pub wallet_cosign: bool,
-    /// Whether the rule version runs champion key creation on the chain
-    /// (`Rules::champion_keys`, P61, rule version 18, proposed): the row
-    /// that opens it calls `champion_keys::open`, and no row of the table
-    /// does yet: row 18 keeps it shut, the section's 18 a placeholder.
+    /// The first chain registers CHAMPION_LIST and CHAMPION_RELEASE at
+    /// row 19. Row 18 leaves this flag off. See `Rules::champion_keys`.
     pub champion_keys: bool,
     /// Whether no read of an Escrow that doesn't decode stops the chain:
     /// step 9's for a wallet's class, the escrow handlers' and ESCROW_END's
@@ -193,6 +191,10 @@ pub struct Definition {
     /// `wallet_delegates::open`, after `approvals::open`. It follows
     /// `eth_approvals` in field and digest order.
     pub wallet_delegates: bool,
+    /// Whether 0x0D01 takes Amsterdam's 23-item headers beside Prague's 21
+    /// (`Rules::eth_header_items`). No row sets it yet. It follows
+    /// `wallet_delegates` in field and digest order.
+    pub amsterdam_headers: bool,
 }
 
 impl Definition {
@@ -248,6 +250,7 @@ impl Definition {
             && self.escrow_read_strict == r.escrow_read_strict
             && self.eth_approvals == r.eth_approvals
             && self.wallet_delegates == r.wallet_delegates
+            && self.amsterdam_headers == r.amsterdam_headers
     }
 
     /// The definition a rule set holds.
@@ -304,6 +307,7 @@ impl Definition {
             escrow_read_strict: r.escrow_read_strict,
             eth_approvals: r.eth_approvals,
             wallet_delegates: r.wallet_delegates,
+            amsterdam_headers: r.amsterdam_headers,
         }
     }
 
@@ -334,7 +338,8 @@ impl Definition {
     /// `helpers_never_count`, `shared_cancels_wait`, `settle_start_bounded`,
     /// `handle_fixes`, `seat_unbind_admission`, `heirs`, `proposal_actions`,
     /// `payment_holds`, `champions`, `wallet_cosign`, `champion_keys`,
-    /// `escrow_read_strict`, `eth_approvals`, `wallet_delegates`), as its name's length and its
+    /// `escrow_read_strict`, `eth_approvals`, `wallet_delegates`,
+    /// `amsterdam_headers`), as its name's length and its
     /// name, only where it is set, so a definition without it keeps its
     /// digest. Not a consensus value: no record, root or header carries it.
     pub fn digest(&self) -> B32 {
@@ -392,6 +397,7 @@ impl Definition {
             escrow_read_strict,
             eth_approvals,
             wallet_delegates,
+            amsterdam_headers,
         } = self;
         let mut b: Vec<u8> = Vec::new();
         let n = |b: &mut Vec<u8>, len: usize| b.extend_from_slice(&(len as u32).to_be_bytes());
@@ -529,6 +535,9 @@ impl Definition {
         if *wallet_delegates {
             flag(&mut b, b"wallet_delegates");
         }
+        if *amsterdam_headers {
+            flag(&mut b, b"amsterdam_headers");
+        }
         keccak256(&b)
     }
 }
@@ -595,6 +604,7 @@ impl Rules {
             escrow_read_strict,
             eth_approvals,
             wallet_delegates,
+            amsterdam_headers,
         } = d;
         self.ops = ops.clone();
         self.key_types = key_types.clone();
@@ -647,6 +657,7 @@ impl Rules {
         self.escrow_read_strict = *escrow_read_strict;
         self.eth_approvals = *eth_approvals;
         self.wallet_delegates = *wallet_delegates;
+        self.amsterdam_headers = *amsterdam_headers;
     }
 }
 
@@ -674,135 +685,175 @@ pub struct Version {
     /// while one sits before it, as it does whenever `SWITCH_SCHEDULABLE`
     /// is false.
     pub dormant: bool,
+    /// Whether this row accepts the nested NETWORK instruction. Later rows
+    /// choose this separately from the currency and operation tables.
+    pub outbound: bool,
 }
 
 /// The first chain's rule versions, rule version 1 first. The switch to
 /// $6529 is the next after the last (`rules::FIRST_CHAIN_SWITCH_RULE_VERSION`).
 /// A row once shipped never changes (the module's doc).
-pub const FIRST_CHAIN: [Version; 19] = [
+pub const FIRST_CHAIN: [Version; 20] = [
     Version {
         what: "entry 0, the genesis's",
         keys_added: &[],
         entry: no_params,
         define: rule_version_1,
-        dormant: false,
+        outbound: false, dormant: false,
     },
-    Version { what: "the join rules", keys_added: &[], entry: no_params, define: unchanged, dormant: false },
+    Version { what: "the join rules", keys_added: &[], entry: no_params, define: unchanged, outbound: false, dormant: false },
     Version {
         what: "the proposer change and linear vesting",
         keys_added: &KEYS_V3,
         entry: rule_v3_params,
         define: unchanged,
-        dormant: false,
+        outbound: false, dormant: false,
     },
     Version {
         what: "the backup maker",
         keys_added: &KEYS_V4,
         entry: rule_v4_params,
         define: unchanged,
-        dormant: false,
+        outbound: false, dormant: false,
     },
     Version {
         what: "daily TDH on the chain",
         keys_added: &KEYS_V5,
         entry: crate::schedule::rule_v5_params,
         define: unchanged,
-        dormant: false,
+        outbound: false, dormant: false,
     },
     Version {
         what: "identities and award claims",
         keys_added: &crate::params::KEYS_ROW6,
         entry: rule_v6_params,
         define: rule_version_6,
-        dormant: false,
+        outbound: false, dormant: false,
     },
     Version {
         what: "waves, groups and decisions",
         keys_added: &crate::params::KEYS_ROW7,
         entry: rule_v7_params,
         define: rule_version_7,
-        dormant: false,
+        outbound: false, dormant: false,
     },
     Version {
         what: "handle claims limited by TDH",
         keys_added: &crate::params::KEYS_HANDLES,
         entry: crate::handles::entry_params,
         define: handles_row,
-        dormant: false,
+        outbound: false, dormant: false,
     },
     Version {
         what: "shared accounts, passkeys and rules on any wallet",
         keys_added: &crate::params::KEYS_ROW9,
         entry: row9_params,
         define: accounts_row,
-        dormant: false,
+        outbound: false, dormant: false,
     },
     Version {
         what: "proxy TDH, proposals, identity merges, statements and extras, and AI providers",
         keys_added: &crate::params::KEYS_ROW10,
         entry: row10_params,
         define: row10,
-        dormant: false,
+        outbound: false, dormant: false,
     },
     Version {
         what: "escrow, fee sponsors, held transfers, the identity control rule, one key a merge and failing closed",
         keys_added: &crate::params::KEYS_ROW11_ADDED,
         entry: row11_params,
         define: row11,
-        dormant: false,
+        outbound: false, dormant: false,
     },
     Version {
         what: "created assets, the 6529 NFT, the identity's validator seat, the model list, pTDH classes, the wait cap, the vote take-back and strict wallet records",
         keys_added: &crate::params::KEYS_ROW12_ADDED,
         entry: row12_params,
         define: row12,
-        dormant: false,
+        outbound: false, dormant: false,
     },
     Version {
         what: "the Ethereum input, the handle corrections, the bounded settle start and the marks' clean-up, the shared cancel rule and the helper rule",
         keys_added: &crate::params::KEYS_ROW13_ADDED,
         entry: row13_params,
         define: row13,
-        dormant: false,
+        outbound: false, dormant: false,
     },
     Version {
         what: "the 6529 NFT market and heirs for merged identities, and the validator seat's reads in the exit's and the keyed merge's admission",
         keys_added: &crate::params::KEYS_ROW14_ADDED,
         entry: row14_params,
         define: row14,
-        dormant: false,
+        outbound: false, dormant: false,
     },
     Version {
         what: "shared account rule changes by proposal and member approvals, and 6529 AI's paid channels",
         keys_added: &crate::params::KEYS_ROW15_ADDED,
         entry: row15_params,
         define: row15,
-        dormant: false,
+        outbound: false, dormant: false,
     },
     // Row 16, 3.3's no-change day: no key, no param, row 15's definition.
-    Version { what: "no change of rules", keys_added: &[], entry: no_params, define: unchanged, dormant: false },
+    Version { what: "no change of rules", keys_added: &[], entry: no_params, define: unchanged, outbound: false, dormant: false },
     Version {
         what: "submission edits, delayed large payments, founder-run champions, and co-signing through a wallet's own rules with the take-back that sticks",
         keys_added: &crate::params::KEYS_ROW17_ADDED,
         entry: row17_params,
         define: row17,
-        dormant: false,
+        outbound: false, dormant: false,
     },
     Version {
         what: "the 6529 NFT content changes, the listed contracts, the outbox and the bridge, decision export and delivery jobs, the strict Escrow read, batch payments, messaging devices, 6529 Approvals v2, curation and private groups",
         keys_added: &crate::params::KEYS_ROW18_ADDED,
         entry: row18_params,
         define: row18,
-        dormant: false,
+        outbound: false, dormant: false,
     },
     Version {
         what: "wallet delegates, public posts, champion listings, network proposals, allowances, hashlocks, asset settings, stored orders, indexed blobs, edition rights, locks and attestor sets",
         keys_added: &JOINT_KEYS,
         entry: Rules::joint_entry,
         define: row19,
-        dormant: false,
+        outbound: false, dormant: false,
+    },
+    // Row 20 carries the Ethereum dates, model panel limit, signed
+    // storage cap and NFT bridge settings. NETWORK instructions nest in proposals.
+    Version {
+        what: "Ethereum dates, storage, AI, NFT instruments and NETWORK instructions",
+        keys_added: &ACTION_KEYS,
+        entry: crate::actions::entry,
+        define: crate::actions::open,
+        outbound: true, dormant: false,
     },
 ];
+
+/// New keys at the first-chain action boundary, in schedule order.
+/// The two dates change existing parameters.
+pub const ACTION_KEYS: [u16; 13] = {
+    let [term, offer, min_refi, max_refi, approval] = crate::params::KEYS_NFT_AGREEMENTS;
+    let [bridge0, bridge1, bridge2, bridges, window, wait] = crate::params::KEYS_NFT_BRIDGES;
+    [
+        crate::params::SECTION_CAP_BASE + crate::actions::STORE_SECTION,
+        crate::params::AUDIT_REF_MAX,
+        term,
+        offer,
+        min_refi,
+        max_refi,
+        approval,
+        bridge0,
+        bridge1,
+        bridge2,
+        bridges,
+        window,
+        wait,
+    ]
+};
+
+/// A stored proposal names its exact source row. An unknown row and the
+/// separate currency switch cannot authorize this action.
+pub fn allows_outbound(version: u32) -> bool {
+    version.checked_sub(1).and_then(|i| FIRST_CHAIN.get(i as usize)).is_some_and(|row| row.outbound)
+}
 
 pub const JOINT_KEYS: [u16; 52] = [
     0x0643, 0x0644, 0x0645, 0x0646, 0x0654, 0x0803, 0x0804, 0x0b6f, 0x0d01, 0x0d02, 0x0d03, 0x0d04, 0x0d05, 0x0d06,
@@ -1372,9 +1423,8 @@ pub fn row17_params() -> Vec<Param> {
 /// - and, last, private groups (`private_groups::open`, "Private groups",
 ///   :32444): its six operations and keyType 4.
 ///
-/// Champion key creation (:29490) holds the number 18 as a placeholder: it
-/// opens in a later rule version, not fixed yet, so the row doesn't call
-/// `champion_keys::open`. The two flags the row sets go in field and
+/// The draft kept 18 as a placeholder for champion key creation (:29490).
+/// Row 19 calls `champion_keys::open`. Row 18 sets two flags, in field and
 /// digest order: `escrow_read_strict`, `eth_approvals`. Its price table
 /// stays row 9's; each family's operations carry their own opWork (`work`).
 ///
@@ -1507,14 +1557,36 @@ mod tests {
     }
 
     #[test]
+    fn first_chain_opens_both_champion_key_operations_together() {
+        for version in 1..=20 {
+            let row = definition(version).unwrap();
+            assert_eq!(row.champion_keys, version >= 19);
+            for &code in &crate::champion_keys::OPS {
+                assert_eq!(row.runs(code, 1), version >= 19);
+                assert!(!row.runs(code, 2));
+            }
+        }
+    }
+
+    #[test]
     fn the_switch_follows_the_last_row() {
         assert_eq!(FIRST_CHAIN_SWITCH_RULE_VERSION, FIRST_CHAIN.len() as u32 + 1);
-        assert_eq!(FIRST_CHAIN_SWITCH_RULE_VERSION, 20);
-        assert!(!dormant(19));
+        assert_eq!(FIRST_CHAIN_SWITCH_RULE_VERSION, 21);
+        assert!(!dormant(19) && !dormant(20));
         assert_ne!(definition(19), definition(18));
-        assert_eq!(definition(20), definition(19));
+        assert_eq!(definition(19).unwrap().ops.len(), 213);
+        assert_eq!(definition(20).unwrap().ops.len(), 308);
+        assert!(definition(20).unwrap().ops.starts_with(&definition(19).unwrap().ops));
+        assert_eq!(definition(21), definition(20));
         assert_eq!(entry_params(19), Some(crate::rules::Rules::joint_entry()));
-        assert!(entry_params(20).is_none());
+        let entry = entry_params(20).unwrap();
+        assert_eq!(entry.len(), 15);
+        assert_eq!(entry[0].0, crate::params::SECTION_CAP_BASE + crate::actions::STORE_SECTION);
+        assert_eq!(entry[2], (crate::params::AUDIT_REF_MAX, vec![1]));
+        assert_eq!(&entry[3..8], crate::params::nft_agreement_entry());
+        assert_eq!(&entry[8..14], crate::params::nft_bridge_entry());
+        assert_eq!([entry[1].clone(), entry[14].clone()].as_slice(), crate::glamsterdam::horizon_params());
+        assert!(entry_params(21).is_none());
         let draft = Definition::of(&crate::rules::Rules::rule19_devnet([7; 32]));
         assert_ne!(&draft, definition(18).unwrap());
         assert_ne!(definition(18), definition(17), "row 18 opens the bridge, devices, approvals, more");
@@ -1528,7 +1600,7 @@ mod tests {
         assert_ne!(definition(13), definition(12), "row 13 opens the handle corrections, the settle start, more");
         assert_ne!(definition(14), definition(13), "row 14 opens the seat count, the market and heirs");
         assert_ne!(definition(15), definition(14), "row 15 opens proposal actions and the paid channels");
-        assert!(definition(0).is_none() && definition(21).is_none());
+        assert!(definition(0).is_none() && definition(crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION + 1).is_none());
     }
 
     /// Row 17 opens submission edits, delayed large payments, founder-run
@@ -1545,7 +1617,7 @@ mod tests {
         crate::cosign::open(&mut want);
         assert_eq!(d17, &want, "row 16's definition with the four families' open");
         assert!(d17.payment_holds && d17.champions && d17.wallet_cosign);
-        assert!(!d17.champion_keys, "champion key creation is rule version 18's");
+        assert!(!d17.champion_keys, "champion key creation starts in row 19");
         for v in 1..=16 {
             let d = definition(v).unwrap();
             assert!(!d.payment_holds && !d.champions && !d.wallet_cosign, "rule version {v}");

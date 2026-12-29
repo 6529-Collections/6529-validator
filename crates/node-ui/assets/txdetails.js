@@ -1,3 +1,4 @@
+import { tr } from "./language.js";
 // A transaction record's details list: each of the transaction's own values
 // under a plain name, as the node decodes them (GET /api/v1/chain/tx/{id},
 // its `op`: chain-api tx_ops.rs). The explorer's transaction page draws it
@@ -41,6 +42,7 @@ const WORD = {
   ethRegisterEnd: "Change an Ethereum register end date",
   bridgeLineSet: "Set a bridge line",
   bridgeLineMove: "Move a bridge line",
+  outboundAuthorize: "Authorize an action on another chain",
   rep: "REP", nic: "NIC", tdh: "TDH", level: "Level", card_set_tdh: "TDH of a card set",
   identity: "An identity", address: "A wallet", wallet: "A wallet", helper: "A recovery helper", key: "An app or device",
   admin: "Admin", moderator: "Moderator", curator: "Curator",
@@ -93,7 +95,7 @@ const FIELD_WORD = {
   // what a founder's change to its champion changes (rule version 17)
   field_names: { charter_hash: "Charter", daily_out_cap: "Most it can send a day", paused: "Status" },
 };
-const wordOf = (field, v) => (v == null ? null : (FIELD_WORD[field] && FIELD_WORD[field][v]) || WORD[v] || "Another kind");
+const wordOf = (field, v) => (v == null ? null : tr((FIELD_WORD[field] && FIELD_WORD[field][v]) || WORD[v] || "Another kind"));
 // Whether the page has words for a value the node writes as a word, in
 // any field: the page test holds every word tx_ops.rs writes to it.
 const owns = (m, w) => Object.prototype.hasOwnProperty.call(m, w);
@@ -116,10 +118,16 @@ const NTH = (v) => (v !== "" && v != null && Number.isSafeInteger(Number(v)) && 
 // A time, a day: none (0) leaves the row out.
 const isSet = (v) => Number(v) > 0 && Number.isSafeInteger(Number(v));
 const TIME = (v) => (isSet(v) ? whenHere(Math.floor(Number(v) / 1000)) : null);
+// A destination can check the exact millisecond. Do not round either end.
+const INSTANT = (v) => {
+  if (typeof v !== "string" || !/^\d+$/.test(v)) return null;
+  if (Number(v) > 8640000000000000) return v + " ms since 1 January 1970 UTC";
+  return new Date(Number(v)).toISOString().replace("T", " ").replace("Z", " UTC");
+};
 const SECONDS = (v) => (isSet(v) ? whenHere(Number(v)) : null);
 const DAY = (v) => (isSet(v) ? dayDate(Number(v), true) : null);
 const DAYS = (v) => (Number.isSafeInteger(Number(v)) ? `${v} ${Number(v) === 1 ? "day" : "days"}` : null);
-const BOOL = (v) => (typeof v === "boolean" ? (v ? "Yes" : "No") : null);
+const BOOL = (v) => (typeof v === "boolean" ? (v ? tr("Yes") : tr("No")) : null);
 const WORDV = (v, o, C, f) => wordOf(f, v);
 const WORDS = (v, o, C, f) => (Array.isArray(v) && v.length ? listWords(v.map((x) => wordOf(f, x))) : null);
 const TEXT = (v) => (typeof v === "string" && v ? v : null);
@@ -142,6 +150,8 @@ const LIST = (one) => (v, o, C, f) => {
 // An object's own fields, each a line "Name: value", by the same table.
 const NESTED = (v, o, C) => {
   if (!v || typeof v !== "object" || Array.isArray(v)) return null;
+  if (v.type === "outboundAuthorize" && (v.opVersion !== 1 || C.t.kind !== "0x0108" ||
+      o.type !== "proposal_create" || v !== o.action)) return null;
   const rows = rowsOf(v, C);
   return rows.length ? rows.map(([k, x]) => h("div", `${k}: `, x)) : null;
 };
@@ -170,7 +180,7 @@ const RECIPIENT = (x, o, C) => (x && isHex(x.recipient) ? [...[].concat(ACCOUNT(
 const SUBJECT = (x) => (x && isHex(x.subject) ? mono(x.subject) : null);
 // A fee sponsor's limit, "0" for none (tx_ops.rs fee_sponsor_set); one
 // that applies only with failed transactions paid, "0" left out.
-const MOST = (v, o, C) => (String(v) === "0" ? "No limit" : MONEY(v, o, C));
+const MOST = (v, o, C) => (String(v) === "0" ? tr("No limit") : MONEY(v, o, C));
 const MOST_SET = (v, o, C) => (String(v) === "0" ? null : MONEY(v, o, C));
 // An escrow's payout: its payee and amount, or a prize's place (no payee:
 // that place's winner) and amount, the place as escrow.js says it.
@@ -208,43 +218,43 @@ const CONTENT = (o) => o.type === "content_set";
 const CONTENT_OBJECT = (o) => o.type === "power_renounce" || o.type === "power_cancel";
 export const FIELDS = {
   // A champion list records a fingerprint for one minute. The list itself stays off the page.
-  namespace: ["List", (v, o) => o.type === "anchor_post" && v === 3 ? "Champion commitments" : null],
+  namespace: ["List", (v, o) => o.type === "anchor_post" && v === 3 ? tr("Champion commitments") : null],
   window: ["Minute covered", (v, o) => o.type === "anchor_post" && Number.isInteger(v) && v >= 0 && v <= 0xffffffff ? whenHere(v * 60) : null],
   root: ["List's fingerprint", (v, o) => o.type === "anchor_post" && /^0x[0-9a-f]{64}$/i.test(v) ? HEX(v) : null],
   count: ["Actions in the request", (v, o) => o.type === "mixed_request" && Number.isInteger(v) && v > 0 ? COUNT(v) : null],
-  move: ["Requested change", (v, o) => o.type === "bind_release" && v === 1 ? "Remove the identity restriction" : null],
+  move: ["Requested change", (v, o) => o.type === "bind_release" && v === 1 ? tr("Remove the identity restriction") : null],
   // who and what; a validator seat's account is the wallet that holds
   // the identity's seat (validator_seat_set), every other one a shared
   // wallet
   // (and an Ethereum address a proof reads, external_input_submit's)
-  account: [(o) => (o.type === "validator_seat_set" ? "Wallet for the validator seat" : o.type === "external_input_submit" ? "Ethereum address" : "Shared wallet"),
+  account: [(o) => (o.type === "validator_seat_set" ? tr("Wallet for the validator seat") : o.type === "external_input_submit" ? tr("Ethereum address") : tr("Shared wallet")),
     (v, o, C) => (o.type === "external_input_submit" ? HEX(v) : ACCOUNT(v, o, C))],
-  identity: ["Identity", ACCOUNT], holder: [(o) => (o.type === "content_accept" ? "Holder" : "For"), ACCOUNT], delegate: ["Delegate", ACCOUNT],
+  identity: ["Identity", ACCOUNT], holder: [(o) => (o.type === "content_accept" ? tr("Holder") : tr("For")), ACCOUNT], delegate: ["Delegate", ACCOUNT],
   wallet: ["Wallet", ACCOUNT], member: ["Member", ACCOUNT], voter: ["Voter", ACCOUNT], provider: ["Provider", ACCOUNT],
-  controller: [(o) => (ESCROW(o) ? "Who can release it" : "Controller"), CONTROLLER], creditor: ["Whose credit counts", ACCOUNT], rater: ["Rater", ACCOUNT],
+  controller: [(o) => (ESCROW(o) ? tr("Who can release it") : tr("Controller")), CONTROLLER], creditor: ["Whose credit counts", ACCOUNT], rater: ["Rater", ACCOUNT],
   recipient: ["To", ACCOUNT], into: ["Into", ACCOUNT], from: ["From", ACCOUNT], solo_stop: ["May stop a recovery alone", ACCOUNT],
   // (a header's held Ethereum block, external_checkpoint_submit's anchor)
-  anchor: [(o) => (o.type === "external_checkpoint_submit" ? "Found from Ethereum block" : "Main wallet"), (v, o, C) => (o.type === "external_checkpoint_submit" ? BIG(v) : ACCOUNT(v, o, C))],
+  anchor: [(o) => (o.type === "external_checkpoint_submit" ? tr("Found from Ethereum block") : tr("Main wallet")), (v, o, C) => (o.type === "external_checkpoint_submit" ? BIG(v) : ACCOUNT(v, o, C))],
   previous_anchor: ["Main wallet before", ACCOUNT], id: ["Account", ACCOUNT],
   // the other side of a rating or a permission: an identity, a wave or a
   // key; an escrow's target is its total
-  target: [(o) => (ESCROW(o) ? "Total" : "To"), (v, o, C) => (ESCROW(o) ? MONEY(v, o, C) : o.target_kind === "identity" ? ACCOUNT(v, o, C) : ID(v))],
+  target: [(o) => (ESCROW(o) ? tr("Total") : "To"), (v, o, C) => (ESCROW(o) ? MONEY(v, o, C) : o.target_kind === "identity" ? ACCOUNT(v, o, C) : ID(v))],
   grantee: ["To", (v, o, C) => (o.grantee_kind === "identity" ? ACCOUNT(v, o, C) : ID(v))],
   target_kind: ["Given to", WORDV], grantee_kind: ["Given to", WORDV], recipient_kind: ["Kind of account", WORDV],
   // things on the chain, by their IDs
   merge: ["Merge", ID], grant: ["Permission", ID], group: ["Group", ID], wave: ["Wave", ID], decision: ["Decision", ID],
-  entry: [(o) => (FUND(o) ? "Item to deliver" : "Submission"), (v, o) => (FUND(o) ? BIG(v) : ID(v))], replaces: ["Submission it replaces", ID], curation: ["Curation", ID], post: ["Post reference", ID], poll: ["Poll", ID], proposal: ["Proposal", ID], asset: ["Asset", ID], memo: ["Note", ID],
+  entry: [(o) => (FUND(o) ? tr("Item to deliver") : tr("Submission")), (v, o) => (FUND(o) ? BIG(v) : ID(v))], replaces: ["Submission it replaces", ID], curation: ["Curation", ID], post: ["Post reference", ID], poll: ["Poll", ID], proposal: ["Proposal", ID], asset: ["Asset", ID], memo: ["Note", ID],
   key_id: ["Key", ID], validator_key: ["Validator key", ID], subject: ["Submission", ID],
-  object: [(o) => (CONTENT_OBJECT(o) && o.object_kind === "work" ? "Work" : "Object"), ID],
+  object: [(o) => (CONTENT_OBJECT(o) && o.object_kind === "work" ? tr("Work") : tr("Object")), ID],
   grants: ["Permissions", LIST(ID)], pending: ["Payments", LIST(ID)], keys: ["Keys", LIST(ID)],
   categories: ["Categories", LIST(ID)], rep_waves: ["Waves for REP", LIST(ID)], waves: ["Waves", LIST(ID)], decisions: ["Decisions", LIST(ID)],
   collection: ["Collection", (v) => (isHex(v) ? [collectionName(v), " ", h("span.mono.exdim", v)] : null)],
   escrow: ["Escrow", ID], allowance: ["Sponsorship", ID], channel: ["Paid channel", ID],
   // amounts and numbers. A bridge burn's amount is in its line's asset,
   // which the row doesn't name, never the currency: it's left out.
-  amount: [(o) => (o.type === "vote_set" ? "Votes" : "Amount"), (v, o, C) => (o.type === "vote_set" ? BIG(v) : o.type === "bridge_burn" ? null : MONEY(v, o, C))],
+  amount: [(o) => (o.type === "vote_set" ? tr("Votes") : tr("Amount")), (v, o, C) => (o.type === "vote_set" ? BIG(v) : o.type === "bridge_burn" ? null : MONEY(v, o, C))],
   amounts: ["TDH", LIST(BIG)], value: ["Amount", (v, o) => o.type === "bind_release" ? null : BIG(v)], daily_limit: ["Everyday payments a day", MONEY],
-  limit: ["Up to", BIG], min: ["At least", BIG], max: [(o) => (FUND(o) ? "Reward at most" : "At most"), (v, o, C) => (FUND(o) ? MONEY(v, o, C) : BIG(v))], min_tdh: ["Least TDH to answer", BIG], min_vote: ["Smallest vote", BIG], max_vote: ["Largest vote", BIG],
+  limit: ["Up to", BIG], min: ["At least", BIG], max: [(o) => (FUND(o) ? tr("Reward at most") : tr("At most")), (v, o, C) => (FUND(o) ? MONEY(v, o, C) : BIG(v))], min_tdh: ["Least TDH to answer", BIG], min_vote: ["Smallest vote", BIG], max_vote: ["Largest vote", BIG],
   per_entry_cap: ["Most votes for one submission", BIG], threshold: ["Votes to approve", BIG],
   work_credit_au: ["Work credit", BIG], work_fund_tokens: ["Work fund", BIG],
   approvals: ["Approvals", COUNT], option_count: ["Choices", COUNT], max_choices: ["Most choices", COUNT],
@@ -260,7 +270,7 @@ export const FIELDS = {
   min_a: ["Minimum first asset, base units", BIG], min_b: ["Minimum second asset, base units", BIG],
   min_shares: ["Minimum pool shares, base units", BIG], shares: ["Pool shares, base units", BIG],
   fee_bps: ["Swap fee, basis points", BIG], amount_in: ["Offered, base units", BIG], min_out: ["Minimum return, base units", BIG],
-  initial_amount: ["Put in now", MONEY], payouts: [(o) => (o.template === "prize" ? "Pays the winners" : "Pays out to"), LIST(PAYOUT)],
+  initial_amount: ["Put in now", MONEY], payouts: [(o) => (o.template === "prize" ? tr("Pays the winners") : tr("Pays out to")), LIST(PAYOUT)],
   rank: ["Place", COUNT], payee: ["Paid to", ACCOUNT], refund_to: ["Money comes back to", ACCOUNT],
   // a paid channel's money (rule version 15): what a voucher says the
   // buyer owes in all and adds, and what a close pays the provider in all
@@ -271,7 +281,7 @@ export const FIELDS = {
   per_beneficiary_day_cap: ["Most for each one it pays for, each day", MOST], per_beneficiary_day_fail_cap: ["Failed transactions, most for each one it pays for, each day", MOST_SET],
   // times
   expires_at: ["Ends", TIME], not_before: ["Starts", TIME], close_time: ["Closes", TIME],
-  start: [(o) => (FUND(o) ? "Reward at first" : "From"), (v, o, C) => (FUND(o) ? MONEY(v, o, C) : TIME(v))], end: ["Until", TIME],
+  start: [(o) => (FUND(o) ? tr("Reward at first") : tr("From")), (v, o, C) => (FUND(o) ? MONEY(v, o, C) : TIME(v))], end: ["Until", TIME],
   until: ["Until", TIME], participation_start: ["Submissions open", TIME], participation_end: ["Submissions close", TIME],
   voting_start: ["Voting opens", TIME], voting_end: ["Voting closes", TIME], first_result: ["First result", TIME],
   schedule_end: ["Last result", TIME], post_before: ["Post by", TIME], expiry_s: ["Ends", SECONDS], post_before_s: ["Post by", SECONDS],
@@ -290,35 +300,35 @@ export const FIELDS = {
   matter: ["What", WORDV], role: ["Role", WORDV], mode: ["Awards", (v, o, C, f) => o.type === "anchor_post" ? null : WORDV(v, o, C, f)], form: ["Sent as", WORDV],
   // a provider's listing, or a champion its founder pauses or lets run
   // again (rule version 17)
-  pause: [(o) => (CHAMPION(o) ? "Status" : "Listing"), (v, o, C, f) => (CHAMPION(o) ? CHAMPION_PAUSE[v] || null : wordOf(f, v))],
+  pause: [(o) => (CHAMPION(o) ? tr("Status") : tr("Listing")), (v, o, C, f) => (CHAMPION(o) ? CHAMPION_PAUSE[v] || null : wordOf(f, v))],
   handles: ["Handles", WORDV], visibility: ["Seen by", WORDV], predicate_mode: ["Members", WORDV], metric: ["Counts", WORDV],
   wave_type: ["Kind of wave", WORDV], disposition: ["Afterwards", WORDV], set_by: ["Set by", WORDV],
   funds_policy: ["Who may spend", WORDV], previous_funds_policy: ["Who could spend before", WORDV],
   credit_source: ["Votes come from", WORDV], credit_scope: ["Vote credit", WORDV], credit_mode: ["Credit counted", WORDV],
   ballots: ["Ballots", WORDV], budget_scope: ["Vote credit", WORDV], accept_mode: ["Must accept", WORDV],
-  act: [(o) => (o.type === "curation_entry_set" || o.type === "curation_post_set" ? "What the curator does" : CONTENT(o) ? "Change" : "What the member does"),
+  act: [(o) => (o.type === "curation_entry_set" || o.type === "curation_post_set" ? tr("What the curator does") : CONTENT(o) ? tr("Change") : tr("What the member does")),
     (v, o, C, f) => o.type === "curation_post_set"
-      ? (v === "set" ? "Add or move a post reference" : v === "remove" ? "Take a post reference out" : null)
+      ? (v === "set" ? tr("Add or move a post reference") : v === "remove" ? tr("Take a post reference out") : null)
       : WORDV(v, o, C, f)],
-  kind: [(o) => (o.type === "policy_cancel" ? "Stops" : "Kind"), (v, o, C, f) => (typeof v === "string" ? wordOf(f, v) : null)],
+  kind: [(o) => (o.type === "policy_cancel" ? tr("Stops") : tr("Kind")), (v, o, C, f) => (typeof v === "string" ? wordOf(f, v) : null)],
   kind_name: ["Kind", WORDV], object_kind_name: ["Kind", WORDV], grantee_key_type_name: ["Kind of key", WORDV],
   voucher_key_type_name: ["Kind of voucher key", WORDV],
   classes: ["Rules for", (v, o, C, f) => (Array.isArray(v) ? WORDS(v, o, C, f) : null)],
   class_names: ["Kinds of model", WORDS], offer_names: ["Offers", WORDS],
-  flag_names: [(o) => (o.type === "capability_grant" ? "Also" : o.type === "fee_sponsor_set" ? "Also pays for" : o.type === "store_root_set" ? "Kept" : "Covers"), WORDS],
+  flag_names: [(o) => (o.type === "capability_grant" ? tr("Also") : o.type === "fee_sponsor_set" ? tr("Also pays for") : o.type === "store_root_set" ? tr("Kept") : tr("Covers")), WORDS],
   template: ["Kind", WORDV],
   use_case: ["Use", (v) => (Number.isInteger(Number(v)) ? useCaseName(v) : null)],
   token_id: ["Token", (v) => (/^\d+$/.test(String(v)) ? `#${v}` : null)],
   statement_type: ["Detail", (v) => {
     if (!Number.isInteger(Number(v))) return null;
     const k = typeOf(v);
-    return k ? k.noun.charAt(0).toUpperCase() + k.noun.slice(1) : `A detail of type ${Number(v)}`;
+    return k ? k.noun.charAt(0).toUpperCase() + k.noun.slice(1) : tr`A detail of type ${Number(v)}`;
   }],
   // words and text
   handle: ["Handle", HANDLE], previous: ["Handle before", HANDLE], category_name: ["Category", TEXT],
   // documents and hashes, as stored elsewhere
   doc_cid: ["Document", HEX], metadata_cid: ["Details document", HEX], content_cid: ["Content", HEX],
-  content_hash: ["Content's fingerprint", HEX], manifest_hash: [(o) => (CONTENT(o) ? "Description file's fingerprint" : "Submission's fingerprint"), HEX],
+  content_hash: ["Content's fingerprint", HEX], manifest_hash: [(o) => (CONTENT(o) ? tr("Description file's fingerprint") : tr("Submission's fingerprint")), HEX],
   doc_hash: ["Document's fingerprint", HEX],
   // a work's new version (rule version 18): its original file's
   // fingerprint, and the fingerprint of the note that says what changed
@@ -341,7 +351,7 @@ export const FIELDS = {
   order_key: ["Place in the list", HEX],
   // a permission's kinds in its signer's words; an allowance's in the words
   // of those it pays for ("they hold"), whoever set it up
-  ops: [(o) => (o.type === "fee_sponsor_set" ? "Transactions it pays for" : "May sign"), (v, o, C, f) => LIST((n) => { const a = opAsk(n, C.t || {}, C, o.type === "fee_sponsor_set"); return a ? a.charAt(0).toUpperCase() + a.slice(1) : "Another kind of transaction"; })(v, o, C, f)],
+  ops: [(o) => (o.type === "fee_sponsor_set" ? tr("Transactions it pays for") : tr("May sign")), (v, o, C, f) => LIST((n) => { const a = opAsk(n, C.t || {}, C, o.type === "fee_sponsor_set"); return a ? a.charAt(0).toUpperCase() + a.slice(1) : tr("Another kind of transaction"); })(v, o, C, f)],
   statement_class: ["Who may set it", WORDV],
   // an op's other parts: a proposal's payment, a decision's settings, a proxy's reach
   action: ["Action", (v, o, C, f) => (v && typeof v === "object" ? NESTED(v, o, C) : wordOf(f, v))],
@@ -353,24 +363,30 @@ export const FIELDS = {
   champion: ["Champion", ACCOUNT],
   term: ["Key term", BIG], attempt: ["Attempt", BIG], turn: ["Turn", BIG],
   seat_table: ["Seat list", ID], sender_day: ["Sender's day", BIG], sender_index: ["Sender index", BIG],
-  charter_hash: [(o) => (o.type === "champion_update" ? "New charter's fingerprint" : "Charter's fingerprint"), HEX],
+  charter_hash: [(o) => (o.type === "champion_update" ? tr("New charter's fingerprint") : tr("Charter's fingerprint")), HEX],
   daily_out_cap: ["Most it can send a day, fees included", MONEY], field_names: ["Changes", WORDS],
   store: ["Knowledge store", NTH], cid: ["Contents", HEX], size_bytes: ["Size", SIZE],
   // a delayed payment (rule version 17): the transaction it delays, by the
   // name its own record has (a cancel delays none), and the delayed
   // payment a cancel names (none: all of them)
-  held_op: ["Delayed transaction", (v, o) => (o.action === "cancel" ? null : (owns(OP_CODE, String(v)) && labelOf(OP_CODE[v])) || "Another kind")],
+  held_op: ["Delayed transaction", (v, o) => (o.action === "cancel" ? null : (owns(OP_CODE, String(v)) && labelOf(OP_CODE[v])) || tr("Another kind"))],
   hold_id: ["Delayed payment", ID],
   // a bridge transfer returned to its sender (rule version 18): its number
   transfer: ["Transfer number", BIG],
-  scope: [(o) => (ROLE_OPS.has(o.type) ? "Wave" : typeof o.scope === "string" ? "Whose" : "Covers"),
+  scope: [(o) => (ROLE_OPS.has(o.type) ? "Wave" : typeof o.scope === "string" ? tr("Whose") : tr("Covers")),
     (v, o, C, f) => (v && typeof v === "object" ? NESTED(v, o, C) : ROLE_OPS.has(o.type) ? ID(v) : wordOf(f, v))],
+  destination_chain_id: ["Destination chain ID", (v) => typeof v === "string" && /^\d+$/.test(v) ? v : null],
+  receiver: ["Receiving contract", HEX],
+  action_type: ["Action identifier", HEX],
+  payload_hash: ["Payload fingerprint", HEX],
+  valid_from_ms: ["Valid from", INSTANT],
+  valid_until_ms: ["Valid before", INSTANT],
   // a proposal's action names its kind of transaction
-  type: ["Kind", (v) => (v === "balance_transfer" ? "A transfer" : ["anchor_post", "bind_release", "mixed_request", "power_cancel", "main_stage_set", "network_proposal", "ethCallApprove", "ethLaneVoid", "freezeApply", "freezeLift", "ethLimitLower", "ethRegisterEnd", "bridgeLineSet", "bridgeLineMove"].includes(v) ? WORD[v] : "Another kind")],
+  type: ["Kind", (v) => (v === "balance_transfer" ? tr("A transfer") : ["anchor_post", "bind_release", "mixed_request", "power_cancel", "main_stage_set", "network_proposal", "ethCallApprove", "ethLaneVoid", "freezeApply", "freezeLift", "ethLimitLower", "ethRegisterEnd", "bridgeLineSet", "bridgeLineMove", "outboundAuthorize"].includes(v) ? WORD[v] : tr("Another kind"))],
   // reading Ethereum by proof (rule version 13): the block, its
   // fingerprint, how it is reached, and what each step proves
   ethereum_block: ["Ethereum block", BIG], ethereum_hash: ["Ethereum block's fingerprint", HEX],
-  via: ["How it was found", WORDV], step: [(o) => o.type === "champion_list" ? "Key creation step" : "What it proves",
+  via: ["How it was found", WORDV], step: [(o) => o.type === "champion_list" ? tr("Key creation step") : tr("What it proves"),
     (v, o, C, f) => o.type === "champion_list" ? BIG(v) : o.type === "bind_release" ? null : WORDV(v, o, C, f)], part: ["Which part", WORDV],
   // the node writes both counted from 0 (the transaction's index in its
   // block, the event's in its receipt); a person counts from 1
@@ -473,7 +489,7 @@ function rowsOf(o, C) {
     if (HIDDEN.has(k) || v == null || !Object.prototype.hasOwnProperty.call(FIELDS, k)) continue;
     const x = FIELDS[k][1](v, o, C, k);
     if (x == null || (Array.isArray(x) && !x.length)) continue;
-    out.push([typeof FIELDS[k][0] === "function" ? FIELDS[k][0](o) : FIELDS[k][0], x]);
+    out.push([typeof FIELDS[k][0] === "function" ? FIELDS[k][0](o) : tr(FIELDS[k][0]), x]);
   }
   return out;
 }

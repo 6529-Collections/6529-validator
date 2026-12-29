@@ -82,6 +82,15 @@ fn io(e: std::io::Error) -> PortError {
 ///
 /// I/O.
 pub fn write_durably(dir: &Path, name: &str, bytes: &[u8]) -> std::io::Result<()> {
+    write_with_mode(dir, name, bytes, false)
+}
+
+/// As `write_durably`, with owner-only creation on Unix for signer files.
+pub(crate) fn write_private_durably(dir: &Path, name: &str, bytes: &[u8]) -> std::io::Result<()> {
+    write_with_mode(dir, name, bytes, true)
+}
+
+fn write_with_mode(dir: &Path, name: &str, bytes: &[u8], private: bool) -> std::io::Result<()> {
     fs::create_dir_all(dir)?;
     let mut r = [0u8; 8];
     getrandom::getrandom(&mut r).map_err(|e| std::io::Error::other(e.to_string()))?;
@@ -93,7 +102,16 @@ pub fn write_durably(dir: &Path, name: &str, bytes: &[u8]) -> std::io::Result<()
     ));
     let target = dir.join(name);
     let written = (|| {
-        let mut f = OpenOptions::new().write(true).create_new(true).open(&tmp)?;
+        let mut options = OpenOptions::new();
+        options.write(true).create_new(true);
+        #[cfg(unix)]
+        if private {
+            use std::os::unix::fs::OpenOptionsExt;
+            options.mode(0o600);
+        }
+        #[cfg(not(unix))]
+        let _ = private;
+        let mut f = options.open(&tmp)?;
         f.write_all(bytes)?;
         f.sync_all()?;
         drop(f);
@@ -617,6 +635,25 @@ mod tests {
         ));
         let _ = fs::remove_dir_all(&d);
         d
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn only_private_writes_restrict_the_creation_mode() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let d = temp("modes");
+        fs::create_dir(&d).unwrap();
+        let mode = |name: &str| fs::metadata(d.join(name)).unwrap().permissions().mode() & 0o777;
+        fs::write(d.join("reference"), b"sample").unwrap();
+        write_durably(&d, "shared", b"shared").unwrap();
+        assert_eq!(mode("shared"), mode("reference"));
+        for bytes in ["first", "second"] {
+            write_private_durably(&d, "private", bytes.as_bytes()).unwrap();
+            assert_eq!(mode("private"), 0o600);
+            assert_eq!(fs::read_to_string(d.join("private")).unwrap(), bytes);
+        }
+        fs::remove_dir_all(d).unwrap();
     }
 
     fn record(day: u32) -> CycleRecord {

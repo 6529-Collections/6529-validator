@@ -186,7 +186,9 @@ fn pick(ix: &Index, read: &ChainRead, at: &At, via: Vec<usize>) -> Option<Picked
             .schedule
             .rules_at(b.slot)
             .filter(|r| {
-                r.joint_19() && matches!(t.op_type,0x1006|0x0b10..=0x0b18|0x1464..=0x1466|0x1014|0x101b|0x1501..=0x1504)
+                (r.joint_19()
+                    && matches!(t.op_type, 0x1006 | 0x0b10..=0x0b18 | 0x1464..=0x1466 | 0x1014 | 0x101b | 0x1501..=0x1504))
+                    || (t.op_type == 0x101b && crate::send::ticket_payment(r, t.op_type, 1))
             })
             .cloned(),
         #[cfg(feature = "test-clock")]
@@ -524,6 +526,60 @@ fn rows_json(hub: &Hub, picked: &[Picked], accounts: &[B32]) -> Rows {
         .collect()
 }
 
+/// Exercise the transaction history routes that need an execution result.
+/// The caller supplies the signed bytes and outcome from one synthetic run.
+#[cfg(all(test, feature = "test-clock"))]
+pub(super) fn check_executed_row(
+    item: &[u8],
+    id: &B32,
+    r: &chain_tx::rules::Rules,
+    result: chain_node::store::index::TxOutcome,
+    time_ms: u64,
+) {
+    use chain_node::store::index::custody_executed;
+    let tx = custody_executed(0, item, r, id, result).unwrap();
+    assert!(custody_executed(0, item, r, &ZERO32, result).is_none());
+    let code = tx.op_type;
+    let root = chain_tx::hash::keccak256(item);
+    let hub = Hub::local();
+    hub.items.put(root, Arc::new(vec![item.to_vec()]));
+    let order = matches!(code, 0x1420 | 0x1421);
+    let p = Picked {
+        tx,
+        root,
+        height: 1,
+        time_ms,
+        of: 1,
+        final_: false,
+        safe: false,
+        currency: Some(r.currency_asset),
+        order_rules: order.then(|| r.clone()),
+        custody_rules: (!order).then(|| r.clone()),
+        via: vec![],
+    };
+    let (row, row_id) = rows_json(&hub, &[p], &[]).pop().unwrap();
+    assert_eq!(row_id, h32(id));
+    assert_eq!(row["opType"], code);
+    assert_eq!(row["opVersion"], 1);
+    assert_eq!(row["fee"], result.fee_paid.to_string());
+    assert_eq!(row["state"], if result.code == codes::OK { "in_block" } else { "failed" });
+    match code {
+        0x1014 | 0x101b | 0x1501..=0x1504 => assert!(row["op"].is_null()),
+        0x0b10..=0x0b18 => {
+            assert!(row["op"].is_null());
+            assert!(row["standingTerms"].is_object());
+        }
+        0x1464..=0x1466 => {
+            assert_eq!(row["op"].as_object().unwrap().len(), [1, 8, 2][usize::from(code - 0x1464)]);
+            for k in ["salt", "opening", "signatures", "participants"] {
+                assert!(row["op"].get(k).is_none())
+            }
+        }
+        0x1006 | 0x1420 | 0x1421 => assert!(row["op"].is_object()),
+        _ => unreachable!(),
+    }
+}
+
 /// A page of a list: its rows, the next page's cursor, whether more rows
 /// follow, whether the list is whole as far down as the page reaches,
 /// below what height received ratings may be missing, and where the index
@@ -672,7 +728,7 @@ fn pool_and_payment_history_76_checks_the_block_and_omits_signed_terms() {
         Uint(0),
         Bytes(shape),
     ]);
-    for version in [19, 20] {
+    for version in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
         let rules = crate::tests_tx_ops::joint_fixture(version);
         for (op_type, fields) in [
             (0x1014, vec![a.clone()]),
@@ -725,7 +781,7 @@ fn pool_and_payment_history_76_checks_the_block_and_omits_signed_terms() {
 #[test]
 fn standing_terms_require_matching_block_execution_and_never_enable_drafting() {
     use chain_tx::header::TxHeader;
-    for version in [19, 20] {
+    for version in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
         let rules = crate::tests_tx_ops::joint_fixture(version);
         // Shape test with a synthetic execution receipt. An unsigned item
         // alone must never convey a recorded outcome.
@@ -774,7 +830,7 @@ fn standing_terms_require_matching_block_execution_and_never_enable_drafting() {
 #[test]
 fn bond_history_returns_the_draft_body_only_for_versions_that_run_it() {
     use chain_tx::header::TxHeader;
-    for version in [18, 19, 20, u32::MAX] {
+    for version in [18, 19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION, u32::MAX] {
         let tx = SignedTx {
             network_id: chain_tx::ids::NETWORK_ID_CHAIN_1,
             header: TxHeader { rule_version: version, max_work: 100_000, ..Default::default() },
@@ -786,7 +842,7 @@ fn bond_history_returns_the_draft_body_only_for_versions_that_run_it() {
         let bytes = tx.encode().unwrap();
         let id = tx.tx_id().unwrap();
         assert!(decode(&bytes, &id).is_none());
-        if matches!(version, 19 | 20) {
+        if version == 19 || version == chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION {
             let r = crate::tests_tx_ops::joint_fixture(version);
             let receipt = chain_node::store::index::TxOutcome { code: 0, detail: 0, ru_used: 100, fee_paid: 0 };
             let mut indexed = chain_node::store::index::custody_executed(0, &bytes, &r, &id, receipt).unwrap();

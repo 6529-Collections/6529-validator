@@ -25,9 +25,9 @@ fn definition(version: u32) -> Params {
             r.apply_params(&e).unwrap();
         }
     }
-    if version == 20 {
+    if version == chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION {
         r.currency_asset = ids::asset_6529();
-        r.min_tx_rule_version = 20;
+        r.min_tx_rule_version = chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
         r.issuance_start_day = 20_810;
     }
     assert!(r.joint_19() && r.private_identity_class() && r.nft_held() && r.private_book());
@@ -121,7 +121,7 @@ fn read_cost(p: &Params) -> u64 {
 
 #[test]
 fn issue_and_move_use_block_time_without_rewriting_the_class_or_terms() {
-    for v in [19, 20] {
+    for v in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
         let p = definition(v);
         let read = p.prices().read();
         let delta = read_cost(&p);
@@ -168,7 +168,7 @@ fn issue_and_move_use_block_time_without_rewriting_the_class_or_terms() {
 
 #[test]
 fn a_returned_mint_still_needs_consent_and_legacy_placements_still_settle() {
-    for v in [19, 20] {
+    for v in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
         let p = definition(v);
         let read = p.prices().read();
         let (mut s, id) = start(&p, binding::IDENTITY, Some(pending(0)));
@@ -210,7 +210,7 @@ fn a_returned_mint_still_needs_consent_and_legacy_placements_still_settle() {
 
 #[test]
 fn ordinary_gifts_do_not_turn_into_new_mints_on_refusal_or_expiry() {
-    for v in [19, 20] {
+    for v in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
         let p = definition(v);
         let raw = if EXPECT_RELEASE { binding::IDENTITY } else { binding::FREE };
         let (mut s, id) = start(&p, raw, Some(pending(0)));
@@ -256,7 +256,7 @@ fn ordinary_gifts_do_not_turn_into_new_mints_on_refusal_or_expiry() {
 
 #[test]
 fn invalid_pending_rows_stop_before_delivery_and_terms_read_is_metered_before_decode() {
-    for v in [19, 20] {
+    for v in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
         let p = definition(v);
         let read = p.prices().read();
         let mut legacy = pending(0);
@@ -292,7 +292,7 @@ fn invalid_pending_rows_stop_before_delivery_and_terms_read_is_metered_before_de
 
 #[test]
 fn an_unsigned_recipient_still_gets_a_receipt_and_acceptance_proves_its_unit() {
-    for v in [19, 20] {
+    for v in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
         let p = definition(v);
         let (mut s, id) = start(&p, binding::IDENTITY, Some(pending(0)));
         issue(&mut s, &p, id, DUE, BOB).0.unwrap();
@@ -373,7 +373,7 @@ fn minted(p: &Params) -> (State, B32) {
 
 #[test]
 fn only_new_voting_holds_follow_release_and_the_original_mask_survives() {
-    for v in [19, 20] {
+    for v in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
         let p = definition(v);
         let (s, id) = minted(&p);
         for now in [DUE - 1, DUE, DUE + 1] {
@@ -429,7 +429,7 @@ fn grant_end(id: &B32, from: u64) -> Value {
 
 #[test]
 fn only_a_returned_and_released_item_can_carry_a_hold_while_marked() {
-    for v in [19, 20] {
+    for v in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
         let p = definition(v);
         let (mut s, id) = start(&p, binding::IDENTITY, EXPECT_RELEASE.then(|| pending(0)));
         issue(&mut s, &p, id, DUE - 4, QW).0.unwrap();
@@ -479,7 +479,7 @@ fn only_a_returned_and_released_item_can_carry_a_hold_while_marked() {
 
 #[test]
 fn an_existing_lock_or_held_grant_survives_release_until_its_own_end() {
-    for v in [19, 20] {
+    for v in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
         let p = definition(v);
         let read = p.prices().read();
         for code in [LOCK, GRANT] {

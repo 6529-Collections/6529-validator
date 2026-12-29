@@ -1,3 +1,4 @@
+import { tr } from "./language.js";
 // Curation (P61 "Curation"): a wave's curations, each an ordered list of
 // the wave's submissions that its curators keep. A wave's admins make,
 // change and close a curation; a curator adds a submission, moves it to
@@ -33,11 +34,11 @@ const failed = (t) => !(t.block && t.state === "waiting_for_block") && (t.state 
 const UINT = /^\d+$/;
 function entryWords(o, done, t) {
   const item = o.type === "curation_post_set" ? "post reference" : "submission";
-  if (o.act === "remove") return [`${vb(done, "removed", "remove")} a ${item} from a curation`];
+  if (o.act === "remove") return [tr`${vb(done, "removed", "remove")} a ${item} from a curation`];
   if (o.act !== "set" || !UINT.test(String(o.version))) return null;
-  if (String(o.version) === "0") return [`${vb(done, "added", "add")} a ${item} to a curation`];
-  if (failed(t)) return [`add or move a ${item} in a curation`];
-  return [`${vb(done, "moved", "move")} a ${item} in a curation`];
+  if (String(o.version) === "0") return [tr`${vb(done, "added", "add")} a ${item} to a curation`];
+  if (failed(t)) return [tr`add or move a ${item} in a curation`];
+  return [tr`${vb(done, "moved", "move")} a ${item} in a curation`];
 }
 
 export const txRecords = {

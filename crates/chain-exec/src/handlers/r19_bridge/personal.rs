@@ -21,7 +21,7 @@ pub(super) fn selected(p: &Rules) -> bool {
     if wire(p) {
         return true;
     }
-    matches!(p.version, 19 | 20)
+    matches!(p.joint_version(), 19 | 20)
         && p.private_full_19()
         && Some(p.network_id) == unhex32(DOMAIN)
         && [tx::CREATE, tx::CLAIM, tx::REFUND].into_iter().all(|c| p.runs(c, 1))
@@ -281,7 +281,7 @@ pub fn delivery_digest(
     }
     // Even if the state roots were identical, require fresh consent after
     // the switch without modifying the version 19 challenge.
-    if p.version == 20 {
+    if p.joint_version() == 20 {
         buf.extend(b"/hold02/carry/20");
     }
     Ok(keccak256(&buf))

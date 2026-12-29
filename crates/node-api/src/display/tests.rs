@@ -324,6 +324,82 @@ fn day_case(f: impl FnOnce(&mut serde_json::Value)) -> super::DayView {
     super::day(&super::DayIn::from_json(s, Some(net), None).expect("a day's input"))
 }
 
+#[test]
+fn ready_needs_checked_history_and_both_local_programs_today() {
+    use super::DayState as D;
+    use serde_json::{json, Value};
+
+    fn first_day(change: impl FnOnce(&mut Value)) -> D {
+        day_case(|s| {
+            s["keys"][0]["last_signed_day"] = Value::Null;
+            s["cycles"][0] = json!({
+                "day": 20_770, "state": "CERTIFIED", "cycle_root": "0x11", "history_kind": "NETWORK_AGREED",
+                "dual_run": {"implementations": 3, "outcome": "AGREED", "differences": [], "millis": [1, 1, 0]}
+            });
+            change(s);
+        })
+        .state
+    }
+
+    assert_eq!(first_day(|_| {}), D::Ready);
+    assert_eq!(first_day(|s| s["cycles"][0]["dual_run"]["implementations"] = 7.into()), D::Ready);
+    for reason in ["BEFORE_START", "BEFORE_HISTORY", "BEFORE_GRANT"] {
+        let d = first_day(|s| {
+            s["cycles"][0]["state"] = "NOT_SIGNED".into();
+            s["cycles"][0]["not_signed"] = reason.into();
+        });
+        assert_eq!(d, D::Ready);
+    }
+    for bits in [0, 1, 2, 5, 6] {
+        assert_ne!(first_day(|s| s["cycles"][0]["dual_run"]["implementations"] = bits.into()), D::Ready);
+    }
+    assert_ne!(
+        first_day(|s| {
+            s["cycles"][0]["compare"] = json!({"status": "COMPARED"});
+            s["cycles"][0]["dual_run"] = Value::Null;
+        }),
+        D::Ready
+    );
+    assert_ne!(first_day(|s| s["cycles"][0]["dual_run"]["outcome"] = "MISMATCH".into()), D::Ready);
+    assert_ne!(first_day(|s| s["cycles"][0]["day"] = 20_769.into()), D::Ready);
+    assert_ne!(first_day(|s| s["cycles"][0]["cycle_root"] = Value::Null), D::Ready);
+    assert_ne!(first_day(|s| s["cycles"][0]["history_kind"] = "UNCHECKED".into()), D::Ready);
+    assert_ne!(first_day(|s| s["data"]["history_held"] = false.into()), D::Ready);
+    assert_ne!(first_day(|s| s["data"]["history"] = "REPLAY".into()), D::Ready);
+    assert_ne!(first_day(|s| s["setup_pending"] = json!(["HISTORY"])), D::Ready);
+    assert_ne!(first_day(|s| s["keys"] = json!([])), D::Ready);
+    assert_ne!(first_day(|s| s["keys"][0]["last_signed_day"] = 20_769.into()), D::Ready);
+    assert_ne!(first_day(|s| s["keys"][0]["first_signed_day"] = 20_700.into()), D::Ready);
+    let retired = first_day(|s| {
+        s["cycles"].as_array_mut().unwrap().push(json!({"day": 20_769, "keys": [{"outcome": "SIGNED"}]}));
+    });
+    assert_eq!(retired, D::FinalWithout);
+    let later = json!({"outcome": "NOT_SIGNED", "reason": "BEFORE_GRANT"});
+    assert_eq!(first_day(|s| s["cycles"][0]["keys"] = json!([later])), D::Ready);
+    let mixed = |other: Value| first_day(|s| s["cycles"][0]["keys"] = json!([later, other]));
+    assert_eq!(mixed(json!({"outcome": "PENDING"})), D::FinalWithout);
+    assert_eq!(mixed(json!({"outcome": "SIGNED", "in_certificate": true})), D::Final);
+    assert_eq!(mixed(json!({"outcome": "NOT_SIGNED", "reason": "SIGNER_STATE"})), D::SignerState);
+    assert_eq!(first_day(|s| s["cycles"][0]["not_signed"] = "DUAL_RUN_MISMATCH".into()), D::Error);
+    assert_eq!(first_day(|s| s["cycles"][0]["state"] = "COMPUTING".into()), D::Computing);
+    assert_eq!(first_day(|s| s["data"]["history_progress_permille"] = 990.into()), D::Syncing);
+    assert_eq!(first_day(|s| s["tor"]["use"] = "OFFLINE".into()), D::Offline);
+    assert_eq!(first_day(|s| s["signing_paused"] = true.into()), D::Paused);
+}
+
+/// A previous signature belongs in History when today's record is absent.
+#[test]
+fn a_missing_day_does_not_inherit_the_last_signature() {
+    let d = day_case(|s| {
+        s["cycles"][0] = serde_json::json!({
+            "day": 20_769, "state": "SIGNED", "window": {"opens": 20_769 * 86_400_u64},
+            "keys": [{"outcome": "SIGNED", "published_unix": 20_769 * 86_400_u64 + 900}]
+        });
+    });
+    assert!(!d.signed);
+    assert_eq!(d.state, super::DayState::Waiting);
+}
+
 /// LB3: a day already signed outranks the connection's state.
 #[test]
 fn a_signed_day_outranks_a_blocked_tor() {

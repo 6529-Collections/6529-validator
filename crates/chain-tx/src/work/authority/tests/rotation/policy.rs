@@ -53,7 +53,7 @@ fn check_kind<K>(
     keys.sort_by_key(address);
     let relay_key = Wallet::from_seed(b"test relay wallet");
     let principal = relay_key.address();
-    for v in [19, 20] {
+    for v in [19, crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
         let r = profile(v);
         assert_eq!(usize::from(r.max_wallets_per_identity), keys.len() + 1);
         for n in [1u8, 2, 3, 16] {

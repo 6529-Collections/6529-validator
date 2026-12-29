@@ -53,7 +53,7 @@ fn signed_appointment_maps_all_guarded_term_and_budget_fields() {
 
 #[test]
 fn direct_shape_carries_no_unapproved_hold_and_still_requires_an_earlier_appointment() {
-    for version in [19, 20] {
+    for version in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
         let p = profile(version);
         let (mut s, list) = setup(5, &p);
         context(&p, &list, |cx| {
@@ -131,7 +131,7 @@ fn every_ballot_field_is_bound_before_any_state_change() {
 
 #[test]
 fn neither_kind_of_accepted_decision_can_be_created_from_a_free_context() {
-    for version in [19, 20] {
+    for version in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
         let p = profile(version);
         let (mut s, list) = setup(5, &p);
         context(&p, &list, |cx| {

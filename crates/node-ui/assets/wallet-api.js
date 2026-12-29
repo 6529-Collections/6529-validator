@@ -1,3 +1,4 @@
+import { tr } from "./language.js";
 // The 6529 wallet's talk with this validator (wallet.js draws the screens):
 // what this computer remembers of its wallets, the chain's reads, and the
 // draft, approve and submit pipeline for passkey and recovery-code signers.
@@ -628,8 +629,8 @@ export const MISMATCH_WORDS = "Your validator prepared something other than what
 // from this computer's is no sign the draft is wrong, and the fix is the
 // time. `minutes`: how far apart, rounded.
 export const clockWords = (minutes) => (Number.isFinite(minutes)
-  ? `This computer's clock is about ${minutes} minute${minutes === 1 ? "" : "s"} off from your validator's. Set this computer's time, then try again.`
-  : "This computer's clock doesn't agree with your validator's. Set this computer's time, then try again.");
+  ? tr`This computer's clock is about ${minutes} minute${minutes === 1 ? "" : "s"} off from your validator's. Set this computer's time, then try again.`
+  : tr("This computer's clock doesn't agree with your validator's. Set this computer's time, then try again."));
 const CLOCK_PROBLEM = "your validator's clock is more than ten minutes from this computer's";
 const plain = (x) => !!x && typeof x === "object" && !Array.isArray(x);
 const same = (a, b) => typeof a === "string" && typeof b === "string" && a.toLowerCase() === b.toLowerCase();
@@ -722,6 +723,8 @@ const entriesOf = (req) => {
 // A wallet must not sign a cap that cannot cover the current base fee.
 // Keep the header limit. An unsigned estimate can stop a request, never
 // raise that limit. Recheck a kept draft against today's fee resources.
+const OTHER_RULES = "it is for other rules than the chain's";
+const NEW_DRAFT = "This draft doesn't match the current network rules. Refresh the page, then review a new draft before signing.";
 const LOW_FEE = "your limit is below the fee required at current prices";
 const LOW_FEE_WORDS = "Your fee limit is too low at current prices. Refresh the estimate and review your limit before signing.";
 function belowBaseFee(d, req, fees, work, size, cap) {
@@ -965,7 +968,7 @@ function checkFields(d, req, o) {
   const rp = rulesProblem(spec.op, req, lane, !!ask && ask.tip > 0n, o);
   if (rp) p.push(rp);
   const rv = Number(c.rule_version);
-  if (c.rule_version == null || c.rule_version === "" || !Number.isInteger(rv) || whole(hd.ruleVersion) === null || Number(hd.ruleVersion) !== rv) p.push("it is for other rules than the chain's");
+  if (c.rule_version == null || c.rule_version === "" || !Number.isInteger(rv) || whole(hd.ruleVersion) === null || Number(hd.ruleVersion) !== rv) p.push(OTHER_RULES);
   // the limits
   const work = whole(hd.maxWork), fee = whole(hd.maxFee);
   const quoted = plain(d.fee) && d.fee.maxWork !== undefined ? whole(String(d.fee.maxWork)) : undefined;
@@ -998,7 +1001,7 @@ function checkFields(d, req, o) {
 }
 // The words a refused draft shows on the Wallet tab, its first problem in
 // them (the Wallet tab moves to MISMATCH_WORDS when it moves to draftTx).
-export const draftWords = (problems) => problems[0] === LOW_FEE ? LOW_FEE_WORDS : `What your validator prepared isn't what you asked for: ${problems[0]}. Nothing was signed.`;
+export const draftWords = (problems) => problems[0] === LOW_FEE ? LOW_FEE_WORDS : tr`What your validator prepared isn't what you asked for: ${problems[0]}. Nothing was signed.`;
 // The most a draft's fee can be: its signed header's maxFee, never the
 // node's unsigned figures.
 export const maxFeeOf = (d) => BigInt(d.typedData.message.header.maxFee);
@@ -1040,10 +1043,13 @@ function deepFreeze(x) {
 // only through browserSigner (approveDrafts).
 const CHECKED = new WeakMap();
 const KEPT = new WeakMap();
+// Follow the page's latest chain reading through copies of its check context.
+// A held draft records its inputs only. Restoring it uses the new page's reading.
+const CURRENT_CHAIN = Symbol("current chain");
 const STRICT = new WeakSet();
 export function idOf(d) {
   const id = d && typeof d === "object" ? CHECKED.get(d) : undefined;
-  if (!id) throw Object.assign(new Error("a draft this page didn't check"), { words: "This app didn't check that change, so nothing was signed." });
+  if (!id) throw Object.assign(new Error("a draft this page didn't check"), { words: tr("This app didn't check that change, so nothing was signed.") });
   return id;
 }
 // ---------------------------------------------------------------- the strict entries
@@ -1060,6 +1066,14 @@ export function idOf(d) {
 // A node's refusal of the draft request itself is thrown as postJson threw
 // it, for each screen's own words.
 const mismatch = (problems) => Object.assign(new Error(problems.join("; ")), { words: problems[0] === LOW_FEE ? LOW_FEE_WORDS : MISMATCH_WORDS, detail: problems[0], problems, mismatch: true });
+// A stale draft can be prepared again. Keep the usual refusal when the
+// draft names future rules, the version is missing or anything else differs.
+function differentRules(header, chain) {
+  const draft = whole(header.ruleVersion), current = whole(chain?.rule_version);
+  const err = mismatch([OTHER_RULES]);
+  if (draft !== null && draft > 0n && current !== null && draft < current) err.words = NEW_DRAFT;
+  return err;
+}
 // How far apart the node's time and this computer's clock are, in whole
 // minutes, over the contexts checked; null when no context says.
 const skewMinutes = (...os) => {
@@ -1079,12 +1093,14 @@ function checkedOrThrow(d, req, o, { wallet = false, more = () => [], cur = o } 
   const out = rebuildDraft(d, req, o);
   const problems = out.problems.length ? out.problems : more(out);
   if (problems.length) {
+    if (problems.length === 1 && problems[0] === OTHER_RULES) throw differentRules(d.typedData.message.header, o.chain);
     if (wallet) throw Object.assign(new Error(problems.join("; ")), { words: draftWords(problems), detail: problems[0], problems, mismatch: true });
     throw refusal(problems, o, cur);
   }
   const mine = deepFreeze({ ...d, typedData: out.typed, txId: out.txId });
   CHECKED.set(mine, out.txId);
   KEPT.set(mine, { req: copyOf(req), at: { now: o.now, clock: clockOf(o), mostFee: o.mostFee === undefined || o.mostFee === null ? null : String(o.mostFee) } });
+  if (o[CURRENT_CHAIN]) KEPT.get(mine).current = o[CURRENT_CHAIN];
   if (o.strict) STRICT.add(mine);
   return mine;
 }
@@ -1095,6 +1111,7 @@ function checkedOrThrow(d, req, o, { wallet = false, more = () => [], cur = o } 
 // it can't replace the chain, the times or the network.
 export const draftCtx = (S, extra = {}) => ({
   ...extra,
+  [CURRENT_CHAIN]: () => S && S.chain,
   chain: S && S.chain, mainnet: !!(S && S.session && S.session.network === "mainnet"),
   now: Math.round((S && typeof S.now === "function" ? S.now() : Date.now() / 1000) * 1000), clock: Date.now(),
 });
@@ -1317,6 +1334,21 @@ const OWN_SIGNER = "This app signs with a wallet app only through its own check,
 // address, { normalize, words }).
 export async function approveDrafts(ds, plans, o = {}) {
   const ids = ds.map(idOf);
+  // Check every draft before the first prompt. A later draft can still be
+  // waiting for another signer when the page reads a new set of rules.
+  for (const d of ds) {
+    const current = KEPT.get(d).current;
+    if (!current) continue;
+    const chain = current();
+    if (!chain || !chain.network_id || whole(chain.rule_version) === null) {
+      const err = mismatch(["this page couldn't read the current network rules"]);
+      err.words = "Wait for your validator to read the network rules, then review the draft again.";
+      throw err;
+    }
+    if (!same(chain.network_id, d.typedData.domain.salt)) throw mismatch(["it is for another network"]);
+    const header = d.typedData.message.header;
+    if (whole(chain.rule_version) !== whole(header.ruleVersion)) throw differentRules(header, chain);
+  }
   ds.forEach((d, i) => {
     const signers = [plans[i].signer, ...(plans[i].cosigners || [])];
     if (STRICT.has(d) && signers.some((s) => s && s.keyType === 1 && !BROWSER_SIGNERS.has(s))) throw Object.assign(new Error("a MetaMask signer that isn't browserSigner's"), { words: OWN_SIGNER });
@@ -1393,10 +1425,10 @@ export const OVER_WINDOW_WORDS = "That's more than this wallet can send at once,
 // and the Identity page share, the currency (CUR) filled in when called.
 // A payment's amount: over what's left of the daily limit, or more than
 // the wallet can spend above its reserve.
-export const overLimitWords = () => `That's more than this wallet can send right now. It's either over what's left of its daily limit, or it would leave less in the wallet than its rules keep back. Send less, wait until the daily limit refills, or add ${CUR} to the wallet.`;
+export const overLimitWords = () => tr`That's more than this wallet can send right now. It's either over what's left of its daily limit, or it would leave less in the wallet than its rules keep back. Send less, wait until the daily limit refills, or add ${CUR} to the wallet.`;
 // The fee (header field 13, maxFee): paying it would leave less than the
 // reserve, whatever is sent.
-export const feeReserveWords = () => `The fee would leave less in this wallet than its rules keep back. Add ${CUR} to the wallet, then try again.`;
+export const feeReserveWords = () => tr`The fee would leave less in this wallet than its rules keep back. Add ${CUR} to the wallet, then try again.`;
 // By the field the refusal's detail names ("0xNNNN NAME, detail D" as
 // chain-api writes it, D = field << 16 | item, header field n as field
 // 0x100 + n): header field 13 the fee's words; a payment's amount (body
@@ -1412,9 +1444,9 @@ export function dailyLimitWords(msg) {
 // it: `op`, the refused transaction's operation, and `rows`, its
 // signature list ([{ role, keyType, signer }]).
 export function refusalWords(e, dev = "this computer", ctx = {}) {
-  if (!e) return "That didn't go through. Nothing was sent.";
+  if (!e) return tr("That didn't go through. Nothing was sent.");
   if (e.words) return e.words;
-  if (e.kind === "cancelled") return "Not approved. Nothing was sent and nothing was charged.";
+  if (e.kind === "cancelled") return tr("Not approved. Nothing was sent and nothing was charged.");
   if (e.kind === "unsupported") return BROWSER_WORDS;
   const msg = String((e.data && e.data.error && e.data.error.message) || e.message || "");
   const m = /^(0x[0-9a-fA-F]{4})/.exec(msg);
@@ -1432,12 +1464,12 @@ export function refusalWords(e, dev = "this computer", ctx = {}) {
     "0x0212": `This needs another signer too: ${dev} with your recovery code. Nothing was sent.`,
     "0x2212": "Your identity's own rules already cover this wallet, so it can't have rules of its own. Nothing was sent.",
   };
-  return (code && known[code]) || "That didn't go through. Nothing was sent.";
+  return (code && known[code]) || tr("That didn't go through. Nothing was sent.");
 }
 const shortAddr = (a) => `${String(a).slice(0, 6)}…${String(a).slice(-4)}`.toLowerCase();
 // A merge's wallet whose own signing rules its key alone doesn't meet, in
 // words (the merge page's check before any draft, and the chain's 0x2212).
-export const mergeRuleWords = (w) => `${w ? shortAddr(w) : "A wallet that signs"} has its own signing rules, and its key alone can't approve this merge. Nothing was sent.`;
+export const mergeRuleWords = (w) => tr`${w ? shortAddr(w) : "A wallet that signs"} has its own signing rules, and its key alone can't approve this merge. Nothing was sent.`;
 // The entry a refusal names: a signature list's item (field 0x200 of the
 // detail, as chain-api writes it: "0xNNNN NAME, detail D"), counted from
 // 1, read against the list as drafted; null for any other refusal.

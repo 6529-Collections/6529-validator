@@ -218,12 +218,12 @@ fn a_different_fee_asset_cannot_revive_an_old_balance_or_refund_the_last_page() 
         let removed = x.balance(&s, OWNER);
         money::debit(&mut s, HolderKind::Principal, &OWNER, &x.p.asset, removed).unwrap();
         let mut active = x.params.rules.clone();
-        active.version = 20;
-        active.define(versions::definition(20).unwrap());
-        if let Some(values) = versions::entry_params(20) {
+        active.version = chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
+        active.define(versions::definition(active.version).unwrap());
+        if let Some(values) = versions::entry_params(active.version) {
             active.apply_params(&values).unwrap();
         }
-        active.min_tx_rule_version = 20;
+        active.min_tx_rule_version = chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
         active.currency_asset = ids::asset_6529();
         x.params = Params::lone(active);
         let current = x.params.currency_asset;

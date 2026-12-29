@@ -83,7 +83,7 @@ test("rose buttons only end something, and no wallet button is ever rose or seco
       assert.doesNotMatch(call, /btn-(danger|ghost|quiet)/, `${f}: ${call}`);
       wallets++;
     }
-    for (const m of src.matchAll(/btn\(("[^"]*"|`[^`]*`), \{[^{}]*?cls: "[^"]*btn-danger/g)) danger.push(m[1]);
+    for (const m of src.matchAll(/btn\((?:tr\(?)?("[^"]*"|`[^`]*`)\)?, \{[^{}]*?cls: "[^"]*btn-danger/g)) danger.push(m[1]);
     assert.doesNotMatch(src, /\? "btn-danger"/, `${f}: a button rose on some pages only`);
   }
   assert.ok(wallets >= 9, `${wallets} wallet buttons`);
@@ -124,7 +124,7 @@ test("one top bar: built once, its right end always the time, the state, this ma
   assert.equal(APP.match(/function topbar\(/g).length, 1);
   assert.equal((APP.match(/h\("header/g) || []).length, 1, "no page builds a header");
   // the machine chip links to This computer, with the state's dot (B59)
-  assert.match(APP, /h\("div\.topend", clock, pill, machinePill\(O, "", st \? status : null\), h\("div\.menuwrap", menuBtn, panel\)\)/);
+  assert.match(APP, /h\("div\.topend", clock, pill, machinePill\(O, "", st \? status : null\), picker, h\("div\.menuwrap", menuBtn, panel\)\)/);
   // its name the tooltip and the accessible name, also where it shows as its glyph alone
   assert.match(APP, /href: "\/this", "data-nav": "", title: O\.device, "aria-label": `\$\{O\.device\}: status`/);
   // 0.31.7: the account switch right after the mark, where there are two or

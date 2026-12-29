@@ -597,7 +597,7 @@ test("the page routes /releases, redraws when the releases come, and Settings â€
   assert.ok(N.releasesKey(LIST).length < 400, "short, whatever the notes");
   // Today asks for the releases only while its card is due here.
   assert.ok(APP.includes('(S.path === "/" && whatsNewDue(S))'));
-  assert.ok(PAGES.includes('h("a", { href: "/releases", "data-nav": "" }, "Every release, newest first")'));
+  assert.ok(PAGES.includes('h("a", { href: "/releases", "data-nav": "" }, tr("Every release, newest first"))'));
   const routes = readFileSync(join(HERE, "..", "src", "routes.rs"), "utf8");
   assert.ok(routes.includes('"/releases",'));
 });

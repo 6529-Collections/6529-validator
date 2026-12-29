@@ -331,6 +331,7 @@ test("on the page: the picker closes What TDH is, five answers, the questions", 
     assert.match(fig, new RegExp(`value="${k}" data-k="why"`));
     assert.match(fig, new RegExp(`<div class="why" data-why="${k}">`));
   }
+  assert.match(fig, /data-why="io"><p class="whyq">My number differs from 6529\.io<\/p><p>Compare the same UTC date and holdings\./);
   assert.equal((fig.match(/<details class="faq">/g) || []).length, 3);
   // the drawing, and the sentence under it that says the same
   assert.match(fig, /<svg class="figsvg net3" viewBox="0 0 300 90" aria-hidden="true">.*<\/svg><p class="fignote">A&ndash;B and B&ndash;C, but no A&ndash;C: only two count together, here B and C, whose link is newer\.<\/p>/);

@@ -1,11 +1,9 @@
 //! The blind rule (P53 §12 item 1, P38 §2.1 rules 1 and 2).
 //!
-//! A node reads 6529.io's values for cycle `N` only after every key on the
+//! A comparison can read external values for cycle `N` only after every key on the
 //! node has closed `N`: its vote is published, or the node recorded
-//! NOT_SIGNED for it (P53 §2's state machine). The gate is a type: live data
-//! for `N` is parsed only through
-//! [`FetchedFile::open`](crate::fetch::FetchedFile::open) and the readers of
-//! [`fetch`](crate::fetch) and [`api`](crate::api), and each of them needs a
+//! NOT_SIGNED for it (P53 §2's state machine). With the `analysis` feature,
+//! each reader of external data needs a
 //! [`BlindToken`] for `N`. The only ways to obtain a token are
 //! [`BlindToken::issue`], which reads the caller's [`SignerStateView`], and
 //! [`BlindToken::issue_observer`], which needs an [`ObserverConfig`] that
@@ -31,7 +29,7 @@
 //! cycle signed LATE in day `D`'s window (P53 §10.2) it is not: while some
 //! key has not closed `D`, the read is refused with
 //! [`BlindError::CurrentDayOpen`], and that cycle is compared without L4
-//! ([`crate::report::L4Status::Unavailable`]). The refusal is the gate
+//! (`L4Status::Unavailable`). The refusal is the gate
 //! working, not a leak.
 //!
 //! # What does not compile

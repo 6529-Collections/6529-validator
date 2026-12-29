@@ -48,11 +48,14 @@
 //!   against the list; and What's new once after an update
 //!   ([`UpdateView::whats_new`]).
 
+#[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+pub(crate) mod appimage;
+
 use crate::cli::Parsed;
 use crate::common::{self, Fail, Res};
 use crate::download::Downloader;
 use crate::notes::{whats_new, Notes};
-use compare::fetch::{Fetcher, Method, Request, GENERIC_USER_AGENT};
+use compare::transport::{Fetcher, Method, Request, GENERIC_USER_AGENT};
 use node_api::install::Install;
 use node_api::ports::{Network, PeerRef, ReleaseFeed, TopicKind, Updates, Verdict};
 use node_api::status::{ReleasesView, UpdateFile, UpdateView, Verdict as UpdateVerdict};
@@ -171,6 +174,8 @@ pub struct UpdateChecker {
     /// "Update now" ([`crate::download`]), for an install that can take a
     /// release from the page (`node_api::install`).
     dl: Option<Arc<Downloader>>,
+    #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+    image: Option<appimage::Image>,
     /// The releases' full notes, kept in `<data>/update/notes/`.
     notes: Notes,
     /// A round of notes fetches is due: after a check that holds a list,
@@ -290,8 +295,8 @@ pub fn say_local_feed(url: &str) {
 pub fn say_local_feed(_url: &str) {}
 
 /// The fetch's failure in plain words.
-fn fetch_words(e: &compare::fetch::FetchError) -> String {
-    use compare::fetch::FetchError as E;
+fn fetch_words(e: &compare::transport::FetchError) -> String {
+    use compare::transport::FetchError as E;
     match e {
         E::Status(s) => format!("the release list could not be fetched (HTTP {s})"),
         // A site that is not serving the list yet answers with a page.
@@ -354,6 +359,8 @@ impl UpdateChecker {
             fetching: Mutex::new(()),
             net: Mutex::new(None),
             dl: None,
+            #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+            image: None,
             notes,
             notes_due: AtomicBool::new(false),
             running: AtomicBool::new(false),
@@ -402,6 +409,15 @@ impl UpdateChecker {
         c
     }
 
+    fn installable(&self, feed: &releases::Feed, version: &str) -> bool {
+        let now = self.p.clock.now();
+        let day = u32::try_from(now / 86_400).unwrap_or(u32::MAX);
+        self.p.trust.allows_release(version)
+            && releases::assess::fresh_for_install(feed, now)
+            && may_install(feed, version)
+            && releases::meets_chain_floor(version, day)
+    }
+
     /// "Update now" for `install` (`node_api::install`): files fetched
     /// with `fetcher` (its timeout [`crate::download::ATTEMPT_TIMEOUT`])
     /// and kept in `dir` (`run/update/`). A checked file kept there is kept
@@ -413,11 +429,8 @@ impl UpdateChecker {
             self.recompute(&mut st);
             let v = &st.view;
             // Only a release Update now may install keeps its checked file.
-            let installable = st.held.as_ref().zip(v.latest.as_deref()).is_some_and(|(h, l)| {
-                self.p.trust.allows_release(l)
-                    && releases::assess::fresh_for_install(&h.feed, self.p.clock.now())
-                    && may_install(&h.feed, l)
-            });
+            let installable =
+                st.held.as_ref().zip(v.latest.as_deref()).is_some_and(|(h, l)| self.installable(&h.feed, l));
             (v.newer && installable).then(|| v.latest.clone().zip(install.pick(&v.files).cloned())).flatten()
         };
         let newest = newest.as_ref().map(|(ver, f)| (ver.as_str(), f.name.as_str(), f.size, f.sha256.as_str()));
@@ -715,11 +728,8 @@ impl UpdateChecker {
                 dl.show_list(h);
             }
             v.install = Some(dl.install().word().into());
-            let installable = st.held.as_ref().zip(v.latest.as_deref()).is_some_and(|(h, l)| {
-                self.p.trust.allows_release(l)
-                    && releases::assess::fresh_for_install(&h.feed, self.p.clock.now())
-                    && may_install(&h.feed, l)
-            });
+            let installable =
+                st.held.as_ref().zip(v.latest.as_deref()).is_some_and(|(h, l)| self.installable(&h.feed, l));
             if v.newer && installable {
                 v.install_file = dl.install().pick(&v.files).cloned();
             }
@@ -826,6 +836,10 @@ impl UpdateChecker {
                 );
             }
         }
+        #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+        if let Some(image) = &self.image {
+            image.describe(self, st, &mut v);
+        }
         st.view = v;
     }
 
@@ -864,7 +878,7 @@ impl UpdateChecker {
     /// but not while the next day's vote is near ([`crate::autodl::held_until`]);
     /// on Windows, the way back while this release is the newest. At most
     /// every [`AUTO_EVERY`].
-    fn auto_tick(&self) {
+    fn auto_tick(&self, _status: Option<&dyn node_api::StatusApi>, _stop: &AtomicBool) {
         if !self.on.load(Ordering::SeqCst) || !self.auto.load(Ordering::SeqCst) {
             return;
         }
@@ -875,6 +889,12 @@ impl UpdateChecker {
                 return;
             }
             *at = Some(Instant::now());
+        }
+        #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+        if let Some(image) = &self.image {
+            if _status.is_none_or(|status| image.tick(self, &dl, status, _stop)) {
+                return;
+            }
         }
         let (offer, way_back, deadline) = {
             let mut st = self.lock();
@@ -1069,6 +1089,10 @@ impl UpdateChecker {
                     "6529's release list marks {latest} as a release not to run, so Update now doesn't offer it. The download page at {page} has the release to install."
                 ));
             }
+            let day = u32::try_from(self.p.clock.now() / 86_400).unwrap_or(u32::MAX);
+            if !releases::meets_chain_floor(&latest, day) {
+                return Err(format!("{latest} no longer follows the chain. Check for a newer release at {page}."));
+            }
             let Some(f) = v.install_file.clone() else {
                 return Err(format!(
                     "6529's release list names no file this validator can install by itself. Download {latest} from {page}."
@@ -1078,6 +1102,10 @@ impl UpdateChecker {
                 .ok_or_else(|| format!("{latest} can't be downloaded from here. Download it from {page}."))?;
             // This release's own file, for the app's way back.
             let previous = st.held.as_ref().and_then(|h| {
+                #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+                if let Some(image) = &self.image {
+                    return image.running_file(&h.feed);
+                }
                 let mine = h.feed.releases.iter().find(|r| v.listed && r.version == v.current)?;
                 let files: Vec<UpdateFile> = mine
                     .files
@@ -1143,6 +1171,10 @@ impl UpdateChecker {
                 pq_said(&h, self.p.trust);
                 st.warning = None;
                 st.ahead = None;
+                #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+                if let Some(image) = &self.image {
+                    image.remember(self, &h);
+                }
                 st.held = Some(h);
                 st.source = Some(source);
                 st.received_unix = Some(self.p.clock.now());
@@ -1269,7 +1301,7 @@ impl UpdateChecker {
 
     /// The scheduler: checks when due, passes the list on when due, until
     /// `stop`.
-    pub fn spawn(self: &Arc<Self>, stop: Arc<AtomicBool>) {
+    pub fn spawn(self: &Arc<Self>, stop: Arc<AtomicBool>, status: Arc<dyn node_api::StatusApi>) {
         let me = self.clone();
         // The notes' first round follows the first check (15 to 75 s, so
         // Tor can connect), which makes it due.
@@ -1290,7 +1322,7 @@ impl UpdateChecker {
         let spawned = std::thread::Builder::new().name("validator-update".into()).spawn(move || {
             while !stop.load(Ordering::SeqCst) {
                 std::thread::sleep(Duration::from_secs(1));
-                me.tick(&stop);
+                me.tick(&stop, Some(status.as_ref()));
             }
         });
         if let Err(e) = spawned {
@@ -1318,13 +1350,13 @@ impl UpdateChecker {
     /// when due (before the notes, so peers hear of a release first), then
     /// a round of notes when due. The notes only while the check is on:
     /// off, the validator asks 6529.io for nothing.
-    fn tick(&self, stop: &AtomicBool) {
+    fn tick(&self, stop: &AtomicBool, status: Option<&dyn node_api::StatusApi>) {
         let due = self.on.load(Ordering::SeqCst) && self.lock().next_wall.is_some_and(|t| wall_now() >= t);
         if due {
             self.check();
         }
         self.publish_if_due();
-        self.auto_tick();
+        self.auto_tick(status, stop);
         if self.on.load(Ordering::SeqCst) && self.notes_due.swap(false, Ordering::SeqCst) {
             self.notes_round(stop);
         }
@@ -1572,7 +1604,7 @@ impl Updates for UpdateChecker {
 
 /// The view in plain words, for `validator update check` and the status.
 ///
-/// `horizon`: when this release stops reading Ethereum (mainnet), as the
+/// `horizon`: when this validator stops reading Ethereum (mainnet), as the
 /// status's `update_by_unix`; with the list's deadline it says when this
 /// release no longer signs. From 48 hours before it, with a newer release
 /// listed, the node's one line says it, in place of the list's deadline
@@ -1591,6 +1623,7 @@ pub fn words(v: &UpdateView, horizon: Option<u64>, now: u64, paused: bool) -> St
         c.next().map(|f| format!("{}{}.", f.to_uppercase(), c.as_str())).unwrap_or_default()
     };
     let page = v.download_url.trim_start_matches("https://").trim_end_matches('/');
+    let image_ready = v.install.as_deref() == Some("appimage") && v.restart_step().is_some();
     if let Some(why) = &v.unsafe_reason {
         let _ = writeln!(o, "Urgent: {} is listed as unsafe. {}", v.current, first_up(why));
         // Past the horizon it makes no daily signatures but may still vote
@@ -1598,7 +1631,11 @@ pub fn words(v: &UpdateView, horizon: Option<u64>, now: u64, paused: bool) -> St
         if stopped(horizon, now) {
             let _ = writeln!(o, "  It has stopped reading Ethereum, so it makes no daily signatures.");
         }
-        if v.newer && v.latest_unsafe.is_none() && stopped(horizon, now) {
+        if image_ready {
+            if !paused {
+                let _ = writeln!(o, "  Run validator pause now before switching releases.");
+            }
+        } else if v.newer && v.latest_unsafe.is_none() && stopped(horizon, now) {
             let _ = writeln!(o, "  Run validator pause now, then install {latest} from {page}.");
         } else if v.newer && v.latest_unsafe.is_none() {
             let _ = writeln!(o, "  Run validator pause, or install {latest} from {page}.");
@@ -1621,6 +1658,8 @@ pub fn words(v: &UpdateView, horizon: Option<u64>, now: u64, paused: bool) -> St
         let _ = writeln!(o, "Urgent: {latest} is an urgent update{why}.");
         if let Some(to) = restart {
             let _ = writeln!(o, "  {to} is installed. Restart Windows to finish installing it.");
+        } else if image_ready {
+            let _ = writeln!(o, "  This validator is still running {}.", v.current);
         } else if v.installs_by_itself() {
             let _ = writeln!(o, "  {}", auto_says(v, !signs_on(v, horizon, now), stopped(horizon, now), paused));
         } else if let Some(w) = busy(v) {
@@ -1647,7 +1686,8 @@ pub fn words(v: &UpdateView, horizon: Option<u64>, now: u64, paused: bool) -> St
     } else if let Some(to) = restart.filter(|_| v.newer) {
         let _ =
             writeln!(o, "Validator {latest} is available. {to} is installed. Restart Windows to finish installing it.");
-    } else if v.installs_by_itself()
+    } else if image_ready
+        || v.installs_by_itself()
         || (v.newer && v.check && v.auto.as_ref().is_some_and(|a| a.on && a.state != node_api::status::AUTO_BLOCKED))
     {
         let _ = writeln!(o, "Validator {latest} is available.");
@@ -1677,12 +1717,21 @@ pub fn words(v: &UpdateView, horizon: Option<u64>, now: u64, paused: bool) -> St
     }
     // Listed unsafe itself, it isn't for downloading or installing.
     if v.newer && v.latest_unsafe.is_none() {
-        let _ = writeln!(o, "  Download it from {}", v.download_url);
+        if image_ready {
+            let _ = writeln!(o, "  Release page: {}", v.download_url);
+        } else {
+            let _ = writeln!(o, "  Download it from {}", v.download_url);
+        }
         if let Some(u) = &v.notes_url {
             let _ = writeln!(o, "  Release notes: {u}");
         }
         if !v.files.is_empty() {
-            let _ = writeln!(o, "  Check your download's checksum (SHA-256) against this list before you install it:");
+            if image_ready {
+                let _ = writeln!(o, "  Release checksums (SHA-256):");
+            } else {
+                let _ =
+                    writeln!(o, "  Check your download's checksum (SHA-256) against this list before you install it:");
+            }
             let w = v.files.iter().map(|f| f.name.len()).max().unwrap_or(0);
             for f in &v.files {
                 let _ = writeln!(o, "    {:<w$}  {}", f.name, f.sha256);
@@ -1690,7 +1739,7 @@ pub fn words(v: &UpdateView, horizon: Option<u64>, now: u64, paused: bool) -> St
         }
         // With automatic updates on, their own line says what happens,
         // the check off included.
-        if v.auto.as_ref().is_some_and(|a| a.on) || restart.is_some() {
+        if image_ready || v.auto.as_ref().is_some_and(|a| a.on) || restart.is_some() {
             let _ = writeln!(o, "  The update keeps your key, authorization and history.");
         } else {
             let _ =
@@ -1838,10 +1887,11 @@ pub fn run_check(p: &Parsed) -> Res<()> {
             let state = if on { String::new() } else { node_api::status::AUTO_OFF.to_string() };
             shown.auto = Some(node_api::status::AutoView { on, state, ..Default::default() });
         }
+        // The fork horizon in force on this release's schedule.
         let horizon = common::load(&data, None)
             .ok()
             .filter(|l| l.config.config.network == node_api::config::NetworkChoice::Mainnet)
-            .map(|_| node_api::UPDATE_BY_UNIX);
+            .map(|_| node::eth_horizon::of_release(common::unix_now()));
         // Paused: no vote to wait for, and signing stays as the holder
         // left it (the running validator's status says).
         let paused = crate::status::snapshot(&data).is_ok_and(|(s, _)| s.signing_paused);
@@ -1886,6 +1936,22 @@ pub fn auto_line(v: &UpdateView, horizon: Option<u64>, now: u64) -> Option<Strin
     };
     let a = v.auto.as_ref()?;
     let latest = v.latest.as_deref().unwrap_or("the newest release");
+    if v.install.as_deref() == Some("appimage") {
+        if let Some((line, _)) = v.restart_step() {
+            return Some(line);
+        }
+        if a.state == AUTO_BLOCKED {
+            return a.blocked.clone();
+        }
+        if a.on && v.check && a.state == AUTO_READY {
+            return Some(format!(
+                "{latest} is downloaded. The validator waits for a safe time to replace this AppImage."
+            ));
+        }
+        if a.on && v.check && !v.newer {
+            return Some("Automatic updates replace this AppImage. Stop the validator when it is safe and reopen the file to run a new release.".into());
+        }
+    }
     if !a.on || !v.check {
         // Turned off (the switch, or the check) with Windows' restart still
         // to come: Windows finishes it all the same, the install or the way
@@ -2396,8 +2462,8 @@ pub fn run_auto(p: &Parsed) -> Res<()> {
         return Ok(());
     }
     if let Some(v) = &view {
-        let horizon =
-            (config.config.network == node_api::config::NetworkChoice::Mainnet).then_some(node_api::UPDATE_BY_UNIX);
+        let horizon = (config.config.network == node_api::config::NetworkChoice::Mainnet)
+            .then(|| node::eth_horizon::of_release(now));
         println!("{}", auto_line(v, horizon, now).unwrap_or_else(|| BY_HAND.to_string()));
         // The updater's last result, until it is closed on the page.
         if let Some(last) = v.auto.as_ref().and_then(|a| a.last.as_ref()) {
@@ -2423,13 +2489,20 @@ pub fn run_auto(p: &Parsed) -> Res<()> {
 
 /// What `validator update auto` says where the install updates by hand.
 const BY_HAND: &str = "This validator doesn't install updates by itself. A development build, an archive unpacked \
-                       by hand, the AppImage and a Mac set up in Terminal update by hand.";
+                       by hand, a shared AppImage and a Mac set up in Terminal update by hand.";
 
 /// Whether this program updates by itself where it is installed, as the
 /// running validator decides it (`UpdateView::auto` set): a release build
 /// the .msi, the Mac app or the .deb installed. For `validator update
 /// auto` without a running validator.
 fn updates_by_itself() -> bool {
+    #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+    if crate::software::software_id().1 == crate::software::Kind::Release
+        && node_api::install::UPDATE_NOW
+        && appimage::path().is_some()
+    {
+        return true;
+    }
     install_here().is_some()
 }
 
@@ -2700,7 +2773,7 @@ fn check_unsigned(p: &Parsed, file: &std::path::Path) -> Res<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use compare::fetch::FetchError;
+    use compare::transport::FetchError;
     use node_api::ManualClock;
     use releases::feed::{Feed, Release, ReleaseFile};
 
@@ -4186,6 +4259,33 @@ mod tests {
         let _ = std::fs::remove_dir_all(&d);
     }
 
+    #[test]
+    fn update_rule19_disallows_an_old_setup_even_with_an_edited_network_setting() {
+        use node_api::install::Install;
+        const CUT: u64 = 1_797_897_600;
+        let s = Served::default();
+        let mut latest = release("0.31.17", "test", 17);
+        latest.files[0].name = "6529-Validator-Setup-0.31.17-x64.exe".into();
+        let mut f = feed(7, vec![latest, release("0.31.16", "test", 16)]);
+        f.published = releases::time::format_utc(CUT - 10);
+        f.min_supported = Some("0.31.17".into());
+        f.deadline = Some(releases::time::format_utc(CUT));
+        f.deadline_reason = Some("Install the next release.".into());
+        s.put(signed(&f, &SECRET));
+        for mainnet in [true, false] {
+            for now in [CUT - 1, CUT] {
+                let d = dir(&format!("rule19-setup-{mainnet}-{now}"));
+                let mut c = checker_at(&s, &d, Some([16; 32]), now);
+                c.p.mainnet = mainnet;
+                let c = c.with_downloader(Install::Windows, d.join("run-update"), Box::new(Files::default()));
+                let v = c.check();
+                assert_eq!(v.deadline_unix, mainnet.then_some(CUT));
+                assert_eq!(v.latest.as_deref(), Some("0.31.17"));
+                assert_eq!(v.install_file.is_some(), now < CUT, "mainnet {mainnet}, now {now}");
+            }
+        }
+    }
+
     /// Update now is the holder's own choice: the hold around the day's
     /// vote, which keeps automatic downloads off the vote's way, doesn't
     /// apply to it.
@@ -4228,6 +4328,485 @@ mod tests {
             std::thread::sleep(Duration::from_millis(10));
         }
         assert_eq!(state, node_api::status::FetchState::Ready);
+    }
+
+    #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+    mod personal_appimage {
+        use super::*;
+        use std::os::unix::fs::PermissionsExt;
+        use updater_6529::appimage::AppImage;
+
+        const A: &str = "0.31.17";
+        const B: &str = "0.31.18";
+        const C: &str = "0.31.19";
+
+        fn bytes(version: &str) -> Vec<u8> {
+            let mut b = b"\x7fELF\x02\x01\x01\0AI\x02\0\0\0\0\0\x02\0\x3e\0".to_vec();
+            b.extend_from_slice(version.as_bytes());
+            b
+        }
+
+        fn number(version: &str) -> u8 {
+            version.rsplit('.').next().unwrap().parse().unwrap()
+        }
+
+        fn entry(version: &str) -> Release {
+            let mut r = release(version, "test", number(version));
+            r.files = vec![ReleaseFile {
+                name: format!("6529-Validator-{version}-x86_64.AppImage"),
+                sha256: crate::download::tests_sha(&bytes(version)),
+                size: bytes(version).len() as u64,
+            }];
+            r
+        }
+
+        fn compact(version: &str) -> Release {
+            let mut r = entry(version);
+            r.files[0].name = "SHA256SUMS".into();
+            r
+        }
+
+        struct Fixture {
+            data: node_api::DataDir,
+            app: PathBuf,
+            config: PathBuf,
+            served: Served,
+        }
+
+        impl Fixture {
+            fn new(name: &str) -> Self {
+                let root = dir(name);
+                std::fs::create_dir_all(&root).unwrap();
+                std::fs::set_permissions(&root, std::fs::Permissions::from_mode(0o700)).unwrap();
+                let data = node_api::DataDir::new(&root);
+                let app = root.join("My Validator");
+                std::fs::write(&app, bytes(A)).unwrap();
+                std::fs::set_permissions(&app, std::fs::Permissions::from_mode(0o700)).unwrap();
+                let config = root.join("selected.toml");
+                std::fs::write(&config, "[update]\nauto = true\ncheck = true\n").unwrap();
+                std::fs::write(data.config(), "[update]\nauto = false\n").unwrap();
+                Self { data, app, config, served: Served::default() }
+            }
+
+            fn start(&self, version: &str) -> UpdateChecker {
+                let files = Files::default();
+                for v in [B, C] {
+                    let url = format!("https://6529.io/validator/download/{v}/{}", entry(v).files[0].name);
+                    files.0.lock().unwrap().push((url, bytes(v)));
+                }
+                let mut c = checker(&self.served, &self.data.update(), Some([number(version); 32]));
+                c.p.version = version.into();
+                c.set_auto(true);
+                c.with_appimage(self.app.clone(), self.data.clone(), self.config.clone(), Box::new(files))
+            }
+
+            fn publish(&self, c: &UpdateChecker, list: Feed) {
+                let seq = list.sequence;
+                self.served.put(signed(&list, &SECRET));
+                assert_eq!(c.check().sequence, Some(seq));
+            }
+
+            fn ready(&self) -> UpdateChecker {
+                let c = self.start(A);
+                self.publish(&c, feed(1, vec![entry(A)]));
+                // The full proof must survive a restart after the list was compacted.
+                self.publish(&c, feed(2, vec![entry(B), compact(A)]));
+                drop(c);
+                let c = self.start(A);
+                download(&c);
+                c
+            }
+
+            fn installed(&self, version: &str) {
+                assert_eq!(std::fs::read(&self.app).unwrap(), bytes(version));
+            }
+
+            fn kept(&self) -> bool {
+                AppImage::open(&self.app).unwrap().occupied().unwrap()
+            }
+        }
+
+        impl Drop for Fixture {
+            fn drop(&mut self) {
+                let _ = std::fs::remove_dir_all(self.data.root());
+            }
+        }
+
+        fn download(c: &UpdateChecker) {
+            assert_eq!(c.view().install.as_deref(), Some("appimage"));
+            c.download().unwrap();
+            for _ in 0..500 {
+                if c.view().download.is_some_and(|d| d.state == node_api::status::FetchState::Ready) {
+                    return;
+                }
+                std::thread::sleep(Duration::from_millis(10));
+            }
+            panic!("the AppImage was not downloaded");
+        }
+
+        fn advance(c: &UpdateChecker, age: u64, sample: impl FnMut() -> Option<appimage::Sample>) {
+            c.image.as_ref().unwrap().advance(c, c.dl.as_ref().unwrap(), Duration::from_secs(age), sample);
+        }
+
+        fn safe() -> Option<appimage::Sample> {
+            Some(appimage::Sample { safe: true, healthy: true })
+        }
+
+        #[test]
+        fn appimage_requires_the_current_signer_status_and_a_real_gap() {
+            use appimage::Sample;
+            use node_api::sm::auto::Gap;
+            let f = Fixture::new("image-status");
+            let now = 1_793_620_800 + 12 * 3600 - 60;
+            let mut c = checker_at(&f.served, &f.data.update(), Some([number(A); 32]), now);
+            c.p.version = A.into();
+            f.publish(&c, feed(1, vec![entry(A)]));
+            let mut s = crate::status::tests::sample();
+            s.update = Some(c.view());
+            s.release = A.into();
+            s.now_unix = now;
+            s.today = u32::try_from(now / 86_400).unwrap();
+            s.role = node_api::status::ROLE_SIGNER.into();
+            s.signing_paused = false;
+            s.update_by_unix = None;
+            s.alerts.clear();
+            s.clock.health = "SYNCHRONIZED".into();
+            s.restart_gap = Some(Gap::Safe);
+            assert!(!Sample::from_status(&c, s.clone()).unwrap().safe, "one minute before the vote");
+            s.signing_paused = true;
+            let answer = Sample::from_status(&c, s.clone()).unwrap();
+            assert!(answer.safe && answer.healthy);
+            s.restart_gap = None;
+            assert!(!Sample::from_status(&c, s.clone()).unwrap().safe);
+            s.clock.health = "UNKNOWN".into();
+            assert!(!Sample::from_status(&c, s.clone()).unwrap().healthy);
+            s.now_unix -= 11;
+            assert!(Sample::from_status(&c, s.clone()).is_none());
+            s.now_unix = now;
+            s.release = B.into();
+            assert!(Sample::from_status(&c, s).is_none());
+        }
+
+        #[test]
+        fn appimage_checks_the_effective_config_and_the_gap_again_after_staging() {
+            let f = Fixture::new("image-gap");
+            let c = f.ready();
+            advance(&c, 30, safe);
+            f.installed(A);
+            c.set_auto(false);
+            advance(&c, 125, safe);
+            f.installed(A);
+            c.set_auto(true);
+            let mut count = 0;
+            advance(&c, 125, || {
+                count += 1;
+                Some(appimage::Sample { safe: count == 1, healthy: true })
+            });
+            assert_eq!(count, 2);
+            f.installed(A);
+            let mut count = 0;
+            advance(&c, 155, || {
+                count += 1;
+                if count == 2 {
+                    std::fs::write(&f.config, "[update]\ncheck = false\n").unwrap();
+                }
+                safe()
+            });
+            assert_eq!(count, 2);
+            f.installed(A);
+            std::fs::write(&f.config, "[update]\ncheck = true\n").unwrap();
+            c.set_release_too_old(Arc::new(|| true));
+            advance(&c, 185, safe);
+            f.installed(B);
+            c.set_check(false);
+            let v = c.view();
+            assert!(v.auto.as_ref().unwrap().waiting_for.as_ref().unwrap().contains(B));
+            assert!(v.install_file.is_none() && v.download.is_none());
+            assert!(v.restart_step().is_some());
+            assert!(auto_line(&v, None, 0).unwrap().contains("reopen"));
+            let text = words(&v, None, 0, false);
+            assert!(text.contains("reopen") && text.contains(&entry(B).files[0].sha256));
+            assert!(!text.contains("Download it from") && !text.contains("Install it when it suits you"));
+        }
+
+        #[test]
+        fn appimage_requires_two_minutes_of_good_answers_from_the_new_run() {
+            let f = Fixture::new("image-health");
+            let c = f.ready();
+            advance(&c, 125, safe);
+            f.installed(B);
+            drop(c);
+            let c = f.start(B);
+            c.set_auto(false);
+            assert!(c.view().auto.unwrap().blocked.is_none());
+            c.set_auto(true);
+            c.set_check(false);
+            assert!(c.view().auto.unwrap().blocked.is_none());
+            c.set_check(true);
+            advance(&c, 400, safe);
+            assert!(f.kept(), "the first answer is not two minutes of answers");
+            advance(&c, 430, || None);
+            advance(&c, 460, safe);
+            advance(&c, 490, || Some(appimage::Sample { safe: true, healthy: false }));
+            c.set_release_too_old(Arc::new(|| true));
+            advance(&c, 520, safe);
+            c.set_release_too_old(Arc::new(|| false));
+            for age in [550, 580, 610, 640] {
+                advance(&c, age, safe);
+                assert!(f.kept());
+            }
+            advance(&c, 670, safe);
+            assert!(!f.kept());
+            f.installed(B);
+        }
+
+        #[test]
+        fn update_rule19_appimage_rechecks_the_same_signed_list_when_the_clock_changes() {
+            const CUT: u64 = 1_797_897_600;
+            const BEFORE: &str = "0.31.16";
+            let f = Fixture::new("rule19-image");
+            std::fs::write(&f.app, bytes(BEFORE)).unwrap();
+            let mut c = f.start(BEFORE);
+            let clock = Arc::new(ManualClock::at(CUT - 1));
+            c.p.clock = clock.clone();
+            let mut list = feed(1, vec![entry(A), entry(BEFORE)]);
+            list.published = releases::time::format_utc(CUT - 10);
+            f.publish(&c, list);
+            assert_eq!(c.view().install_file.unwrap().name, entry(A).files[0].name);
+            clock.set(CUT);
+            assert!(c.view().install_file.is_none());
+            assert!(c.download().is_err_and(|why| why.contains("no longer follows the chain")));
+            f.installed(BEFORE);
+            let mut next = feed(2, vec![entry(B), compact(A), compact(BEFORE)]);
+            next.published = releases::time::format_utc(CUT);
+            f.publish(&c, next);
+            assert_eq!(c.view().install_file.unwrap().name, entry(B).files[0].name);
+        }
+
+        #[test]
+        fn recovery_policy_appimage_compact_history_cannot_override_a_newer_signed_minimum() {
+            let f = Fixture::new("image-new-minimum");
+            let c = f.ready();
+            let mut count = 0;
+            advance(&c, 125, || {
+                count += 1;
+                if count == 2 {
+                    let mut newer = feed(3, vec![entry(B), compact(A)]);
+                    newer.min_supported = Some(C.into());
+                    f.publish(&c, newer);
+                }
+                safe()
+            });
+            assert_eq!(count, 2);
+            f.installed(A);
+            assert!(c.view().go_back.is_none());
+            assert!(c.view().install_file.is_none());
+            f.publish(&c, feed(4, vec![entry(C), compact(B), compact(A)]));
+            download(&c);
+            advance(&c, 155, safe);
+            f.installed(C);
+        }
+
+        #[test]
+        fn appimage_withdrawal_during_staging_aborts_and_a_newer_release_can_replace_it() {
+            let f = Fixture::new("image-withdraw");
+            let c = f.ready();
+            let mut count = 0;
+            advance(&c, 125, || {
+                count += 1;
+                if count == 2 {
+                    f.publish(&c, feed(3, vec![entry(C), compact(B), compact(A)]));
+                }
+                safe()
+            });
+            assert_eq!(count, 2);
+            f.installed(A);
+            download(&c);
+            advance(&c, 155, safe);
+            f.installed(C);
+        }
+
+        #[test]
+        fn appimage_reopening_drops_a_download_for_the_old_run_and_keeps_one_for_this_run() {
+            let f = Fixture::new("image-new-run");
+            let c = f.ready();
+            advance(&c, 125, safe);
+            f.installed(B);
+            f.publish(&c, feed(3, vec![entry(C), compact(B), compact(A)]));
+            download(&c);
+            drop(c);
+            // A downloaded C. B starts with the same target but a different predecessor.
+            let c = f.start(B);
+            assert!(c.view().download.is_none());
+            assert!(f.kept());
+            download(&c);
+            drop(c);
+            // B's own download survives a second restart.
+            let c = f.start(B);
+            assert_eq!(c.view().download.unwrap().version, C);
+            advance(&c, 125, safe);
+            f.installed(C);
+            assert!(f.kept());
+        }
+
+        #[test]
+        fn appimage_newer_fix_replaces_a_withdrawn_image_before_or_after_reopening() {
+            for reopen in [false, true] {
+                let f = Fixture::new(if reopen { "image-reopened" } else { "image-pending" });
+                let mut c = f.ready();
+                advance(&c, 125, safe);
+                f.installed(B);
+                if reopen {
+                    drop(c);
+                    c = f.start(B);
+                    c.set_release_too_old(Arc::new(|| true));
+                }
+                let mut withdrawn = feed(3, vec![entry(B), compact(A)]);
+                withdrawn
+                    .unsafe_versions
+                    .push(releases::feed::UnsafeVersion { version: B.into(), reason: "Use the next release.".into() });
+                f.publish(&c, withdrawn.clone());
+                assert!(f.kept());
+                let v = c.view();
+                assert!(v.install_file.is_none() && v.auto.unwrap().waiting_for.is_none());
+                if !reopen {
+                    c.set_check(false);
+                    assert!(c.view().warning.unwrap().contains("Do not reopen"));
+                    c.set_check(true);
+                }
+                let mut fixed = feed(4, vec![entry(C), compact(B), compact(A)]);
+                fixed.unsafe_versions = withdrawn.unsafe_versions;
+                fixed.releases[0].severity = Some("urgent".into());
+                fixed.releases[0].reason = Some("Update today.".into());
+                f.publish(&c, fixed);
+                assert!(!c.view().urgent_without_step());
+                if !reopen {
+                    assert!(c.view().warning.unwrap().contains("Do not reopen"));
+                    c.set_auto(false);
+                    assert!(c.view().warning.unwrap().contains("Do not reopen"));
+                    c.set_auto(true);
+                }
+                download(&c);
+                if !reopen {
+                    assert!(c.view().warning.unwrap().contains("Do not reopen"));
+                }
+                advance(&c, 155, safe);
+                f.installed(C);
+                assert!(f.kept());
+                let v = c.view();
+                assert!(v.warning.is_none());
+                let text = words(&v, None, 0, false);
+                assert!(text.contains("urgent update") && text.contains("reopen"));
+                assert!(!text.contains("Download it from") && !text.contains("Install it as soon"));
+                assert!(v.auto.unwrap().waiting_for.unwrap().contains(C));
+            }
+        }
+
+        #[test]
+        fn appimage_retires_only_the_superseded_receipt_after_a_successful_exchange() {
+            use sha2::{Digest, Sha256};
+            use updater_6529::Artifact;
+
+            let f = Fixture::new("image-receipts");
+            let c = f.ready();
+            advance(&c, 125, safe);
+            f.installed(B);
+            let receipt = |app: &std::path::Path, version: &str| {
+                let path = Sha256::digest(app.as_os_str().as_encoded_bytes());
+                f.data.update().join(format!("appimage-{path:x}-{version}.previous"))
+            };
+            let old = receipt(&f.app, B);
+            let other = receipt(&f.app.with_file_name("Other Validator"), B);
+            std::fs::write(&other, A).unwrap();
+            f.publish(&c, feed(3, vec![entry(C), compact(B), compact(A)]));
+            download(&c);
+            let mut checks = 0;
+            advance(&c, 155, || {
+                checks += 1;
+                if checks == 1 {
+                    safe()
+                } else {
+                    None
+                }
+            });
+            assert_eq!(checks, 2);
+            f.installed(B);
+            assert_eq!(std::fs::read_to_string(&old).unwrap(), A);
+            advance(&c, 185, safe);
+            f.installed(C);
+            assert!(!old.exists());
+            assert_eq!(std::fs::read_to_string(&other).unwrap(), A);
+            assert_eq!(std::fs::read_to_string(receipt(&f.app, C)).unwrap(), B);
+            let before = &entry(B).files[0];
+            let current = &entry(C).files[0];
+            assert!(AppImage::open(&f.app).unwrap().can_restore(
+                Artifact { size: current.size, sha256: &current.sha256 },
+                Artifact { size: before.size, sha256: &before.sha256 },
+            ));
+        }
+
+        #[test]
+        fn appimage_full_recovery_folder_waits_before_retrying_the_same_file() {
+            let f = Fixture::new("image-retained");
+            let c = f.ready();
+            advance(&c, 125, safe);
+            f.installed(B);
+            let folder = std::fs::read_dir(f.data.root())
+                .unwrap()
+                .flatten()
+                .find(|e| e.file_name().to_string_lossy().starts_with(".6529-update-"))
+                .unwrap()
+                .path();
+            for n in 1..=3 {
+                std::fs::write(folder.join(format!("retained-{n}")), [n]).unwrap();
+            }
+            f.publish(&c, feed(3, vec![entry(C), compact(B), compact(A)]));
+            download(&c);
+            advance(&c, 155, safe);
+            f.installed(B);
+            let blocked = c.view().auto.unwrap().blocked.unwrap();
+            advance(&c, 185, || panic!("the next tick must not start another copy"));
+            assert!(blocked.contains("three older copies") && blocked.contains("download page"));
+            f.installed(B);
+            assert_eq!(std::fs::read(folder.join("previous")).unwrap(), bytes(A));
+            std::fs::rename(folder.join("retained-3"), folder.join("backup")).unwrap();
+            advance(&c, 155 + crate::autodl::RETRY, safe);
+            f.installed(C);
+            assert_eq!(std::fs::read(folder.join("retained-3")).unwrap(), bytes(A));
+            assert_eq!(std::fs::read(folder.join("backup")).unwrap(), [3]);
+        }
+
+        #[test]
+        fn appimage_a_newer_fix_can_replace_a_failed_download_without_waiting() {
+            let f = Fixture::new("image-newer-after-failure");
+            let c = f.ready();
+            let lock = AppImage::open(&f.app).unwrap();
+            advance(&c, 125, safe);
+            f.installed(A);
+            drop(lock);
+            advance(&c, 155, || panic!("the failed file must wait"));
+            f.publish(&c, feed(3, vec![entry(C), compact(B), compact(A)]));
+            download(&c);
+            advance(&c, 185, safe);
+            f.installed(C);
+        }
+
+        #[test]
+        fn appimage_without_a_signed_identity_for_the_current_file_stays_manual() {
+            let f = Fixture::new("image-no-proof");
+            let c = f.start(A);
+            f.publish(&c, feed(1, vec![entry(B), compact(A)]));
+            assert!(c.view().install_file.is_none());
+            assert!(c.download().is_err());
+            f.publish(&c, feed(2, vec![entry(B), entry(A)]));
+            assert!(c.view().install_file.is_some());
+            let mut changed = compact(A);
+            changed.software_id = format!("0x{}", releases::hex(&[99; 32]));
+            f.publish(&c, feed(3, vec![entry(B), changed]));
+            assert!(c.view().install_file.is_none());
+            assert!(c.download().is_err());
+            f.installed(A);
+        }
     }
 
     #[test]
@@ -4518,13 +5097,13 @@ mod tests {
         c.check();
         c.set_check(false);
         let stop = AtomicBool::new(false);
-        c.tick(&stop);
+        c.tick(&stop, None);
         assert!(f.asked.lock().unwrap().is_empty(), "no notes asked for while the check is off");
         assert_eq!(c.releases().unwrap().releases[0].full, node_api::status::NOTES_OFF);
         // On again: the next pass fetches them, once a check makes a round due.
         c.set_check(true);
         c.notes_due.store(true, Ordering::SeqCst);
-        c.tick(&stop);
+        c.tick(&stop, None);
         assert_eq!(c.releases().unwrap().releases[0].full, node_api::status::NOTES_HELD);
         assert_eq!(f.asked.lock().unwrap().len(), 2, "rc.13's and rc.12's");
         // The update view lists no notes file among the downloads.

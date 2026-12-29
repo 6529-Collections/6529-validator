@@ -20,8 +20,14 @@ use std::net::{SocketAddr, TcpStream};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-/// The largest answer read (a status snapshot is a few tens of KB).
+/// The largest answer body read (a status snapshot is a few tens of KB).
 const MAX_BODY: usize = 16 * 1024 * 1024;
+
+// Match the validator CLI's local API reader. Count line endings and allow
+// another quarter of the body limit for chunk framing, in addition to the head.
+const MAX_LINE: usize = 8 * 1024;
+const MAX_HEADERS: usize = 64;
+const MAX_ANSWER: usize = MAX_BODY + MAX_BODY / 4 + MAX_LINE * (MAX_HEADERS + 2);
 
 /// `run/api.json` (node-api's `ApiFile`).
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
@@ -536,15 +542,29 @@ fn said(body: &[u8]) -> String {
     }
 }
 
+/// Read at most one byte beyond the line limit to distinguish a full line from a longer one.
+fn response_line(r: &mut impl BufRead) -> Result<String, Miss> {
+    let mut line = String::new();
+    let n = r.take(MAX_LINE as u64 + 1).read_line(&mut line).map_err(|e| Miss::Lost(e.to_string()))?;
+    if n > MAX_LINE {
+        return Err(Miss::Failed("answer line too long".into()));
+    }
+    Ok(line)
+}
+
+fn chunk_end(start: usize, size: usize) -> Result<usize, Miss> {
+    start.checked_add(size).filter(|&end| end <= MAX_BODY).ok_or_else(|| Miss::Failed("answer too large".into()))
+}
+
 /// Reads an HTTP/1.1 response: the status line, the headers, then a body by
 /// `Content-Length`, chunked, or until the connection closes. The request
 /// went out whole before this: an answer that stops short, or none at all,
 /// is [`Miss::Lost`].
-fn read_response(s: TcpStream) -> Result<(u16, Vec<u8>), Miss> {
+fn read_response(s: impl Read) -> Result<(u16, Vec<u8>), Miss> {
     let bad = |e: std::io::Error| Miss::Lost(e.to_string());
-    let mut r = BufReader::new(s);
-    let mut line = String::new();
-    if r.read_line(&mut line).map_err(bad)? == 0 {
+    let mut r = BufReader::new(s.take(MAX_ANSWER as u64));
+    let line = response_line(&mut r)?;
+    if line.is_empty() {
         return Err(Miss::Lost("the connection closed with no answer".into()));
     }
     let mut parts = line.split_whitespace();
@@ -554,11 +574,15 @@ fn read_response(s: TcpStream) -> Result<(u16, Vec<u8>), Miss> {
     let status: u16 = parts.next().and_then(|c| c.parse().ok()).ok_or_else(|| Miss::Failed("no status".into()))?;
     let mut length: Option<usize> = None;
     let mut chunked = false;
+    let mut headers = 0;
     loop {
-        let mut h = String::new();
-        let n = r.read_line(&mut h).map_err(bad)?;
-        if n == 0 || h == "\r\n" || h == "\n" {
+        let h = response_line(&mut r)?;
+        if h.is_empty() || h == "\r\n" || h == "\n" {
             break;
+        }
+        headers += 1;
+        if headers > MAX_HEADERS {
+            return Err(Miss::Failed("too many answer headers".into()));
         }
         if let Some((k, v)) = h.split_once(':') {
             let (k, v) = (k.trim().to_ascii_lowercase(), v.trim());
@@ -572,18 +596,14 @@ fn read_response(s: TcpStream) -> Result<(u16, Vec<u8>), Miss> {
     let mut body = Vec::new();
     if chunked {
         loop {
-            let mut size = String::new();
-            r.read_line(&mut size).map_err(bad)?;
+            let size = response_line(&mut r)?;
             let n = usize::from_str_radix(size.trim().split(';').next().unwrap_or(""), 16)
                 .map_err(|_| Miss::Failed("chunk size".into()))?;
             if n == 0 {
                 break;
             }
-            if body.len() + n > MAX_BODY {
-                return Err(Miss::Failed("answer too large".into()));
-            }
             let start = body.len();
-            body.resize(start + n, 0);
+            body.resize(chunk_end(start, n)?, 0);
             r.read_exact(&mut body[start..]).map_err(bad)?;
             let mut crlf = [0u8; 2];
             r.read_exact(&mut crlf).map_err(bad)?;
@@ -606,6 +626,39 @@ fn read_response(s: TcpStream) -> Result<(u16, Vec<u8>), Miss> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn response_body_framing() {
+        for answer in [
+            "HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok",
+            "HTTP/1.0 200 OK\r\n\r\nok",
+            "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n1;a=b\r\no\r\n1\r\nk\r\n0\r\n\r\n",
+        ] {
+            assert_eq!(read_response(answer.as_bytes()).unwrap(), (200, b"ok".to_vec()));
+        }
+        assert!(matches!(read_response(&b""[..]), Err(Miss::Lost(_))));
+    }
+
+    #[test]
+    fn response_line_and_header_limits() {
+        let line = format!("{}\r\n", "a".repeat(MAX_LINE - 2));
+        let mut reader = BufReader::with_capacity(19, line.as_bytes());
+        assert_eq!(response_line(&mut reader).unwrap(), line);
+        let longer = format!("a{line}");
+        assert!(matches!(response_line(&mut longer.as_bytes()), Err(Miss::Failed(_))));
+
+        let headers = "X-Test: ok\r\n".repeat(MAX_HEADERS);
+        let answer = format!("HTTP/1.1 200 OK\r\n{headers}\r\nok");
+        assert_eq!(read_response(answer.as_bytes()).unwrap(), (200, b"ok".to_vec()));
+        let extra = format!("HTTP/1.1 200 OK\r\n{headers}X-Last: ok\r\n\r\nok");
+        assert!(matches!(read_response(extra.as_bytes()), Err(Miss::Failed(_))));
+    }
+
+    #[test]
+    fn response_chunk_total_counts_prior_body_bytes() {
+        assert_eq!(chunk_end(MAX_BODY - 2, 2), Ok(MAX_BODY));
+        assert!(matches!(chunk_end(MAX_BODY - 2, 3), Err(Miss::Failed(_))));
+    }
 
     fn temp(name: &str) -> PathBuf {
         let d = std::env::temp_dir().join(format!("validator-app-api-{name}-{}", std::process::id()));

@@ -294,9 +294,15 @@ struct Outcome {
     first_answers: Vec<Option<Duration>>,
 }
 
+/// Each scenario measures real deadlines on a separate simulated network.
+/// Keep the networks from competing for the same CPU time. Within a
+/// scenario the peers, votes, sync requests and block traffic run together.
+static ONE_AT_A_TIME: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
 /// One run: the node at `site` with `sinks` peers, under `load` for
 /// `length`.
 async fn run(site: Site, load: Load, sinks: usize, length: Duration) -> Outcome {
+    let _turn = ONE_AT_A_TIME.lock().await;
     let budget = site.budget();
     let uplink = MemoryUplink::new(site.uplink());
     let (u, b) = (uplink.clone(), budget.clone());
@@ -619,6 +625,7 @@ async fn on_a_rack_full_chain_load_never_delays_a_block() {
 /// session host quiet, then while it sends full lists of its own to its
 /// three session peers. Returns the slowest forward in each phase.
 async fn apart_run(budgets: (ChainBudget, ChainBudget)) -> (Duration, Duration) {
+    let _turn = ONE_AT_A_TIME.lock().await;
     let uplink = MemoryUplink::new(MBIT);
     let (u, b) = (uplink.clone(), budgets.0);
     let session = spawn(move |cfg| {

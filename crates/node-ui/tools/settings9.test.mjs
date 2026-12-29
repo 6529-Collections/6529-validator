@@ -14,6 +14,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { tr } from "../assets/language.js";
 import { installDom, textOf } from "./dom.mjs";
 import { status, rec, state, actions } from "./fixtures.mjs";
 
@@ -224,8 +225,8 @@ test("a screen whose view throws says so, keeps the bar, and tells the app once"
   const src = APP.match(/let lastBroken = "";\nfunction brokenView\(e\) \{[\s\S]*?\n\}\n/)[0];
   const said = [];
   const S = { path: "/settings", session: { app: true } };
-  const brokenView = new Function("S", "h", "appTalks", "tellApp", "console", `${src}; return brokenView;`)(
-    S, (tag, ...kids) => ({ tag, kids }), () => true, (w) => said.push(w), { error() {} });
+  const brokenView = new Function("tr", "S", "h", "appTalks", "tellApp", "console", `${src}; return brokenView;`)(
+    tr, S, (tag, ...kids) => ({ tag, kids }), () => true, (w) => said.push(w), { error() {} });
   const err = new ReferenceError("Can't find variable: MOAT_HOW");
   const v = brokenView(err);
   brokenView(err);

@@ -63,7 +63,7 @@ fn sha(bytes: &[u8]) -> String {
 }
 
 /// A release's program and its `release.json` in `dir`; its software ID.
-fn program(dir: &Path, version: &str) -> [u8; 32] {
+pub(super) fn program(dir: &Path, version: &str) -> [u8; 32] {
     std::fs::create_dir_all(dir).unwrap();
     let exe = format!("the validator of {version}").into_bytes();
     std::fs::write(dir.join("validator"), &exe).unwrap();
@@ -82,7 +82,7 @@ fn deb(version: &str) -> (String, Vec<u8>) {
     (format!("6529-validator_{version}_amd64.deb"), format!("the package of {version}").into_bytes())
 }
 
-fn release(version: &str, id: [u8; 32]) -> Release {
+pub(super) fn release(version: &str, id: [u8; 32]) -> Release {
     let (name, bytes) = deb(version);
     Release {
         version: version.into(),
@@ -181,6 +181,7 @@ struct World {
     set_back_at: Option<u32>,
     /// Looks the node leaves unanswered before it answers again.
     mute: u32,
+    voting: bool,
     /// At this many pauses, the holder installs this release's program by
     /// hand in this folder.
     by_hand: Option<(u32, PathBuf, String)>,
@@ -237,7 +238,7 @@ impl Env for Fake {
         let mut s: node_api::status::StatusSnapshot =
             serde_json::from_str(include_str!("../../../node-api/tests/diagnose_status.json")).unwrap();
         s.release = v.clone();
-        s.restart_gap = Some(Gap::Safe);
+        s.restart_gap = Some(if self.world.lock().unwrap().voting { Gap::Wait("Voting.".into()) } else { Gap::Safe });
         s.update = Some(node_api::status::UpdateView { current: v, listed: true, ..Default::default() });
         let w = self.world.lock().unwrap();
         s.cycles = w.cycles.clone();
@@ -259,6 +260,11 @@ struct Deb {
     lib: PathBuf,
     world: std::sync::Arc<Fake>,
     calls: Mutex<Vec<String>>,
+    after_keep: Option<fn(&Deb, &DataDir)>,
+    resumed: Mutex<Option<std::fs::File>>,
+    no_copy: bool,
+    at_recovery: Option<fn(&Deb)>,
+    after_install: Option<fn(&Deb, &DataDir)>,
     /// The install writes a key this release doesn't know into config.toml
     /// (as a newer release, or its holder, may).
     new_key: bool,
@@ -283,6 +289,7 @@ struct Deb {
     /// The way back swaps the program, and then fails (the service
     /// doesn't start).
     back_fails: bool,
+    back_removed: bool,
     /// The service's command line asks for no page (`--no-ui`).
     no_page: bool,
     /// While the way back waits, the holder's own install of this release
@@ -370,11 +377,25 @@ impl System for Deb {
         *self.keeps.lock().unwrap() += 1;
         self.keep_line.map(str::to_string)
     }
-    fn check_file(&self, _: &Path) -> Result<(), String> {
+    fn check_release(&self, _: &Path, _: &str) -> Result<(), String> {
         Ok(())
     }
-    fn keep_way_back(&self, _: &Ctx<'_>, from: &str) -> Result<(), String> {
+    fn lock_installs(&self, _: &Log, wait: bool) -> Result<(), String> {
+        if wait {
+            if let Some(change) = self.at_recovery {
+                change(self);
+            }
+        }
+        Ok(())
+    }
+    fn keep_way_back(&self, ctx: &Ctx<'_>, from: &str) -> Result<(), String> {
         self.calls.lock().unwrap().push(format!("keep {from}"));
+        if let Some(change) = self.after_keep {
+            change(self, ctx.data);
+        }
+        if self.no_copy {
+            return Err("no installer kept".into());
+        }
         Ok(())
     }
     fn install_file(&self, ctx: &Ctx<'_>, copy: &Path, from: &str, to: &str) -> Installed {
@@ -392,6 +413,9 @@ impl System for Deb {
             return end.clone();
         }
         program(&self.lib, to);
+        if let Some(change) = self.after_install {
+            change(self, ctx.data);
+        }
         if self.new_key {
             let cfg = self.lib.parent().unwrap().join("data").join("config.toml");
             let old = std::fs::read_to_string(&cfg).unwrap_or_default();
@@ -439,6 +463,10 @@ impl System for Deb {
             program(&self.lib, v);
             return Err(sm::BY_HAND.into());
         }
+        if self.back_removed {
+            std::fs::remove_file(self.lib.join("validator")).unwrap();
+            return Err("neither installer is allowed".into());
+        }
         if let Some(v) = self.back_reinstalls {
             let exe = self.lib.join("validator");
             std::fs::remove_file(&exe).unwrap();
@@ -472,6 +500,7 @@ fn computer_of(name: &str, new_answers: bool, between: &[&str], a_v: &str, b_v: 
     let data = DataDir::new(root.join("data"));
     std::fs::create_dir_all(data.root()).unwrap();
     std::fs::write(data.config(), "").unwrap();
+    std::fs::write(data.lock(), b"").unwrap();
     let lib = root.join("lib");
     let a = program(&lib, a_v);
     let b = program(&root.join("b"), b_v);
@@ -496,6 +525,7 @@ fn computer_of(name: &str, new_answers: bool, between: &[&str], a_v: &str, b_v: 
             set_back: false,
             set_back_at: None,
             mute: 0,
+            voting: false,
             by_hand: None,
             boot: 0,
             cycles: Vec::new(),
@@ -507,6 +537,11 @@ fn computer_of(name: &str, new_answers: bool, between: &[&str], a_v: &str, b_v: 
         lib,
         world,
         calls: Mutex::new(Vec::new()),
+        after_keep: None,
+        resumed: Mutex::new(None),
+        no_copy: false,
+        at_recovery: None,
+        after_install: None,
         new_key: false,
         puts_config: true,
         refuses_back: false,
@@ -516,6 +551,7 @@ fn computer_of(name: &str, new_answers: bool, between: &[&str], a_v: &str, b_v: 
         ready_to: None,
         back_reinstalls: None,
         back_fails: false,
+        back_removed: false,
         no_page: false,
         hand_in_back: None,
         probe: Vec::new(),
@@ -531,6 +567,259 @@ fn computer_of(name: &str, new_answers: bool, between: &[&str], a_v: &str, b_v: 
         keep_line: None,
     };
     (data, sys)
+}
+
+// The release has been copied, the installer lock taken and the way back
+// kept. A change at this point must still stop the install on this run.
+fn check_install_change(name: &str, change: fn(&Deb, &DataDir), floor: u64) {
+    let (data, mut sys) = computer(name, true, &[]);
+    sys.after_keep = Some(change);
+    let start = sys.world.now();
+    run_once(&sys, &data, &[key()], &*sys.world).unwrap();
+    assert_eq!(*sys.calls.lock().unwrap(), [format!("keep {A}")]);
+    let state = kept_of(&sys);
+    assert_eq!(state.floor, floor);
+    assert_eq!(state.machine.phase, Phase::Idle);
+    assert!(state.machine.refused.is_none() && state.machine.tries.is_none());
+    assert_eq!(sys.world.world.lock().unwrap().answering.as_deref(), Some(A));
+
+    // A later signed list and a safe gap permit a normal retry.
+    sys.after_keep = None;
+    sys.world.world.lock().unwrap().now = start;
+    sys.world.world.lock().unwrap().voting = false;
+    std::fs::write(data.config(), "").unwrap();
+    let ids = sys.own.join("ids");
+    let list = feed(12, vec![release(B, program(&ids, B)), release(A, program(&ids, A))]);
+    node_holds(&data, &list, Some(B));
+    run_once(&sys, &data, &[key()], &*sys.world).unwrap();
+    assert_eq!(sys.calls.lock().unwrap().last(), Some(&format!("install {B} over {A}")));
+}
+
+#[test]
+fn activation_respects_a_new_unsafe_list() {
+    check_install_change(
+        "unsafe-during-copy",
+        |sys, data| {
+            let ids = sys.own.join("ids");
+            let mut list = feed(11, vec![release(B, program(&ids, B)), release(A, program(&ids, A))]);
+            list.unsafe_versions.push(releases::UnsafeVersion { version: B.into(), reason: "Withdrawn.".into() });
+            node_holds(data, &list, None);
+        },
+        11,
+    );
+}
+
+#[test]
+fn activation_rechecks_the_switch_and_unreadable_settings() {
+    check_install_change(
+        "off-during-copy",
+        |_, data| {
+            std::fs::write(data.config(), "[update]\nauto = false\n").unwrap();
+        },
+        10,
+    );
+    check_install_change(
+        "broken-during-copy",
+        |_, data| {
+            std::fs::write(data.config(), "[update]\ncheck = ").unwrap();
+        },
+        10,
+    );
+}
+
+#[test]
+fn activation_refuses_an_expired_list_or_lost_download_record() {
+    check_install_change(
+        "stale-during-copy",
+        |sys, _| {
+            sys.world.world.lock().unwrap().now += 31 * 86_400;
+        },
+        10,
+    );
+    check_install_change(
+        "record-during-copy",
+        |_, data| {
+            std::fs::remove_file(install::dir(data.root()).join(install::READY_FILE)).unwrap();
+        },
+        10,
+    );
+}
+
+#[test]
+fn activation_waits_for_a_new_vote_or_a_lost_answer() {
+    check_install_change(
+        "vote-during-copy",
+        |sys, _| {
+            sys.world.world.lock().unwrap().voting = true;
+        },
+        10,
+    );
+    check_install_change(
+        "mute-during-copy",
+        |sys, _| {
+            sys.world.world.lock().unwrap().mute = 1;
+        },
+        10,
+    );
+}
+
+#[test]
+fn activation_still_allows_a_node_that_has_not_answered_for_an_hour() {
+    let (data, sys) = computer("unanswered-before-copy", true, &[]);
+    sys.world.world.lock().unwrap().answering = None;
+    run_once(&sys, &data, &[key()], &*sys.world).unwrap();
+    assert!(sys.calls.lock().unwrap().is_empty());
+    sys.world.world.lock().unwrap().now += sm::UNANSWERED_SECS;
+    run_once(&sys, &data, &[key()], &*sys.world).unwrap();
+    assert_eq!(sys.calls.lock().unwrap().last(), Some(&format!("install {B} over {A}")));
+}
+
+#[test]
+fn activation_preserves_the_holders_install_by_hand() {
+    let (data, mut sys) = computer("hand-during-copy", true, &[]);
+    sys.after_keep = Some(|sys, _| {
+        program(&sys.lib, "0.1.0-rc.16");
+    });
+    run_once(&sys, &data, &[key()], &*sys.world).unwrap();
+    assert_eq!(*sys.calls.lock().unwrap(), [format!("keep {A}")]);
+    let refused = kept_of(&sys).machine.refused.unwrap();
+    assert_eq!((refused.version.as_str(), refused.why), (B, sm::Why::ByHand));
+}
+
+fn waiting_status(sys: &Deb) -> UpdaterStatus {
+    UpdaterStatus::parse(&std::fs::read(sys.own.join(install::UPDATER_STATUS_FILE)).unwrap()).unwrap()
+}
+
+#[test]
+fn activation_silence_is_not_a_stopped_node_while_the_node_holds_its_lock() {
+    let (data, sys) = computer("quiet-node", true, &[]);
+    let owner = std::fs::OpenOptions::new().read(true).write(true).open(data.lock()).unwrap();
+    owner.try_lock().unwrap();
+    sys.world.world.lock().unwrap().answering = None;
+    let run = || run_once(&sys, &data, &[key()], &*sys.world).unwrap();
+    run();
+    sys.world.world.lock().unwrap().now += sm::UNANSWERED_SECS;
+    run();
+    assert!(sys.calls.lock().unwrap().is_empty());
+    assert!(kept_of(&sys).machine.unanswered_since.is_none());
+    assert!(waiting_status(&sys).waiting_for.is_some());
+
+    // After the node stops, the hour counts from the first silent look
+    // that found the lock free.
+    owner.unlock().unwrap();
+    run();
+    assert!(sys.calls.lock().unwrap().is_empty());
+    sys.world.world.lock().unwrap().now += sm::UNANSWERED_SECS;
+    run();
+    assert_eq!(sys.calls.lock().unwrap().last(), Some(&format!("install {B} over {A}")));
+}
+
+#[test]
+fn activation_silence_does_not_create_or_assume_a_missing_lock() {
+    let (data, sys) = computer("no-node-lock", true, &[]);
+    std::fs::remove_file(data.lock()).unwrap();
+    sys.world.world.lock().unwrap().answering = None;
+    run_once(&sys, &data, &[key()], &*sys.world).unwrap();
+    sys.world.world.lock().unwrap().now += sm::UNANSWERED_SECS;
+    run_once(&sys, &data, &[key()], &*sys.world).unwrap();
+    assert!(sys.calls.lock().unwrap().is_empty());
+    assert!(!data.lock().exists());
+}
+
+#[test]
+fn activation_silence_requires_the_lock_still_free_after_the_copy() {
+    let (data, mut sys) = computer("node-resumed", true, &[]);
+    sys.world.world.lock().unwrap().answering = None;
+    sys.after_keep = Some(|sys, data| {
+        let owner = std::fs::OpenOptions::new().read(true).write(true).open(data.lock()).unwrap();
+        owner.try_lock().unwrap();
+        *sys.resumed.lock().unwrap() = Some(owner);
+    });
+    run_once(&sys, &data, &[key()], &*sys.world).unwrap();
+    sys.world.world.lock().unwrap().now += sm::UNANSWERED_SECS;
+    run_once(&sys, &data, &[key()], &*sys.world).unwrap();
+    assert_eq!(*sys.calls.lock().unwrap(), [format!("keep {A}")]);
+    assert!(kept_of(&sys).machine.refused.is_none());
+}
+
+#[test]
+fn activation_silence_respects_stop_only_after_the_node_stops() {
+    let (data, sys) = computer("stopping", true, &[]);
+    let owner = std::fs::OpenOptions::new().read(true).write(true).open(data.lock()).unwrap();
+    owner.try_lock().unwrap();
+    std::fs::write(data.root().join(node_api::sm::intent::STOPPED_FILE), b"").unwrap();
+    sys.world.world.lock().unwrap().voting = true;
+    run_once(&sys, &data, &[key()], &*sys.world).unwrap();
+    assert!(sys.calls.lock().unwrap().is_empty());
+    owner.unlock().unwrap();
+    sys.world.world.lock().unwrap().answering = None;
+    run_once(&sys, &data, &[key()], &*sys.world).unwrap();
+    assert_eq!(sys.calls.lock().unwrap().last(), Some(&format!("install {B} over {A}")));
+}
+
+fn windows_package(name: &str, previous: bool, between: bool) -> (DataDir, Deb) {
+    let (data, mut sys) = computer(name, true, &[]);
+    sys.windows = true;
+    sys.no_copy = true;
+    let next = if between { "0.1.0-rc.16" } else { B };
+    let ids = sys.own.join("ids");
+    let mut rels = vec![release(next, program(&ids, next)), release(A, program(&ids, A))];
+    if between {
+        rels.insert(1, release(B, program(&ids, B)));
+    }
+    let bytes = b"test setup";
+    for r in &mut rels {
+        let name = format!("6529-Validator-Setup-{}-x64.exe", r.version);
+        r.files = vec![ReleaseFile { name, size: bytes.len() as u64, sha256: sha(bytes) }];
+    }
+    let file = &rels[0].files[0];
+    let ready = Ready {
+        format: install::READY_FORMAT,
+        version: next.into(),
+        name: file.name.clone(),
+        size: file.size,
+        sha256: file.sha256.clone(),
+        from: A.into(),
+        previous: None,
+        install: Install::Windows.word().into(),
+        checked_unix: 1,
+    };
+    node_holds(&data, &feed(11, rels), None);
+    let dir = install::dir(data.root());
+    std::fs::write(dir.join(&ready.name), bytes).unwrap();
+    std::fs::write(dir.join(install::READY_FILE), serde_json::to_vec(&ready).unwrap()).unwrap();
+    if previous {
+        let mut kept = Kept::default();
+        kept.machine.installed_last =
+            Some(sm::Refused { version: A.into(), sha256: sha(b"earlier setup"), why: sm::Why::Failed });
+        std::fs::write(sys.own.join(STATE_FILE), serde_json::to_vec(&kept).unwrap()).unwrap();
+    }
+    (data, sys)
+}
+
+#[test]
+fn activation_windows_waits_for_a_missing_repeat_installs_way_back() {
+    let (data, mut sys) = windows_package("windows-held-missing", true, false);
+    run_once(&sys, &data, &[key()], &*sys.world).unwrap();
+    assert_eq!(*sys.calls.lock().unwrap(), [format!("keep {A}")]);
+    let state = kept_of(&sys);
+    assert!(state.machine.refused.is_none() && state.machine.tries.is_none());
+    let shown = waiting_status(&sys);
+    assert_eq!(shown.skipped_for.as_deref(), Some(B));
+    assert!(shown.skipped.unwrap().contains("by hand"));
+    sys.no_copy = false;
+    run_once(&sys, &data, &[key()], &*sys.world).unwrap();
+    assert_eq!(sys.calls.lock().unwrap().last(), Some(&format!("install {B} over {A}")));
+    assert!(waiting_status(&sys).skipped.is_none());
+}
+
+#[test]
+fn activation_windows_keeps_the_first_update_and_the_skip_over_releases() {
+    for (previous, between, next) in [(false, false, B), (true, true, "0.1.0-rc.16")] {
+        let (data, sys) = windows_package("windows-no-back", previous, between);
+        run_once(&sys, &data, &[key()], &*sys.world).unwrap();
+        assert_eq!(sys.calls.lock().unwrap().last(), Some(&format!("install {next} over {A}")));
+    }
 }
 
 /// rc.26: what the updater skips for a reason the node can't see goes in
@@ -639,6 +928,39 @@ fn only_a_list_whose_co_signature_verifies_installs() {
         run_once(&sys, &data, &[key()], &*sys.world.clone()).unwrap();
         assert_eq!(log().matches("release list 10: ").count(), 1, "{}", log());
     }
+}
+
+#[test]
+fn the_named_list_is_replaced_whole_only_when_the_release_is_listed() {
+    let (data, sys) = computer("named-list", true, &[]);
+    let installed = program(&sys.lib, A);
+    let held = data.update().join(crate::update::HELD_FILE);
+    let named = sys.own.join(NAMED_LIST_FILE);
+    let run = || run_once(&sys, &data, &[key()], &*sys.world.clone()).unwrap();
+    node_holds(&data, &feed(10, vec![release(A, installed)]), None);
+    run();
+    assert_eq!(std::fs::read(&named).unwrap(), std::fs::read(&held).unwrap());
+
+    // Replacing the file gives it a new identity. Rewriting it in place would keep the old one.
+    #[cfg(unix)]
+    let file_id = || std::os::unix::fs::MetadataExt::ino(&std::fs::metadata(&named).unwrap());
+    #[cfg(windows)]
+    let file_id = || windows::file_index(&named).unwrap();
+    #[cfg(any(unix, windows))]
+    let first = file_id();
+    node_holds(&data, &feed(11, vec![release(A, installed)]), None);
+    let second = std::fs::read(&held).unwrap();
+    run();
+    #[cfg(any(unix, windows))]
+    assert_ne!(file_id(), first);
+    assert_eq!(std::fs::read(&named).unwrap(), second);
+
+    // A newer list can drop this release. Keep the last envelope that named it.
+    node_holds(&data, &feed(12, vec![]), None);
+    run();
+    assert_eq!(std::fs::read(sys.own.join(LIST_FILE)).unwrap(), std::fs::read(&held).unwrap());
+    assert_eq!(std::fs::read(&named).unwrap(), second);
+    assert!(sys.calls.lock().unwrap().is_empty());
 }
 
 /// The lists the updater kept before this release, without the
@@ -911,6 +1233,16 @@ fn the_holders_go_back_waits_and_says_how_it_ended() {
     );
     let opens = format!("Go back opens again by about {}.", when_utc(at_of(&sys, '1') + 86_400));
     assert_eq!(status(&sys).back_waits, waits(opens));
+    let (data, mut sys) = setup("asked-no-program", &[]);
+    sys.back_removed = true;
+    sys.ready_to = Some(OLD.into());
+    asked(&data, 'a', now);
+    run(&sys, &data);
+    assert_eq!(backs(&sys), 1);
+    let r = result_of(&sys);
+    assert_eq!(r.outcome, sm::Outcome::Failed);
+    assert!(!r.line.contains("still runs"), "{}", r.line);
+    assert!(r.line.contains("verified installer from 6529.io/validator"), "{}", r.line);
     // Idle, both installers held, the list fresh: ready, and the node told.
     let (data, mut sys) = setup("asked-ready", &[]);
     sys.ready_to = Some(OLD.into());
@@ -1283,7 +1615,14 @@ fn the_asked_go_back_runs_end_to_end_on_windows() {
     let bytes = std::fs::read(&p.envelope).unwrap();
     let (json, sig) = releases::envelope::decode(&bytes).unwrap();
     let list = releases::Held::verify_at(json, sig, releases::TRUSTED, Real.now()).unwrap().feed;
-    assert_eq!(p.back, releases::assess::FIRST_ENFORCING_RELEASE);
+    // upgrade_pair.py compiles this test with the newer package. The
+    // previous one must be its exact patch predecessor and still eligible.
+    assert_eq!(p.now, node_api::RELEASE);
+    let (series, patch) = p.now.rsplit_once('.').unwrap();
+    let previous = patch.parse::<u64>().unwrap().checked_sub(1).unwrap();
+    assert_eq!(p.back, format!("{series}.{previous}"));
+    let day = u32::try_from(Real.now() / 86_400).unwrap();
+    assert!(releases::may_go_back(&list, &p.back, &p.now, day, true));
     assert!(releases::TRUSTED.allows_release(&p.back) && releases::TRUSTED.allows_release(&p.now));
     assert_eq!(list.releases.len(), 2);
     assert_eq!(list.releases[0].version, p.now);
@@ -1364,7 +1703,7 @@ fn config_toml_never_goes_back_over_a_hand_install() {
     sys.calls.lock().unwrap().clear();
     std::fs::write(data.config(), "the holder's\n").unwrap();
     let still = || !installed_other(&sys, &list, &expect);
-    let ctx = Ctx { data: &data, own: &sys.own, feed: &list, log: &log, still: &still };
+    let ctx = Ctx { data: &data, own: &sys.own, feed: &list, log: &log, still: &still, check_launch: &|_| Ok(()) };
     assert_eq!(sys.roll_back_config(&ctx, A, Some((kept, None))).unwrap_err(), sm::BY_HAND);
     assert_eq!(std::fs::read_to_string(data.config()).unwrap(), "the holder's\n");
     assert!(sys.calls.lock().unwrap().is_empty());
@@ -1789,6 +2128,24 @@ fn the_copy_must_match_the_list() {
     let _ = std::fs::remove_dir_all(&d);
 }
 
+#[cfg(unix)]
+#[test]
+fn node_reads_use_the_configured_folder_and_only_its_children() {
+    let d = tmp("node-folders");
+    let data = d.join("data");
+    let nested = install::dir(&data);
+    std::fs::create_dir_all(&nested).unwrap();
+    let file = nested.join("ready.json");
+    std::fs::write(&file, b"{}").unwrap();
+    assert_eq!(read_node_file(&data, &file, 2).unwrap(), b"{}");
+    assert!(open_node_file(&data, &data).is_err());
+    assert!(open_node_file(&data, &nested.join("../update/ready.json")).is_err());
+    let other = d.join("other.json");
+    std::fs::write(&other, b"[]").unwrap();
+    assert!(open_node_file(&data, &other).is_err());
+    let _ = std::fs::remove_dir_all(&d);
+}
+
 /// The files the node writes are read only as the node's own regular files.
 #[cfg(unix)]
 #[test]
@@ -1869,6 +2226,119 @@ lines" }),
     assert_eq!(Probe::parse(&serde_json::to_vec(&nameless).unwrap()), None);
     assert_eq!(Probe::parse(b"[1]"), None);
     assert_eq!(Probe::parse(br#"{"release":"../x"}"#), None);
+}
+
+#[test]
+fn recovery_policy_windows_snapshot_cannot_override_newer_verified_limits() {
+    const OLD: &str = "0.31.13";
+    const NEW: &str = "0.31.14";
+    let (data, sys) = computer_of("snapshot-veto", true, &[], OLD, NEW, true);
+    std::fs::create_dir_all(&sys.own).unwrap();
+    let log = Log::new(None);
+    let keys = [key()];
+    let trust = releases::testing::trust(&keys);
+    let now = sys.world.now();
+    let file = data.update().join(crate::update::HELD_FILE);
+    let original = std::fs::read(&file).unwrap();
+    let (json, sig) = releases::envelope::decode(&original).unwrap();
+    let start = Held::verify_at(json, sig, trust, now).unwrap();
+    let ctx =
+        Ctx { data: &data, own: &sys.own, feed: &start.feed, log: &log, still: &|| true, check_launch: &|_| Ok(()) };
+    let check = || {
+        let c = recovery_choices(&ctx, trust, OLD, NEW, now);
+        (c.previous, c.removed)
+    };
+    assert_eq!(check(), (true, true));
+    let mut list = start.feed.clone();
+    list.sequence += 1;
+    list.min_supported = Some(NEW.into());
+    // A different signer cannot decide either installer.
+    std::fs::write(&file, envelope_of(&[9; 32], &releases::testing::co_signed(&list.canonical()))).unwrap();
+    assert_eq!(check(), (true, true));
+    node_holds(&data, &list, None);
+    assert_eq!(check(), (false, true));
+    std::fs::remove_file(&file).unwrap();
+    assert_eq!(check(), (false, true), "a withdrawn release stays blocked without the node file");
+    list.sequence += 1;
+    list.releases[1].files.truncate(1);
+    list.releases[1].files[0].name = "SHA256SUMS".into();
+    node_holds(&data, &list, None);
+    assert_eq!(check(), (false, true));
+    list.sequence += 1;
+    list.min_supported = Some("0.31.15".into());
+    node_holds(&data, &list, None);
+    assert_eq!(check(), (false, false));
+    std::fs::create_dir_all(&sys.own).unwrap();
+    std::fs::write(sys.own.join(LIST_FILE), envelope(&list)).unwrap();
+    std::fs::remove_file(&file).unwrap();
+    assert_eq!(check(), (false, false));
+    list.min_supported = None;
+    node_holds(&data, &list, None);
+    assert_eq!(check(), (false, false), "same newer sequence with different terms");
+    list.sequence += 1;
+    node_holds(&data, &list, None);
+    assert_eq!(check(), (true, true), "the newer list still identifies the compact release");
+    list.sequence += 1;
+    list.releases[1].software_id = format!("0x{}", "7".repeat(64));
+    node_holds(&data, &list, None);
+    assert_eq!(check(), (false, true), "a changed ID cannot reuse the old proof");
+    list.sequence += 1;
+    list.releases.truncate(1);
+    node_holds(&data, &list, None);
+    assert_eq!(check(), (false, true), "the prior release is gone");
+    std::fs::write(sys.own.join(RECOVERY_POLICY), b"broken").unwrap();
+    assert_eq!(check(), (false, false), "a damaged recovery list cannot authorize a fallback");
+}
+
+fn raise_minimum(sys: &Deb, data: &DataDir) {
+    let ids = sys.own.join("ids");
+    let mut list = feed(11, vec![release(B, program(&ids, B)), release(A, program(&ids, A))]);
+    list.min_supported = Some(B.into());
+    node_holds(data, &list, None);
+}
+
+#[test]
+fn recovery_policy_rechecks_the_signed_minimum_after_the_watch_and_package_wait() {
+    for wait in [false, true] {
+        let (data, mut sys) = computer("minimum-during-recovery", false, &[]);
+        if wait {
+            sys.at_recovery = Some(|sys| raise_minimum(sys, &DataDir::new(sys.lib.parent().unwrap().join("data"))));
+        } else {
+            sys.after_install = Some(raise_minimum);
+        }
+        run_once(&sys, &data, &[key()], &*sys.world).unwrap();
+        assert_eq!(*sys.calls.lock().unwrap(), [format!("keep {A}"), format!("install {B} over {A}")]);
+        assert_eq!(kept_of(&sys).floor, 11);
+        assert_eq!(result_of(&sys).outcome, sm::Outcome::Failed);
+        assert_eq!(std::fs::read(sys.lib.join("validator")).unwrap(), format!("the validator of {B}").as_bytes());
+    }
+}
+
+#[test]
+fn recovery_policy_rechecks_the_chain_day_after_the_package_wait() {
+    let (old, new) = ("0.1.0-rc.24", "0.1.0-rc.25");
+    let (data, mut sys) = computer_of("rollover-during-recovery", false, &[], old, new, false);
+    sys.at_recovery = Some(|sys| {
+        sys.world.world.lock().unwrap().now = u64::from(releases::assess::TDH_AGREE_FROM_DAY) * 86_400;
+    });
+    run_once(&sys, &data, &[key()], &*sys.world).unwrap();
+    assert_eq!(*sys.calls.lock().unwrap(), [format!("keep {old}"), format!("install {new} over {old}")]);
+    assert_eq!(result_of(&sys).outcome, sm::Outcome::Failed);
+}
+
+#[test]
+fn recovery_policy_rechecks_the_minimum_during_an_interrupted_install() {
+    let (data, mut sys) = computer("partial-minimum", false, &[]);
+    std::fs::create_dir_all(&sys.own).unwrap();
+    let mut k = Kept::default();
+    k.machine.phase = Phase::Installing { from: A.into(), to: B.into(), sha256: sha(&deb(B).1), at: 1 };
+    std::fs::write(sys.own.join(STATE_FILE), serde_json::to_vec(&k).unwrap()).unwrap();
+    std::fs::write(sys.lib.join("validator"), b"partial install").unwrap();
+    sys.at_recovery = Some(|sys| raise_minimum(sys, &DataDir::new(sys.lib.parent().unwrap().join("data"))));
+    run_once(&sys, &data, &[key()], &*sys.world).unwrap();
+    assert!(sys.calls.lock().unwrap().is_empty());
+    assert_eq!(kept_of(&sys).floor, 11);
+    assert!(matches!(kept_of(&sys).machine.phase, Phase::Installing { .. }));
 }
 
 /// The watch measures its ten minutes on a clock that never goes back:
@@ -2525,7 +2995,7 @@ fn first_release_repair_checks_the_previous_manifest_and_program() {
     let program = sys.installed_program();
     let log = Log::new(None);
     let list = feed(10, vec![release("0.31.12", self::program(&sys.lib, "0.31.12"))]);
-    let ctx = Ctx { data: &data, own: &sys.own, feed: &list, log: &log, still: &|| true };
+    let ctx = Ctx { data: &data, own: &sys.own, feed: &list, log: &log, still: &|| true, check_launch: &|_| Ok(()) };
     ctx.check_repair_program("0.31.12", &program).unwrap();
     std::fs::write(&program, b"not the old validator").unwrap();
     assert!(ctx.check_repair_program("0.31.12", &program).is_err());
@@ -2533,9 +3003,8 @@ fn first_release_repair_checks_the_previous_manifest_and_program() {
     assert!(ctx.check_repair_program("0.31.12", &program).is_err());
 }
 
-/// Only a partial first install may use an old list or finish a release
-/// the list now marks unsafe. It still needs both signatures and the exact
-/// file named in the install record.
+/// A partial first install may use an old list. The release must still
+/// be allowed, with both signatures and the exact file on record.
 fn interrupted_first(case: &str, stale: bool, unsafe_new: bool, can_restore: bool, expected: &[&str]) {
     let (old, new) = ("0.31.12", "0.31.13");
     let (data, sys) = computer_of(case, true, &[], old, new, false);
@@ -2546,6 +3015,9 @@ fn interrupted_first(case: &str, stale: bool, unsafe_new: bool, can_restore: boo
     let mut list = releases::Feed::parse(json).unwrap();
     if stale {
         sys.world.world.lock().unwrap().now = releases::time::parse_utc(&list.published).unwrap() + 31 * 86_400;
+    }
+    if case == "rule19" {
+        sys.world.world.lock().unwrap().now = 1_797_897_600;
     }
     let (name, bytes) = deb(new);
     let k = Kept {
@@ -2565,6 +3037,11 @@ fn interrupted_first(case: &str, stale: bool, unsafe_new: bool, can_restore: boo
         list.unsafe_versions = vec![releases::UnsafeVersion { version: new.into(), reason: "Update now.".into() }];
         std::fs::write(&held, envelope(&list)).unwrap();
     }
+    if case == "below-minimum" {
+        list.sequence += 1;
+        list.min_supported = Some("0.31.14".into());
+        std::fs::write(&held, envelope(&list)).unwrap();
+    }
     if case == "unsigned-repair" {
         let bare = envelope_of(&SECRET, &releases::pq::split(json).unwrap().unwrap().0);
         std::fs::write(sys.own.join(LIST_FILE), &bare).unwrap();
@@ -2577,16 +3054,20 @@ fn interrupted_first(case: &str, stale: bool, unsafe_new: bool, can_restore: boo
     run_with(&sys, &data, releases::testing::trust(&[key()]), &*sys.world.clone()).unwrap();
     assert_eq!(*sys.calls.lock().unwrap(), expected, "{case}");
     if expected.is_empty() {
+        if matches!(case, "unsafe-new" | "below-minimum") {
+            let log = std::fs::read_to_string(sys.own.join("updater.log")).unwrap();
+            assert!(log.contains("no longer allows 0.31.13") && log.contains("6529.io/validator"), "{log}");
+        }
+        if case == "rule19" {
+            let log = std::fs::read_to_string(sys.own.join("updater.log")).unwrap();
+            assert!(log.contains("no longer follows the chain") && log.contains("6529.io/validator"), "{log}");
+        }
         assert!(matches!(kept_of(&sys).machine.phase, Phase::Installing { .. }));
         return;
     }
     let (id, kind) = crate::software::software_id_of(&sys.installed_program(), crate::software::target(), "");
     assert_eq!(kind, crate::software::Kind::Release);
     assert_eq!(id, program(&tmp(&format!("{case}-whole")), if can_restore { old } else { new }));
-    if unsafe_new && !can_restore {
-        let log = std::fs::read_to_string(sys.own.join("updater.log")).unwrap();
-        assert!(log.contains("0.31.13 is marked unsafe"), "{log}");
-    }
 }
 
 #[test]
@@ -2596,8 +3077,9 @@ fn a_partial_first_install_can_finish_with_a_list_31_days_old() {
 }
 
 #[test]
-fn a_partial_first_install_prefers_the_saved_release_then_finishes_even_if_unsafe() {
-    interrupted_first("unsafe-new", false, true, false, &["install 0.31.13 over 0.31.12"]);
+fn a_partial_first_install_uses_only_an_allowed_release() {
+    interrupted_first("unsafe-new", false, true, false, &[]);
+    interrupted_first("below-minimum", false, false, false, &[]);
     interrupted_first("unsafe-back", false, true, true, &["back to 0.31.12"]);
 }
 
@@ -2969,4 +3451,210 @@ fn an_urgent_or_unsafe_list_cuts_through_the_probation() {
             assert!(matches!(kept_of(&sys).machine.phase, Phase::Probation { .. }), "{name}");
         }
     }
+}
+
+#[test]
+fn update_rule19_blocks_an_interrupted_first_install_that_no_longer_follows_the_chain() {
+    interrupted_first("rule19", true, false, false, &[]);
+}
+
+#[test]
+fn update_rule19_floor_tracks_the_carried_chain_one_schedule() {
+    let entries = chain_tx::schedule::decode_schedule_file(chain_node::release_schedule::CARRIED).unwrap();
+    let rule = entries.iter().find(|entry| entry.rule_version == 19).unwrap();
+    assert_eq!((rule.activation_slot, rule.activation_time_ms), (110_880, 1_797_897_600_000));
+    let day = u32::try_from(rule.activation_time_ms / 86_400_000).unwrap();
+    assert_eq!(day, releases::RULE_19_FROM_DAY);
+    assert_eq!(releases::chain_floor(day - 1), Some("0.1.0-rc.25"));
+    assert_eq!(releases::chain_floor(day), Some("0.31.18"));
+}
+
+#[test]
+fn update_rule20_refuses_an_old_installer_across_the_carried_switch() {
+    let entries = chain_tx::schedule::decode_schedule_file(chain_node::release_schedule::CARRIED).unwrap();
+    let rule = entries.iter().find(|entry| entry.rule_version == 20).unwrap();
+    assert_eq!((rule.activation_slot, rule.activation_time_ms), (133_920, 1_798_588_800_000));
+    let cut = rule.activation_time_ms / 1_000;
+    let day = u32::try_from(cut / 86_400).unwrap();
+    assert_eq!(day, releases::RULE_20_FROM_DAY);
+    assert_eq!(releases::chain_floor(day - 1), Some("0.31.18"));
+    assert_eq!(releases::chain_floor(day), Some("0.31.21"));
+
+    let old = "0.31.20";
+    let new = "0.31.21";
+    let (data, sys) = computer_of("rule20-launch", true, &[], old, new, true);
+    let keys = [key()];
+    let trust = releases::testing::trust(&keys);
+    let mut list = feed(11, vec![release(new, [2; 32]), release(old, [1; 32])]);
+    list.published = releases::time::format_utc(cut - 86_400);
+    node_holds(&data, &list, None);
+    let check = |when, version, action| check_launch(&data, &sys.own, &list, trust, when, version, action);
+    for action in [Launch::Install, Launch::GoBack(new)] {
+        assert!(check(cut - 1, old, action).is_ok());
+        assert!(check(cut, old, action).is_err());
+    }
+    assert!(check(cut, new, Launch::Install).is_ok());
+}
+
+#[test]
+fn update_rule19_windows_recovery_rechecks_both_copies_after_midnight() {
+    check_recovery_across_midnight(1_797_897_600, ["0.31.16", "0.31.17", "0.31.18", "0.31.19", "0.31.20"]);
+}
+
+#[test]
+fn update_rule20_windows_recovery_rechecks_both_copies_after_midnight() {
+    check_recovery_across_midnight(1_798_588_800, ["0.31.19", "0.31.20", "0.31.21", "0.31.22", "0.31.23"]);
+}
+
+fn check_recovery_across_midnight(cut: u64, versions: [&str; 5]) {
+    let [first, before, minimum, next, stricter] = versions;
+    let keys = [key()];
+    let trust = releases::testing::trust(&keys);
+    for (old, new, permitted) in
+        [(first, before, (false, false)), (before, minimum, (false, true)), (minimum, next, (true, true))]
+    {
+        let (data, sys) = computer_of("midnight-snapshot", true, &[], old, new, true);
+        let file = std::fs::read(data.update().join(crate::update::HELD_FILE)).unwrap();
+        let (json, sig) = releases::envelope::decode(&file).unwrap();
+        let start = Held::verify_at(json, sig, trust, sys.world.now()).unwrap();
+        assert!(!releases::assess::fresh_for_install(&start.feed, cut - 1));
+        std::fs::create_dir_all(&sys.own).unwrap();
+        let log = Log::new(None);
+        let ctx = Ctx {
+            data: &data,
+            own: &sys.own,
+            feed: &start.feed,
+            log: &log,
+            still: &|| true,
+            check_launch: &|_| Ok(()),
+        };
+        let check = |when| {
+            let c = recovery_choices(&ctx, trust, old, new, when);
+            (c.previous, c.removed)
+        };
+        assert_eq!(check(cut - 1), (true, true), "the interrupted job may use its stale signed snapshot");
+        assert_eq!(check(cut), permitted, "{old} or {new}");
+        let mut later = start.feed.clone();
+        later.sequence += 1;
+        later.published = releases::time::format_utc(cut);
+        later.releases[1].files.truncate(1);
+        later.releases[1].files[0].name = "SHA256SUMS".into();
+        node_holds(&data, &later, None);
+        assert_eq!(check(cut), permitted, "compact list with the same identity");
+        later.sequence += 1;
+        later.releases.truncate(1);
+        node_holds(&data, &later, None);
+        assert_eq!(check(cut), (false, permitted.1), "no predecessor on the new list");
+        later.sequence += 1;
+        later.min_supported = Some(stricter.into());
+        node_holds(&data, &later, None);
+        assert_eq!(check(cut), (false, false), "a stricter signed minimum still wins");
+    }
+}
+
+#[test]
+fn update_rule19_debian_rechecks_after_the_copy_and_the_recovery_lock() {
+    const CUT: u64 = 1_797_897_600;
+    for (old, new, rollback) in [("0.31.16", "0.31.17", false), ("0.31.17", "0.31.18", true)] {
+        let (data, mut sys) = computer_of("rule19-deb", false, &[], old, new, false);
+        let ids = sys.own.join("ids");
+        let mut f = feed(11, vec![release(new, program(&ids, new)), release(old, program(&ids, old))]);
+        f.published = releases::time::format_utc(CUT - 86_400);
+        node_holds(&data, &f, Some(new));
+        // Both clocks are well outside the daily vote hold.
+        sys.world.world.lock().unwrap().now = CUT - 10 * 3600;
+        if rollback {
+            sys.at_recovery = Some(|sys| sys.world.world.lock().unwrap().now = CUT + 14 * 3600);
+        } else {
+            sys.after_keep = Some(|sys, _| sys.world.world.lock().unwrap().now = CUT + 14 * 3600);
+        }
+        run_with(&sys, &data, releases::testing::trust(&[key()]), &*sys.world).unwrap();
+        let mut calls = vec![format!("keep {old}")];
+        if rollback {
+            calls.push(format!("install {new} over {old}"));
+            assert_eq!(result_of(&sys).outcome, sm::Outcome::Failed);
+        } else {
+            assert_eq!(kept_of(&sys).machine.phase, Phase::Idle);
+        }
+        assert_eq!(*sys.calls.lock().unwrap(), calls);
+        let installed = if rollback { new } else { old };
+        assert_eq!(
+            std::fs::read(sys.lib.join("validator")).unwrap(),
+            format!("the validator of {installed}").as_bytes()
+        );
+    }
+}
+
+#[test]
+fn update_rule19_rechecks_the_snapshot_and_current_list_before_launch() {
+    const CUT: u64 = 1_797_897_600;
+    let (data, sys) = computer_of("launch-window", true, &[], "0.31.17", "0.31.18", true);
+    let keys = [key()];
+    let trust = releases::testing::trust(&keys);
+    let mut list = feed(11, vec![release("0.31.18", [2; 32]), release("0.31.17", [1; 32])]);
+    list.published = releases::time::format_utc(CUT - 86_400);
+    node_holds(&data, &list, None);
+    let check = |when, v, action| check_launch(&data, &sys.own, &list, trust, when, v, action);
+    let back = Launch::GoBack("0.31.18");
+    assert!(check(CUT - 1, "0.31.17", back).is_ok());
+    assert!(check(CUT, "0.31.17", back).is_err());
+    assert!(check(CUT - 1, "0.31.17", Launch::Install).is_ok());
+    assert!(check(CUT, "0.31.17", Launch::Install).is_err());
+    assert!(check(CUT, "0.31.18", Launch::Install).is_ok());
+    assert!(check(CUT, "0.31.19", Launch::Install).is_err());
+    let mut newer = list.clone();
+    newer.min_supported = Some("0.31.18".into());
+    node_holds(&data, &newer, None);
+    assert!(check(CUT - 1, "0.31.17", back).is_err(), "the same sequence disagrees");
+    newer.sequence += 1;
+    node_holds(&data, &newer, None);
+    assert!(check(CUT - 1, "0.31.17", back).is_err(), "the signed minimum increased");
+    assert!(check(CUT, "0.31.18", Launch::Install).is_err(), "a changed offer needs a new plan");
+    newer.min_supported = None;
+    newer.releases[1].files[0].name = "SHA256SUMS".into();
+    node_holds(&data, &newer, None);
+    assert!(check(CUT - 1, "0.31.17", back).is_ok(), "same release in a compact list");
+    newer.releases[1].software_id = format!("0x{}", "8".repeat(64));
+    node_holds(&data, &newer, None);
+    assert!(check(CUT - 1, "0.31.17", back).is_err(), "different software at the same version");
+}
+
+#[test]
+fn a_failed_version_jump_can_restore_only_the_same_eligible_program() {
+    const NOW: u64 = 1_797_897_600;
+    let (data, sys) = computer_of("restore-jump", true, &[], "0.31.18", "0.31.20", true);
+    let keys = [key()];
+    let trust = releases::testing::trust(&keys);
+    let mut list =
+        feed(11, vec![release("0.31.20", [3; 32]), release("0.31.19", [2; 32]), release("0.31.18", [1; 32])]);
+    list.published = releases::time::format_utc(NOW - 1);
+    node_holds(&data, &list, None);
+    let check = |action| check_launch(&data, &sys.own, &list, trust, NOW, "0.31.18", action);
+    assert!(check(Launch::GoBack("0.31.20")).is_err());
+    assert!(check(Launch::Restore).is_ok());
+    let mut newer = list.clone();
+    newer.sequence += 1;
+    newer.min_supported = Some("0.31.19".into());
+    node_holds(&data, &newer, None);
+    assert!(check(Launch::Restore).is_err());
+    newer.min_supported = None;
+    newer.releases[2].software_id = format!("0x{}", "8".repeat(64));
+    node_holds(&data, &newer, None);
+    assert!(check(Launch::Restore).is_err());
+}
+
+#[test]
+fn recovery_obeys_the_original_minimum_even_without_a_newer_list() {
+    let (data, sys) = computer_of("snapshot-minimum", true, &[], "0.31.18", "0.31.19", true);
+    let keys = [key()];
+    let trust = releases::testing::trust(&keys);
+    let log = Log::new(None);
+    let file = std::fs::read(data.update().join(crate::update::HELD_FILE)).unwrap();
+    let (json, sig) = releases::envelope::decode(&file).unwrap();
+    let mut snapshot = Held::verify_at(json, sig, trust, sys.world.now()).unwrap().feed;
+    snapshot.min_supported = Some("0.31.20".into());
+    node_holds(&data, &snapshot, None);
+    let ctx = Ctx { data: &data, own: &sys.own, feed: &snapshot, log: &log, still: &|| true, check_launch: &no_launch };
+    let choices = recovery_choices(&ctx, trust, "0.31.18", "0.31.19", 1_797_897_600);
+    assert!(!choices.previous && !choices.removed);
 }

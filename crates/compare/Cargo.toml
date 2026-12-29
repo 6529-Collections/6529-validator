@@ -1,18 +1,18 @@
 [package]
 name = "compare"
-version = "0.31.18"
-description = "Comparison with 6529.io's TDH for validator v1: the typed blind gate, strict upload parsers behind it, Arweave fetching that verifies the uploader's signed transaction, field comparison, the classification ladder with the legacy order emulation for T1, and TDH_CLEAN"
+version = "0.31.21"
+description = "Signer-state checks, digests and HTTPS interfaces, with a standalone tool for historical TDH analysis"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
 
 [features]
-default = []
-# A blocking HTTPS client (ureq with rustls and the webpki roots) for the
-# opt-in API source, the manual run and live tests. The default build ships
-# no HTTP client: the binary plugs its own `Fetcher` (Tor) into the crate.
-http = ["dep:ureq"]
+default = ["analysis"]
+# Parsing and comparing external TDH data belongs to standalone tools.
+analysis = []
+# Optional HTTPS client for the standalone tool and live tests only.
+http = ["dep:ureq", "analysis"]
 
 [dependencies]
 tdh-core = { path = "../tdh-core" }
@@ -32,3 +32,22 @@ flate2 = "=1.1.10"
 [[example]]
 name = "manual-compare"
 path = "examples/manual_compare.rs"
+required-features = ["analysis"]
+
+# These tests use the standalone tool's upload readers. The default test
+# run includes all four. The node's minimal library has no upload readers.
+[[test]]
+name = "arweave"
+required-features = ["analysis"]
+
+[[test]]
+name = "classes"
+required-features = ["analysis"]
+
+[[test]]
+name = "compile_fail"
+required-features = ["analysis"]
+
+[[test]]
+name = "upload_fixtures"
+required-features = ["analysis"]

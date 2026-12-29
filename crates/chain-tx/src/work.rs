@@ -1181,6 +1181,9 @@ pub fn base_op_work_in(op_type: u16, rules: &Rules) -> Option<u64> {
             };
             return Some(v6_op_work(p.read(), p.absent(), &[V6Signer::Wallet], own, compute));
         }
+        if let Some(start) = mirror::start(op_type, rules) {
+            return Some(start);
+        }
         if rules.direct_orders() && matches!(op_type, 0x1420 | 0x1421) {
             return Some(crate::market_orders::base_cost(op_type));
         }
@@ -1197,6 +1200,9 @@ pub fn base_op_work_in(op_type: u16, rules: &Rules) -> Option<u64> {
         // P61 5.4. Use a wallet envelope once. These costs are separate
         // from the signature checks, policy reads and state growth.
         let cap = row.work_at(quote);
+        if market::catalogue::priced(op_type, rules) {
+            return Some(market::catalogue::fixed(op_type, cap, None));
+        }
         if op_type == crate::champion_lifecycle::DISSOLVE && rules.joint_19() {
             if !champions::closure(rules) {
                 return None;
@@ -1612,7 +1618,7 @@ pub fn ptdh_op_work(op_type: u16, p: &Prices) -> Option<u64> {
 /// compute, as 5.4 states them; the same in both rule sets, as every row
 /// but BALANCE_TRANSFER's. An address account's SETTLEMENT_REQUEST or
 /// VOTE_RELEASE keeps the wallet's price.
-fn row7_op_work(op_type: u16) -> Option<u64> {
+pub(crate) fn row7_op_work(op_type: u16) -> Option<u64> {
     Some(match op_type {
         // No own read; compute 20,000.
         code::GROUP_CREATE => 45_700,
@@ -1704,7 +1710,7 @@ impl Stored {
 /// `isMember` 68 reads (Group, GroupDef, 16 wallets, 17 for each stored
 /// list, one for each of 16 clauses), `isManager` 69 (its ADMIN grant
 /// first) and `isModerator` 70 (its MODERATOR grant last).
-fn membership_worst(rules: &Rules) -> (u64, u64, u64) {
+pub(crate) fn membership_worst(rules: &Rules) -> (u64, u64, u64) {
     let r = rules.prices().read;
     (68 * r, 69 * r, 70 * r)
 }
@@ -1867,6 +1873,22 @@ pub fn admission_op_work_stored(op: &Op, rules: &Rules, stored: &Stored) -> Opti
 /// IDENTITY_JOIN's handler still reads p's AccountPolicy under the rule,
 /// whatever p holds. Step 9's bound reads it (`admission_bound_stored`).
 fn admission_op_work_held(op: &Op, rules: &Rules, stored: &Stored, has_policy: bool) -> Option<u64> {
+    let base = admission_op_work_held_core(op, rules, stored, has_policy)?;
+    let extra = trial_bounds::extra(op, rules).0;
+    base.checked_add(extra)
+}
+
+fn admission_op_work_held_core(op: &Op, rules: &Rules, stored: &Stored, has_policy: bool) -> Option<u64> {
+    if let Op::Devnet(b) = op {
+        if b.work_version().is_some() || crate::beyond::DIRECT.contains(&op.code()) {
+            if !crate::actions::active(rules) || !rules.accepts_op(op.code(), op.version()) {
+                return None;
+            }
+            let base = operation_base(op, rules)?;
+            let extra = crate::beyond::admission_extra(op.code(), b.value(), rules)?;
+            return base.checked_add(extra);
+        }
+    }
     if let Op::MixedRequest(o) = op {
         return if rules.accepts_op(op.code(), 1) { Some(o.bounds(rules)?.1) } else { None };
     }
@@ -1876,7 +1898,7 @@ fn admission_op_work_held(op: &Op, rules: &Rules, stored: &Stored, has_policy: b
         }
     }
     if matches!(op, Op::NetworkCreate(_) | Op::ProposalApprove2(_) | Op::ProposalExecute2(_))
-        && (!matches!(rules.version, 19 | 20) || !crate::network::OPS.iter().all(|&(k, v)| rules.runs(k, v)))
+        && (!matches!(rules.joint_version(), 19 | 20) || !crate::network::OPS.iter().all(|&(k, v)| rules.runs(k, v)))
     {
         return None;
     }
@@ -2214,6 +2236,9 @@ fn admission_before_ptdh(op: &Op, rules: &Rules, stored: &Stored) -> Option<u64>
     }
     let base = operation_base(op, rules)?;
     if let Op::Devnet(body) = op {
+        if let Some(bound) = mirror::bound(op.code(), rules) {
+            return Some(bound);
+        }
         if op.code() == crate::champion_anchor::CODE {
             if !crate::champion_anchor::enabled(rules) {
                 return None;
@@ -2326,6 +2351,9 @@ fn admission_before_ptdh(op: &Op, rules: &Rules, stored: &Stored) -> Option<u64>
                 return None;
             }
             let d = rights::Declaration::parse(body.value(), rules).ok()?;
+            if crate::actions::active(rules) && (d.vaultable || d.distribution.is_some()) {
+                return base.checked_add(rights::class_reads(d.vaultable) * p.read());
+            }
             if d.recipe {
                 return base.checked_add(2 * p.read());
             }
@@ -2401,7 +2429,7 @@ fn admission_before_ptdh(op: &Op, rules: &Rules, stored: &Stored) -> Option<u64>
             base + PAYOUT_PER_ACCOUNT * n(o.recipients.iter().filter(|r| r.kind == RECIPIENT_PRINCIPAL).count())
         }
         Op::PendingClaim(o) => base + CLAIM_PER_ITEM * n(o.pending_ids.len()),
-        Op::NetworkCreate(o) => crate::network::create_work(o.creator_indices.len()) + o.action.guard_work(),
+        Op::NetworkCreate(o) => crate::network::create_work(o.creator_indices.len()) + o.action.guard_work_in(rules),
         Op::ProposalApprove2(o) => o.admission(rules.max_roster_keys),
         Op::ProposalExecute2(_) => crate::network::execute_bound(rules).0,
         Op::ProposalCreate(_) => base + POLICY_READ_MAX,
@@ -2582,6 +2610,20 @@ pub fn signatures_work(sigs: &[SigEntry]) -> Option<u64> {
 /// as PENDING_CLAIM's. So an admitted transfer fails in its handler only
 /// with 0x2901 or 0x1007 (CHAIN-SPEC 1.3).
 pub fn handler_bound_bytes_under(op: &Op, rules: &Rules) -> u64 {
+    let base = handler_bound_bytes_under_core(op, rules);
+    let extra = trial_bounds::extra(op, rules).1;
+    base + extra
+}
+
+fn handler_bound_bytes_under_core(op: &Op, rules: &Rules) -> u64 {
+    if let Op::Devnet(b) = op {
+        if crate::actions::active(rules) && matches!(op.code(), 0x1845 | 0x1849) {
+            return b.row().state_bytes() + crate::beyond::court::admission_extra(op.code(), b.value()).1;
+        }
+        if b.work_version().is_some() && crate::actions::active(rules) {
+            return b.row().state_bytes();
+        }
+    }
     match op {
         // A created asset's credit is never held (1.18, the network
         // draft E): a fresh recipient's 564, as rule version 1's.
@@ -2666,6 +2708,18 @@ pub fn handler_bound_bytes_under(op: &Op, rules: &Rules) -> u64 {
             _ => 0,
         },
         Op::Devnet(body) if body.is_class_add_v2() && rules.private_identity_class() => {
+            if crate::actions::active(rules) {
+                if let Ok(c) = crate::nft_rights::Declaration::parse(body.value(), rules) {
+                    if c.distribution.is_some() {
+                        // Pot, list entry and the first count.
+                        return nft::CLASS_BYTES + 218 + 110 + 78;
+                    }
+                    if c.vaultable {
+                        // Composition is a bit in the class terms (0x1741).
+                        return identity::class_bytes();
+                    }
+                }
+            }
             if crate::nft_rights::Declaration::parse(body.value(), rules).is_ok_and(|d| d.recipe) {
                 nft::CLASS_BYTES
             } else {
@@ -2691,6 +2745,9 @@ pub fn handler_bound_bytes_under(op: &Op, rules: &Rules) -> u64 {
         Op::Devnet(body) => {
             use crate::nft_rights::{declarations_enabled, CITE, COMPOSE};
             match body.row().code {
+                // A standing claim credits one bound wallet across all items.
+                // Its first credit can also assign an ADDRESS number.
+                crate::standing::CLAIM if crate::actions::active(rules) => CLAIM_HANDLER_STATE_BYTES,
                 // Header, bps, flag, count, then 16 slots of four class references.
                 COMPOSE if declarations_enabled(rules) => 34 + 64 + 11 + 16 * (5 + 4 * 33),
                 // Header, count, then 16 (relation, work) pairs.
@@ -2698,6 +2755,8 @@ pub fn handler_bound_bytes_under(op: &Op, rules: &Rules) -> u64 {
                 c if rules.direct_orders() && matches!(c, 0x1420 | 0x1421) => {
                     crate::market_orders::state_bytes(c, body.value())
                 }
+                // An auction can reserve all eight pooled lots until release.
+                0x1422 if crate::actions::active(rules) => body.row().state_bytes() + 34 + 64 + 4 + market::HIGH_BYTES,
                 crate::nft_rights::LOCK if rules.joint_19() => 265,
                 crate::nft_rights::SET if rules.private_set() => 185 + 32 * u64::from(rules.max_set_members),
                 crate::nft_rights::GRANT if rules.private_display() || rules.private_book() => {
@@ -2826,7 +2885,12 @@ pub mod escrow;
 pub mod eth;
 pub mod lifecycle;
 pub mod market;
+mod trial_bounds;
+pub use trial_bounds::NftQuotes;
+pub mod mirror;
 pub mod nft;
+#[cfg(test)]
+mod registered;
 pub mod wallet_pool;
 
 /// NF3: first-write replaces the present header read by an absent one.
@@ -2843,7 +2907,32 @@ pub(crate) mod authority;
 
 /// Use the signed version to distinguish pooled rights from numbered rights.
 pub fn operation_base(op: &crate::ops::Op, rules: &crate::rules::Rules) -> Option<u64> {
+    if crate::actions::HIGH_FILLS.contains(&(op.code(), op.version())) && !rules.accepts_op(op.code(), op.version()) {
+        return None;
+    }
+    if let Op::ModelRegister(o) = op {
+        if crate::actions::model_panel::enabled(o, rules) {
+            // As for each of the four model reads, reserve one present
+            // lookup for the pinned kind, even if the handler refuses.
+            return base_op_work_in(op.code(), rules)?.checked_add(rules.prices().read());
+        }
+    }
+    if let Some(base) = crate::beyond::roles::nominal(op.code()) {
+        return (crate::actions::active(rules) && rules.accepts_op(op.code(), op.version())).then_some(base);
+    }
+    if crate::beyond::VERSIONS.contains(&(op.code(), op.version())) {
+        return (crate::actions::active(rules) && rules.accepts_op(op.code(), op.version()))
+            .then(|| crate::beyond::version_bounds(op.code()).map(|v| v.0))
+            .flatten();
+    }
     if let Op::Devnet(body) = op {
+        if matches!(op.code(), 0x1422 | 0x142b) && market::catalogue::priced(op.code(), rules) {
+            // The signed form identifies the queue prepayment.
+            let nominal = crate::market_ext::op_work(op.code())?;
+            return rules
+                .accepts_op(op.code(), op.version())
+                .then(|| market::catalogue::fixed(op.code(), nominal, Some(body.fields())));
+        }
         if op.code() == crate::champion_governance::VOTE && (body.is_vote_advance() || rules.joint_19()) {
             if body.is_vote_advance() {
                 crate::champion_governance::advance(body.value()).ok()?;
@@ -3314,9 +3403,15 @@ pub fn admission_bound_by(
     } else {
         op_work
     };
-    // M-C counts only opWork in addition to the envelope at admission.
-    // The meter still charges actual growth for the journal as a whole.
-    let bytes = if rules.direct_orders3() && matches!(op.code(), 0x1420 | 0x1421) { 0 } else { bytes };
+    // M-C and NF2b.4 BASKET_FILL count only opWork in addition to the
+    // envelope. The meter still charges actual growth on every write.
+    let bytes = if (rules.direct_orders3() && matches!(op.code(), 0x1420 | 0x1421))
+        || (op.code() == 0x142c && market::catalogue::active(rules))
+    {
+        0
+    } else {
+        bytes
+    };
     // NF4 and NF6 charge state at execution. Only their opWork and
     // normal envelope costs enter the admission minimum.
     let bytes = if (crate::nft_rights::composition_profile(rules) && matches!(op.code(), 0x144b..=0x144e))
@@ -3634,6 +3729,7 @@ pub struct TrialQuotes {
     recipe_output: u64,
     /// Direct-mandate compute only. Read, commit and policy-byte charges are separate.
     pub(crate) shared_mandate_base: u64,
+    mirror: mirror::Charges,
     pub personal_create_bytes: u64,
 }
 
@@ -3685,6 +3781,18 @@ impl TrialQuotes {
         custody_attest: 13_200,
         recipe_output: 70_000,
         shared_mandate_base: 250_000,
+        // NF6.4. Two Owned counters on each route, and two address
+        // bindings on return. The append also pays the active queue cost.
+        mirror: mirror::Charges {
+            export: 26_000 + 2_000,
+            take: 15_000 + 2_000 + 1_000,
+            reclaim: 15_000 + 2_000,
+            append: 14_300,
+            sent_count: 1_500,
+            split_payment: 1_500,
+            settle: 1_000,
+            expiry: 6_400 + 14_000,
+        },
         personal_create_bytes: (34 + 205) + (67 + 20) + (3 + 28) + (11 + 12) + (19 + 50) + 5 * LEAF_OVERHEAD,
     };
 }

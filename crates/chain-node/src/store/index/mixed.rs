@@ -230,7 +230,7 @@ impl Selected {
     fn matches(&self, tx: &SignedTx, rules: &Rules) -> bool {
         let h = &tx.header;
         let row = &self.tx;
-        matches!(rules.version, 19 | 20)
+        matches!(rules.joint_version(), 19 | 20)
             && rules.joint_19()
             && rules.accepts_op(MIXED_REQUEST, VERSION)
             && tx.op_type == MIXED_REQUEST

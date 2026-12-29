@@ -1,6 +1,6 @@
 //! The bodies of this node's reports (P53 §7.5, ARCHITECTURE.md §2.8):
-//! one CycleReport per key per cycle, and one CompareReport per key once the
-//! comparison with 6529.io ran.
+//! one CycleReport per key per cycle. Retain the CompareReport format for
+//! reports from older software.
 
 use crate::labels::Labels;
 use node_api::types::{CycleHeader, DualRunReport, SourceEvidence};
@@ -52,13 +52,15 @@ pub fn cycle_report_body(
         CycleStatus::NotSigned(_) if mismatch => CycleStatus::NotSigned(NotSignedReason::DualRunMismatch),
         s => s,
     };
-    let dual_run = match (status, computed) {
-        // A NOT_SIGNED report states a mismatch only with that reason.
-        (CycleStatus::NotSigned(r), Some(c)) if r != NotSignedReason::DualRunMismatch && !mismatch => {
-            c.dual_run.outcome
+    let (dual_run, implementations) = match (status, computed) {
+        (_, Some(c)) => (c.dual_run.outcome, c.dual_run.implementations),
+        // Both programs ran, but only program B produced a result. There
+        // is no core header, history or diagnostic record to attach.
+        (CycleStatus::NotSigned(NotSignedReason::DualRunMismatch), None) => {
+            use protocol::messages::implementations::{PROGRAM_B, RUST_CORE};
+            (DualRun::Mismatch, RUST_CORE | PROGRAM_B)
         }
-        (_, Some(c)) => c.dual_run.outcome,
-        (_, None) => DualRun::NotRun,
+        (_, None) => (DualRun::NotRun, 0),
     };
     CycleReportBody {
         status,
@@ -69,7 +71,7 @@ pub fn cycle_report_body(
             .map(|c| c.source.source_text.clone())
             .unwrap_or_default(),
         software_id,
-        implementations: computed.map_or(0, |c| c.dual_run.implementations),
+        implementations,
         dual_run,
         history: computed.map(|c| c.history),
         diagnostics: computed.map(|c| c.diagnostics),
@@ -174,7 +176,7 @@ pub(crate) mod tests {
         check(cycle_report_body(CycleStatus::Signed, Some(&c), &l, id)).unwrap();
         check(cycle_report_body(CycleStatus::NotSigned(NotSignedReason::NotGranted), Some(&c), &l, id)).unwrap();
         check(cycle_report_body(CycleStatus::NotSigned(NotSignedReason::WaitingFinality), None, &l, id)).unwrap();
-        // Nothing computed, INPUT_INVALID: the core's own no-result and a
+        // Nothing computed, INPUT_INVALID: both programs rejecting input and a
         // server's answers that didn't pass the checks give this one body.
         // Its bytes are pinned: the updater tells the two apart from the
         // record alone, and no report changes. Pinned with a fixed software
@@ -190,6 +192,17 @@ pub(crate) mod tests {
             "the body's bytes changed"
         );
         check(none).unwrap();
+        // Only program B produced a result. Preserve the mismatch without
+        // inventing a core header or a signable cycle.
+        let reason = CycleStatus::NotSigned(NotSignedReason::DualRunMismatch);
+        let missing_core = cycle_report_body(reason, None, &l, id);
+        assert_eq!(missing_core.status, reason);
+        assert_eq!(missing_core.dual_run, DualRun::Mismatch);
+        assert_eq!(missing_core.implementations, RUST_CORE | PROGRAM_B);
+        assert!(missing_core.header.is_none());
+        assert!(missing_core.history.is_none());
+        assert!(missing_core.diagnostics.is_none());
+        check(missing_core).unwrap();
         // A mismatch forces its reason.
         let m = computation(7, DualRun::Mismatch);
         let b = cycle_report_body(CycleStatus::NotSigned(NotSignedReason::NotGranted), Some(&m), &l, id);

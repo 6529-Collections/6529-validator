@@ -397,14 +397,14 @@ fn the_deletion_block_counts_below_the_settles() {
 /// Rule version 12's entry values counted jointly, as the reference counts
 /// them for comparison (`ruleVersion12Entry`), 8,008: no clean-up of the
 /// Ethereum input's and no marks' clean-up below rule version 13, and no
-/// opening records at any rule version but 13 and 18: not at 14, 17 or the
-/// switch, 20.
+/// opening records at any rule version but 13 and 18: not at 14, 17, 19 or
+/// the switch.
 #[test]
 fn below_and_after_rule_version_13() {
     let r12 = row12();
     let (total, j) = commit_joint::joint_commit_records(&r12, true);
     assert_eq!((total, j.free, j.shared, j.opening), (8_008, 274, 21, 0));
-    for v in [14, 17, 19, 20] {
+    for v in [14, 17, 19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
         assert_eq!(commit_joint::joint_commit_records(&at(v, 1, 6_293), true).1.opening, 0, "rule version {v}");
     }
     assert_eq!(commit_joint::joint_commit_records(&at(18, 1, 6_293), true).1.opening, 1);

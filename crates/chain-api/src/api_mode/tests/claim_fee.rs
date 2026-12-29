@@ -29,10 +29,10 @@ fn claims() -> [J; 3] {
 
 #[test]
 fn only_claims_paid_from_the_proceeds_omit_the_account() {
-    for version in [19, 20] {
+    for version in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
         let mut rules = Rules::rule19_devnet(NID);
-        if version == 20 {
-            rules.version = 20;
+        if version == chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION {
+            rules.version = chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
             rules.currency_asset = chain_tx::ids::asset_6529();
         }
         let [standing, currency, asset] = claims();

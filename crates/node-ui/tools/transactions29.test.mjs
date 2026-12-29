@@ -74,7 +74,7 @@ test("the top menu shows Transactions, after Identity, on every bar and list", (
   assert.match(NAV_RS, /Tab \{ route: "\/transactions", key: "transactions", label: "Transactions" \},/);
   assert.match(NAV_RS, /pub const TABS: \[Tab; 9\]/);
   // the top bar and ≡'s list draw every entry of nav.js
-  assert.match(APP, /h\("nav\.nav", \{ "aria-label": "Screens" \}, TABS\.map\(tab\)\)/);
+  assert.match(APP, /h\("nav\.nav", \{ "aria-label": tr\("Screens"\) \}, TABS\.map\(tab\)\)/);
   const menu = L.navMenu({ on: "transactions", pages: N.TABS.map((t) => L.h("a", { href: t.route }, t.label)), app: false, open: true, close() {} });
   assert.ok(all(menu, "a").some((a) => a.getAttribute("href") === "/transactions" && textOf(a) === "Transactions"));
   // the phone: under More, with its glyph, marked while it is the page
@@ -298,7 +298,7 @@ test("Add a delegation opens empty: no unsigned choice from an earlier visit com
   a.click();
   assert.deepEqual(S.idf.form, {}, "the earlier visit's broad choice is gone");
   // and Identity's own Add a delegation does the same
-  assert.match(src("../assets/identity.js"), /btn\("Add a delegation", \{ href: "\/identity\/delegations\/add", cls: `btn-sm btn-ghost \$\{cls\}`, icon: "plus", on: \(\) => resetIdentityFlow\(S\) \}\)/);
+  assert.match(src("../assets/identity.js"), /btn\(tr\("Add a delegation"\), \{ href: "\/identity\/delegations\/add", cls: `btn-sm btn-ghost \$\{cls\}`, icon: "plus", on: \(\) => resetIdentityFlow\(S\) \}\)/);
 });
 
 test("Send's screen sits under Transactions", () => {
@@ -312,7 +312,7 @@ test("Send's screen sits under Transactions", () => {
   assert.equal(sent.tab, "account");
   const SEND = src("../assets/send.js");
   assert.doesNotMatch(SEND, /Back to Awards|Back to Account/);
-  assert.equal((SEND.match(/btn\(`Back to \$\{BALANCE_TAB\}`, \{ href: "\/account"/g) || []).length, 5);
+  assert.equal((SEND.match(/btn\(tr`Back to \$\{tr\(BALANCE_TAB\)\}`, \{ href: "\/account"/g) || []).length, 5);
   assert.equal(L.backParent("/awards/send"), "/transactions");
   // a sent transfer's own page goes back to the list it is on
   assert.equal(L.backParent("/awards/send/0xa3d9"), "/account");

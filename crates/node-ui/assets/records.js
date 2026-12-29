@@ -1,3 +1,4 @@
+import { tr } from "./language.js";
 // Transaction records (0.29.0; 29 Nov 2026: every transaction type
 // gets "a beautiful explanatory transaction record"). One record for any
 // transaction the node shows: what it does in one sentence of plain words,
@@ -153,7 +154,7 @@ const delegateWords = (t, did) => {
 // wallet" for none decoded yet.
 const renounceWords = (t, did) => {
   const w = opOf(t).wallet;
-  return `${did ? "stopped" : "stop"} signing for ${typeof w === "string" && w ? `wallet ${short(w)}` : "a wallet"}`;
+  return tr`${did ? "stopped" : "stop"} signing for ${typeof w === "string" && w ? `wallet ${short(w)}` : "a wallet"}`;
 };
 // A delayed payment's words, by its decoded action (chain-api tx_ops.rs
 // payment_hold): delayed, for the wallet to send later itself, or
@@ -369,10 +370,10 @@ export function fillOutcomeWords(t, ctx = {}) {
   const o = f.outcome;
   if (o && o.bought) {
     const back = /^\d+$/.test(String(o.back)) && BigInt(String(o.back)) > 0n ? ` The other ${priced(o.back, ctx)} of its most came back.` : "";
-    return `Bought ${o.units} at ${priced(o.price, ctx)} each.${back}`;
+    return tr`Bought ${o.units} at ${priced(o.price, ctx)} each.${back}`;
   }
-  if (o) return "Bought nothing. All of it came back.";
-  return `Decided in block ${Number(t.block.height).toLocaleString("en-US")}. This validator keeps bid results only for blocks it ran since it last started.`;
+  if (o) return tr("Bought nothing. All of it came back.");
+  return tr`Decided in block ${Number(t.block.height).toLocaleString("en-US")}. This validator keeps bid results only for blocks it ran since it last started.`;
 }
 
 // The operation's own fields, when the node read them from the block (a
@@ -403,7 +404,7 @@ function detailWords(t, done) {
   const o = opNamed(t, "profile_statement_set");
   if (!o) return ["set a detail on {its} identity"];
   const k = typeOf(o.statement_type);
-  const what = k ? `{its} ${k.noun}` : `a detail of type ${Number(o.statement_type)}`;
+  const what = k ? `{its} ${k.noun}` : tr`a detail of type ${Number(o.statement_type)}`;
   const verb = Number(o.version) === 0 ? (done ? "added " : "add ") : done ? "changed " : "change ";
   return [verb, what, o.set_by === "device" ? ", set by a signed-in device" : ""];
 }
@@ -418,7 +419,7 @@ const pauseOf = (t) => { const p = t.op && t.op.type === "provider_update" ? t.o
 // SERVING_GRANT: a provider's own list, or one another account posted for it.
 function keysWords(t, post, set) {
   const op = t.op && t.op.type === "serving_grant" ? t.op : null, account = op && typeof op.provider === "string" ? lc(op.provider) : null;
-  if (account && account !== lc(t.from)) return [`${post} serving keys for `, who(account, null)];
+  if (account && account !== lc(t.from)) return [tr`${post} serving keys for `, who(account, null)];
   return [`${set} {its} serving keys`];
 }
 
@@ -452,11 +453,11 @@ function lockWords(o, done, t, ctx) {
   return [`${vb(done, "sent", "send")} ${exact(o.amount)}${ctx.unit ? ` ${ctx.unit}` : ""} to ${ethAt(o) ? `${ethAt(o)} on Ethereum` : "Ethereum"}`];
 }
 function burnWords(o, done) {
-  return ethAt(o) ? [`${vb(done, "withdrew", "withdraw")} some of an asset to ${ethAt(o)} on Ethereum`] : null;
+  return ethAt(o) ? [tr`${vb(done, "withdrew", "withdraw")} some of an asset to ${ethAt(o)} on Ethereum`] : null;
 }
 function refundWords(o, done) {
   if (!/^\d+$/.test(String(o.transfer))) return null;
-  return [`${vb(done, "returned", "return")} unfinished Ethereum transfer ${tdhText(String(o.transfer))} to its sender`];
+  return [tr`${vb(done, "returned", "return")} unfinished Ethereum transfer ${tdhText(String(o.transfer))} to its sender`];
 }
 // A type a wallet starts its sentence with, where the node names it
 // (`wallet`): the joining, leaving or keeping wallet; else `bare`'s words.
@@ -464,7 +465,7 @@ function walletFirst(type, bare) { return (t) => { const o = opNamed(t, type); r
 // IDENTITY_KEEP: a named wallet votes to keep its identity together.
 function keepWords(t, verb) {
   const o = opNamed(t, "identity_keep");
-  return o && typeof o.wallet === "string" ? [`${verb} to keep `, IDENTITY(t), " together"] : [`${verb} to keep it together`];
+  return o && typeof o.wallet === "string" ? [tr`${verb} to keep `, IDENTITY(t), " together"] : [tr`${verb} to keep it together`];
 }
 const vb = (done, past, now) => (done ? past : now);
 const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
@@ -479,14 +480,14 @@ const unitWords = (ctx) => (ctx && ctx.unit ? ` ${ctx.unit}` : "");
 
 // IDENTITY_CREATE with a handle (before rule version 8; after it, a
 // handle is claimed apart).
-function createWords(o, done) { return handleWords(o.handle) ? [`${vb(done, "created", "create")} an identity with the handle ${handleWords(o.handle)}`] : null; }
+function createWords(o, done) { return handleWords(o.handle) ? [tr`${vb(done, "created", "create")} an identity with the handle ${handleWords(o.handle)}`] : null; }
 // PROFILE_REPLACE with no document clears what the identity shows.
 function profileWords(o, done) { return o.doc_cid === null ? [`${vb(done, "cleared", "clear")} what {its} identity shows`] : null; }
 // HANDLE_CLAIM: a first handle, or a change from the one before.
 function claimWords(o, done) {
   const now = handleWords(o.handle), was = handleWords(o.previous);
   if (!now) return null;
-  return was ? [`${vb(done, "changed", "change")} {its} handle from ${was} to ${now}`] : [`${vb(done, "claimed", "claim")} the handle ${now}`];
+  return was ? [`${vb(done, "changed", "change")} {its} handle from ${was} to ${now}`] : [tr`${vb(done, "claimed", "claim")} the handle ${now}`];
 }
 // A policy's members, counted: an identity's or a shared wallet's
 // (version 1) by its wallets; a wallet's own rules (version 2, rule
@@ -496,7 +497,7 @@ function membersWords(o, wallets = "wallet") {
   if (Number(o.version) !== 2) return count(o.members.length, wallets, `${wallets}s`);
   const helpers = o.members.filter((m) => m && m.kind_name === "helper").length;
   const signers = count(o.members.length - helpers, "signer", "signers");
-  return helpers ? `${signers} and ${count(helpers, "recovery helper", "recovery helpers")}` : signers;
+  return helpers ? tr`${signers} and ${count(helpers, "recovery helper", "recovery helpers")}` : signers;
 }
 // A wallet's everyday payments a day, where its rules have the class.
 function dailyWords(o, ctx) {
@@ -507,16 +508,16 @@ function dailyWords(o, ctx) {
 function rulesSetWords(o, done, t, ctx) {
   const m = membersWords(o);
   if (!m) return null;
-  return [`set new signing rules with ${m}${dailyWords(o, ctx)}${done ? "; a looser rule waits before it applies" : ""}`];
+  return [tr`set new signing rules with ${m}${dailyWords(o, ctx)}${done ? "; a looser rule waits before it applies" : ""}`];
 }
 // RECOVERY_START: the rules it recovers to.
 function recoveryWords(o, done) {
   const m = membersWords(o);
   if (!m) return null;
-  return [done ? `started a recovery to new signing rules with ${m}, which waits before it applies` : `start a recovery to new signing rules with ${m}`];
+  return [done ? tr`started a recovery to new signing rules with ${m}, which waits before it applies` : tr`start a recovery to new signing rules with ${m}`];
 }
 // SHARED_CREATE: how many members it starts with.
-function sharedWords(o, done) { const m = membersWords(o, "member"); return m ? [`${vb(done, "created", "create")} a shared wallet with ${m}`] : null; }
+function sharedWords(o, done) { const m = membersWords(o, "member"); return m ? [tr`${vb(done, "created", "create")} a shared wallet with ${m}`] : null; }
 // POLICY_CANCEL by its kind: a waiting change to the rules, a recovery, a
 // proposed payment. Kind 4 (the control rule, rule version 11) is F5's.
 const CANCELS = {
@@ -617,7 +618,7 @@ function ratingWords(o, done) {
   const to = o.target_kind === "identity" && typeof o.target === "string" ? who(o.target, null) : o.target_kind === "wave" ? "a wave" : null;
   if (!NUMBER.test(v) || !m || !to) return null;
   const what = `${m}${m === "REP" && typeof o.category_name === "string" && o.category_name ? ` for ${o.category_name}` : ""}`;
-  if (v === "0") return [vb(done, "took back the ", "take back the "), `${what} given to `, to];
+  if (v === "0") return [vb(done, "took back the ", "take back the "), tr`${what} given to `, to];
   return [vb(done, "rated ", "rate "), to, ` ${tdhText(v)} ${what}`];
 }
 // AWARD_DELIVERY_SET: paid automatically, or held to claim.
@@ -634,9 +635,9 @@ function awardClaimWords(o, done, t, ctx) {
 const METRIC_WORDS = { tdh: "TDH", rep: "REP", nic: "NIC", level: "level" };
 function groupWords(o, done, made) {
   const verb = made ? vb(done, "created", "create") : vb(done, "changed", "change");
-  if (o.predicate_mode === "list_only" && Array.isArray(o.includes)) return [`${verb} a group ${made ? "of" : "to"} ${count(o.includes.length, "member", "members")}`];
+  if (o.predicate_mode === "list_only" && Array.isArray(o.includes)) return [tr`${verb} a group ${made ? "of" : "to"} ${count(o.includes.length, "member", "members")}`];
   const ms = o.predicate_mode === "all_clauses" && Array.isArray(o.clauses) ? [...new Set(o.clauses.map((c) => c && METRIC_WORDS[c.metric]).filter(Boolean))] : [];
-  return ms.length ? [`${verb} a group ${made ? "" : "to one "}set by ${listWords(ms)}`] : null;
+  return ms.length ? [tr`${verb} a group ${made ? "" : "to one "}set by ${listWords(ms)}`] : null;
 }
 // A role in a wave, given and taken back.
 const ROLE_NAMES = { admin: "admin", moderator: "moderator", curator: "curator" };
@@ -649,21 +650,21 @@ function roleGrantWords(o, done) {
 function roleRevokeWords(o, done) {
   if (typeof o.member !== "string") return null;
   const r = ROLE_NAMES[o.role];
-  return [vb(done, "took back ", "take back "), r ? `the ${r} role in a wave from ` : "a role in a wave from ", who(o.member, null)];
+  return [vb(done, "took back ", "take back "), r ? tr`the ${r} role in a wave from ` : "a role in a wave from ", who(o.member, null)];
 }
-function waveWords(o, done) { return o.wave_type === "chat" ? [`${vb(done, "created", "create")} a chat wave`] : null; }
-function wavePolicyWords(o, done) { return typeof o.decision === "string" ? [`${vb(done, "changed", "change")} a decision's rules`] : null; }
-function closeWords(o, done) { return o.disposition === "archive" ? [`${vb(done, "closed and archived", "close and archive")} a wave`] : null; }
+function waveWords(o, done) { return o.wave_type === "chat" ? [tr`${vb(done, "created", "create")} a chat wave`] : null; }
+function wavePolicyWords(o, done) { return typeof o.decision === "string" ? [tr`${vb(done, "changed", "change")} a decision's rules`] : null; }
+function closeWords(o, done) { return o.disposition === "archive" ? [tr`${vb(done, "closed and archived", "close and archive")} a wave`] : null; }
 // A decision export with no contract (chain-api writes export_line null)
 // stops its results going to Ethereum. A row that leaves the field out
 // keeps the general sentence.
 function exportSetWords(o, done) {
-  return o.export_line === null ? [`${vb(done, "stopped sending", "stop sending")} a decision's results to Ethereum`] : null;
+  return o.export_line === null ? [tr`${vb(done, "stopped sending", "stop sending")} a decision's results to Ethereum`] : null;
 }
 function moderateWords(o, done) {
   if (o.action !== "disqualify" || !Array.isArray(o.subjects) || !o.subjects.length) return null;
   const n = o.subjects.length;
-  return [`${vb(done, "disqualified", "disqualify")} ${n === 1 ? "a submission" : `${n} submissions`} in a wave`];
+  return [tr`${vb(done, "disqualified", "disqualify")} ${n === 1 ? "a submission" : `${n} submissions`} in a wave`];
 }
 
 // ---------------------------------------------------------------- proxy TDH (P65)
@@ -701,13 +702,13 @@ function lentFor(sc) {
   if (f & FLAG.UNLIMITED) return EVERYTHING_WORDS;
   const out = [];
   if (f & FLAG.DECISIONS) out.push("votes in every wave decision");
-  if (n("waves")) out.push(n("waves") === 1 ? "votes in one wave's decisions" : `votes in the decisions of ${n("waves")} waves`);
-  if (n("decisions")) out.push(`votes in ${one("decisions", "decision", "decisions")}`);
-  if (f & FLAG.REP) out.push("REP in any category");
+  if (n("waves")) out.push(n("waves") === 1 ? "votes in one wave's decisions" : tr`votes in the decisions of ${n("waves")} waves`);
+  if (n("decisions")) out.push(tr`votes in ${one("decisions", "decision", "decisions")}`);
+  if (f & FLAG.REP) out.push(tr("REP in any category"));
   if (n("categories")) out.push(`REP in ${one("categories", "category", "categories")}`);
   if (f & FLAG.NIC) out.push("NIC");
   if (f & FLAG.WAVE_REP) out.push("wave REP in any wave");
-  if (n("rep_waves")) out.push(`wave REP in ${one("rep_waves", "wave", "waves")}`);
+  if (n("rep_waves")) out.push(tr`wave REP in ${one("rep_waves", "wave", "waves")}`);
   return out.length ? joinGroups(out) : null;
 }
 // PTDH_GRANT: "granted 5,000 proxy TDH to @a for NIC, until Wed 30 Dec 2026". One
@@ -718,8 +719,8 @@ function lendWords(op, done) {
   if (!gs.length || !gs.every((g) => g && typeof g.grantee === "string") || !(am.length === 1 || am.length === gs.length) || !am.every((a) => DIGITS.test(a))) return null;
   const to = gs.map((g) => who(g.grantee, null));
   const same = am.every((a) => a === am[0]);
-  const how = same ? [`${tdhText(am[0])} proxy TDH${gs.length > 1 ? " each" : ""} to `, ...fewNames(to)]
-    : gs.length > 3 ? [`${tdhText(am.reduce((s, a) => s + BigInt(a), 0n))} proxy TDH in all to `, ...fewNames(to)]
+  const how = same ? [tr`${tdhText(am[0])} proxy TDH${gs.length > 1 ? " each" : ""} to `, ...fewNames(to)]
+    : gs.length > 3 ? [tr`${tdhText(am.reduce((s, a) => s + BigInt(a), 0n))} proxy TDH in all to `, ...fewNames(to)]
       : joinParts(to.map((w, i) => [`${tdhText(am[i])} proxy TDH to `, w]));
   const scope = lentFor(op.scope);
   const end = Number(op.end_day);
@@ -730,13 +731,13 @@ function lendWords(op, done) {
 function endedWords(op, done) {
   const n = Array.isArray(op.grants) ? op.grants.length : 0;
   if (n < 2) return null;
-  return [`${done ? "ended" : "end"} proxy TDH granted ${n} times`];
+  return [tr`${done ? "ended" : "end"} proxy TDH granted ${n} times`];
 }
 // PTDH_END_SET: the proxy's new end date, set by either side.
 function endDayWords(op) {
   const end = Number(op.end_day);
   if (!Number.isInteger(end) || end <= 0) return null;
-  return [`set proxy TDH to end on ${dayText(end)}`];
+  return [tr`set proxy TDH to end on ${dayText(end)}`];
 }
 // PTDH_RATE: the rating given, in the giver's name, with proxy TDH the
 // signer held, or as asked, holds: a record not done drops that (txRecord).
@@ -777,9 +778,9 @@ function moneyType(t, ctx) {
   // one payment of a batch (a row's batch_of, 1 too): the batch's size
   // beside it, as the transaction's page names it a batch payment
   const of = t.batch_of == null ? null : t.batch_of > 1 ? ` (one of ${t.batch_of} payments in one transaction)` : " (one payment in one transaction)";
-  if (of) return { label: "Batch payment", did: () => ["paid ", to, " ", what, of], ask: () => ["pay ", to, " ", what, of] };
-  if (n && n.kind === "identity") return { label: "Transfer", did: () => ["added ", what, " to ", to], ask: () => ["add ", what, " to ", to] };
-  return { label: "Transfer", did: () => ["sent ", what, " to ", to], ask: () => ["send ", what, " to ", to] };
+  if (of) return { label: tr("Batch payment"), did: () => ["paid ", to, " ", what, of], ask: () => ["pay ", to, " ", what, of] };
+  if (n && n.kind === "identity") return { label: tr("Transfer"), did: () => ["added ", what, " to ", to], ask: () => ["add ", what, " to ", to] };
+  return { label: tr("Transfer"), did: () => ["sent ", what, " to ", to], ask: () => ["send ", what, " to ", to] };
 }
 // A batch (BATCH_TRANSFER, rule version 18), from the node's `op`: how
 // many people it paid and the total. A block's row, which has no `op`,
@@ -789,7 +790,7 @@ function batchType(t, ctx) {
   if (!o) return TYPES["0x0909"];
   const n = o.outputs.length, ppl = n === 1 ? "1 person" : `${n} people`;
   const what = `${exact(o.total)}${ctx.unit ? ` ${ctx.unit}` : ""}`;
-  return { label: "Batch payment", did: () => [`paid ${ppl} ${what} in total`], ask: () => [`pay ${ppl} ${what} in total`] };
+  return { label: tr("Batch payment"), did: () => [`paid ${ppl} ${what} in total`], ask: () => [`pay ${ppl} ${what} in total`] };
 }
 // A batch's payments for its record: each recipient, its amount and,
 // where the node gives it (TxView `held_outputs`), whether it waits for
@@ -814,7 +815,7 @@ export const hasRecord = (code) => !!typeFor(lc(code));
 // it delays by it. Null for a type this page doesn't describe.
 export function labelOf(code) {
   const T = typeFor(lc(code));
-  return T && typeof T.label === "string" ? T.label : null;
+  return T && typeof T.label === "string" ? tr(T.label) : null;
 }
 
 // What a type does, as asked of someone else ("make a transfer", "edit
@@ -903,8 +904,8 @@ export function pageLink(l) {
 function madeBy(kind, txId) {
   const id = kind === "0x0b01" ? escrowIdOf(txId) : kind === "0x0a01" ? allowanceIdOf(txId) : null;
   if (!id) return null;
-  return kind === "0x0b01" ? { label: "Escrow", href: `/escrow/${id}`, words: "Open this escrow", id }
-    : { label: "Sponsorship", href: `/sponsor/${id}`, words: "Open this sponsorship", id };
+  return kind === "0x0b01" ? { label: tr("Escrow"), href: `/escrow/${id}`, words: tr("Open this escrow"), id }
+    : { label: tr("Sponsorship"), href: `/sponsor/${id}`, words: tr("Open this sponsorship"), id };
 }
 // Only the block reader supplies these bodies. The request says what was
 // signed. It cannot tell us how much is left or which wallet can claim now.
@@ -1210,6 +1211,9 @@ const proposals = {
 function networkProposalType(t, kind) {
   const action = t.op?.action?.type;
   if (t.op?.action?.opVersion != null && t.op.action.opVersion !== 1) return null;
+  if (kind === "0x0108" && t.op?.type === "proposal_create" && action === "outboundAuthorize" && t.op.action.opVersion === 1) {
+    return plain("Network proposal", "proposed an action on another chain", "propose an action on another chain");
+  }
   if (kind === "0x0108" && t.op?.type === "proposal_create" &&
       ["ethCallApprove","ethLaneVoid","freezeApply", "freezeLift", "ethLimitLower", "ethRegisterEnd", "bridgeLineSet", "bridgeLineMove"].includes(action)) {
     return plain("Network proposal", "submitted a network proposal", "submit a network proposal");
@@ -1284,7 +1288,7 @@ export function txRecord(t, ctx = {}) {
   const tracked = historical || !!network;
   const paid = tracked ? measured && !lost && !!t.block && !!t.result && (!special || (outcome === "done" || (t.state === "failed" && t.result.ok === false))) : t.fee != null;
   const fee = paid ? { words: `${feeAmount(t.fee)}${unit ? ` ${unit}` : ""}`, paid: true }
-    : { words: never ? "None" : lost && t.own !== "out" ? "None paid" : lost || !t.block ? "Not paid yet" : "Not recorded", paid: false };
+    : { words: never ? tr("None") : lost && t.own !== "out" ? tr("None paid") : lost || !t.block ? tr("Not paid yet") : tr("Not recorded"), paid: false };
   if (fee.paid && (network || claim || historical)) fee.exact = exact(t.fee).replace(/,/g, "");
   if (t.max_fee != null) fee.most = `Signed for at most ${feeAmount(t.max_fee, true)}`;
   if (historical) {
@@ -1305,19 +1309,19 @@ export function txRecord(t, ctx = {}) {
   const after = afterWords(m, rowAfterBlock(m, t, { own: t.own === "out", redraw: ctx.redraw }), t.id, { now: ctx.now, at: ctx.timeOf });
   const done = outcome === "done" && (t.state === "final" || t.state === "in_block");
   // past its expiresAt and not yet certain: its own state's words, and the note
-  const state = after ? { key: t.state === "waiting_for_block" ? "lost" : STATE[t.state] ? t.state : "unknown", words: after.label || STATE[t.state] || "Not known here", note: after.note, done: false }
+  const state = after ? { key: t.state === "waiting_for_block" ? "lost" : STATE[t.state] ? t.state : "unknown", words: after.label || STATE[t.state] || tr("Not known here"), note: after.note, done: false }
     // anyone else's that only a block off the chain holds: as before
-    : lost ? { key: "lost", words: t.own === "out" ? "Waiting for a block" : "Not on the chain", note: null, done: false }
+    : lost ? { key: "lost", words: t.own === "out" ? tr("Waiting for a block") : tr("Not on the chain"), note: null, done: false }
     : done ? { key: t.state, words: DONE, note: t.state === "in_block" ? finalNote(t.final_eta != null && ctx.timeOf ? ctx.timeOf(t.final_eta) : null) : null, done: true }
-    : { key: STATE[t.state] ? t.state : "unknown", words: STATE[t.state] || "Not known here", note: null, done: false };
+    : { key: STATE[t.state] ? t.state : "unknown", words: STATE[t.state] || tr("Not known here"), note: null, done: false };
   // one the send book ended, seen in a block that wasn't kept: the note, not "never in a block"
   if ((special || kind === "0x0b15" || carrier) && !state.done && (lost || after)) {
-    state.note = "The earlier result is unconfirmed. Check this transaction on the current chain.";
+    state.note = tr("The earlier result is unconfirmed. Check this transaction on the current chain.");
   }
   const ended = !!after && NEVER.has(t.state);
   return {
     type: transfer ? "transfer" : T ? kind : "unknown",
-    label: T ? T.label : "Transaction",
+    label: T ? T.label : tr("Transaction"),
     words, signer, fee, state, outcome, network: !!network, incomplete,
     ...(special ? { payment: true } : {}),
     block: t.block ? { height: t.block.height, root: t.block.root, lost, position: t.block.position, of: t.block.of, time: t.block.time } : null,
@@ -1326,7 +1330,7 @@ export function txRecord(t, ctx = {}) {
     // the page it made, once it went through (a family type's `link`)
     link: outcome === "done" && T && typeof T.link === "function" ? pageLink(T.link(t, ctx)) : null,
     // in a block, its result not recorded here: never said done or failed
-    note: t.block && !lost && !t.result && !never ? "This validator didn't record its result." : null,
+    note: t.block && !lost && !t.result && !never ? tr("This validator didn't record its result.") : null,
     // what it set up, worked out from its ID (ids.js): an escrow or a sponsorship, to open
     made: outcome === "done" ? madeBy(kind, t.id) : null,
     // a transfer held for its recipient's claim: where it is now; a batch's
@@ -1348,9 +1352,9 @@ export const HELD_UNKNOWN = "This validator doesn't know whether it waited for a
 export const HELD_UNKNOWN_BATCH = "This validator doesn't know whether any of its payments waited for a claim.";
 export function heldWords(held) {
   if (!held || typeof held !== "object" || !Number.isFinite(Number(held.until))) return null;
-  if (held.state === "waiting") return `Waiting to be claimed until ${dateOf(held.until)}.`;
-  if (held.state === "claimed") return held.at != null ? `Claimed on ${dateOf(held.at)}.` : "Claimed.";
-  if (held.state === "returned") return held.at != null ? `Not claimed in time, so it came back to the sender on ${dateOf(held.at)}.` : "Not claimed in time, so it came back to the sender.";
+  if (held.state === "waiting") return tr`Waiting to be claimed until ${dateOf(held.until)}.`;
+  if (held.state === "claimed") return held.at != null ? tr`Claimed on ${dateOf(held.at)}.` : tr("Claimed.");
+  if (held.state === "returned") return held.at != null ? tr`Not claimed in time, so it came back to the sender on ${dateOf(held.at)}.` : tr("Not claimed in time, so it came back to the sender.");
   return null;
 }
 // Who paid a fee when a sponsor did (fee_paid_by: { mode, sponsor,
@@ -1358,7 +1362,7 @@ export function heldWords(held) {
 // (null), or where the node doesn't know (left out).
 export function paidBy(f) {
   if (!f || typeof f !== "object" || typeof f.sponsor !== "string") return null;
-  return { who: [who(f.sponsor, null)], words: f.mode === 2 ? "It signed for this transaction's fee." : "From a sponsorship it set up.", allowance: typeof f.allowance_id === "string" ? lc(f.allowance_id) : null };
+  return { who: [who(f.sponsor, null)], words: f.mode === 2 ? tr("It signed for this transaction's fee.") : tr("From a sponsorship it set up."), allowance: typeof f.allowance_id === "string" ? lc(f.allowance_id) : null };
 }
 // A held transfer that came back unclaimed (an account list's `returns`
 // row: { kind "held_return", tx_id, amount, recipient, at, height }): no
@@ -1366,7 +1370,7 @@ export function paidBy(f) {
 export function returnRecord(r, ctx = {}) {
   const unit = ctx.unit ? ` ${ctx.unit}` : "";
   return {
-    type: "held_return", label: "Came back",
+    type: "held_return", label: tr("Came back"),
     words: [`${exact(r.amount)}${unit} came back: `, who(r.recipient, null), " didn't claim it in time."],
     at: Number(r.at), height: Number(r.height), tx: lc(r.tx_id),
   };
@@ -1421,10 +1425,10 @@ function refusalOf(t, transfer, outcome, ctx = {}, T = null) {
     if (transfer && t.error && t.error.words) return t.error.words;
     const why = !transfer ? (T && T.refused ? T.refused(t) : null) || (t.result ? BLOCK_WHY[String(t.result.code || "").toLowerCase()] : null) : null;
     if (own(paymentTypes, lc(t.kind)) || lc(t.kind) === "0x0b15" || networkProposalType(t, lc(t.kind))) {
-      return why ? "The chain refused it in its block. " + why : "The chain refused it in its block.";
+      return why ? "The chain refused it in its block. " + why : tr("The chain refused it in its block.");
     }
-    return transfer ? "The chain refused it in its block. Its fee was charged and the amount didn't move."
-      : `The chain refused it in its block.${why ? ` ${why}` : ""} Its fee was charged and nothing changed.`;
+    return transfer ? tr("The chain refused it in its block. Its fee was charged and the amount didn't move.")
+      : tr`The chain refused it in its block.${why ? ` ${why}` : ""} Its fee was charged and nothing changed.`;
   }
   if (t.error && t.error.words) return t.error.words;
   if (NEVER.has(t.state)) return NEVER_WORDS[t.state];

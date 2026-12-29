@@ -35,10 +35,10 @@ fn profile(v: u32) -> Params {
             r.apply_params(&params).unwrap();
         }
     }
-    if v == 20 {
+    if v == chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION {
         r.currency_asset = ids::asset_6529();
         r.issuance_start_day = 20810;
-        r.min_tx_rule_version = 20;
+        r.min_tx_rule_version = chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
     }
     assert!(r.joint_19() && r.direct_orders3());
     assert!(r.accepts_op(0x140c, 1) && r.accepts_op(0x140e, 1));
@@ -290,7 +290,7 @@ impl World {
 
 #[test]
 fn only_native_creation_and_exact_private_declaration_can_open_a_class() {
-    for v in [19, 20] {
+    for v in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
         let mut w = World::blank(v);
         let d = terms(C);
         let bytes = d.bytes().unwrap();
@@ -369,7 +369,7 @@ fn raw_markers_cannot_replace_selected_pairs_or_survive_a_changed_branch() {
 
 #[test]
 fn typed_state_event_roots_and_the_current_owner_agree() {
-    for v in [19, 20] {
+    for v in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
         let mut w = World::new(v);
         let p = B.load(&w.state).unwrap();
         let ch = C.load(&w.state).unwrap();
@@ -457,7 +457,7 @@ fn missing_history_or_currency_retirement_never_traps_a_current_owner() {
     assert_eq!(w.edit(B, Remove(SLOT)), Err(Stop::Custody));
     w.selected.paths.clear();
     w.selected.accepted.clear();
-    w.p = profile(20);
+    w.p = profile(chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION);
     w.advance(EXPIRE + 1);
     assert!(w.view(B).is_err());
     let i = w.review(A, Withdraw(B));
@@ -519,7 +519,7 @@ fn a_stale_slot_cannot_choose_another_child_or_replay_an_earlier_request() {
 
 #[test]
 fn unsupported_sales_stop_before_an_order_and_free_units_still_reach_the_native_market() {
-    for v in [19, 20] {
+    for v in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
         let mut w = World::new(v);
         w.edit(B, Equip(C, SLOT)).unwrap();
         let root = w.state.roots();
@@ -537,7 +537,7 @@ fn unsupported_sales_stop_before_an_order_and_free_units_still_reach_the_native_
 
 #[test]
 fn failed_growth_and_each_exact_metered_exit_are_atomic() {
-    for v in [19, 20] {
+    for v in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
         for (action, exit) in [(Deposit(C), Withdraw(C)), (Equip(C, SLOT), Remove(SLOT))] {
             let mut refw = World::new(v);
             let expected = refw.edit(B, action).unwrap();
@@ -657,7 +657,7 @@ fn a_different_success_recipient_or_slot_cannot_supply_review() {
 
 #[test]
 fn full_width_retains_the_first_and_last_affordable_returns_after_eviction() {
-    for v in [19, 20] {
+    for v in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
         let mut w = World::new(v);
         for _ in 0..9 {
             w.mint(B, 3);
@@ -887,7 +887,7 @@ fn even_completely_matching_mark_bytes_require_an_earlier_birth() {
 
 #[test]
 fn a_missing_prefix_refuses_entry_but_never_redirects_or_obstructs_an_exit() {
-    for v in [19, 20] {
+    for v in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
         let mut w = World::new(v);
         w.edit(B, Equip(C, SLOT)).unwrap();
         let h = w.history.clone();
@@ -1003,7 +1003,7 @@ fn independent_lookups_include_both_interval_ends_and_every_effect_height() {
 
 #[test]
 fn widest_eligible_declaration_and_first_step_require_their_actual_growth_before_commit() {
-    for v in [19, 20] {
+    for v in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
         let mut d = terms(C);
         // Each referenced work already has its first class in this fixture.
         let works = [A.work, B.work, C.work, D.work];
@@ -1127,7 +1127,7 @@ impl World {
 
 #[test]
 fn each_new_record_has_a_prewrite_delta_and_an_exact_single_charge() {
-    for v in [19, 20] {
+    for v in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
         let mut w = World::blank(v);
         let data = terms(C).bytes().unwrap();
         let (planned, after) = w.estimate(Request::New(&data), CREATOR, 9).unwrap();
@@ -1161,7 +1161,7 @@ fn each_new_record_has_a_prewrite_delta_and_an_exact_single_charge() {
 
 #[test]
 fn return_price_distinguishes_missing_holding_from_missing_owned() {
-    for v in [19, 20] {
+    for v in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
         for legacy in [false, true] {
             let mut w = World::new(v);
             if legacy {
@@ -1197,7 +1197,7 @@ fn frozen_pair(v: u32) -> World {
 
 #[test]
 fn canonical_state_reopens_from_exact_height_and_independent_reexecution() {
-    for v in [19, 20] {
+    for v in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
         let mut w = frozen_pair(v);
         let replayed = frozen_pair(v);
         let b = w.pin();
@@ -1227,7 +1227,7 @@ fn canonical_state_reopens_from_exact_height_and_independent_reexecution() {
 #[test]
 fn absent_replay_reserves_current_owner_return_even_after_retirement() {
     let mut w = frozen_pair(19);
-    w.p = profile(20);
+    w.p = profile(chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION);
     w.advance(EXPIRE + 10);
     let b = w.pin();
     let reloaded = Recovered::unavailable(&w.state, b.height, b).unwrap();
@@ -1316,7 +1316,7 @@ fn ready_order(v: u32, old: bool) -> (World, Piece, B32) {
 
 #[test]
 fn legacy_and_timed_return_both_use_the_ordinary_numbered_settlement() {
-    for v in [19, 20] {
+    for v in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
         for legacy in [false, true] {
             let (mut w, item, id) = ready_order(v, legacy);
             let before = w.state.roots();

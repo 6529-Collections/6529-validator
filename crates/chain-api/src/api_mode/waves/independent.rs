@@ -59,7 +59,7 @@ impl<'a> Snapshot<'a> {
     pub fn scope(&self, wave: &B32, id: &B32) -> Result<J, ApiError> {
         let state = &self.side.state;
         let c = need_curation(state, id)?;
-        if c.wave_id != *wave || self.version != 19 {
+        if c.wave_id != *wave || chain_tx::rules::joint_version(self.version) != 19 {
             return Err(ApiError::bad("wrong wave or rule version for the curation"));
         }
         need_wave(state, wave)?;

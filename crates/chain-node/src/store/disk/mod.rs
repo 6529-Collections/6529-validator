@@ -467,6 +467,16 @@ impl DiskStore {
 
     /// A held block's record and bytes, read from its segment and checked.
     fn read_block(&self, root: &B32, day: u32, offset: u64) -> Result<(BlockRecord, Vec<u8>), StoreError> {
+        self.read_block_with_budget(root, day, offset, usize::MAX)?.ok_or(StoreError::Refused("block above budget"))
+    }
+
+    fn read_block_with_budget(
+        &self,
+        root: &B32,
+        day: u32,
+        offset: u64,
+        budget: usize,
+    ) -> Result<Option<(BlockRecord, Vec<u8>)>, StoreError> {
         let path = self.seg_path(day);
         // A day whose seal failed at open serves none of its blocks.
         let seg = self
@@ -475,12 +485,19 @@ impl DiskStore {
             .filter(|d| !d.damaged)
             .and_then(|d| d.seg.as_ref())
             .ok_or_else(|| self.damaged(&path, offset))?;
-        let payload = seg.read_at(offset).map_err(|e| match e {
+        // Allow at most 16 KiB of segment metadata in addition to the
+        // remaining block budget. Check the exact CE length after decoding.
+        let Some(payload) = seg.read_at_bounded(offset, budget.saturating_add(16 * 1024)).map_err(|e| match e {
             FileError::Io(e) if e.kind() == io::ErrorKind::NotFound => self.damaged(&path, offset),
             e => file_error(&self.dir, e),
-        })?;
+        })?
+        else {
+            return Ok(None);
+        };
         match Seg::decode(&payload) {
-            Some(Seg::Valid { record, bytes }) if record.root == *root => Ok((record, bytes)),
+            Some(Seg::Valid { record, bytes }) if record.root == *root => {
+                Ok((bytes.len() <= budget).then_some((record, bytes)))
+            }
             _ => Err(self.damaged(&path, offset)),
         }
     }
@@ -675,7 +692,74 @@ fn tail_seal(path: &Path) -> Option<(u64, B32)> {
 
 const HISTORY: &[u8; 8] = b"6529HIST";
 
+struct ArchiveRead {
+    dir: PathBuf,
+    offsets: BTreeMap<B32, u64>,
+}
+
+impl ArchiveRead {
+    fn file(&self, path: &Path, magic: &[u8; 8], budget: usize) -> Result<Option<Vec<u8>>, StoreError> {
+        match file::read_bounded(path, magic, budget).map_err(|e| file_error(&self.dir, e))? {
+            None => Ok(None),
+            Some((VERSION, bytes)) => Ok(Some(bytes)),
+            Some(_) => Err(damaged(&self.dir, path, 8)),
+        }
+    }
+}
+
+impl super::Retained for ArchiveRead {
+    fn block(&self, info: &BlockInfo, budget: usize) -> Result<Option<(BlockRecord, Vec<u8>)>, StoreError> {
+        let Some(&offset) = self.offsets.get(&info.root) else { return Ok(None) };
+        let path = self.dir.join("blocks").join(format!("{}.seg", info.day));
+        let seg = FileLog::open_header(&path, SEGMENT, SEGMENT_MAX).map_err(|e| file_error(&self.dir, e))?;
+        let payload =
+            seg.read_at_bounded(offset, budget.saturating_add(16 * 1024)).map_err(|e| file_error(&self.dir, e))?;
+        match payload.as_deref().and_then(Seg::decode) {
+            Some(Seg::Valid { record, bytes }) if record.info() == *info && bytes.len() <= budget => {
+                Ok(Some((record, bytes)))
+            }
+            _ => Err(StoreError::Refused("the retained block exceeds its limit or differs from its index")),
+        }
+    }
+
+    fn journal(&self, root: &B32, budget: usize) -> Result<Option<Vec<u8>>, StoreError> {
+        self.file(&self.dir.join("history").join(hex(root)), HISTORY, budget)
+    }
+
+    fn list(&self, day: u32, root: &B32) -> Result<Option<Vec<RosterEntry>>, StoreError> {
+        let name = list_name(day, root);
+        for folder in ["lists/roster", "history-rosters"] {
+            let path = self.dir.join(folder).join(&name);
+            if let Some(bytes) = self.file(&path, ROSTER, 4 * 1024 * 1024)? {
+                return codec::roster_of(&bytes).map(Some).ok_or_else(|| damaged(&self.dir, &path, 0));
+            }
+        }
+        Ok(None)
+    }
+}
+
 impl Store for DiskStore {
+    fn retained(
+        &self,
+        path: &[BlockInfo],
+        _: Option<u32>,
+        until: std::time::Instant,
+    ) -> Option<Box<dyn super::Retained>> {
+        let mut offsets = BTreeMap::new();
+        for info in path {
+            if std::time::Instant::now() >= until {
+                return None;
+            }
+            let Held::Valid(slim) = self.held.get(&info.root)? else { return None };
+            let day = self.days.get(&info.day)?;
+            if slim.info(&info.root) != *info || day.damaged || day.seg.is_none() {
+                return None;
+            }
+            offsets.insert(info.root, slim.offset);
+        }
+        Some(Box::new(ArchiveRead { dir: self.dir.clone(), offsets }))
+    }
+
     fn put_history_roster(&mut self, day: u32, root: &B32, entries: &[RosterEntry]) -> Result<(), StoreError> {
         self.ready()?;
         let dir = self.path("history-rosters");
@@ -782,6 +866,11 @@ impl Store for DiskStore {
             Some(Held::Valid(slim)) => self.read_block(root, slim.day, slim.offset).map(|(_, b)| Some(b)),
             _ => Ok(None),
         }
+    }
+
+    fn bounded_block(&self, root: &B32, budget: usize) -> Result<Option<Vec<u8>>, StoreError> {
+        let Some(Held::Valid(slim)) = self.held.get(root) else { return Ok(None) };
+        Ok(self.read_block_with_budget(root, slim.day, slim.offset, budget)?.map(|(_, bytes)| bytes))
     }
 
     fn beside(&self, root: &B32) -> Result<Option<Beside>, StoreError> {

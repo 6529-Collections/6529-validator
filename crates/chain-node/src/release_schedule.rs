@@ -2014,13 +2014,18 @@ mod tests {
     /// different day for an existing rule and any attempt to add the switch.
     #[test]
     fn a_cut_schedules_the_joint_row_once_and_still_refuses_the_switch() {
-        let (text, previous, _) = tree();
+        let (text, shipped, _) = tree();
         let mut s = Source::parse(&text).unwrap();
         let switch = chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
-        assert_eq!(switch, 20);
-        assert_eq!(s.rows.len(), 19);
-        let previous = decode_schedule_file(&previous).unwrap();
-        assert_eq!(previous, chain_tx::schedule::released_through_eighteen());
+        assert_eq!(switch, 21);
+        assert!(matches!(s.rows.len(), 19 | 20));
+        let all = decode_schedule_file(CARRIED).unwrap();
+        assert_eq!(all.len(), s.rows.len());
+        assert_eq!(shipped, chain_tx::schedule::encode_schedule_file(&all[..19]).unwrap());
+        // Replay the historical cut, including its original final entry.
+        // The separate file check compares the complete source and bytes.
+        s.rows.truncate(19);
+        let previous = chain_tx::schedule::released_through_eighteen();
         for v in 1..=19 {
             assert!(unschedulable(v).is_none(), "rule version {v} is schedulable");
         }
@@ -2029,7 +2034,7 @@ mod tests {
         let day = last.day.expect("the release cut sets a day");
         assert_eq!(s.rows.last().unwrap().rule_version, 18);
         s.set(19, day).unwrap();
-        let carried = decode_schedule_file(CARRIED).unwrap();
+        let carried = &all[..19];
         assert_eq!(entries(&s, &previous).unwrap(), carried);
         assert_eq!(day, 20_809);
         assert_eq!(carried[18].activation_slot, 110_880);
@@ -2039,7 +2044,7 @@ mod tests {
         assert!(why.contains("day is set already"), "{why}");
         let mut altered = s.clone();
         altered.rows[18].day = Some(day + 1);
-        let why = entries(&altered, &carried).unwrap_err();
+        let why = entries(&altered, carried).unwrap_err();
         assert!(why.contains("entry 18") && why.contains("a shipped entry never changes"), "{why}");
         let why = s.set(switch, day + 1).unwrap_err();
         assert!(why.contains("SWITCH_SCHEDULABLE"), "{why}");

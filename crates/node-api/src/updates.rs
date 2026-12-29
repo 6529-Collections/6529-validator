@@ -10,7 +10,7 @@
 //! | [`UPDATE_AVAILABLE`] | AL4, a note | a newer release is out for this build |
 //! | [`UPDATE_URGENT`] | AL1 | a newer release marked urgent is out |
 //! | [`UNSAFE_RELEASE`] | AL1 | the list names this build's version unsafe |
-//! | [`UPDATE_DEADLINE`] | AL2 | the fork horizon this build was made with is [`HORIZON_WARN_SECS`] or less away, or has passed, and a newer release is listed ([`horizon_line`]) |
+//! | [`UPDATE_DEADLINE`] | AL2 | the fork horizon in force (the 6529 chain's rule set's, else this release's date) is [`HORIZON_WARN_SECS`] or less away, or has passed, and a newer release is listed ([`horizon_line`]) |
 //! | [`UPDATE_DEADLINE`] | AL2 once a newer release is listed, else AL4 | within [`DEADLINE_WARN_SECS`] of the release list's deadline for a version below its `min_supported` |
 //!
 //! One `UPDATE_DEADLINE` at a time: the earlier date's, the horizon's on a
@@ -128,9 +128,22 @@ fn named(version: &str) -> String {
     }
 }
 
+/// Give the day first. The page uses it to match the alert to the node.
+/// For a cutoff within the day, include the first second the reader excludes.
+pub fn horizon_words(at: u64) -> String {
+    let day = day_words(at);
+    if at.is_multiple_of(86_400) {
+        day
+    } else {
+        format!("{day} at {:02}:{:02}:{:02}", at / 3600 % 24, at / 60 % 60, at % 60)
+    }
+}
+
 /// The fork horizon's one line (owner, rc.25), or `None`: only when
-/// `horizon`, the time this build stops reading Ethereum (`None` on a test
-/// network), is [`HORIZON_WARN_SECS`] or less away at `now`, or has passed,
+/// `horizon`, the time this validator stops reading Ethereum (the
+/// Ethereum fork horizon in force: the chain's rule, else this release's
+/// date; `None` on a test network), is [`HORIZON_WARN_SECS`] or less away
+/// at `now`, or has passed,
 /// and the list names a newer release that it doesn't list unsafe itself.
 /// `validator update check` says the same line.
 pub fn horizon_line(v: &UpdateView, horizon: Option<u64>, now: u64) -> Option<String> {
@@ -139,17 +152,26 @@ pub fn horizon_line(v: &UpdateView, horizon: Option<u64>, now: u64) -> Option<St
     // `named`'s closing comma would stand before the colon.
     let newer = named(latest);
     let newer = newer.trim_end_matches(',');
+    if !at.is_multiple_of(86_400) {
+        let when = horizon_words(at);
+        let (read, sign) =
+            if now < at { ("stops", "Daily signing stops then.") } else { ("stopped", "Daily signing has stopped.") };
+        return Some(format!(
+            "Update to {newer}. This validator {read} reading Ethereum on {when} UTC. {sign} \
+             It can vote until a block needs missing Ethereum data."
+        ));
+    }
     let day = day_words(at);
     // The coordinator's ruling (rc.25): a node that can't compute the
     // horizon day stops following the chain at the block that applies it.
     Some(if now < at {
         format!(
-            "Update to {newer}: this release stops reading Ethereum on {day}. From then it makes no daily \
+            "Update to {newer}: this validator stops reading Ethereum on {day}. From then it makes no daily \
              signatures and stops following the chain."
         )
     } else {
         format!(
-            "Update to {newer}: this release stopped reading Ethereum on {day}. It makes no daily signatures and \
+            "Update to {newer}: this validator stopped reading Ethereum on {day}. It makes no daily signatures and \
              has stopped following the chain."
         )
     })
@@ -818,15 +840,40 @@ mod tests {
         assert!(desired(&view(), None, DEC_1).iter().all(|w| w.1 != UPDATE_DEADLINE));
     }
 
+    #[test]
+    fn an_ethereum_cutoff_during_the_day_gives_the_exact_second() {
+        let v = view();
+        let at = 1_800_974_423;
+        assert_eq!(horizon_alert(&v, Some(at), at - HORIZON_WARN_SECS - 1), None);
+        let time = "Tue 26 Jan 2027 at 14:40:23 UTC";
+        for now in [at - HORIZON_WARN_SECS, at - 1, at, at + 1] {
+            let line = horizon_alert(&v, Some(at), now).unwrap();
+            let verb = if now < at { "stops" } else { "stopped" };
+            assert!(line.contains(&format!("{verb} reading Ethereum on {time}.")), "{line}");
+            assert!(line.contains("until a block needs"), "{line}");
+            let alerts = desired(&v, Some(at), now);
+            let mut matching = alerts.iter().filter(|a| a.1 == UPDATE_DEADLINE);
+            assert_eq!(matching.next(), Some(&(AlertLevel::AL2, UPDATE_DEADLINE, line)));
+            assert!(matching.next().is_none());
+        }
+        for (seconds, clock) in [(1, "00:00:01"), (60, "00:01:00"), (86_399, "23:59:59")] {
+            let at = JAN_15 + seconds;
+            assert!(horizon_line(&v, Some(at), at).unwrap().contains(&format!("at {clock} UTC.")));
+        }
+        let unlisted = UpdateView { newer: false, ..view() };
+        assert_eq!(horizon_line(&unlisted, Some(at), at), None);
+        assert_eq!(horizon_line(&v, None, at), None);
+    }
+
     /// The horizon's one line (owner, rc.25): from 48 hours before it with a
     /// newer release listed, the same whatever automatic updates do; past
     /// the date, in the past tense.
     #[test]
     fn the_horizon_is_one_line_from_48_hours_before_with_a_newer_release() {
         assert_eq!(day_words(JAN_15), "Fri 15 Jan 2027");
-        let before = "Update to 0.1.1, a test version: this release stops reading Ethereum on Fri 15 Jan 2027. \
+        let before = "Update to 0.1.1, a test version: this validator stops reading Ethereum on Fri 15 Jan 2027. \
                       From then it makes no daily signatures and stops following the chain.";
-        let after = "Update to 0.1.1, a test version: this release stopped reading Ethereum on Fri 15 Jan 2027. \
+        let after = "Update to 0.1.1, a test version: this validator stopped reading Ethereum on Fri 15 Jan 2027. \
                      It makes no daily signatures and has stopped following the chain.";
         let v = view();
         // 49 hours before, and any time earlier: nothing about it.
@@ -882,7 +929,7 @@ mod tests {
         rc.latest = Some("0.1.1-rc.1".into());
         assert_eq!(
             horizon_line(&rc, Some(JAN_15), JAN_15 + 60).unwrap(),
-            "Update to 0.1.1-rc.1, a test version: this release stopped reading Ethereum on Fri 15 Jan 2027. It \
+            "Update to 0.1.1-rc.1, a test version: this validator stopped reading Ethereum on Fri 15 Jan 2027. It \
              makes no daily signatures and has stopped following the chain."
         );
         // Past the date, an urgent update says Update now: this release
@@ -911,7 +958,7 @@ mod tests {
         assert_eq!(d[0].2, line);
         assert!(
             line.starts_with(
-                "Update to 0.1.1, a test version: this release stopped reading Ethereum on Fri 15 Jan 2027."
+                "Update to 0.1.1, a test version: this validator stopped reading Ethereum on Fri 15 Jan 2027."
             ),
             "{line}"
         );

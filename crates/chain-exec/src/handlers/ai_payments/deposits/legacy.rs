@@ -99,7 +99,7 @@ pub fn begin(s: &mut dyn StateWrite, env: &Env<'_>, mode: Mode) -> Result<(), Ex
     let r = &env.params.rules;
     if mode == Mode::Complete
         || !enabled(r)
-        || r.version != 19
+        || r.joint_version() != 19
         || r.currency_asset != chain_tx::ids::asset_fake6529()
         || Cursor::load(s, cursor_for(r))?.is_some()
     {
@@ -168,7 +168,7 @@ fn one(s: &mut dyn StateWrite, env: &Env<'_>) -> Result<(bool, bool), ExecError>
     let r = &env.params.rules;
     let mut c = match Cursor::load(s, cursor_for(r))? {
         Some(c) => c,
-        None if r.version == 19 && r.currency_asset == chain_tx::ids::asset_fake6529() => {
+        None if r.joint_version() == 19 && r.currency_asset == chain_tx::ids::asset_fake6529() => {
             // This network has held all new money since the rule change.
             // The first eligible turn is therefore also a valid upper
             // bound on every old channel's opening time.
@@ -177,7 +177,7 @@ fn one(s: &mut dyn StateWrite, env: &Env<'_>) -> Result<(bool, bool), ExecError>
         }
         None => return Ok((true, false)),
     };
-    if r.version == 20 {
+    if r.joint_version() == 20 {
         // Indexed positions already belong to the retirement walk. Any
         // remaining legacy channel burns at its normal settlement.
         s.delete(cursor_for(r)).map_err(AccessError::from)?;

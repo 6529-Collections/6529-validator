@@ -1,3 +1,4 @@
+import { tr } from "./language.js";
 // The identity page's History (section 8): the newest transactions of the
 // identity and of each of its wallets, as one list, newest first; and the
 // changes to its handle and details among them. Anyone viewing an
@@ -46,7 +47,7 @@ function answerOf(v) {
   }
   return v === null ? "gone" : v;
 }
-const coming = (label) => h("div.idp-coming", h("span", label), h("span.idp-tag", "Coming"));
+const coming = (label) => h("div.idp-coming", h("span", label), h("span.idp-tag", tr("Coming")));
 
 // ---------------------------------------------------------------- the reads
 const keyOf = (a) => `txs:${a}`;
@@ -177,7 +178,7 @@ export function rowRecord(t, C) {
   // a handle set, by its name where the change is decoded
   if (lc(t.kind) === "0x0103" && t.op && typeof t.op.handle === "string" && t.op.handle && rec.outcome === "done") {
     const cut = rec.words.indexOf(" "), you = !!(C.mine && C.mine(lc(t.from)));
-    if (cut >= 0) return { ...rec, words: [...rec.words.slice(0, cut), " ", `set ${you ? "your" : "its"} handle to ${t.op.handle}`, "."] };
+    if (cut >= 0) return { ...rec, words: [...rec.words.slice(0, cut), " ", tr`set ${you ? "your" : "its"} handle to ${t.op.handle}`, "."] };
   }
   if (lc(t.kind) === "0x0701" && t.op && rec.outcome === "done") {
     const said = ratedWords(t.op), cut = rec.words.indexOf(" ");
@@ -198,9 +199,9 @@ export function rowRecord(t, C) {
 export function stateChip(t, rec) {
   if (rec.state && rec.state.done) {
     const fin = rec.state.key === "final" || !!(t.block && t.block.final);
-    return h("span.idm-done", { title: fin ? IN_FINAL : IN_BLOCK, "aria-label": `Done. ${fin ? IN_FINAL : IN_BLOCK}.` }, icon("checkc", "g"), "Done");
+    return h("span.idm-done", { title: fin ? IN_FINAL : IN_BLOCK, "aria-label": tr`Done. ${fin ? IN_FINAL : IN_BLOCK}.` }, icon("checkc", "g"), tr("Done"));
   }
-  return h("span.idm-state", rec.state ? rec.state.words : "Not known here");
+  return h("span.idm-state", rec.state ? rec.state.words : tr("Not known here"));
 }
 // On another identity's page its own wallets go by its name: each part
 // that is one of them stands for the identity.
@@ -241,7 +242,7 @@ function row(t, C) {
   const when = t.block && Number(t.block.time) ? whenHere(Math.floor(Number(t.block.time) / 1000)) : null;
   return h("li.idm-tx",
     h("span.idm-txm", h("span.idm-txw", noAt(partsNodes(rec.words, C))), h("span.idm-txst", when ? h("span.sub", when) : null, stateChip(t, rec))),
-    h("a.idm-open", { href: txHref(t.id), "data-nav": "", "aria-label": `Its record: ${sentence(rec, C).replace(AT, "$1")}` }, "Record", icon("arrow", "g")));
+    h("a.idm-open", { href: txHref(t.id), "data-nav": "", "aria-label": tr`Its record: ${sentence(rec, C).replace(AT, "$1")}` }, tr("Record"), icon("arrow", "g")));
 }
 
 // ---------------------------------------------------------------- the section
@@ -255,22 +256,22 @@ export function render(ctx, data) {
   // the block's day once its read answers, by the block where it failed
   const from = missFrom(ctx, data), at = from ? answerOf((data || {}).from) : undefined;
   const missing = from && at !== undefined ? h("p.cap", mayBeMissing(from, typeof at === "object" ? blockTimeOf(at) : null, you ? "you" : "it")) : null;
-  const seeAll = you ? h("a.idm-more", { href: HISTORY_PATH, "data-nav": "" }, "All your transactions", icon("arrow", "g"))
+  const seeAll = you ? h("a.idm-more", { href: HISTORY_PATH, "data-nav": "" }, tr("All your transactions"), icon("arrow", "g"))
     : null; // another identity's page links to Chain under its name
-  if (failed === accounts) return h("div.card.idp-card.idm.idm-history", h("p.cap", "This validator didn't answer for these transactions. Try again in a minute."));
-  if (!rows.length && reading) return h("div.card.idp-card.idm.idm-history", h("p.loading", "Reading transactions…"));
+  if (failed === accounts) return h("div.card.idp-card.idm.idm-history", h("p.cap", tr("This validator didn't answer for these transactions. Try again in a minute.")));
+  if (!rows.length && reading) return h("div.card.idp-card.idm.idm-history", h("p.loading", tr("Reading transactions…")));
   // which reads failed, said as they are: the identity's own list, its wallets', or both
   const walletsFailed = failed - (ownFailed ? 1 : 0), whose = you ? "your" : "its";
   const failWords = ownFailed && walletsFailed ? `Some of ${whose} identity's and wallets' transactions couldn't be read.`
     : ownFailed ? `Some of ${whose} identity's transactions couldn't be read.` : walletsFailed ? `Some of ${whose} wallets' transactions couldn't be read.` : null;
   return h("div.card.idp-card.idm.idm-history",
     h("div.idm-block",
-      h("h3.idm-sub", "Recent transactions"),
+      h("h3.idm-sub", tr("Recent transactions")),
       rows.length ? h("ul.idm-txs", onceEach(rows.slice(0, SHOWN).map((t) => withOp(t, data)), C).map((t) => row(t, C)))
         : failed ? null : h("p.small.m0", complete ? NO_TXS : noneListed(you ? "you" : "this identity")),
       missing,
       failWords ? h("p.cap", failWords) : null,
-      reading && rows.length ? h("p.loading", "Reading more…") : null,
+      reading && rows.length ? h("p.loading", tr("Reading more…")) : null,
       seeAll),
     null);
 }

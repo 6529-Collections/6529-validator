@@ -25,6 +25,14 @@ use crate::rules::{
     GRANT_JOIN_SWITCH_RULE_VERSION, SECTIONS,
 };
 
+mod nft_agreement;
+mod nft_bridge;
+pub use nft_agreement::{nft_agreement_entry, KEYS_NFT_AGREEMENTS};
+pub use nft_bridge::{
+    nft_bridge_entry, NftBridgeParam, KEYS_NFT_BRIDGES, MAX_NFT_BRIDGES, NFT_BRIDGE_BASE, NFT_RETURN_WAIT_MS,
+    NFT_WINDOW_SEC,
+};
+
 /// RuleParams' schema ID.
 pub const SCHEMA_RULE_PARAMS: u16 = 0x4110;
 
@@ -70,6 +78,8 @@ pub enum Ce {
     /// bridgeLineContracts.<i>'s (0x0F71-0x0F78, rule version 18): three
     /// addresses, 60 bytes (`bridge::BridgeContractsKey`).
     BridgeContracts,
+    /// Two Ethereum line numbers and a closing flag (NF6.13).
+    NftBridge,
     /// address: approvalsContract's (0x063A, rule version 18).
     Address,
 }
@@ -89,6 +99,7 @@ impl Ce {
             Ce::Bytes32 => 32,
             Ce::EthStart => 48,
             Ce::EthLine | Ce::BridgeLine => 63,
+            Ce::NftBridge => NftBridgeParam::LEN,
             Ce::BridgeContracts => 60,
             Ce::Address => 20,
         }
@@ -110,6 +121,7 @@ impl Ce {
             Ce::EthStart => "EthStart",
             Ce::EthLine => "EthLineParam",
             Ce::BridgeLine => "BridgeLineKey",
+            Ce::NftBridge => "NftBridgeParam",
             Ce::BridgeContracts => "BridgeContractsKey",
             Ce::Address => "address",
         }
@@ -380,6 +392,14 @@ integer_keys! {
     0x104a "maxRecipeInputs" U8 max_recipe_inputs;
     0x104b "maxRecipeOutputs" U8 max_recipe_outputs;
     0x104d "maxCitations" U8 max_citations;
+    0x1052 "maxLienMs" U64 max_lien_ms;
+    0x1053 "lienOfferMs" U64 lien_offer_ms;
+    0x1054 "minRefiMs" U64 min_refi_ms;
+    0x1055 "maxRefiMs" U64 max_refi_ms;
+    0x1056 "approvalLifeMs" U64 approval_life_ms;
+    0x1063 "maxNftBridges" U8 max_nft_bridges;
+    0x1064 "nftWindowSec" U64 nft_window_sec;
+    0x1065 "nftReturnWaitMs" U64 nft_return_wait_ms;
     0x1068 "maxSetMembers" U8 max_set_members;
     0x1069 "custodyMaxMs" U64 custody_max_ms;
     0x1202 "ethMinAgeMs" U32 eth_min_age_ms;
@@ -609,7 +629,7 @@ pub const KEYS_HANDLES: [u16; 3] = [0x065D, 0x065E, 0x065F];
 /// the Ethereum input's (`KEYS_ETHIN`, in `KEYS_ROW13_ADDED`). Row 15
 /// registers proposal actions' gate key and the paid channels' five
 /// (`KEYS_ROW15_ADDED`).
-pub const KEYS_NOT_OPENED: [u16; 1] = [AUDIT_REF_MAX];
+pub const KEYS_NOT_OPENED: [u16; 0] = [];
 
 /// proposalFormsFromRuleVersion (0x0649, uint32, [15]): proposal actions'
 /// gate key (P61, "Shared account rule changes by proposal, and member
@@ -757,17 +777,17 @@ pub const fn is_asset_key(key: u16) -> bool {
 
 /// AUDIT_REF_MAX (0x0B6D, uint8, 6529 AI's part A): the most AuditRefs a
 /// MODEL_REGISTER carries, 0 until 6529 AI's proved-class row, which brings
-/// it with part D's checks. Not registered yet (`KEYS_NOT_OPENED`).
+/// it with part D's checks. Row 20 registers the limit.
 pub const AUDIT_REF_MAX: u16 = 0x0B6D;
 
 /// The model list's own keys: none. Rule version 12 registers rule
 /// version 11's keys and those its other rows add; the list adds none and
 /// puts no params in the entry. 6529 AI's part A key, AUDIT_REF_MAX, stays
-/// unregistered (`KEYS_NOT_OPENED`, `is_ai_models_key`).
+/// unregistered until row 20.
 pub const KEYS_AI_MODELS: [u16; 0] = [];
 
-/// Whether `key` is 6529 AI's part A key, AUDIT_REF_MAX (0x0B6D), which no
-/// rule version registers yet, nor does rule set L. The paid channels' keys
+/// Whether `key` is 6529 AI's part A key, AUDIT_REF_MAX (0x0B6D). Rule
+/// set L never registers it. The paid channels' keys
 /// in the same sub-block are `is_ai_channels_key`'s.
 pub const fn is_ai_models_key(key: u16) -> bool {
     key == AUDIT_REF_MAX
@@ -1277,6 +1297,9 @@ pub fn key_name_type(key: u16) -> Option<(String, Ce)> {
     if key == ETH_START {
         return Some(("ethStart".into(), Ce::EthStart));
     }
+    if let Some(i) = nft_bridge::index(key) {
+        return Some((format!("nftBridge.{}", i + 1), Ce::NftBridge));
+    }
     if let Some(i) = eth_line_of_key(key) {
         return Some((format!("ethLine.{i}"), Ce::EthLine));
     }
@@ -1309,6 +1332,7 @@ pub fn key_type(key: u16) -> Option<Ce> {
         CURRENCY_ASSET | IMPORT_FILE_HASH | WAVES_IMPORT_FILE_HASH | HANDLE_FIX_FILE_HASH => Some(Ce::Bytes32),
         ETH_START => Some(Ce::EthStart),
         APPROVALS_CONTRACT => Some(Ce::Address),
+        _ if nft_bridge::index(key).is_some() => Some(Ce::NftBridge),
         _ if eth_line_of_key(key).is_some() => Some(Ce::EthLine),
         _ if bridge_line_of_key(key).is_some() => Some(Ce::BridgeLine),
         _ if bridge_contracts_of_key(key).is_some() => Some(Ce::BridgeContracts),
@@ -1354,7 +1378,7 @@ pub const fn is_known_version(rule_version: u32) -> bool {
 /// (`versions::FIRST_CHAIN`): rule version 1's keys, every key of 3.2's
 /// table but the 22 [L] keys (`is_later_key`) and the keys a later row adds
 /// (`KEYS_V3`, `KEYS_V4`, `KEYS_V5`) or no row adds yet
-/// (`KEYS_NOT_OPENED`: AUDIT_REF_MAX, 0x0B6D); each later row's, the row
+/// (`KEYS_NOT_OPENED`); each later row's, the row
 /// before's and its own
 /// `keys_added`; the switch's, the last row's (the reference's
 /// REGISTERED).
@@ -1459,6 +1483,7 @@ pub fn registered_keys_l(rule_version: u32) -> &'static [u16] {
                     && !is_approvals_key(*k)
                     && !KEYS_NETWORK.contains(k)
                     && !crate::versions::JOINT_KEYS.contains(k)
+                    && !crate::versions::ACTION_KEYS.contains(k)
             })
             .collect()
     })
@@ -1634,6 +1659,7 @@ fn keys_all() -> Vec<u16> {
     keys.push(WAVES_IMPORT_FILE_HASH);
     keys.push(HANDLE_FIX_FILE_HASH);
     keys.push(ETH_START);
+    keys.extend_from_slice(&KEYS_NFT_BRIDGES[..3]);
     keys.push(APPROVALS_CONTRACT);
     keys.extend((1..=SECTIONS as u16).map(|n| SECTION_CAP_BASE + n));
     keys.extend([FEE_RESOURCE_BASE + 1, FEE_RESOURCE_BASE + 2]);
@@ -1721,6 +1747,27 @@ impl Rules {
 
     /// The keys this rule set's registry gives rule version `version`.
     fn registered_at(&self, version: u32) -> &'static [u16] {
+        #[cfg(feature = "test-clock")]
+        if self.nft_limits.is_some() && version == self.version && crate::actions::shape(self) {
+            return crate::actions::nft_limits::keys();
+        }
+        #[cfg(feature = "test-clock")]
+        if self.action_fixture && version == self.version && crate::actions::shape(self) {
+            // The original clocks keep their earlier keys. Only the panel
+            // calendar adds the audit reference limit to its predecessor.
+            let prior = registered_keys(version - 1);
+            if self.model_panel.is_none() {
+                return prior;
+            }
+            static PANEL: std::sync::OnceLock<Vec<u16>> = std::sync::OnceLock::new();
+            return PANEL.get_or_init(|| {
+                let mut keys = prior.to_vec();
+                if let Err(i) = keys.binary_search(&AUDIT_REF_MAX) {
+                    keys.insert(i, AUDIT_REF_MAX);
+                }
+                keys
+            });
+        }
         // The handle limits over row 7, test-only (`Rules::handles_preview`).
         #[cfg(any(test, feature = "test-clock"))]
         if !self.rule_set.is_l() && self.rule_set.log_keys() == crate::rules::HANDLES_OVER_ROW_7 && version == 8 {
@@ -1852,6 +1899,10 @@ impl Rules {
     /// `max_tx_bytes`, holding more than a uint32 does), which `params`
     /// then leaves out and `from_params` refuses as missing.
     pub fn param(&self, key: u16) -> Option<Vec<u8>> {
+        #[cfg(feature = "test-clock")]
+        if let Some(n) = self.nft_limits.and_then(|limits| limits.value(key)) {
+            return crate::actions::shape(self).then_some(vec![n]);
+        }
         let ce = key_type(key)?;
         match ce {
             Ce::Bool => Some(vec![u8::from(self.fees_vest)]),
@@ -1862,6 +1913,10 @@ impl Rules {
             Ce::Bytes32 if key == HANDLE_FIX_FILE_HASH => Some(self.handle_fix_file_hash.to_vec()),
             Ce::Bytes32 => Some(self.currency_asset.to_vec()),
             Ce::EthStart => Some(encode_eth_start(&self.eth_start)),
+            Ce::NftBridge => {
+                let p = self.nft_bridges[nft_bridge::index(key)?];
+                Some(p.map_or([0; NftBridgeParam::LEN], |v| v.encode()).to_vec())
+            }
             Ce::EthLine => {
                 let i = usize::from(eth_line_of_key(key)? - 1);
                 Some(self.eth_line_params[i].encode().to_vec())
@@ -1907,6 +1962,10 @@ impl Rules {
     }
 
     fn set_param(&mut self, key: u16, value: &[u8]) -> Result<(), ParamError> {
+        #[cfg(feature = "test-clock")]
+        if let Some(result) = self.nft_limits.and_then(|limits| limits.check(key, value)) {
+            return result;
+        }
         let ce = key_type(key).ok_or(ParamError::NotRegistered(key))?;
         if value.len() > ce.width() {
             return Err(ParamError::Trailing(key));
@@ -1960,6 +2019,10 @@ impl Rules {
                     hash: value[8..40].try_into().map_err(|_| ParamError::BadValue(key))?,
                     timestamp: read_uint(&value[40..48]) as u64,
                 };
+            }
+            Ce::NftBridge => {
+                let i = nft_bridge::index(key).ok_or(ParamError::BadValue(key))?;
+                self.nft_bridges[i] = NftBridgeParam::decode(value.try_into().map_err(|_| ParamError::BadValue(key))?);
             }
             // ethLine.<i> (rule version 18): a listed contract's line. Any
             // 63 bytes decode; 3.2's rules check the values (`faults`).
@@ -2125,8 +2188,14 @@ mod tests {
         ]);
         row19.sort_unstable();
         assert_eq!(registered(19), row19);
-        assert_eq!(registered(20), registered(19));
-        assert!(registered(0).is_empty() && registered(21).is_empty());
+        let mut row20 = row19.clone();
+        row20.push(0x021d);
+        row20.push(AUDIT_REF_MAX);
+        row20.extend(KEYS_NFT_AGREEMENTS);
+        row20.extend(KEYS_NFT_BRIDGES);
+        row20.sort_unstable();
+        assert_eq!(registered(20), row20);
+        assert!(registered(0).is_empty() && registered(crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION + 1).is_empty());
         assert_eq!((registered_keys_l(2), registered_keys_l(3)), (registered_keys_l(1), registered_keys_l(1)));
         assert!(registered_keys_l(0).is_empty() && registered_keys_l(4).is_empty());
         // currencyAsset's CE: $fake6529's id (3.2, 3.6).
@@ -2197,8 +2266,11 @@ mod tests {
         assert_eq!(Rules::from_params(18, [5; 32], &p), Err(ParamError::Missing(row18)));
         let row19 = row18 + 52;
         assert_eq!(Rules::from_params(19, [5; 32], &p), Err(ParamError::Missing(row19)));
-        assert_eq!(Rules::from_params(20, [5; 32], &p), Err(ParamError::Missing(row19)));
-        assert_eq!(Rules::from_params(21, [5; 32], &p), Err(ParamError::NotRegistered(0x0101)));
+        let switch = crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
+        let row20 = row19 + 2 + KEYS_NFT_AGREEMENTS.len() + KEYS_NFT_BRIDGES.len();
+        assert_eq!(Rules::from_params(20, [5; 32], &p), Err(ParamError::Missing(row20)));
+        assert_eq!(Rules::from_params(switch, [5; 32], &p), Err(ParamError::Missing(row20)));
+        assert_eq!(Rules::from_params(switch + 1, [5; 32], &p), Err(ParamError::NotRegistered(0x0101)));
         // A value past its key's type is no value, never a cut one.
         let wide = Rules { max_tx_bytes: 1 << 32, max_payout_recipients: 1 << 16, ..r.clone() };
         assert_eq!((wide.param(0x0204), wide.param(0x060F)), (None, None));
@@ -2288,6 +2360,8 @@ mod tests {
                         && !KEYS_ROW17_ADDED.contains(k)
                         && !KEYS_ROW18_ADDED.contains(k)
                         && !crate::versions::JOINT_KEYS.contains(k)
+                        && !crate::versions::ACTION_KEYS.contains(k)
+                        && !is_ai_models_key(*k)
                         && !KEYS_NETWORK.contains(k)
                         && !KEYS_POOLS.contains(k)
                 })

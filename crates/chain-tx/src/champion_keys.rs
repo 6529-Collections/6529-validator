@@ -1,14 +1,11 @@
-//! Champion key creation on the chain (P61 "Champion key creation on the
-//! chain: rule version 18", proposed): what the rule version that brings
-//! it puts in a definition (`open`), its gate (`Rules::champion_keys`),
-//! its two operations' bodies and step 6's rules, and a list's digest
-//! (`list_digest`). A champion's key is made off the chain by its draw's
-//! members; from rule version 18 the chain holds the records that fix
-//! when each attempt runs and which key each term has. Unlike the champions
-//! and co-signing, which rule version 17's row opens, it names no row of
-//! the table: the rule version that opens it is composed outside this
-//! crate, from `open` over the definition before it, which runs the
-//! champions (`opened` composes it for a test).
+//! Champion key creation. The draw's members make the key off the chain.
+//! The chain records the attempts and the key for each term. Row 17
+//! introduced founder-run champions. The first chain opens these two
+//! operations in row 19. The earlier P61 draft used 18 as a placeholder.
+//!
+//! This module defines the operations, step 6 checks and list digest.
+//! `open` registers both operations. `Rules::champion_keys` checks the
+//! flags for champions and their keys together.
 //!
 //! - **Operations**: CHAMPION_RELEASE (0x1137) at opVersion 1, in the
 //!   champions' module 0x11. The founder's bound wallet signs it with the
@@ -28,27 +25,23 @@
 //!   `ChampionListLast[c]`. The rules here that read no state: the terms a
 //!   list can name (`in_reach`), its window (`list_window`) and the roster
 //!   keys that sent one (`list_sent`, `list_sent_after`).
-//! - **The term key's grant**: from rule version 18 a CAPABILITY_GRANT at
+//! - **The term key's grant**: with key creation open a CAPABILITY_GRANT at
 //!   a champion, its principal, with `granteeKeyType` 2 grants the key of
 //!   the term holding its start, counted by the term clock (`term_of`,
 //!   `switch_opens`) from the champion's release. Chain-exec's
 //!   `handlers::champions::term_key` checks it (0x3157 NOT_RELEASED,
 //!   0x3158 TERM_CLOSED) and writes `ChampionTermKey[(c, term)]`; its price
 //!   is `work::champions::term_key_grant`.
-//! - **Step 9**: from rule version 18 a key-type-2 key signs at a champion
+//! - **Step 9**: with key creation open a key-type-2 key signs at a champion
 //!   only as the key of the block's term, or of the term before while the
 //!   block's term has none (chain-exec's `champions::one_key`, 0x3157 and
 //!   0x3158 naming header field 4), its reads in step 9's bound alone
 //!   (`work::champions::one_key`); and a key-type-2 CAPABILITY_GRANT at a
-//!   champion whose header names a rule version below 18 is refused
-//!   (`champions::signed_before_keys`, 0x315B SIGNED_BEFORE_KEYS).
-//! - **Gate**: the definition's flag (`Definition::champion_keys`), read
-//!   with the champions' own (`Rules::champion_keys`), and the operations
-//!   `open` puts in. No row of the table opens it and rule set L runs none
-//!   of it, so rule versions 1 to 17, and the first chain's switch after
-//!   them, run as before, and below rule version 18 no record of it can
-//!   land: step 1 refuses both operations there as a version it doesn't run
-//!   (0x0107).
+//!   champion must name an eligible signing version. On the first chain
+//!   this means at least 19 (`champions::signed_before_keys`, 0x315B).
+//! - **Admission**: first-chain rows 1 through 18 refuse both operations
+//!   before the body is read (0x0107). Rows 19 and 20 register version 1.
+//!   Operation registration alone confers no signing authority.
 //! - **Keys**: none. The section names no schedule key.
 //! - **Price** (`work::champions`): CHAMPION_RELEASE's opWork is 33,100 RU,
 //!   the envelope's, the Champion present, `ChampionRelease` absent and
@@ -68,13 +61,9 @@ use crate::schema::Value;
 use crate::versions::Definition;
 use crate::wave_ops::{body, BodyField};
 
-/// The rule version that brings champion key creation onto the chain, as
-/// its section's title names it; it moves with the section if key creation
-/// waits for a later rule version. One rule reads it: step 9's gate
-/// on a key grant at a champion signed below it (chain-exec's
-/// `champions::signed_before_keys`, 0x315B), the section's own number,
-/// which takes no schedule key (the draft rules lines 29490 and 30480-30484
-/// at draft A). The tests hold the table to it too.
+/// The original P61 test profile's threshold for a term grant. This
+/// remains 18 for that profile. The first chain uses 19 in
+/// `champions::signed_before_keys`.
 pub const RULE_VERSION: u32 = 18;
 
 /// Number of seats drawn for a new joint-rule committee. Repeated holders

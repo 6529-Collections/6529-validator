@@ -26,7 +26,9 @@
 //!   faster than [`PAGE_FAST`] doubles it back, so a page through a slow Tor
 //!   circuit stays well within a request's time. The pages put together are
 //!   `eth::HistoryBundle`'s encoding; the data source checks them against
-//!   the agreed history (`DataSource::import_agreed`).
+//!   the agreed history. For import, a rejected download is retried
+//!   from one peer at a time. No single peer is blamed for a mixed
+//!   bundle. The data source still checks the input at import.
 //! - **A walk given up.** Once the walk's stop says true
 //!   ([`HistoryPeers::stop_when`]: the node gave the walk up after ten
 //!   minutes with nothing new), a round ends at its next wait and a download
@@ -666,17 +668,24 @@ impl HistoryPeers for HistoryClient {
     }
 
     fn bundle(&self, history: &History) -> Result<Vec<u8>, PortError> {
+        self.checked_bundle(history, &|_| Ok(()))
+    }
+
+    fn checked_bundle(
+        &self,
+        history: &History,
+        check: &dyn Fn(&[u8]) -> Result<(), PortError>,
+    ) -> Result<Vec<u8>, PortError> {
+        self.bundle_from.lock().unwrap_or_else(|e| e.into_inner()).clear();
         if history.count == 0 {
             return Err(PortError::Invalid("an empty history has no bundle".into()));
         }
-        let mut peers = self.preferred_peers();
+        node_api::sync::check_history_count(history.count)?;
+        let peers = self.preferred_peers();
         if peers.is_empty() {
             return Err(PortError::Unavailable("no peer to take the history from".into()));
         }
-        let mut asm = crate::wire::BundleAssembler::new(*history);
-        self.bundle_from.lock().unwrap_or_else(|e| e.into_inner()).clear();
-        self.set_progress(Some((0, history.count)));
-        let result = self.download(&mut peers, &mut asm, history);
+        let result = self.download_checked(history, peers, check);
         self.set_progress(None);
         result
     }
@@ -732,14 +741,108 @@ impl HistoryPeers for HistoryClient {
     }
 }
 
+/// Page provenance belongs to one candidate. Each run covers the leaves
+/// from the preceding end (zero for the first run) to its exclusive end.
+/// Keep each peer ID just once, in first-contribution order.
+#[derive(Default)]
+struct PageSources {
+    peers: Vec<PeerRef>,
+    runs: Vec<(u64, usize)>,
+}
+
+impl PageSources {
+    fn record(&mut self, peer: &PeerRef, end: u64) {
+        if let Some((last, _)) = self.runs.last_mut().filter(|(_, i)| &self.peers[*i] == peer) {
+            *last = end;
+            return;
+        }
+        let index = self.peers.iter().position(|p| p == peer).unwrap_or_else(|| {
+            self.peers.push(peer.clone());
+            self.peers.len() - 1
+        });
+        self.runs.push((end, index));
+    }
+
+    fn sole_source(&self, count: u64) -> Option<&PeerRef> {
+        match self.runs.as_slice() {
+            [(end, source)] if *end == count => self.peers.get(*source),
+            _ => None,
+        }
+    }
+}
+
 impl HistoryClient {
-    /// The pages of `history` from `peers` in turn, into `asm`.
+    fn download_checked(
+        &self,
+        history: &History,
+        mut peers: Vec<PeerRef>,
+        check: &dyn Fn(&[u8]) -> Result<(), PortError>,
+    ) -> Result<Vec<u8>, PortError> {
+        let mut sources = PageSources::default();
+        let mut dropped = BTreeSet::new();
+        let bytes = self.download(&mut peers, history, &mut sources, &mut dropped, false)?;
+        let mut last = match check(&bytes) {
+            Ok(()) => {
+                *self.bundle_from.lock().unwrap_or_else(|e| e.into_inner()) = sources.peers;
+                return Ok(bytes);
+            }
+            Err(e @ PortError::Invalid(_)) => e,
+            Err(e) => return Err(e),
+        };
+        drop(bytes);
+        // Only a sole contributor can be ruled out from a complete
+        // refusal. A mixed download has no per-page inclusion proofs.
+        // Try independent sources first, then each contributor in
+        // isolation. All exclusions end with this download.
+        if let Some(sole) = sources.sole_source(history.count) {
+            dropped.insert(sole.clone());
+        }
+        let contributors = sources.peers;
+        drop(sources.runs);
+        for _ in 0..ASK_MAX {
+            if self.stopped() {
+                return Err(given_up());
+            }
+            let next = self
+                .preferred_peers()
+                .into_iter()
+                .filter(|p| !dropped.contains(p))
+                .min_by_key(|p| contributors.contains(p));
+            let Some(peer) = next else { break };
+            dropped.insert(peer.clone());
+            let mut isolated = PageSources::default();
+            let mut only = vec![peer];
+            let bytes = match self.download(&mut only, history, &mut isolated, &mut dropped, true) {
+                Ok(bytes) => bytes,
+                Err(e) => {
+                    last = e;
+                    continue;
+                }
+            };
+            match check(&bytes) {
+                Ok(()) => {
+                    *self.bundle_from.lock().unwrap_or_else(|e| e.into_inner()) = isolated.peers;
+                    return Ok(bytes);
+                }
+                Err(e @ PortError::Invalid(_)) => last = e,
+                Err(e) => return Err(e),
+            }
+        }
+        Err(last)
+    }
+
+    /// One candidate, from leaf zero. An isolated retry never adds
+    /// another peer, even after a transient failure.
     fn download(
         &self,
         peers: &mut Vec<PeerRef>,
-        asm: &mut crate::wire::BundleAssembler,
         history: &History,
+        sources: &mut PageSources,
+        dropped: &mut BTreeSet<PeerRef>,
+        isolated: bool,
     ) -> Result<Vec<u8>, PortError> {
+        let mut asm = crate::wire::BundleAssembler::new(*history);
+        self.set_progress(Some((0, history.count)));
         let started = Instant::now();
         // The tenth of the history last logged.
         let mut logged = 0u64;
@@ -758,8 +861,6 @@ impl HistoryClient {
         let mut at = 0usize;
         // Busy answers in a row; BUSY_ROUNDS_MAX rounds of them give up.
         let mut busy = 0usize;
-        // Peers given up for this bundle; never asked again in it.
-        let mut dropped: BTreeSet<PeerRef> = BTreeSet::new();
         // B101: the peers that connected since the download began are asked
         // too, once a page fails and when none is left (rc.7's home joiner:
         // its one peer went silent mid-download during a rollout, and it
@@ -769,6 +870,9 @@ impl HistoryClient {
                         failures: &mut Vec<usize>,
                         leaves: &mut Vec<u32>,
                         dropped: &BTreeSet<PeerRef>| {
+            if isolated {
+                return;
+            }
             for p in self.choose(&self.net.peers(), usize::MAX) {
                 if !peers.contains(&p) && !dropped.contains(&p) {
                     peers.push(p);
@@ -784,7 +888,7 @@ impl HistoryClient {
                 return Err(given_up());
             }
             if peers.is_empty() {
-                join_new(peers, &mut next_ok, &mut failures, &mut leaves, &dropped);
+                join_new(peers, &mut next_ok, &mut failures, &mut leaves, dropped);
             }
             if peers.is_empty() {
                 return Err(PortError::Unavailable(format!(
@@ -815,7 +919,11 @@ impl HistoryClient {
             // transport failure is retried a few times first.
             let page: Result<usize, (bool, PortError)> = match self.ask(&peer, &req) {
                 Ok(SyncAnswer::History { from_leaf, entries, more }) => {
-                    asm.push(from_leaf, &entries, more).map(|()| entries.len()).map_err(|e| (true, e))
+                    match asm.push_requested(from_leaf, &entries, more, leaves[at]) {
+                        Ok(()) => Ok(entries.len()),
+                        Err(e @ PortError::Unavailable(_)) => return Err(e),
+                        Err(e) => Err((true, e)),
+                    }
                 }
                 Ok(SyncAnswer::Refused(RefusedReason::Busy)) => {
                     // Busy is not a fault: the next peer, this one later.
@@ -836,12 +944,7 @@ impl HistoryClient {
                     busy = 0;
                     failures[at] = 0;
                     leaves[at] = next_page_leaves(leaves[at], Some(asked.elapsed()));
-                    {
-                        let mut from = self.bundle_from.lock().unwrap_or_else(|e| e.into_inner());
-                        if !from.contains(&peer) {
-                            from.push(peer.clone());
-                        }
-                    }
+                    sources.record(&peer, asm.next_leaf());
                     next_ok[at] = asked + pace(bytes);
                     at += 1;
                     let done = asm.next_leaf().min(history.count);
@@ -867,9 +970,9 @@ impl HistoryClient {
                         next_ok.remove(at);
                         failures.remove(at);
                         leaves.remove(at);
-                        join_new(peers, &mut next_ok, &mut failures, &mut leaves, &dropped);
+                        join_new(peers, &mut next_ok, &mut failures, &mut leaves, dropped);
                     } else {
-                        join_new(peers, &mut next_ok, &mut failures, &mut leaves, &dropped);
+                        join_new(peers, &mut next_ok, &mut failures, &mut leaves, dropped);
                         next_ok[at] = Instant::now() + self.busy_wait * (1 << failures[at].min(4));
                         leaves[at] = next_page_leaves(leaves[at], None);
                         at += 1;
@@ -877,7 +980,7 @@ impl HistoryClient {
                 }
             }
         }
-        std::mem::replace(asm, crate::wire::BundleAssembler::new(*history)).finish()
+        asm.finish()
     }
 }
 
@@ -944,6 +1047,14 @@ mod tests {
         assert_eq!(c.choose(&connected, 1), vec![r(&b1)]);
         c.set_bootstrap(&[]);
         assert_eq!(c.choose(&connected, 2), connected);
+    }
+
+    #[test]
+    fn an_impossible_history_count_is_rejected_before_selecting_a_peer() {
+        let c = HistoryClient::new(Arc::new(NoNet(vec![])), &[]);
+        let history = History { root: [1; 32], count: u64::MAX };
+        assert!(matches!(c.bundle(&history), Err(PortError::Invalid(_))));
+        assert_eq!(c.bundle_progress(), None);
     }
 
     #[test]
@@ -1216,6 +1327,11 @@ mod tests {
             self.asked.lock().unwrap().push(p.0.clone());
             match p.0.as_str() {
                 "busy" => Ok(SyncAnswer::Refused(RefusedReason::Busy)),
+                "previous" => {
+                    let history = self.pages.history();
+                    let previous = Arc::new(bundle_version(history.count, 1));
+                    Ok(crate::wire::BundlePages::new(previous, history)?.page(r))
+                }
                 "broken" => {
                     let SyncRequest::History { from_leaf, .. } = r else { unreachable!() };
                     Ok(SyncAnswer::History { from_leaf: *from_leaf, entries: vec![0, 0, 0, 9, 1], more: true })
@@ -1237,16 +1353,94 @@ mod tests {
     }
 
     fn bundle_of(leaves: u64) -> Vec<u8> {
+        bundle_version(leaves, 0)
+    }
+
+    fn bundle_version(leaves: u64, revision: u8) -> Vec<u8> {
         let mut b = b"6529HB\x00\x01".to_vec();
         b.extend_from_slice(&[0; 88]);
         b.extend_from_slice(&leaves.to_be_bytes());
         for i in 0..leaves {
             b.extend_from_slice(&3u32.to_be_bytes());
-            b.extend_from_slice(&[i as u8; 3]);
+            b.extend_from_slice(&[(i as u8).wrapping_add(revision); 3]);
         }
         let h = keys::keccak256(&b);
         b.extend_from_slice(&h);
         b
+    }
+
+    #[test]
+    fn page_runs_cover_the_exact_leaves_from_each_peer() {
+        let mut sources = PageSources::default();
+        let (a, b) = (PeerRef("a".into()), PeerRef("b".into()));
+        sources.record(&a, 2);
+        sources.record(&a, 5);
+        assert_eq!(sources.sole_source(5), Some(&a));
+        assert_eq!(sources.sole_source(6), None);
+        sources.record(&b, 6);
+        sources.record(&a, 7);
+        assert_eq!(sources.runs, [(5, 0), (6, 1), (7, 0)]);
+        assert_eq!(sources.sole_source(7), None);
+        assert_eq!(sources.peers, [a, b]);
+    }
+
+    #[test]
+    fn checked_download_retries_a_whole_bundle_from_one_source() {
+        for (count, peers, expected, winner) in [
+            (2, vec!["previous", "current"], vec!["previous", "current"], "current"),
+            (8_193, vec!["previous", "current", "fresh"], vec!["previous", "current", "fresh", "fresh"], "fresh"),
+            (
+                8_193,
+                vec!["previous", "current"],
+                vec!["previous", "current", "previous", "previous", "current", "current"],
+                "current",
+            ),
+        ] {
+            let history = History { root: [7; 32], count };
+            let bytes = bundle_of(count);
+            let pages = crate::wire::BundlePages::new(Arc::new(bytes.clone()), history).unwrap();
+            let net = Arc::new(Pages { peers: named(&peers), pages, asked: Mutex::default() });
+            let client = HistoryClient::new(net.clone(), &[]);
+            let got = client.checked_bundle(&history, &|candidate| {
+                if candidate == bytes {
+                    Ok(())
+                } else {
+                    Err(PortError::Invalid("different history".into()))
+                }
+            });
+            assert_eq!(got.unwrap(), bytes);
+            assert_eq!(*net.asked.lock().unwrap(), expected);
+            assert_eq!(*client.bundle_from.lock().unwrap(), named(&[winner]));
+            assert_eq!(client.bundle_progress(), None);
+        }
+    }
+
+    #[test]
+    fn checked_download_limits_retries_and_credits_no_rejected_source() {
+        let history = History { root: [7; 32], count: 2 };
+        let pages = crate::wire::BundlePages::new(Arc::new(bundle_of(2)), history).unwrap();
+        let peers = (0..ASK_MAX + 4).map(|i| PeerRef(format!("peer{i}"))).collect();
+        let net = Arc::new(Pages { peers, pages, asked: Mutex::default() });
+        let client = HistoryClient::new(net.clone(), &[]);
+        let r = client.checked_bundle(&history, &|_| Err(PortError::Invalid("different history".into())));
+        assert!(matches!(r, Err(PortError::Invalid(_))));
+        let attempts = std::mem::take(&mut *net.asked.lock().unwrap());
+        assert_eq!(attempts.len(), ASK_MAX + 1);
+        assert_eq!(attempts.iter().collect::<BTreeSet<_>>().len(), attempts.len());
+        assert!(client.bundle_from.lock().unwrap().is_empty());
+        assert_eq!(client.bundle_progress(), None);
+        let r = client.checked_bundle(&history, &|_| Err(PortError::Io("local issue".into())));
+        assert!(matches!(r, Err(PortError::Io(_))));
+        assert_eq!(net.asked.lock().unwrap().len(), 1);
+        net.asked.lock().unwrap().clear();
+        let r = client.checked_bundle(&history, &|_| {
+            client.stop_when(Some(Arc::new(|| true)));
+            Err(PortError::Invalid("different history".into()))
+        });
+        assert!(matches!(r, Err(PortError::Unavailable(e)) if e == GIVEN_UP));
+        assert_eq!(net.asked.lock().unwrap().len(), 1);
+        assert!(client.bundle_from.lock().unwrap().is_empty());
+        assert_eq!(client.bundle_progress(), None);
     }
 
     /// The pages of `pages` from "first" until it has served `serve`

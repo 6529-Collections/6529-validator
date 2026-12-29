@@ -266,15 +266,18 @@ mod nf3_joint {
         assert!(first.check().is_empty());
         let r = first.rules_at(slot).unwrap();
         let mut after = r.clone();
-        after.min_tx_rule_version = 20;
+        after.min_tx_rule_version = chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
         after.issuance_start_day = 20810;
         after.currency_asset = chain_tx::ids::asset_6529();
         let delta = after.params().into_iter().filter(|x| !r.params().contains(x)).collect();
+        let earliest = chain_tx::schedule::rows_to_switch(&mut rows, day / width).1;
+        assert!(earliest <= 20810 * day);
         let cut = slot + 4 * day / width;
-        rows.push(Entry::new(20, delta, cut, 20810 * day));
+        rows.push(Entry::new(chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION, delta, cut, 20810 * day));
         let next = Schedule::new(rows, net);
         assert!(next.check().is_empty());
-        assert_eq!(next.rules_at(cut - 1), Some(r));
+        let held = chain_tx::schedule::rules_before_switch_at(r, at + day);
+        assert_eq!(next.rules_at(cut - 1), Some(&held));
         (Params::new(r.clone()), Params::new(next.rules_at(cut).unwrap().clone()))
     }
 

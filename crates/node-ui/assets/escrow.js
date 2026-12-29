@@ -1,3 +1,4 @@
+import { tr } from "./language.js";
 // Escrow (rule version 11): money a wallet holds for set payees until a
 // controller pays it out, a decision's result pays it, or it comes back.
 // Each of its five transactions gets its own screen here, as identity.js's
@@ -202,12 +203,12 @@ export function resultTimes(cfg, from, n = 8) {
 // it can), whether `d` is one of its result times, and whether the result
 // before `d` still waits for its count.
 export function prizeCheck(dec, d, now) {
-  if (!dec) return { why: "That decision isn't on the chain." };
+  if (!dec) return { why: tr("That decision isn't on the chain.") };
   const cfg = dec.config || {};
-  if (lc(dec.kind) === "approve" || Number(cfg.kind) === 2) return { why: "An approval vote has no result times, so a prize on it can never pay." };
+  if (lc(dec.kind) === "approve" || Number(cfg.kind) === 2) return { why: tr("An approval vote has no result times, so a prize on it can never pay.") };
   const times = resultTimes(cfg, 0, 10_000);
-  if (!times.length) return { why: "This decision has no result times, so a prize on it can never pay." };
-  if (!["published", "draft"].includes(lc(dec.status))) return { why: "This decision is closed, so no result of it is still to come." };
+  if (!times.length) return { why: tr("This decision has no result times, so a prize on it can never pay.") };
+  if (!["published", "draft"].includes(lc(dec.status))) return { why: tr("This decision is closed, so no result of it is still to come.") };
   const scheduled = times.includes(Number(d));
   const next = Number(dec.nextResultTime) || 0;
   const behind = scheduled && next > 0 && next < Number(d) && next <= now;
@@ -275,10 +276,10 @@ export const anchorStale = (a, now) => !!a && now - Number(a.f[`${a.key}At`]) > 
 
 // An address in a field: none, or the words for its problem.
 export function addressWords(a) {
-  if (!a) return "Enter an address.";
-  if (!isAddress(a)) return "An address is 0x and 40 letters or digits.";
-  if (!checksumOk(a)) return "One letter's case is wrong. Check the address where you copied it.";
-  if (/^0x0{40}$/.test(a)) return "That's the zero address. Nothing sent there can be spent.";
+  if (!a) return tr("Enter an address.");
+  if (!isAddress(a)) return tr("An address is 0x and 40 letters or digits.");
+  if (!checksumOk(a)) return tr("One letter's case is wrong. Check the address where you copied it.");
+  if (/^0x0{40}$/.test(a)) return tr("That's the zero address. Nothing sent there can be spent.");
   return null;
 }
 
@@ -290,7 +291,7 @@ export function addressWords(a) {
 export function actionsFor(e, acct, mine, now) {
   const no = (why) => ({ ok: false, principal: null, why });
   const yes = (principal = null) => ({ ok: true, principal, why: null });
-  if (!e) return { fund: no("This escrow isn't on the chain."), release: no(""), refund: no(""), cancel: no("") };
+  if (!e) return { fund: no(tr("This escrow isn't on the chain.")), release: no(""), refund: no(""), cancel: no("") };
   const ended = ENDED.has(e.status);
   const past = now >= Number(e.deadline);
   const funder = same(acct, e.funder);
@@ -300,26 +301,26 @@ export function actionsFor(e, acct, mine, now) {
   const prize = e.template === "prize";
   const state = e.result ? e.result.state : null;
   const endWords = `This escrow is ${lc(STATUS_WORDS[e.status] || e.status)}. Nothing more can happen to it.`;
-  const fund = ended ? no(endWords) : !funder ? no(`Only ${short(e.funder)}, the wallet that set it up, can add to it.`)
-    : past ? no("The deadline has passed, so nothing more can go in.") : e.status !== "funding" ? no("It's fully funded.") : yes();
+  const fund = ended ? no(endWords) : !funder ? no(tr`Only ${short(e.funder)}, the wallet that set it up, can add to it.`)
+    : past ? no(tr("The deadline has passed, so nothing more can go in.")) : e.status !== "funding" ? no(tr("It's fully funded.")) : yes();
   let release;
   if (ended) release = no(endWords);
-  else if (e.status !== "active") release = no(`It isn't fully funded yet: ${amount(e.funded)} of ${amount(e.target)} is in.`);
-  else if (prize) release = state === "decided" ? yes() : no(state === "not_decided" ? "Its result was skipped, so the prize goes back instead." : "Its result isn't counted yet.");
-  else if (!asController) release = no(ctl && ctl.kind === "identity" ? "Only a wallet of the identity that controls it can pay it out." : `Only ${short(ctl ? ctl.account : "")} can pay it out.`);
-  else if (past) release = no("The deadline has passed. The money goes back instead.");
+  else if (e.status !== "active") release = no(tr`It isn't fully funded yet: ${amount(e.funded)} of ${amount(e.target)} is in.`);
+  else if (prize) release = state === "decided" ? yes() : no(state === "not_decided" ? tr("Its result was skipped, so the prize goes back instead.") : tr("Its result isn't counted yet."));
+  else if (!asController) release = no(ctl && ctl.kind === "identity" ? tr("Only a wallet of the identity that controls it can pay it out.") : tr`Only ${short(ctl ? ctl.account : "")} can pay it out.`);
+  else if (past) release = no(tr("The deadline has passed. The money goes back instead."));
   else release = asController;
   let refund;
   if (ended) refund = no(endWords);
   else if (prize && (state === "not_decided" || state === "never")) refund = yes();
-  else if (prize && e.status === "active") refund = no(state === "decided" ? "Its result is counted, so it pays the winners instead." : "Its result can still pay, so it waits for the count.");
-  else refund = past ? yes() : no(`It can't be sent back before ${whenHere(Math.floor(Number(e.deadline) / 1000))}.`);
+  else if (prize && e.status === "active") refund = no(state === "decided" ? tr("Its result is counted, so it pays the winners instead.") : tr("Its result can still pay, so it waits for the count."));
+  else refund = past ? yes() : no(tr`It can't be sent back before ${whenHere(Math.floor(Number(e.deadline) / 1000))}.`);
   let cancel;
   if (ended) cancel = no(endWords);
-  else if (past) cancel = no("The deadline has passed. Send it back instead; anyone can.");
-  else if (e.status === "funding") cancel = funder ? yes() : no(`While it's being funded, only ${short(e.funder)} can cancel.`);
-  else if (prize) cancel = no("Nobody can cancel a funded prize.");
-  else cancel = asController || no("Once a held payment is funded, only its controller can cancel it.");
+  else if (past) cancel = no(tr("The deadline has passed. Send it back instead; anyone can."));
+  else if (e.status === "funding") cancel = funder ? yes() : no(tr`While it's being funded, only ${short(e.funder)} can cancel.`);
+  else if (prize) cancel = no(tr("Nobody can cancel a funded prize."));
+  else cancel = asController || no(tr("Once a held payment is funded, only its controller can cancel it."));
   return { fund, release, refund, cancel };
 }
 
@@ -343,7 +344,7 @@ const WORDS = {
 export function escrowRefusal(e) {
   const err = e && e.data && e.data.error && typeof e.data.error === "object" ? e.data.error : null;
   const m = /^0x[0-9a-fA-F]{4} ([A-Z0-9_]+)/.exec(err ? String(err.message || "") : "");
-  if (m && WORDS[m[1]]) return `${WORDS[m[1]]} Nothing was changed.`;
+  if (m && WORDS[m[1]]) return tr`${WORDS[m[1]]} Nothing was changed.`;
   return refusalWords(e);
 }
 
@@ -383,18 +384,18 @@ export function checkEscrowDraft(typed, o) {
   if (d.name !== "6529 Network" || d.version !== "1") p.push("its domain isn't the 6529 Network's");
   if (!o.networkId || !same(d.salt, o.networkId)) p.push("its domain is for another network");
   if (o.mainnet && !same(o.networkId, MAINNET_NETWORK_ID)) p.push("this validator names another network than the main one");
-  if (typed.primaryType !== spec.primary) p.push(`it is a ${JSON.stringify(typed.primaryType)}, not a ${spec.primary}`);
+  if (typed.primaryType !== spec.primary) p.push(tr`it is a ${JSON.stringify(typed.primaryType)}, not a ${spec.primary}`);
   const t = typed.types || {};
   const bodyName = `${spec.primary}Body`;
   const structs = spec.structs || {};
   const listed = ["EIP712Domain", spec.primary, "TxHeader", bodyName, ...Object.keys(structs)];
   if (!sameFields(t.EIP712Domain, DOMAIN_TYPE)) p.push("its EIP712Domain type isn't the chain's");
-  if (!sameFields(t[spec.primary], [["header", "TxHeader"], ["body", bodyName]])) p.push(`its ${spec.primary} type isn't the chain's`);
+  if (!sameFields(t[spec.primary], [["header", "TxHeader"], ["body", bodyName]])) p.push(tr`its ${spec.primary} type isn't the chain's`);
   if (!sameFields(t.TxHeader, TX_HEADER)) p.push("its TxHeader type isn't the chain's");
-  if (!sameFields(t[bodyName], spec.body)) p.push(`its ${bodyName} type isn't the chain's`);
-  for (const [sn, sf] of Object.entries(structs)) if (!sameFields(t[sn], sf)) p.push(`its ${sn} type isn't the chain's`);
+  if (!sameFields(t[bodyName], spec.body)) p.push(tr`its ${bodyName} type isn't the chain's`);
+  for (const [sn, sf] of Object.entries(structs)) if (!sameFields(t[sn], sf)) p.push(tr`its ${sn} type isn't the chain's`);
   const extra = Object.keys(t).filter((k) => !listed.includes(k));
-  if (extra.length) p.push(`it defines other types: ${extra.join(", ")}`);
+  if (extra.length) p.push(tr`it defines other types: ${extra.join(", ")}`);
   const m = typed.message || {}, hd = m.header || {}, b = m.body || {};
   if (strayFields(m, [["header"], ["body"]]) || strayFields(hd, TX_HEADER) || strayFields(b, spec.body)) p.push("it carries fields its types don't name");
   const want = o.body || {};
@@ -408,11 +409,11 @@ export function checkEscrowDraft(typed, o) {
         ? !!x && typeof x === "object" && !!a && !strayFields(x, sf) && sf.every(([k, kt]) => { const g = canon(kt, x[k]); return g !== null && g === canon(kt, a[k]); })
         : (() => { const g = canon(base, x); return g !== null && g === canon(base, a); })());
       const okList = !!got && got.length === asked.length && got.every((x, i) => same1(x, asked[i]));
-      if (!okList) { p.push(words ? `${words} aren't the ones you chose` : `its ${n} aren't the ones you chose`); break; }
+      if (!okList) { p.push(words ? tr`${words} aren't the ones you chose` : tr`its ${n} aren't the ones you chose`); break; }
       continue;
     }
     const got = canon(ty, b[n]), asked = canon(ty, want[n]);
-    if (got === null || got !== asked) { p.push(words ? `${words} isn't the one you chose` : `its ${n} isn't the one you chose`); break; }
+    if (got === null || got !== asked) { p.push(words ? tr`${words} isn't the one you chose` : tr`its ${n} isn't the one you chose`); break; }
   }
   if (!same(hd.principal, o.principal || ZERO32)) p.push(o.principal ? "it is for another identity" : "it is for an identity, not this wallet");
   if (Number(hd.keyType) !== 1 || !isAddress(o.signer) || !same(hd.keyId, addressWord(o.signer))) p.push("its signer isn't the connected wallet");
@@ -482,10 +483,10 @@ const identityKindOf = (S, A, id) => asked(S, A, `k:${lc(id)}`, () => read(`${ID
 // it is. A shared wallet has no way to sign for an escrow until a later
 // rule gives it one, so the form refuses it. Null when it may control one.
 export function controllerProblem(kind) {
-  if (kind === undefined) return { wait: true, why: "Reading that identity…" };
-  if (kind === null) return { why: "No identity on the chain has that ID." };
-  if (kind === "shared") return { why: "A shared wallet can't control an escrow yet. Name a wallet, or a person's identity." };
-  if (kind !== "person") return { why: "This validator didn't say what that ID is. Try again in a minute." };
+  if (kind === undefined) return { wait: true, why: tr("Reading that identity…") };
+  if (kind === null) return { why: tr("No identity on the chain has that ID.") };
+  if (kind === "shared") return { why: tr("A shared wallet can't control an escrow yet. Name a wallet, or a person's identity.") };
+  if (kind !== "person") return { why: tr("This validator didn't say what that ID is. Try again in a minute.") };
   return null;
 }
 // A screen's state as a path is drawn: each screen starts from its own
@@ -503,22 +504,22 @@ export const prizeOpen = (ops) => escrowOpen(ops) && !(ops && ops.escrowPrize ==
 // ---------------------------------------------------------------- the screens
 // Each screen's headline and the line under it.
 export const KINDS = {
-  [NEW_PATH]: { title: () => "Hold a payment.", lede: () => "Escrow holds your money until the controller releases it to the payees you name here. If it isn't released by the deadline, it comes back to you. The payees and amounts can't be changed later." },
-  [PRIZE_PATH]: { title: () => "Put up a prize.", lede: () => "Escrow holds your prize until the decision's result is counted. Then the chain pays the winners by place. Once it's fully funded, nobody can cancel it, not even you. If the result doesn't pay, it comes back to you." },
-  fund: { title: () => "Add to your escrow.", lede: () => "Only the wallet that set it up can add to it. Once the total is in, the escrow is funded." },
-  release: { title: ({ e }) => (e && e.template === "prize" ? "Pay the winners." : "Release the payment."), lede: ({ e }) => (e && e.template === "prize" ? "The result is counted. Anyone can send this, and it pays each winner's primary wallet." : "This pays every payee the amount set when the escrow was made. It can't be undone.") },
-  refund: { title: () => "Send the money back.", lede: ({ e }) => `Anyone can send this once the escrow can't pay out. All of it goes to ${e ? short(e.refundTo) : "its refund address"}.` },
-  cancel: { title: () => "Cancel this escrow.", lede: ({ e }) => `Everything in it goes back to ${e ? short(e.refundTo) : "its refund address"}. It can't be undone.` },
+  [NEW_PATH]: { title: () => tr("Hold a payment."), lede: () => tr("Escrow holds your money until the controller releases it to the payees you name here. If it isn't released by the deadline, it comes back to you. The payees and amounts can't be changed later.") },
+  [PRIZE_PATH]: { title: () => tr("Put up a prize."), lede: () => tr("Escrow holds your prize until the decision's result is counted. Then the chain pays the winners by place. Once it's fully funded, nobody can cancel it, not even you. If the result doesn't pay, it comes back to you.") },
+  fund: { title: () => tr("Add to your escrow."), lede: () => tr("Only the wallet that set it up can add to it. Once the total is in, the escrow is funded.") },
+  release: { title: ({ e }) => (e && e.template === "prize" ? tr("Pay the winners.") : tr("Release the payment.")), lede: ({ e }) => (e && e.template === "prize" ? tr("The result is counted. Anyone can send this, and it pays each winner's primary wallet.") : tr("This pays every payee the amount set when the escrow was made. It can't be undone.")) },
+  refund: { title: () => tr("Send the money back."), lede: ({ e }) => tr`Anyone can send this once the escrow can't pay out. All of it goes to ${e ? short(e.refundTo) : "its refund address"}.` },
+  cancel: { title: () => tr("Cancel this escrow."), lede: ({ e }) => tr`Everything in it goes back to ${e ? short(e.refundTo) : "its refund address"}. It can't be undone.` },
 };
 
 export function escrowPage(S, A) {
   const r = escrowRoute(S.path) || { page: ESCROW_PATH };
   // each screen starts from its own empty form; the wallet stays connected
   enterScreen(S);
-  const main = (kids) => ({ top: { on: "transactions" }, main: h("main#main.anim", { tabindex: "-1" }, h("div.wrap", kids)), tab: "transactions", title: "Escrow" });
+  const main = (kids) => ({ top: { on: "transactions" }, main: h("main#main.anim", { tabindex: "-1" }, h("div.wrap", kids)), tab: "transactions", title: tr("Escrow") });
   const ops = opsOf(S, A);
   if (ops === null || ops === "?" || (ops && !escrowOpen(ops))) {
-    return main(layout(".idflow", [h("h1.h1", "Escrow."), h("p.lede", ops === "?" ? "This validator didn't answer. Try again in a minute." : "The chain doesn't run escrow yet, so nothing can be signed here.")], [h("div.btns", btn("Back to Transactions", { href: "/transactions", cls: "btn-ghost" }))], []));
+    return main(layout(".idflow", [h("h1.h1", tr("Escrow.")), h("p.lede", ops === "?" ? tr("This validator didn't answer. Try again in a minute.") : tr("The chain doesn't run escrow yet, so nothing can be signed here."))], [h("div.btns", btn(tr("Back to Transactions"), { href: "/transactions", cls: "btn-ghost" }))], []));
   }
   if (r.page === ESCROW_PATH) return main(findView(S, A));
   if (r.page === NEW_PATH || r.page === PRIZE_PATH) return main(flowView(S, A, r.page, null));
@@ -550,7 +551,7 @@ const forPage = (a, after) => read(`${ID_API}/escrows/for/${lc(a)}${HEAD}${after
 function escrowRow(S, e) {
   const cur = curOf(S);
   return h("a.idrowlink", { href: `/escrow/${e.id}`, "data-nav": "" },
-    h("b", e.prize ? "Prize" : "Held payment"), " ",
+    h("b", e.prize ? tr("Prize") : tr("Held payment")), " ",
     h("span", `${STATUS_WORDS[e.status]}. ${amount(e.funded)} of ${amount(e.target)} ${cur} in. Deadline ${whenHere(Math.floor(e.deadline / 1000))}. `),
     h("span.dim", `${e.roles.map((r) => ROLE_WORDS[r]).join(", ").replace(/^./, (c) => c.toUpperCase())}.`), " ", h("span.mono.dim", short(e.id)));
 }
@@ -558,22 +559,22 @@ function escrowRow(S, e) {
 function yourEscrows(S, A, a) {
   const F = flow(S);
   const first = asked(S, A, `ef:${lc(a)}`, () => forPage(a, null), 15000);
-  const head = h("h2.h2.mt24", `Escrows of ${short(a)}`);
-  if (first === undefined) return [head, h("p.cap", "Reading this wallet's escrows…")];
-  if (first === null) return [head, h("p.cap", "This validator doesn't list escrows yet. Open one by its ID.")];
-  if (first === "?") return [head, h("p.cap", "This validator didn't answer. Try again in a minute.")];
+  const head = h("h2.h2.mt24", tr`Escrows of ${short(a)}`);
+  if (first === undefined) return [head, h("p.cap", tr("Reading this wallet's escrows…"))];
+  if (first === null) return [head, h("p.cap", tr("This validator doesn't list escrows yet. Open one by its ID."))];
+  if (first === "?") return [head, h("p.cap", tr("This validator didn't answer. Try again in a minute."))];
   const more = F.efMore && F.efMore.key === lc(a) ? F.efMore : (F.efMore = { key: lc(a), list: [], next: first.next, read: false, busy: false });
   const list = [...first.list, ...more.list];
   const next = more.read ? more.next : first.next;
-  const back = next ? h("div.btns.mt16", btn(more.busy ? "Reading…" : "Look further back", { cls: "btn-ghost", disabled: more.busy, on: () => {
+  const back = next ? h("div.btns.mt16", btn(more.busy ? tr("Reading…") : tr("Look further back"), { cls: "btn-ghost", disabled: more.busy, on: () => {
     more.busy = true;
     A.rerender();
     forPage(a, next).then((pg) => { more.busy = false; more.read = true; if (pg && typeof pg === "object") { more.list.push(...pg.list); more.next = pg.next; } else more.next = null; A.rerender(); }, () => { more.busy = false; A.rerender(); });
   } })) : null;
   return [head,
-    list.length ? h("div.card", list.map((e) => h("p.small", escrowRow(S, e)))) : h("p.cap", "None that this wallet is a party to."),
-    first.complete ? null : h("p.cap", "This validator's records start after some of this wallet's transactions, so an older escrow may be missing here."),
-    first.skipped ? h("p.cap", `${first.skipped === 1 ? "One escrow" : `${first.skipped} escrows`} this page can't show yet ${first.skipped === 1 ? "is" : "are"} left out. Open ${first.skipped === 1 ? "it" : "them"} by ID.`) : null,
+    list.length ? h("div.card", list.map((e) => h("p.small", escrowRow(S, e)))) : h("p.cap", tr("None that this wallet is a party to.")),
+    first.complete ? null : h("p.cap", tr("This validator's records start after some of this wallet's transactions, so an older escrow may be missing here.")),
+    first.skipped ? h("p.cap", tr`${first.skipped === 1 ? tr("One escrow") : tr`${first.skipped} escrows`} this page can't show yet ${first.skipped === 1 ? "is" : "are"} left out. Open ${first.skipped === 1 ? "it" : "them"} by ID.`) : null,
     back];
 }
 
@@ -584,11 +585,11 @@ function findView(S, A) {
   const ok = isId(id);
   // the connected wallet's, else this validator's own address account's
   const who = F.account || (S.awards && isAddress(String(S.awards.account)) ? S.awards.account : null);
-  return layout(".idflow", [h("h1.h1", "Escrow."), h("p.lede", "Open an escrow by its ID to add to it, pay it out, send it back or cancel it. Its ID is on the page of the transaction that set it up, and the escrows a wallet is part of are listed here.")],
-    [h("div.card.sendcard", h("label.fld", h("span.fl", h("span.flname", "Escrow ID")),
-      h("span.inp.addr", h("input.v.mono", { type: "text", autocomplete: "off", spellcheck: "false", placeholder: "0x…", value: f.find || "", "aria-label": "Escrow ID", oninput: (ev) => { f.find = ev.target.value.replace(/\s+/g, ""); A.rerender(); } })),
-      f.find && !ok ? h("div.fnote.bad", icon("alert", "g"), h("span", "An escrow ID is 0x and 64 letters or digits.")) : null)),
-    h("div.btns.mt16", btn("Open", { href: ok ? `/escrow/${id}` : null, disabled: !ok }), btn("Hold a payment", { href: NEW_PATH, cls: "btn-ghost" }), btn("Put up a prize", { href: PRIZE_PATH, cls: "btn-ghost" })),
+  return layout(".idflow", [h("h1.h1", tr("Escrow.")), h("p.lede", tr("Open an escrow by its ID to add to it, pay it out, send it back or cancel it. Its ID is on the page of the transaction that set it up, and the escrows a wallet is part of are listed here."))],
+    [h("div.card.sendcard", h("label.fld", h("span.fl", h("span.flname", tr("Escrow ID"))),
+      h("span.inp.addr", h("input.v.mono", { type: "text", autocomplete: "off", spellcheck: "false", placeholder: "0x…", value: f.find || "", "aria-label": tr("Escrow ID"), oninput: (ev) => { f.find = ev.target.value.replace(/\s+/g, ""); A.rerender(); } })),
+      f.find && !ok ? h("div.fnote.bad", icon("alert", "g"), h("span", tr("An escrow ID is 0x and 64 letters or digits."))) : null)),
+    h("div.btns.mt16", btn(tr("Open"), { href: ok ? `/escrow/${id}` : null, disabled: !ok }), btn(tr("Hold a payment"), { href: NEW_PATH, cls: "btn-ghost" }), btn(tr("Put up a prize"), { href: PRIZE_PATH, cls: "btn-ghost" })),
     who ? yourEscrows(S, A, who) : null], []);
 }
 
@@ -601,8 +602,8 @@ const txOf = (S, A, id) => asked(S, A, `t:${id}`, () => read(`/api/v1/chain/tx/$
 const NOT_SENT = { refused: "This validator refused it.", expired: "No block took it before it expired.", replaced: "Another transaction from the same wallet took its place." };
 function madeView(S, A, id, txId) {
   const t = txOf(S, A, txId);
-  const see = h("div.btns.mt16", btn("See the transaction", { href: `/chain/tx/${txId}`, cls: "btn-ghost" }));
-  const page = (title, lede, more) => layout(".idflow", [h("h1.h1", title), h("p.lede", lede)], [more, see, h("p.cap.mt12", "Escrow ID ", h("span.mono", id))], []);
+  const see = h("div.btns.mt16", btn(tr("See the transaction"), { href: `/chain/tx/${txId}`, cls: "btn-ghost" }));
+  const page = (title, lede, more) => layout(".idflow", [h("h1.h1", title), h("p.lede", lede)], [more, see, h("p.cap.mt12", tr("Escrow ID "), h("span.mono", id))], []);
   const tt = t && typeof t === "object" ? t : null;
   const said = (x) => (x && typeof x.words === "string" && x.words ? x.words : null);
   // seen in a block that wasn't kept (txstate.js): waiting for a later
@@ -612,33 +613,33 @@ function madeView(S, A, id, txId) {
   const after = tt ? afterWords(m, rowAfterBlock(m, tt, { own: true, redraw: A && A.rerender ? () => A.rerender() : null }), txId, { now: nodeNow(S), at: (ms) => whenHere(Math.floor(ms / 1000)) }) : null;
   if (after) return page(after.label ? `${after.label}.` : "Your escrow is on its way.", after.note);
   if (tt && (tt.state === "failed" || (tt.result && tt.result.ok === false))) {
-    return page("No escrow was set up.", `The chain refused it in its block: ${said(tt.result) || said(tt.error) || "it couldn't run."} Its fee was charged, and nothing else left your wallet.`);
+    return page("No escrow was set up.", tr`The chain refused it in its block: ${said(tt.result) || said(tt.error) || "it couldn't run."} Its fee was charged, and nothing else left your wallet.`);
   }
-  if (tt && NOT_SENT[tt.state]) return page("No escrow was set up.", `${said(tt.error) || NOT_SENT[tt.state]} Nothing left your wallet.`);
+  if (tt && NOT_SENT[tt.state]) return page("No escrow was set up.", tr`${said(tt.error) || NOT_SENT[tt.state]} Nothing left your wallet.`);
   // done as soon as it is in a block with its result, with the note until
   // it is final; in a block with no result recorded, as before
   if (tt && (tt.state === "in_block" || tt.state === "final")) {
-    if (!(tt.result && tt.result.ok === true)) return page("Escrow.", "Its block is in. Reading the escrow from the chain…");
+    if (!(tt.result && tt.result.ok === true)) return page("Escrow.", tr("Its block is in. Reading the escrow from the chain…"));
     return page(`${DONE}.`, `${tt.state === "final" ? "" : `${FINAL_SOON}. `}Reading the escrow from the chain…`);
   }
-  return page("Your escrow is on its way.", "This page shows it from the chain once a block takes it, usually within a minute.", nothingToDo("You can close this page."));
+  return page("Your escrow is on its way.", tr("This page shows it from the chain once a block takes it, usually within a minute."), nothingToDo(tr("You can close this page.")));
 }
 function escrowView(S, A, id, e) {
   const cur = curOf(S);
-  if (e === undefined) return layout(".idflow", [h("h1.h1", "Escrow."), h("p.lede", "Reading it from the chain…")], [], []);
+  if (e === undefined) return layout(".idflow", [h("h1.h1", tr("Escrow.")), h("p.lede", tr("Reading it from the chain…"))], [], []);
   // signed here and not held by the node yet: what its transaction did
   const made = e === null ? madeTx(flow(S), id) : null;
   if (made) return madeView(S, A, id, made);
-  if (e === null || e === "?") return layout(".idflow", [h("h1.h1", "Escrow."), h("p.lede", e === null ? "This escrow isn't on the chain. It may have ended and been removed; its record shows where the money went." : "This validator didn't answer. Try again in a minute.")], [h("div.btns", btn("Back to Escrow", { href: ESCROW_PATH, cls: "btn-ghost" }))], []);
+  if (e === null || e === "?") return layout(".idflow", [h("h1.h1", tr("Escrow.")), h("p.lede", e === null ? tr("This escrow isn't on the chain. It may have ended and been removed; its record shows where the money went.") : tr("This validator didn't answer. Try again in a minute."))], [h("div.btns", btn(tr("Back to Escrow"), { href: ESCROW_PATH, cls: "btn-ghost" }))], []);
   const prize = e.template === "prize";
   const deadline = Math.floor(Number(e.deadline) / 1000);
   const status = `${STATUS_WORDS[e.status] || e.status}. ${amount(e.funded)} of ${amount(e.target)} ${cur} in. Deadline ${whenHere(deadline)}.`;
   const rows = [
-    h("dt", "Put in by"), h("dd", mono(e.funder)),
-    prize ? [h("dt", "Decision"), h("dd", mono(e.result && e.result.decisionId)), h("dt", "Result time"), h("dd", whenHere(Math.floor(Number(e.result && e.result.time) / 1000)))]
-      : [h("dt", "Controller"), h("dd", e.controller && e.controller.kind === "identity" ? ["identity ", mono(e.controller.account)] : mono(e.controller && e.controller.account))],
-    ...(e.payouts || []).map((p) => [h("dt", prize ? placeWords(p.rank) : "Payee"), h("dd", prize ? `${amount(p.amount)} ${cur}` : [mono(p.payee), ` ${amount(p.amount)} ${cur}`])]),
-    h("dt", "If not paid out"), h("dd", ["back to ", mono(e.refundTo)]),
+    h("dt", tr("Put in by")), h("dd", mono(e.funder)),
+    prize ? [h("dt", tr("Decision")), h("dd", mono(e.result && e.result.decisionId)), h("dt", tr("Result time")), h("dd", whenHere(Math.floor(Number(e.result && e.result.time) / 1000)))]
+      : [h("dt", tr("Controller")), h("dd", e.controller && e.controller.kind === "identity" ? [tr("identity "), mono(e.controller.account)] : mono(e.controller && e.controller.account))],
+    ...(e.payouts || []).map((p) => [h("dt", prize ? placeWords(p.rank) : tr("Payee")), h("dd", prize ? `${amount(p.amount)} ${cur}` : [mono(p.payee), ` ${amount(p.amount)} ${cur}`])]),
+    h("dt", tr("If not paid out")), h("dd", [tr("back to "), mono(e.refundTo)]),
   ];
   const F = flow(S);
   const acct = F.account;
@@ -646,10 +647,10 @@ function escrowView(S, A, id, e) {
   const acts = actionsFor(e, acct, typeof mine === "string" && isId(mine) ? mine : null, nodeNow(S));
   const names = { fund: "Add to it", release: prize ? "Pay the winners" : "Release", refund: "Send it back", cancel: "Cancel" };
   const buttons = acct ? ACTIONS.filter((k) => acts[k].ok).map((k) => btn(names[k], { href: `/escrow/${id}/${k}`, cls: k === "release" ? "btn-primary" : "btn-ghost" })) : [];
-  const refundAnyone = !acct && acts.refund.ok ? btn("Send it back", { href: `/escrow/${id}/refund`, cls: "btn-ghost" }) : null;
-  return layout(".idflow", [h("h1.h1", prize ? "Prize." : "Held payment."), h("p.lede", status)],
+  const refundAnyone = !acct && acts.refund.ok ? btn(tr("Send it back"), { href: `/escrow/${id}/refund`, cls: "btn-ghost" }) : null;
+  return layout(".idflow", [h("h1.h1", prize ? tr("Prize.") : tr("Held payment.")), h("p.lede", status)],
     [h("div.card", h("dl.kv", rows)),
-      h("div.btns.mt16", buttons, refundAnyone, !acct && !F.connectHere ? btn("Connect a wallet to act on it", { cls: "btn-ghost", on: () => { F.connectHere = true; A.rerender(); } }) : null),
+      h("div.btns.mt16", buttons, refundAnyone, !acct && !F.connectHere ? btn(tr("Connect a wallet to act on it"), { cls: "btn-ghost", on: () => { F.connectHere = true; A.rerender(); } }) : null),
       // the wallets in this browser, right here: once one is connected, its actions show above
       !acct && F.connectHere ? h("div.mt16", chooseWallet(S, A)) : null,
       h("p.cap.mt12", "ID ", h("span.mono", id))], []);
@@ -668,9 +669,9 @@ function flowView(S, A, key, on) {
   const ctx = { S, e: on && on.e && typeof on.e === "object" ? on.e : null };
   const head = [h("h1.h1", K.title(ctx)), h("p.lede", K.lede(ctx))];
   const lay = (body, side) => layout(".idflow", head, body, side);
-  if (!mayChange(S)) return lay([h("p.cap.mt16", "This page was opened without the validator's one-time link, so it can only show things. Open it from 6529 Validator to make changes.")], []);
-  if (on && on.e === undefined) return lay([h("p.cap", "Reading the escrow from the chain…")], []);
-  if (on && (on.e === null || on.e === "?")) return lay([h("div.card.bad-card", h("p.statehead.bad", icon("alert", "g"), h("span", on.e === null ? "This escrow isn't on the chain." : "This validator didn't answer. Try again in a minute."))), h("div.btns.mt16", btn("Back to Escrow", { href: ESCROW_PATH, cls: "btn-ghost" }))], []);
+  if (!mayChange(S)) return lay([h("p.cap.mt16", tr("This page was opened without the validator's one-time link, so it can only show things. Open it from 6529 Validator to make changes."))], []);
+  if (on && on.e === undefined) return lay([h("p.cap", tr("Reading the escrow from the chain…"))], []);
+  if (on && (on.e === null || on.e === "?")) return lay([h("div.card.bad-card", h("p.statehead.bad", icon("alert", "g"), h("span", on.e === null ? tr("This escrow isn't on the chain.") : tr("This validator didn't answer. Try again in a minute.")))), h("div.btns.mt16", btn(tr("Back to Escrow"), { href: ESCROW_PATH, cls: "btn-ghost" }))], []);
   return signScreen(S, A, head, () => (key === NEW_PATH ? heldForm(S, A) : key === PRIZE_PATH ? prizeForm(S, A) : actionForm(S, A, key, on)), on ? `/escrow/${on.id}` : "/transactions");
 }
 
@@ -685,7 +686,7 @@ function flowView(S, A, key, on) {
 export function signScreen(S, A, head, build, back = "/transactions") {
   const F = flow(S);
   const lay = (body, side) => layout(".idflow", head, body, side);
-  if (!mayChange(S)) return lay([h("p.cap.mt16", "This page was opened without the validator's one-time link, so it can only show things. Open it from 6529 Validator to make changes.")], []);
+  if (!mayChange(S)) return lay([h("p.cap.mt16", tr("This page was opened without the validator's one-time link, so it can only show things. Open it from 6529 Validator to make changes."))], []);
   if (appTalks(S)) return lay(appWindow(S, A, S.path), []);
   discover(() => A.rerender());
   if (!F.wallet) return lay(chooseWallet(S, A), otherWays(S, A));
@@ -719,7 +720,7 @@ function textIn(S, A, f, key, o = {}) {
 function neverSigned(S, A, a) {
   if (!isAddress(a) || !checksumOk(a)) return null;
   const s = signedOf(S, A, a);
-  return s === false ? `${short(a)} hasn't signed anything on the 6529 chain. Money paid out of escrow lands at once and is final: it is never held for a claim. If this is a contract wallet or a mistyped address, the money can't be moved or returned.` : null;
+  return s === false ? tr`${short(a)} hasn't signed anything on the 6529 chain. Money paid out of escrow lands at once and is final: it is never held for a claim. If this is a contract wallet or a mistyped address, the money can't be moved or returned.` : null;
 }
 
 // Money paid out of escrow is final (M2): before the wallet
@@ -733,10 +734,10 @@ function freshConfirm(S, list, tag) {
   if (!list.length) return null;
   const F = flow(S), name = (F.wallet && F.wallet.info.name) || "your wallet", many = list.length > 1;
   return { key: `${tag}:${list.join(",")}`, card: (yes, no) => h("div.card.replacecard", { role: "group", "data-addrcheck": "" },
-    h("p.statehead", icon("alert", "g you"), h("b", many ? "Are these the right addresses?" : "Is this the right address?")),
-    h("p.small", `${many ? "These haven't" : "This hasn't"} signed anything on the 6529 chain, or this validator can't say. Money paid out of escrow lands at once and is final: at a mistyped address it is lost for good. Check every character against where you got ${many ? "them" : "it"}.`),
+    h("p.statehead", icon("alert", "g you"), h("b", many ? tr("Are these the right addresses?") : tr("Is this the right address?"))),
+    h("p.small", tr`${many ? tr("These haven't") : tr("This hasn't")} signed anything on the 6529 chain, or this validator can't say. Money paid out of escrow lands at once and is final: at a mistyped address it is lost for good. Check every character against where you got ${many ? "them" : "it"}.`),
     list.map((a) => h("p.mono.mt12", { "data-full": "" }, fullAddr(a))),
-    h("div.btns.mt16", btn(`Yes, sign with ${name}`, { on: yes }), btn(many ? "Change them" : "Change it", { cls: "btn-ghost", on: no }))) };
+    h("div.btns.mt16", btn(tr`Yes, sign with ${name}`, { on: yes }), btn(many ? tr("Change them") : tr("Change it"), { cls: "btn-ghost", on: no }))) };
 }
 
 function heldForm(S, A) {
@@ -749,24 +750,24 @@ function heldForm(S, A) {
   const P = c.problems;
   const ctl = c.ok && c.controllerKind === CONTROLLER.IDENTITY ? controllerProblem(identityKindOf(S, A, c.controller)) : null;
   const rows = f.payees.map((r, i) => h("div.idrow",
-    field(`Payee ${i + 1}`, null, textIn(S, A, r, "payee", { addr: true, placeholder: "0x…", label: `Payee ${i + 1}` }), noteOf("bad", r.payee ? P[`payee${i}`] : null), noteOf("dim", P[`payee${i}`] ? null : neverSigned(S, A, r.payee))),
-    field("Amount", h("span", cur), textIn(S, A, r, "amount", { numeric: true, placeholder: "0.00", label: `Amount for payee ${i + 1}` }), noteOf("bad", r.amount ? P[`amount${i}`] : null)),
-    f.payees.length > 1 ? h("button.linkbtn", { type: "button", onclick: () => { f.payees.splice(i, 1); A.rerender(); } }, "Remove") : null));
-  const add = f.payees.length < MAX_PAYOUTS ? h("button.linkbtn", { type: "button", onclick: () => { f.payees.push({ payee: "", amount: "" }); A.rerender(); } }, "Add a payee") : null;
-  const ctlChoice = h("div.choice", ["you", "other"].map((v) => h("label.radio", h("input", { type: "radio", name: "controller", checked: f.controller === v, onchange: () => { f.controller = v; A.rerender(); } }), v === "you" ? "You (this wallet)" : "Another wallet or an identity")));
+    field(tr`Payee ${i + 1}`, null, textIn(S, A, r, "payee", { addr: true, placeholder: "0x…", label: tr`Payee ${i + 1}` }), noteOf("bad", r.payee ? P[`payee${i}`] : null), noteOf("dim", P[`payee${i}`] ? null : neverSigned(S, A, r.payee))),
+    field(tr("Amount"), h("span", cur), textIn(S, A, r, "amount", { numeric: true, placeholder: "0.00", label: tr`Amount for payee ${i + 1}` }), noteOf("bad", r.amount ? P[`amount${i}`] : null)),
+    f.payees.length > 1 ? h("button.linkbtn", { type: "button", onclick: () => { f.payees.splice(i, 1); A.rerender(); } }, tr("Remove")) : null));
+  const add = f.payees.length < MAX_PAYOUTS ? h("button.linkbtn", { type: "button", onclick: () => { f.payees.push({ payee: "", amount: "" }); A.rerender(); } }, tr("Add a payee")) : null;
+  const ctlChoice = h("div.choice", ["you", "other"].map((v) => h("label.radio", h("input", { type: "radio", name: "controller", checked: f.controller === v, onchange: () => { f.controller = v; A.rerender(); } }), v === "you" ? tr("You (this wallet)") : tr("Another wallet or an identity"))));
   const fields = h("div.card.sendcard", rows, add, noteOf("bad", P.payees),
-    field("Put in now", h("span", `${cur}, the total unless you put in less`), textIn(S, A, f, "initial", { numeric: true, placeholder: c.total ? amount(c.total) : "0.00", label: "Put in now" }), noteOf("bad", P.initial), noteOf("dim", "You can put in less now and the rest later from the same wallet. Nothing can be released until the total is in.")),
-    field("Controller", null, ctlChoice, f.controller === "other" ? textIn(S, A, f, "controllerAddress", { addr: true, placeholder: "0x…", label: "Controller" }) : null, noteOf("bad", f.controllerAddress ? P.controller : null), ctl ? noteOf(ctl.wait ? "dim" : "bad", ctl.why) : null, noteOf("dim", "The wallet or identity that can release the payment, or cancel it before the deadline.")),
-    field("Deadline", h("span", "days from now"), textIn(S, A, f, "days", { numeric: true, label: "Deadline in days" }), noteOf("bad", P.days), !P.days && c.deadline ? noteOf("dim", `Last day to release: ${whenHere(Math.floor(c.deadline / 1000))}. After it, the money comes back.`) : null),
-    field("Money comes back to", h("span", "Optional"), textIn(S, A, f, "refundTo", { addr: true, placeholder: `You (${short(acct)})`, label: "Money comes back to" }), noteOf("bad", f.refundTo ? P.refundTo : null), noteOf("dim", P.refundTo ? null : neverSigned(S, A, f.refundTo))));
+    field(tr("Put in now"), h("span", `${cur}, the total unless you put in less`), textIn(S, A, f, "initial", { numeric: true, placeholder: c.total ? amount(c.total) : "0.00", label: tr("Put in now") }), noteOf("bad", P.initial), noteOf("dim", tr("You can put in less now and the rest later from the same wallet. Nothing can be released until the total is in."))),
+    field(tr("Controller"), null, ctlChoice, f.controller === "other" ? textIn(S, A, f, "controllerAddress", { addr: true, placeholder: "0x…", label: tr("Controller") }) : null, noteOf("bad", f.controllerAddress ? P.controller : null), ctl ? noteOf(ctl.wait ? "dim" : "bad", ctl.why) : null, noteOf("dim", tr("The wallet or identity that can release the payment, or cancel it before the deadline."))),
+    field(tr("Deadline"), h("span", tr("days from now")), textIn(S, A, f, "days", { numeric: true, label: tr("Deadline in days") }), noteOf("bad", P.days), !P.days && c.deadline ? noteOf("dim", tr`Last day to release: ${whenHere(Math.floor(c.deadline / 1000))}. After it, the money comes back.`) : null),
+    field(tr("Money comes back to"), h("span", tr("Optional")), textIn(S, A, f, "refundTo", { addr: true, placeholder: tr`You (${short(acct)})`, label: tr("Money comes back to") }), noteOf("bad", f.refundTo ? P.refundTo : null), noteOf("dim", P.refundTo ? null : neverSigned(S, A, f.refundTo))));
   const warnings = [];
-  if (c.ok && c.controllerKind === CONTROLLER.ADDRESS && same(c.controller, acct)) warnings.push("You are the controller. You can cancel before the deadline and take the money back, so to the payees this is a promise you can take back.");
+  if (c.ok && c.controllerKind === CONTROLLER.ADDRESS && same(c.controller, acct)) warnings.push(tr("You are the controller. You can cancel before the deadline and take the money back, so to the payees this is a promise you can take back."));
   // the payees, and a refund address other than this wallet, that haven't signed on the chain
   const fresh = c.ok ? freshOf(S, A, [...c.payouts.map((x) => x.payee), ...(f.refundTo ? [String(f.refundTo).trim()] : [])]) : [];
-  if (fresh.some((a) => signedOf(S, A, a) === false)) warnings.push("Some of these addresses haven't signed anything on the 6529 chain. Money paid out of escrow is final and never held for a claim: at a mistyped address or a contract wallet it is lost for good. You check each one in full before signing.");
+  if (fresh.some((a) => signedOf(S, A, a) === false)) warnings.push(tr("Some of these addresses haven't signed anything on the 6529 chain. Money paid out of escrow is final and never held for a claim: at a mistyped address or a contract wallet it is lost for good. You check each one in full before signing."));
   return {
     ok: c.ok && !!ops.currencyAsset && !ctl, fields, warnings, amount: c.initial, payer: acct, anchor: { f, key: "days" }, confirm: freshConfirm(S, fresh, "create"),
-    what: c.ok ? [`${amount(c.initial)} of ${amount(c.total)} ${cur} goes into escrow for ${c.payouts.length === 1 ? "1 payee" : `${c.payouts.length} payees`}, released by `, c.controllerKind === CONTROLLER.IDENTITY ? ["identity ", mono(c.controller)] : same(c.controller, acct) ? "you" : mono(c.controller), `, or back to ${f.refundTo ? short(f.refundTo) : "you"} after the deadline.`] : null,
+    what: c.ok ? [tr`${amount(c.initial)} of ${amount(c.total)} ${cur} goes into escrow for ${c.payouts.length === 1 ? "1 payee" : `${c.payouts.length} payees`}, released by `, c.controllerKind === CONTROLLER.IDENTITY ? ["identity ", mono(c.controller)] : same(c.controller, acct) ? "you" : mono(c.controller), `, or back to ${f.refundTo ? short(f.refundTo) : "you"} after the deadline.`] : null,
     spec: () => ({ op: "ESCROW_CREATE", principal: null, signer: acct, body: c.body }),
     check: () => [["template", "1", "a held payment"], ["target", c.total.toString(), `${amount(c.total)} ${cur} in all`], ["initialAmount", c.initial.toString(), `${amount(c.initial)} ${cur} now`],
       ["controllerKind", String(c.controllerKind), c.controllerKind === CONTROLLER.IDENTITY ? "an identity controls it" : "a wallet controls it"],
@@ -784,7 +785,7 @@ function prizeForm(S, A) {
   const acct = lc(F.account), cur = curOf(S);
   const ops = opsOf(S, A) || {};
   if (!f.places) Object.assign(f, { places: [{ rank: "1", amount: "" }], extraDays: "0" });
-  if (!prizeOpen(ops)) return { ok: false, fields: h("div.card.sendcard", noteOf("bad", "Prizes aren't open on the chain yet. Hold a payment instead.")), spec: () => null, check: () => [] };
+  if (!prizeOpen(ops)) return { ok: false, fields: h("div.card.sendcard", noteOf("bad", tr("Prizes aren't open on the chain yet. Hold a payment instead."))), spec: () => null, check: () => [] };
   const now = nodeNow(S);
   const decId = lc(String(f.decision || "").trim());
   // another decision: the time chosen for the last one isn't one of its own
@@ -797,28 +798,28 @@ function prizeForm(S, A) {
   const c = checkPrize(f, { funder: acct, now, assetId: ops.currencyAsset || "" });
   const P = c.problems;
   const pc = dec && typeof dec === "object" && c.deadline ? prizeCheck(dec, Number(f.resultTime), now) : dec === null ? prizeCheck(null) : null;
-  const timePick = times.length ? h("select.v", { "aria-label": "Result time", onchange: (ev) => { f.resultTime = ev.target.value; A.rerender(); } },
+  const timePick = times.length ? h("select.v", { "aria-label": tr("Result time"), onchange: (ev) => { f.resultTime = ev.target.value; A.rerender(); } },
     moved ? h("option", { value: "", selected: true, disabled: true }, "Choose a result time") : null,
     times.map((t) => h("option", { value: String(t), selected: !moved && String(t) === String(f.resultTime) }, whenHere(Math.floor(t / 1000))))) : null;
   const rows = f.places.map((r, i) => h("div.idrow",
-    field("Place", null, textIn(S, A, r, "rank", { numeric: true, label: `Place ${i + 1}` }), noteOf("bad", P[`rank${i}`])),
-    field("Amount", h("span", cur), textIn(S, A, r, "amount", { numeric: true, placeholder: "0.00", label: `Amount for place ${i + 1}` }), noteOf("bad", r.amount ? P[`amount${i}`] : null)),
-    f.places.length > 1 ? h("button.linkbtn", { type: "button", onclick: () => { f.places.splice(i, 1); A.rerender(); } }, "Remove") : null));
-  const add = f.places.length < MAX_PAYOUTS ? h("button.linkbtn", { type: "button", onclick: () => { f.places.push({ rank: String(f.places.length + 1), amount: "" }); A.rerender(); } }, "Add a place") : null;
+    field(tr("Place"), null, textIn(S, A, r, "rank", { numeric: true, label: tr`Place ${i + 1}` }), noteOf("bad", P[`rank${i}`])),
+    field(tr("Amount"), h("span", cur), textIn(S, A, r, "amount", { numeric: true, placeholder: "0.00", label: tr`Amount for place ${i + 1}` }), noteOf("bad", r.amount ? P[`amount${i}`] : null)),
+    f.places.length > 1 ? h("button.linkbtn", { type: "button", onclick: () => { f.places.splice(i, 1); A.rerender(); } }, tr("Remove")) : null));
+  const add = f.places.length < MAX_PAYOUTS ? h("button.linkbtn", { type: "button", onclick: () => { f.places.push({ rank: String(f.places.length + 1), amount: "" }); A.rerender(); } }, tr("Add a place")) : null;
   const fields = h("div.card.sendcard",
-    field("Decision", null, textIn(S, A, f, "decision", { addr: true, placeholder: "0x…", label: "Decision ID" }), noteOf("bad", f.decision ? P.decision : null), pc && pc.why ? noteOf("bad", pc.why) : dec === undefined && isId(decId) ? noteOf("dim", "Reading the decision…") : null),
-    timePick ? field("Result time", null, timePick, noteOf("bad", moved ? `${whenHere(Math.floor(Number(f.resultTime) / 1000))} is under a minute away now, too soon for a prize. Choose another result time.` : P.resultTime)) : null,
+    field(tr("Decision"), null, textIn(S, A, f, "decision", { addr: true, placeholder: "0x…", label: tr("Decision ID") }), noteOf("bad", f.decision ? P.decision : null), pc && pc.why ? noteOf("bad", pc.why) : dec === undefined && isId(decId) ? noteOf("dim", tr("Reading the decision…")) : null),
+    timePick ? field(tr("Result time"), null, timePick, noteOf("bad", moved ? tr`${whenHere(Math.floor(Number(f.resultTime) / 1000))} is under a minute away now, too soon for a prize. Choose another result time.` : P.resultTime)) : null,
     rows, add, noteOf("bad", P.places),
-    field("Extra days", h("span", "after the least deadline"), textIn(S, A, f, "extraDays", { numeric: true, label: "Extra days" }), noteOf("bad", P.extraDays), c.deadline ? noteOf("dim", `The deadline is ${whenHere(Math.floor(c.deadline / 1000))}, at least 7 days after the result time, so there's time to count it.`) : null),
-    field("Money comes back to", h("span", "Optional"), textIn(S, A, f, "refundTo", { addr: true, placeholder: `You (${short(acct)})`, label: "Money comes back to" }), noteOf("bad", f.refundTo ? P.refundTo : null), noteOf("dim", P.refundTo ? null : neverSigned(S, A, f.refundTo))),
+    field(tr("Extra days"), h("span", tr("after the least deadline")), textIn(S, A, f, "extraDays", { numeric: true, label: tr("Extra days") }), noteOf("bad", P.extraDays), c.deadline ? noteOf("dim", tr`The deadline is ${whenHere(Math.floor(c.deadline / 1000))}, at least 7 days after the result time, so there's time to count it.`) : null),
+    field(tr("Money comes back to"), h("span", tr("Optional")), textIn(S, A, f, "refundTo", { addr: true, placeholder: tr`You (${short(acct)})`, label: tr("Money comes back to") }), noteOf("bad", f.refundTo ? P.refundTo : null), noteOf("dim", P.refundTo ? null : neverSigned(S, A, f.refundTo))),
     noteOf("dim", prizeFeeWords(cur)));
   const D = Number(f.resultTime);
   const warnings = [];
   if (pc && !pc.why) {
-    warnings.push(pc.scheduled ? `${whenHere(Math.floor(D / 1000))} is a scheduled result time of this decision.` : `${whenHere(Math.floor(D / 1000))} isn't one of this decision's result times. Nothing will pay, and the prize comes back after the deadline.`);
-    warnings.push("The decision's managers can pause this result or archive the decision before the result time. Either one sends the prize back.");
-    if (pc.behind) warnings.push("The result before this one hasn't been counted yet. If it isn't counted before this result time, this one is skipped and the prize comes back. Anyone can ask the chain to count a result, the winners included.");
-    warnings.push(`If this result isn't counted by the deadline, the chain waits up to ${END_RETRIES} more days, then returns the prize.`);
+    warnings.push(pc.scheduled ? tr`${whenHere(Math.floor(D / 1000))} is a scheduled result time of this decision.` : tr`${whenHere(Math.floor(D / 1000))} isn't one of this decision's result times. Nothing will pay, and the prize comes back after the deadline.`);
+    warnings.push(tr("The decision's managers can pause this result or archive the decision before the result time. Either one sends the prize back."));
+    if (pc.behind) warnings.push(tr("The result before this one hasn't been counted yet. If it isn't counted before this result time, this one is skipped and the prize comes back. Anyone can ask the chain to count a result, the winners included."));
+    warnings.push(tr`If this result isn't counted by the deadline, the chain waits up to ${END_RETRIES} more days, then returns the prize.`);
   }
   return {
     // an unpaid result or an empty place pays the refund address at once and for good: in full first (M2's check)
@@ -840,29 +841,29 @@ function actionForm(S, A, key, on) {
   const acts = actionsFor(e, acct, typeof mine === "string" && isId(mine) ? mine : null, nodeNow(S));
   const act = acts[key];
   const op = OP_OF[key];
-  const facts = h("dl.kv", h("dt", "Status"), h("dd", STATUS_WORDS[e.status] || e.status), h("dt", "Holds"), h("dd", `${amount(e.funded)} of ${amount(e.target)} ${cur}`), h("dt", "Deadline"), h("dd", whenHere(Math.floor(Number(e.deadline) / 1000))));
+  const facts = h("dl.kv", h("dt", tr("Status")), h("dd", STATUS_WORDS[e.status] || e.status), h("dt", tr("Holds")), h("dd", `${amount(e.funded)} of ${amount(e.target)} ${cur}`), h("dt", tr("Deadline")), h("dd", whenHere(Math.floor(Number(e.deadline) / 1000))));
   if (!act.ok) return { ok: false, fields: h("div.card.sendcard", facts, noteOf("bad", act.why)), spec: () => null, check: () => [] };
   let body = idBody(on.id), amt = null, what;
   let fields = h("div.card.sendcard", facts);
   if (key === "fund") {
     const rest = units(e.target) - units(e.funded);
     const v = parseAmount(f.amount);
-    const why = v.problem || (v.units > rest ? `Up to ${amount(rest)} ${cur}, what's left to reach the total.` : null);
-    fields = h("div.card.sendcard", facts, field("Amount", h("span", cur), textIn(S, A, f, "amount", { numeric: true, placeholder: amount(rest), label: "Amount" }), noteOf("bad", f.amount ? why : null), noteOf("dim", `Up to ${amount(rest)} ${cur}, what's left to reach the total.`)));
+    const why = v.problem || (v.units > rest ? tr`Up to ${amount(rest)} ${cur}, what's left to reach the total.` : null);
+    fields = h("div.card.sendcard", facts, field(tr("Amount"), h("span", cur), textIn(S, A, f, "amount", { numeric: true, placeholder: amount(rest), label: tr("Amount") }), noteOf("bad", f.amount ? why : null), noteOf("dim", tr`Up to ${amount(rest)} ${cur}, what's left to reach the total.`)));
     if (why) return { ok: false, fields, spec: () => null, check: () => [] };
     amt = v.units;
     body = fundBody(on.id, v.units);
-    what = `${amount(v.units)} ${cur} goes into the escrow${v.units === rest ? ", which is then fully funded" : ""}.`;
+    what = tr`${amount(v.units)} ${cur} goes into the escrow${v.units === rest ? ", which is then fully funded" : ""}.`;
   } else if (key === "release") {
-    what = e.template === "prize" ? "The winners are paid by place at their identities' primary wallets; a place with no winner goes back." : `Each payee is paid at once: ${(e.payouts || []).map((p) => `${amount(p.amount)} ${cur} to ${short(p.payee)}`).join(", ")}.`;
+    what = e.template === "prize" ? tr("The winners are paid by place at their identities' primary wallets; a place with no winner goes back.") : tr`Each payee is paid at once: ${(e.payouts || []).map((p) => `${amount(p.amount)} ${cur} to ${short(p.payee)}`).join(", ")}.`;
   } else {
-    what = `${amount(e.funded)} ${cur} goes back to ${short(e.refundTo)}.`;
+    what = tr`${amount(e.funded)} ${cur} goes back to ${short(e.refundTo)}.`;
   }
   const principal = act.principal;
   const warnings = key === "release" && e.template === "prize" ? ["Each winner is paid at their identity's primary wallet as it is now. A winner with no primary wallet, or a place with no winner, goes back to the refund address."] : [];
   // Release of a held payment: its payees that haven't signed, checked in full again (M2)
   const fresh = key === "release" && e.template !== "prize" ? freshOf(S, A, (e.payouts || []).map((x) => x.payee).filter(Boolean)) : [];
-  if (fresh.some((a) => signedOf(S, A, a) === false)) warnings.push("Some payees haven't signed anything on the 6529 chain. What they're paid is final: at a mistyped address it is lost for good. You check each one in full before signing.");
+  if (fresh.some((a) => signedOf(S, A, a) === false)) warnings.push(tr("Some payees haven't signed anything on the 6529 chain. What they're paid is final: at a mistyped address it is lost for good. You check each one in full before signing."));
   return {
     ok: true, fields, warnings, amount: amt, payer: principal || acct, what, confirm: freshConfirm(S, fresh, `release:${on.id}`),
     spec: () => ({ op, principal, signer: acct, body }),
@@ -908,14 +909,14 @@ function preDraft(S, A, req, refuse = escrowRefusal) {
 function feeLine(S, A, form) {
   const F = flow(S), cur = curOf(S);
   const pre = F.pre;
-  if (!pre || pre.state === "wait") return { node: h("p.idfee", "Fee: working it out…"), short: false };
-  if (pre.state === "fail") return { node: h("div.fnote.bad", icon("alert", "g"), h("span", pre.why || "This validator couldn't work out the fee. Nothing was signed.")), short: true };
+  if (!pre || pre.state === "wait") return { node: h("p.idfee", tr("Fee: working it out…")), short: false };
+  if (pre.state === "fail") return { node: h("div.fnote.bad", icon("alert", "g"), h("span", pre.why || tr("This validator couldn't work out the fee. Nothing was signed."))), short: true };
   const about = pre.worst || pre.maxFee;
   // a fee taken from what the transaction moves (Claim: `feeFrom` {
   // words, short(maxFee) }): no balance to check, and its own reason to
   // keep Sign off at this fee
   if (form.feeFrom) {
-    const line = h("p.idfee", `Fee: about ${feeAmount(about)} ${cur}, at most ${feeAmount(pre.maxFee, true)}, ${form.feeFrom.words}.`);
+    const line = h("p.idfee", tr`Fee: about ${feeAmount(about)} ${cur}, at most ${feeAmount(pre.maxFee, true)}, ${form.feeFrom.words}.`);
     const why = form.feeFrom.short ? form.feeFrom.short(big(pre.maxFee)) : null;
     return { node: why ? h("div.idfeewrap", line, h("div.fnote.bad", icon("alert", "g"), h("span", why))) : line, short: !!why, most: pre.maxFee };
   }
@@ -927,10 +928,10 @@ function feeLine(S, A, form) {
   // sponsored, the wallet holds the fee only for a failure the sponsorship doesn't pay
   const need = (sponsored && F.cover.paysFailures ? 0n : BigInt(pre.maxFee)) + (form.amount || 0n);
   const short_ = digits(bal) && BigInt(bal) < need;
-  const line = h("p.idfee", `Fee: about ${feeAmount(about)} ${cur}, at most ${feeAmount(pre.maxFee, true)}.`, sponsored ? null : [" ", payerWords, digits(bal) ? ` (${amount(bal)} ${cur})` : "", "."]);
+  const line = h("p.idfee", tr`Fee: about ${feeAmount(about)} ${cur}, at most ${feeAmount(pre.maxFee, true)}.`, sponsored ? null : [" ", payerWords, digits(bal) ? ` (${amount(bal)} ${cur})` : "", "."]);
   const cover = coverLine(S, A, F.cover);
   if (!short_) return { node: cover ? h("div.idfeewrap", line, cover) : line, short: false, most: pre.maxFee };
-  return { node: h("div.idfeewrap", line, cover, h("div.fnote.bad", icon("alert", "g"), h("span", `This wallet holds ${amount(bal)} ${cur}, less than this needs. Send it a little ${cur} from another wallet.`))), short: true, most: pre.maxFee };
+  return { node: h("div.idfeewrap", line, cover, h("div.fnote.bad", icon("alert", "g"), h("span", tr`This wallet holds ${amount(bal)} ${cur}, less than this needs. Send it a little ${cur} from another wallet.`))), short: true, most: pre.maxFee };
 }
 
 // ---------------------------------------------------------------- the wallet
@@ -938,9 +939,9 @@ function checkCard(S, lines) {
   const F = flow(S), name = (F.wallet && F.wallet.info.name) || "your wallet";
   const most = F.draft && F.draft.fee ? String(F.draft.fee.maxFee) : F.pre && F.pre.state === "ok" ? F.pre.maxFee : null;
   const all = [...lines, ...(most ? [["maxFee", most, "the most the fee can be, written with 18 decimal places"]] : []), ...coverCheckLines(F.cover)];
-  return h("div.card.you.checkcard.idcheck", h("h3", `Check this in ${name}`),
-    h("p.small.idwallet", `${name} opens a Signature request from this page. Under Message, find these lines.`),
-    h("table.idchecktab", h("thead", h("tr", h("th", "Your wallet shows"), h("th", "Means"))),
+  return h("div.card.you.checkcard.idcheck", h("h3", tr`Check this in ${name}`),
+    h("p.small.idwallet", tr`${name} opens a Signature request from this page. Under Message, find these lines.`),
+    h("table.idchecktab", h("thead", h("tr", h("th", tr("Your wallet shows")), h("th", tr("Means")))),
       h("tbody", all.map(([k, v, meaning, ends]) => h("tr", h("td", h("span.idfield", k), v ? [" ", ends ? h("span.idends", "ends ", h("span.tail", v)) : h("span.tail", v)] : null), h("td", meaning || "–"))))));
 }
 // `noType`: the screen's kind of change isn't in chain.js's table, so the
@@ -952,21 +953,21 @@ function walletCard(S, form, noType = false) {
 }
 function chooseWallet(S, A) {
   const F = flow(S), wallets = foundWallets();
-  return [wallets.length ? h("div.card", h("span.label", "Wallets in this browser"), h("div.wallets", wallets.map((w) => h("button.wallet", { type: "button", onclick: () => connect(S, A, w) },
-    h("span.wl.other", (w.info.name || "?").slice(0, 1).toUpperCase()), h("span", w.info.name || "Browser wallet", h("small", F.phase === "connecting" && F.wallet === w ? "Connecting…" : "found"))))))
-    : h("div.card.dashed", h("p.statehead", icon("info", "g"), "No wallet in this browser."), h("p.small.m0", "Use the browser where your wallet is, or one of the other ways.")),
+  return [wallets.length ? h("div.card", h("span.label", tr("Wallets in this browser")), h("div.wallets", wallets.map((w) => h("button.wallet", { type: "button", onclick: () => connect(S, A, w) },
+    h("span.wl.other", (w.info.name || "?").slice(0, 1).toUpperCase()), h("span", w.info.name || tr("Browser wallet"), h("small", F.phase === "connecting" && F.wallet === w ? tr("Connecting…") : "found"))))))
+    : h("div.card.dashed", h("p.statehead", icon("info", "g"), tr("No wallet in this browser.")), h("p.small.m0", tr("Use the browser where your wallet is, or one of the other ways."))),
   F.msg ? h("p.fielderr", icon("alert", "g"), F.msg) : null,
-  h("div.btns.mt20", btn("Cancel", { href: "/transactions", cls: "btn-quiet" }))];
+  h("div.btns.mt20", btn(tr("Cancel"), { href: "/transactions", cls: "btn-quiet" }))];
 }
 function otherWays(S, A) {
-  return h("div.card", h("span.label", "Other ways to sign"), h("ul.list.tight",
-    h("li", icon("globe", "g"), h("span", h("b", "Another browser. "), "Open this step there with a one-time link.", deviceLinks(S, A, S.path))),
-    h("li", icon("key", "g"), h("span", h("b", "A hardware wallet. "), "Connect it through MetaMask or Rabby in your browser."))));
+  return h("div.card", h("span.label", tr("Other ways to sign")), h("ul.list.tight",
+    h("li", icon("globe", "g"), h("span", h("b", tr("Another browser. ")), tr("Open this step there with a one-time link."), deviceLinks(S, A, S.path))),
+    h("li", icon("key", "g"), h("span", h("b", tr("A hardware wallet. ")), "Connect it through MetaMask or Rabby in your browser."))));
 }
 function appWindow(S, A, path) {
   const url = sessionLink(S, A, path);
-  return [h("div.btns", h("a", { class: "btn btn-primary", href: url || "#", target: url ? "_blank" : null, rel: "noopener noreferrer", "aria-disabled": url ? null : "true", onclick: (e) => { if (!url) { e.preventDefault(); A.flash("The link is on its way. Press again in a moment."); } } }, icon("globe", ""), h("span", "Sign in your browser"))),
-    h("p.cap.mt12", "This opens the step in your default browser, signed in. Your wallet signs there.")];
+  return [h("div.btns", h("a", { class: "btn btn-primary", href: url || "#", target: url ? "_blank" : null, rel: "noopener noreferrer", "aria-disabled": url ? null : "true", onclick: (e) => { if (!url) { e.preventDefault(); A.flash(tr("The link is on its way. Press again in a moment.")); } } }, icon("globe", ""), h("span", tr("Sign in your browser")))),
+    h("p.cap.mt12", tr("This opens the step in your default browser, signed in. Your wallet signs there."))];
 }
 async function connect(S, A, w) {
   const F = flow(S);
@@ -981,7 +982,7 @@ async function connect(S, A, w) {
     Object.assign(F, { account: acct, phase: "idle" });
   } catch (e) {
     if (F.req !== req) return;
-    Object.assign(F, { wallet: null, phase: "idle", msg: e && e.code === 4001 ? `You cancelled in ${w.info.name || "your wallet"}. Nothing was connected.` : `${w.info.name || "Your wallet"} didn't answer. Try again.` });
+    Object.assign(F, { wallet: null, phase: "idle", msg: e && e.code === 4001 ? tr`You cancelled in ${w.info.name || "your wallet"}. Nothing was connected.` : tr`${w.info.name || "Your wallet"} didn't answer. Try again.` });
   }
   A.rerender();
 }
@@ -990,9 +991,9 @@ async function connect(S, A, w) {
 function actionRow(S, A, form, fee, back) {
   const F = flow(S), name = F.wallet.info.name || "your wallet";
   if (isBusy(F)) {
-    const words = F.phase === "signing" ? `Waiting for ${name}…` : F.phase === "drafting" ? "Getting it ready…" : F.phase === "connecting" ? "Connecting…" : "Sending…";
-    return h("div.card.tight.row.waitcard", { role: "status" }, icon("busy", "g you"), h("div.grow", h("b", words), h("p.small.dim.m0", F.phase === "signing" ? `Check the table, then sign in ${name}.` : "Nothing changes until you sign.")),
-      F.phase === "signing" ? btn("Cancel", { cls: "btn-ghost btn-sm", on: () => { F.req++; Object.assign(F, { phase: "idle", draft: null }); A.rerender(); } }) : null);
+    const words = F.phase === "signing" ? tr`Waiting for ${name}…` : F.phase === "drafting" ? tr("Getting it ready…") : F.phase === "connecting" ? tr("Connecting…") : tr("Sending…");
+    return h("div.card.tight.row.waitcard", { role: "status" }, icon("busy", "g you"), h("div.grow", h("b", words), h("p.small.dim.m0", F.phase === "signing" ? tr`Check the table, then sign in ${name}.` : tr("Nothing changes until you sign."))),
+      F.phase === "signing" ? btn(tr("Cancel"), { cls: "btn-ghost btn-sm", on: () => { F.req++; Object.assign(F, { phase: "idle", draft: null }); A.rerender(); } }) : null);
   }
   const ok = form.ok && !(fee && fee.short) && !!(F.pre && F.pre.state === "ok");
   // A second look before the wallet opens (a screen's build() gives
@@ -1004,7 +1005,7 @@ function actionRow(S, A, form, fee, back) {
     return c.card(() => { Object.assign(F, { confirmed: c.key, confirming: null }); start(S, A, form); }, () => { F.confirming = null; A.rerender(); });
   }
   const sign = () => (c && F.confirmed !== c.key ? (F.confirming = c.key, A.rerender()) : start(S, A, form));
-  return h("div.signrow", h("div.btns", btn(`Sign with ${name}`, { on: sign, disabled: !ok }), btn("Cancel", { href: back, cls: "btn-quiet" })), ok ? h("p.cap", "Nothing changes until you sign.") : null);
+  return h("div.signrow", h("div.btns", btn(tr`Sign with ${name}`, { on: sign, disabled: !ok }), btn(tr("Cancel"), { href: back, cls: "btn-quiet" })), ok ? h("p.cap", tr("Nothing changes until you sign.")) : null);
 }
 // Where a signed transaction's page is: a new escrow's own page, by the ID
 // its ESCROW_CREATE gives it (ids.js), which shows it from the node once a
@@ -1044,7 +1045,7 @@ async function start(S, A, form) {
   // it again, and the holder checks the new end before signing
   if (anchorStale(form.anchor, nodeNow(S))) {
     timeAnchor(form.anchor.f, form.anchor.key, nodeNow(S), true);
-    Object.assign(F, { msg: "This page was open a while, so the end date moved on with the clock. Check it, then sign again." });
+    Object.assign(F, { msg: tr("This page was open a while, so the end date moved on with the clock. Check it, then sign again.") });
     return A.rerender();
   }
   const req = ++F.req;
@@ -1072,7 +1073,7 @@ async function start(S, A, form) {
   const dm = d && d.fee && digits(String(d.fee.maxFee)) ? big(String(d.fee.maxFee)) : null;
   if (d && d.typedData && shown !== null && dm !== null && dm > shown) {
     F.pre = { key: JSON.stringify(ask), state: "ok", maxFee: dm.toString(), worst: d.fee.worst != null ? String(d.fee.worst) : null, maxWork: F.pre && F.pre.maxWork };
-    Object.assign(F, { phase: "idle", draft: null, msg: `Fees went up while you filled this in. The fee can now be as much as ${feeAmount(dm.toString(), true)} ${curOf(S)}. Check it, then sign again.` });
+    Object.assign(F, { phase: "idle", draft: null, msg: tr`Fees went up while you filled this in. The fee can now be as much as ${feeAmount(dm.toString(), true)} ${curOf(S)}. Check it, then sign again.` });
     return A.rerender();
   }
   const problems = d && d.typedData ? checkEscrowDraft(d.typedData, { op: spec.op, opVersion: spec.opVersion, say: spec.say, body: spec.body, principal: spec.principal, signer: lc(F.account), networkId: S.chain && S.chain.network_id, txId: d.txId,
@@ -1088,11 +1089,11 @@ async function start(S, A, form) {
   // the work this change can take grew since its fee was worked out (since rule version 9 a wallet's
   // policy read can add to it): the fee is worked out again and shown before any wallet sees it
   if (problems.length === 1 && problems[0] === WORK_GREW) {
-    Object.assign(F, { phase: "idle", pre: null, msg: `The work this change can take went up since its fee was shown, so the fee is being worked out again. Check it, then sign again. Nothing was changed.` });
+    Object.assign(F, { phase: "idle", pre: null, msg: tr(`The work this change can take went up since its fee was shown, so the fee is being worked out again. Check it, then sign again. Nothing was changed.`) });
     return A.rerender();
   }
   if (problems.length) {
-    Object.assign(F, { phase: "idle", msg: `This validator prepared a different change from the one you asked for, so it never reached ${name}: ${problems[0]}. Nothing was changed.` });
+    Object.assign(F, { phase: "idle", msg: tr`This validator prepared a different change from the one you asked for, so it never reached ${name}: ${problems[0]}. Nothing was changed.` });
     return A.rerender();
   }
   F.draft = d;
@@ -1103,11 +1104,11 @@ async function start(S, A, form) {
     sig = normalizeSig(await F.wallet.provider.request({ method: "eth_signTypedData_v4", params: [F.account, JSON.stringify(d.typedData)] }));
   } catch (e) {
     if (F.req !== req) return;
-    Object.assign(F, { phase: "idle", draft: null, msg: e && e.code === 4001 ? `You cancelled in ${name}. Nothing was changed.` : `${name} didn't sign. Nothing was changed.` });
+    Object.assign(F, { phase: "idle", draft: null, msg: e && e.code === 4001 ? tr`You cancelled in ${name}. Nothing was changed.` : tr`${name} didn't sign. Nothing was changed.` });
     return A.rerender();
   }
   if (F.req !== req) return;
-  if (!sig) { Object.assign(F, { phase: "idle", draft: null, msg: `${name} gave a signature the chain can't use. Nothing was changed.` }); return A.rerender(); }
+  if (!sig) { Object.assign(F, { phase: "idle", draft: null, msg: tr`${name} gave a signature the chain can't use. Nothing was changed.` }); return A.rerender(); }
   F.phase = "sending";
   A.rerender();
   try {
@@ -1137,8 +1138,8 @@ export function escrowEntries(has = hasEscrowScreen, ops = null) {
   const runs = (...names) => !!(ops && Array.isArray(ops.ops) && ops.ops.some((o) => o && names.includes(o.name)));
   const create = runs("ESCROW_CREATE"), act = runs("ESCROW_FUND", "ESCROW_RELEASE", "ESCROW_REFUND", "ESCROW_CANCEL");
   return [
-    create && has(NEW_PATH) ? { route: NEW_PATH, glyph: "lock", name: "Hold a payment", line: "Escrow holds your money for set payees until a controller releases it, or it comes back. Your wallet signs.", open: true } : null,
-    create && has(PRIZE_PATH) ? { route: PRIZE_PATH, glyph: "sparkle", name: "Put up a prize", line: "Escrow pays a decision's winners by place once its result is counted. Your wallet signs.", open: true } : null,
-    act && has(ESCROW_PATH) ? { route: ESCROW_PATH, glyph: "wallet", name: "Act on an escrow", line: "Add to one, pay it out, send it back or cancel it, opened by its ID. The wallet allowed to do it signs.", open: true } : null,
+    create && has(NEW_PATH) ? { route: NEW_PATH, glyph: "lock", name: "Hold a payment", line: tr("Escrow holds your money for set payees until a controller releases it, or it comes back. Your wallet signs."), open: true } : null,
+    create && has(PRIZE_PATH) ? { route: PRIZE_PATH, glyph: "sparkle", name: "Put up a prize", line: tr("Escrow pays a decision's winners by place once its result is counted. Your wallet signs."), open: true } : null,
+    act && has(ESCROW_PATH) ? { route: ESCROW_PATH, glyph: "wallet", name: "Act on an escrow", line: tr("Add to one, pay it out, send it back or cancel it, opened by its ID. The wallet allowed to do it signs."), open: true } : null,
   ].filter(Boolean);
 }

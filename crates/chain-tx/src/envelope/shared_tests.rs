@@ -385,6 +385,7 @@ fn every_operation_a_shared_account_runs_has_a_wallet_class() {
 #[test]
 fn shared_allowances_are_limited_to_the_asset_preview() {
     use crate::r19_assets::{CONFIGURE, REVOKE, SET, TRANSFER};
+    let switch = crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
     for code in [SET, REVOKE, TRANSFER, CONFIGURE, crate::nft_works::BLOB_PUT] {
         assert!(!SHARED_ACCOUNT_OPS.contains(&code));
         assert!(crate::schema::registry().op(code).is_none());
@@ -392,9 +393,9 @@ fn shared_allowances_are_limited_to_the_asset_preview() {
         let name = registry().struct_names().find(|n| *n == body).unwrap();
         let op = Op::from_value(code, &registry().zero(&Ty::Struct(name))).unwrap();
         let mut a = admitted(op, X);
-        for v in [18, 19, 20, 21] {
+        for v in [18, 19, switch, switch + 1] {
             a.tx.header.rule_version = v;
-            let expected = matches!(v, 19 | 20) && code != crate::nft_works::BLOB_PUT;
+            let expected = matches!(crate::rules::joint_version(v), 19 | 20) && code != crate::nft_works::BLOB_PUT;
             assert_eq!(a.shared_account_allowed(), expected, "0x{code:04x} under {v}");
             if expected {
                 assert_eq!(a.policy_class(), Some(class::MONEY));

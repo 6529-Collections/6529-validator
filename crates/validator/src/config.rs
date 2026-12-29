@@ -58,7 +58,7 @@ pub fn parse_list(s: &str) -> Result<Vec<ServerSpec>, String> {
             .find_map(|p| url.strip_prefix(p))
             .is_some_and(|rest| !rest.is_empty() && !rest.starts_with('/'));
         if !host_ok {
-            return Err(format!("{entry:?} is not an http:// or https:// URL with a host"));
+            return Err("expected an HTTP or HTTPS server URL with a host".into());
         }
         let name =
             if name.is_empty() { origin(&url).split_once("://").map_or(url.clone(), |(_, h)| h.into()) } else { name };
@@ -126,6 +126,10 @@ impl Servers {
     }
 }
 
+fn transport_warning(servers: &[ServerSpec]) -> Option<&'static str> {
+    servers.iter().find_map(|s| node_api::config::ServerSpec::parse(&s.url).ok()?.transport_warning())
+}
+
 /// A role's list: the flag's value, else the environment variable, else
 /// the default.
 ///
@@ -133,10 +137,14 @@ impl Servers {
 ///
 /// As [`parse_list`].
 pub fn resolve(flag: Option<&str>, env: &str, default: Vec<ServerSpec>) -> Result<Vec<ServerSpec>, String> {
-    match flag.map(str::to_string).or_else(|| std::env::var(env).ok()) {
-        Some(v) => parse_list(&v).map_err(|e| format!("{env} or its flag: {e}")),
-        None => Ok(default),
+    let servers = match flag.map(str::to_string).or_else(|| std::env::var(env).ok()) {
+        Some(v) => parse_list(&v).map_err(|e| format!("{env} or its flag: {e}"))?,
+        None => default,
+    };
+    if let Some(warning) = transport_warning(&servers) {
+        eprintln!("validator compute: warning: {warning}");
     }
+    Ok(servers)
 }
 
 /// Parses a 32-byte hex root such as a beacon block root.
@@ -151,6 +159,25 @@ pub fn parse_root(s: &str) -> Result<[u8; 32], String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn ethereum_transport_warns_for_a_mixed_compute_list_without_echoing_inputs() {
+        let safe = parse_list("http://localhost:8545,http://[::1]:5052,https://rpc.example.invalid").unwrap();
+        assert_eq!(transport_warning(&safe), None);
+        let mixed = parse_list("http://127.0.0.1,fixture=http://node.invalid/marker?tag=check").unwrap();
+        assert_eq!(
+            transport_warning(&mixed),
+            Some("A remote Ethereum server uses HTTP. Use HTTPS to protect requests and API keys in transit.")
+        );
+    }
+
+    #[test]
+    fn malformed_ethereum_server_error_omits_input() {
+        for entry in ["fixture=https:///marker?tag=check", "ftp://node.invalid/marker?tag=check"] {
+            let error = resolve(Some(entry), ENV_RPC, Vec::new()).unwrap_err();
+            assert_eq!(error, "VALIDATOR_RPC or its flag: expected an HTTP or HTTPS server URL with a host");
+        }
+    }
 
     #[test]
     fn lists_parse_with_and_without_names() {

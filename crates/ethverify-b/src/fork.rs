@@ -242,9 +242,10 @@ pub const MAINNET: [Schema; 20] = [
 /// mid-January 2027 is the earliest date reported. (P27 §2.5 still gives
 /// the December candidates until the spec is updated.) P52 RG3, as amended
 /// for rc.25, fixes the horizon at the earliest reported date. It is
-/// program A's too (the eth crate's `scan::MAINNET_HORIZON`; a page test
-/// reads both). Moving it is a rule change, made with
-/// [`Registry::with_horizon`] when the next fork's entry is registered.
+/// program A's fallback too (the eth crate's `scan::MAINNET_HORIZON`; a
+/// page test reads both). The horizon in force is the 6529 chain's rule
+/// (ethKnownUntil), earlier or later: a caller passes it with
+/// [`Registry::with_horizon`].
 pub const MAINNET_HORIZON: u64 = 1_799_971_200;
 
 /// The Amsterdam entry for a caller-chosen activation timestamp.

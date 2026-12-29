@@ -111,13 +111,13 @@ pub fn checked(code: u16, body: &Value, h: &TxHeader, rules: &Rules) -> Result<A
     if !matches!(code, SET | REVOKE | TRANSFER | CONFIGURE) {
         return Err(Reject::new(codes::UNKNOWN_OP));
     }
-    if !matches!(rules.version, 19 | 20) || h.rule_version != rules.version {
+    if !matches!(rules.joint_version(), 19 | 20) || h.rule_version != rules.version {
         return Err(Reject::new(codes::RULE_VERSION_NOT_ACCEPTED));
     }
     // The private allowance profile selects only these three direct wallet operations.
     // The existing broad rehearsal remains an independent comparison.
     if rules.direct_allowances() {
-        if (rules.version != 19 && !rules.direct_allowances2())
+        if (rules.joint_version() != 19 && !rules.direct_allowances2())
             || (code == CONFIGURE && !rules.joint_19())
             || !rules.accepts_op(code, 1)
         {
@@ -206,9 +206,9 @@ mod tests {
         use crate::header::SigEntry;
         use crate::ops::Op;
         let mut rules = Rules::rule19_devnet([7; 32]);
-        for version in [19, 20] {
+        for version in [19, crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
             rules.version = version;
-            if version == 20 {
+            if version == crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION {
                 rules.currency_asset = crate::ids::asset_6529();
             }
             assert!(rules.private_full_19());
@@ -330,9 +330,12 @@ mod tests {
             expires_at: 90 + MAX_ALLOWANCE_MS,
         };
         assert!(check(SET, &set.to_value(), &h, &rules).is_ok());
-        for (version, header_version, valid) in
-            [(18, 18, false), (19, 20, false), (20, 19, false), (20, 20, true), (21, 21, false)]
-        {
+        let sw = crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
+        // The rule version just before the switch and the switch itself each
+        // take a header of their own version.
+        let accepted = [(sw - 1, sw - 1, true), (sw, sw, true)];
+        let refused = [(18, 18, false), (19, sw, false), (sw, 19, false), (sw + 1, sw + 1, false)];
+        for (version, header_version, valid) in refused.into_iter().chain(accepted) {
             let header = TxHeader { rule_version: header_version, ..h.clone() };
             let preview = Rules { version, ..rules.clone() };
             let actual = check(SET, &set.to_value(), &header, &preview);

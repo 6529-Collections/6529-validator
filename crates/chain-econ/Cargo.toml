@@ -1,6 +1,6 @@
 [package]
 name = "chain-econ"
-version = "0.31.18"
+version = "0.31.21"
 description = "The 6529 chain's money rules: fees keyed by resource with a base fee each, the split of fees and awards by weight, and award vesting (ceil(U/91) a day, three months on average, forfeits returned at the same pace; from rule version 3, each award in equal parts over 90 days). Integer arithmetic only, no I/O"
 edition.workspace = true
 rust-version.workspace = true

@@ -72,6 +72,7 @@ use chain_tx::ops::code;
 use chain_tx::work::market as price;
 
 use super::nft::{class_quantity, creator_side, event_root, holder_of, leave, Holder};
+use super::nft_rights::gate;
 use super::nft_rights::{effective_binding, identity, release_enabled};
 use super::Cx;
 use crate::error::{ExecError, Fail};
@@ -80,6 +81,12 @@ use crate::money;
 use crate::params::{Block, Params};
 use crate::signer::Signer;
 use crate::typed::{self, Fill, FillList, FillListAt, MakerOrders, NftClass, Order, Resale, Split, Unit, Work};
+
+mod caps;
+mod layout;
+pub use caps::lien_bid;
+use layout::Family;
+mod ownership;
 
 /// The market's provenance events (NF2.2), kinds 16 to 31 of rule N-E.
 pub mod event {
@@ -155,6 +162,10 @@ pub fn work_bind(work_id: &B32, w: &Work) -> B32 {
 }
 
 pub fn unit_bind(work_bind: &B32, class_index: u8, serial: u64, u: &Unit) -> B32 {
+    unit_preimage(work_bind, class_index, serial, u).hash()
+}
+
+fn unit_preimage(work_bind: &B32, class_index: u8, serial: u64, u: &Unit) -> Abi {
     // A seed's write moves no bind (rule M-B): a seeded unit binds the zero
     // word in place of its manifest.
     let manifest = if u.seed_state != 0 { ZERO32 } else { u.unit_manifest };
@@ -166,7 +177,6 @@ pub fn unit_bind(work_bind: &B32, class_index: u8, serial: u64, u: &Unit) -> B32
         .uint(u.content_version.into())
         .bytes32(&manifest)
         .bytes32(&u.vault_hash)
-        .hash()
 }
 
 /// The order's unit price at `tau` (ORDER_FILL check 12): `unitPrice`
@@ -182,7 +192,10 @@ pub fn price_at(o: &Order, tau: u64) -> Result<u128, ExecError> {
     Ok(o.unit_price - fall)
 }
 
-fn order_bind<V: StateView + ?Sized>(view: &V, work_id: &B32, w: &Work, ci: u8, serial: u64) -> Result<B32, Fail> {
+fn order_bind(view: &dyn StateView, _cx: &Cx<'_>, work_id: &B32, w: &Work, ci: u8, serial: u64) -> Result<B32, Fail> {
+    if chain_tx::actions::active(_cx.params) {
+        return ownership::binding(view, _cx, work_id, w, ci, serial);
+    }
     let wb = work_bind(work_id, w);
     if serial == 0 {
         return Ok(wb);
@@ -191,8 +204,87 @@ fn order_bind<V: StateView + ?Sized>(view: &V, work_id: &B32, w: &Work, ci: u8, 
     Ok(unit_bind(&wb, ci, serial, &u))
 }
 
+// The two dated stop bits are hints. On the private clock may_leave checks
+// the records themselves, including their end times. Keep every other lock.
+fn lock_flags(_p: &Params, flags: u16) -> u16 {
+    if chain_tx::actions::active(_p) {
+        return flags & !0x60;
+    }
+    flags
+}
+
+// Both static bindings permit a returned mint to sell. Its unplaced
+// flag survives listing and cancellation and clears only at delivery.
+fn permits_placement(_p: &Params, _class: &NftClass) -> bool {
+    identity::capped_trial(_class, &_p.rules) || gate::enabled(_class, &_p.rules)
+}
+
+fn placement_mask(p: &Params, class: &NftClass) -> u16 {
+    if permits_placement(p, class) {
+        Unit::LOCKS
+    } else {
+        !Unit::PRIMARY_PENDING
+    }
+}
+
+// The signed quantity is positive. Clearing and admission both ignore
+// any remainder in the total limit when comparing prices per unit.
+fn unit_bid(limit: u128, quantity: u64) -> u128 {
+    limit / u128::from(quantity)
+}
+
+fn stored_unit_bind(_s: &dyn StateView, _cx: &Cx<'_>, o: &Order, w: &Work, u: &Unit) -> Result<B32, Fail> {
+    if chain_tx::actions::active(_cx.params) {
+        return ownership::binding(_s, _cx, &o.work_id, w, o.class_index, o.serial);
+    }
+    Ok(unit_bind(&work_bind(&o.work_id, w), o.class_index, o.serial, u))
+}
+
 fn retired(params: &Params, birth: &B32) -> bool {
     *birth != params.currency_asset
+}
+
+/// The lender and buyer face the binding in force at this operation.
+/// Check the lender or buyer at funding, taking or bidding. The
+/// caller checks the court and owner limits.
+#[allow(clippy::too_many_arguments)]
+pub fn lien_check(
+    s: &dyn StateView,
+    cx: &Cx<'_>,
+    w: &B32,
+    c: u8,
+    u: &Unit,
+    to: &B32,
+    price: u128,
+    send: bool,
+) -> Result<(), Fail> {
+    if !chain_tx::actions::active(cx.params) {
+        return Err(Fail::field(0x348d, 1));
+    }
+    if u.status != Unit::HELD || word_address(&u.holder).is_none() {
+        return Err(Fail::field(codes::UNIT_STATE, 1));
+    }
+    if *to == ZERO32 || word_address(to).is_none() {
+        return Err(Fail::field(0x3403, 1));
+    }
+    if price > chain_tx::market_ext::MAX {
+        return Err(Fail::field(0x1008, 1));
+    }
+    cx.meter.add(cx.params.prices().read())?;
+    let class: NftClass = typed::get_present(s, &keys::nft_class(w, c), "lien class")?;
+    if class.binding == chain_tx::beyond::classes::CAPPED {
+        return caps::price(cx, &class, price, 1);
+    }
+    if gate::enabled(&class, &cx.params.rules) {
+        return gate::wallet(s, cx, &class, to, 1);
+    }
+    if class.schedule_steps != 0 || class.binding_ref != ZERO32 || class.binding_arg != 0 {
+        return Err(Fail::field(0x348d, 1));
+    }
+    if effective_binding(s, cx, w, c, &class)? != no::binding::FREE {
+        return Err(Fail::field(if send { 0x3418 } else { 0x348d }, 1));
+    }
+    Ok(())
 }
 
 // Only a stored order can place a returned unit. A listing keeps the
@@ -209,7 +301,18 @@ fn order_lock_mask(
     if class.binding == no::binding::FREE {
         return Ok(!Unit::PRIMARY_PENDING);
     }
+    if permits_placement(cx.params, class) {
+        if op == code::ORDER_CREATE && gate::enabled(class, &cx.params.rules) {
+            // A SELL listing and an auction read their fixed binding.
+            // There is no buyer to check until the fill or bid.
+            cx.meter.add(2_000)?;
+        }
+        return Ok(Unit::LOCKS);
+    }
     if !stored || !identity::numbered(class) || !release_enabled(&cx.params.rules) {
+        if chain_tx::actions::active(cx.params) {
+            return Err(Fail::field(0x3418, if op == code::ORDER_CREATE { 3 } else { 1 }));
+        }
         return Err(shut(op));
     }
     if effective_binding(s, cx, work, ci, class)? != no::binding::FREE {
@@ -259,8 +362,13 @@ fn lock_listing(
     if !records::exists(&*s, &ck)? {
         return Err(Fail::field(codes::NOT_FOUND, 3));
     }
+    ownership::fold(s, cx, &o.work_id, o.class_index)?;
     let class = typed::get::<NftClass, _>(&*s, &ck)?;
     let lock_mask = order_lock_mask(s, cx, &o.work_id, o.class_index, &class, code::ORDER_CREATE, store)?;
+    {
+        caps::price(cx, &class, o.unit_price, 6)?;
+        caps::price(cx, &class, o.end_unit_price, 7)?;
+    }
     if o.pay_asset != cx.params.currency_asset {
         return Err(Fail::field(codes::ORDER_CURRENCY, 8));
     }
@@ -291,7 +399,7 @@ fn lock_listing(
         Some(u)
     };
     // 6.
-    if order_bind(&*s, &o.work_id, &work, o.class_index, o.serial)? != o.bind {
+    if order_bind(&*s, cx, &o.work_id, &work, o.class_index, o.serial)? != o.bind {
         return Err(Fail::field(codes::STALE_VERSION, 13));
     }
     // 7.
@@ -309,6 +417,7 @@ fn lock_listing(
         return Err(Fail::field(codes::SELF_FILL, 2));
     }
     // 9: the lock.
+    ownership::list(s, cx, &o.work_id, o.class_index, o.serial, &maker, o.quantity)?;
     let hk = keys::holding(&o.work_id, o.class_index, &maker);
     let mut holding = typed::get::<crate::typed::Holding, _>(&*s, &hk)?;
     match &unit {
@@ -321,8 +430,8 @@ fn lock_listing(
         Some(u) => {
             if u.status != Unit::HELD
                 || u.holder != maker
-                || u.flags & lock_mask != 0
-                || (class.binding == no::binding::IDENTITY && u.lock_ref != ZERO32)
+                || lock_flags(cx.params, u.flags) & lock_mask != 0
+                || (class.binding != no::binding::FREE && u.lock_ref != ZERO32)
             {
                 return Err(Fail::field(codes::UNIT_STATE, 4));
             }
@@ -359,7 +468,7 @@ fn lock_listing(
             typed::put(s, &hk, &holding)?;
         }
         Some(mut u) => {
-            u.flags |= LOCKED;
+            u.flags = lock_flags(cx.params, u.flags) | LOCKED;
             u.lock_ref = order_id;
             u.history_root = event_root(
                 &u.history_root,
@@ -490,7 +599,18 @@ pub fn order_fill(s: &mut dyn StateWrite, cx: &Cx<'_>, o: &OrderFill) -> Result<
     let Signer::PreIdentity { address: w } = cx.signer else {
         return Err(unexpected(code::ORDER_FILL));
     };
-    reserve_stored(s, cx, o, w, None).map(|_| ())
+    reserve_stored(s, cx, o, w, None, 0).map(|_| ())
+}
+
+pub fn order_fill2(s: &mut dyn StateWrite, cx: &Cx<'_>, o: &OrderFill, min: u128) -> Result<(), Fail> {
+    if !chain_tx::actions::active(cx.params) {
+        return Err(Fail::field(chain_tx::codes::UNKNOWN_VERSION, 0));
+    }
+    chain_tx::market_ops::check_fill2(o, min, &cx.params.rules)?;
+    let Signer::PreIdentity { address } = cx.signer else {
+        return Err(unexpected(code::ORDER_FILL));
+    };
+    reserve_stored(s, cx, o, address, None, min).map(|_| ())
 }
 
 // 140E authenticates a principal-zero wallet above. Only the selected 1421
@@ -503,6 +623,7 @@ fn reserve_stored(
     o: &OrderFill,
     w: &[u8; 20],
     remaining: Option<u128>,
+    _min: u128,
 ) -> Result<Reservation, Fail> {
     if !o.signed.is_empty() || !o.co_sigs.is_empty() || o.serial != 0 || o.taker_fee.recipient != ZERO32 {
         return Err(shut(code::ORDER_FILL));
@@ -538,6 +659,7 @@ fn reserve_stored(
     if retired(cx.params, &work.birth_currency) {
         return Err(Fail::field(codes::WORK_RETIRED, 1));
     }
+    ownership::fold(s, cx, &order.work_id, order.class_index)?;
     let class = typed::get_present::<NftClass, _>(
         &*s,
         &keys::nft_class(&order.work_id, order.class_index),
@@ -568,6 +690,7 @@ fn reserve_stored(
     if o.quantity > order.quantity - order.filled {
         return Err(Fail::field(codes::ORDER_QUANTITY, 2));
     }
+    ownership::preview(s, cx, &order, &work, &buyer, o.quantity)?;
     // 10.
     let bind = if cx.params.rules.direct_orders() && order.serial != 0 {
         // Charge once, only when the numbered-unit check is reached.
@@ -578,14 +701,14 @@ fn reserve_stored(
         let u = typed::get::<Unit, _>(&*s, &key)?;
         if u.status != Unit::HELD
             || u.holder != order.maker
-            || u.flags & lock_mask != LOCKED
+            || lock_flags(cx.params, u.flags) & lock_mask != LOCKED
             || u.lock_ref != o.order_ref
         {
             return Err(Fail::field(codes::UNIT_STATE, 1));
         }
-        unit_bind(&work_bind(&order.work_id, &work), order.class_index, order.serial, &u)
+        stored_unit_bind(s, cx, &order, &work, &u)?
     } else {
-        order_bind(&*s, &order.work_id, &work, order.class_index, order.serial)?
+        order_bind(&*s, cx, &order.work_id, &work, order.class_index, order.serial)?
     };
     if bind != order.bind {
         return Err(Fail::field(codes::STALE_VERSION, 1));
@@ -594,6 +717,16 @@ fn reserve_stored(
     let ask = price_at(&order, tau)?;
     if ask.checked_mul(u128::from(o.quantity)).is_none_or(|t| t > o.limit) {
         return Err(Fail::field(codes::FILL_LIMIT, 4));
+    }
+    if chain_tx::actions::active(cx.params) {
+        caps::price(cx, &class, ask, 1)?;
+        caps::price(cx, &class, unit_bid(o.limit, o.quantity), 4)?;
+        gate::wallet(s, cx, &class, &buyer, 1)?;
+    }
+    let guarded = _min != 0 && order.serial == 0 && high::active(cx.params, &class, tau);
+    if guarded {
+        cx.meter.add(prices.read())?;
+        high::check(&*s, &order, o.quantity, ask, _min, 8)?;
     }
     // The guards: no wallet buys a pooled class it has listed, and one
     // fill a wallet an item a block.
@@ -634,10 +767,16 @@ fn reserve_stored(
     if !holding_present {
         cx.meter.add(price::holder_prepay(cx.params.state_ru_per_byte))?;
     }
+    if order.serial == 0 && high::active(cx.params, &class, tau) {
+        cx.meter.add(price::lot_prepay(&cx.params.rules))?;
+    }
     // Effects: the money to the fill's escrow, holder kind 5 at its fillId
     // (`held_money`), the fill held.
     let id = fill_id(cx.tx_id);
     held_money::hold(s, cx.params, w, &id, &cur, o.limit)?;
+    if guarded {
+        high::remember(s, cx.params, cx.tx_id, _min)?;
+    }
     typed::put(s, &fk, &Fill { order_id: o.order_ref, quantity: o.quantity, limit: o.limit, tx_id: *cx.tx_id })?;
     let lk = keys::fill_list();
     let mut list = typed::get::<FillList, _>(&*s, &lk)?;
@@ -842,7 +981,14 @@ fn clear_item(
     let mut bids = Vec::new();
     let mut gone = Vec::new();
     let mut asks: Vec<Ask> = Vec::new();
+    let mut guards = BTreeMap::new();
+    let action_clock = chain_tx::actions::active(&params.rules);
     for (buyer, fill) in fills {
+        if action_clock {
+            if let Some(min) = high::forget(s, params, &fill.tx_id)? {
+                guards.insert(fill.tx_id, min);
+            }
+        }
         let ok = keys::order(&fill.order_id);
         if !records::exists(&*s, &ok)? {
             gone.push((buyer, fill));
@@ -863,7 +1009,7 @@ fn clear_item(
             let left = order.quantity - order.filled;
             asks.push(Ask { id: fill.order_id, draw: draw(mix, item, &fill.order_id), order, price, left });
         }
-        let unit_bid = fill.limit / u128::from(fill.quantity);
+        let unit_bid = unit_bid(fill.limit, fill.quantity);
         bids.push(Bid { buyer, draw: draw(mix, item, &buyer), fill, unit_bid });
     }
     let c = auction(
@@ -887,12 +1033,36 @@ fn clear_item(
         let mut ctx = Settle::read(&*s, &work_id, ci)?;
         // Each reservation checked the release. Clearing never reads its terms again.
         ctx.clear_unplaced = identity::numbered(&ctx.class) && release_enabled(&params.rules);
-        for &(bi, ak, n) in &c.pairs {
-            let b = &bids[bi];
-            settle(s, params, block, &mut ctx, &asks[ak].id, &asks[ak].order, b, n, c.price, fill_id(&b.fill.tx_id))?;
-            out[bi].from.push((asks[ak].id, asks[ak].order.maker, n));
-            let a = &mut asks[ak];
-            a.order.filled += n;
+        for allocation in c.pairs.chunk_by(|a, b| a.0 == b.0) {
+            let b = &bids[allocation[0].0];
+            // Keep the price and the other bids' allocations. A shortfall
+            // returns this bid in full, even if one pair alone would pass.
+            if let Some(&min) = guards.get(&b.fill.tx_id) {
+                if !high::accepts(&*s, &asks, allocation, c.price, min)? {
+                    continue;
+                }
+            }
+            if action_clock && !ownership::clear_bid(s, params, block, &mut ctx, &asks, allocation, b, c.price)? {
+                continue;
+            }
+            for &(bi, ak, n) in allocation {
+                if !action_clock {
+                    settle(
+                        s,
+                        params,
+                        block,
+                        &mut ctx,
+                        &asks[ak].id,
+                        &asks[ak].order,
+                        b,
+                        n,
+                        c.price,
+                        fill_id(&b.fill.tx_id),
+                    )?;
+                }
+                out[bi].from.push((asks[ak].id, asks[ak].order.maker, n));
+                asks[ak].order.filled += n;
+            }
         }
         ctx.write(s, &work_id, ci)?;
         for a in &asks {
@@ -909,6 +1079,10 @@ fn clear_item(
     // it got.
     for &(i, n) in &c.taken {
         let b = &bids[i];
+        if action_clock && out[i].from.is_empty() {
+            finish(s, &cur, &b.buyer, &b.fill, b.fill.limit, item, block.height)?;
+            continue;
+        }
         let back = b.fill.limit - c.price * u128::from(n);
         finish(s, &cur, &b.buyer, &b.fill, back, item, block.height)?;
         (out[i].units, out[i].price, out[i].back) = (n, c.price, back);
@@ -954,6 +1128,7 @@ fn finish(
 }
 
 /// The records an item's settlements share: its work, class and splits.
+#[derive(Clone)]
 struct Settle {
     work: Work,
     class: NftClass,
@@ -1100,10 +1275,30 @@ fn settle_charged(
     };
     let q_r = n - q_p;
     let kept = q_p > 0 && kept_side;
+    let reserved = if fees.basis_at.is_some() && chain_tx::actions::active(&params.rules) {
+        high::release(s, params, order_id, n)?
+    } else {
+        None
+    };
+    let highs = if order.serial == 0 && high::active(params, &ctx.class, tau) {
+        let incoming = if fees.basis_at.is_some() {
+            reserved.ok_or(ExecError::Invariant("missing auction lots"))?
+        } else {
+            super::nft::lots::take(&mut sh.holding, n, true)?
+        };
+        Some(high::transfer(&mut bh.holding, incoming, q_r, kept, p)?)
+    } else {
+        None
+    };
     // Money.
     let total = p * u128::from(n);
     let (p_r, p_p) = (p * u128::from(q_r), p * u128::from(q_p));
-    let a_s = match fees.seller_right {
+    let seller_right = fees.seller_right;
+    let seller_right = match (&highs, seller_right) {
+        (Some(lots), None) => Some(high::royalty(&ctx.class, tau, lots, p)?.min(p_r)),
+        _ => seller_right,
+    };
+    let a_s = match seller_right {
         Some(charged) => charged,
         None => right(&ctx.class, tau, q_r, p, basis)?.min(p_r),
     };
@@ -1192,9 +1387,9 @@ fn settle_charged(
             u.holder_count = u.holder_count.saturating_add(1);
             u.transfer_count = u.transfer_count.saturating_add(1);
             u.nonce += 1;
-            u.flags &= !LOCKED;
+            u.flags = lock_flags(params, u.flags) & !LOCKED;
             u.lock_ref = ZERO32;
-            if ctx.clear_unplaced {
+            if ctx.clear_unplaced || permits_placement(params, &ctx.class) {
                 u.flags &= !Unit::UNPLACED;
             }
             if q_p > 0 && !kept {
@@ -1222,6 +1417,7 @@ mod tests;
 mod vectors;
 
 pub mod extended;
+mod high;
 pub mod orders;
 
 /// NF2.2 and NF1 CLASS_CLOSE check 6. Check existence, never a timestamp,

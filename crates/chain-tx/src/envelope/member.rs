@@ -97,7 +97,7 @@ fn inspect(tx: &SignedTx, rules: &Rules) -> Result<Op, Reject> {
 /// Inspect a canonical empty-envelope draft for a single prospective
 /// signer. No call to this function admits a transaction for execution.
 pub fn admit_member_draft(raw: &[u8], rules: &Rules) -> Result<MemberDraft, Reject> {
-    if !matches!(rules.version, 19 | 20)
+    if !matches!(rules.joint_version(), 19 | 20)
         || !rules.joint_19()
         || !rules.network()
         || rules.network_id != crate::ids::NETWORK_ID_CHAIN_1
@@ -155,10 +155,10 @@ mod tests {
                 r.apply_params(&params).unwrap();
             }
         }
-        if v == 20 {
+        if v == crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION {
             r.currency_asset = ids::asset_6529();
             r.issuance_start_day = 20_810;
-            r.min_tx_rule_version = 20;
+            r.min_tx_rule_version = crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
         }
         let mut approval = vec![1; rotation::STATEMENT];
         approval[0] = rotation::VERSION as u8;
@@ -311,7 +311,7 @@ mod tests {
     #[test]
     fn wallet_inspection_requires_complete_evidence_and_no_outer_list() {
         use crate::envelope::inspect_wallet_draft;
-        for version in [19, 20] {
+        for version in [19, crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
             for renew in [false, true] {
                 let (mut tx, mut rules) = fixture(version, renew);
                 let inspect = |t: &SignedTx, r: &Rules| inspect_wallet_draft(&t.unsigned_bytes().unwrap(), r);
@@ -355,7 +355,7 @@ mod tests {
 
     #[test]
     fn direct_open_and_pay_project_the_correct_signer_without_accepting_it() {
-        for version in [19, 20] {
+        for version in [19, crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
             for phase in [0, voted::OPEN, voted::PAY] {
                 let (mut tx, r) = act(version, phase);
                 let raw = tx.encode().unwrap();
@@ -376,7 +376,7 @@ mod tests {
 
     #[test]
     fn projection_has_no_admission_right() {
-        for version in [19, 20] {
+        for version in [19, crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
             for renew in [false, true] {
                 let (mut tx, mut r) = fixture(version, renew);
                 let raw = tx.encode().unwrap();

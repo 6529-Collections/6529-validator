@@ -293,6 +293,7 @@ fn decision(run: &mut Run, label: &str, cfg: DecisionConfig) -> B32 {
         pause_seq: 0,
         live_pauses: 0,
         left_height: 0,
+        ever_main_stage: None,
         config: cfg.clone(),
     };
     typed::put(&mut run.s, &keys::decision(&d_id), &d).unwrap();

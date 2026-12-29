@@ -19,7 +19,7 @@
 
 use std::io::{Read, Write};
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use p2p::tor::lyrebird::Lyrebird;
 use serde::Deserialize;
@@ -70,7 +70,8 @@ struct ErrorItem {
 /// Asks the service for bridges for `country` (an ISO 3166-1 alpha-2 code;
 /// None lets the service judge by the request's address): `/settings`,
 /// then `/defaults` when that is empty. Returns the bridge lines in the
-/// order of the answer, those of `builtin` sources left out.
+/// order of the answer, those of `builtin` sources left out. Both calls
+/// together have `within` for connection setup and all request I/O.
 ///
 /// # Errors
 ///
@@ -82,16 +83,34 @@ pub fn ask(
     country: Option<&str>,
     within: Duration,
 ) -> Result<Vec<String>, String> {
+    request(moat, country, within, |endpoint, body, deadline| call(lyrebird, moat, endpoint, body, within, deadline))
+}
+
+fn request(
+    moat: &MoatSettings,
+    country: Option<&str>,
+    within: Duration,
+    mut fetch: impl FnMut(&str, &serde_json::Value, Instant) -> Result<Vec<String>, String>,
+) -> Result<Vec<String>, String> {
+    let deadline = Instant::now().checked_add(within).ok_or("timed out")?;
     let country = country.map(|c| c.trim().to_ascii_lowercase()).filter(|c| c.len() == 2);
     let transports = serde_json::to_value(&moat.transports).unwrap_or_default();
     let body = serde_json::json!({ "transports": transports, "country": country });
-    let mut lines = call(lyrebird, moat, "circumvention/settings", &body, within)?;
+    let mut get = |endpoint: &str, body: &serde_json::Value| {
+        if Instant::now() >= deadline {
+            return Err("timed out".into());
+        }
+        fetch(endpoint, body, deadline)
+    };
+    let mut lines = get("circumvention/settings", &body)?;
     if lines.is_empty() {
-        lines =
-            call(lyrebird, moat, "circumvention/defaults", &serde_json::json!({ "transports": transports }), within)?;
+        lines = get("circumvention/defaults", &serde_json::json!({ "transports": transports }))?;
     }
     let mut seen = std::collections::BTreeSet::new();
     lines.retain(|l| seen.insert(l.clone()));
+    if Instant::now() >= deadline {
+        return Err("timed out".into());
+    }
     Ok(lines)
 }
 
@@ -101,11 +120,12 @@ fn call(
     endpoint: &str,
     body: &serde_json::Value,
     within: Duration,
+    deadline: Instant,
 ) -> Result<Vec<String>, String> {
     let (host, base) = split_service(&moat.service)?;
-    let tcp = lyrebird
-        .connect_blocking("meek_lite", &[("targets".into(), moat.targets.clone())], &host, 443, within)
-        .map_err(|e| words_of(&e))?;
+    let args = [("targets".into(), moat.targets.clone())];
+    let tcp =
+        lyrebird.connect_blocking_until("meek_lite", &args, &host, 443, within, deadline).map_err(|e| words_of(&e))?;
     let body = serde_json::to_vec(body).map_err(|e| e.to_string())?;
     let req = format!(
         "POST {base}/{endpoint} HTTP/1.1\r\nHost: {host}\r\nContent-Type: application/vnd.api+json\r\nContent-Length: \
@@ -125,7 +145,7 @@ fn split_service(service: &str) -> Result<(String, String), String> {
 
 /// One request over TLS (certificate checked against the Mozilla roots),
 /// the answer's body.
-fn https(tcp: std::net::TcpStream, host: &str, head: &[u8], body: &[u8]) -> Result<Vec<u8>, String> {
+fn https(tcp: impl Read + Write, host: &str, head: &[u8], body: &[u8]) -> Result<Vec<u8>, String> {
     let mut roots = rustls::RootCertStore::empty();
     roots.extend(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());
     let config = rustls::ClientConfig::builder_with_provider(Arc::new(rustls::crypto::aws_lc_rs::default_provider()))
@@ -137,14 +157,26 @@ fn https(tcp: std::net::TcpStream, host: &str, head: &[u8], body: &[u8]) -> Resu
     let conn = rustls::ClientConnection::new(Arc::new(config), name).map_err(|e| e.to_string())?;
     let mut tls = rustls::StreamOwned::new(conn, tcp);
     tls.write_all(head).and_then(|()| tls.write_all(body)).and_then(|()| tls.flush()).map_err(|e| words_of(&e))?;
+    let raw = read_response(tls)?;
+    http_body(&raw)
+}
+
+// Cap the whole HTTP response, including headers and any chunk framing.
+const MAX_RESPONSE_BYTES: usize = 1024 * 1024;
+
+fn read_response(reader: impl Read) -> Result<Vec<u8>, String> {
     let mut raw = Vec::new();
-    match tls.read_to_end(&mut raw) {
+    // One extra byte distinguishes a complete response at the limit from a truncated one.
+    match reader.take(MAX_RESPONSE_BYTES as u64 + 1).read_to_end(&mut raw) {
         Ok(_) => {}
         // A server that closes without TLS's close_notify: what came is kept.
         Err(e) if e.kind() == std::io::ErrorKind::UnexpectedEof && !raw.is_empty() => {}
         Err(e) => return Err(words_of(&e)),
     }
-    http_body(&raw)
+    if raw.len() > MAX_RESPONSE_BYTES {
+        return Err("the bridge service's answer is too large".into());
+    }
+    Ok(raw)
 }
 
 /// The body of an HTTP/1.1 answer (Content-Length, chunked, or to the end).
@@ -157,25 +189,47 @@ fn http_body(raw: &[u8]) -> Result<Vec<u8>, String> {
     }
     let rest = &raw[split + 4..];
     if head.contains("transfer-encoding: chunked") {
-        let mut out = Vec::new();
-        let mut i = 0;
-        loop {
-            let eol = rest[i..].windows(2).position(|w| w == b"\r\n").ok_or("a broken chunked answer")? + i;
-            let size = usize::from_str_radix(
-                String::from_utf8_lossy(&rest[i..eol]).split(';').next().unwrap_or("").trim(),
-                16,
-            )
-            .map_err(|_| "a broken chunked answer")?;
-            if size == 0 {
-                break;
-            }
-            let start = eol + 2;
-            out.extend_from_slice(rest.get(start..start + size).ok_or("a short chunked answer")?);
-            i = start + size + 2;
-        }
-        return Ok(out);
+        return chunked_body(rest);
     }
     Ok(rest.to_vec())
+}
+
+fn chunk_line(input: &[u8]) -> Result<(&[u8], &[u8]), String> {
+    let end = input.iter().position(|&b| b == b'\r' || b == b'\n').ok_or("a short chunked answer")?;
+    let (line, rest) = input.split_at(end);
+    Ok((line, rest.strip_prefix(b"\r\n").ok_or("a broken chunked answer")?))
+}
+
+fn chunked_body(mut input: &[u8]) -> Result<Vec<u8>, String> {
+    const BROKEN: &str = "a broken chunked answer";
+    let mut out = Vec::new();
+    loop {
+        let (line, rest) = chunk_line(input)?;
+        let digits = line.split(|&b| b == b';').next().unwrap_or_default().trim_ascii_end();
+        if !digits.iter().all(u8::is_ascii_hexdigit) {
+            return Err(BROKEN.into());
+        }
+        let digits = std::str::from_utf8(digits).map_err(|_| BROKEN)?;
+        let size = usize::from_str_radix(digits, 16).map_err(|_| BROKEN)?;
+        if size == 0 {
+            input = rest;
+            break;
+        }
+        let (data, tail) = rest.split_at_checked(size).ok_or("a short chunked answer")?;
+        input = tail.strip_prefix(b"\r\n").ok_or(BROKEN)?;
+        out.extend_from_slice(data);
+    }
+    // A single response ends with optional trailer fields and an empty line.
+    loop {
+        let (line, rest) = chunk_line(input)?;
+        if line.is_empty() && rest.is_empty() {
+            return Ok(out);
+        }
+        if line.starts_with(b":") || !line.contains(&b':') {
+            return Err(BROKEN.into());
+        }
+        input = rest;
+    }
 }
 
 /// The lines of an answer, `builtin` ones left out.
@@ -222,6 +276,23 @@ mod tests {
     use super::*;
 
     #[test]
+    fn settings_and_defaults_share_one_deadline() {
+        let moat = MoatSettings { service: String::new(), targets: String::new(), transports: vec![] };
+        let mut calls = Vec::new();
+        request(&moat, None, Duration::from_secs(60), |endpoint, _, deadline| {
+            calls.push((endpoint.to_string(), deadline));
+            Ok(vec![])
+        })
+        .unwrap();
+        assert_eq!(calls.len(), 2);
+        assert_eq!(calls[0].0, "circumvention/settings");
+        assert_eq!(calls[1].0, "circumvention/defaults");
+        assert_eq!(calls[0].1, calls[1].1);
+        let error = request(&moat, None, Duration::ZERO, |_, _, _| panic!("expired before I/O")).unwrap_err();
+        assert_eq!(error, "timed out");
+    }
+
+    #[test]
     fn answers_are_read_as_the_service_writes_them() {
         let body = br#"{"settings":[
             {"bridges":{"type":"webtunnel","source":"bridgedb","bridge_strings":["webtunnel [2001:db8::1]:443 0123456789ABCDEF0123456789ABCDEF01234567 url=https://example.com/x ver=0.0.1"]}},
@@ -237,6 +308,37 @@ mod tests {
             .is_empty());
         assert!(parse(br#"{"errors":[{"code":400,"detail":"Not valid request"}]}"#).is_err());
         assert!(parse(b"<html>").is_err());
+    }
+
+    #[test]
+    fn response_at_the_limit_is_read_in_full() {
+        let mut answer = b"HTTP/1.1 200 OK\r\n\r\n{}".to_vec();
+        answer.resize(MAX_RESPONSE_BYTES, b' ');
+        assert_eq!(read_response(answer.as_slice()).unwrap(), answer);
+    }
+
+    #[test]
+    fn oversized_response_stops_after_one_extra_byte() {
+        let answer = vec![b' '; MAX_RESPONSE_BYTES + 2];
+        let mut input = answer.as_slice();
+        assert_eq!(read_response(&mut input).unwrap_err(), "the bridge service's answer is too large");
+        assert_eq!(input.len(), 1);
+    }
+
+    #[test]
+    fn chunked_answers_require_complete_framing() {
+        let body = b"2;part=1\r\n{}\r\n0\r\nX-Count: 1\r\n\r\n";
+        assert_eq!(chunked_body(body).unwrap(), b"{}");
+        assert!(chunked_body(b"0\r\n\r\n").unwrap().is_empty());
+        assert_eq!(chunked_body(b"A\r\n0123456789\r\n0\r\n\r\n").unwrap(), b"0123456789");
+        for end in 0..body.len() {
+            assert!(chunked_body(&body[..end]).is_err(), "prefix length {end}");
+        }
+        assert!(chunked_body(b"2\r\n{}  0\r\n\r\n").is_err());
+        assert!(chunked_body(b"2\n{}\r\n0\r\n\r\n").is_err());
+        assert!(chunked_body(b"z\r\n").is_err());
+        assert!(chunked_body(b"0\r\n\r\nextra").is_err());
+        assert!(chunked_body(b"0\r\nIncomplete\r\n\r\n").is_err());
     }
 
     #[test]

@@ -1,11 +1,5 @@
-// rc.26 (the catch-up fix): a day's comparison with 6529.io in
-// words, by its status. A new validator working out several days in a row
-// keeps what a comparison needs for the newest days only, and records the
-// others SKIPPED (skip_reason CATCH_UP); 6529.io's file missing for 24
-// hours is LIVE_GAP. Neither will ever be compared: the certificate page
-// said "Not compared yet ... once it's out" for them, and the ready card
-// showed "6529.io — same TDH" for any status. The comparator skips for
-// other reasons too, said plainly.
+// Earlier versions saved an optional comparison. Reopening those days must
+// show the same local result, votes and certificate as a fresh installation.
 //
 //   node --test crates/node-ui/tools/compare26.test.mjs
 
@@ -39,53 +33,43 @@ function signed(cmp, o = {}) {
 
 const page = (S) => textOf(V.certificate(S, actions(), T).main);
 
-test("the certificate page says each status in its own words", () => {
-  const compared = page(signed(view("COMPARED", { n: 120 })));
-  assert.match(compared, /Every identity has the same TDH\./);
-  assert.match(page(signed(view("COMPARED", { n: 120, differ: 3 }))), /3 identities differ\./);
+const prior = [
+  view("COMPARED", { n: 120 }),
+  view("COMPARED", { n: 120, differ: 3 }),
+  view("DISAGREED", { n: 80, differ: 5 }),
+  view("SKIPPED", { reason: "CATCH_UP" }),
+  view("SKIPPED"),
+  view("SKIPPED", { reason: "SOMETHING_NEW" }),
+  view("LIVE_GAP"),
+  view("PENDING_LIVE"),
+];
 
-  const skipped = page(signed(view("SKIPPED", { reason: "CATCH_UP" })));
-  assert.match(skipped, /Not compared\.\s?This computer worked out several days in a row and compared the newest\./);
-  assert.doesNotMatch(skipped, /once it's out|same TDH|Not compared yet/);
-  const other = page(signed(view("SKIPPED")));
-  assert.match(other, /Not compared\.\s?This computer didn't compare this day with 6529\.io\./);
-  assert.doesNotMatch(other, /several days in a row|once it's out|same TDH|Not compared yet/);
-
-  const gap = page(signed(view("LIVE_GAP")));
-  assert.match(gap, /6529\.io didn't publish the day's file within 24 hours, so there was no comparison that day\./);
-  assert.doesNotMatch(gap, /once it's out|same TDH|Not compared yet/);
-
-  // Only a comparison that may still come says "yet".
-  assert.match(page(signed(view("PENDING_LIVE"))), /Not compared yet\./);
+test("a legacy comparison never changes the certificate or its signature counts", () => {
+  const expected = page(signed(null));
+  assert.match(expected, /Identities that signed/);
+  assert.doesNotMatch(expected, /Check against|Not compared|same TDH|once it's out/);
+  for (const record of prior) assert.equal(page(signed(record)), expected, record.status);
 });
 
-// The comparator also skips when the comparison is off, with no key, on a
-// schema pause, or when an upload isn't admitted: only the catch-up's own
-// skip (skip_reason CATCH_UP) says it worked out several days in a row.
-test("only the catch-up's skip names the catch-up; any other skip is said plainly", () => {
-  const O = { this: "this computer", This: "This computer" };
-  assert.deepEqual(V.compareWords(O, view("SKIPPED", { reason: "CATCH_UP" })), [
-    "Not compared.",
-    "This computer worked out several days in a row and compared the newest.",
-  ]);
-  for (const v of [view("SKIPPED"), view("SKIPPED", { reason: "SOMETHING_NEW" })]) {
-    assert.deepEqual(V.compareWords(O, v), ["Not compared.", "This computer didn't compare this day with 6529.io."]);
-  }
-});
-
-test("the ready card shows 6529.io only for a day compared", () => {
+test("the ready card only presents results computed here and by the network", () => {
   const ready = (cmp) => {
     const S = signed(cmp);
     S.status.day = { ...(S.status.day || {}), state: "READY" };
     assert.equal(V.derive(S).state, "ready");
     return textOf(V.today(S, actions()).main);
   };
-  const compared = ready(view("COMPARED", { n: 120 }));
-  assert.match(compared, /6529\.io/);
-  assert.match(compared, /same TDH for all 120 identities/);
-  for (const s of ["SKIPPED", "LIVE_GAP", "PENDING_LIVE"]) {
-    const t = ready(view(s));
-    assert.doesNotMatch(t, /6529\.io/, s);
-    assert.doesNotMatch(t, /same TDH/, s);
-  }
+  const expected = ready(null);
+  assert.match(expected, /Second check on this computer/);
+  assert.match(expected, /The network's result/);
+  assert.doesNotMatch(expected, /Check against|Not compared|same TDH|once it's out/);
+  for (const record of prior) assert.equal(ready(record), expected, record.status);
+});
+
+test("retained records leave Today's seal and setup steps unchanged", () => {
+  const render = (r) => {
+    const S = signed(r);
+    return [textOf(V.today(S, actions()).main), textOf(V.readyCard(S))];
+  };
+  const expected = render(null);
+  for (const record of prior) assert.deepEqual(render(record), expected, record.status);
 });

@@ -2,6 +2,8 @@
 //! can defer a winner but cannot increase the approved payment.
 use super::*;
 
+mod depth;
+
 fn scheduled(s: &mut State, cx: &Cx<'_>, d: &Committee, i: u8, until: u64) -> Action {
     let a = transfer(s, cx, d, i, WORK);
     prepare(s, cx.params, &a, WORK, until);
@@ -36,7 +38,7 @@ fn settle(s: &mut State, cx: &Cx<'_>, height: u64, when: u64) -> (u32, u64) {
 
 #[test]
 fn before_close_and_insufficient_work_do_not_advance_either_queue() {
-    for v in [19, 20] {
+    for v in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
         let p = pending_capacity_fixture(v);
         let (mut s, list) = setup(5, &p);
         context(&p, &list, |cx| {
@@ -119,7 +121,7 @@ fn no_approval_discards_the_act_even_during_a_pause() {
 // The outer scheduler must still reserve one bounded probe per invocation.
 #[test]
 fn no_capacity_does_not_read_and_a_paid_lift_inspection_is_bounded() {
-    for version in [19, 20] {
+    for version in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
         let p = pending_capacity_fixture(version);
         let (mut s, list) = setup(5, &p);
         context(&p, &list, |cx| {
@@ -156,7 +158,7 @@ fn no_capacity_does_not_read_and_a_paid_lift_inspection_is_bounded() {
 
 #[test]
 fn single_paid_hold_ends_at_exact_expiry_without_waiting_for_a_daily_bucket() {
-    for v in [19, 20] {
+    for v in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
         let p = pending_capacity_fixture(v);
         let (mut s, list) = setup(5, &p);
         context(&p, &list, |cx| {

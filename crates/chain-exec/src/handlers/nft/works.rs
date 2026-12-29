@@ -6,9 +6,10 @@ use chain_tx::schema::Value;
 mod blob;
 pub use blob::retire_one;
 mod care;
+pub(in crate::handlers) use care::conserve_authorized;
 mod claims;
 mod program;
-pub(super) mod seed;
+pub(crate) mod seed;
 
 fn key(family: u16, parts: &[&[u8]]) -> Vec<u8> {
     let mut k = family.to_be_bytes().to_vec();
@@ -74,7 +75,7 @@ pub fn run(s: &mut dyn StateWrite, cx: &Cx<'_>, code: u16, body: &Value) -> Resu
         Action::Care(x) => care::apply(s, cx, &x, address),
         Action::Blob(chunk) => blob::put(s, cx, &chunk),
         Action::Individuate(id, index) => individuate(s, cx, id, index, wallet),
-        Action::Close(id, index) => close(s, cx, id, index, wallet),
+        Action::Close(id, index) => close(s, cx, id, index, wallet, None),
         Action::Control { kind, id, offer } => control(s, cx, kind, id, offer, wallet),
         _ => Err(Reject::new(codes::UNKNOWN_OP).into()),
     }
@@ -106,7 +107,28 @@ fn deadline(now: u64, days: u8) -> Result<u64, Fail> {
     now.checked_add(u64::from(days) * DAY).ok_or_else(arithmetic)
 }
 
-fn close(s: &mut dyn StateWrite, cx: &Cx<'_>, id: B32, index: u8, wallet: B32) -> Result<(), Fail> {
+pub(in crate::handlers) fn close_authorized(
+    s: &mut dyn StateWrite,
+    cx: &Cx<'_>,
+    id: B32,
+    index: u8,
+    body: &Value,
+) -> Result<(), Fail> {
+    if !chain_tx::actions::active(cx.params) {
+        return Err(Fail::field(chain_tx::codes::UNKNOWN_VERSION, 0));
+    }
+    let Signer::Wallet { address } = cx.signer else { return Err(Reject::new(codes::KEY_CLASS).into()) };
+    close(s, cx, id, index, holder_of(address), Some(body))
+}
+
+fn close(
+    s: &mut dyn StateWrite,
+    cx: &Cx<'_>,
+    id: B32,
+    index: u8,
+    wallet: B32,
+    authorization: Option<&Value>,
+) -> Result<(), Fail> {
     let p = cx.header.principal;
     let tau = cx.block.time_ms;
     let mut work = existing_work(&*s, &id, 1)?;
@@ -120,9 +142,26 @@ fn close(s: &mut dyn StateWrite, cx: &Cx<'_>, id: B32, index: u8, wallet: B32) -
     let cov = covenant_of(&*s, &id)?;
     let coll = collection_of(&*s, &work)?;
     let power = in_force(&cov, coll.as_ref(), no::power::MINT, tau).ok_or(Fail::field(codes::POWER_NOT_HELD, 1))?;
-    if !heirs::acts_for(&*s, cx.params, &p, &holder_principal(power, &work))? {
-        return Err(Fail::field(codes::POWER_NOT_HELD, 1));
-    }
+    let (actor, wallet) = if let Some(_body) = authorization {
+        {
+            use crate::handlers::beyond::authority::{self, Who};
+            let who = Who::Holder(no::power::MINT);
+            authority::authorize(s, cx, &id, who, nft_works::CLASS_CLOSE, _body, 3)?;
+            work = existing_work(s, &id, 1)?;
+            authority::actor(s, cx, &id, who)?
+        }
+    } else {
+        if chain_tx::actions::active(cx.params)
+            && work.state_root != ZERO32
+            && crate::handlers::beyond::roles::work_flags(s, &id, tau)? & (1 << 5) != 0
+        {
+            return Err(Fail::field(codes::POWER_NOT_HELD, 1));
+        }
+        if !heirs::acts_for(&*s, cx.params, &p, &holder_principal(power, &work))? {
+            return Err(Fail::field(codes::POWER_NOT_HELD, 1));
+        }
+        (p, wallet)
+    };
     if class.closes_ms != 0 {
         return Err(Reject::new(codes::NO_CHANGE).into());
     }
@@ -138,10 +177,14 @@ fn close(s: &mut dyn StateWrite, cx: &Cx<'_>, id: B32, index: u8, wallet: B32) -
         return Err(Fail::field(0x343d, 2));
     }
     class.closes_ms = deadline(tau, cov.delay_days)?;
-    class.close_by = p;
+    if chain_tx::actions::active(cx.params) && class.supply_rule == chain_tx::beyond::classes::SERIAL {
+        work.unbounded_classes =
+            work.unbounded_classes.checked_sub(1).ok_or(ExecError::Invariant("serial class close count"))?;
+    }
+    class.close_by = actor;
     class.close_wallet = wallet;
     work.provenance_root =
-        event_root(&work.provenance_root, 4, tau, cx.tx_id, &p, &ZERO32, index.into(), class.closes_ms.into());
+        event_root(&work.provenance_root, 4, tau, cx.tx_id, &actor, &ZERO32, index.into(), class.closes_ms.into());
     typed::put(s, &keys::nft_class(&id, index), &class)?;
     typed::put(s, &keys::work(&id), &work)?;
     Ok(())
@@ -266,15 +309,16 @@ pub(super) fn check_class(s: &dyn StateView, work: &Work, o: &ClassAdd, joint: b
     Ok(())
 }
 
-pub(super) fn drop_draft(s: &mut dyn StateWrite, id: &B32, classes: u8, joint: bool) -> Result<(), Fail> {
-    for i in 1..=classes.saturating_add(1) {
-        if joint {
-            break;
-        }
-        let k = key(0xe103, &[id, &[i]]);
-        if records::exists(&*s, &k)? {
-            s.delete(&k).map_err(records::AccessError::from)?;
-        }
+pub(super) fn drop_draft(
+    s: &mut dyn StateWrite,
+    id: &B32,
+    classes: u8,
+    rules: &chain_tx::rules::Rules,
+) -> Result<(), Fail> {
+    let joint = rules.joint_19();
+    let active = chain_tx::actions::active(rules);
+    if !joint || active {
+        seed::discard(s, id, classes, active)?;
     }
     let drafts = if joint {
         [keys::nft_script_set(id), keys::nft_machine(id)]
@@ -294,6 +338,32 @@ pub(super) fn cancel(
     cx: &Cx<'_>,
     o: &chain_tx::content_ops::PowerCancel,
     wallet: Option<B32>,
+) -> Result<(), Fail> {
+    cancel_inner(s, cx, o, wallet, None)
+}
+
+pub(in crate::handlers) fn cancel_authorized(
+    s: &mut dyn StateWrite,
+    cx: &Cx<'_>,
+    o: &chain_tx::content_ops::PowerCancel,
+    body: &Value,
+) -> Result<(), Fail> {
+    if !chain_tx::actions::active(cx.params) {
+        return Err(Fail::field(chain_tx::codes::UNKNOWN_VERSION, 0));
+    }
+    use crate::handlers::beyond::authority::{self, Who};
+    let who = Who::Holder(no::power::MINT);
+    authority::authorize(s, cx, &o.object_id, who, chain_tx::ops::code::POWER_CANCEL, body, 6)?;
+    let (actor, wallet) = authority::actor(s, cx, &o.object_id, who)?;
+    cancel_inner(s, cx, o, Some(wallet), Some(actor))
+}
+
+fn cancel_inner(
+    s: &mut dyn StateWrite,
+    cx: &Cx<'_>,
+    o: &chain_tx::content_ops::PowerCancel,
+    wallet: Option<B32>,
+    authorized: Option<B32>,
 ) -> Result<(), Fail> {
     use chain_tx::content_ops::{object_kind, slot, HOLDER_PATH};
     let id = o.object_id;
@@ -364,7 +434,28 @@ pub(super) fn cancel(
         if tau >= c.closes_ms {
             return Err(missing);
         }
-        check(&*s, &c.close_by, &c.close_wallet)?;
+        if chain_tx::actions::active(cx.params) && authorized.is_none() {
+            let cov = covenant_of(s, &id)?;
+            let legacy =
+                cov.powers.iter().find(|x| x.power == no::power::MINT).is_some_and(|x| matches!(x.holder, 1 | 2));
+            if !legacy || c.close_wallet == ZERO32 {
+                return Err(Fail::field(codes::NOT_AUTHORIZED_FOR_OBJECT, 2));
+            }
+        }
+        match authorized {
+            // Only the same office under a fresh authorization can undo
+            // a collective act. A submitting wallet is never its owner.
+            Some(actor) if c.close_wallet == ZERO32 => {
+                if actor != c.close_by || wallet != Some(ZERO32) {
+                    return Err(Fail::field(codes::NOT_AUTHORIZED_FOR_OBJECT, 2));
+                }
+            }
+            _ => check(&*s, &c.close_by, &c.close_wallet)?,
+        }
+        if chain_tx::actions::active(cx.params) && c.supply_rule == chain_tx::beyond::classes::SERIAL {
+            w.unbounded_classes =
+                w.unbounded_classes.checked_add(1).ok_or(ExecError::Invariant("serial class cancellation count"))?;
+        }
         (c.closes_ms, c.close_by, c.close_wallet) = (0, ZERO32, ZERO32);
         typed::put(s, &k, &c)?;
     } else {

@@ -176,6 +176,10 @@ fn unprocessable(message: impl Into<String>) -> ApiError {
     ApiError::new(422, "bad_request", message)
 }
 
+fn next_draft_nonce(nonce: u64) -> Result<u64, ApiError> {
+    nonce.checked_add(1).ok_or_else(|| unprocessable("the draft nonce must be less than 2^64 - 1"))
+}
+
 fn disagrees(message: impl Into<String>) -> ApiError {
     ApiError::new(502, "source_disagrees", message)
 }
@@ -219,9 +223,10 @@ fn address(s: &str, what: &str) -> Result<[u8; 20], ApiError> {
     Ok(hex_bytes(s, 20, what)?.try_into().unwrap_or([0; 20]))
 }
 
-/// A header's fields, by the chain's own shape check (0x0D01's step 6).
-fn header_fields(rlp: &[u8]) -> Option<HeaderFields> {
-    ep::header_fields(rlp).ok()
+/// A header's fields, by the chain's own shape check (0x0D01's step 6)
+/// with the item counts `rules` takes.
+fn header_fields(rlp: &[u8], rules: &Rules) -> Option<HeaderFields> {
+    ep::header_fields(rlp, rules.eth_header_items()).ok()
 }
 
 /// EIP-2935's slot for block `number`: `number mod 8,191`, a 32-byte word.
@@ -273,6 +278,7 @@ fn n_words(n: u64) -> String {
 /// its child's parent.
 fn child_plan(
     state: &chain_state::State,
+    rules: &Rules,
     number: u64,
     top: u64,
     inputs: &EthProofInputs,
@@ -286,15 +292,15 @@ fn child_plan(
         return Err(disagrees(format!("block {top}'s header doesn't hash to the one the chain holds")));
     }
     for w in chain.windows(2) {
-        let child = header_fields(&w[0]).ok_or_else(|| disagrees("a header doesn't decode"))?;
+        let child = header_fields(&w[0], rules).ok_or_else(|| disagrees("a header doesn't decode"))?;
         if child.parent_hash != keccak256(&w[1]) {
             return Err(disagrees(format!("block {}'s parent isn't the source's header", child.number)));
         }
     }
-    let steps = es::child_steps(chain).map_err(plan)?;
+    let steps = es::child_steps(chain, rules).map_err(plan)?;
     let mut out = Vec::new();
     for (s, w) in steps.into_iter().zip(chain.windows(2)) {
-        let f = header_fields(&w[1]).ok_or_else(|| disagrees("a header doesn't decode"))?;
+        let f = header_fields(&w[1], rules).ok_or_else(|| disagrees("a header doesn't decode"))?;
         out.push(Planned {
             summary: format!(
                 "Records Ethereum block {}'s header, the parent of block {}, which the chain holds",
@@ -385,7 +391,7 @@ fn history_plan(
             }
         }
     }
-    let s = es::history_step(header.to_vec(), a).map_err(plan)?;
+    let s = es::history_step(header.to_vec(), a, rules).map_err(plan)?;
     out.push(Planned {
         summary: format!(
             "Records Ethereum block {}'s header from the history contract at block {}, which the chain holds",
@@ -547,7 +553,7 @@ pub fn prove(
                 n_words(number)
             )));
         }
-        let hf = header_fields(&inputs.header).ok_or_else(|| disagrees("the source's header doesn't decode"))?;
+        let hf = header_fields(&inputs.header, rules).ok_or_else(|| disagrees("the source's header doesn't decode"))?;
         if hf.number != number {
             return Err(disagrees(format!("the source gave block {}'s header for {number}", hf.number)));
         }
@@ -562,7 +568,7 @@ pub fn prove(
                 return Err(disagrees(format!("block {number}'s header doesn't hash to the one the chain holds")));
             }
         }
-        Reach::Child(top) => planned.extend(child_plan(state, number, top, &inputs)?),
+        Reach::Child(top) => planned.extend(child_plan(state, rules, number, top, &inputs)?),
         Reach::History(a) => match history_plan(state, rules, number, a, &inputs.header, &hash, &inputs)? {
             Some(p) => planned.extend(p),
             None => {
@@ -583,7 +589,7 @@ pub fn prove(
                 }
                 reach = Reach::Child(a);
                 (inputs, hf, hash) = fetch(&mut ask, reach)?;
-                planned.extend(child_plan(state, number, a, &inputs)?);
+                planned.extend(child_plan(state, rules, number, a, &inputs)?);
             }
         },
     }
@@ -777,7 +783,7 @@ pub fn prove(
             .as_str()
             .and_then(|s| s.parse::<u64>().ok())
             .ok_or_else(|| disagrees("a draft with no nonce"))?;
-        nonce = Some(this + 1);
+        nonce = Some(next_draft_nonce(this)?);
         let fee: u128 = draft["fee"]["maxFee"]
             .as_str()
             .and_then(|s| s.parse().ok())
@@ -1050,4 +1056,22 @@ pub fn api_mode_answer_at(hub: &Hub, req: &Request, now_ms: u64) -> Result<J, Ap
     };
     let p = prove(&views, base_fees.as_deref(), &r, &metered, limits)?;
     serde_json::to_value(&p).map_err(|_| ApiError::new(500, "internal", "the answer couldn't be written"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::next_draft_nonce;
+
+    #[test]
+    fn draft_nonce_advances_within_range() {
+        assert_eq!(next_draft_nonce(0), Ok(1));
+        assert_eq!(next_draft_nonce(5), Ok(6));
+        assert_eq!(next_draft_nonce(u64::MAX - 1), Ok(u64::MAX));
+    }
+
+    #[test]
+    fn draft_nonce_at_the_limit_is_unprocessable() {
+        let err = next_draft_nonce(u64::MAX).unwrap_err();
+        assert_eq!((err.status, err.code), (422, "bad_request"));
+    }
 }

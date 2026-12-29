@@ -643,7 +643,7 @@ pub const CANT_INSTALL: &str =
      updates line in validator status, says why.";
 
 /// The next step for an install that doesn't update by itself: a
-/// development build, an archive unpacked by hand, the AppImage, a Mac set
+/// development build, an archive unpacked by hand, a shared AppImage, a Mac set
 /// up in Terminal. It has no switch to turn on.
 pub const BY_HAND: &str =
     "This validator doesn't install updates by itself. Install the release that fixes this when it's out.";

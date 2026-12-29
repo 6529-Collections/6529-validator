@@ -32,7 +32,10 @@ use libp2p::{dns, noise, quic, relay, tcp, websocket, yamux, Multiaddr, PeerId};
 use crate::host::HostError;
 #[cfg(feature = "tor")]
 use crate::provisional::TOR_UPGRADE_TIMEOUT;
-use crate::provisional::{INBOUND_UPGRADE_TIMEOUT, TOR_YAMUX_PING_INTERVAL, UPGRADE_TIMEOUT};
+use crate::provisional::{
+    INBOUND_UPGRADE_TIMEOUT, MAX_WEBSOCKET_DATA_BYTES, QUIC_CONNECTION_RECEIVE_BYTES, QUIC_MAX_INBOUND_STREAMS,
+    QUIC_STREAM_RECEIVE_BYTES, TOR_YAMUX_PING_INTERVAL, UPGRADE_TIMEOUT,
+};
 #[cfg(feature = "tor")]
 use crate::tor::{DialPolicy, OnionListen, Tor, TorTransport};
 
@@ -250,8 +253,32 @@ impl<T: Transport + Unpin> Transport for NewPort<T> {
     }
 }
 
-/// TCP and WebSocket (and QUIC if `quic`), each with Noise and yamux
-/// (`mux`, [`mux_for`]'s).
+/// Configure the WebSocket layer before upgrading its byte stream to Noise.
+fn websocket_transport<T>(inner: T, wss: Option<&crate::wss::WssServer>) -> Result<websocket::Config<T>, HostError>
+where
+    T: Transport + Send + Unpin + 'static,
+    T::Output: AsyncRead + AsyncWrite + Unpin + Send + 'static,
+    T::Error: Send + 'static,
+    T::Dial: Send + 'static,
+    T::ListenerUpgrade: Send + 'static,
+{
+    let mut ws = websocket::Config::new(inner);
+    ws.set_max_data_size(MAX_WEBSOCKET_DATA_BYTES);
+    ws.set_tls_config(crate::wss::tls_config(wss).map_err(|e| HostError::Transport(format!("wss: {e}")))?);
+    Ok(ws)
+}
+
+/// The QUIC listener and dialer use the same receive budgets.
+fn quic_config(key: &Keypair) -> quic::Config {
+    let mut config = quic::Config::new(key);
+    config.max_stream_data = QUIC_STREAM_RECEIVE_BYTES;
+    config.max_connection_data = QUIC_CONNECTION_RECEIVE_BYTES;
+    config.max_concurrent_stream_limit = QUIC_MAX_INBOUND_STREAMS;
+    config
+}
+
+/// TCP and WebSocket with Noise and yamux (`mux`, [`mux_for`]'s), plus
+/// QUIC with its own multiplexing if `quic` is enabled.
 fn clearnet(
     key: &Keypair,
     quic: bool,
@@ -260,15 +287,13 @@ fn clearnet(
     mux: &yamux::Config,
 ) -> Result<BoxedTransport, HostError> {
     // WebSocket over TLS first: plain TCP refuses its addresses anyway.
-    let mut ws = websocket::Config::new(tcp_dns()?);
-    ws.set_tls_config(crate::wss::tls_config(wss).map_err(|e| HostError::Transport(format!("wss: {e}")))?);
+    let ws = websocket_transport(tcp_dns()?, wss)?;
     let mut stack = either(
         secure(ws, key, UPGRADE_TIMEOUT, mux.clone(), Some(tally.clone()))?,
         secure(tcp_dns()?, key, UPGRADE_TIMEOUT, mux.clone(), Some(tally.clone()))?,
     );
     if quic {
-        let q =
-            quic::tokio::Transport::new(quic::Config::new(key)).map(|(p, c), _| (p, StreamMuxerBox::new(c))).boxed();
+        let q = quic::tokio::Transport::new(quic_config(key)).map(|(p, c), _| (p, StreamMuxerBox::new(c))).boxed();
         stack = either(q, stack);
     }
     Ok(stack)
@@ -1341,6 +1366,23 @@ mod tests {
 
     fn p(s: &str) -> Multiaddr {
         s.parse().unwrap()
+    }
+
+    #[test]
+    fn websocket_size_limit_applies_with_and_without_a_listener() {
+        let server = crate::wss::WssServer::self_signed().unwrap();
+        for wss in [Some(&server), None] {
+            let ws = websocket_transport(MemoryTransport::default(), wss).unwrap();
+            assert_eq!(ws.max_data_size(), 1024 * 1024);
+        }
+    }
+
+    #[test]
+    fn quic_receive_budgets_apply_to_the_transport_config() {
+        let config = quic_config(&Keypair::generate_ed25519());
+        assert_eq!(config.max_stream_data, 256 * 1024);
+        assert_eq!(config.max_connection_data, 512 * 1024);
+        assert_eq!(config.max_concurrent_stream_limit, 128);
     }
 
     /// A transport that counts the dials and listens that reach it.

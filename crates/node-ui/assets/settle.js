@@ -1,3 +1,4 @@
+import { tr } from "./language.js";
 // Results ready (rule version 7, P61 1.16): the waves' decisions whose
 // result time has passed and that no one has settled yet, on the Waves
 // screen (/waves), each with a button that settles it. A wave's results
@@ -76,13 +77,13 @@ const SUBMIT = `${ID_API}/submit`;
 
 // ---------------------------------------------------------------- the words
 // 6529.io's, kept as they are there.
-export const readyWords = (fee, cur) => `This result is ready. Anyone in the wave can settle it; it costs about ${fee} ${cur}.`;
+export const readyWords = (fee, cur) => tr`This result is ready. Anyone in the wave can settle it; it costs about ${fee} ${cur}.`;
 export const PENDING_WORDS = "Until someone settles it, this decision takes no new entries or votes. Later result times that pass before it's settled are skipped.";
 export const ALREADY = "Already settled.";
-export const buttonWords = (p) => (p.counted > 0 ? `Continue (${p.n} of ${p.m})` : "Settle result");
+export const buttonWords = (p) => (p.counted > 0 ? tr`Continue (${p.n} of ${p.m})` : tr("Settle result"));
 export const BALANCE_UNREAD = "Your validator can't read this wallet's balance right now. Nothing was signed. Try again in a moment.";
 // A draft the page refused, its first problem in the words.
-export const draftWords = (problems) => `What your validator prepared isn't what you asked for: ${problems[0]}. Nothing was signed.`;
+export const draftWords = (problems) => tr`What your validator prepared isn't what you asked for: ${problems[0]}. Nothing was signed.`;
 // More due results than this show behind a fold, so the page keeps to its
 // word budget (docs/ui-words.md: 160 words).
 export const SHOWN = 3;
@@ -522,10 +523,10 @@ function landed(S, id, v) {
     const paid = v.result && whole(String(v.result.feePaid)) !== null ? String(v.result.feePaid) : null;
     T.gen++;
     if (NOT_DUE.includes(code)) Object.assign(F, { phase: "already", msg: null, feePaid: paid, after: T.gen });
-    else Object.assign(F, { phase: "idle", msg: `Your request reached a block but didn't settle the result. ${paid ? `It paid its fee, ${feeAmount(paid)} ${curOf(S)}.` : "It paid its fee."} Try again.`, detail: [code, v.result && v.result.name].filter(Boolean).join(" ") || null });
+    else Object.assign(F, { phase: "idle", msg: tr`Your request reached a block but didn't settle the result. ${paid ? `It paid its fee, ${feeAmount(paid)} ${curOf(S)}.` : "It paid its fee."} Try again.`, detail: [code, v.result && v.result.name].filter(Boolean).join(" ") || null });
   } else if (!v && headMs(S) !== null && headMs(S) > x.until + CLOCK_ROOM_MS) {
     x.over = true;
-    Object.assign(F, { phase: "idle", msg: "No block took your request before it ran out, so nothing was charged. Settle it again." });
+    Object.assign(F, { phase: "idle", msg: tr("No block took your request before it ran out, so nothing was charged. Settle it again.") });
   }
   if (x.over) saveSent(T);
 }
@@ -541,8 +542,8 @@ export async function settle(S, A, r) {
   const cur = curOf(S);
   const C = T.conn, name = (C.wallet && C.wallet.info && C.wallet.info.name) || "your wallet";
   if (payer.kind === "validator") {
-    if (!C.wallet || !C.account) { F.msg = "Connect your wallet first."; return A.rerender(); }
-    if (!same(C.account, payer.address)) { F.msg = `${name} is on ${short(C.account)}. Switch to ${short(payer.address)}, this validator's wallet, then settle again.`; return A.rerender(); }
+    if (!C.wallet || !C.account) { F.msg = tr("Connect your wallet first."); return A.rerender(); }
+    if (!same(C.account, payer.address)) { F.msg = tr`${name} is on ${short(C.account)}. Switch to ${short(payer.address)}, this validator's wallet, then settle again.`; return A.rerender(); }
   }
   const req = ++F.req;
   const ask = settleAsk(r, plan, payer, pr.maxFee);
@@ -569,7 +570,7 @@ export async function settle(S, A, r) {
   const worst = whole(String(d.fee && d.fee.worst));
   if (worst !== null && worst > BigInt(pr.maxFee)) {
     delete T.probes[probeKey(r, plan, payer)];
-    stop(F, { msg: `Fees went up. Settling can now cost up to ${feeAmount(worst.toString(), true)} ${cur}. Check it, then settle again.` });
+    stop(F, { msg: tr`Fees went up. Settling can now cost up to ${feeAmount(worst.toString(), true)} ${cur}. Check it, then settle again.` });
     return A.rerender();
   }
   // the payer's balance pays the fee: a balance this page couldn't read
@@ -578,7 +579,7 @@ export async function settle(S, A, r) {
   const bal = typeof raw === "string" ? whole(raw) : null;
   if (bal === null) { stop(F, { msg: BALANCE_UNREAD }); return A.rerender(); }
   if (bal < (worst !== null ? worst : BigInt(pr.maxFee))) {
-    stop(F, { msg: `This wallet holds ${amount(bal.toString())} ${cur}, less than the fee.` });
+    stop(F, { msg: tr`This wallet holds ${amount(bal.toString())} ${cur}, less than the fee.` });
     return A.rerender();
   }
   Object.assign(F, { phase: "signing" });
@@ -608,7 +609,7 @@ export async function settle(S, A, r) {
     if (F.req !== req) return;
     const cancelled = (e && (e.code === 4001 || e.kind === "cancelled" || e.name === "NotAllowedError"));
     // the whole check's refusal keeps its reason, under Details
-    stop(F, { msg: cancelled ? "You cancelled. Nothing was signed." : (e && e.words) || "Your wallet didn't sign. Nothing was sent.", detail: (e && (e.mismatch || e.clock) && e.detail) || null });
+    stop(F, { msg: cancelled ? tr("You cancelled. Nothing was signed.") : (e && e.words) || tr("Your wallet didn't sign. Nothing was sent."), detail: (e && (e.mismatch || e.clock) && e.detail) || null });
     return A.rerender();
   }
   if (F.req !== req) return;
@@ -645,7 +646,7 @@ function refused(S, A, F, e) {
     st(S).gen++;
     Object.assign(F, { phase: "already", msg: null, feePaid: null, after: st(S).gen, hold: null });
   } else {
-    stop(F, { msg: "Your validator didn't take the request. Nothing was sent.", detail: messageOf(e) || null });
+    stop(F, { msg: tr("Your validator didn't take the request. Nothing was sent."), detail: messageOf(e) || null });
   }
   return A.rerender();
 }
@@ -656,43 +657,43 @@ const titleOf = (S, r) => {
   const d = n && n.number != null ? `Decision ${n.number}` : `Decision ${short(lc(r.decisionId))}`;
   return w && w.number != null ? `${d} in wave ${w.number}` : d;
 };
-const entriesWords = (n) => (n === 0 ? "No entries" : n === 1 ? "1 entry" : `${n} entries`);
-const details = (detail) => h("details.wlwhy", h("summary.cap", "Details"), h("p.cap.mono", detail));
+const entriesWords = (n) => (n === 0 ? tr("No entries") : n === 1 ? "1 entry" : tr`${n} entries`);
+const details = (detail) => h("details.wlwhy", h("summary.cap", tr("Details")), h("p.cap.mono", detail));
 
 // One due result. `alone`: the only one, so 6529.io's second sentence is
 // its own (with more, the list says it once).
 function rowCard(S, A, r, payer, alone) {
   const T = st(S), F = flowOf(S, rowKey(r)), cur = curOf(S);
   const plan = planFor(S, r, payer), pr = probeOf(S, r, payer);
-  const when = uint(r.resultTime, 53) ? `Result time ${whenHere(Math.floor(r.resultTime / 1000))} · ` : "";
+  const when = uint(r.resultTime, 53) ? tr`Result time ${whenHere(Math.floor(r.resultTime / 1000))} · ` : "";
   const kids = [h("h3.wv-title", titleOf(S, r)), h("p.small.dim.m0", `${when}${entriesWords(r.activeEntries)}`)];
   const fee = pr && pr.worst ? feeAmount(pr.worst) : null;
   kids.push(h("p.wv-ready", fee ? readyWords(fee, cur) : readyWords("…", cur).replace(/; it costs about … .*$/, ".")));
   if (alone) kids.push(h("p.cap", PENDING_WORDS));
-  if (plan.fit && plan.fit < plan.offered && pr && pr.maxFee) kids.push(h("p.small", `This wallet's request counts up to ${plan.fit} entries at a time.`));
-  if (plan.counted > 0) kids.push(h("p.small", `Counted ${plan.counted} of ${plan.total} entries.`));
-  else if (plan.m > 1) kids.push(h("p.small", `It takes ${plan.m} requests.`));
+  if (plan.fit && plan.fit < plan.offered && pr && pr.maxFee) kids.push(h("p.small", tr`This wallet's request counts up to ${plan.fit} entries at a time.`));
+  if (plan.counted > 0) kids.push(h("p.small", tr`Counted ${plan.counted} of ${plan.total} entries.`));
+  else if (plan.m > 1) kids.push(h("p.small", tr`It takes ${plan.m} requests.`));
   // the state of this result's request
   const busy = ["drafting", "signing", "sending", "waiting"].includes(F.phase);
   const fresh = F.phase !== "landed" || T.dueGen >= (F.after || 0);
   const held = laneHeld(S, r, payer);
   let why = null, detail = null;
-  if (!plan.fit) why = "Your validator isn't ready to prepare this request yet.";
-  else if (!payer) why = "This validator has no wallet that can sign.";
-  else if (sizeNone(S, r, payer)) why = "Even one entry is more work than this wallet's request can hold. Choose another wallet.";
-  else if (held) why = `This waits for your request for ${titleOf(S, { decisionId: held.split(":")[0] })} to reach a block.`;
-  else if (pr && pr.error === "passing") why = "Your validator couldn't work out the fee. It tries again in a minute.";
-  else if (pr && pr.error === "refused") { why = "Your validator won't prepare this request for this wallet."; detail = pr.detail; }
-  else if (!pr || !pr.maxFee) why = "Working out the fee…";
+  if (!plan.fit) why = tr("Your validator isn't ready to prepare this request yet.");
+  else if (!payer) why = tr("This validator has no wallet that can sign.");
+  else if (sizeNone(S, r, payer)) why = tr("Even one entry is more work than this wallet's request can hold. Choose another wallet.");
+  else if (held) why = tr`This waits for your request for ${titleOf(S, { decisionId: held.split(":")[0] })} to reach a block.`;
+  else if (pr && pr.error === "passing") why = tr("Your validator couldn't work out the fee. It tries again in a minute.");
+  else if (pr && pr.error === "refused") { why = tr("Your validator won't prepare this request for this wallet."); detail = pr.detail; }
+  else if (!pr || !pr.maxFee) why = tr("Working out the fee…");
   const ready = !why && !busy && fresh && mayChange(S);
   const words = { drafting: "Getting it ready…", signing: "Waiting for your wallet…", sending: "Sending…", waiting: "Sent. Waiting for a block…" }[F.phase];
   kids.push(h("div.btns.mt12", btn(busy ? words : buttonWords(plan), { on: () => settle(S, A, r), disabled: !ready, busy })));
   // what the wallet shows as the fee limit, while it is asked to sign
-  if ((F.phase === "drafting" || F.phase === "signing") && F.shownFee) kids.push(h("p.cap.m0", `Your wallet signs a fee limit of ${feeAmount(F.shownFee, true)} ${cur}; it pays only for the work it does.`));
+  if ((F.phase === "drafting" || F.phase === "signing") && F.shownFee) kids.push(h("p.cap.m0", tr`Your wallet signs a fee limit of ${feeAmount(F.shownFee, true)} ${cur}; it pays only for the work it does.`));
   if (why && !busy) kids.push(h("p.cap.m0", why));
   if (detail && !busy) kids.push(details(detail));
-  if (F.phase === "landed" && fresh) kids.push(h("p.small", icon("checkc", "g"), " Your request counted its part."));
-  if (F.phase === "already") kids.push(h("p.small", icon("info", "g"), " ", h("b", ALREADY), " Someone settled it before your request."));
+  if (F.phase === "landed" && fresh) kids.push(h("p.small", icon("checkc", "g"), tr(" Your request counted its part.")));
+  if (F.phase === "already") kids.push(h("p.small", icon("info", "g"), " ", h("b", ALREADY), tr(" Someone settled it before your request.")));
   if (F.msg) kids.push(h("p.fielderr", { role: "alert" }, icon("alert", "g"), F.msg));
   // what the node or the chain said, behind Details
   if (F.msg && F.detail) kids.push(details(F.detail));
@@ -705,23 +706,23 @@ function doneCard(S, key, F) {
   const [id] = key.split(":");
   const title = titleOf(S, { decisionId: id });
   const words = F.phase === "already"
-    ? [h("b", ALREADY), ` Someone settled it before your request. ${F.feePaid ? `Your request still paid its fee, ${feeAmount(F.feePaid)} ${cur}.` : "Nothing was charged."}`]
-    : [h("b", "Settled."), " The result is on the chain."];
+    ? [h("b", ALREADY), tr` Someone settled it before your request. ${F.feePaid ? `Your request still paid its fee, ${feeAmount(F.feePaid)} ${cur}.` : "Nothing was charged."}`]
+    : [h("b", tr("Settled.")), tr(" The result is on the chain.")];
   return h("li.card.wv-card.wv-done", { "data-decision": id }, h("h3.wv-title", title), h("p.small.m0", icon(F.phase === "already" ? "info" : "checkc", "g"), " ", words));
 }
 
 function payerCard(S, A, list, payer) {
   const T = st(S), C = T.conn;
   const label = (p) => (p.kind === "validator" ? `This validator's wallet, ${short(p.address)}` : `${p.handle ? `@${p.handle}` : "Your 6529 wallet"}, ${short(p.address)}${p.mine ? ", this validator's" : ""}`);
-  const kids = [h("span.label", "Pays the fee")];
+  const kids = [h("span.label", tr("Pays the fee"))];
   if (list.length > 1) {
-    kids.push(h("div.wv-payers", { role: "radiogroup", "aria-label": "Pays the fee" }, list.map((p) => h("button.wv-payer", {
+    kids.push(h("div.wv-payers", { role: "radiogroup", "aria-label": tr("Pays the fee") }, list.map((p) => h("button.wv-payer", {
       type: "button", role: "radio", "aria-checked": p.key === payer.key ? "true" : "false", class: p.key === payer.key ? "wv-payer on" : "wv-payer",
       onclick: () => { T.payer = p.key; A.rerender(); },
     }, label(p)))));
   } else kids.push(h("p.small.m0", label(payer)));
   if (payer.kind === "wallet") {
-    kids.push(h("p.cap.m0", payer.keyType === 6 ? "This computer's passkey approves." : "Your wallet app approves."));
+    kids.push(h("p.cap.m0", payer.keyType === 6 ? tr("This computer's passkey approves.") : tr("Your wallet app approves.")));
     return h("div.card.wv-pay", kids);
   }
   // this validator's wallet: signed in the browser's wallet
@@ -729,9 +730,9 @@ function payerCard(S, A, list, payer) {
   if (!C.wallet) return h("div.card.wv-pay", kids, chooseWallet(S, A, C, null));
   listen(S, A, C);
   const name = C.wallet.info.name || "your wallet";
-  if (C.phase === "connecting") kids.push(h("p.small.m0", "Connecting…"));
-  else if (!same(C.account, payer.address)) kids.push(h("p.fielderr", icon("alert", "g"), `${name} is on ${short(C.account)}. Switch to ${short(payer.address)} in ${name}.`));
-  else kids.push(h("p.small.m0", icon("checkc", "g"), ` Connected in ${name}.`));
+  if (C.phase === "connecting") kids.push(h("p.small.m0", tr("Connecting…")));
+  else if (!same(C.account, payer.address)) kids.push(h("p.fielderr", icon("alert", "g"), tr`${name} is on ${short(C.account)}. Switch to ${short(payer.address)} in ${name}.`));
+  else kids.push(h("p.small.m0", icon("checkc", "g"), tr` Connected in ${name}.`));
   return h("div.card.wv-pay", kids);
 }
 
@@ -739,18 +740,18 @@ export function settlePage(S, A) {
   const T = st(S);
   const rows = rowsOf(T.due);
   const c = S.chain;
-  const head = (headline, lede, note) => h("div.wv-head", { "data-answer": "" }, h("span.label", "Waves"), h("h1.display", headline), h("p.lede", lede), note);
-  const view = (kids) => ({ top: { on: "transactions" }, main: h("main#main.anim", { tabindex: "-1" }, h("div.wrap", kids)), tab: "transactions", title: "Waves" });
+  const head = (headline, lede, note) => h("div.wv-head", { "data-answer": "" }, h("span.label", tr("Waves")), h("h1.display", headline), h("p.lede", lede), note);
+  const view = (kids) => ({ top: { on: "transactions" }, main: h("main#main.anim", { tabindex: "-1" }, h("div.wrap", kids)), tab: "transactions", title: tr("Waves") });
   if (c === null || (c && (c.state === "off" || c.state === "stopped"))) {
-    return view(head("Results ready.", c === null ? "This release of the validator doesn't run the 6529 chain." : "The 6529 chain isn't running on this computer now."));
+    return view(head(tr("Results ready."), c === null ? tr("This release of the validator doesn't run the 6529 chain.") : tr("The 6529 chain isn't running on this computer now.")));
   }
-  if (c && c.rule_version != null && !rulesV7(c)) return view(head("No results yet.", "This chain doesn't run waves yet."));
-  if (T.due === undefined) return view([head("Results ready.", "Reading the results that are waiting…"), T.dueErr ? h("p.fielderr", icon("alert", "g"), "Your validator didn't answer. It tries again in a few seconds.") : null]);
+  if (c && c.rule_version != null && !rulesV7(c)) return view(head(tr("No results yet."), tr("This chain doesn't run waves yet.")));
+  if (T.due === undefined) return view([head(tr("Results ready."), tr("Reading the results that are waiting…")), T.dueErr ? h("p.fielderr", icon("alert", "g"), tr("Your validator didn't answer. It tries again in a few seconds.")) : null]);
   const list = payers(S), payer = payerOf(S);
   const n = rows.length;
   const headline = n === 0 ? "No results are waiting." : n === 1 ? "1 result is ready." : `${n} results are ready.`;
-  const lede = n === 0 ? "A result shows here once its time passes, until someone in its wave settles it." : "Your wallet signs each and pays its fee.";
-  const note = mayChange(S) ? null : h("p.cap.txp-note", icon("info", "g"), h("span", "This page was opened without the validator's one-time link, so it can only show things. Open it from 6529 Validator to settle."));
+  const lede = n === 0 ? tr("A result shows here once its time passes, until someone in its wave settles it.") : tr("Your wallet signs each and pays its fee.");
+  const note = mayChange(S) ? null : h("p.cap.txp-note", icon("info", "g"), h("span", tr("This page was opened without the validator's one-time link, so it can only show things. Open it from 6529 Validator to settle.")));
   const due = new Set(rows.map(rowKey));
   const done = Object.entries(T.flows).filter(([k, f]) => !due.has(k) && (f.phase === "landed" || f.phase === "already"));
   // one result's own address: that result first, or a line that it isn't
@@ -759,17 +760,17 @@ export function settlePage(S, A) {
   if (one && rows.some((r) => lc(r.decisionId) === one)) rows.sort((a, b) => Number(lc(b.decisionId) === one) - Number(lc(a.decisionId) === one));
   const gone = one && !rows.some((r) => lc(r.decisionId) === one) && !done.some(([k]) => k.split(":")[0] === one);
   const kids = [head(headline, lede, note)];
-  if (gone) kids.push(h("p.cap.wv-gone", icon("info", "g"), " That result isn't waiting now: someone settled it, or its time hasn't come."));
+  if (gone) kids.push(h("p.cap.wv-gone", icon("info", "g"), tr(" That result isn't waiting now: someone settled it, or its time hasn't come.")));
   if (n && payer && mayChange(S)) kids.push(payerCard(S, A, list, payer));
   if (n) {
     const card = (r) => rowCard(S, A, r, payer, n === 1);
     const more = rows.slice(SHOWN);
-    kids.push(h("section.wv-group", { "aria-labelledby": "wv-ready" }, h("h2.label#wv-ready", "Results ready"),
+    kids.push(h("section.wv-group", { "aria-labelledby": "wv-ready" }, h("h2.label#wv-ready", tr("Results ready")),
       n > 1 ? h("p.cap.wv-pending", PENDING_WORDS) : null,
       h("ul.wv-list", rows.slice(0, SHOWN).map(card)),
-      more.length ? h("details.wv-more", h("summary.cap", more.length === 1 ? "1 more result" : `${more.length} more results`), h("ul.wv-list", more.map(card))) : null));
+      more.length ? h("details.wv-more", h("summary.cap", more.length === 1 ? tr("1 more result") : tr`${more.length} more results`), h("ul.wv-list", more.map(card))) : null));
   }
-  if (done.length) kids.push(h("section.wv-group", { "aria-labelledby": "wv-done" }, h("h2.label#wv-done", "Settled here"), h("ul.wv-list", done.map(([k, f]) => doneCard(S, k, f)))));
+  if (done.length) kids.push(h("section.wv-group", { "aria-labelledby": "wv-done" }, h("h2.label#wv-done", tr("Settled here")), h("ul.wv-list", done.map(([k, f]) => doneCard(S, k, f)))));
   return view(kids);
 }
 
@@ -823,9 +824,9 @@ function nameFrom(reads, r) {
 export function txEntries(S, o = {}) {
   const n = dueRows(o.reads).length;
   if (!n) return null;
-  return { key: "waves", label: "Waves and decisions", entries: [
+  return { key: "waves", label: tr("Waves and decisions"), entries: [
     { route: WAVES_PATH, glyph: "check", name: "Settle a result",
-      line: `${n === 1 ? "A result is" : `${n} results are`} ready. Anyone in the wave can settle one; your wallet signs and pays the fee.`, op: SETTLE.name },
+      line: tr`${n === 1 ? "A result is" : `${n} results are`} ready. Anyone in the wave can settle one; your wallet signs and pays the fee.`, op: SETTLE.name },
   ] };
 }
 // Waiting for you: one item per due result this computer's wallet can
@@ -847,10 +848,10 @@ export function txWaiting(S, reads) {
   const named = namedIds(rows);
   const items = ready.filter((r) => named.has(lc(r.decisionId))).map((r) => {
     const name = nameFrom(R, r);
-    return { key: `settle.${lc(r.decisionId)}`, count: 1, words: name ? `${name} is ready to settle.` : "A wave's result is ready to settle.", route: settlePath(r.decisionId) };
+    return { key: `settle.${lc(r.decisionId)}`, count: 1, words: name ? tr`${name} is ready to settle.` : tr("A wave's result is ready to settle."), route: settlePath(r.decisionId) };
   });
   const more = ready.length - items.length;
-  if (more > 0) items.push({ key: "settle.more", count: more, words: more === 1 ? "1 more result is ready to settle." : `${more} more results are ready to settle.`, route: WAVES_PATH });
+  if (more > 0) items.push({ key: "settle.more", count: more, words: more === 1 ? "1 more result is ready to settle." : tr`${more} more results are ready to settle.`, route: WAVES_PATH });
   return items;
 }
 // The decisions' records (records.js TYPES' shape): who did what, in plain
@@ -886,26 +887,26 @@ function pauseWords(o, done, t) {
   const later = isTime(o.start) && !(t && t.block && Number(t.block.time) >= Number(o.start));
   if (later && isTime(o.end)) {
     const oneDay = Math.floor(Number(o.start) / 86_400_000) === Math.floor(Number(o.end) / 86_400_000);
-    return [oneDay ? `${verb} a decision on ${dayOfMs(o.start)} from ${utcHm(o.start)} to ${utcHm(o.end)} UTC` : `${verb} a decision from ${dayOfMs(o.start)} until ${dayOfMs(o.end)}`];
+    return [oneDay ? tr`${verb} a decision on ${dayOfMs(o.start)} from ${utcHm(o.start)} to ${utcHm(o.end)} UTC` : tr`${verb} a decision from ${dayOfMs(o.start)} until ${dayOfMs(o.end)}`];
   }
-  if (later) return [`${verb} a decision from ${dayOfMs(o.start)}`];
-  return isTime(o.end) ? [`${verb} a decision until ${dayOfMs(o.end)}`] : null;
+  if (later) return [tr`${verb} a decision from ${dayOfMs(o.start)}`];
+  return isTime(o.end) ? [tr`${verb} a decision until ${dayOfMs(o.end)}`] : null;
 }
 // VOTE_SET: the votes given a submission; 0 takes them back.
 function voteWords(o, done) {
   const a = String(o.amount);
   if (!NUMBER.test(a)) return null;
-  return a === "0" ? [vb(done, "took back ", "take back "), "{its} vote on a submission"] : [`${vb(done, "voted", "vote")} ${tdhText(a)} on a submission`];
+  return a === "0" ? [vb(done, "took back ", "take back "), "{its} vote on a submission"] : [tr`${vb(done, "voted", "vote")} ${tdhText(a)} on a submission`];
 }
 function ballotWords(o, done) {
   const ns = pollChoices(o.selection);
   if (!ns.length) return null;
-  return [`${vb(done, "answered", "answer")} a poll, choosing ${ns.length === 1 ? `option ${ns[0]}` : `options ${listWords(ns.map(String))}`}`];
+  return [tr`${vb(done, "answered", "answer")} a poll, choosing ${ns.length === 1 ? `option ${ns[0]}` : `options ${listWords(ns.map(String))}`}`];
 }
 function pollWords(o, done) {
   const n = Number(o.option_count);
   if (!Number.isInteger(n) || n < 1) return null;
-  return [`${vb(done, "created", "create")} a poll with ${count(n, "choice", "choices")}${isTime(o.close_time) ? `, closing ${dayOfMs(o.close_time)}` : ""}`];
+  return [tr`${vb(done, "created", "create")} a poll with ${count(n, "choice", "choices")}${isTime(o.close_time) ? `, closing ${dayOfMs(o.close_time)}` : ""}`];
 }
 // VOTE_RELEASE: its own votes, or a voter's that any account may release.
 function releaseWords(o, done, t) {
@@ -914,7 +915,7 @@ function releaseWords(o, done, t) {
     : [vb(done, "released ", "release "), "the votes of ", who(o.voter, null), " in a decision"];
 }
 const DECISION_KINDS = { rank: "that ranks its submissions", approve: "that approves submissions by vote" };
-function decisionWords(o, done) { return o.config && DECISION_KINDS[o.config.kind] ? [`${vb(done, "created", "create")} a decision ${DECISION_KINDS[o.config.kind]}`] : null; }
+function decisionWords(o, done) { return o.config && DECISION_KINDS[o.config.kind] ? [tr`${vb(done, "created", "create")} a decision ${DECISION_KINDS[o.config.kind]}`] : null; }
 export const txRecords = {
   "0x0601": fielded("Decision", "wave_pause_set", pauseWords, "set a pause in a decision", "set a pause in a decision"),
   "0x0602": row("Decision", "removed a pause from a decision", "remove a pause from a decision"),

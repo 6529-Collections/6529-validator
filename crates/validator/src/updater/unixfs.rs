@@ -1,7 +1,73 @@
-//! Writing into the node's data folder as root (Linux) or as the user (the
-//! Mac app), never through a link: what the updater puts back there.
+//! Access to the node's data folder as root (Linux) or as the user (the
+//! Mac app), without following links in that folder.
 
+use std::fs::File;
 use std::path::Path;
+
+/// Open one name relative to an already open folder.
+fn open_child(dir: &File, name: &std::ffi::OsStr, directory: bool) -> std::io::Result<File> {
+    use std::os::fd::{AsRawFd, FromRawFd};
+    use std::os::unix::ffi::OsStrExt;
+    // O_PATH permits search-only folders. O_DIRECTORY also excludes the
+    // link itself when used with O_PATH and O_NOFOLLOW.
+    #[cfg(target_os = "linux")]
+    const FOLDER: libc::c_int = libc::O_PATH | libc::O_DIRECTORY;
+    #[cfg(not(target_os = "linux"))]
+    const FOLDER: libc::c_int = libc::O_RDONLY | libc::O_DIRECTORY;
+    let name = std::ffi::CString::new(name.as_bytes()).map_err(std::io::Error::other)?;
+    let access = if directory { FOLDER } else { libc::O_RDONLY };
+    let flags = access | libc::O_NOFOLLOW | libc::O_CLOEXEC | libc::O_NONBLOCK;
+    // SAFETY: a live folder descriptor and a NUL-terminated component.
+    // These flags never request creation, so no mode argument is needed.
+    #[allow(unsafe_code)]
+    let fd = unsafe { libc::openat(dir.as_raw_fd(), name.as_ptr(), flags) };
+    if fd < 0 {
+        return Err(std::io::Error::last_os_error());
+    }
+    // SAFETY: the newly opened descriptor is now owned by this file.
+    #[allow(unsafe_code)]
+    let file = unsafe { File::from_raw_fd(fd) };
+    Ok(file)
+}
+
+/// Return the file and the exact folder used for the final open. Keep
+/// each parent open until its child is open, including for ownership checks.
+pub(super) fn open_below(data: &Path, path: &Path) -> std::io::Result<(File, File)> {
+    #[cfg(not(target_os = "linux"))]
+    use std::os::unix::fs::OpenOptionsExt;
+    use std::path::Component;
+    let outside = || std::io::Error::other("outside the validator's data folder");
+    let below = path.strip_prefix(data).map_err(|_| outside())?;
+    let mut parts = below.components();
+    let Some(Component::Normal(name)) = parts.next_back() else { return Err(outside()) };
+    if data.as_os_str().is_empty() || parts.clone().any(|c| !matches!(c, Component::Normal(_))) {
+        return Err(outside());
+    }
+
+    // The privileged Linux updater walks from / or the working directory.
+    #[cfg(target_os = "linux")]
+    let mut dir = {
+        let mut folder = File::open(if data.is_absolute() { "/" } else { "." })?;
+        for part in data.components() {
+            if matches!(part, Component::Normal(_) | Component::ParentDir) {
+                folder = open_child(&folder, part.as_os_str(), true)?;
+            }
+        }
+        folder
+    };
+    // The Mac app runs as the user. Preserve system aliases above the
+    // configured folder, but open the folder itself without following a link.
+    #[cfg(not(target_os = "linux"))]
+    let mut dir = File::options()
+        .read(true)
+        .custom_flags(libc::O_DIRECTORY | libc::O_NOFOLLOW | libc::O_NONBLOCK)
+        .open(data.components().collect::<std::path::PathBuf>())?;
+
+    for part in parts {
+        dir = open_child(&dir, part.as_os_str(), true)?;
+    }
+    Ok((open_child(&dir, name, false)?, dir))
+}
 
 /// Writes `bytes` as `name` in the folder `dir`, as root writes into the
 /// node's folder: the folder opened without following a link, a new file

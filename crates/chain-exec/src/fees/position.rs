@@ -108,11 +108,14 @@ impl<'a> AcceptedPosition<'a> {
         bls: &'a dyn Bls,
     ) -> Option<Self> {
         let (parent_state, parent_root, height) = parent;
-        if !(matches!(a.tx.op_type, ACT | RESHARE) || (a.tx.op_type, a.tx.op_version) == (0x1136, 1))
+        let needs_parent = matches!(a.tx.op_type, ACT | RESHARE) || (a.tx.op_type, a.tx.op_version) == (0x1136, 1);
+        let needs_parent = needs_parent
+            || ((a.tx.op_type, a.tx.op_version) == (chain_tx::actions::FOLLOW, 1) && chain_tx::actions::active(rules));
+        if !needs_parent
             || a.op.code() != a.tx.op_type
             || a.op.version() != a.tx.op_version
             || a.tx.header.rule_version != rules.version
-            || !matches!(rules.version, 19 | 20)
+            || !matches!(rules.joint_version(), 19 | 20)
             || a.tx.network_id != rules.network_id
             || rules.network_id == ZERO32
             || parent_root == ZERO32
@@ -157,7 +160,7 @@ impl<'a> AcceptedPosition<'a> {
             || draft.op().code() != tx.op_type
             || draft.op().version() != tx.op_version
             || tx.header.rule_version != rules.version
-            || !matches!(rules.version, 19 | 20)
+            || !matches!(rules.joint_version(), 19 | 20)
             || !rules.joint_19()
             || tx.network_id != rules.network_id
             || rules.network_id != chain_tx::ids::NETWORK_ID_CHAIN_1

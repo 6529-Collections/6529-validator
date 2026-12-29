@@ -170,20 +170,24 @@ pub fn check_input(o: &ExternalInputSubmit, rules: &Rules) -> Result<(), Reject>
 }
 
 /// 0x0D01's step 6, in field order: `header` a header of the shape
-/// `eth_proof::header_fields` takes (0x010D, field 1); `via` CHILD or
-/// HISTORY (0x010A, field 2); for CHILD, `child` of the same shape, for
-/// HISTORY empty (0x010D, field 3); `anchor` zero for CHILD and above zero
-/// for HISTORY (0x010D, field 4). The count is a shape only: the hash link
-/// is what makes a header true.
-pub fn check_checkpoint(o: &ExternalCheckpointSubmit) -> Result<(), Reject> {
-    if eth_proof::header_fields(&o.header).is_err() {
+/// `eth_proof::header_fields` takes with `rules.eth_header_items()`
+/// (0x010D, field 1); `via` CHILD or HISTORY (0x010A, field 2); for
+/// CHILD, `child` of such a shape, for HISTORY empty (0x010D, field 3);
+/// `anchor` zero for CHILD and above zero for HISTORY (0x010D, field 4).
+/// Each is read alone, so where the rules take 21 and 23 items a 21-item
+/// header with a 23-item child passes, the last block before Amsterdam
+/// with the first after it. The count is a shape only: the hash link is
+/// what makes a header true.
+pub fn check_checkpoint(o: &ExternalCheckpointSubmit, rules: &Rules) -> Result<(), Reject> {
+    let items = rules.eth_header_items();
+    if eth_proof::header_fields(&o.header, items).is_err() {
         return Err(field(codes::FIELD_RULE, 1, 0));
     }
     if !matches!(o.via, via::CHILD | via::HISTORY) {
         return Err(field(codes::BAD_ENUM, 2, 0));
     }
     let child_ok = match o.via {
-        via::CHILD => eth_proof::header_fields(&o.child).is_ok(),
+        via::CHILD => eth_proof::header_fields(&o.child, items).is_ok(),
         _ => o.child.is_empty(),
     };
     if !child_ok {

@@ -290,9 +290,9 @@ fn invalid_schedules() {
 /// version 8, refused for vestRule's fall alone, none of rule version 3's,
 /// 4's, 5's or row 6's rules read there. On the crate's table
 /// (`common::switch_map`) row 7, row 8's handle limits, row 9, the pTDH
-/// row and rows 11 to 19 come before the switch, which is 20, and the
-/// version no release knows is 21, refused at entry 20; rows 7 to 19's
-/// keys are not read there either.
+/// row and rows 11 to the table's last come before the switch, and the
+/// version no release knows is the one after it, refused at the switch's
+/// own entry index; rows 7 onward's keys are not read there either.
 #[test]
 fn an_unknown_rule_versions_entry_reads_rule_version_1s_keys() {
     let x = three();
@@ -303,45 +303,44 @@ fn an_unknown_rule_versions_entry_reads_rule_version_1s_keys() {
     assert!(es[7].params.is_empty(), "rule version 8's entry sets no key");
     let want = ["entry 7: vestRule never falls (7.4)"];
     assert_eq!(strings(&c["failures"]), want);
+    let sw = chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
+    let past = sw + 1;
     let es = switch_map::to_crate(&es, NID);
     let net = switch_map::mapped_domain(&es, NID);
-    assert_eq!(
-        es.iter().map(|e| e.rule_version).collect::<Vec<_>>(),
-        [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21]
-    );
+    assert_eq!(es.iter().map(|e| e.rule_version).collect::<Vec<_>>(), (1..=past).collect::<Vec<_>>());
     let sched = Schedule::new(es, net);
-    assert_eq!(sched.check(), ["entry 20: vestRule never falls (7.4)"]);
-    let (sw, unknown) = (sched.rules(19).unwrap(), sched.rules(20).unwrap());
-    assert_eq!((sw.vest_rule(), unknown.vest_rule()), (2, 1), "vestRule 2 at the switch, read as 1 at 21");
+    assert_eq!(sched.check(), [format!("entry {sw}: vestRule never falls (7.4)")]);
+    let (sw, unknown) = (sched.rules(sw as usize - 1).unwrap(), sched.rules(sw as usize).unwrap());
+    assert_eq!((sw.vest_rule(), unknown.vest_rule()), (2, 1), "vestRule 2 at the switch, read as 1 at {past}");
     assert_eq!(
         (unknown.proposer_window(), unknown.backup_delay()),
         (0, 0),
-        "rule version 3's and 4's keys not read at 21"
+        "rule version 3's and 4's keys not read at {past}"
     );
-    assert_eq!((sw.tdh_agree_mode(), unknown.tdh_agree_mode()), (1, 0), "rule version 5's keys not read at 21");
-    assert!(sched.rules(5).unwrap().identities() && !unknown.identities(), "row 6's keys not read at 21");
-    assert!(sched.rules(6).unwrap().waves() && sw.waves() && !unknown.waves(), "row 7's keys not read at 21");
+    assert_eq!((sw.tdh_agree_mode(), unknown.tdh_agree_mode()), (1, 0), "rule version 5's keys not read at {past}");
+    assert!(sched.rules(5).unwrap().identities() && !unknown.identities(), "row 6's keys not read at {past}");
+    assert!(sched.rules(6).unwrap().waves() && sw.waves() && !unknown.waves(), "row 7's keys not read at {past}");
     let handles = sched.rules(7).unwrap().handle_limits() && sw.handle_limits() && !unknown.handle_limits();
-    assert!(handles, "row 8's keys not read at 21");
+    assert!(handles, "row 8's keys not read at {past}");
     let row9 = |r: &chain_tx::rules::Rules| chain_tx::params::KEYS_ROW9.iter().all(|k| r.registered().contains(k));
     assert!(
         row9(sched.rules(8).unwrap()) && row9(sw) && unknown.registered().is_empty(),
-        "row 9's keys not read at 21"
+        "row 9's keys not read at {past}"
     );
-    assert!(sched.rules(9).unwrap().ptdh() && sw.ptdh() && !unknown.ptdh(), "the pTDH row's keys not read at 21");
+    assert!(sched.rules(9).unwrap().ptdh() && sw.ptdh() && !unknown.ptdh(), "the pTDH row's keys not read at {past}");
     let row17 =
         |r: &chain_tx::rules::Rules| chain_tx::params::KEYS_ROW17_ADDED.iter().all(|k| r.registered().contains(k));
     assert!(row17(sched.rules(16).unwrap()) && row17(sw) && !row17(sched.rules(15).unwrap()), "row 17's keys");
     assert!(sw.payments_held() && sw.champions() && sw.wallet_cosign_open(), "the switch keeps row 17's");
     assert!(
         !unknown.payments_held() && !unknown.champions() && !unknown.wallet_cosign_open(),
-        "row 17's not read at 21"
+        "row 17's not read at {past}"
     );
     let row18 =
         |r: &chain_tx::rules::Rules| chain_tx::params::KEYS_ROW18_ADDED.iter().all(|k| r.registered().contains(k));
     assert!(row18(sched.rules(17).unwrap()) && row18(sw) && !row18(sched.rules(16).unwrap()), "row 18's keys");
     assert!(sw.bridge() && sw.eth_approvals() && sw.escrow_read_strict, "the switch keeps row 18's");
-    assert!(!unknown.bridge() && !unknown.eth_approvals(), "row 18's not read at 21");
+    assert!(!unknown.bridge() && !unknown.eth_approvals(), "row 18's not read at {past}");
     assert!(
         sw.joint_19()
             && sw.champion_keys()
@@ -397,7 +396,8 @@ fn rule_version_5s_key_rules() {
     );
     let es = entries(&cases[12]["entries"]);
     let moved = switch_map::failures(&es, &all);
-    assert!(moved.iter().all(|f| f.starts_with("entry 19: ")), "{moved:?}");
+    let at = format!("entry {}: ", chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION - 1);
+    assert!(moved.iter().all(|f| f.starts_with(&at)), "{moved:?}");
     assert_eq!(
         {
             let moved = switch_map::to_crate(&es, NID);
@@ -439,7 +439,8 @@ fn a_switch_keeps_vest_rule() {
         Schedule::new(moved, net).check()
     };
     let moved = |w: &[&str]| switch_map::failures(&es, &w.iter().map(|f| f.to_string()).collect::<Vec<_>>());
-    assert_eq!(moved(&want), ["entry 19: an entry that changes currencyAsset keeps vestRule (3.6, 7.4)"]);
+    let at = chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION - 1;
+    assert_eq!(moved(&want), [format!("entry {at}: an entry that changes currencyAsset keeps vestRule (3.6, 7.4)")]);
     assert_eq!(check(es.clone()), moved(&want));
     // The vestRule each entry sets, 0x090C, or None where it sets none.
     let vest = |e: &Entry| e.params.iter().find(|p| p.0 == 0x090C).map(|p| u16::from_be_bytes([p.1[0], p.1[1]]));

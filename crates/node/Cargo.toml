@@ -1,6 +1,6 @@
 [package]
 name = "node"
-version = "0.31.18"
+version = "0.31.21"
 description = "The validator node (docs/node/ARCHITECTURE.md): the daily cycle's state machine, the store, the signer, the roster and weights, certificate assembly, reports, the publish outbox, the local API's state, and the devnet's weights"
 edition.workspace = true
 # eth's, through node-api.
@@ -12,7 +12,7 @@ publish.workspace = true
 [dependencies]
 node-api = { path = "../node-api" }
 commit = { path = "../commit" }
-compare = { path = "../compare" }
+compare = { path = "../compare", default-features = false }
 geo = { path = "../geo" }
 keys = { path = "../keys" }
 # The 6529 chain's engine (chain_engine): started beside the daily path,
@@ -37,6 +37,7 @@ serde = { version = "=1.0.230", features = ["derive"] }
 serde_json = "=1.0.157"
 getrandom = "=0.2.17"
 sha2 = "=0.10.9"
+zeroize = "=1.9.1"
 # The node's day in the log, one line per step (ARCHITECTURE.md §2.10).
 tracing = "=0.1.44"
 # Welcome's machine row (UI-SPEC A3): memory and free disk on every OS,

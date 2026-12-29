@@ -1,6 +1,6 @@
 [package]
 name = "service-sm"
-version = "0.31.18"
+version = "0.31.21"
 description = "The service's and the update's state machines, shared by the validator, the node and the desktop app: the holder's Stop (\"Stop stays off\"), the update verdict, Update now's download and install. Pure: no I/O, no clock, serde only, so the app shares them without linking the node"
 edition.workspace = true
 rust-version.workspace = true

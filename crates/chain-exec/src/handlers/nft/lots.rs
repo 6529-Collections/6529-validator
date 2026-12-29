@@ -5,7 +5,6 @@ use crate::{
     error::ExecError,
     typed::{Holding, Lot, NftClass},
 };
-#[cfg(test)]
 use chain_econ::arith::mul_div_rem;
 use chain_tx::nft_ops::{numbering, resale_base};
 const BAD: ExecError = ExecError::Invariant("invalid NFT high lots");
@@ -103,7 +102,6 @@ pub(crate) fn acquire(h: &mut Holding, mut incoming: Vec<Lot>, q: u64, basis: u1
     merge(&mut h.lots, incoming)
 }
 
-#[cfg(test)]
 pub(crate) fn enough(lots: &[Lot], price: u128, min: u128) -> Result<bool, ExecError> {
     let q = u128::from(total(lots)?);
     if q == 0 {
@@ -119,7 +117,6 @@ pub(crate) fn enough(lots: &[Lot], price: u128, min: u128) -> Result<bool, ExecE
     Ok(sum + rem / q >= min)
 }
 
-#[cfg(test)]
 pub(crate) fn gain(lots: &[Lot], price: u128, bps: u16) -> Result<u128, ExecError> {
     let mut sum = 0u128;
     let mut rem = 0u128;

@@ -25,11 +25,12 @@
 
 use node_api::chain::{
     docs_route_open, id_route_open, media_route_open, AuthorizationDraftRequest, BlockId, ChainApi, ChainApiError,
-    IdAnswer, SignedDraft, TransferDraftRequest, FIND_TEXT_MOST, ID_POSTS, NETWORK_BLOCKS_DEFAULT, NETWORK_BLOCKS_MOST,
-    NETWORK_DAYS_DEFAULT, NETWORK_DAYS_MOST, NETWORK_KEYS_DEFAULT, NETWORK_KEYS_MOST,
+    FinalizedKeys, IdAnswer, SignedDraft, TransferDraftRequest, FIND_TEXT_MOST, ID_POSTS, NETWORK_BLOCKS_DEFAULT,
+    NETWORK_BLOCKS_MOST, NETWORK_DAYS_DEFAULT, NETWORK_DAYS_MOST, NETWORK_KEYS_DEFAULT, NETWORK_KEYS_MOST,
 };
 use serde::de::DeserializeOwned;
 use serde::Serialize;
+use std::net::SocketAddr;
 
 use crate::http::{Request, Response};
 use crate::routes::{login_first, Ctx, Mode};
@@ -49,6 +50,23 @@ pub(crate) fn is_chain(api: &str) -> bool {
         || api.starts_with("transfers/")
         || api.starts_with("address/")
         || api.starts_with("chain/")
+}
+
+fn local_checkpoint(bind: SocketAddr, peer: Option<SocketAddr>) -> bool {
+    bind.ip().is_loopback() && peer.is_some_and(|p| p.ip().is_loopback())
+}
+
+#[test]
+fn finalized_record_needs_both_a_loopback_listener_and_a_loopback_caller() {
+    let local = "127.0.0.1:46000".parse().unwrap();
+    let v6 = "[::1]:46000".parse().unwrap();
+    let lan = "192.168.1.2:46000".parse().unwrap();
+    assert!(local_checkpoint(local, Some(local)));
+    assert!(local_checkpoint(v6, Some(v6)));
+    assert!(!local_checkpoint(local, None));
+    assert!(!local_checkpoint(lan, Some(local)));
+    assert!(!local_checkpoint(local, Some(lan)));
+    assert!(!local_checkpoint("0.0.0.0:46000".parse().unwrap(), Some(local)));
 }
 
 /// Answers one chain route. `admin` runs `control`'s check, for writes;
@@ -71,11 +89,23 @@ pub(crate) fn route(
     let delete = req.method == "DELETE" && api.strip_prefix("chain/id/").is_some_and(|r| docs_route_open("DELETE", r));
     // A document read gives this computer's private words.
     let doc_read = get && api.strip_prefix("chain/id/").is_some_and(|r| docs_route_open("GET", r));
+    let checkpoint = matches!(api, "chain/finalized-record" | "chain/evidence-blocks" | "chain/evidence-state");
+    if checkpoint && !local_checkpoint(ctx.bind, req.peer) {
+        return Response::error(404, "not found");
+    }
+    if api == "chain/storage-offer" {
+        if !local_checkpoint(ctx.bind, req.peer) {
+            return Response::error(404, "not found");
+        }
+        if !post {
+            return Response::error(405, "method not allowed");
+        }
+    }
     if get {
         if !reads || (api == "chain/id/hold" && !known) {
             return Response::error(401, login_first(ctx));
         }
-        if doc_read {
+        if doc_read || checkpoint {
             if let Err(r) = own() {
                 return r;
             }
@@ -219,6 +249,15 @@ fn hold(ctx: &Ctx, chain: &std::sync::Arc<dyn ChainApi>, req: &Request, route: &
 
 fn write(chain: &dyn ChainApi, req: &Request, api: &str) -> Response {
     match api {
+        "chain/storage-offer" => {
+            if !req.query.is_empty() || req.body.len() > 42 * 1024 {
+                return Response::error(400, "send one bounded storage offer without a query");
+            }
+            match serde_json::from_slice::<node_api::chain::StorageOffer>(&req.body) {
+                Ok(offer) => answer(chain.offer_storage(offer)),
+                Err(_) => Response::error(400, "invalid storage offer"),
+            }
+        }
         "transfers/draft" => match body::<TransferDraftRequest>(req) {
             Ok(mut b) => match address(&b.to, "to") {
                 Ok(to) => {
@@ -245,9 +284,67 @@ fn write(chain: &dyn ChainApi, req: &Request, api: &str) -> Response {
     }
 }
 
+fn evidence_state(chain: &dyn ChainApi, req: &Request) -> Response {
+    use node_api::chain::{EvidenceAt, EvidenceError, EvidenceState};
+    let day = req.query("day");
+    let keys = req.query.iter().filter(|(name, _)| name == "key").map(|(_, value)| value.as_str());
+    let count = 2 + usize::from(day.is_some()) + keys.clone().count();
+    let at =
+        EvidenceAt::parse(req.query("height").unwrap_or_default(), req.query("root").unwrap_or_default(), day, keys);
+    let Some(at) = at.filter(|_| req.query.len() == count && req.body.is_empty()) else {
+        return Response::error(400, "supply one height and root, an optional roster day and up to four state keys");
+    };
+    match chain.evidence_state(&at) {
+        Ok(state) => {
+            let response = Response::json(200, &state);
+            if response.body.len() > EvidenceState::MAX_JSON {
+                return Response::error(503, "the selected state exceeds the response limit");
+            }
+            response
+        }
+        Err(EvidenceError::Disabled) => Response::error(404, "not found"),
+        Err(EvidenceError::Pruned) => Response::error(410, "the requested history is no longer retained"),
+        Err(EvidenceError::Unavailable) => Response::error(503, "no consistent state available at that block"),
+    }
+}
+
 fn read(chain: &dyn ChainApi, req: &Request, api: &str) -> Response {
     match api {
         "chain" => Response::json(200, &chain.chain()),
+        "chain/evidence-state" => evidence_state(chain, req),
+        "chain/evidence-blocks" => {
+            let range = node_api::chain::EvidenceRange::parse(
+                req.query("from_height").unwrap_or_default(),
+                req.query("limit").unwrap_or_default(),
+            );
+            let Some(range) = range.filter(|_| req.query.len() == 2 && req.body.is_empty()) else {
+                return Response::error(400, "supply from_height above zero and limit from 1 to 16");
+            };
+            match chain.evidence_blocks(range) {
+                Err(ChainApiError::Unavailable) => Response::error(503, "no consistent block page available now"),
+                r => answer(r),
+            }
+        }
+        "chain/finalized-record" => {
+            if !req.body.is_empty() || req.query.iter().any(|(name, _)| name != "key") {
+                return Response::error(400, "only state keys can accompany this read");
+            }
+            if !req.query.is_empty() {
+                let Some(keys) = FinalizedKeys::parse(req.query.iter().map(|(_, v)| v.as_str())) else {
+                    return Response::error(400, "supply one to four distinct state keys as 0x hex");
+                };
+                return match chain.finalized_proofs(&keys) {
+                    Err(ChainApiError::Unavailable) => {
+                        Response::error(503, "no matching finalized proofs available now")
+                    }
+                    r => answer(r),
+                };
+            }
+            match chain.finalized_record() {
+                Err(ChainApiError::Unavailable) => Response::error(503, "no finalized record available now"),
+                r => answer(r.map(|record| serde_json::json!({ "record": record }))),
+            }
+        }
         "awards" => answer(chain.awards()),
         "awards/days" => match days(req) {
             Ok((from, to)) => answer(chain.award_days(from, to)),

@@ -8,12 +8,10 @@ struct Offer {
     order: Order,
     tests: Vec<(u8, u8, u64, u64)>,
 }
-fn k(id: &B32) -> Vec<u8> {
-    [&[0xe1, 0x18][..], id].concat()
-}
 impl Offer {
-    fn put(&self, s: &mut dyn StateWrite, id: &B32) -> Result<(), ExecError> {
-        let mut v = vec![0xe1, 0x18, 0, 1, self.tests.len() as u8];
+    fn put(&self, s: &mut dyn StateWrite, p: &Params, id: &B32) -> Result<(), ExecError> {
+        let mut v = Family::Offer.header(p).to_vec();
+        v.push(self.tests.len() as u8);
         let extended = self.tests.iter().any(|c| c.0 > 3);
         if extended {
             v[3] = 2;
@@ -27,11 +25,11 @@ impl Offer {
             v.extend(hi.to_be_bytes());
         }
         v.extend(records::encode_value(Order::FAMILY, self.order.to_fields()).map_err(AccessError::Record)?);
-        Ok(s.set(&k(id), v).map_err(AccessError::State)?)
+        Ok(s.set(&Family::Offer.key(p, id), v).map_err(AccessError::State)?)
     }
-    fn get(s: &dyn StateView, id: &B32) -> Result<Option<Self>, ExecError> {
-        let Some(v) = s.get(&k(id)).map_err(AccessError::State)? else { return Ok(None) };
-        if v.len() < 5 || v[..3] != [0xe1, 0x18, 0] || !matches!(v[3], 1 | 2) || !(1..=4).contains(&v[4]) {
+    fn get(s: &dyn StateView, p: &Params, id: &B32) -> Result<Option<Self>, ExecError> {
+        let Some(v) = s.get(&Family::Offer.key(p, id)).map_err(AccessError::State)? else { return Ok(None) };
+        if v.len() < 5 || v[..3] != Family::Offer.header(p)[..3] || !matches!(v[3], 1 | 2) || !(1..=4).contains(&v[4]) {
             return Err(MALFORMED);
         }
         let width = if v[3] == 1 { 17 } else { 18 };
@@ -60,12 +58,12 @@ impl Offer {
             held_money::pay_out(s, id, &o.pay_asset, &word_address(&o.maker).ok_or(MALFORMED)?, total, b.height)?;
         }
         close_order(s, &o.maker)?;
-        Ok(s.delete(&k(id)).map_err(AccessError::State)?)
+        Ok(s.delete(&Family::Offer.key(p, id)).map_err(AccessError::State)?)
     }
 }
 
 pub(super) fn expire(s: &mut dyn StateWrite, it: &Item, env: &Env<'_>) -> Result<(), ExecError> {
-    if let Some(offer) = Offer::get(&*s, &it.object_ref)? {
+    if let Some(offer) = Offer::get(&*s, env.params, &it.object_ref)? {
         if it.due_time != offer.order.expires_ms {
             return Err(MALFORMED);
         }
@@ -96,7 +94,7 @@ pub(super) fn create(s: &mut dyn StateWrite, cx: &Cx<'_>, a: &[Value], addr: &[u
         return Err(Fail::field(codes::NOT_FOUND, 2));
     }
     let c = typed::get::<NftClass, _>(&*s, &ck)?;
-    if c.binding != no::binding::FREE {
+    if c.binding != no::binding::FREE && !permits_placement(cx.params, &c) {
         return Err(Fail::field(0x3418, 2));
     }
     if pay_asset != cx.params.currency_asset {
@@ -120,6 +118,10 @@ pub(super) fn create(s: &mut dyn StateWrite, cx: &Cx<'_>, a: &[Value], addr: &[u
         return Err(Fail::field(codes::LIMIT, 0));
     }
     let maker_fee = fees::read(&*s, &a[7], 8)?;
+    {
+        gate::wallet(s, cx, &c, &maker, 2)?;
+        caps::offer(s, cx, (&work_id, ci), &c, (n(4), n(3) as u64), &maker_fee, 4)?;
+    }
     let gross = n(3) * n(4);
     let total = gross + 2 * chain_tx::market_ops::fee(&maker_fee, gross, n(3) as u64).ok_or(BAD)?;
     if money::balance(&*s, HolderKind::Address, &maker, &pay_asset)? < total {
@@ -130,9 +132,10 @@ pub(super) fn create(s: &mut dyn StateWrite, cx: &Cx<'_>, a: &[Value], addr: &[u
     {
         return Err(Fail::field(codes::UNIT_STATE, 2));
     }
-    if w.mutability != no::mutability::FROZEN {
+    if !accepts_any(s, cx, &work_id, &w)? {
         return Err(Fail::field(0x3448, 1));
     }
+    ownership::list(s, cx, &work_id, ci, 0, &maker, n(3) as u64)?;
     let order = Order {
         maker,
         maker_fee,
@@ -163,7 +166,7 @@ pub(super) fn create(s: &mut dyn StateWrite, cx: &Cx<'_>, a: &[Value], addr: &[u
     held_money::hold(s, cx.params, addr, &id, &pay_asset, total)?;
     m.open += 1;
     typed::put(s, &mk, &m)?;
-    Offer { order, tests }.put(s, &id)?;
+    Offer { order, tests }.put(s, cx.params, &id)?;
     queue::add(s, queue::MARKET, now, Item { kind: END, due_time: expires_ms, object_ref: id, data: vec![] })?;
     Ok(())
 }
@@ -176,7 +179,7 @@ pub(super) fn fill(
     seller: B32,
     taker_fee: &Value,
 ) -> Result<(), Fail> {
-    let mut offer = Offer::get(&*s, &id)?.ok_or(Fail::field(codes::NOT_FOUND, 1))?;
+    let mut offer = Offer::get(&*s, cx.params, &id)?.ok_or(Fail::field(codes::NOT_FOUND, 1))?;
     let o = &mut offer.order;
     let now = cx.block.time_ms;
     if dead(&*s, cx.params, o, now)? {
@@ -188,7 +191,17 @@ pub(super) fn fill(
     if seller == o.maker {
         return Err(Fail::field(codes::SELF_FILL, 1));
     }
+    ownership::fold(s, cx, &o.work_id, o.class_index)?;
     let mut ctx = Settle::read(&*s, &o.work_id, o.class_index)?;
+    if chain_tx::actions::active(cx.params)
+        && ctx.class.binding != no::binding::FREE
+        && !permits_placement(cx.params, &ctx.class)
+    {
+        return Err(Fail::field(0x3418, 1));
+    }
+    if chain_tx::actions::active(cx.params) && !accepts_any(s, cx, &o.work_id, &ctx.work)? {
+        return Err(Fail::field(0x3448, 1));
+    }
     if work_bind(&o.work_id, &ctx.work) != o.bind {
         return Err(Fail::field(codes::STALE_VERSION, 1));
     }
@@ -197,10 +210,14 @@ pub(super) fn fill(
         return Err(Fail::field(codes::NOT_FOUND, 2));
     }
     let u = typed::get::<Unit, _>(&*s, &uk)?;
-    if u.vault_hash != ZERO32 || u.holder != seller || u.status != Unit::HELD || u.flags & !Unit::PRIMARY_PENDING != 0 {
+    if u.vault_hash != ZERO32
+        || u.holder != seller
+        || u.status != Unit::HELD
+        || lock_flags(cx.params, u.flags) & placement_mask(cx.params, &ctx.class) != 0
+    {
         return Err(Fail::field(codes::UNIT_STATE, 2));
     }
-    cx.meter.add(300 * offer.tests.len() as u64)?;
+    cx.meter.add(price::catalogue::CLAUSE * offer.tests.len() as u64)?;
     for (field, arg, lo, hi) in &offer.tests {
         let val = match field {
             1 => serial,
@@ -216,9 +233,13 @@ pub(super) fn fill(
         }
     }
     let price = o.unit_price;
+    {
+        gate::wallet(s, cx, &ctx.class, &o.maker, 1)?;
+        caps::offer(s, cx, (&o.work_id, o.class_index), &ctx.class, (price, 1), &o.maker_fee, 1)?;
+    }
     let lot = Order { maker: seller, serial, quantity: 1, side: side::SELL, ..o.clone() };
     let fs = fees::read(&*s, taker_fee, 4)?;
-    let (charges, net, _) = fees::quote(&*s, cx, &ctx, &lot, &o.maker, fs, o.maker_fee, false, None)?;
+    let (charges, net, _) = fees::quote(&*s, cx, &ctx, &lot, &o.maker, fs, o.maker_fee, None, None)?;
     if net < limit {
         return Err(Fail::field(0x3435, 3));
     }
@@ -228,29 +249,55 @@ pub(super) fn fill(
         unit_bid: price,
         draw: ZERO32,
     };
+    ownership::deliver(s, cx, &lot, &bid.buyer, 1)?;
     settle_charged(s, cx.params, cx.block, &mut ctx, &id, &lot, &bid, 1, price, id, charges)?;
     ctx.write(s, &o.work_id, o.class_index)?;
     o.filled += 1;
     if o.filled == o.quantity {
         offer.close(s, &id, cx.block, cx.params)?
     } else {
-        offer.put(s, &id)?
+        offer.put(s, cx.params, &id)?
     }
     Ok(())
 }
 
+enum Cancel {
+    Basket(baskets::Basket),
+    Offer(Offer),
+}
+
 pub(super) fn cancel(s: &mut dyn StateWrite, cx: &Cx<'_>, entries: &[Value], p: B32) -> Result<(), Fail> {
+    // Entries are unique by kind and id. Check every live order before
+    // releasing any locks. Its position is always the one the wallet signed.
+    let mut releases = Vec::with_capacity(entries.len());
     for (i, v) in entries.iter().enumerate() {
-        let id = v.as_struct().ok_or(MALFORMED)?[1].as_b32().ok_or(MALFORMED)?;
-        if v.as_struct().ok_or(MALFORMED)?[0].as_uint() == Some(1) {
-            baskets::cancel(s, cx, id, p, i as u32 + 1)?;
-            continue;
-        }
-        let offer = Offer::get(&*s, &id)?.ok_or(rule(codes::NOT_FOUND, 1, i as u32 + 1))?;
-        if p != offer.order.maker && !dead(&*s, cx.params, &offer.order, cx.block.time_ms)? {
+        let Some([Value::Uint(kind), id]) = v.as_struct() else { return Err(MALFORMED.into()) };
+        let id = id.as_b32().ok_or(MALFORMED)?;
+        let entry = match kind {
+            1 => baskets::Basket::get(&*s, cx.params, &id)?.map(Cancel::Basket),
+            2 => Offer::get(&*s, cx.params, &id)?.map(Cancel::Offer),
+            _ => return Err(MALFORMED.into()),
+        };
+        let Some(entry) = entry else {
+            if layout::catalogue(cx.params) {
+                continue;
+            }
+            return Err(rule(codes::NOT_FOUND, 1, i as u32 + 1));
+        };
+        let order = match &entry {
+            Cancel::Basket(basket) => &basket.lot,
+            Cancel::Offer(offer) => &offer.order,
+        };
+        if p != order.maker && !dead(&*s, cx.params, order, cx.block.time_ms)? {
             return Err(rule(0x1004, 1, i as u32 + 1));
         }
-        offer.close(s, &id, cx.block, cx.params)?;
+        releases.push((id, entry));
+    }
+    for (id, entry) in releases {
+        match entry {
+            Cancel::Basket(basket) => basket.end(s, &id, cx.block, cx.params, cx.tx_id)?,
+            Cancel::Offer(offer) => offer.close(s, &id, cx.block, cx.params)?,
+        }
     }
     Ok(())
 }

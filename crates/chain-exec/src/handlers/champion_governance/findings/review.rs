@@ -470,13 +470,16 @@ fn file(s: &mut dyn StateWrite, cx: &Cx<'_>, env: &Env<'_>, f: &Form, mut a: Con
                 write(s, &k, &f.digest)?
             }
         }
-        if f.source == wire::WAKE {
+        // From Rule 20 on the first chain, each distinct finding restarts
+        // one period for this Champion. It gives no further spending consent.
+        let all_findings = cx.params.network_id == chain_tx::ids::NETWORK_ID_CHAIN_1 && cx.params.rules.version >= 20;
+        if f.source == wire::WAKE || all_findings {
             let until = now.checked_add(30 * DAY).ok_or(Fail::field(codes::LIMIT, 0))?;
             write(s, &KeyBuilder::new(WATCH).b32(id).build(), &until.to_be_bytes())?;
-            if r.verdict == wire::BREACH {
-                let pause = now.checked_add(7 * DAY).ok_or(Fail::field(codes::LIMIT, 0))?;
-                write(s, &kind_key(id, a.kind), &pause.to_be_bytes())?;
-            }
+        }
+        if f.source == wire::WAKE && r.verdict == wire::BREACH {
+            let pause = now.checked_add(7 * DAY).ok_or(Fail::field(codes::LIMIT, 0))?;
+            write(s, &kind_key(id, a.kind), &pause.to_be_bytes())?;
         }
     }
     write(s, &key, &result)?;
@@ -571,3 +574,6 @@ pub(crate) fn run(s: &mut dyn StateWrite, cx: &Cx<'_>, f: &Form) -> Result<(), F
 
 #[cfg(test)]
 pub(crate) mod tests;
+
+#[cfg(all(test, feature = "test-clock"))]
+mod signed_wake;

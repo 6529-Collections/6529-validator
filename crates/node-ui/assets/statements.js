@@ -1,3 +1,4 @@
+import { tr } from "./language.js";
 // Details on an identity (rule version 10, Fri 4 Dec 2026): what 6529.io
 // keeps as an identity's statements, its About text, its links and its
 // accounts, kept here as the chain's profile statements
@@ -101,26 +102,26 @@ const BUILT_IN = new Set(["art blocks", "deca art", "foundation", "knownorigin",
 // holder); null for nothing typed.
 export function valueOf(t, raw) {
   const v = String(raw == null ? "" : raw).trim();
-  if (!t) return { problem: "Choose what to add." };
+  if (!t) return { problem: tr("Choose what to add.") };
   if (!v) return null;
   const most = MOST[t.kind] || MOST.text;
-  if (chars(v) > most) return { problem: `At most ${most.toLocaleString("en-US")} characters.` };
-  if (SNEAKY.test(v) || (t.kind !== "about" && NEWLINE.test(v))) return { problem: "Remove the hidden or special characters." };
+  if (chars(v) > most) return { problem: tr`At most ${most.toLocaleString("en-US")} characters.` };
+  if (SNEAKY.test(v) || (t.kind !== "about" && NEWLINE.test(v))) return { problem: tr("Remove the hidden or special characters.") };
   if (t.kind === "link" || t.kind === "web") {
     // typed without its scheme (the site, then the name): the secure one
     const typed = /^[a-z][a-z0-9+.-]*:/i.test(v) ? v : `${SECURE}//${v}`;
     let u;
     try { u = new URL(typed); } catch (_) { u = null; }
-    if (!u || !u.hostname || !/\./.test(u.hostname) || !(u.protocol === SECURE || u.protocol === PLAIN)) return { problem: `A web address, such as ${t.hint}.` };
+    if (!u || !u.hostname || !/\./.test(u.hostname) || !(u.protocol === SECURE || u.protocol === PLAIN)) return { problem: tr`A web address, such as ${t.hint}.` };
     if (u.protocol === PLAIN && t.kind === "link") return { problem: "Use the secure address, the one that starts with https." };
-    if (u.username || u.password) return { problem: "A web address can't hold a name or password." };
-    if (t.host && !(u.hostname === t.host || u.hostname.endsWith(`.${t.host}`))) return { problem: `A ${t.name} address is on ${t.host}.` };
+    if (u.username || u.password) return { problem: tr("A web address can't hold a name or password.") };
+    if (t.host && !(u.hostname === t.host || u.hostname.endsWith(`.${t.host}`))) return { problem: tr`A ${t.name} address is on ${t.host}.` };
     const out = u.toString();
-    if (chars(out) > most) return { problem: `At most ${most.toLocaleString("en-US")} characters.` };
+    if (chars(out) > most) return { problem: tr`At most ${most.toLocaleString("en-US")} characters.` };
     return { value: out };
   }
   if (t.kind === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) return { problem: "An email address, such as name@example.com." };
-  if (t.kind === "phone" && !/^\+?[0-9][0-9 ()\-.]{3,30}$/.test(v)) return { problem: "Digits, with a + in front for the country if you like." };
+  if (t.kind === "phone" && !/^\+?[0-9][0-9 ()\-.]{3,30}$/.test(v)) return { problem: tr("Digits, with a + in front for the country if you like.") };
   return { value: v };
 }
 // Another link's label: 1 to 40 characters, no hidden ones, not one of the
@@ -128,9 +129,9 @@ export function valueOf(t, raw) {
 export function labelOf(raw) {
   const v = String(raw == null ? "" : raw).normalize("NFKC").trim();
   if (!v) return null;
-  if (chars(v) > MOST.label) return { problem: `At most ${MOST.label} characters.` };
-  if (SNEAKY.test(v) || /[<>\n\t]/.test(v)) return { problem: "Remove the hidden or special characters." };
-  if (BUILT_IN.has(v.toLowerCase())) return { problem: "That's the name of one of the choices above. Pick it there." };
+  if (chars(v) > MOST.label) return { problem: tr`At most ${MOST.label} characters.` };
+  if (SNEAKY.test(v) || /[<>\n\t]/.test(v)) return { problem: tr("Remove the hidden or special characters.") };
+  if (BUILT_IN.has(v.toLowerCase())) return { problem: tr("That's the name of one of the choices above. Pick it there.") };
   return { value: v };
 }
 

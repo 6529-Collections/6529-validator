@@ -1176,6 +1176,20 @@ test("Review consent is explicit and limited to one test. Volunteering adds no r
   }
 });
 
+test("Champion review reads rule version 19 and every later one", () => {
+  const at = (ruleVersion) => {
+    const req = championRequest("CHAMPION_FINDING", 1, {
+      championId: ID, action: 3, source: 2, actDigest: ID, requestId: Z, sampleBps: 10000, quantity: 1,
+      maxCost: "9007199254740995", expiresAt: String(NOW + 1000),
+      evidence: "0x" + "01".repeat(138) + "00".repeat(12) + "01".repeat(20) + "00".repeat(4),
+    });
+    req.typedData.message.header.ruleVersion = ruleVersion;
+    return C.championReview(req.typedData, C.txTypeOf(0x1114, 1));
+  };
+  for (const v of [19, 20, 21, 22]) assert.match(at(v).lines.join(" "), /two independent reviewers/, `rule version ${v}`);
+  assert.equal(at(18), null);
+});
+
 test("Mandates bind the shared account and show exact limits without rounding", () => {
   const bytes = C.MAINNET_NETWORK_ID.slice(2) + ID.slice(2) + "01".repeat(108);
   const hire = "0x0101" + bytes + "01".repeat(72) + "02".repeat(32) + "01".repeat(48) + "7f".repeat(8);
