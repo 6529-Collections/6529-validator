@@ -46,6 +46,7 @@
     "crates/chain-node/vectors/tdh-day/make_pairs_actors.py": "e199a018753c55d88b439fab2f47d8bbe2e323e63c4fc372026c04229ade2f66",
     "crates/chain-node/vectors/tdh-day/pairs-actors.json": "faca4d0db0c0f8cb774eb5fcbf462225a3bc8a9ff9428c6a9b48e7355c2ae0d4",
     "crates/chain-state/vectors/state-tree.json": "ceed2144cabf7d86eb22ddcdca267368d94722b13c2fe67ffacc0b25996f3747",
+    "crates/chain-tx/tests/fixtures/approvals-sepolia.json": "ad8700fbca4113c5be6ae76b7f6d304027657f01b14b7ab29dc255022bb066d2",
     "crates/chain-tx/tests/fixtures/transitions-hoodi.json": "ff53f7777abbf8763614fa3ec34d29946485d23893f5997f3317198f61f5c32a",
     "crates/chain-tx/vectors/ai/chain-champions-stage2a-vectors.json": "5d37621b8dd7db5bf0f4988af0536744c28e906335d975cbabe57ed01785b486",
     "crates/chain-tx/vectors/ai/chain-stage1-vectors.json": "811eb48182a72fcb1f89cfd69be9876753724f2154672bdf7104ceaac3d9c263",
