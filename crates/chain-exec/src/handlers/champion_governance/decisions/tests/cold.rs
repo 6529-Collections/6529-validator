@@ -61,7 +61,7 @@ const USAGE: Row = (PENDING, 3, 24);
 
 #[test]
 fn first_fee_opens_pair_once_and_cold_immediate_payment_sizes_match_the_meter() {
-    for version in [19, 20] {
+    for version in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
         let p = profile(version);
         let (mut s, list) = setup(64, &p);
         context(&p, &list, |cx| {
@@ -97,7 +97,7 @@ fn first_fee_opens_pair_once_and_cold_immediate_payment_sizes_match_the_meter() 
 
 #[test]
 fn settlement_discard_and_hold_count_the_fresh_receipt_and_only_cold_rows() {
-    for version in [19, 20] {
+    for version in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
         let p = pending_capacity_fixture(version);
         let (mut s, list) = setup(5, &p);
         context(&p, &list, |cx| {

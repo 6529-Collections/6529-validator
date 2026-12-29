@@ -1,3 +1,4 @@
+import { tr } from "./language.js";
 // The identity page's third section, standing: the way to the next level,
 // REP by category with its raters, and the REP and NIC this identity gave
 // others. Anyone sees it. TDH, NIC and REP themselves, with their raters
@@ -129,7 +130,7 @@ export function repRaters(ctx, data = {}) {
 // ratings yet"; null while the pages are read.
 export function ratersWords(r) {
   if (!r) return null;
-  if (!r.n) return "no ratings yet";
+  if (!r.n) return tr("no ratings yet");
   return `from ${whole(r.n)} ${r.people ? (r.n === 1 ? "rater" : "raters") : r.n === 1 ? "rating" : "ratings"}`;
 }
 
@@ -214,21 +215,21 @@ function levelCard(ctx) {
     choice = { id: ctx.principalId, level, pick: start, first: home, total: false };
     choices.set(key, choice);
   }
-  const note = split ? null : raw === 0n && id.level.rep === "0" ? "No TDH or Rep yet." : "Negative Rep reduces the score.";
+  const note = split ? null : raw === 0n && id.level.rep === "0" ? tr("No TDH or Rep yet.") : tr("Negative Rep reduces the score.");
   const shares = split ? s("svg", { class: "idp-parts", viewBox: "0 0 100 1", preserveAspectRatio: "none", "aria-hidden": "true" },
     s("rect", { class: "idp-mint", width: 100 * split.fraction, height: 1 }),
     s("rect", { class: "idp-violet", x: 100 * split.fraction, width: 100 * (1 - split.fraction), height: 1 })) : null;
   const amount = (name, value, css, ratio) => h("span", whole(value), " ", name, ratio ? h("b." + css, " " + ratio) : null);
-  const per = h("button", { type: "button", onclick: () => draw(choice.pick, false) }, "Per level");
-  const total = h("button", { type: "button", onclick: () => draw(choice.pick, true) }, "Total");
-  const previous = h("button", { type: "button", "aria-label": "Previous level", onclick: () => draw(choice.pick - 1) }, "‹");
-  const following = h("button", { type: "button", "aria-label": "Next level", onclick: () => draw(choice.pick + 1) }, "›");
-  const reset = h("button", { type: "button", onclick: () => { first = home; draw(start, false); slider.focus(); } }, "Reset");
+  const per = h("button", { type: "button", onclick: () => draw(choice.pick, false) }, tr("Per level"));
+  const total = h("button", { type: "button", onclick: () => draw(choice.pick, true) }, tr("Total"));
+  const previous = h("button", { type: "button", "aria-label": tr("Previous level"), onclick: () => draw(choice.pick - 1) }, "‹");
+  const following = h("button", { type: "button", "aria-label": tr("Next level"), onclick: () => draw(choice.pick + 1) }, "›");
+  const reset = h("button", { type: "button", onclick: () => { first = home; draw(start, false); slider.focus(); } }, tr("Reset"));
   const readout = h("div.idp-point", { "aria-live": "polite", "aria-atomic": "true" });
   const bars = s("svg", { "aria-hidden": "true" });
   const caption = h("p.vh", { id: "idp-scale-note" });
   const ticks = h("div.idp-ticks", { "aria-hidden": "true" });
-  const slider = h("input", { type: "range", "aria-describedby": "idp-scale-note", min: 1, max: LAST, step: 1, "aria-label": "Compare levels",
+  const slider = h("input", { type: "range", "aria-describedby": "idp-scale-note", min: 1, max: LAST, step: 1, "aria-label": tr("Compare levels"),
     oninput: e => draw(Number(e.currentTarget.value)),
     onpointerdown: e => {
       if (e.button !== 0) return;
@@ -343,10 +344,10 @@ function levelCard(ctx) {
 }
 const peopleWords = (g) => `${g.more ? "at least " : ""}${whole(g.people)} ${g.people === 1 ? "identity" : "identities"}`;
 function givenLine(label, g) {
-  if (g === undefined) return h("div.idp-given", h("span.idp-statl", label), h("span.cap", "Reading…"));
+  if (g === undefined) return h("div.idp-given", h("span.idp-statl", label), h("span.cap", tr("Reading…")));
   if (g === null) return h("div.idp-given", h("span.idp-statl", label), failedLine());
-  if (!g.people) return h("div.idp-given", h("span.idp-statl", label), h("span.idp-givenv", "None yet"));
-  return h("div.idp-given", h("span.idp-statl", label), h("span.idp-givenv", h("b", `${g.more ? "At least " : ""}${whole(g.total)}`), ` to ${peopleWords(g)}`));
+  if (!g.people) return h("div.idp-given", h("span.idp-statl", label), h("span.idp-givenv", tr("None yet")));
+  return h("div.idp-given", h("span.idp-statl", label), h("span.idp-givenv", h("b", `${g.more ? tr("At least ") : ""}${whole(g.total)}`), ` to ${peopleWords(g)}`));
 }
 
 export function render(ctx, data) {
@@ -360,23 +361,23 @@ export function render(ctx, data) {
   const level = levelCard(ctx);
   // REP by category: the six largest, the rest behind All categories
   const row = (c) => h("tr", h("th", { scope: "row" }, c.name), h("td.idp-num", whole(c.total)), h("td.idp-num.idp-dim", whole(c.raters)));
-  const head = () => h("thead", h("tr", h("th", { scope: "col" }, "Category"), h("th.idp-num", { scope: "col" }, "REP"), h("th.idp-num", { scope: "col" }, "Raters")));
+  const head = () => h("thead", h("tr", h("th", { scope: "col" }, tr("Category")), h("th.idp-num", { scope: "col" }, "REP"), h("th.idp-num", { scope: "col" }, tr("Raters"))));
   // the identity's own total first: All categories, its raters counted once
-  const allRow = () => h("tr.idp-all", h("th", { scope: "row" }, "All categories"), h("td.idp-num", whole(R.all.total)), h("td.idp-num", who && who.people ? whole(who.n) : "–"));
-  const cats = T === undefined ? h("p.cap", "Reading…")
+  const allRow = () => h("tr.idp-all", h("th", { scope: "row" }, tr("All categories")), h("td.idp-num", whole(R.all.total)), h("td.idp-num", who && who.people ? whole(who.n) : "–"));
+  const cats = T === undefined ? h("p.cap", tr("Reading…"))
     : isFailed(T) ? failedLine()
       : R.rep.length ? [h("table.idp-cats", head(), h("tbody", allRow(), R.rep.slice(0, 6).map(row))),
-        R.rep.length > 6 ? h("details.idp-more", { "data-key": "idp-cats" }, h("summary", `The other ${R.rep.length - 6} categories`), h("table.idp-cats", head(), h("tbody", R.rep.slice(6).map(row)))) : null,
+        R.rep.length > 6 ? h("details.idp-more", { "data-key": "idp-cats" }, h("summary", tr`The other ${R.rep.length - 6} categories`), h("table.idp-cats", head(), h("tbody", R.rep.slice(6).map(row)))) : null,
         who ? h("p.cap.m0.idp-once", who.people ? ONCE : ratingsNote(who.n)) : null]
-        : h("p.cap.m0", "No REP yet.");
+        : h("p.cap.m0", tr("No REP yet."));
   // Give REP or NIC (Identity's own screen): on your own page to anyone, on
   // another identity's page to it, by its handle
   const S = ctx.S || {};
   const can = ctx.can && !!ctx.idv && !!ctx.idv.mine && opsOpen(S, "RATING_SET");
-  const rate = !can ? null : ctx.mine ? btn("Give REP or NIC", { href: RATE_PATH, cls: "btn-sm btn-ghost" })
-    : id.handle ? btn(`Rate ${id.handle}`, { cls: "btn-sm btn-ghost", on: () => { const F = S.idf || (S.idf = { wallet: null, account: null, phase: "idle", msg: null, req: 0, form: {}, target: null, hold: null, ask: {} }); Object.assign(F, { phase: "idle", msg: null, form: { who: id.handle } }); ctx.go(RATE_PATH); } }) : null;
+  const rate = !can ? null : ctx.mine ? btn(tr("Give REP or NIC"), { href: RATE_PATH, cls: "btn-sm btn-ghost" })
+    : id.handle ? btn(tr`Rate ${id.handle}`, { cls: "btn-sm btn-ghost", on: () => { const F = S.idf || (S.idf = { wallet: null, account: null, phase: "idle", msg: null, req: 0, form: {}, target: null, hold: null, ask: {} }); Object.assign(F, { phase: "idle", msg: null, form: { who: id.handle } }); ctx.go(RATE_PATH); } }) : null;
   const given = h("div.idp-givens",
-    h("h3.idp-h3", "Given to others"),
+    h("h3.idp-h3", tr("Given to others")),
     givenLine("REP", givenOf(data.givenRep)),
     givenLine("NIC", givenOf(data.givenNic)),
     rate ? h("p.idp-rate", rate) : null);
@@ -384,9 +385,9 @@ export function render(ctx, data) {
     // the figures themselves are on the ring card above (TDH, REP, NIC):
     // Standing opens with the way to the next level
     level,
-    coming("TDH a day"),
-    h("div.idp-repcats", h("h3.idp-h3", "REP by category"), cats),
+    coming(tr("TDH a day")),
+    h("div.idp-repcats", h("h3.idp-h3", tr("REP by category")), cats),
     given,
-    h("details.idp-what", { "data-key": "idp-what" }, h("summary", "What these are"),
+    h("details.idp-what", { "data-key": "idp-what" }, h("summary", tr("What these are")),
       h("dl", WHAT.map(([k, v]) => h("div", h("dt", k), h("dd", v))))));
 }

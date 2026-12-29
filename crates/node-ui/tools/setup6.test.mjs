@@ -148,7 +148,7 @@ test("the key step: one line per card, B25's disclosure behind Who can use it, t
   // 14 Nov: one fold a card, the most a copy can do inside Who can
   // use it, and How keys work inside the card
   assert.match(open(side), /^What this key can do It can't move NFTs or funds, and it isn't your wallet\. Who can use it It signs your identity's daily TDH result, once your wallet authorizes it\. How keys work$/);
-  assert.match(textOf(side), /Who can use it Its password sits in a file beside it, so the validator starts by itself\. Anyone who uses this computer could copy the key\. Only a copy of the key signing somewhere else can do harm\. ?The most a copy can do is sign two results for one day\./);
+  assert.match(textOf(side), /Who can use it Its password sits in a file beside it, so the validator starts by itself\. Anyone who uses this computer could copy the key\. Keep access to it private\. ?A copy of your key could sign a different TDH result for the same day\./);
   const made = state(status({ today: T, history: "NONE", cycles: [rec(T, "OPEN")], pending: ["GRANT"] }));
   const m = U.lockKey(made, actions());
   const col = all(m.main, ".rise.d3")[0];

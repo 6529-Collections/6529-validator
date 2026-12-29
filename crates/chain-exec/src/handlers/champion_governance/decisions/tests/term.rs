@@ -4,7 +4,7 @@ use super::*;
 
 #[test]
 fn aligned_grant_is_not_an_independent_approval_of_a_key_or_an_act() {
-    for version in [19, 20] {
+    for version in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
         let p = profile(version);
         let (mut s, list) = setup(5, &p);
         context(&p, &list, |cx| {
@@ -48,7 +48,7 @@ fn a_term_is_thirty_days_from_release_and_never_extends_a_grant() {
 
 #[test]
 fn revoked_public_grant_or_key_after_a_pause_cannot_resume_a_payment() {
-    for version in [19, 20] {
+    for version in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
         let p = pending_capacity_fixture(version);
         let (mut s, list) = setup(5, &p);
         context(&p, &list, |cx| {

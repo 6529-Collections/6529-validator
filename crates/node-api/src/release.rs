@@ -23,20 +23,20 @@ pub struct ReleaseCheckpoint {
 }
 
 /// This release's checkpoint (security review M1): the finalized beacon block
-/// root of epoch 497,435 (slot 15,917,920, 2026-12-21 07:44 UTC). When the
+/// root of epoch 498,979 (slot 15,967,328, 2026-12-28 04:25 UTC). When the
 /// release was cut, 6529 and Lodestar reported it finalized and canonical and
 /// served the same light-client bootstrap for it
 /// (packaging/scripts/beacon_checkpoint.py write), and `eth`'s light client
 /// followed it to the latest finality (crates/eth/tests/live.rs with
 /// `ETH_CHECKPOINT`). It is good for the weak-subjectivity period, 3,532
-/// epochs: a fresh node can start from it until 2027-01-06 00:35 UTC. A node
+/// epochs: a fresh node can start from it until 2027-01-12 21:17 UTC. A node
 /// with no saved light-client state starts here unless `[ethereum]
 /// checkpoint` names another root; one beacon server must still confirm it
 /// (the binary vouches for the root; the confirmation catches a release cut
 /// on another chain).
 pub const RELEASE_CHECKPOINT: Option<ReleaseCheckpoint> = Some(ReleaseCheckpoint {
-    root: "0xe34d204a66735a19a357d8b811c58e0f57de6e80804085d5b3faf0bce65e5b66",
-    slot: 15_917_920,
+    root: "0x3262451abba784c2d7060f5e8ab4c6e54c9957f38843efde97863ade270edac0",
+    slot: 15_967_328,
 });
 
 /// Mainnet's beacon genesis (Unix seconds), as the light client has it.

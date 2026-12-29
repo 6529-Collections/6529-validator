@@ -193,10 +193,6 @@ pub fn config_from_flags(p: &Parsed, firmware: &str, kept: Option<Mode>) -> Res<
         // machines (the default's join would write `\` on Windows).
         None => PathBuf::from("secrets/password"),
     };
-    if c.network == NetworkChoice::Devnet {
-        // A devnet is local: its nodes find each other on loopback.
-        c.compare.enabled = false;
-    }
     c.validate().map_err(|e| Fail::usage(format!("the configuration does not validate:\n{e}")))?;
     Ok((c, chosen))
 }
@@ -216,7 +212,6 @@ pub fn layout(data: &DataDir) -> Vec<(PathBuf, bool)> {
         (data.eth(), false),
         (r.join("tor"), true),
         (r.join("p2p"), true),
-        (r.join("compare"), false),
         (data.logs(), false),
         (r.join("run"), true),
     ]

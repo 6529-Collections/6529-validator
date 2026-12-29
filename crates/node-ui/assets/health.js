@@ -1,3 +1,4 @@
+import { tr } from "./language.js";
 // The network's health at the top of the Network page (rc.18, from
 // History's "The last days": "accounts, validators and TDH signing are
 // important network health stats, should have a high-level position not
@@ -87,12 +88,12 @@ export function tileQual(of, M) {
 export function tileLine(now, before, M, show) {
   const when = M.lead === M.today ? "yesterday" : "the day before";
   const line = now == null ? null
-    : before === null ? "First day"
-    : before === "gap" ? `No figure for ${when}`
-    : before[0] == null ? `No figure for ${when}`
+    : before === null ? tr("First day")
+    : before === "gap" ? tr`No figure for ${when}`
+    : before[0] == null ? tr`No figure for ${when}`
     : M.open ? `${show(before[0])} ${when}`
-    : show(now) === show(before[0]) ? `Same as ${when}`
-    : `${now > before[0] ? "Up" : "Down"} from${NB}${show(before[0])} ${when}`;
+    : show(now) === show(before[0]) ? tr`Same as ${when}`
+    : tr`${now > before[0] ? "Up" : "Down"} from${NB}${show(before[0])} ${when}`;
   const rep = M.last && M.last.reported ? "as other validators report" : null;
   const s = [line, rep].filter(Boolean).join(" · ");
   return s ? s.charAt(0).toUpperCase() + s.slice(1) : null;
@@ -137,7 +138,7 @@ function chainTile(C) {
   const big = C.share != null ? pct1(C.share) : "–";
   if (C.state !== "live") return tile("hchain", "6529 chain", big, null, words[C.state] || "Not running", null);
   return tile("hchain", "6529 chain", big, null, "Slots with a block",
-    C.lag != null ? h("p.hline2", `Final block ${minutes(C.lag)}${NB}min behind${C.usual || !C.typical ? "" : `, usually ${minutes(C.typical)}`}`) : null);
+    C.lag != null ? h("p.hline2", tr`Final block ${minutes(C.lag)}${NB}min behind${C.usual || !C.typical ? "" : `, usually ${minutes(C.typical)}`}`) : null);
 }
 
 // The block, or nothing before this computer holds a figure of the lead
@@ -156,7 +157,7 @@ export function healthBlock(M, here = "this computer") {
   // "of N" only where N is the day's whole roster as the page counts it
   // (rc.26: "2 of 3 signed" under "7 validators from 6 accounts").
   const of = (n, w, all) => (n && (!M.size || n === all) ? `of ${fmt(n)} ${w}` : n ? w : null);
-  return h("section.card.health.mt24", { class: M.chain ? null : "three", "aria-label": "The network's signing" },
+  return h("section.card.health.mt24", { class: M.chain ? null : "three", "aria-label": tr("The network's signing") },
     // figures a holder scans, counted apart from the page's words
     // (docs/ui-words.md: rows of data)
     h("div.htiles", { "data-words": "data" },
@@ -164,5 +165,5 @@ export function healthBlock(M, here = "this computer") {
       tile("hkey", "Validators", num(L.keys), tileQual(L.keys == null ? null : of(L.ofKeys, "signed", M.size && M.size.validators), M), tileLine(L.keys, before("keys"), M, fmt), spark(v("keys"), maxOf("keys", "ofKeys"), { open: M.open })),
       tile("htdh", "TDH signed", pct1(L.tdh), L.tdh == null ? null : tileQual(null, M), tileLine(L.tdh, before("tdh"), M, pct1), spark(v("tdh"), 1, { mark: 2 / 3, open: M.open })),
       M.chain ? chainTile(M.chain) : null),
-    M.days.length > 1 ? h("p.cap.mt16", `The lines run from ${span}.${M.days.some((d) => d.missing) ? ` A gap is a day ${here} doesn't have.` : ""} The dashed line is 2/3 of the counted TDH.`) : null);
+    M.days.length > 1 ? h("p.cap.mt16", `The lines run from ${span}.${M.days.some((d) => d.missing) ? tr` A gap is a day ${here} doesn't have.` : ""} The dashed line is 2/3 of the counted TDH.`) : null);
 }

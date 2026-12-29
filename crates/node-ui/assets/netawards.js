@@ -1,3 +1,4 @@
+import { tr } from "./language.js";
 // Network awards (rc.18): what the whole 6529 chain paid, day by day, and
 // your account's part of it; how your part follows from your blocks and
 // votes; who earned; and the day's blocks. Open to everyone who can read
@@ -248,19 +249,19 @@ export function chips(S, v) {
   const out = [];
   const k = kindOf(v);
   if (k === "unrecorded") return out;
-  if (v.state === "open") out.push(h("span.tag.partial.na-chip", h("i.na-dash"), "So far"));
-  else if (v.state === "closing") out.push(h("span.tag.partial.na-chip", h("i.na-dash"), "Settling"));
-  else if (settledFinal(v)) out.push(h("span.tag.final.na-chip", icon("check", "gi"), "Settled"));
-  else out.push(h("span.tag.partial.na-chip", icon("clock", "gi"), "Settled, not final yet"));
+  if (v.state === "open") out.push(h("span.tag.partial.na-chip", h("i.na-dash"), tr("So far")));
+  else if (v.state === "closing") out.push(h("span.tag.partial.na-chip", h("i.na-dash"), tr("Settling")));
+  else if (settledFinal(v)) out.push(h("span.tag.final.na-chip", icon("check", "gi"), tr("Settled")));
+  else out.push(h("span.tag.partial.na-chip", icon("clock", "gi"), tr("Settled, not final yet")));
   const L = lumpOf(S, v);
-  if (k === "lump") out.push(h("span.tag.na-chip.walk", `Paid together for ${spanWords(L.first, L.last)}`));
-  else if (L && k === "inlump" && L.first < L.last) out.push(h("span.tag.na-chip.walk", `Paid together, ${spanShort(L.first, L.last)}`));
-  else if (L && k !== "inlump") out.push(h("a.tag.na-chip.walk", { href: pagePath(L.day), "data-nav": "" }, `Part paid with ${dayDate(L.day)}`));
-  if (v.paidFor && v.paidFor.first == null) out.push(h("span.tag.na-chip.none", "May include earlier days"));
-  if (v.rec.awards === "part") out.push(h("span.tag.na-chip.none", "Pay partly recorded"));
-  if (v.rec.blocks === "none" && v.paid) out.push(h("span.tag.na-chip.none", "Blocks not recorded"));
-  else if (v.rec.blocks === "part") out.push(h("span.tag.na-chip.none", "Blocks partly recorded"));
-  else if (v.rec.votes === "part") out.push(h("span.tag.na-chip.none", "Votes partly recorded"));
+  if (k === "lump") out.push(h("span.tag.na-chip.walk", tr`Paid together for ${spanWords(L.first, L.last)}`));
+  else if (L && k === "inlump" && L.first < L.last) out.push(h("span.tag.na-chip.walk", tr`Paid together, ${spanShort(L.first, L.last)}`));
+  else if (L && k !== "inlump") out.push(h("a.tag.na-chip.walk", { href: pagePath(L.day), "data-nav": "" }, tr`Part paid with ${dayDate(L.day)}`));
+  if (v.paidFor && v.paidFor.first == null) out.push(h("span.tag.na-chip.none", tr("May include earlier days")));
+  if (v.rec.awards === "part") out.push(h("span.tag.na-chip.none", tr("Pay partly recorded")));
+  if (v.rec.blocks === "none" && v.paid) out.push(h("span.tag.na-chip.none", tr("Blocks not recorded")));
+  else if (v.rec.blocks === "part") out.push(h("span.tag.na-chip.none", tr("Blocks partly recorded")));
+  else if (v.rec.votes === "part") out.push(h("span.tag.na-chip.none", tr("Votes partly recorded")));
   return out;
 }
 
@@ -268,16 +269,16 @@ export function chips(S, v) {
 export function netAwardsPage(S, A) {
   // under the Chain tab (nav key "chain")
   const top = { on: "chain" };
-  const wrap = (...kids) => ({ top, main: h("main#main.anim", { tabindex: "-1" }, h("div.wrap.na", kids)), tab: "chain", title: "Network awards" });
+  const wrap = (...kids) => ({ top, main: h("main#main.anim", { tabindex: "-1" }, h("div.wrap.na", kids)), tab: "chain", title: tr("Network awards") });
   const c = S.chain;
   const solo = (h1, line) => h("section.na-hero.na-solo", h("div.na-head", h("h1.h1", h1), h("p.na-line", line)));
-  if (c === null || S.netDays === null) return wrap(eyebrow(S), solo("Network awards aren't here yet.", c === null ? "This release of the validator doesn't run the 6529 chain." : "This validator's release doesn't keep the network's awards. An update brings them."));
-  if (c === undefined || S.netDays === undefined) return wrap(eyebrow(S), h("p.loading", "Reading the network's awards…"));
+  if (c === null || S.netDays === null) return wrap(eyebrow(S), solo("Network awards aren't here yet.", c === null ? tr("This release of the validator doesn't run the 6529 chain.") : tr("This validator's release doesn't keep the network's awards. An update brings them.")));
+  if (c === undefined || S.netDays === undefined) return wrap(eyebrow(S), h("p.loading", tr("Reading the network's awards…")));
   const list = S.netDays.days || [];
-  if (!list.length) return wrap(eyebrow(S), solo("The 6529 chain hasn't started yet.", "Its awards show here from its first day."));
+  if (!list.length) return wrap(eyebrow(S), solo("The 6529 chain hasn't started yet.", tr("Its awards show here from its first day.")));
   const d = shownDay(S);
   if (d == null || !list.some((x) => x.day === d)) {
-    return wrap(eyebrow(S), dayBar(S, A, d, null), solo("No such day on the chain.", `Its days run from ${dayDate(list[list.length - 1].day)} to ${dayDate(list[0].day)}.`));
+    return wrap(eyebrow(S), dayBar(S, A, d, null), solo("No such day on the chain.", tr`Its days run from ${dayDate(list[list.length - 1].day)} to ${dayDate(list[0].day)}.`));
   }
   const raw = S.netDay ? S.netDay[d] : undefined;
   const entry = list.find((x) => x.day === d);
@@ -287,15 +288,15 @@ export function netAwardsPage(S, A) {
     : readDay({ ...entry, keys: [] });
   const k = raw === undefined ? "reading" : kindOf(view);
   return wrap(eyebrow(S), dayBar(S, A, d, view),
-    k === "reading" ? h("p.loading", `Reading ${dayDate(d)}…`) : [hero(S, view, k), figure(S, view, k)],
+    k === "reading" ? h("p.loading", tr`Reading ${dayDate(d)}…`) : [hero(S, view, k), figure(S, view, k)],
     eachDay(S, A, d),
     k === "reading" || k === "unrecorded" ? null : [calc(S, view, k), whoEarned(S, A, view, k), blockLink(view)]);
 }
 
 function eyebrow(S) {
   const c = S.chain;
-  return h("div.na-eyebrow", h("span.label", "Network awards"), c && c.currency && c.currency.test ? h("span.tag.tagtest", "Test currency") : null,
-    youAcct(S) ? h("a.na-mine", { href: "/awards", "data-nav": "" }, "Your awards", icon("arrow", "gi")) : null);
+  return h("div.na-eyebrow", h("span.label", tr("Network awards")), c && c.currency && c.currency.test ? h("span.tag.tagtest", tr("Test currency")) : null,
+    youAcct(S) ? h("a.na-mine", { href: "/awards", "data-nav": "" }, tr("Your awards"), icon("arrow", "gi")) : null);
 }
 
 // ---------------------------------------------------------------- the day bar: the day before, the day, the day after; its state
@@ -305,7 +306,7 @@ function dayBar(S, A, d, v) {
   const step = (to, label, ic) => (to != null && first != null && to >= first && to <= last
     ? h("a.iconbtn.na-arrow", { href: pagePath(to), "data-nav": "", "aria-label": label, title: label }, icon(ic, "gi"))
     : h("span.iconbtn.na-arrow.dis", { role: "link", "aria-label": label, "aria-disabled": "true" }, icon(ic, "gi")));
-  return h("div.na-daybar", h("div.na-dp", step(d == null ? null : d - 1, "Day before", "left"), picker(S, A, d, first, last), step(d == null ? null : d + 1, "Day after", "right")),
+  return h("div.na-daybar", h("div.na-dp", step(d == null ? null : d - 1, tr("Day before"), "left"), picker(S, A, d, first, last), step(d == null ? null : d + 1, tr("Day after"), "right")),
     h("div.na-chips", chips(S, v)));
 }
 
@@ -333,7 +334,7 @@ function picker(S, A, d, first, last) {
   if (S.netPickFor !== d) { S.netPickFor = d; S.netPickMonth = null; }
   const days = dayFigures(S);
   const today = days.length && days[0].state === "open" ? days[0].day : null;
-  const label = d == null ? "–" : d === today ? "Today" : dayDate(d);
+  const label = d == null ? "–" : d === today ? tr("Today") : dayDate(d);
   const byDay = new Map(days.map((x) => [x.day, x]));
   const peak = dayPeak(days);
   const frac = (x) => (x == null ? 0 : Number((x * 1000n) / peak) / 1000);
@@ -374,14 +375,14 @@ function picker(S, A, d, first, last) {
     ? h("button.iconbtn.na-mo", { type: "button", "aria-label": word, title: word, onclick: () => { S.netPickMonth = to; if (A) A.rerender(); } }, icon(ic, "gi"))
     : h("span.iconbtn.na-mo.dis", { role: "button", "aria-label": word, "aria-disabled": "true" }, icon(ic, "gi")));
   return h("details.na-pick", { onkeydown: (e) => { if (e && e.key === "Escape") close({ currentTarget: e.target }); } },
-    h("summary.na-date", { "aria-label": `Pick a day. Now showing ${label}` }, icon("cal", "gi"), h("span", label), icon("caret", "gi na-caret")),
+    h("summary.na-date", { "aria-label": tr`Pick a day. Now showing ${label}` }, icon("cal", "gi"), h("span", label), icon("caret", "gi na-caret")),
     h("div.na-scrim", { onclick: close, "aria-hidden": "true" }),
-    h("div.na-pop.card", { role: "dialog", "aria-label": "Pick a day" },
+    h("div.na-pop.card", { role: "dialog", "aria-label": tr("Pick a day") },
       h("div.na-pophead", turn(prev, "Month before", "left"), h("b", month != null ? monthWord(month) : ""), turn(next, "Month after", "right"),
-        h("span.na-pkey", h("i.na-sw.n"), "Network", youAcct(S) ? [h("i.na-sw.me"), "You"] : null),
-        closeButton("Close", close)),
+        h("span.na-pkey", h("i.na-sw.n"), tr("Network"), youAcct(S) ? [h("i.na-sw.me"), tr("You")] : null),
+        closeButton(tr("Close"), close)),
       h("div.na-pgrid", ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((w) => h("span.na-pw", w)), cells),
-      h("div.na-popfoot", h("span", first != null ? `The chain's first day was ${dayDate(first)}.` : ""), today != null && today !== d ? h("a", { href: pagePath(today), "data-nav": "" }, "Go to today") : null)));
+      h("div.na-popfoot", h("span", first != null ? tr`The chain's first day was ${dayDate(first)}.` : ""), today != null && today !== d ? h("a", { href: pagePath(today), "data-nav": "" }, tr("Go to today")) : null)));
 }
 const monthWord = (n) => { const t = new Date(n * 86400000); return `${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][t.getUTCMonth()]} ${t.getUTCFullYear()}`; };
 
@@ -394,22 +395,22 @@ function hero(S, v, k) {
   let head;
   if (k === "paid" || k === "lump") {
     const part = partWord(v);
-    head = [h("p.na-k", part === "so far" ? "The network earned so far" : part === "part" ? "The network earned, part of the day" : "The network earned"),
+    head = [h("p.na-k", part === "so far" ? tr("The network earned so far") : part === "part" ? tr("The network earned, part of the day") : tr("The network earned")),
       h("p.na-big", h("span", shown(v.paid.total)), h("span.cur", cur)),
       line(k === "lump" ? null : blocksIn(v), v.earners ? `${plural(v.earners.accounts, "wallet")} earned${part === "so far" ? " so far" : ""}` : null)];
   } else if (k === "sofar") {
     const open = v.state === "open";
-    head = [h("p.na-k", open ? "Today so far" : "Settling"),
-      h("p.na-big", h("span", fmt(v.blocks)), h("span.cur", v.blocks === 1 ? "block" : "blocks")),
+    head = [h("p.na-k", open ? tr("Today so far") : tr("Settling")),
+      h("p.na-big", h("span", fmt(v.blocks)), h("span.cur", v.blocks === 1 ? tr("block") : tr("blocks"))),
       line(v.votes && v.votes.count != null ? plural(v.votes.count, "vote") : null, open ? `paid at ${settlesAt(S)} tomorrow` : "being paid now")];
   } else if (k === "inlump") {
     const L = lumpOf(S, v);
-    head = [h("p.na-k", forDay), h("p.na-big.words", `Paid with ${dayDate(L.day)}`),
-      line(blocksIn(v), h("a", { href: pagePath(L.day), "data-nav": "" }, `See ${dayDate(L.day)}`))];
+    head = [h("p.na-k", forDay), h("p.na-big.words", tr`Paid with ${dayDate(L.day)}`),
+      line(blocksIn(v), h("a", { href: pagePath(L.day), "data-nav": "" }, tr`See ${dayDate(L.day)}`))];
   } else if (k === "unrecorded") {
-    head = [h("p.na-k", forDay), h("p.na-big.words", "Not recorded"), line("This validator has no record of it.")];
+    head = [h("p.na-k", forDay), h("p.na-big.words", tr("Not recorded")), line("This validator has no record of it.")];
   } else {
-    head = [h("p.na-k", forDay), h("p.na-big.words", "No paid figure"), line(blocksIn(v))];
+    head = [h("p.na-k", forDay), h("p.na-big.words", tr("No paid figure")), line(blocksIn(v))];
   }
   return h("section.na-hero", h("div.na-head", head), youCard(S, v, k));
 }
@@ -418,24 +419,24 @@ function hero(S, v, k) {
 function youCard(S, v, k) {
   const y = youOf(S, v);
   if (!y || k === "unrecorded") return null;
-  const label = h("span.na-k", h("b.you", "You"), h("span.mono", short(y.account)));
+  const label = h("span.na-k", h("b.you", tr("You")), h("span.mono", short(y.account)));
   if (k === "paid" || k === "lump") {
     const got = y.paid ? y.paid.total : 0n;
     const part = partWord(v);
     // part paid and none of it yours yet: not "nothing", not a 0.00
     // no blocks or votes recorded for you: nothing to pay, when they were recorded
     const idle = y.none && v.rec.blocks === "all" && v.rec.votes === "all";
-    if (got === 0n && part === "so far" && !idle) return h("div.na-you", label, h("p.na-ybig.words", "Not paid yet"), y.none ? null : h("p.na-yline", `${plural(y.blocks || 0, "block")} · ${plural(y.votes || 0, "vote")}`));
-    if (got === 0n && part === "part" && !idle) return h("div.na-you", label, h("p.na-ybig.words", v.paidWith.length ? `Paid with ${dayDate(v.paidWith[0])}` : "Not recorded here"));
+    if (got === 0n && part === "so far" && !idle) return h("div.na-you", label, h("p.na-ybig.words", tr("Not paid yet")), y.none ? null : h("p.na-yline", `${plural(y.blocks || 0, "block")} · ${plural(y.votes || 0, "vote")}`));
+    if (got === 0n && part === "part" && !idle) return h("div.na-you", label, h("p.na-ybig.words", v.paidWith.length ? tr`Paid with ${dayDate(v.paidWith[0])}` : tr("Not recorded here")));
     const place = `${ord(y.rank)} of ${fmt(v.accounts.filter((a) => a.paid && a.paid.total > 0n).length)}`;
     return h("div.na-you", label, h("p.na-ybig", shown(got)),
-      h("p.na-yline", got === 0n ? "Nothing this day." : !part ? `${place} · ${pctOf(got, v.paid.total)} of ${k === "lump" ? "those days" : "the day"}` : part === "so far" ? `${place} so far` : place),
-      got > 0n ? h("a.na-ylink", { href: "#calc", onclick: openCalc }, "How it was calculated", icon("down", "gi")) : null);
+      h("p.na-yline", got === 0n ? tr("Nothing this day.") : !part ? `${place} · ${pctOf(got, v.paid.total)} of ${k === "lump" ? "those days" : "the day"}` : part === "so far" ? tr`${place} so far` : place),
+      got > 0n ? h("a.na-ylink", { href: "#calc", onclick: openCalc }, tr("How it was calculated"), icon("down", "gi")) : null);
   }
   if (v.rec.blocks === "none") return null;
   const open = k === "sofar" && v.state === "open";
   return h("div.na-you", label, h("p.na-ybig", `${fmt(y.blocks)} ${y.blocks === 1 ? "block" : "blocks"}`),
-    h("p.na-yline", y.none ? (open ? "Nothing yet today." : "Nothing this day.") : `${plural(y.votes || 0, "vote")}${open ? " so far" : ""} · ${pctOf(y.voteWeight, v.votes && v.votes.weight)} of vote weight`));
+    h("p.na-yline", y.none ? (open ? tr("Nothing yet today.") : tr("Nothing this day.")) : `${plural(y.votes || 0, "vote")}${open ? " so far" : ""} · ${pctOf(y.voteWeight, v.votes && v.votes.weight)} of vote weight`));
 }
 // "How it was calculated": open the calculation and go to it
 function openCalc(e) {
@@ -465,12 +466,12 @@ function figure(S, v, k) {
   const half = (sd) => h("div.na-half",
     h("div.na-halfhead", h("span", sd.name), sd.word ? h("b", sd.word(sd.total)) : null, paid ? h("span.na-halfpct", pctOf(sd.total, whole)) : null),
     mosaic(S, v, sd, false), mosaic(S, v, sd, true));
-  const cap = paid ? (partWord(v) === "so far" ? "Who is paid so far" : "Who earned it") : k === "sofar" && v.state === "open" ? "Who is earning today" : "Who made blocks and voted";
+  const cap = paid ? (partWord(v) === "so far" ? tr("Who is paid so far") : tr("Who earned it")) : k === "sofar" && v.state === "open" ? tr("Who is earning today") : tr("Who made blocks and voted");
   return h("figure.card.na-fig",
     h("div.na-fighead", h("figcaption.na-cap", cap),
-      h("div.na-legend", youAcct(S) && v.accounts.some((a) => isYou(S, a.account) && (sides[0].of(a) > 0n || sides[1].of(a) > 0n)) ? [h("span", h("i.na-sw.me"), "You"), h("span", h("i.na-sw.tm"), "Other wallets")] : h("span", h("i.na-sw.tm"), "Wallets"))),
+      h("div.na-legend", youAcct(S) && v.accounts.some((a) => isYou(S, a.account) && (sides[0].of(a) > 0n || sides[1].of(a) > 0n)) ? [h("span", h("i.na-sw.me"), tr("You")), h("span", h("i.na-sw.tm"), tr("Other wallets"))] : h("span", h("i.na-sw.tm"), tr("Wallets")))),
     h("div.na-tm", sides.map(half)),
-    h("p.na-figfoot", paid ? "Each tile is a wallet, sized by what it was paid." : "Each tile is a wallet, sized by its blocks or its vote weight."));
+    h("p.na-figfoot", paid ? tr("Each tile is a wallet, sized by what it was paid.") : tr("Each tile is a wallet, sized by its blocks or its vote weight.")));
 }
 
 // The squarified treemap (Bruls, Huizing and van Wijk): tiles near square,
@@ -549,13 +550,13 @@ function eachDay(S, A, d) {
     const cells = x.state === "open" ? words("Not paid yet")
       : x.paidWith.length && x.earned == null ? words(`Paid with ${dayDate(x.paidWith[0])}`, `Paid with ${dayDate(x.paidWith[0]).slice(4)}`)
       : x.earned == null ? words(x.rec.awards === "none" ? "Not recorded" : x.state === "closing" ? "Settling" : "No paid figure")
-      : [h("td.num", shown(x.earned), x.part ? h("span.lowmark", x.state !== "settled" ? "so far" : "part") : null, you && x.you != null ? h("span.ph-show.na-ymob", shown(x.you)) : null),
+      : [h("td.num", shown(x.earned), x.part ? h("span.lowmark", x.state !== "settled" ? tr("so far") : "part") : null, you && x.you != null ? h("span.ph-show.na-ymob", shown(x.you)) : null),
         you ? h("td.num.you.ph-hide", x.you == null ? h("span.dim", "–") : shown(x.you)) : null];
     return h("tr", { class: `${x.day === d ? "on" : ""}${x.state === "open" ? " today" : ""}`.trim() || null },
       h("td", h("a", { href: pagePath(x.day), "data-nav": "", "aria-current": x.day === d ? "date" : null }, h("b", dayDate(x.day))),
-        x.state === "open" ? h("span.lowmark", "today") : x.lump ? h("span.lowmark", `paid for ${spanShort(x.paidFor.first, x.paidFor.last)}`) : x.earlier ? h("span.lowmark", "may include earlier days") : null),
+        x.state === "open" ? h("span.lowmark", "today") : x.lump ? h("span.lowmark", tr`paid for ${spanShort(x.paidFor.first, x.paidFor.last)}`) : x.earlier ? h("span.lowmark", tr("may include earlier days")) : null),
       cells,
-      h("td.num.ph-hide", x.blocks == null ? h("span.dim", "–") : x.state === "open" ? `${fmt(x.blocks)} so far` : `${fmt(x.blocks)} of ${fmt(x.slots)}`));
+      h("td.num.ph-hide", x.blocks == null ? h("span.dim", "–") : x.state === "open" ? tr`${fmt(x.blocks)} so far` : tr`${fmt(x.blocks)} of ${fmt(x.slots)}`));
   };
   // a mark is in the legend where its chart draws it: wide, narrow or both
   const wide = chartDays(days, d, false), narrow = chartDays(days, d, true);
@@ -563,18 +564,18 @@ function eachDay(S, A, d) {
     const w = wide.some(f), n = narrow.some(f);
     return w || n ? h(`span${w && n ? "" : w ? ".ph-hide" : ".ph-show"}`, h(`i.${cls}`), t) : null;
   };
-  return h("section.section.na-days", h("span.label", "Each day"), h("div.card.daycard",
-    h("div.dayhead", h("div.legend", h("span", h("i.e"), "Network earned"), you ? h("span", h("i.r"), "You") : null,
-      mark((x) => x.state === "open", "t", [h("span.ph-hide", "Today, not paid yet"), h("span.ph-show", "Today")]),
+  return h("section.section.na-days", h("span.label", tr("Each day")), h("div.card.daycard",
+    h("div.dayhead", h("div.legend", h("span", h("i.e"), tr("Network earned")), you ? h("span", h("i.r"), tr("You")) : null,
+      mark((x) => x.state === "open", "t", [h("span.ph-hide", tr("Today, not paid yet")), h("span.ph-show", tr("Today"))]),
       mark((x) => x.part && x.state !== "settled", "s", "So far"),
-      mark((x) => x.paidWith.length && x.earned == null, "l", [h("span.ph-hide", "Paid with a later day"), h("span.ph-show", "Paid later")]),
+      mark((x) => x.paidWith.length && x.earned == null, "l", [h("span.ph-hide", tr("Paid with a later day")), h("span.ph-show", tr("Paid later"))]),
       mark((x) => x.earned == null && x.rec.awards === "none" && !x.paidWith.length && x.state === "settled", "n", "Not recorded")),
-      h("span.cap.ph-hide", "Pick a day to open it.")),
+      h("span.cap.ph-hide", tr("Pick a day to open it."))),
     dayChart(days, d, go, false), dayChart(days, d, go, true),
     h("table.table.daytable.na-daytable", { "data-words": "data" },
-      h("thead", h("tr", h("th", "Day"), h("th.num", h("span.ph-hide", "Network earned"), you ? h("span.ph-show", "Network and ", h("span.you", "you")) : h("span.ph-show", "Network")), you ? h("th.num.ph-hide", "You") : null, h("th.num.ph-hide", "Blocks"))),
+      h("thead", h("tr", h("th", tr("Day")), h("th.num", h("span.ph-hide", tr("Network earned")), you ? h("span.ph-show", tr("Network and "), h("span.you", "you")) : h("span.ph-show", tr("Network"))), you ? h("th.num.ph-hide", tr("You")) : null, h("th.num.ph-hide", tr("Blocks")))),
       h("tbody", rows.map(row))),
-    days.length > SHOWN_DAYS ? h("button.linkbtn.showall", { type: "button", "aria-expanded": all ? "true" : "false", onclick: () => { S.netAllDays = !all; if (A) A.rerender(); } }, all ? `Show ${SHOWN_DAYS} days` : `Show all ${days.length} days`) : null));
+    days.length > SHOWN_DAYS ? h("button.linkbtn.showall", { type: "button", "aria-expanded": all ? "true" : "false", onclick: () => { S.netAllDays = !all; if (A) A.rerender(); } }, all ? tr`Show ${SHOWN_DAYS} days` : tr`Show all ${days.length} days`) : null));
 }
 
 // The days a chart draws, oldest to newest: up to 60 wide, two weeks on a
@@ -619,7 +620,7 @@ function dayChart(days, d, go, narrow) {
       if (e > max) parts.push(s("path", { class: "dc-break", d: `M${f2(x0 - 2)} ${f2(top + 9)}l${f2(bw + 4)} -4M${f2(x0 - 2)} ${f2(top + 14)}l${f2(bw + 4)} -4` }));
     }
     const words = x.earned != null ? `${shown(x.earned)}${x.lump ? `, paid for ${spanWords(x.paidFor.first, x.paidFor.last)}` : x.part ? (x.state !== "settled" ? " so far" : ", part of the day") : ""}`
-      : x.state === "open" ? "not paid yet" : x.state === "closing" ? "settling" : x.paidWith.length ? `paid with ${dayDate(x.paidWith[0])}` : x.rec.awards === "none" ? "not recorded" : "no paid figure";
+      : x.state === "open" ? tr("not paid yet") : x.state === "closing" ? "settling" : x.paidWith.length ? tr`paid with ${dayDate(x.paidWith[0])}` : x.rec.awards === "none" ? "not recorded" : "no paid figure";
     // the whole slot is the link, so a thin bar is easy to hit
     kids.push(s("a", { class: "dc-day", href: pagePath(x.day), onclick: go(x.day), "aria-label": `${dayDate(x.day)}: ${words}` },
       s("rect", { class: "dc-hit", x: f2(left + i * sw), y: 0, width: f2(sw), height: base + 4 }), parts, s("title", {}, `${dayDate(x.day)}: ${words}`)));
@@ -648,7 +649,7 @@ function dayChart(days, d, go, narrow) {
   if (ai >= 0) want(Math.min(W - textW(dword, 12, true) / 2, Math.max(left + textW(dword, 12, true) / 2, cx(ai))), dword, "on", "middle");
   if (n && list[n - 1].state === "open" && list[n - 1].day !== d) want(W, "Today", "now", "end");
   if (n) want(left, dayDate(list[0].day).slice(4), "", "start");
-  return s("svg", { class: `dc na-dc ${narrow ? "fig-n" : "fig-w"}`, viewBox: `0 0 ${W} ${H}`, role: "group", "aria-label": "Each day: what the network earned, and your part" }, kids);
+  return s("svg", { class: `dc na-dc ${narrow ? "fig-n" : "fig-w"}`, viewBox: `0 0 ${W} ${H}`, role: "group", "aria-label": tr("Each day: what the network earned, and your part") }, kids);
 }
 function niceStep(x) {
   const p = 10 ** Math.floor(Math.log10(Math.max(x, 1e-9)));
@@ -670,27 +671,27 @@ function calc(S, v, k) {
   const holds = sharesHold(v);
   const op = (t) => h("span.op", t);
   const part = partWord(v);
-  const steps = [{ t: k === "lump" ? ["What the network was paid for ", nw(spanWords(v.paidFor.first, v.paidFor.last))] : part === "so far" ? "What the network was paid so far" : part ? "What the network was paid, part of the day" : "What the network was paid",
-    note: "Part for making blocks, part for voting.", f: [shown(v.paid.blocks), op("+"), shown(v.paid.votes)], r: shown(v.paid.total) }];
+  const steps = [{ t: k === "lump" ? [tr("What the network was paid for "), nw(spanWords(v.paidFor.first, v.paidFor.last))] : part === "so far" ? tr("What the network was paid so far") : part ? tr("What the network was paid, part of the day") : tr("What the network was paid"),
+    note: tr("Part for making blocks, part for voting."), f: [shown(v.paid.blocks), op("+"), shown(v.paid.votes)], r: shown(v.paid.total) }];
   let missing = false;
   if (subject) {
     const bOk = holds && lineHolds(subject.blocks, v.blocks, v.paid.blocks, subject.paid.blocks);
     const vOk = holds && lineHolds(subject.voteWeight, v.votes && v.votes.weight, v.paid.votes, subject.paid.votes);
     missing = holds && (!bOk || !vOk);
-    steps.push({ t: "Your blocks", note: bOk ? "Every block made is paid the same." : null, bar: bOk ? fracBar(BigInt(subject.blocks), BigInt(v.blocks)) : null,
+    steps.push({ t: tr("Your blocks"), note: bOk ? tr("Every block made is paid the same.") : null, bar: bOk ? fracBar(BigInt(subject.blocks), BigInt(v.blocks)) : null,
       f: bOk ? [nw(`${fmt(subject.blocks)} of ${fmt(v.blocks)} blocks`), op("×"), shown(v.paid.blocks)] : [], r: shown(subject.paid.blocks) });
-    steps.push({ t: "Your votes", note: vOk ? "Each vote is paid by its weight." : null, bar: vOk ? fracBar(subject.voteWeight, v.votes.weight) : null,
+    steps.push({ t: tr("Your votes"), note: vOk ? tr("Each vote is paid by its weight.") : null, bar: vOk ? fracBar(subject.voteWeight, v.votes.weight) : null,
       f: vOk ? [nw(`${bigFmt(subject.voteWeight)} of ${bigFmt(v.votes.weight)}`), " vote weight", op("×"), shown(v.paid.votes)] : [], r: shown(subject.paid.votes) });
-    steps.push({ t: part === "so far" ? "You earned so far" : "You earned", sum: true, note: "Each key's part is rounded down.", f: [shown(subject.paid.blocks), op("+"), shown(subject.paid.votes)], r: shown(subject.paid.total) });
+    steps.push({ t: part === "so far" ? tr("You earned so far") : tr("You earned"), sum: true, note: tr("Each key's part is rounded down."), f: [shown(subject.paid.blocks), op("+"), shown(subject.paid.votes)], r: shown(subject.paid.total) });
   }
-  const title = subject ? `How your ${shown(subject.paid.total)}${part === "so far" ? " so far" : ""} was calculated` : `How the ${shown(v.paid.total)} was shared`;
+  const title = subject ? tr`How your ${shown(subject.paid.total)}${part === "so far" ? " so far" : ""} was calculated` : tr`How the ${shown(v.paid.total)} was shared`;
   const none = v.rec.blocks === "none" || v.rec.votes === "none";
   const foot = k === "lump" ? [nw(spanWords(v.paidFor.first, v.paidFor.last)), " were paid together, so this shows only what was paid."]
-    : part === "so far" ? "Not all of the day is paid yet, so this shows only what was paid so far."
-    : part ? (v.rec.awards !== "all" ? "Only part of the day's pay is recorded here, so this shows only what was paid." : ["Part of the day's pay is on ", nw(dayDate(v.paidWith[0])), ", so this shows only what was paid here."])
-    : missing ? "Part of your pay isn't a share of the day's blocks or votes, so a line shows only what was paid."
-    : !holds ? `This day's blocks and votes weren't ${none ? "" : "all "}recorded, so this shows only what was paid.`
-    : subject ? "The same rule for every wallet: open any wallet under Who earned." : "Open any wallet under Who earned for its share.";
+    : part === "so far" ? tr("Not all of the day is paid yet, so this shows only what was paid so far.")
+    : part ? (v.rec.awards !== "all" ? tr("Only part of the day's pay is recorded here, so this shows only what was paid.") : [tr("Part of the day's pay is on "), nw(dayDate(v.paidWith[0])), ", so this shows only what was paid here."])
+    : missing ? tr("Part of your pay isn't a share of the day's blocks or votes, so a line shows only what was paid.")
+    : !holds ? tr`This day's blocks and votes weren't ${none ? "" : "all "}recorded, so this shows only what was paid.`
+    : subject ? tr("The same rule for every wallet: open any wallet under Who earned.") : tr("Open any wallet under Who earned for its share.");
   return h("details#calc.card.na-calc", { "data-key": "na:calc" },
     h("summary", h("span.na-calct", title), h("span.na-calcm", icon("caret", "gi"))),
     h("ol.na-steps", steps.map((st, n) => h(`li${st.sum ? ".sum" : ""}`,
@@ -714,9 +715,9 @@ function whoEarned(S, A, v, k) {
   const paid = k === "paid" || k === "lump";
   const list = paid ? v.accounts.filter((a) => a.paid && a.paid.total > 0n) : v.accounts;
   const open = k === "sofar" && v.state === "open";
-  const title = paid ? (partWord(v) === "so far" ? "Who is paid so far" : "Who earned") : open ? "Who is earning" : "Who made blocks and voted";
+  const title = paid ? (partWord(v) === "so far" ? tr("Who is paid so far") : tr("Who earned")) : open ? tr("Who is earning") : tr("Who made blocks and voted");
   if (!list.length) return h("section.section.na-earners", h("div.na-sechead", h("h2.na-h2", title)), h("div.card", h("p.small.dim.m0.na-empty",
-    !paid && v.rec.blocks === "none" ? "This day's blocks and votes weren't recorded." : open ? "No blocks or votes yet today." : "No wallet earned on this day.")));
+    !paid && v.rec.blocks === "none" ? tr("This day's blocks and votes weren't recorded.") : open ? tr("No blocks or votes yet today.") : tr("No wallet earned on this day."))));
   const all = !!S.netAllAccounts;
   const rows = list.slice(0, all ? list.length : SHOWN_ACCOUNTS);
   const keyN = paid && v.earners ? v.earners.keys : list.reduce((x, a) => x + a.keys.length, 0);
@@ -726,15 +727,15 @@ function whoEarned(S, A, v, k) {
   const share = paid && !partOf(v);
   const cols = paid ? `na-arow${counts ? "" : " nocount"}${share ? "" : " noshare"}` : "na-arow counts";
   const head = paid
-    ? [h("span", "#"), h("span", "Wallet"), counts ? h("span.num.ph-hide", v.rec.blocks === "part" ? "Blocks recorded" : "Blocks") : h("span.ph-hide"), h("span.num.ph-hide", "For blocks"), h("span.num.ph-hide", "For votes"), h("span.num", "Earned"), share ? h("span.num.ph-hide", "Share") : h("span.ph-hide"), h("span")]
-    : [h("span", "#"), h("span", "Wallet"), h("span.num", "Blocks"), h("span.num.ph-hide", "Votes"), h("span.num", h("span.ph-hide", "Share of vote weight"), h("span.ph-show", "Vote weight")), h("span")];
-  return h("section.section.na-earners", h("div.na-sechead", h("h2.na-h2", title), h("span.cap", `${plural(list.length, "wallet")}, ${plural(keyN, "key")}${open ? " so far" : ""}`)),
+    ? [h("span", "#"), h("span", tr("Wallet")), counts ? h("span.num.ph-hide", v.rec.blocks === "part" ? tr("Blocks recorded") : tr("Blocks")) : h("span.ph-hide"), h("span.num.ph-hide", tr("For blocks")), h("span.num.ph-hide", tr("For votes")), h("span.num", tr("Earned")), share ? h("span.num.ph-hide", tr("Share")) : h("span.ph-hide"), h("span")]
+    : [h("span", "#"), h("span", tr("Wallet")), h("span.num", tr("Blocks")), h("span.num.ph-hide", tr("Votes")), h("span.num", h("span.ph-hide", tr("Share of vote weight")), h("span.ph-show", tr("Vote weight"))), h("span")];
+  return h("section.section.na-earners", h("div.na-sechead", h("h2.na-h2", title), h("span.cap", `${plural(list.length, "wallet")}, ${plural(keyN, "key")}${open ? tr(" so far") : ""}`)),
     h("div.card.na-list",
       h("div", { class: `na-lhead ${cols}` }, head),
       rows.map((a) => accountRow(S, v, a, paid, counts, share, cols)),
-      list.length > SHOWN_ACCOUNTS ? h("div.na-lfoot", h("button.linkbtn.showall", { type: "button", "aria-expanded": all ? "true" : "false", onclick: () => { S.netAllAccounts = !all; if (A) A.rerender(); } }, all ? `Show the first ${SHOWN_ACCOUNTS}` : `Show all ${fmt(list.length)}`)) : null));
+      list.length > SHOWN_ACCOUNTS ? h("div.na-lfoot", h("button.linkbtn.showall", { type: "button", "aria-expanded": all ? "true" : "false", onclick: () => { S.netAllAccounts = !all; if (A) A.rerender(); } }, all ? tr`Show the first ${SHOWN_ACCOUNTS}` : tr`Show all ${fmt(list.length)}`)) : null));
 }
-const who = (S, acct, code) => h("span.na-who", code ? stripes(code, 22, 10) : h("span.na-nostripe"), isYou(S, acct) ? h("b.you", "You") : h("span.mono", short(acct)));
+const who = (S, acct, code) => h("span.na-who", code ? stripes(code, 22, 10) : h("span.na-nostripe"), isYou(S, acct) ? h("b.you", tr("You")) : h("span.mono", short(acct)));
 function accountRow(S, v, a, paid, counts, share, cols) {
   const me = isYou(S, a.account);
   const first = a.keys.find((x) => x.code);
@@ -744,7 +745,7 @@ function accountRow(S, v, a, paid, counts, share, cols) {
     : [h("span.num", fmt(a.blocks)), h("span.num.ph-hide", fmt(a.votes)), h("span.num", pctOf(a.voteWeight, v.votes && v.votes.weight))];
   const label = paid ? `${a.rank}. ${me ? "You" : a.account}: ${shown(a.paid.total)}` : `${a.rank}. ${me ? "You" : a.account}: ${fmt(a.blocks)} blocks, ${pctOf(a.voteWeight, v.votes && v.votes.weight)} of vote weight`;
   // a key's row under its account's columns
-  const keyRow = (x) => h("div", { class: `na-krow ${cols}` }, h("span"), x.code ? keycode(x.code) : h("span.dim", "Key code not recorded"),
+  const keyRow = (x) => h("div", { class: `na-krow ${cols}` }, h("span"), x.code ? keycode(x.code) : h("span.dim", tr("Key code not recorded")),
     paid ? [counts ? h("span.num.ph-hide", fmt(x.blocks)) : h("span.ph-hide"), h("span.num.ph-hide", x.paid ? shown(x.paid.blocks) : "–"), h("span.num.ph-hide", x.paid ? shown(x.paid.votes) : "–"), h("span.num", x.paid ? shown(x.paid.total) : h("span.dim", "–")), h("span.ph-hide")]
       : [h("span.num", fmt(x.blocks)), h("span.num.ph-hide", fmt(x.votes)), h("span.num", pctOf(x.voteWeight, v.votes && v.votes.weight))],
     h("span"));
@@ -766,5 +767,5 @@ function accountRow(S, v, a, paid, counts, share, cols) {
 // the natural page for the block by block table"): one line here, to that
 // day there (chainpage.js, /chain/day/{d}).
 function blockLink(v) {
-  return h("p.na-blocklink", h("a", { href: `/chain/day/${v.day}#blocks`, "data-nav": "" }, "This day's blocks", icon("arrow", "gi")));
+  return h("p.na-blocklink", h("a", { href: `/chain/day/${v.day}#blocks`, "data-nav": "" }, tr("This day's blocks"), icon("arrow", "gi")));
 }

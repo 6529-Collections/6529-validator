@@ -50,10 +50,10 @@ fn profile(v: u32) -> Params {
             r.apply_params(&values).unwrap();
         }
     }
-    if v == 20 {
+    if v == chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION {
         r.currency_asset = ids::asset_6529();
         r.issuance_start_day = 20_810;
-        r.min_tx_rule_version = 20;
+        r.min_tx_rule_version = chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
     }
     Params::new(r)
 }
@@ -70,7 +70,7 @@ fn pending_capacity_fixture(version: u32) -> Params {
 }
 
 fn native_pending_refusal(quote: u64, expected: u16) {
-    for version in [19, 20] {
+    for version in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
         let p = profile(version);
         let available = p.rules.system_work_ru();
         assert_eq!(available, 2_000_000);
@@ -477,7 +477,7 @@ fn ordinary_unsigned_input_never_admits_an_authority_or_mutates_balances() {
 
 #[test]
 fn current_roster_does_not_replace_an_earlier_decision_or_pay_twice() {
-    for version in [19, 20] {
+    for version in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
         let p = profile(version);
         let (mut s, list) = setup(64, &p);
         context(&p, &list, |cx| {

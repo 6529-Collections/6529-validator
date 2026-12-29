@@ -38,7 +38,7 @@ pub(super) fn quote(
     buyer: &B32,
     fs: Fee,
     fb: Fee,
-    auction: bool,
+    auction: Option<&B32>,
     basis_at: Option<u128>,
 ) -> Result<(Charges, u128, bool), Fail> {
     let (primary, basis) = if o.serial == 0 {
@@ -59,9 +59,24 @@ pub(super) fn quote(
     let bad = || Fail::field(codes::INSUFFICIENT_BALANCE, 5);
     let buyer_fee = fee(&fb, total, o.quantity).filter(|v| *v <= market_ext::MAX - total).ok_or_else(bad)?;
     let x = price + buyer_fee / q;
-    let due = |v| royalty(&ctx.class, cx.block.time_ms, qr as u64, v, basis);
+    let highs = if o.serial == 0 && high::active(cx.params, &ctx.class, cx.block.time_ms) {
+        use crate::handlers::nft::lots;
+        let mut given = match auction {
+            Some(id) => high::reserved(s, cx.params, id, o.quantity)?.ok_or(BAD)?,
+            None => lots::take(&mut high::seller(s, o)?, o.quantity, true)?,
+        };
+        Some(lots::split(&mut given, qr as u64, true)?)
+    } else {
+        None
+    };
+    let due = |v| {
+        if let Some(resale) = &highs {
+            return high::royalty(&ctx.class, cx.block.time_ms, resale, v);
+        }
+        royalty(&ctx.class, cx.block.time_ms, qr as u64, v, basis)
+    };
     let resale = due(price)?;
-    if !auction && resale > price * qr && matches!(ctx.class.gift_rule, no::gift::FALLBACK | no::gift::NONE) {
+    if auction.is_none() && resale > price * qr && matches!(ctx.class.gift_rule, no::gift::FALLBACK | no::gift::NONE) {
         return Err(Fail::field(0x3434, 1));
     }
     let other = if primary > 0 && !creator_side(s, buyer, &ctx.work, cx.params.heirs)?.0 {

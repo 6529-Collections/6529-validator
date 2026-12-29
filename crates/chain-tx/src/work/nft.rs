@@ -108,6 +108,10 @@ pub const RECEIPT_ACCEPT: u64 = 73_500;
 /// (NF1.4, rule N-C).
 pub const RECEIPT_OPEN_COMPUTE: u64 = 2_000;
 pub const RECEIPT_END_COMPUTE: u64 = 11_000;
+/// A dated return prepays its index update. The queue
+/// cannot inspect the class before admitting its item, so reserve all
+/// four rows and the count of settled, untaken stakes.
+pub const DATED_RECEIPT_END: u64 = 1_000 + 4 * 300 + 1_000;
 /// The reads `receipt_open` and `receipt_end` count present.
 pub const RECEIPT_OPEN_READS: u64 = 4;
 pub const RECEIPT_END_READS: u64 = 9;
@@ -242,6 +246,12 @@ pub fn mint_units_most(o: &NftMint) -> u64 {
     o.mints.iter().fold(0u64, |a, m| a.saturating_add(m.quantity)).min(MAX_MINT_UNITS)
 }
 
+fn seed_enabled(rules: &Rules) -> bool {
+    // NFT_MINT has no numbering field. Reserve the snapshot and unit
+    // commitments only where a seeded class can actually be created.
+    matches!(rules.joint_version(), 19 | 20) && crate::nft_works::seed::available(rules)
+}
+
 /// What the body adds to an NFT operation's admission opWork under
 /// `rules`, 0 for another operation. A mint of one unit, which an
 /// ORIGINAL's first mint is, counts each creator's seal read under
@@ -264,10 +274,10 @@ pub fn admission_extra(op: &Op, rules: &Rules) -> u64 {
         + match op {
             Op::WorkCreate(o) => work_create_extra(o, p),
             Op::CreatorAccept(o) if o.accept == crate::nft_ops::accept::ACCEPT => ACCEPT_OPENS + heir(HEIR_OPEN_READS),
-            Op::ClassAdd(_) if matches!(rules.version, 19 | 20) => p.read() * 2,
+            Op::ClassAdd(_) if matches!(rules.joint_version(), 19 | 20) => p.read() * 2,
             Op::CreatorAccept(_) => {
                 let classes = u64::from(rules.max_work_classes);
-                let preview = matches!(rules.version, 19 | 20);
+                let preview = matches!(rules.joint_version(), 19 | 20);
                 let declarations = crate::nft_rights::declarations_enabled(rules);
                 let programmed = if preview { classes + 3 } else { 0 };
                 if rules.private_identity_class() {
@@ -289,14 +299,7 @@ pub fn admission_extra(op: &Op, rules: &Rules) -> u64 {
                     0
                 };
                 let sides = heir(HEIR_SIDE_READS * (o.mints.len() as u64 + 1));
-                let seed = if cfg!(any(test, feature = "test-clock"))
-                    && matches!(rules.version, 19 | 20)
-                    && rules.runs(0x1436, 1)
-                {
-                    seed_work(units, rules) + 3 * p.read()
-                } else {
-                    0
-                };
+                let seed = if seed_enabled(rules) { seed_work(units, rules) + 3 * p.read() } else { 0 };
                 MINT_ENTRY * o.mints.len() as u64 + p.absent() * units + seals + held + sides + seed
             }
             Op::NftTransfer(o) => {
@@ -357,15 +360,13 @@ pub fn state_bytes(op: &Op, rules: &Rules) -> Option<u64> {
             let units = mint_units_most(o);
             let seals = if units == 1 { SEAL_BYTES * u64::from(rules.max_work_creators) } else { 0 };
             let held = if rules.nft_held() { HOLDER_BYTES + RECEIPT_STATE_BYTES * receipts_most(o, rules) } else { 0 };
-            let seed =
-                if cfg!(any(test, feature = "test-clock")) && matches!(rules.version, 19 | 20) && rules.runs(0x1436, 1)
-                {
-                    297 * units + 150
-                } else {
-                    0
-                };
+            let seed = if seed_enabled(rules) { 297 * units + 150 } else { 0 };
             HOLDER_BYTES * n(o.mints.len()) + UNIT_BYTES * units + seals + held + seed
         }
+        Op::NftTransfer(o) if o.serial == 0 && crate::actions::active(rules) => {
+            HOLDER_BYTES.max(RECEIPT_STATE_BYTES) + super::market::HIGH_BYTES
+        }
+        Op::ReceiptAccept(_) if crate::actions::active(rules) => HOLDER_BYTES + super::market::HIGH_BYTES,
         Op::NftTransfer(_) if rules.nft_held() => HOLDER_BYTES.max(RECEIPT_STATE_BYTES),
         Op::NftTransfer(_) => HOLDER_BYTES,
         Op::NftBurn(_) => 0,

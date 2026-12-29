@@ -65,7 +65,7 @@ test("where it shows: the Tor screens' options in a browser (the app's own repor
   assert.match(views, /appTalks\(S\) \? h\("p\.reportline", reportProblem\(S\)\) : h\("div\.reportline", torReportFold\(S, A\)\)\);/);
   assert.match(views, /getJson\("\/api\/v1\/diagnose\/tor"\)/);
   const pages = src("pages.js");
-  assert.match(pages, /row\("Tor report", "What Tor tried on this network\. Paste it when you ask for help\.", S\.torReport && S\.torReport\.text && S\.torReport\.made_unix \? h\("span\.cap", `Made at \$\{here\(S\.torReport\.made_unix\)\}`\) : act\(/);
+  assert.match(pages, /row\(tr\("Tor report"\), tr\("What Tor tried on this network\. Paste it when you ask for help\."\), S\.torReport && S\.torReport\.text && S\.torReport\.made_unix \? h\("span\.cap", tr`Made at \$\{here\(S\.torReport\.made_unix\)\}`\) : act\(/);
   // one primary button on the Tor screens: theirs (Add bridges)
   assert.match(src("views.js"), /const copy = h\("button\.btn\.btn-sm\.btn-ghost"/);
   const css = src("app.css");

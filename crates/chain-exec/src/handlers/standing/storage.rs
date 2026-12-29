@@ -132,6 +132,14 @@ impl Store {
         data.extend(wake.to_be_bytes());
         put(s, &key(3, id, &[]), &data)
     }
+    fn advance(&mut self, v: Version, day: u32) -> ResultOf<()> {
+        self.seq = self.seq.checked_add(1).ok_or(fail(0x2b13))?;
+        self.versions.insert(0, VersionAt { v, day });
+        self.versions.truncate(3);
+        self.openings = 0;
+        self.opened = day;
+        Ok(())
+    }
     fn version(&self, day: u32) -> Option<(u32, &Version)> {
         self.versions.iter().enumerate().find(|(_, x)| x.day < day).map(|(i, x)| (self.seq - i as u32, &x.v))
     }
@@ -221,11 +229,7 @@ pub(super) fn edit(s: &mut dyn StateWrite, cx: &Cx<'_>, a: &Actor, code: u16, f:
             if a.today <= st.versions[0].day {
                 return Err(fail(0x2b1d));
             }
-            st.seq = st.seq.checked_add(1).ok_or(fail(0x2b13))?;
-            st.versions.insert(0, VersionAt { v: version(1)?, day: a.today });
-            st.versions.truncate(3);
-            st.openings = 0;
-            st.opened = a.today;
+            st.advance(version(1)?, a.today)?;
             st.save(s, &id)?;
         }
     }

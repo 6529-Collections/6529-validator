@@ -12,14 +12,14 @@ fn the_fixture_never_selects_a_public_action() {
     // These are the only assigned forms of the three fixture operations.
     // Keep the expectation independent of the implementation's selector table.
     const ACTIVE: [(u16, u16); 5] = [(0x1103, 3), (0x1103, 4), (0x1112, 3), (0x1113, 1), (0x1113, 2)];
-    for version in 1..=20 {
+    for version in 1..=chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION {
         let r = parameters(version).rules;
         if version >= 19 {
             assert!(r.joint_19() && r.champion_keys() && r.network());
         }
         for code in [0x1103_u16, 0x1112, 0x1113] {
             for form in [0_u16, 1, 2, 3, 4, 5, u16::MAX] {
-                let active = matches!(version, 19 | 20) && ACTIVE.contains(&(code, form));
+                let active = version >= 19 && ACTIVE.contains(&(code, form));
                 assert_eq!(r.accepts_op(code, form), active, "{version} {code:#06x} v{form}");
                 assert_eq!(champion_registry(&r.network_id, version, code, form).is_some(), active);
                 assert!(champion_registry(&ZERO, version, code, form).is_none());
@@ -119,7 +119,7 @@ fn the_three_rehearsal_bodies_remain_distinct_from_a_committee_decision() {
     // ballot can be a v1 vote, never a v2 advance or a committee decision.
     let ballot = Struct(vec![Value::b32(&[21; 32]), Uint(1)]);
     let renewal = Struct(reshare.clone());
-    for version in [18, 19, 20] {
+    for version in [18, 19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
         let rules = parameters(version).rules;
         for form in [1, 2, 3, 4] {
             assert!(champion_draft(&rules, lifecycle::ACT, form, &payment).is_none());

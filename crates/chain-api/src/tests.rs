@@ -22,6 +22,8 @@ use crate::awards::{self, settle_start_ms, NextTdh};
 use crate::chain::{self, ChainInfo};
 use crate::EngineChainApi;
 
+mod evidence;
+
 const NID: B32 = chain_tx::ids::NETWORK_ID_VALIDATOR_2;
 /// Genesis day N0, rule version 1's `issuanceStartDay`, and T0.
 const N0: u32 = 20_769;
@@ -869,6 +871,227 @@ fn running_with_a_read_answers_and_no_own_account_is_not_found() {
 }
 
 // ------------------------------------------------------------ ask
+
+#[test]
+fn finalized_record_is_opt_in_and_reads_only_a_live_driver() {
+    use ChainApiError::{NotFound, Unavailable};
+    let r = Arc::new(read_of(vec![], vec![], point(1, 1, 1), None));
+    let api = |state| {
+        let read = r.clone();
+        EngineChainApi::new(Arc::new(move || Some(read.clone())), Arc::new(move || info(state)))
+    };
+    let never: crate::FinalizedFn = Arc::new(|_| panic!("driver should not be asked"));
+    assert_eq!(api(ChainState::Live).finalized_record(), Err(NotFound));
+    let starting = EngineChainApi::new(Arc::new(|| None), Arc::new(|| info(ChainState::Live)));
+    assert_eq!(starting.with_finalized_record(never.clone()).finalized_record(), Err(Unavailable));
+    for state in [
+        ChainState::BeforeStart,
+        ChainState::CatchingUp,
+        ChainState::NoPeers,
+        ChainState::Stalled,
+        ChainState::Stopped,
+        ChainState::Off,
+    ] {
+        assert_eq!(api(state).with_finalized_record(never.clone()).finalized_record(), Err(Unavailable));
+    }
+    let live = || api(ChainState::Live);
+    let off = live().with_finalized_record(Arc::new(|_| false));
+    assert_eq!(off.finalized_record(), Err(Unavailable));
+    let missing = live().with_finalized_record(Arc::new(|reply| {
+        reply(None);
+        true
+    }));
+    assert_eq!(missing.finalized_record(), Err(Unavailable));
+    let fresh = live().with_finalized_record(Arc::new(|reply| {
+        reply(Some(vec![0, 0xab, 0xff]));
+        true
+    }));
+    assert_eq!(fresh.finalized_record(), Ok("0x00abff".to_string()));
+    assert_eq!(fresh.clone().finalized_record(), Err(Unavailable), "clones share the rate limit");
+
+    let state = Arc::new(RwLock::new(ChainState::Live));
+    let before = state.clone();
+    let lagging =
+        EngineChainApi::new(Arc::new(move || Some(r.clone())), Arc::new(move || info(*before.read().unwrap())))
+            .with_finalized_record(Arc::new(move |reply| {
+                *state.write().unwrap() = ChainState::CatchingUp;
+                reply(Some(vec![1]));
+                true
+            }));
+    assert_eq!(lagging.finalized_record(), Err(Unavailable), "state changed during the read");
+}
+
+#[test]
+fn evidence_blocks_share_the_record_gate_and_reject_a_moving_head() {
+    use chain_block::finalized::Record;
+    use chain_block::testing::{Body, Chain, NID};
+    use chain_node::read::evidence::Page;
+    use chain_tx::hash::hex;
+    use node_api::chain::EvidenceRange;
+    use ChainApiError::{NotFound, Unavailable};
+
+    let mut c = Chain::logs();
+    let block = c.build(3, Body::default());
+    let fields = c.apply(&block).commitment;
+    let r = Record {
+        epoch: 2,
+        root: c.root,
+        time_ms: fields.native_time,
+        header: block.block.header.clone(),
+        commitment: fields,
+    };
+    let at = Point { height: c.height, slot: c.slot, root: c.root, time_ms: r.time_ms };
+    let range = EvidenceRange::parse(&at.height.to_string(), "1").unwrap();
+    let make = |drift: bool| {
+        let head = Arc::new(RwLock::new(at));
+        let snapshot = head.clone();
+        let read = move || {
+            let mut read = read_of(vec![], vec![], *snapshot.read().unwrap(), None);
+            read.finalized = at;
+            Some(Arc::new(read))
+        };
+        let status = || ChainInfo { network_id: Some(NID), ..info(ChainState::Live) };
+        let record = r.encode();
+        let bytes = block.block.encode();
+        EngineChainApi::new(Arc::new(read), Arc::new(status)).with_evidence(Arc::new(move |_, from, limit, reply| {
+            assert_eq!((from, limit), (at.height, 1));
+            if drift {
+                head.write().unwrap().root[0] ^= 1;
+            }
+            reply(Some(Page {
+                record: record.clone(),
+                blocks: vec![bytes.clone()],
+                tip_height: at.height,
+                tip_root: at.root,
+            }));
+            true
+        }))
+    };
+    let never: crate::FinalizedFn = Arc::new(|_| panic!("must share cooldown"));
+    assert_eq!(make(false).evidence_blocks(range), Err(NotFound));
+    let live = make(false).with_finalized_record(never.clone());
+    let page = live.evidence_blocks(range).unwrap();
+    assert_eq!(page.blocks, [hex(&block.block.encode())]);
+    assert_eq!(page.record, hex(&r.encode()));
+    assert_eq!(live.clone().finalized_record(), Err(Unavailable));
+    assert_eq!(make(true).with_finalized_record(never).evidence_blocks(range), Err(Unavailable));
+}
+
+#[test]
+fn finalized_proofs_open_one_snapshot_and_never_fall_back_to_head() {
+    use crate::api_mode::{Binding, Hub, Point, Side, Views};
+    use chain_block::finalized::Record;
+    use chain_block::testing::{Body, Chain, N0, NID};
+    use chain_state::{keys, State};
+    use chain_tx::hash::{hex, unhex};
+    use node_api::chain::FinalizedKeys;
+    use std::sync::atomic::{AtomicBool, Ordering};
+
+    let mut c = Chain::logs();
+    let block = c.build(3, Body::default());
+    let fields = c.apply(&block).commitment;
+    let r =
+        Record { epoch: 2, root: c.root, time_ms: fields.native_time, header: block.block.header, commitment: fields };
+    let at = Point { height: c.height, slot: c.slot, root: c.root, time_ms: r.time_ms };
+    let side = || Side { at, state: c.state.fork(), binding: None };
+    let views = || Views {
+        head: side(),
+        finalized: side(),
+        above: Vec::new(),
+        schedule: Arc::new(c.sched.clone()),
+        network_id: NID,
+        made_ms: r.time_ms,
+    };
+    let hub = Hub::local();
+    let current = || {
+        let hub = hub.clone();
+        Arc::new(move || Some(hub.clone())) as crate::HubFn
+    };
+    let api = |get_hub| {
+        let snapshot = Arc::new(read_of(vec![], vec![], point(1, 1, 1), None));
+        let bytes = r.encode();
+        let status = || ChainInfo { network_id: Some(NID), ..info(ChainState::Live) };
+        EngineChainApi::new(Arc::new(move || Some(snapshot.clone())), Arc::new(status))
+            .with_identity(get_hub)
+            .with_finalized_record(Arc::new(move |reply| {
+                reply(Some(bytes.clone()));
+                true
+            }))
+    };
+    let present = keys::roster(N0);
+    let absent = keys::principal(&[99; 32]);
+    let requested = FinalizedKeys::parse([hex(&present).as_str(), hex(&absent).as_str()]).unwrap();
+    let call = || api(current()).finalized_proofs(&requested);
+    let unavailable = Err(ChainApiError::Unavailable);
+    assert_eq!(call(), unavailable);
+
+    // No cached binding immediately after a restart. The durable header
+    // still binds the finalized state to the correct block.
+    hub.set_views(views());
+    let answer = call().unwrap();
+    assert_eq!(answer.record, hex(&r.encode()));
+    assert_eq!(answer.proofs.len(), 2);
+    for (p, k, member) in [(&answer.proofs[0], &present, true), (&answer.proofs[1], &absent, false)] {
+        assert_eq!(p.key, hex(k));
+        assert_eq!(p.member, member);
+        assert_eq!(r.membership(k, &unhex(&p.state_proof).unwrap()), Some(member));
+    }
+    let mut v = views();
+    v.finalized.binding =
+        Some(Binding { header_version: 1, header_fields_hash: r.header.fields_hash(), fields: r.commitment.clone() });
+    // The API-mode route's StateProof bytes are interchangeable with
+    // those obtained locally, including a proof of absence.
+    for p in &answer.proofs {
+        let existing = crate::api_mode::reads::proof(&v.finalized, &unhex(&p.key).unwrap()).unwrap();
+        assert_eq!(existing["stateProof"], p.state_proof);
+        assert_eq!(existing["member"], p.member);
+        assert_eq!(existing["stateProofBlockRoot"], hex(&r.root));
+    }
+    hub.set_views(v);
+    assert_eq!(call().unwrap(), answer);
+    for mismatch in 0..5 {
+        let mut v = views();
+        match mismatch {
+            0 => v.network_id[0] ^= 1,
+            1 => v.finalized.at.height += 1,
+            2 => v.finalized.at.root[0] ^= 1,
+            3 => v.finalized.state = State::new(),
+            _ => {
+                v.finalized.binding =
+                    Some(Binding { header_version: 1, header_fields_hash: [0; 32], fields: r.commitment.clone() })
+            }
+        }
+        hub.set_views(v);
+        assert_eq!(call(), unavailable);
+    }
+    let later = Hub::local();
+    let mut v = views();
+    v.finalized.at.height += 1;
+    later.set_views(v);
+    hub.set_views(views());
+    let first = AtomicBool::new(true);
+    let moved =
+        api(Arc::new(move || Some(if first.swap(false, Ordering::SeqCst) { hub.clone() } else { later.clone() })));
+    assert_eq!(moved.finalized_proofs(&requested), unavailable);
+}
+
+#[test]
+fn finalized_record_timeout_cannot_fill_the_inbox_or_supply_a_later_read() {
+    let r = Arc::new(read_of(vec![], vec![], point(1, 1, 1), None));
+    let (tx, rx) = std::sync::mpsc::channel();
+    let mut api = EngineChainApi::new(Arc::new(move || Some(r.clone())), Arc::new(|| info(ChainState::Live)))
+        .with_finalized_record(Arc::new(move |reply| tx.send(reply).is_ok()));
+    api.wait = std::time::Duration::ZERO;
+    assert_eq!(api.finalized_record(), Err(ChainApiError::Unavailable));
+    let late = rx.try_recv().unwrap();
+    let clear_limit = || api.record.as_ref().unwrap().1.lock().unwrap().last = None;
+    clear_limit();
+    assert_eq!(api.finalized_record(), Err(ChainApiError::Unavailable));
+    assert!(rx.try_recv().is_err(), "no second command while the first is pending");
+    late(Some(vec![1]));
+    assert_eq!(api.finalized_record(), Err(ChainApiError::Unavailable));
+    assert!(rx.try_recv().is_ok(), "a new read asks again after the late reply");
+}
 
 /// A query runs where the driver runs it and gives its answer; with no
 /// driver, a refusing inbox or a query never run, the route says 503.
@@ -2509,6 +2732,53 @@ mod send_flow {
 
     fn draft_to(api: &EngineChainApi, to: u8, amount: u128) -> node_api::chain::TransferDraft {
         api.draft_transfer(TransferDraftRequest::new(h(&[to; 20]), Amount(amount))).unwrap()
+    }
+
+    // Book accounting only. No bytes or signature go to a pool.
+    fn pending_reply(api: &EngineChainApi, d: &node_api::chain::TransferDraft, notify: OwnReply) -> OwnReply {
+        let sent = crate::send::ToSend {
+            draft_id: d.draft_id.clone(),
+            tx_id: id_of(d),
+            bytes: Vec::new(),
+            signature: Vec::new(),
+        };
+        api.books.begin_write().unwrap().reply(sent, T0 + 1_000_000, notify)
+    }
+
+    #[test]
+    fn a_late_pool_answer_records_before_releasing_the_wallet() {
+        let rig = make_rig(20 * E, taken);
+        let d = draft_to(&rig.api, 0x91, 5 * E);
+        let api = rig.api.clone();
+        let books = api.books.clone();
+        let id = id_of(&d);
+        let (tx, rx) = std::sync::mpsc::sync_channel(1);
+        let notify: OwnReply = Box::new(move |v| {
+            let _write = books.begin_write().expect("released before notification");
+            assert_eq!(books.nonce_of(&id), Some(0));
+            let _ = tx.send(v);
+        });
+        let reply = pending_reply(&rig.api, &d, notify);
+        drop(rx);
+        assert!(matches!(api.books.begin_write(), Err(ChainApiError::Unavailable)));
+        let req = || TransferDraftRequest::new(to(), Amount(15 * E));
+        assert!(matches!(api.draft_transfer(req()), Err(ChainApiError::Unavailable)));
+        assert!(api.books.sent_ids().is_empty());
+        reply(Some(Ok(Added { tx_id: id, eligible_ms: 0 })));
+        assert_eq!(nonce_of(&draft_to(&api, 0x92, E)), "1");
+        assert!(matches!(api.draft_transfer(req()), Err(ChainApiError::Refused(r)) if r.code == "0x1007"));
+    }
+
+    #[test]
+    fn an_unaccepted_write_leaves_the_nonce_and_balance_free() {
+        let rig = make_rig(20 * E, taken);
+        let d = draft_to(&rig.api, 0x91, 5 * E);
+        let pending = || pending_reply(&rig.api, &d, Box::new(|_| {}));
+        drop(pending());
+        pending()(None);
+        pending()(Some(Err(Refused::new(Reject::header(0x0305, 13)))));
+        assert!(rig.api.books.sent_ids().is_empty());
+        assert_eq!(nonce_of(&draft_to(&rig.api, 0x92, 15 * E)), "0");
     }
 
     fn submit(

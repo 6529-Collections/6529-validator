@@ -82,7 +82,7 @@ mod tests {
         assert!(cold(32) < cold(64));
         assert!(cold(64) < 6_150_000);
         assert!(cold(128) > 6_150_000);
-        for v in [19, 20] {
+        for v in [19, crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
             let mut r = Rules::v1(ids::NETWORK_ID_CHAIN_1);
             for n in 1..=v {
                 r.version = n;
@@ -91,10 +91,10 @@ mod tests {
                     r.apply_params(&entries).unwrap();
                 }
             }
-            if v == 20 {
+            if v == crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION {
                 r.currency_asset = ids::asset_6529();
                 r.issuance_start_day = 20_810;
-                r.min_tx_rule_version = 20;
+                r.min_tx_rule_version = crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
             }
             assert!(r.joint_19(), "rule {v}");
             assert_eq!(act_base(&r), Some(act_nominal(r.prices())));

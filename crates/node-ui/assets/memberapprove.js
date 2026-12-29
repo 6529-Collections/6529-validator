@@ -1,3 +1,4 @@
+import { tr } from "./language.js";
 // Rule version 15's member approvals (P61 N3.9, as amended): a member of
 // a shared wallet approves one of its
 // proposals with its own signature, PROPOSAL_APPROVE at opVersion 3, under
@@ -151,7 +152,7 @@ export function signersFor(pol, mem, kind = KINDS[0]) {
 }
 
 // What the approval needs, in words.
-const needWords = (plan, d) => (plan.passkey && plan.code ? `${d.Dev} and your recovery code are needed.` : plan.code ? "Your recovery code is needed." : `${d.Dev} is needed.`);
+const needWords = (plan, d) => (plan.passkey && plan.code ? tr`${d.Dev} and your recovery code are needed.` : plan.code ? tr("Your recovery code is needed.") : tr`${d.Dev} is needed.`);
 
 // Another member already counting with a key this approval would sign
 // with (the read's `keys`, which a member's approval holds while it
@@ -204,18 +205,18 @@ const DESCRIBE = `${API.ID_API}/describe`;
 // `proposal_approve3`): the handler's refusals it can read, and the
 // signer's standing. The stop in words, or null when it would go through.
 export function readingStop(e, act) {
-  if (!e || e.kind !== "proposal_approve3") return "This validator couldn't read the approval, so nothing was signed.";
+  if (!e || e.kind !== "proposal_approve3") return tr("This validator couldn't read the approval, so nothing was signed.");
   const f = e.fails;
   if (f) {
     const code = lc(f.code || String(f.name || ""));
-    if (code === "0x2208" || f.name === "PROPOSAL_CLOSED") return "It takes no approvals now, so nothing was signed.";
-    if (code === "0x2215" || f.name === "APPROVAL_FORM") return "It was proposed in the chain's older form, which takes no approval of this kind, so nothing was signed.";
-    if (code === "0x1002" || f.name === "NOT_FOUND") return "This validator has no such proposal, so nothing was signed.";
-    if (code === "0x220c" || f.name === "PROPOSAL_APPROVAL_INVALID") return "The proposal's terms on the chain aren't the ones this page read, or this wallet can't approve it, so nothing was signed. Check the proposal again.";
-    return "The chain would refuse this approval, so nothing was signed.";
+    if (code === "0x2208" || f.name === "PROPOSAL_CLOSED") return tr("It takes no approvals now, so nothing was signed.");
+    if (code === "0x2215" || f.name === "APPROVAL_FORM") return tr("It was proposed in the chain's older form, which takes no approval of this kind, so nothing was signed.");
+    if (code === "0x1002" || f.name === "NOT_FOUND") return tr("This validator has no such proposal, so nothing was signed.");
+    if (code === "0x220c" || f.name === "PROPOSAL_APPROVAL_INVALID") return tr("The proposal's terms on the chain aren't the ones this page read, or this wallet can't approve it, so nothing was signed. Check the proposal again.");
+    return tr("The chain would refuse this approval, so nothing was signed.");
   }
-  if (act === ACT.WITHDRAW && !e.approved) return "This validator reads no approval of this wallet to withdraw, so nothing was signed.";
-  if (act === ACT.APPROVE && e.member === null) return "This validator doesn't read this wallet as a member of the shared wallet's rules, so nothing was signed.";
+  if (act === ACT.WITHDRAW && !e.approved) return tr("This validator reads no approval of this wallet to withdraw, so nothing was signed.");
+  if (act === ACT.APPROVE && e.member === null) return tr("This validator doesn't read this wallet as a member of the shared wallet's rules, so nothing was signed.");
   return null;
 }
 const KEY_IN_USE = "0x2217";
@@ -228,11 +229,11 @@ function refusalOf(e, d, rows) {
   if (code && lc(code) === KEY_IN_USE) {
     const row = API.refusedRow(msg, rows);
     const what = row && row.keyType === 5 ? "this backup key" : "this key";
-    return `Another member's approval already used ${what}. Approve with your other keys, or ask that member to withdraw their approval.`;
+    return tr`Another member's approval already used ${what}. Approve with your other keys, or ask that member to withdraw their approval.`;
   }
-  if (code && lc(code) === "0x220c") return "The proposal's terms on the chain aren't the ones this page read, so nothing was approved. Check the proposal again.";
-  if (code && lc(code) === "0x2208") return "It takes no approvals now, so nothing was approved.";
-  if (code && lc(code) === "0x0205") return "This wallet's rules don't take these keys for this approval, so nothing was approved.";
+  if (code && lc(code) === "0x220c") return tr("The proposal's terms on the chain aren't the ones this page read, so nothing was approved. Check the proposal again.");
+  if (code && lc(code) === "0x2208") return tr("It takes no approvals now, so nothing was approved.");
+  if (code && lc(code) === "0x0205") return tr("This wallet's rules don't take these keys for this approval, so nothing was approved.");
   return API.refusalWords(e, d.dev);
 }
 // The draft request of kept wallet `w`'s approval: its kind's type, at
@@ -343,7 +344,7 @@ export function memberSection(S, A, id, p, what, nameOf = () => null) {
   if (!takesMemberApprovals(p) || !kindOf(p) || !p.takesApprovals) return null;
   const kept = keptMembers(S, p);
   if (!kept.length) return null;
-  return h("section.section.idsec", h("div.idsechead", h("h2.sechead", "Approve with your 6529 wallet")),
+  return h("section.section.idsec", h("div.idsechead", h("h2.sechead", tr("Approve with your 6529 wallet"))),
     kept.map(({ m, w }) => card(S, A, id, p, m, w, what, nameOf)));
 }
 // A safety approval (feeExempt): outside the wallet's daily fee allowance.
@@ -354,30 +355,30 @@ function card(S, A, id, p, m, w, what, nameOf) {
   const d = W.devOf(mem);
   const name = w.handle ? `@${w.handle}` : short(w.address);
   const pol = rulesOf(S, A, w.address);
-  const head = h("p.statehead", icon("wallet", "g"), h("span", `Your wallet ${name}`));
+  const head = h("p.statehead", icon("wallet", "g"), h("span", tr`Your wallet ${name}`));
   // sent: held until the read shows it, or its time runs out; released
   // before the note is drawn, so it shows on this draw
   if (F.sent && shows(m, F.sent.act)) F.sent = null;
   else if (F.sent && nodeMs(S) > F.sent.until) {
-    F.msg = [true, `${F.sent.act === ACT.APPROVE ? "Your approval was sent." : "Withdrawing your approval was sent."} This page didn't see it recorded before its time ran out.`, null];
+    F.msg = [true, tr`${F.sent.act === ACT.APPROVE ? "Your approval was sent." : "Withdrawing your approval was sent."} This page didn't see it recorded before its time ran out.`, null];
     F.sent = null;
   }
   const msg = F.msg ? h(F.msg[0] ? "div.fnote.bad.mt12" : "div.fnote.ok.mt12", icon(F.msg[0] ? "alert" : "checkc", "g"), h("span", F.msg[1])) : null;
   if (busy(F)) {
-    const words = F.phase === "signing" ? (d.metamask ? "Waiting for MetaMask…" : "Waiting for your approval on this computer…") : F.phase === "drafting" ? "Getting it ready…" : "Sending…";
+    const words = F.phase === "signing" ? (d.metamask ? "Waiting for MetaMask…" : tr("Waiting for your approval on this computer…")) : F.phase === "drafting" ? tr("Getting it ready…") : tr("Sending…");
     return h("div.card.idcard.mt12", head, h("div.card.tight.row.waitcard.mt8", { role: "status" }, icon("busy", "g you"), h("div.grow", h("b", words))));
   }
-  if (pol === undefined) return h("div.card.idcard.mt12", head, h("p.small.dim", "Checking this wallet's rules…"));
-  if (pol === "?") return h("div.card.idcard.mt12", head, h("p.small.dim", "This validator didn't say what this wallet's rules are, so Approve stays off. It asks again in a minute."));
+  if (pol === undefined) return h("div.card.idcard.mt12", head, h("p.small.dim", tr("Checking this wallet's rules…")));
+  if (pol === "?") return h("div.card.idcard.mt12", head, h("p.small.dim", tr("This validator didn't say what this wallet's rules are, so Approve stays off. It asks again in a minute.")));
   const kind = kindOf(p);
   // a wallet with no rules of its own approves with its own key in the
   // section below (proposals.js): a payment, a stop, a recovery or a
   // change of rules
-  if (pol === null) return h("div.card.idcard.mt12", head, h("p.small.dim", "This wallet has no rules of its own, so it approves with its own key in the section below, connected from a wallet app in your browser."));
-  if (F.sent) return h("div.card.idcard.mt12", head, msg, h("p.small.dim", "This shows the change once a block has it."));
+  if (pol === null) return h("div.card.idcard.mt12", head, h("p.small.dim", tr("This wallet has no rules of its own, so it approves with its own key in the section below, connected from a wallet app in your browser.")));
+  if (F.sent) return h("div.card.idcard.mt12", head, msg, h("p.small.dim", tr("This shows the change once a block has it.")));
   const plan = signersFor(pol, mem, kind);
   if (plan.no) return h("div.card.idcard.mt12", head, h("p.small", plan.no), msg);
-  const box = plan.code ? h("input.input.wlcodein", { type: "text", autocomplete: "off", spellcheck: "false", "aria-label": "Your recovery code" }) : null;
+  const box = plan.code ? h("input.input.wlcodein", { type: "text", autocomplete: "off", spellcheck: "false", "aria-label": tr("Your recovery code") }) : null;
   const codeText = () => (box ? box.value : "");
   // another member holds a key it would sign with: no approval is offered,
   // and for a wallet that hasn't approved nothing is drafted
@@ -386,24 +387,24 @@ function card(S, A, id, p, m, w, what, nameOf) {
   // step: an approval, or a withdrawal (the same size)
   const act0 = m.approved && m.counts !== false ? ACT.WITHDRAW : ACT.APPROVE;
   const body0 = held && !m.approved ? null : approveBody(id, p, act0);
-  if (!body0 && !(held && !m.approved)) return h("div.card.idcard.mt12", head, h("p.small", "This validator's reading of the proposal doesn't hold together, so nothing is offered to sign."), msg);
+  if (!body0 && !(held && !m.approved)) return h("div.card.idcard.mt12", head, h("p.small", tr("This validator's reading of the proposal doesn't hold together, so nothing is offered to sign.")), msg);
   const q = held && !m.approved ? { state: "held" } : feeOf(S, A, w, kind, plan, body0);
   const shown = q.state === "ok" ? q.maxFee : null;
-  const fee = q.state === "held" ? null : h("p.cap.m0", shown ? `Fee: up to ${feeAmount(shown, true)} ${curOf(S)}, from this wallet's own balance.` : q.state === "fail" ? "This validator couldn't work out the fee, so nothing is offered to sign. It asks again in a minute." : "Fee: working it out…");
+  const fee = q.state === "held" ? null : h("p.cap.m0", shown ? tr`Fee: up to ${feeAmount(shown, true)} ${curOf(S)}, from this wallet's own balance.` : q.state === "fail" ? tr("This validator couldn't work out the fee, so nothing is offered to sign. It asks again in a minute.") : tr("Fee: working it out…"));
   const safe = feeExempt(S, p) ? h("p.cap.m0", SAFETY_FEE) : null;
   const go = (act) => () => sign(S, A, id, p, w, act, codeText(), nameOf, shown);
-  const withdraw = shown ? btn("Withdraw your approval", { cls: "btn-ghost", on: go(ACT.WITHDRAW) }) : null;
-  const ask = plan.code ? [h("p.small.mt8", "Type your recovery code."), box] : [];
+  const withdraw = shown ? btn(tr("Withdraw your approval"), { cls: "btn-ghost", on: go(ACT.WITHDRAW) }) : null;
+  const ask = plan.code ? [h("p.small.mt8", tr("Type your recovery code.")), box] : [];
   if (m.approved && m.counts !== false) {
-    return h("div.card.idcard.mt12", head, h("p.small", "This wallet's approval counts."), msg,
-      h("p.small.dim", `Withdrawing takes it back. ${needWords(plan, d)}`), ...ask, fee, h("div.btns.mt12", withdraw));
+    return h("div.card.idcard.mt12", head, h("p.small", tr("This wallet's approval counts.")), msg,
+      h("p.small.dim", tr`Withdrawing takes it back. ${needWords(plan, d)}`), ...ask, fee, h("div.btns.mt12", withdraw));
   }
   if (m.approved) {
-    return h("div.card.idcard.mt12", head, h("p.small", "Your approval no longer counts: your wallet's rules changed after you approved. Approve again?"), msg,
+    return h("div.card.idcard.mt12", head, h("p.small", tr("Your approval no longer counts: your wallet's rules changed after you approved. Approve again?")), msg,
       held ? h("div.fnote.bad.mt12", icon("alert", "g"), h("span", held)) : h("p.small.dim", needWords(plan, d)), ...ask, fee, safe,
-      h("div.btns.mt12", held || !shown ? null : btn("Approve again", { on: go(ACT.APPROVE) }), withdraw));
+      h("div.btns.mt12", held || !shown ? null : btn(tr("Approve again"), { on: go(ACT.APPROVE) }), withdraw));
   }
-  return h("div.card.idcard.mt12", head, h("p.small", `Approve ${what}? ${needWords(plan, d)}`), msg,
+  return h("div.card.idcard.mt12", head, h("p.small", tr`Approve ${what}? ${needWords(plan, d)}`), msg,
     held ? h("div.fnote.bad.mt12", icon("alert", "g"), h("span", held)) : null, ...(held ? [] : ask), fee, safe,
-    held || !shown ? null : h("div.btns.mt12", btn("Approve", { on: go(ACT.APPROVE) })));
+    held || !shown ? null : h("div.btns.mt12", btn(tr("Approve"), { on: go(ACT.APPROVE) })));
 }

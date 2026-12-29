@@ -1,5 +1,10 @@
 //! Cross-work recipes with bounded burns, basis carry and direct issue.
 use super::*;
+use crate::handlers::beyond::{
+    authority,
+    court::{checked_leave, Leave},
+    fund, roles,
+};
 use chain_tx::nft_ops as no;
 const RECIPE: u16 = 0xe12a;
 
@@ -76,6 +81,13 @@ fn line_error(err: Fail, paired: bool, field: u32, pos: usize) -> Fail {
     }
 }
 fn power(s: &dyn StateView, cx: &Cx<'_>, id: &B32, w: &Work, claim: bool) -> Result<(), Fail> {
+    if chain_tx::actions::active(cx.params) {
+        // A run needs a power still in force, not a second act by its holder.
+        authority::in_force(s, cx, id, no::power::MINT)?;
+        if !claim {
+            return Ok(());
+        }
+    }
     let cov: crate::typed::Covenant = typed::get(s, &keys::covenant(id))?;
     let coll = if w.collection_id == ZERO32 {
         None
@@ -111,8 +123,16 @@ fn output(s: &dyn StateView, id: &B32, c: u8) -> Result<NftClass, Fail> {
     )?;
     Ok(x)
 }
+pub(super) fn composition_allowed(s: &dyn StateView, cx: &Cx<'_>, id: &B32) -> Result<(), Fail> {
+    if chain_tx::actions::active(cx.params) {
+        cx.meter.add(1_000)?;
+        require(authority::terms(s, id)?.features & (1 << 8) != 0, 0x3801, 1)?;
+    }
+    Ok(())
+}
 pub(super) fn declare(s: &mut dyn StateWrite, cx: &Cx<'_>, who: B32, id: B32, r: Recipe) -> Result<(), Fail> {
     let mut w = open_work(s, cx, &id)?;
+    composition_allowed(s, cx, &id)?;
     power(s, cx, &id, &w, true)?;
     let paired = composition_profile(&cx.params.rules);
     let family = if paired { 0x1746 } else { RECIPE };
@@ -201,18 +221,24 @@ pub(super) fn run(
     let mut w = open_work(s, cx, &id)?;
     require((r.end == 0 || r.start <= t && t < r.end) && (r.max == 0 || r.runs < r.max), 0x3484, 2)?;
     power(s, cx, &id, &w, false)?;
+    let mut o = chain_state::state::Overlay::new(&*s);
     let mut outputs = vec![];
     for (i, (c, q)) in r.outputs.iter().enumerate() {
         add(3_000 + 3 * price)?;
-        let x = output(s, &id, *c).map_err(|e| line_error(e, paired, 2, i))?;
+        pot::fold(&mut o, cx, &id, *c)?;
+        let x = output(&o, &id, *c).map_err(|e| line_error(e, paired, 2, i))?;
         indexed(x.closes_ms == 0 || t < x.closes_ms, 0x3414, i)?;
         let after = x.minted.checked_add(*q).ok_or_else(arithmetic)?;
         indexed(after <= no::MAX_QUANTITY && (x.cap == 0 || after <= x.cap), 0x3402, i)?;
+        if chain_tx::actions::active(cx.params) {
+            roles::checked_issue(&o, cx, &id, *c, *q, t, false)?;
+            fund::check_ordinary(&o, cx, &id, *c, chain_tx::ops::code::NFT_MINT)?;
+            fund::limit_ordinary(&mut o, cx, &id, *c, None, Some(&who), *q)?;
+        }
         outputs.push(x);
     }
     add(3_000)?;
     require(w.conservation_tier == 3, 0x3422, 1)?;
-    let mut o = chain_state::state::Overlay::new(&*s);
     let mut rest = serials.as_slice();
     let mut bases = Vec::<(B32, u128)>::new();
     for (pos, (item, q)) in r.inputs.iter().enumerate() {
@@ -225,6 +251,9 @@ pub(super) fn run(
         if x.numbering == 1 {
             let h: Holding = typed::get(&o, &keys::holding(&item.work, item.class, &who))?;
             require(x.resale.base != no::resale_base::NEW_HIGH && h.lots.is_empty(), 0x010a, 2)?;
+            if chain_tx::actions::active(cx.params) {
+                checked_leave(&o, cx, &item.work, item.class, 0, &who, *q, t, Leave::Deposit)?;
+            }
             bases.push((asset, h.avg_basis.checked_mul((*q).into()).ok_or_else(arithmetic)?));
             nft::burn_recipe(&mut o, cx, &burn(0, *q)).map_err(|e| line_error(e, paired, 2, pos))?;
         } else {
@@ -256,9 +285,15 @@ pub(super) fn run(
                 }
                 let u: Unit = typed::get(&o, &uk)?;
                 if paired {
-                    check(u.status == Unit::HELD && u.holder == who && u.flags & Unit::LOCKS == 0, 0x341a)?;
+                    check(
+                        u.status == Unit::HELD && u.holder == who && locks::title_flags(cx, &u) & Unit::LOCKS == 0,
+                        0x341a,
+                    )?;
                     check(u.seed_state != 1, 0x345d)?;
                     check(u.vault_hash == ZERO32, 0x3481)?;
+                    if chain_tx::actions::active(cx.params) {
+                        checked_leave(&o, cx, &item.work, item.class, *serial, &who, 1, t, Leave::Deposit)?;
+                    }
                 } else {
                     require(u.seed_state != 1, 0x345d, 3)?;
                 }
@@ -317,6 +352,10 @@ pub(super) fn run(
         h.write_class(&mut o, &id, c, &w, &x)?;
         x.minted += q;
         typed::put(&mut o, &keys::nft_class(&id, c), &x)?;
+        if chain_tx::actions::active(cx.params) {
+            let first = if x.numbering == 1 { 0 } else { x.minted - q + 1 };
+            roles::noted_issue(&mut o, cx, &id, c, q, first, t, false)?;
+        }
     }
     w.provenance_root = ran(&w.provenance_root);
     typed::put(&mut o, &keys::work(&id), &w)?;

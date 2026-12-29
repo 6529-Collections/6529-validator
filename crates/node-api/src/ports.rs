@@ -9,7 +9,7 @@
 //! | [`Compute`] | dual-checked (`node_compute::DualCompute`) | node-core |
 //! | [`Network`] | net (`node_net::P2pNetwork`) | node-core |
 //! | [`InboundValidator`], [`SyncServer`], [`HistoryPeers`] | node-core | net, dual-checked |
-//! | [`Comparator`] | tor-eth (`node_outbound::ArweaveComparator`) | node-core |
+//! | [`Comparator`] | Historical comparison fixtures | node-core |
 //! | [`ChainDays`] | node-core (`node::chain_days::Feed`, the chain's TDH day bridge) | node-core |
 //! | [`StatusApi`] | node-core | ui (HTTP server), cli (`status`) |
 //!
@@ -937,6 +937,27 @@ pub trait DataSource: Send + Sync {
         None
     }
 
+    /// Check a peer download before importing it. Only the contents of the
+    /// candidate are tested here. A local store or release-policy refusal
+    /// must never cause another peer to be tried. The import still checks
+    /// the entire agreement independently.
+    fn check_history_bundle(&self, history: &History, header: &CycleHeader, bytes: &[u8]) -> Result<(), PortError> {
+        let invalid = |e: eth::Error| PortError::Invalid(e.to_string());
+        let mut bundle = eth::history::HistoryBundle::decode(bytes).map_err(invalid)?;
+        // Two cutoffs can have the same leaves. As on import, use the
+        // agreed cutoff after checking the bundle's own internal consistency.
+        let proven = eth::history::ProvenHistory {
+            cut_number: header.cutoff_number,
+            cut_hash: header.cutoff_hash.into(),
+            cut_timestamp: header.cutoff_timestamp,
+            history: eth::HistoryCommitment { root: history.root.into(), count: history.count },
+        };
+        bundle.through = proven.cut_number;
+        bundle.through_hash = proven.cut_hash;
+        bundle.through_timestamp = proven.cut_timestamp;
+        eth::history::anchor_bundle(bundle, &proven).map(|_| ()).map_err(invalid)
+    }
+
     /// D130: anchors `import.bundle` to the agreed history and starts the
     /// store from it. The input of `import.agreed.cycle_day` then comes
     /// back from [`DataSource::cycle_input`] with kind `NetworkAgreed`,
@@ -1515,6 +1536,18 @@ pub trait HistoryPeers: Send + Sync {
     /// The bundle whose leaves hash to `history`, from peers, in
     /// `eth::HistoryBundle`'s encoding.
     fn bundle(&self, history: &History) -> Result<Vec<u8>, PortError>;
+    /// Download for import. The check is read-only and must only reject
+    /// the bytes of this candidate. Clients that know which peers served
+    /// the pages can retry independently before handing a bundle back.
+    fn checked_bundle(
+        &self,
+        history: &History,
+        check: &dyn Fn(&[u8]) -> Result<(), PortError>,
+    ) -> Result<Vec<u8>, PortError> {
+        let bytes = self.bundle(history)?;
+        check(&bytes)?;
+        Ok(bytes)
+    }
     /// While [`HistoryPeers::bundle`] runs: the leaves taken so far and the
     /// history's leaf count, for the status's progress. `None` otherwise.
     fn bundle_progress(&self) -> Option<(u64, u64)> {
@@ -1759,7 +1792,7 @@ pub enum AgainError {
     Refused(String),
 }
 
-/// The comparison with 6529.io (P53 §12), after this node's vote.
+/// Historical comparisons (P53 §12) run after this node's vote in fixtures.
 pub trait Comparator: Send + Sync {
     /// Compares cycle `day`. `signer` is the blind gate's view: the
     /// comparator must get a `compare::BlindToken` from it before it reads

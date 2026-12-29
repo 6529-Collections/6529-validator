@@ -531,17 +531,18 @@ fn an_incomplete_index_never_blocks_switch_or_credits_retired_channels() {
     assert!(migration::pending(&s).unwrap());
     let day = (CUT / DAY) as u32 + 1;
     let next = Rules {
-        version: 20,
-        min_tx_rule_version: 20,
+        version: chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION,
+        min_tx_rule_version: chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION,
         currency_asset: chain_tx::ids::asset_6529(),
         issuance_start_day: day,
         system_chunk_items: 1,
         ..r.clone()
     };
     let q = Params::lone(next.clone());
+    let prev = Rules { version: chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION - 1, ..r.clone() };
     let mut copy = restore(&s);
     for st in [&mut s, &mut copy] {
-        let c = switch::step(st, &r, &next, day, 11).unwrap().cursor;
+        let c = switch::step(st, &prev, &next, day, 11).unwrap().cursor;
         // At one position per block even empty award days and future queue
         // buckets take a block each. Allow the three indexed records,
         // addresses, pools, both settlement positions and phase transitions.
@@ -800,28 +801,27 @@ fn market_pressure_defers_index_and_bounded_reservation_resumes() {
 }
 
 // A finite but continuously due MARKET backlog straddles the real
-// preview schedule's 19 -> 20 boundary. Neither the old index nor its
+// preview schedule's boundary at the switch. Neither the old index nor its
 // cleanup gets a turn during these eight consecutive system runs.
 #[test]
 fn signed_funding_recovers_at_switch_before_delayed_index_cleanup() {
     use chain_exec::{consensus::Cx8, fees::fee_pool, handlers::market::order_end_item, switch, system};
     use chain_tx::schedule::{Entry, Schedule};
 
-    let (prior, p, start, cut) = schedule_at_cut();
+    let (prior, p, _, cut) = schedule_at_cut();
     let slot_ms = u64::from(p.slot_ms);
-    let boundary = start + DAY / slot_ms;
-    let at = cut + DAY;
+    let mut rows = prior.entries().to_vec();
+    let (boundary, at) = chain_tx::schedule::rows_to_switch(&mut rows, DAY / slot_ms);
     let day = (at / DAY) as u32;
     let old = p.currency_asset;
     let new = chain_tx::ids::asset_6529();
     let mut next = p.rules.clone();
-    next.min_tx_rule_version = 20;
+    next.min_tx_rule_version = chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
     next.issuance_start_day = day;
     next.currency_asset = new;
     let previous = p.rules.params();
     let changed = next.params().into_iter().filter(|v| !previous.contains(v)).collect();
-    let mut rows = prior.entries().to_vec();
-    rows.push(Entry::new(20, changed, boundary, at));
+    rows.push(Entry::new(chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION, changed, boundary, at));
     let schedule = Schedule::rule19_devnet(rows, NETWORK);
     assert!(schedule.check().is_empty());
     let q = Params {
@@ -829,8 +829,10 @@ fn signed_funding_recovers_at_switch_before_delayed_index_cleanup() {
         epochs: chain_exec::params::EpochClock::of(&schedule).unwrap(),
         rules: schedule.rules_at(boundary).unwrap().clone(),
     };
-    assert_eq!(schedule.rules_at(boundary - 1), Some(&p.rules));
-    assert_eq!((q.rules.version, q.currency_asset), (20, new));
+    let before_switch = chain_tx::schedule::rules_before_switch(&p.rules);
+    assert_eq!(schedule.rules_at(boundary - 1), Some(&before_switch));
+    let pb = Params { rules: before_switch.clone(), ..p.clone() };
+    assert_eq!((q.rules.version, q.currency_asset), (chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION, new));
     let (mut s, who, payer, first, second) = fixture_at(cut - DAY);
     let owner = address_word(&payer.address());
     let provider = address_word(&who.address());
@@ -875,7 +877,7 @@ fn signed_funding_recovers_at_switch_before_delayed_index_cleanup() {
         let now = schedule.slot_start_ms(sl).unwrap();
         if sl == boundary {
             assert_eq!(now, at);
-            switch::step(&mut s, &p.rules, &q.rules, day, height).unwrap();
+            switch::step(&mut s, &before_switch, &q.rules, day, height).unwrap();
             // Explicit synthetic issuance for this buyer. No value is
             // converted or taken from the old supply at the boundary.
             let mut a = asset(&s, &new);
@@ -885,7 +887,7 @@ fn signed_funding_recovers_at_switch_before_delayed_index_cleanup() {
             typed::put(&mut s, &keys::asset(&new), &a).unwrap();
             money::credit(&mut s, H::Address, &owner, &new, a.issued).unwrap();
         }
-        let params = if sl < boundary { &p } else { &q };
+        let params = if sl < boundary { &pb } else { &q };
         let env =
             Env { params, block: Block { height, time_ms: now }, tdh: &held, entry_ordinal: &EntryOrdinal::new() };
         let rec = Recorder::new(&s);

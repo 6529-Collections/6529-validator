@@ -21,7 +21,7 @@
 
 use crate::config::{ServerSpec, Servers};
 use crate::output::{self, Level};
-use eth::anchor::{check_checkpoint, now_unix, LightClientAnchor};
+use eth::anchor::{check_checkpoint, now_unix, BeaconNetwork, LightClientAnchor};
 use eth::beacon::{BeaconClient, BeaconEndpoint};
 use eth::canonical::prepare_unchecked;
 use eth::contracts::{address_set, HISTORY_START};
@@ -184,16 +184,19 @@ impl Timings {
     }
 }
 
-/// The light client from the checkpoint to the latest finality.
+/// The light client from the checkpoint to the latest finality, on
+/// mainnet's forks up to the fork horizon `horizon`.
 fn light_client_anchor(
     beacon: &BeaconClient,
     configured: Option<[u8; 32]>,
+    horizon: u64,
 ) -> Result<(FinalizedAnchor, Value), RunError> {
+    let net = BeaconNetwork::mainnet_until(horizon);
     let (root, source) = match configured {
         Some(r) => (r, "configured"),
         None => {
             let text = beacon.finality_update(0)?;
-            let u = lightclient::json::parse_finality_update(&text, &lightclient::ForkSchedule::mainnet())
+            let u = lightclient::json::parse_finality_update(&text, &net.forks)
                 .map_err(|e| format!("the first beacon server's finality update: {e:?}"))?;
             eprintln!("[UNCHECKED] checkpoint: none configured; the first beacon server's finalized root, which the others must confirm (development only)");
             (
@@ -208,7 +211,7 @@ fn light_client_anchor(
         eprintln!("[UNCHECKED] checkpoint CONFLICT: {c}");
     }
     let now = now_unix();
-    let mut lc = LightClientAnchor::bootstrap(beacon, &cfg, now)?;
+    let mut lc = LightClientAnchor::bootstrap_on(&net, beacon, &cfg, now)?;
     let anchor = lc.sync(beacon, now)?;
     let (slot, beacon_root) = match anchor.source() {
         eth::AnchorSource::LightClient { beacon_slot, beacon_root } => (Some(beacon_slot), Some(beacon_root)),
@@ -451,16 +454,19 @@ pub fn run(args: &ComputeArgs) -> Result<Value, RunError> {
     )?;
     let archive = RpcClient::new(transport, endpoints(&args.servers.archive, 5.0, 10, 120), RetryPolicy::default())?;
     let schedule = Schedule::mainnet();
+    // The fork horizon in force on this release's schedule: the light
+    // client's and the scan's.
+    let horizon = node::eth_horizon::of_release(now_unix());
 
     // 1. The anchor.
     let t = Instant::now();
-    let (anchor, anchor_info) = light_client_anchor(&beacon, args.checkpoint)?;
+    let (anchor, anchor_info) = light_client_anchor(&beacon, args.checkpoint, horizon)?;
     timings.add("anchor", t);
 
     // 2 and 3 at once: B_(N-1) and B_N linked to the anchor on one thread
     // (the execution servers), the history from eth_getLogs on this one (the
     // history servers), up to the B_N candidate of a search.
-    let mut cfg = ScanConfig::mainnet();
+    let mut cfg = ScanConfig::mainnet_until(horizon);
     cfg.workers = args.workers.max(1);
     let scanner = Scanner::new(&rpc, cfg)?;
     let t = Instant::now();

@@ -152,7 +152,7 @@ fn check(s: &mut State, p: &Params, t: &SignedTx, at: u64, expected: u16, payer:
 #[test]
 fn signed_notice_debits_one_whole_payer_and_never_combines_two_short_sources() {
     let w = Wallet::from_seed(b"synthetic 1110 reserve boundary");
-    for p in [params(19), params(20)] {
+    for p in [params(19), params(chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION)] {
         let t = signed(&p, &w, 0, 1);
         let reserve = price(t.encode().unwrap().len(), t.header.max_work);
         for (account, wallet, payer, code) in [
@@ -170,7 +170,7 @@ fn signed_notice_debits_one_whole_payer_and_never_combines_two_short_sources() {
 #[test]
 fn signed_early_then_due_then_duplicate_notices_consume_exactly_their_own_fees() {
     let w = Wallet::from_seed(b"synthetic 1110 ordinary payer");
-    for p in [params(19), params(20)] {
+    for p in [params(19), params(chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION)] {
         let mut s = world(&w);
         fund(&mut s, &p, &w, 3 * MAX_FEE, 3 * MAX_FEE);
         for (nonce, when, code) in [(0, DUE - 1, 0x3105), (1, DUE, codes::OK), (2, DUE + 1, codes::TARGET_INACTIVE)] {
@@ -183,7 +183,7 @@ fn signed_early_then_due_then_duplicate_notices_consume_exactly_their_own_fees()
 #[test]
 fn signed_request_cannot_redirect_a_disclosed_destination_or_use_an_unbound_wallet() {
     let w = Wallet::from_seed(b"synthetic 1110 immutable charter");
-    for p in [params(19), params(20)] {
+    for p in [params(19), params(chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION)] {
         let mut s = world(&w);
         fund(&mut s, &p, &w, MAX_FEE, MAX_FEE);
         let t = signed(&p, &w, 0, 1);

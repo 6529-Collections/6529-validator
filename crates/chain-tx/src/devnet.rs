@@ -1,6 +1,6 @@
-//! Signed operations available only to the independent rehearsal clock.
-//! Each row binds a single wire schema, authority class, work budget and
-//! execution family. The published registry retains its original contents.
+//! Typed operation bodies shared by the joint rules and registered extensions.
+//! A row describes a schema, wallet class, work budget and execution family.
+//! Admission must also verify the exact version under the active rule definition.
 use crate::codes::{self, Reject};
 use crate::hash::ZERO32;
 use crate::header::TxHeader;
@@ -147,7 +147,54 @@ pub static ROWS: &[Row] = &[
     Row { code: 0x1468, name: "RECLAIM", primary: "NftReclaim", wallet: true, class: Some(WalletOp::Money), family: Family::Bridge },
 ];
 
+#[rustfmt::skip]
+pub(crate) const ADDITIONS: &[Row] = &[
+    Row { code: crate::actions::FOLLOW, name:"STORE_FOLLOW", primary:"StoreFollow", wallet:false, class:Some(WalletOp::Everyday),family:Family::Standing },
+    Row { code: crate::actions::POST, name:"CHANNEL_REQUEST_POST", primary:"ChannelRequestPost", wallet:false,class:Some(WalletOp::Money),family:Family::Payments },
+    Row { code: crate::actions::FAULT, name:"FAULT_SUBMIT", primary:"FaultSubmit", wallet:false,class:Some(WalletOp::Everyday),family:Family::Audit },
+    Row { code: crate::actions::CLAIM, name:"SETTLEMENT_CLAIM", primary:"NftSettlementClaim",wallet:false,class:Some(WalletOp::Money),family:Family::Rights },
+    Row { code: 0x1801, name: "PARTY_REPLACE", primary: "NftPartyReplace", wallet: false, class: Some(WalletOp::Money), family: Family::Rights },
+    Row { code: 0x1802, name: "BALLOT_OPEN", primary: "NftBallotOpen", wallet: false, class: Some(WalletOp::Money), family: Family::Rights },
+    Row { code: 0x1803, name: "BALLOT_VOTE", primary: "NftBallotVote", wallet: false, class: Some(WalletOp::Money), family: Family::Rights },
+    Row { code: 0x1804, name: "FIELDS_SET", primary: "NftFieldsSet", wallet: false, class: Some(WalletOp::Money), family: Family::Rights },
+    Row { code: 0x1805, name: "FIELD_WRITE", primary: "NftFieldWrite", wallet: false, class: Some(WalletOp::Money), family: Family::Rights },
+    Row { code: 0x1806, name: "RENEW", primary: "NftRenew", wallet: false, class: Some(WalletOp::Money), family: Family::Rights },
+    Row { code: 0x1807, name: "RULE_LOWER", primary: "NftRuleLower", wallet: false, class: Some(WalletOp::Money), family: Family::Rights },
+    Row { code: 0x1808, name: "EARN_CLAIM", primary: "NftEarnClaim", wallet: false, class: Some(WalletOp::Money), family: Family::Rights },
+    Row { code: 0x1809, name: "STATE_SETTLE", primary: "NftStateSettle", wallet: false, class: Some(WalletOp::Money), family: Family::Rights },
+    Row { code: 0x1840, name: "REACH_DECLARE", primary: "NftReachDeclare", wallet: false, class: Some(WalletOp::Money), family: Family::Rights },
+    Row { code: 0x1841, name: "REACH_NARROW", primary: "NftReachNarrow", wallet: false, class: Some(WalletOp::Money), family: Family::Rights },
+    Row { code: 0x1842, name: "COURT_STOP", primary: "NftCourtStop", wallet: false, class: Some(WalletOp::Money), family: Family::Rights },
+    Row { code: 0x1843, name: "COURT_RELEASE", primary: "NftCourtRelease", wallet: false, class: Some(WalletOp::Money), family: Family::Rights },
+    Row { code: 0x1844, name: "COURT_RECOVER", primary: "NftCourtRecover", wallet: false, class: Some(WalletOp::Money), family: Family::Rights },
+    Row { code: 0x1845, name: "RECOVER_TAKE", primary: "NftRecoverTake", wallet: false, class: Some(WalletOp::Money), family: Family::Rights },
+    Row { code: 0x1846, name: "COURT_PAUSE", primary: "NftCourtPause", wallet: false, class: Some(WalletOp::Money), family: Family::Rights },
+    Row { code: 0x1847, name: "COURT_PAY", primary: "NftCourtPay", wallet: false, class: Some(WalletOp::Money), family: Family::Rights },
+    Row { code: 0x1848, name: "COURT_FINDING", primary: "NftCourtFinding", wallet: false, class: Some(WalletOp::Money), family: Family::Rights },
+    Row { code: 0x1849, name: "REVOKE", primary: "NftRevoke", wallet: false, class: Some(WalletOp::Money), family: Family::Rights },
+    Row { code: 0x184a, name: "FREEZE", primary: "NftFreeze", wallet: false, class: Some(WalletOp::Money), family: Family::Rights },
+    Row { code: 0x184b, name: "STOP_CLEAR", primary: "NftStopClear", wallet: false, class: Some(WalletOp::Money), family: Family::Rights },
+    Row { code: 0x1880, name: "ACCOUNT_OPEN", primary: "NftAccountOpen", wallet: false, class: Some(WalletOp::Money), family: Family::Rights },
+    Row { code: 0x1881, name: "ACCOUNT_PAY", primary: "NftAccountPay", wallet: false, class: Some(WalletOp::Money), family: Family::Rights },
+    Row { code: 0x1882, name: "ACCOUNT_DRAW", primary: "NftAccountDraw", wallet: false, class: Some(WalletOp::Money), family: Family::Rights },
+    Row { code: 0x1883, name: "ACCOUNT_EXIT", primary: "NftAccountExit", wallet: false, class: Some(WalletOp::Money), family: Family::Rights },
+    Row { code: 0x1884, name: "ESCROW_OPEN", primary: "NftEscrowOpen", wallet: false, class: Some(WalletOp::Money), family: Family::Rights },
+    Row { code: 0x1885, name: "ESCROW_SUBSCRIBE", primary: "NftEscrowSubscribe", wallet: false, class: Some(WalletOp::Money), family: Family::Rights },
+    Row { code: 0x1886, name: "ESCROW_MEET", primary: "NftEscrowMeet", wallet: false, class: Some(WalletOp::Money), family: Family::Rights },
+    Row { code: 0x1887, name: "ESCROW_BOND", primary: "NftEscrowBond", wallet: false, class: Some(WalletOp::Money), family: Family::Rights },
+    Row { code: 0x1888, name: "ESCROW_DRAW", primary: "NftEscrowDraw", wallet: false, class: Some(WalletOp::Money), family: Family::Rights },
+    Row { code: 0x1889, name: "ESCROW_SETTLE", primary: "NftEscrowSettle", wallet: false, class: Some(WalletOp::Money), family: Family::Rights },
+    Row { code: 0x188a, name: "ESCROW_CLAIM", primary: "NftEscrowClaim", wallet: false, class: Some(WalletOp::Money), family: Family::Rights },
+    Row { code: 0x188b, name: "PAYORDER_SET", primary: "NftPayorderSet", wallet: false, class: Some(WalletOp::Money), family: Family::Rights },
+    Row { code: 0x188c, name: "PAYORDER_RUN", primary: "NftPayorderRun", wallet: false, class: Some(WalletOp::Money), family: Family::Rights },
+    Row { code: 0x188d, name: "LIMIT_CONSENT", primary: "NftLimitConsent", wallet: false, class: Some(WalletOp::Money), family: Family::Rights },
+    Row { code: 0x188e, name: "LIEN_AUCTION", primary: "NftLienAuction", wallet: false, class: Some(WalletOp::Money), family: Family::Rights },
+];
+
 pub fn row(code: u16) -> Option<&'static Row> {
+    if let Some(row) = ADDITIONS.iter().find(|r| r.code == code) {
+        return Some(row);
+    }
     ROWS.binary_search_by_key(&code, |r| r.code).ok().map(|i| &ROWS[i])
 }
 
@@ -159,6 +206,7 @@ pub(crate) fn nested() -> Vec<(&'static str, Fields)> {
     items.extend(crate::nft_rights::nested());
     items.extend(crate::market_ext::nested());
     items.extend(crate::standing::nested());
+    items.extend(crate::beyond::nested());
     items
 }
 
@@ -195,7 +243,7 @@ fn contract_path(code: u16, address: bool) -> bool {
 pub(crate) fn wallet_entry(code: u16, h: &TxHeader, rules: &Rules) -> bool {
     h.auth_ref == ZERO32
         && (h.key_type == 1
-            || (matches!(rules.version, 19 | 20)
+            || (matches!(rules.joint_version(), 19 | 20)
                 && h.rule_version == rules.version
                 && rules.runs(code, 1)
                 && contract_path(code, h.principal == ZERO32)
@@ -225,6 +273,19 @@ impl Row {
     pub fn policy_class(&self) -> Option<u8> {
         use crate::shared::class;
         // Identity policy is separate from the signing wallet's own rules.
+        if self.code == crate::ops::code::SUBMISSION_CREATE {
+            // The second form binds the selected action. Like the original
+            // submission it has a wallet class but no identity policy class.
+            return None;
+        }
+        if self.code == 0x1809 {
+            // Z-S. Record the state change already due.
+            return None;
+        }
+        if matches!(self.code, 0x1889 | 0x188c) {
+            // A-S. The escrow or order already fixes who gets paid.
+            return None;
+        }
         if matches!(self.code, crate::r19_bridge::CLAIM | crate::r19_bridge::REFUND | crate::r19_bridge::OPEN) {
             return None;
         }
@@ -237,6 +298,12 @@ impl Row {
     }
 
     pub fn fields(&self) -> Option<Fields> {
+        if WORK_REVISIONS.iter().any(|row| row.primary == self.primary) {
+            return crate::beyond::version_fields(self.code);
+        }
+        if let Some(fields) = crate::actions::fields(self.code) {
+            return Some(fields);
+        }
         if self.primary == "ChampionVote2" {
             return Some(crate::champion_governance::advance_fields());
         }
@@ -283,13 +350,18 @@ impl Row {
         }
     }
 
-    /// Nominal amount for the standalone trial fixture. Admission checks
-    /// the active table and entire private definition before pricing.
+    /// Base W1 quote. Admission prices the row using the active work table.
     pub fn work(&self) -> u64 {
         self.work_at(crate::work::TrialQuotes::W1)
     }
 
     pub(crate) fn work_at(&self, quotes: crate::work::TrialQuotes) -> u64 {
+        if WORK_REVISIONS.iter().any(|row| row.primary == self.primary) {
+            return crate::beyond::version_bounds(self.code).expect("work prices").0;
+        }
+        if let Some((work, _)) = crate::actions::bounds(self.code) {
+            return work;
+        }
         match self.primary {
             crate::champion_governance::rotation::PRIMARY => {
                 return crate::work::authority::rotation_nominal(quotes.prices())
@@ -330,6 +402,12 @@ impl Row {
     }
 
     pub fn state_bytes(&self) -> u64 {
+        if WORK_REVISIONS.iter().any(|row| row.primary == self.primary) {
+            return crate::beyond::version_bounds(self.code).expect("work bytes").1;
+        }
+        if let Some((_, bytes)) = crate::actions::bounds(self.code) {
+            return bytes;
+        }
         match self.primary {
             crate::champion_governance::rotation::PRIMARY => return crate::work::authority::ROTATION_STATE_BYTES,
             "ChampionAct3" => return crate::work::authority::ACT_STATE_BYTES,
@@ -381,6 +459,8 @@ impl Row {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Body {
+    basket_fill_v2: bool,
+    work_version: u16,
     champion_version: u16,
     shared_mandate: bool,
     pool: bool,
@@ -517,13 +597,75 @@ static SHARED_MANDATE: Row = Row {
     family: Family::Champion,
 };
 
+#[rustfmt::skip]
+const WORK_REVISIONS:&[Row]=&[
+    Row { code: 0x0604, name: "SUBMISSION_CREATE", primary: "SubmissionCreate2", wallet: false, class: Some(WalletOp::Everyday), family: Family::Governance },
+    Row { code: 0x1406, name: "POWER_RENOUNCE", primary: "PowerRenounce2", wallet: false, class: Some(WalletOp::Money), family: Family::Works },
+    Row { code: 0x1407, name: "WORK_CREATE", primary: "WorkCreate2", wallet: false, class: Some(WalletOp::Money), family: Family::Works },
+    Row { code: 0x1408, name: "NFT_MINT", primary: "NftMint2", wallet: false, class: Some(WalletOp::Money), family: Family::Works },
+    Row { code: 0x140b, name: "CONTENT_SET", primary: "ContentSet2", wallet: false, class: Some(WalletOp::Money), family: Family::Works },
+    Row { code: 0x1410, name: "CREATOR_ACCEPT", primary: "CreatorAccept2", wallet: false, class: Some(WalletOp::Money), family: Family::Works },
+    Row { code: 0x1411, name: "CLASS_ADD", primary: "ClassAdd3", wallet: false, class: Some(WalletOp::Money), family: Family::Works },
+    Row { code: 0x1412, name: "CLASS_CLOSE", primary: "ClassClose2", wallet: false, class: Some(WalletOp::Money), family: Family::Works },
+    Row { code: 0x1415, name: "POWER_CANCEL", primary: "PowerCancel3", wallet: false, class: Some(WalletOp::Money), family: Family::Works },
+    Row { code: 0x1431, name: "STATE_FIRE", primary: "StateFire2", wallet: false, class: Some(WalletOp::Money), family: Family::Works },
+    Row { code: 0x1432, name: "MACHINE_SET", primary: "MachineSet2", wallet: false, class: Some(WalletOp::Money), family: Family::Works },
+    Row { code: 0x1437, name: "CONSERVE", primary: "Conserve2", wallet: false, class: Some(WalletOp::Money), family: Family::Works },
+    Row { code: 0x1446, name: "BIND_RELEASE", primary: "BindRelease2", wallet: false, class: Some(WalletOp::Money), family: Family::Works },
+    Row { code: 0x1452, name: "LIEN_SET", primary: "LienSet2", wallet: false, class: Some(WalletOp::Money), family: Family::Works },
+    Row { code: 0x1454, name: "LIEN_SETTLE", primary: "LienSettle2", wallet: false, class: Some(WalletOp::Money), family: Family::Works },
+];
+
+pub fn version_row(code: u16, version: u16) -> Option<&'static Row> {
+    if !crate::beyond::VERSIONS.contains(&(code, version)) {
+        return None;
+    }
+    WORK_REVISIONS.iter().find(|r| r.code == code)
+}
+
 impl Body {
+    pub fn work_revision(code: u16, version: u16, body: &Value) -> Option<Self> {
+        let row = version_row(code, version)?;
+        if body.as_struct()?.len() != crate::beyond::version_fields(row.code)?.len() {
+            return None;
+        }
+        Some(Self {
+            basket_fill_v2: false,
+            work_version: version,
+            champion_version: 0,
+            shared_mandate: false,
+            pool: false,
+            advance: false,
+            code,
+            value: body.clone(),
+        })
+    }
+    pub fn work_version(&self) -> Option<u16> {
+        (self.work_version != 0).then_some(self.work_version)
+    }
+
+    /// Only the exact versioned form may select the high-fill checks.
+    pub(crate) fn basket_fill_v2(value: &Value) -> Option<Self> {
+        let mut body = Self::decode(0x142c, value)?;
+        if body.fields().len() != 7 {
+            return None;
+        }
+        body.basket_fill_v2 = true;
+        Some(body)
+    }
+
+    pub(crate) fn is_basket_fill_v2(&self) -> bool {
+        self.basket_fill_v2
+    }
+
     pub(crate) fn vote_advance(value: &Value) -> Option<Self> {
         if value.as_struct()?.len() != 4 {
             return None;
         }
         Some(Self {
             pool: false,
+            basket_fill_v2: false,
+            work_version: 0,
             champion_version: 0,
             shared_mandate: false,
             advance: true,
@@ -551,6 +693,8 @@ impl Body {
         crate::champion_governance::rotation::shape(value).ok()?;
         Some(Self {
             advance: false,
+            basket_fill_v2: false,
+            work_version: 0,
             champion_version: crate::champion_governance::rotation::VERSION,
             shared_mandate: false,
             pool: false,
@@ -562,6 +706,8 @@ impl Body {
     pub(crate) fn voted_act_draft(value: &Value) -> Option<Self> {
         crate::champion_lifecycle::voted::shape_draft(value).then(|| Self {
             advance: false,
+            basket_fill_v2: false,
+            work_version: 0,
             champion_version: crate::champion_lifecycle::VOTED_ACT_VERSION,
             shared_mandate: false,
             pool: false,
@@ -576,6 +722,8 @@ impl Body {
         }
         Some(Self {
             advance: false,
+            basket_fill_v2: false,
+            work_version: 0,
             champion_version: crate::champion_lifecycle::VOTED_ACT_VERSION,
             shared_mandate: false,
             pool: false,
@@ -595,6 +743,8 @@ impl Body {
         personal_verdict(value)?;
         Some(Self {
             advance: false,
+            basket_fill_v2: false,
+            work_version: 0,
             champion_version: crate::champion_lifecycle::PERSONAL_ACT_VERSION,
             shared_mandate: false,
             pool: false,
@@ -614,6 +764,8 @@ impl Body {
         }
         Some(Self {
             advance: false,
+            basket_fill_v2: false,
+            work_version: 0,
             champion_version: 0,
             shared_mandate: true,
             pool: false,
@@ -623,6 +775,9 @@ impl Body {
     }
 
     pub fn is_binding_release(&self) -> bool {
+        if self.work_version().is_some() {
+            return false;
+        }
         matches!(self.code, crate::binding_release::OPEN | crate::binding_release::CANCEL)
     }
     pub fn binding(code: u16, version: u16, value: &Value) -> Option<Self> {
@@ -633,6 +788,8 @@ impl Body {
         Some(Self {
             advance: false,
             pool: false,
+            basket_fill_v2: false,
+            work_version: 0,
             champion_version: 0,
             shared_mandate: false,
             code,
@@ -650,6 +807,8 @@ impl Body {
         Some(Self {
             advance: false,
             pool: true,
+            basket_fill_v2: false,
+            work_version: 0,
             champion_version: 0,
             shared_mandate: false,
             code,
@@ -660,6 +819,9 @@ impl Body {
         self.code == crate::r19_bridge::REFUND && self.fields().len() == 10
     }
     pub fn is_class_add_v2(&self) -> bool {
+        if self.work_version().is_some() {
+            return false;
+        }
         self.code == CLASS_ADD
     }
     pub(crate) fn decode(code: u16, value: &Value) -> Option<Body> {
@@ -677,6 +839,8 @@ impl Body {
         Some(Body {
             advance: false,
             pool: false,
+            basket_fill_v2: false,
+            work_version: 0,
             champion_version: 0,
             shared_mandate: false,
             code,
@@ -702,6 +866,9 @@ impl Body {
         self.row().wallet_class()
     }
     pub fn row(&self) -> &'static Row {
+        if let Some(v) = self.work_version() {
+            return version_row(self.code, v).expect("registered work revision");
+        }
         if self.is_rotation_v3() {
             return &ROTATION;
         }
@@ -752,6 +919,12 @@ impl Body {
         self.code == crate::champion_lifecycle::CONSTITUTION && crate::champion_lifecycle::text_v2_shape(&self.value)
     }
     pub fn check(&self, h: &TxHeader, rules: &Rules) -> Result<(), Reject> {
+        if let Some(v) = self.work_version() {
+            return crate::beyond::check_version(self.code, v, &self.value, h, rules);
+        }
+        if crate::actions::bounds(self.code).is_some() {
+            return crate::actions::check(self.code, &self.value, h, rules);
+        }
         if self.is_rotation_v3() {
             return crate::champion_governance::rotation::check(&self.value, h, rules);
         }
@@ -810,8 +983,10 @@ impl Body {
             }
             return Ok(());
         }
-        if !rules.accepts_op(self.code, if self.pool || self.is_class_add_v2() || self.is_delivery() { 2 } else { 1 })
-            || !matches!(rules.version, 19 | 20)
+        let version =
+            if self.pool || self.is_class_add_v2() || self.is_delivery() || self.is_basket_fill_v2() { 2 } else { 1 };
+        if !rules.accepts_op(self.code, version)
+            || !matches!(rules.joint_version(), 19 | 20)
             || h.rule_version != rules.version
         {
             return Err(Reject::new(codes::RULE_VERSION_NOT_ACCEPTED));
@@ -886,7 +1061,7 @@ impl Body {
             }
             Family::Payments => crate::ai_payments::check(self.code, &self.value, h, rules),
             Family::Rights => crate::nft_rights::check(self.code, &self.value, h, rules),
-            Family::Market => crate::market_ext::check(self.code, &self.value, h, rules),
+            Family::Market => crate::market_ext::check_version(self.code, version, &self.value, h, rules),
             Family::Bridge => crate::r19_bridge::check(self.code, &self.value, h, rules),
             Family::Standing => crate::standing::check(self.code, &self.value, h, rules),
         }
@@ -932,9 +1107,9 @@ mod tests {
         use crate::r19_assets::{SpendAllowanceRevoke, REVOKE};
         use crate::wave_ops::BodyField;
         let mut r = Rules::rule19_devnet([7; 32]);
-        for version in [19, 20] {
+        for version in [19, crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
             r.version = version;
-            if version == 20 {
+            if version == crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION {
                 assert!(!r.private_full_19());
                 r.currency_asset = crate::ids::asset_6529();
             }
@@ -1032,10 +1207,15 @@ mod tests {
         assert_eq!(r.faults(), Vec::<String>::new());
         assert!(ROWS.windows(2).all(|pair| pair[0].code < pair[1].code));
         let mut switched = r.clone();
-        switched.version = 20;
+        switched.version = crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
         switched.currency_asset = crate::ids::asset_6529();
         assert!(r.private_full_19() && switched.private_full_19());
-        assert_eq!(crate::versions::definition(20).unwrap(), crate::versions::definition(19).unwrap());
+        let prior = crate::versions::definition(19).unwrap();
+        let current = crate::versions::definition(20).unwrap();
+        assert_eq!(prior.ops.len(), 213);
+        assert_eq!(current.ops.len(), 308);
+        assert!(current.ops.starts_with(&prior.ops));
+        assert_eq!(crate::versions::definition(crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION).unwrap(), current);
         for row in ROWS {
             assert!(r.runs(row.code, 1));
             assert!(!r.runs(row.code, 2));
@@ -1058,9 +1238,10 @@ mod tests {
                     | 0x1431..=0x1434 | 0x1437..=0x143e
                     | 0x1440..=0x1443 | 0x144b..=0x144e | 0x1464..=0x1466
             );
-            for v in [19, 20] {
+            for v in [19, 20, crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
                 let d = crate::versions::definition(v).unwrap();
-                assert_eq!(d.runs(row.code, 1), declared, "{v}: {:04x}", row.code);
+                let added = v >= 20 && crate::actions::direct(row.code);
+                assert_eq!(d.runs(row.code, 1), declared || added, "{v}: {:04x}", row.code);
                 for ver in [3, 4] {
                     assert_eq!(d.runs(row.code, ver), row.code == 0x1103 || (row.code == 0x1112 && ver == 3));
                 }
@@ -1068,6 +1249,11 @@ mod tests {
                 assert_eq!(
                     d.runs(row.code, 2),
                     matches!(row.code, 0x0b08 | 0x1107 | 0x110d | 0x1113 | 0x1440 | 0x1441)
+                        || (v >= 20
+                            && matches!(
+                                row.code,
+                                0x1412 | 0x142c | 0x1431 | 0x1432 | 0x1437 | 0x1446 | 0x1452 | 0x1454
+                            ))
                 );
             }
             // The Champion batch belongs only to the scheduled network.
@@ -1165,7 +1351,7 @@ mod personal_act_tests {
 
     #[test]
     fn payment_catalogue_requires_registered_version_and_session_grant() {
-        for version in [18, 19, 20] {
+        for version in [18, 19, crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
             let d = crate::versions::definition(version).unwrap();
             assert_eq!(d.ops.contains(&(ACT, 3)), version >= 19);
             assert_eq!(d.ops.contains(&(ACT, 4)), version >= 19);

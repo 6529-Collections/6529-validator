@@ -7,6 +7,8 @@ use super::*;
 use chain_tx::schema::Ty;
 
 mod branch_checks;
+#[cfg(feature = "test-clock")]
+mod charged;
 
 const CARRIER: B32 = [67; 32];
 const TX_LEAF: B32 = [68; 32];

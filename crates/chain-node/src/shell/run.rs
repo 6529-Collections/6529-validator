@@ -49,6 +49,7 @@ use chain_tx::codes::{
 };
 use chain_tx::consensus::{decode_auth_item_under, AuthItem};
 use chain_tx::hash::{keccak256, B32};
+use chain_tx::mempool::window_check;
 use chain_tx::rules::{Rules, SECTION_AUTH, SECTION_FAULTS, SECTION_TXS};
 
 use super::items::{self, Kind, ListRefused};
@@ -832,6 +833,8 @@ impl Shell {
             self.tx_effects(at, fx, from, now_ms);
             return Ok(tx.tx_id);
         }
+        // Apply the mempool's window before collecting or judging predecessors.
+        window_check(tx.nonce, next, u64::from(self.txs.rules().nonce_window))?;
         let lower = self.lower(&tx.ns, next, tx.nonce);
         let lower_bytes: Vec<&[u8]> = lower.iter().filter_map(|i| self.raw.get(i)).map(|v| v.as_slice()).collect();
         let Some(verdict) = at.admit(&lower_bytes, bytes) else {
@@ -875,7 +878,7 @@ impl Shell {
             let held = |n: u64| self.txs.versions(&proposals, n)?.held.first().map(|v| v.tx_id);
             return (next..).map_while(held).collect();
         }
-        (from..below).filter_map(|n| self.txs.versions(ns, n)?.held.first().map(|v| v.tx_id)).collect()
+        self.txs.top_ids(ns, from, below)
     }
 
     /// Every held transaction, or those of `only`'s namespace above its

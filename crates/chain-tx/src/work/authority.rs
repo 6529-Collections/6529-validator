@@ -90,10 +90,10 @@ mod tests {
                 rules.apply_params(&params).unwrap();
             }
         }
-        if version == 20 {
+        if version == crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION {
             rules.currency_asset = ids::asset_6529();
             rules.issuance_start_day = 20_810;
-            rules.min_tx_rule_version = 20;
+            rules.min_tx_rule_version = crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
         }
         rules
     }
@@ -137,7 +137,7 @@ mod tests {
         ]);
         let op = Op::Devnet(Body::rotation_v3(&fields).unwrap());
         let signatures = [SigEntry { role: 0, key_type: 1, sig: vec![0; 65], proof: vec![] }];
-        for v in [18, 19, 20] {
+        for v in [18, 19, crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
             let mut r = profile(v);
             if v < 19 {
                 assert_eq!(rotation_base(&r), None);

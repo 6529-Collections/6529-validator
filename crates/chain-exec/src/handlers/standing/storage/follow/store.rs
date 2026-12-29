@@ -87,8 +87,11 @@ fn movement(key: &[u8], bytes: &[u8], at: u64) -> Check<Movement> {
 pub(super) fn current(ledger: &Ledger<'_>, leaf: &wire::Leaf<'_>) -> Check<Movement> {
     let key = keys::st_store(&leaf.store);
     let raw = ledger.current(&key, Need::Store)?.ok_or(Refusal::Store)?;
-    let now = ledger.execution.time_ms;
-    let state = movement(&key, &raw, now)?;
+    before_move(leaf, &raw, ledger.execution.time_ms)
+}
+
+pub(super) fn before_move(leaf: &wire::Leaf<'_>, raw: &[u8], now: u64) -> Check<Movement> {
+    let state = movement(&keys::st_store(&leaf.store), raw, now)?;
     if state.controller != leaf.champion {
         return Err(Refusal::Link);
     }

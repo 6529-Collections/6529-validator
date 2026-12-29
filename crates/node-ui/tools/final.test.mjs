@@ -51,12 +51,39 @@ test("Today says the install and its date, never Nothing to do, once a newer rel
   assert.match(words(V.today(S, actions())), /Nothing to do\./);
 });
 
+test("Today shows the exact UTC cutoff and keeps the morning's day distinct from tomorrow", () => {
+  store.clear();
+  const at = Date.UTC(2027, 0, 26, 14, 40, 23) / 1000;
+  const day = Math.floor(at / DAY);
+  for (const now of [at - 1, at, at + 1]) {
+    const line = "Update to 0.1.1, a test version. This validator " +
+      (now < at ? "stops" : "stopped") + " reading Ethereum on Tue 26 Jan 2027 at 14:40:23 UTC. " +
+      (now < at ? "Daily signing stops then." : "Daily signing has stopped.") +
+      " It can vote until a block needs missing Ethereum data.";
+    const al = { id: "UPDATE_DEADLINE", code: "UPDATE_DEADLINE", level: "AL2", cycle_day: null, message: line, raised_unix: now, acknowledged: false, needs_you: true };
+    const S = finalDay(day, now, { update: update(true), alerts: [al] });
+    S.status.update_by_unix = at;
+    assert.equal(V.horizonAlert(S).message, line);
+    assert.equal(V.deadlineNeeds(S), true);
+    assert.equal(V.signsNoMore(S), now >= at);
+    assert.equal(V.pastHorizon(S, day), false);
+    assert.equal(V.pastHorizon(S, day + 1), false);
+    const v = V.today(S, actions());
+    assert.ok(textOf(all(v.main, ".updateact")[0]).startsWith(line), words(v));
+    assert.doesNotMatch(words(v), /Nothing to do/);
+  }
+  const next = finalDay(day + 1, (day + 1) * DAY, { update: update(true) });
+  next.status.update_by_unix = at;
+  assert.equal(V.pastHorizon(next, day), false);
+  assert.equal(V.pastHorizon(next, day + 1), true);
+});
+
 // rc.25: the horizon says nothing until the node's alert does,
 // from 48 hours before it with a newer release listed; then Today's slot
 // gives that alert's words and Update.
 test("Today gives the horizon's line and Update while the node says it, and nothing of the horizon before", () => {
   store.clear();
-  const line = "Update to 0.1.1: this release stops reading Ethereum on Fri 15 Jan 2027. From then it makes no daily signatures and stops following the chain.";
+  const line = "Update to 0.1.1: this validator stops reading Ethereum on Fri 15 Jan 2027. From then it makes no daily signatures and stops following the chain.";
   // Thu 14 Jan, 20:00 UTC: 28 hours before.
   const now = V.FORK_HORIZON - DAY + 20 * 3600;
   const al = { id: "UPDATE_DEADLINE", code: "UPDATE_DEADLINE", level: "AL2", cycle_day: null, message: line, raised_unix: now - 600, acknowledged: false, needs_you: true };

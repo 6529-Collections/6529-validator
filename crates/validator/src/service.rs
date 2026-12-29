@@ -3056,6 +3056,13 @@ fn system_folder() -> Option<String> {
     // SAFETY: the buffer and its length in characters; Windows writes at
     // most that many.
     let n = unsafe { GetSystemDirectoryW(buf.as_mut_ptr(), 512) } as usize;
+    system_folder_from_buffer(&buf, n)
+}
+
+/// A completed lookup excludes the terminating NUL from the count.
+/// If the buffer is too small, Windows returns the required capacity instead.
+#[cfg(any(windows, test))]
+fn system_folder_from_buffer(buf: &[u16], n: usize) -> Option<String> {
     (n > 0 && n < buf.len()).then(|| String::from_utf16_lossy(&buf[..n]))
 }
 
@@ -3383,96 +3390,8 @@ fn staged_updater_check(program: &Path, manifest: Option<&Path>) -> Result<(), S
     Ok(())
 }
 
-/// [`Step::CopyUpdater`] on the real machine: the program and the release
-/// manifest beside it (its software ID is then the release's).
-///
-/// 1. Both are copied under new names first. A copy that fails (a full
-///    disk) leaves the program there as it was, so the task always has one.
-/// 2. The program there is moved aside (Windows lets a running program be
-///    renamed, not replaced), and the new one takes its name. If that
-///    fails, the one moved aside comes back.
-/// 3. The manifest takes its name. A program with no manifest beside it
-///    leaves none, so the copy never pairs one release's program with
-///    another's manifest.
-///
-/// Every copy moved aside, or staged and left by a run cut short, goes when
-/// nothing runs it.
-fn copy_updater_in(from: &Path, dir: &Path, check: &StagedCheck<'_>) -> Result<(), String> {
-    std::fs::create_dir_all(dir).map_err(|e| format!("create {}: {e}", dir.display()))?;
-    let stamp = format!(
-        "{}-{}",
-        std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs()),
-        std::process::id()
-    );
-    let target = dir.join(UPDATER_EXE);
-    let staged = dir.join(format!("{UPDATER_EXE}.new-{stamp}"));
-    let manifest = from.parent().map(|p| p.join("release.json")).filter(|m| m.is_file());
-    let staged_manifest = dir.join(format!("release.json.new-{stamp}"));
-    let unstage = || {
-        let _ = std::fs::remove_file(&staged);
-        let _ = std::fs::remove_file(&staged_manifest);
-    };
-    std::fs::copy(from, &staged).map_err(|e| {
-        unstage();
-        format!("copy {} to {}: {e}", from.display(), staged.display())
-    })?;
-    if let Some(m) = &manifest {
-        std::fs::copy(m, &staged_manifest).map_err(|e| {
-            unstage();
-            format!("copy {} to {}: {e}", m.display(), staged_manifest.display())
-        })?;
-    }
-    // The copies, not the files they came from, are what takes the names.
-    if let Err(e) = check(&staged, manifest.as_ref().map(|_| staged_manifest.as_path())) {
-        unstage();
-        return Err(e);
-    }
-    let aside = dir.join(format!("{UPDATER_EXE}.old-{stamp}"));
-    let moved = target.exists();
-    if moved {
-        std::fs::rename(&target, &aside).map_err(|e| {
-            unstage();
-            format!("move {} aside: {e}", target.display())
-        })?;
-    }
-    if let Err(e) = std::fs::rename(&staged, &target) {
-        if moved {
-            let _ = std::fs::rename(&aside, &target);
-        }
-        unstage();
-        return Err(format!("put {} in place: {e}", target.display()));
-    }
-    let to = dir.join("release.json");
-    if manifest.is_some() {
-        std::fs::rename(&staged_manifest, &to).map_err(|e| {
-            unstage();
-            format!("put {} in place: {e}", to.display())
-        })?;
-    } else {
-        // A program without its manifest: the one before would name another
-        // release beside this program.
-        match std::fs::remove_file(&to) {
-            Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
-                return Err(format!("remove {}: {e}", to.display()));
-            }
-            _ => {}
-        }
-    }
-    // Copies moved aside, and staged copies an earlier run left (cut short
-    // between its steps). One in use (the updater mid-watch) goes at a later
-    // install.
-    let leftover = |name: &str| {
-        [format!("{UPDATER_EXE}.old-"), format!("{UPDATER_EXE}.new-"), "release.json.new-".to_string()]
-            .iter()
-            .any(|p| name.starts_with(p.as_str()))
-    };
-    for e in std::fs::read_dir(dir).map_err(|e| format!("{}: {e}", dir.display()))?.flatten() {
-        if leftover(&e.file_name().to_string_lossy()) {
-            let _ = std::fs::remove_file(e.path());
-        }
-    }
-    Ok(())
-}
+mod updater_copy;
+use updater_copy::copy_updater_in;
 
 /// Whether `root`, which holds no `config.toml`, holds only what an
 /// install and an unfinished `init` leave ([`DirState::Unfinished`]). A
@@ -8078,6 +7997,18 @@ mod tests {
         for svc in ["S-1-5-18", "S-1-5-19", "S-1-5-20", "S-1-5-80-1-2-3-4-5"] {
             assert!(check_sid(svc).is_err(), "{svc}");
         }
+    }
+
+    #[test]
+    fn windows_system_folder_requires_a_complete_buffer() {
+        let path = r"Q:\Système\System32";
+        let mut buf: Vec<_> = path.encode_utf16().collect();
+        let n = buf.len();
+        buf.push(0);
+        assert_eq!(system_folder_from_buffer(&buf, n).as_deref(), Some(path));
+        assert_eq!(system_folder_from_buffer(&buf, 0), None);
+        assert_eq!(system_folder_from_buffer(&buf, buf.len()), None);
+        assert_eq!(system_folder_from_buffer(&buf, buf.len() + 1), None);
     }
 
     /// Windows' own tools run from the system folder, never one of the same

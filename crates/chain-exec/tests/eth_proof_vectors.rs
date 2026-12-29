@@ -90,7 +90,7 @@ fn checkpoint_body(b: &Value) -> ExternalCheckpointSubmit {
 
 /// A header held as the reference's `held` puts it.
 fn held(st: &mut State, raw: &[u8], source: u8, added: u64) -> u64 {
-    let f = ep::header_fields(raw).unwrap();
+    let f = ep::header_fields(raw, &ep::HEADER_ITEMS).unwrap();
     let h = EthHeader {
         hash: keccak256(raw),
         state_root: f.state_root,
@@ -328,7 +328,7 @@ fn the_handlers_checks_and_the_replacement_rule() {
     let r = rules();
     let mut base = State::new();
     held(&mut base, &raw, SOURCE_HEAD, NOW);
-    let horizon = Rules { eth_known_until: ep::header_fields(&raw).unwrap().timestamp, ..r.clone() };
+    let horizon = Rules { eth_known_until: ep::header_fields(&raw, &ep::HEADER_ITEMS).unwrap().timestamp, ..r.clone() };
     let frozen = Rules { eth_input_frozen: 1, ..r.clone() };
     let go = |c: &Value, st: &mut State, now: u64, rr: &Rules| {
         let got = run_input(st, &input_body(&c["body"]), now, rr);
@@ -431,7 +431,7 @@ fn a_receipt_with_no_log_and_a_whole_leaf_as_a_first_part() {
 
 /// Step 6 and the handler of 0x0D01, as one case.
 fn run_checkpoint(st: &mut State, b: &ExternalCheckpointSubmit, now: u64, r: &Rules) -> Ran {
-    let verdict = check_checkpoint(b).map_err(Fail::Rule).map(|()| {
+    let verdict = check_checkpoint(b, r).map_err(Fail::Rule).map(|()| {
         let p = Params::new(r.clone());
         let header = TxHeader::default();
         let signer = Signer::Wallet { address: PROVER };
@@ -467,7 +467,7 @@ fn checkpoints_by_child_and_by_history() {
     let r = rules();
     let raw = bytes(&cases[0]["body"]["header"]);
     let child = bytes(&cases[0]["body"]["child"]);
-    let m = ep::header_fields(&raw).unwrap().number;
+    let m = ep::header_fields(&raw, &ep::HEADER_ITEMS).unwrap().number;
     let mut st = State::new();
     held(&mut st, &child, SOURCE_HEAD, NOW);
     let mut both = copy(&st);
@@ -480,7 +480,7 @@ fn checkpoints_by_child_and_by_history() {
     typed::put(&mut hs, &keys::eth_slot(anchor, &HISTORY_CONTRACT, &slot), &fact(keccak256(&raw))).unwrap();
     let mut bad = State::new();
     typed::put(&mut bad, &keys::eth_slot(anchor, &HISTORY_CONTRACT, &slot), &fact([1; 32])).unwrap();
-    let horizon = Rules { eth_known_until: ep::header_fields(&raw).unwrap().timestamp, ..r.clone() };
+    let horizon = Rules { eth_known_until: ep::header_fields(&raw, &ep::HEADER_ITEMS).unwrap().timestamp, ..r.clone() };
     let frozen = Rules { eth_input_frozen: 1, ..r.clone() };
     let states: Vec<(State, &Rules)> = vec![
         (copy(&st), &r),
@@ -713,7 +713,7 @@ fn more_receipts() {
                 let raw = ["receipts", "child", "type1", "leaf"]
                     .iter()
                     .map(|k| bytes(&fx[k]["header"]))
-                    .find(|raw| ep::header_fields(raw).unwrap().number == b.number)
+                    .find(|raw| ep::header_fields(raw, &ep::HEADER_ITEMS).unwrap().number == b.number)
                     .unwrap_or_else(|| panic!("{name}: no fixture header"));
                 held(&mut st, &raw, SOURCE_HEAD, NOW);
             }
@@ -882,7 +882,7 @@ fn more_checkpoints() {
         let mut st = State::new();
         held(&mut st, &child, SOURCE_HEAD, NOW);
         if let Some(h) = hash {
-            let k = keys::eth_header(ep::header_fields(&child).unwrap().number);
+            let k = keys::eth_header(ep::header_fields(&child, &ep::HEADER_ITEMS).unwrap().number);
             let mut rec = typed::get::<EthHeader, _>(&st, &k).unwrap();
             rec.hash = h;
             typed::put(&mut st, &k, &rec).unwrap();

@@ -1,3 +1,4 @@
+import { tr } from "./language.js";
 // Assets (rule version 12): an asset an identity creates on the 6529
 // chain, with its own symbol and supply, and what its holders and its
 // controller do with it. Each of its four transactions gets its own screen
@@ -103,7 +104,7 @@ export function assetText(u, d, exact = false) {
 // What a holder types, to an asset's base units: as the currency's amount,
 // with at most `d` places. Trailing zeros after the point count for
 // nothing, so "1.50000000000000000000" is 1.5 whatever the places.
-const placesWords = (d) => (d === 0 ? "Whole numbers only: this asset has no decimal places." : `At most ${d} decimal places.`);
+const placesWords = (d) => (d === 0 ? tr("Whole numbers only: this asset has no decimal places.") : tr`At most ${d} decimal places.`);
 export function parseAt(text, d) {
   const raw = String(text == null ? "" : text).trim();
   const trimmed = /\.\d*$/.test(raw) ? raw.replace(/0+$/, "").replace(/\.$/, "") : raw;
@@ -132,11 +133,11 @@ export const sendBody = (assetId, units, to) => ({ assetId: lc(assetId), amount:
 // A symbol: 1 to 11 capital letters and digits, never with "6529" in it
 // (the network's own currency) and never "LP" (a pool's shares).
 export function symbolWords(s) {
-  if (!s) return "Enter a symbol.";
-  if (s.length > MAX_SYMBOL) return "At most 11 letters and digits.";
-  if (!/^[A-Z0-9]+$/.test(s)) return "Capital letters A to Z and digits only.";
-  if (s.includes("6529")) return "A symbol can't contain 6529. It's kept for the network's own currency.";
-  if (s === "LP") return "LP is kept for pool shares.";
+  if (!s) return tr("Enter a symbol.");
+  if (s.length > MAX_SYMBOL) return tr("At most 11 letters and digits.");
+  if (!/^[A-Z0-9]+$/.test(s)) return tr("Capital letters A to Z and digits only.");
+  if (s.includes("6529")) return tr("A symbol can't contain 6529. It's kept for the network's own currency.");
+  if (s === "LP") return tr("LP is kept for pool shares.");
   return null;
 }
 
@@ -157,7 +158,7 @@ export function checkCreate(f) {
   if (!p.decimals) {
     const c = parseAt(f.cap, d);
     if (c.problem) p.cap = c.problem;
-    else if (c.units > MAX_AMOUNT) p.cap = `At most ${maxWords(d)}.`;
+    else if (c.units > MAX_AMOUNT) p.cap = tr`At most ${maxWords(d)}.`;
     else cap = c.units;
     if (fixed) initial = cap;
     else {
@@ -178,12 +179,12 @@ export function checkCreate(f) {
 
 // An address in a field: none, or the words for its problem.
 export function addressWords(a) {
-  if (!a) return "Enter an address.";
+  if (!a) return tr("Enter an address.");
   // a 64-digit identity ID: assets sit at wallets alone
-  if (/^0x[0-9a-fA-F]{64}$/.test(a)) return "Assets go to a wallet, never to an identity. Enter one of its wallets.";
-  if (!isAddress(a)) return "An address is 0x and 40 letters or digits.";
-  if (!checksumOk(a)) return "One letter's case is wrong. Check the address where you copied it.";
-  if (/^0x0{40}$/.test(a)) return "That's the zero address. Nothing sent there can be spent.";
+  if (/^0x[0-9a-fA-F]{64}$/.test(a)) return tr("Assets go to a wallet, never to an identity. Enter one of its wallets.");
+  if (!isAddress(a)) return tr("An address is 0x and 40 letters or digits.");
+  if (!checksumOk(a)) return tr("One letter's case is wrong. Check the address where you copied it.");
+  if (/^0x0{40}$/.test(a)) return tr("That's the zero address. Nothing sent there can be spent.");
   return null;
 }
 
@@ -193,29 +194,29 @@ const room = (a) => { const c = big(a.cap), i = big(a.issued); return c !== null
 
 // Why identity `mine` can't issue more of `a`, or null when it can.
 export function mintWhy(a, mine) {
-  if (!a) return "That asset isn't on the chain.";
-  if (Number(a.kind) !== KIND.CREATED) return "Only an asset an identity created on the chain can be issued.";
+  if (!a) return tr("That asset isn't on the chain.");
+  if (Number(a.kind) !== KIND.CREATED) return tr("Only an asset an identity created on the chain can be issued.");
   if (a.testAsset) return TEST_WORDS;
-  if (!a.controller) return "This asset's supply was fixed when it was made. No more can be issued.";
-  if (!mine) return "Issuing needs the identity that controls this asset, and this wallet isn't in an identity.";
-  if (!same(mine, a.controller)) return "Only the identity that controls this asset can issue more, and this wallet is in another one.";
-  if (room(a) === 0n) return "All of its cap is issued. No more can be.";
+  if (!a.controller) return tr("This asset's supply was fixed when it was made. No more can be issued.");
+  if (!mine) return tr("Issuing needs the identity that controls this asset, and this wallet isn't in an identity.");
+  if (!same(mine, a.controller)) return tr("Only the identity that controls this asset can issue more, and this wallet is in another one.");
+  if (room(a) === 0n) return tr("All of its cap is issued. No more can be.");
   return null;
 }
 // Why this wallet, holding `held` base units of `a`, can't burn it.
 export function burnWhy(a, held) {
-  if (!a) return "That asset isn't on the chain.";
-  if (Number(a.kind) !== KIND.CREATED) return "Only an asset an identity created on the chain can be burned.";
-  if (!(held > 0n)) return "This wallet holds none of it.";
+  if (!a) return tr("That asset isn't on the chain.");
+  if (Number(a.kind) !== KIND.CREATED) return tr("Only an asset an identity created on the chain can be burned.");
+  if (!(held > 0n)) return tr("This wallet holds none of it.");
   return null;
 }
 // Why this wallet, holding `held` base units of `a`, can't send it here.
 export function sendWhy(a, held) {
-  if (!a) return "That asset isn't on the chain.";
-  if (Number(a.kind) === KIND.CURRENCY) return "The chain's currency is sent from Send.";
-  if (![KIND.CREATED, KIND.SHARE].includes(Number(a.kind))) return "This asset can't be sent from here.";
+  if (!a) return tr("That asset isn't on the chain.");
+  if (Number(a.kind) === KIND.CURRENCY) return tr("The chain's currency is sent from Send.");
+  if (![KIND.CREATED, KIND.SHARE].includes(Number(a.kind))) return tr("This asset can't be sent from here.");
   if (a.testAsset) return TEST_WORDS;
-  if (!(held > 0n)) return "This wallet holds none of it.";
+  if (!(held > 0n)) return tr("This wallet holds none of it.");
   return null;
 }
 
@@ -277,13 +278,13 @@ export function assetRefusal(e, op) {
   const err = e && e.data && e.data.error && typeof e.data.error === "object" ? e.data.error : null;
   const m = /^0x[0-9a-fA-F]{4} ([A-Z0-9_]+)/.exec(err ? String(err.message || "") : "");
   // a create's shortfall is the create fee: no asset is taken
-  if (m && m[1] === "INSUFFICIENT_BALANCE" && op === "ASSET_CREATE") return "This wallet can't pay the fee to create an asset. Nothing was changed.";
-  if (m && WORDS[m[1]]) return `${WORDS[m[1]]} Nothing was changed.`;
+  if (m && m[1] === "INSUFFICIENT_BALANCE" && op === "ASSET_CREATE") return tr("This wallet can't pay the fee to create an asset. Nothing was changed.");
+  if (m && WORDS[m[1]]) return tr`${WORDS[m[1]]} Nothing was changed.`;
   if (m) {
     if (typeof console !== "undefined" && console.info) console.info("chain refusal:", m[1]);
-    return "The chain refused it. Nothing was changed.";
+    return tr("The chain refused it. Nothing was changed.");
   }
-  if (e && e.status === 404) return "This validator doesn't run asset changes. Nothing was changed.";
+  if (e && e.status === 404) return tr("This validator doesn't run asset changes. Nothing was changed.");
   return refusalWords(e);
 }
 
@@ -319,21 +320,21 @@ export function checkDraft(ops, typed, o) {
   if (d.name !== "6529 Network" || d.version !== "1") p.push("its domain isn't the 6529 Network's");
   if (!o.networkId || !same(d.salt, o.networkId)) p.push("its domain is for another network");
   if (o.mainnet && !same(o.networkId, MAINNET_NETWORK_ID)) p.push("this validator names another network than the main one");
-  if (typed.primaryType !== spec.primary) p.push(`it is a ${JSON.stringify(typed.primaryType)}, not a ${spec.primary}`);
+  if (typed.primaryType !== spec.primary) p.push(tr`it is a ${JSON.stringify(typed.primaryType)}, not a ${spec.primary}`);
   const t = typed.types || {};
   const bodyName = `${spec.primary}Body`;
   if (!sameFields(t.EIP712Domain, DOMAIN_TYPE)) p.push("its EIP712Domain type isn't the chain's");
-  if (!sameFields(t[spec.primary], [["header", "TxHeader"], ["body", bodyName]])) p.push(`its ${spec.primary} type isn't the chain's`);
+  if (!sameFields(t[spec.primary], [["header", "TxHeader"], ["body", bodyName]])) p.push(tr`its ${spec.primary} type isn't the chain's`);
   if (!sameFields(t.TxHeader, TX_HEADER)) p.push("its TxHeader type isn't the chain's");
-  if (!sameFields(t[bodyName], spec.body)) p.push(`its ${bodyName} type isn't the chain's`);
+  if (!sameFields(t[bodyName], spec.body)) p.push(tr`its ${bodyName} type isn't the chain's`);
   const extra = Object.keys(t).filter((k) => !["EIP712Domain", spec.primary, "TxHeader", bodyName].includes(k));
-  if (extra.length) p.push(`it defines other types: ${extra.join(", ")}`);
+  if (extra.length) p.push(tr`it defines other types: ${extra.join(", ")}`);
   const m = typed.message || {}, hd = m.header || {}, b = m.body || {};
   if (strayFields(m, [["header"], ["body"]]) || strayFields(hd, TX_HEADER) || strayFields(b, spec.body)) p.push("it carries fields its types don't name");
   const want = o.body || {};
   for (const [n, ty] of spec.body) {
     const got = canon(ty, b[n]), asked = canon(ty, want[n]);
-    if (got === null || got !== asked) { p.push(`its ${n} isn't the one you chose`); break; }
+    if (got === null || got !== asked) { p.push(tr`its ${n} isn't the one you chose`); break; }
   }
   if (!same(hd.principal, o.principal || ZERO32)) p.push(o.principal ? "it is for another identity" : "it is for an identity, not this wallet");
   if (Number(hd.keyType) !== 1 || !isAddress(o.signer) || !same(hd.keyId, addressWord(o.signer))) p.push("its signer isn't the connected wallet");
@@ -415,16 +416,16 @@ function heldIn(list, id) {
 // has one.
 function identityWords(S, A, id) {
   const n = handleOf(S, A, id);
-  return ["identity ", typeof n === "string" && n !== "?" ? `@${n} ` : "", mono(id)];
+  return [tr("identity "), typeof n === "string" && n !== "?" ? `@${n} ` : "", mono(id)];
 }
 
 // ---------------------------------------------------------------- the screens
 // Each screen's headline and the line under it.
 export const KINDS = {
-  [CREATE_PATH]: { title: () => "Create an asset.", lede: () => "A new asset on the 6529 chain, made by your identity. You choose its symbol, its decimal places and how much there can be. None of these can be changed later." },
-  [MINT_PATH]: { title: () => "Issue more.", lede: ({ a }) => `The identity that controls an asset can issue more of it, up to its cap, to any wallet.${a ? ` ${a.symbol}'s cap is ${assetText(a.cap, Number(a.decimals))} ${a.symbol}.` : ""}` },
-  [BURN_PATH]: { title: () => "Burn an asset.", lede: () => "Burning destroys part of what this wallet holds. Nobody can get it back, you included." },
-  [SEND_PATH]: { title: () => "Send an asset.", lede: ({ S, noCur }) => `Sends an asset this wallet holds to another wallet. It lands at once and can't be undone.${noCur ? ` The fee is paid in ${curOf(S)} from this wallet, never in the asset.` : ""}` },
+  [CREATE_PATH]: { title: () => tr("Create an asset."), lede: () => tr("A new asset on the 6529 chain, made by your identity. You choose its symbol, its decimal places and how much there can be. None of these can be changed later.") },
+  [MINT_PATH]: { title: () => tr("Issue more."), lede: ({ a }) => tr`The identity that controls an asset can issue more of it, up to its cap, to any wallet.${a ? ` ${a.symbol}'s cap is ${assetText(a.cap, Number(a.decimals))} ${a.symbol}.` : ""}` },
+  [BURN_PATH]: { title: () => tr("Burn an asset."), lede: () => tr("Burning destroys part of what this wallet holds. Nobody can get it back, you included.") },
+  [SEND_PATH]: { title: () => tr("Send an asset."), lede: ({ S, noCur }) => tr`Sends an asset this wallet holds to another wallet. It lands at once and can't be undone.${noCur ? tr` The fee is paid in ${curOf(S)} from this wallet, never in the asset.` : ""}` },
 };
 
 export function assetPage(S, A) {
@@ -432,10 +433,10 @@ export function assetPage(S, A) {
   // each screen starts from its own empty form; the wallet stays connected
   const F = flow(S);
   if (F.at !== S.path && !isBusy(F)) Object.assign(F, { at: S.path, form: {}, pre: null, msg: null, draft: null, lines: null });
-  const main = (kids) => ({ top: { on: "transactions" }, main: h("main#main.anim", { tabindex: "-1" }, h("div.wrap", kids)), tab: "transactions", title: "Assets" });
+  const main = (kids) => ({ top: { on: "transactions" }, main: h("main#main.anim", { tabindex: "-1" }, h("div.wrap", kids)), tab: "transactions", title: tr("Assets") });
   const ops = opsOf(S, A);
   if (ops === null || ops === "?" || (ops && !assetsOpen(ops))) {
-    return main(layout(".idflow", [h("h1.h1", "Assets."), h("p.lede", ops === "?" ? "This validator didn't answer. Try again in a minute." : "The chain doesn't run created assets yet, so nothing can be signed here.")], [h("div.btns", btn("Back to Transactions", { href: "/transactions", cls: "btn-ghost" }))], []));
+    return main(layout(".idflow", [h("h1.h1", tr("Assets.")), h("p.lede", ops === "?" ? tr("This validator didn't answer. Try again in a minute.") : tr("The chain doesn't run created assets yet, so nothing can be signed here."))], [h("div.btns", btn(tr("Back to Transactions"), { href: "/transactions", cls: "btn-ghost" }))], []));
   }
   if (r.page === ASSET_PATH) return main(findView(S, A));
   if (r.page) return main(flowView(S, A, r.page, null));
@@ -457,41 +458,41 @@ function findView(S, A) {
   const w = ownWallet(S);
   const list = isAddress(w) ? heldOf(S, A, w) : null;
   const mine = Array.isArray(list) ? list.filter((r) => r && [KIND.CREATED, KIND.SHARE].includes(Number(r.kind))) : [];
-  const held = !isAddress(w) ? null : list === undefined ? h("p.cap", "Reading what this validator's wallet holds…")
-    : !Array.isArray(list) ? h("p.cap", "This validator didn't answer. Try again in a minute.")
+  const held = !isAddress(w) ? null : list === undefined ? h("p.cap", tr("Reading what this validator's wallet holds…"))
+    : !Array.isArray(list) ? h("p.cap", tr("This validator didn't answer. Try again in a minute."))
     : mine.length ? h("ul.list.tight", mine.map((r) => h("li", h("a", { href: `${ASSET_PATH}/${lc(r.assetId)}`, "data-nav": "" }, nameOf(r)), ` · ${assetText(r.amount, Number(r.decimals))} · `, mono(lc(r.assetId)))))
-    : h("p.cap", "This validator's wallet holds no community asset.");
-  return layout(".idflow", [h("h1.h1", "Assets."), h("p.lede", "Assets an identity created on the 6529 chain. Anyone with an identity can create one with any symbol, so check an asset's ID before you trust it.")],
-    [held ? h("div.card", h("span.label", `What ${short(w)} holds`), held) : null,
-      h("div.card.sendcard", h("label.fld", h("span.fl", h("span.flname", "Asset ID")),
-        h("span.inp.addr", h("input.v.mono", { type: "text", autocomplete: "off", spellcheck: "false", placeholder: "0x…", value: f.find || "", "aria-label": "Asset ID", oninput: (ev) => { f.find = ev.target.value.replace(/\s+/g, ""); A.rerender(); } })),
-        f.find && !ok ? h("div.fnote.bad", icon("alert", "g"), h("span", "An asset ID is 0x and 64 letters or digits.")) : null)),
-      h("div.btns.mt16", btn("Open", { href: ok ? `${ASSET_PATH}/${id}` : null, disabled: !ok }), btn("Create an asset", { href: CREATE_PATH, cls: "btn-ghost" }), btn("Send an asset", { href: SEND_PATH, cls: "btn-ghost" }))], []);
+    : h("p.cap", tr("This validator's wallet holds no community asset."));
+  return layout(".idflow", [h("h1.h1", tr("Assets.")), h("p.lede", tr("Assets an identity created on the 6529 chain. Anyone with an identity can create one with any symbol, so check an asset's ID before you trust it."))],
+    [held ? h("div.card", h("span.label", tr`What ${short(w)} holds`), held) : null,
+      h("div.card.sendcard", h("label.fld", h("span.fl", h("span.flname", tr("Asset ID"))),
+        h("span.inp.addr", h("input.v.mono", { type: "text", autocomplete: "off", spellcheck: "false", placeholder: "0x…", value: f.find || "", "aria-label": tr("Asset ID"), oninput: (ev) => { f.find = ev.target.value.replace(/\s+/g, ""); A.rerender(); } })),
+        f.find && !ok ? h("div.fnote.bad", icon("alert", "g"), h("span", tr("An asset ID is 0x and 64 letters or digits."))) : null)),
+      h("div.btns.mt16", btn(tr("Open"), { href: ok ? `${ASSET_PATH}/${id}` : null, disabled: !ok }), btn(tr("Create an asset"), { href: CREATE_PATH, cls: "btn-ghost" }), btn(tr("Send an asset"), { href: SEND_PATH, cls: "btn-ghost" }))], []);
 }
 
 // An asset's own page: that it is a community asset, its supply and the
 // rule for more, who controls and made it, and the screens open on it.
 function assetView(S, A, id, a) {
-  if (a === undefined) return layout(".idflow", [h("h1.h1", "Asset."), h("p.lede", "Reading it from the chain…")], [], []);
-  if (a === null || a === "?") return layout(".idflow", [h("h1.h1", "Asset."), h("p.lede", a === null ? "No asset with this ID is on the chain." : "This validator didn't answer. Try again in a minute.")], [h("div.btns", btn("Back to Assets", { href: ASSET_PATH, cls: "btn-ghost" }))], []);
+  if (a === undefined) return layout(".idflow", [h("h1.h1", tr("Asset.")), h("p.lede", tr("Reading it from the chain…"))], [], []);
+  if (a === null || a === "?") return layout(".idflow", [h("h1.h1", tr("Asset.")), h("p.lede", a === null ? tr("No asset with this ID is on the chain.") : tr("This validator didn't answer. Try again in a minute."))], [h("div.btns", btn(tr("Back to Assets"), { href: ASSET_PATH, cls: "btn-ghost" }))], []);
   const d = Number(a.decimals), sym = a.symbol;
   const created = Number(a.kind) === KIND.CREATED, share = Number(a.kind) === KIND.SHARE;
-  const title = created ? `${sym}, a community asset.` : share ? "Shares of a pool." : `${sym}.`;
+  const title = created ? `${sym}, a community asset.` : share ? tr("Shares of a pool.") : `${sym}.`;
   const lede = [
-    created ? "Anyone with an identity can create an asset with any symbol. Check its ID before you trust it. " : "",
-    `${assetText(a.supply, d)} ${sym} exist.`,
-    !created ? "" : a.controller ? ` The identity that controls it can issue up to ${assetText(a.cap, d)} ${sym} in total. ${assetText(room(a), d)} ${sym} is left to issue.` : " Its supply was fixed when it was made. No more can be issued.",
+    created ? tr("Anyone with an identity can create an asset with any symbol. Check its ID before you trust it. ") : "",
+    tr`${assetText(a.supply, d)} ${sym} exist.`,
+    !created ? "" : a.controller ? tr` The identity that controls it can issue up to ${assetText(a.cap, d)} ${sym} in total. ${assetText(room(a), d)} ${sym} is left to issue.` : tr(" Its supply was fixed when it was made. No more can be issued."),
   ].join("");
   const rows = [
-    h("dt", "Issued"), h("dd", `${assetText(a.issued, d)} ${sym}`),
-    h("dt", "Burned"), h("dd", `${assetText(a.burned, d)} ${sym}`),
-    h("dt", "Decimal places"), h("dd", String(d)),
+    h("dt", tr("Issued")), h("dd", `${assetText(a.issued, d)} ${sym}`),
+    h("dt", tr("Burned")), h("dd", `${assetText(a.burned, d)} ${sym}`),
+    h("dt", tr("Decimal places")), h("dd", String(d)),
     // a created asset's controller is an identity; a pool's share, kind 4,
     // which no rule version opens yet, names its pool there
-    a.controller && created ? [h("dt", "Controlled by"), h("dd", identityWords(S, A, a.controller))] : null,
-    a.controller && share ? [h("dt", "Shares of"), h("dd", ["the pool ", mono(a.controller)])] : null,
-    a.creator ? [h("dt", "Created by"), h("dd", identityWords(S, A, a.creator))] : null,
-    a.createdMs ? [h("dt", "Created"), h("dd", whenHere(Math.floor(Number(a.createdMs) / 1000)))] : null,
+    a.controller && created ? [h("dt", tr("Controlled by")), h("dd", identityWords(S, A, a.controller))] : null,
+    a.controller && share ? [h("dt", tr("Shares of")), h("dd", [tr("the pool "), mono(a.controller)])] : null,
+    a.creator ? [h("dt", tr("Created by")), h("dd", identityWords(S, A, a.creator))] : null,
+    a.createdMs ? [h("dt", tr("Created")), h("dd", whenHere(Math.floor(Number(a.createdMs) / 1000)))] : null,
   ];
   const can = { send: !sendWhy(a, 1n), burn: !burnWhy(a, 1n), mint: !!a.controller && !a.testAsset && room(a) > 0n && created };
   const names = { send: "Send", burn: "Burn", mint: "Issue more" };
@@ -512,9 +513,9 @@ function flowView(S, A, key, on) {
   const ctx = { S, a: on && on.a && typeof on.a === "object" ? on.a : null, noCur };
   const head = [h("h1.h1", K.title(ctx)), h("p.lede", K.lede(ctx))];
   const lay = (body, side) => layout(".idflow", head, body, side);
-  if (!mayChange(S)) return lay([h("p.cap.mt16", "This page was opened without the validator's one-time link, so it can only show things. Open it from 6529 Validator to make changes.")], []);
-  if (on && on.a === undefined) return lay([h("p.cap", "Reading the asset from the chain…")], []);
-  if (on && (on.a === null || on.a === "?")) return lay([h("div.card.bad-card", h("p.statehead.bad", icon("alert", "g"), h("span", on.a === null ? "No asset with this ID is on the chain." : "This validator didn't answer. Try again in a minute."))), h("div.btns.mt16", btn("Back to Assets", { href: ASSET_PATH, cls: "btn-ghost" }))], []);
+  if (!mayChange(S)) return lay([h("p.cap.mt16", tr("This page was opened without the validator's one-time link, so it can only show things. Open it from 6529 Validator to make changes."))], []);
+  if (on && on.a === undefined) return lay([h("p.cap", tr("Reading the asset from the chain…"))], []);
+  if (on && (on.a === null || on.a === "?")) return lay([h("div.card.bad-card", h("p.statehead.bad", icon("alert", "g"), h("span", on.a === null ? tr("No asset with this ID is on the chain.") : tr("This validator didn't answer. Try again in a minute.")))), h("div.btns.mt16", btn(tr("Back to Assets"), { href: ASSET_PATH, cls: "btn-ghost" }))], []);
   if (appTalks(S)) return lay(appWindow(S, A, S.path), []);
   discover(() => A.rerender());
   if (!F.wallet) return lay(chooseWallet(S, A), otherWays(S, A));
@@ -549,10 +550,10 @@ function recipientNotes(S, A, a, verb = "send") {
   if (!v || typeof v !== "object") return [];
   const out = [];
   if (v.signed === false) {
-    out.push(verb === "issue" ? `${short(a)} hasn't signed anything on the 6529 chain. What you issue lands there at once. Nothing waits for them to accept it. If this is a contract wallet or a mistyped address, nobody may be able to move it.`
-      : `${short(a)} hasn't signed anything on the 6529 chain. What you send lands there at once and is never held for a claim. If this is a contract wallet or a mistyped address, nobody may be able to move it.`);
+    out.push(verb === "issue" ? tr`${short(a)} hasn't signed anything on the 6529 chain. What you issue lands there at once. Nothing waits for them to accept it. If this is a contract wallet or a mistyped address, nobody may be able to move it.`
+      : tr`${short(a)} hasn't signed anything on the 6529 chain. What you send lands there at once and is never held for a claim. If this is a contract wallet or a mistyped address, nobody may be able to move it.`);
   }
-  if (verb === "send" && same(lc(flow(S).account), ownWallet(S)) && v.last_sent == null) out.push(`This wallet hasn't sent ${curOf(S)} to this address before. Check it.`);
+  if (verb === "send" && same(lc(flow(S).account), ownWallet(S)) && v.last_sent == null) out.push(tr`This wallet hasn't sent ${curOf(S)} to this address before. Check it.`);
   return out;
 }
 
@@ -562,33 +563,33 @@ function createForm(S, A) {
   const ops = opsOf(S, A) || {};
   const mine = identityIdOf(S, A, acct);
   if (f.decimals == null) Object.assign(f, { decimals: "18", supply: "fixed" });
-  if (mine === undefined) return closed(h("div.card.sendcard", noteOf("dim", "Reading this wallet's identity…")));
-  if (mine === "?") return closed(h("div.card.sendcard", noteOf("bad", "This validator didn't answer. Try again in a minute.")));
-  if (!isId(mine)) return closed(h("div.card.sendcard", noteOf("bad", "Creating an asset needs an identity, and this wallet isn't in one. Create an identity first, or connect a wallet that's in one."), h("div.btns.mt12", btn("Create an identity", { href: "/identity/create", cls: "btn-ghost" }))));
+  if (mine === undefined) return closed(h("div.card.sendcard", noteOf("dim", tr("Reading this wallet's identity…"))));
+  if (mine === "?") return closed(h("div.card.sendcard", noteOf("bad", tr("This validator didn't answer. Try again in a minute."))));
+  if (!isId(mine)) return closed(h("div.card.sendcard", noteOf("bad", tr("Creating an asset needs an identity, and this wallet isn't in one. Create an identity first, or connect a wallet that's in one.")), h("div.btns.mt12", btn(tr("Create an identity"), { href: "/identity/create", cls: "btn-ghost" }))));
   const c = checkCreate(f);
   const P = c.problems;
   const d = c.decimals, sym = c.symbol || "the asset";
   const unit = Number.isInteger(d) && c.symbol && !P.symbol ? c.symbol : "";
   const busy = isBusy(F);
-  const choice = h("div.choice", ["fixed", "capped"].map((v) => h("label.radio", h("input", { type: "radio", name: "supply", checked: f.supply === v, disabled: busy, onchange: () => { f.supply = v; A.rerender(); } }), v === "fixed" ? "Fixed: all of it now, never more" : "Capped: some now, more later up to the cap")));
+  const choice = h("div.choice", ["fixed", "capped"].map((v) => h("label.radio", h("input", { type: "radio", name: "supply", checked: f.supply === v, disabled: busy, onchange: () => { f.supply = v; A.rerender(); } }), v === "fixed" ? tr("Fixed: all of it now, never more") : tr("Capped: some now, more later up to the cap"))));
   const createFee = digits(String(ops.assetCreateFee)) ? BigInt(ops.assetCreateFee) : null;
   const fields = h("div.card.sendcard",
-    field("Symbol", h("span", "Up to 11 capital letters and digits"), textIn(S, A, f, "symbol", { upper: true, placeholder: "MEME", label: "Symbol" }), noteOf("bad", f.symbol ? P.symbol : null)),
-    field("Decimal places", h("span", "0 to 18"), textIn(S, A, f, "decimals", { numeric: true, label: "Decimal places" }), noteOf("bad", P.decimals), noteOf("dim", "How finely it can be split. 18, like the chain's currency, or 0 for whole units only.")),
-    field("Supply", null, choice),
-    field(f.supply === "capped" ? "Cap" : "Amount", h("span", unit), textIn(S, A, f, "cap", { numeric: true, placeholder: "1,000,000", label: f.supply === "capped" ? "Cap" : "Amount" }), noteOf("bad", f.cap ? P.cap : null), noteOf("dim", f.supply === "capped" ? "The most there can ever be." : "All of it comes to this wallet now.")),
-    f.supply === "capped" ? field("Issue now", h("span", `${unit} Optional`.trim()), textIn(S, A, f, "initial", { numeric: true, placeholder: "0", label: "Issue now" }), noteOf("bad", f.initial ? P.initial : null), noteOf("dim", "What comes to this wallet now. Your identity can issue the rest later, to any wallet.")) : null,
-    createFee === null ? noteOf("bad", "This validator doesn't say what creating costs yet. Update it, then try again.") : null);
+    field(tr("Symbol"), h("span", tr("Up to 11 capital letters and digits")), textIn(S, A, f, "symbol", { upper: true, placeholder: "MEME", label: tr("Symbol") }), noteOf("bad", f.symbol ? P.symbol : null)),
+    field(tr("Decimal places"), h("span", tr("0 to 18")), textIn(S, A, f, "decimals", { numeric: true, label: tr("Decimal places") }), noteOf("bad", P.decimals), noteOf("dim", tr("How finely it can be split. 18, like the chain's currency, or 0 for whole units only."))),
+    field(tr("Supply"), null, choice),
+    field(f.supply === "capped" ? tr("Cap") : tr("Amount"), h("span", unit), textIn(S, A, f, "cap", { numeric: true, placeholder: "1,000,000", label: f.supply === "capped" ? tr("Cap") : tr("Amount") }), noteOf("bad", f.cap ? P.cap : null), noteOf("dim", f.supply === "capped" ? tr("The most there can ever be.") : tr("All of it comes to this wallet now."))),
+    f.supply === "capped" ? field(tr("Issue now"), h("span", `${unit} Optional`.trim()), textIn(S, A, f, "initial", { numeric: true, placeholder: "0", label: tr("Issue now") }), noteOf("bad", f.initial ? P.initial : null), noteOf("dim", tr("What comes to this wallet now. Your identity can issue the rest later, to any wallet."))) : null,
+    createFee === null ? noteOf("bad", tr("This validator doesn't say what creating costs yet. Update it, then try again.")) : null);
   const warnings = [];
   // spec 1.18: at every creation before the switch, that it will only burn after it
   if (S.chain && S.chain.currency && S.chain.currency.test) warnings.push(`When the network moves from ${cur} to $6529, assets made before then can only be burned. Nobody can send them or issue more.`);
-  if (c.ok) warnings.push("Two assets can have the same symbol, so each has its own ID. You'll find it on the asset's page once it's created.");
+  if (c.ok) warnings.push(tr("Two assets can have the same symbol, so each has its own ID. You'll find it on the asset's page once it's created."));
   const capText = c.ok ? assetText(c.cap, d, true) : "";
   return {
     ok: c.ok && createFee !== null, fields, warnings, extra: createFee || 0n,
     what: c.ok ? (c.mode === SUPPLY.FIXED
-      ? `${sym} is created with ${capText} ${sym}, all of it in this wallet. No more can ever be issued.`
-      : [`${sym} is created with a cap of ${capText} ${sym}. `, c.initial > 0n ? `${assetText(c.initial, d, true)} ${sym} comes to this wallet now. ` : "", "Your identity can issue the rest later."]) : null,
+      ? tr`${sym} is created with ${capText} ${sym}, all of it in this wallet. No more can ever be issued.`
+      : [tr`${sym} is created with a cap of ${capText} ${sym}. `, c.initial > 0n ? tr`${assetText(c.initial, d, true)} ${sym} comes to this wallet now. ` : "", tr("Your identity can issue the rest later.")]) : null,
     spec: () => ({ op: "ASSET_CREATE", principal: mine, signer: acct, body: c.body }),
     check: () => [["symbol", c.symbol, "the asset's symbol"], ["decimals", String(d), "its decimal places"],
       ["cap", c.cap.toString(), `${capText} ${sym}, written with ${d} decimal places`],
@@ -609,19 +610,19 @@ function mintForm(S, A, on) {
   if (!on) {
     const id = lc(String(f.id || "").trim());
     a = isId(id) ? assetOf(S, A, id) : undefined;
-    pick = field("Asset ID", null, textIn(S, A, f, "id", { addr: true, placeholder: "0x…", label: "Asset ID" }), noteOf("bad", f.id && !isId(id) ? "An asset ID is 0x and 64 letters or digits." : null), isId(id) && a === undefined ? noteOf("dim", "Reading the asset…") : null);
-    if (!a || a === "?") return closed(h("div.card.sendcard", pick, a === null ? noteOf("bad", "No asset with this ID is on the chain.") : a === "?" ? noteOf("bad", "This validator didn't answer. Try again in a minute.") : null));
+    pick = field(tr("Asset ID"), null, textIn(S, A, f, "id", { addr: true, placeholder: "0x…", label: tr("Asset ID") }), noteOf("bad", f.id && !isId(id) ? tr("An asset ID is 0x and 64 letters or digits.") : null), isId(id) && a === undefined ? noteOf("dim", tr("Reading the asset…")) : null);
+    if (!a || a === "?") return closed(h("div.card.sendcard", pick, a === null ? noteOf("bad", tr("No asset with this ID is on the chain.")) : a === "?" ? noteOf("bad", tr("This validator didn't answer. Try again in a minute.")) : null));
   }
-  if (mine === undefined) return closed(h("div.card.sendcard", pick, noteOf("dim", "Reading this wallet's identity…")));
-  if (mine === "?") return closed(h("div.card.sendcard", pick, noteOf("bad", "This validator didn't answer. Try again in a minute.")));
+  if (mine === undefined) return closed(h("div.card.sendcard", pick, noteOf("dim", tr("Reading this wallet's identity…"))));
+  if (mine === "?") return closed(h("div.card.sendcard", pick, noteOf("bad", tr("This validator didn't answer. Try again in a minute."))));
   const why = mintWhy(a, isId(mine) ? mine : null);
   if (why) return closed(h("div.card.sendcard", pick, facts(a), noteOf("bad", why)));
   const d = Number(a.decimals), sym = a.symbol;
   const c = checkMint(f, { a, acct });
   const P = c.problems;
   const fields = h("div.card.sendcard", pick, facts(a),
-    field("Amount", h("span", sym), textIn(S, A, f, "amount", { numeric: true, placeholder: assetText(room(a), d), label: "Amount" }), noteOf("bad", f.amount ? P.amount : null), noteOf("dim", `Up to ${assetText(room(a), d)} ${sym}, what's left under its cap.`)),
-    field("To", h("span", "Optional"), textIn(S, A, f, "to", { addr: true, placeholder: `This wallet (${short(acct)})`, label: "To" }), noteOf("bad", f.to ? P.to : null), ...(P.to ? [] : recipientNotes(S, A, String(f.to || "").trim(), "issue").map((w) => noteOf("dim", w)))));
+    field(tr("Amount"), h("span", sym), textIn(S, A, f, "amount", { numeric: true, placeholder: assetText(room(a), d), label: tr("Amount") }), noteOf("bad", f.amount ? P.amount : null), noteOf("dim", tr`Up to ${assetText(room(a), d)} ${sym}, what's left under its cap.`)),
+    field("To", h("span", tr("Optional")), textIn(S, A, f, "to", { addr: true, placeholder: tr`This wallet (${short(acct)})`, label: "To" }), noteOf("bad", f.to ? P.to : null), ...(P.to ? [] : recipientNotes(S, A, String(f.to || "").trim(), "issue").map((w) => noteOf("dim", w)))));
   const toWords = same(c.to, acct) ? "this wallet" : short(c.to);
   return {
     ok: c.ok, fields, warnings: [], extra: 0n,
@@ -642,23 +643,23 @@ function holderForm(S, A, on, verb) {
   if (on) {
     // this asset alone, however many others the wallet holds
     const one = oneHeldOf(S, A, acct, a.assetId);
-    if (one === undefined) return closed(h("div.card.sendcard", noteOf("dim", "Reading what this wallet holds…")));
-    if (!digits(String(one))) return closed(h("div.card.sendcard", noteOf("bad", "This validator didn't answer. Try again in a minute.")));
+    if (one === undefined) return closed(h("div.card.sendcard", noteOf("dim", tr("Reading what this wallet holds…"))));
+    if (!digits(String(one))) return closed(h("div.card.sendcard", noteOf("bad", tr("This validator didn't answer. Try again in a minute."))));
     held = BigInt(one);
   } else {
     const list = heldOf(S, A, acct);
-    if (list === undefined) return closed(h("div.card.sendcard", noteOf("dim", "Reading what this wallet holds…")));
-    if (list === "?" || list === null) return closed(h("div.card.sendcard", noteOf("bad", "This validator didn't answer. Try again in a minute.")));
+    if (list === undefined) return closed(h("div.card.sendcard", noteOf("dim", tr("Reading what this wallet holds…"))));
+    if (list === "?" || list === null) return closed(h("div.card.sendcard", noteOf("bad", tr("This validator didn't answer. Try again in a minute."))));
     // only what this screen can act on: created assets to burn; created
     // assets and pool shares to send
     const rows = list.filter((r) => r && !whyOf({ ...r, testAsset: false }, digits(String(r.amount)) ? BigInt(r.amount) : 0n));
-    if (!rows.length) return closed(h("div.card.sendcard", noteOf("dim", verb === "burn" ? "This wallet holds no asset it can burn." : `This wallet holds no asset to send here. To send ${cur}, use Send.`)));
+    if (!rows.length) return closed(h("div.card.sendcard", noteOf("dim", verb === "burn" ? tr("This wallet holds no asset it can burn.") : tr`This wallet holds no asset to send here. To send ${cur}, use Send.`)));
     if (!rows.some((r) => same(r.assetId, f.asset))) f.asset = lc(rows[0].assetId);
     const got = assetOf(S, A, f.asset);
-    pick = field("Asset", null, h("select.v", { "aria-label": "Asset", disabled: isBusy(F), onchange: (ev) => { f.asset = ev.target.value; f.amount = ""; A.rerender(); } },
+    pick = field(tr("Asset"), null, h("select.v", { "aria-label": tr("Asset"), disabled: isBusy(F), onchange: (ev) => { f.asset = ev.target.value; f.amount = ""; A.rerender(); } },
       rows.map((r) => h("option", { value: lc(r.assetId), selected: same(r.assetId, f.asset) }, `${nameOf(r)} · ${assetText(r.amount, Number(r.decimals))} · ${short(lc(r.assetId))}`))));
-    if (got === undefined) return closed(h("div.card.sendcard", pick, noteOf("dim", "Reading the asset…")));
-    if (!got || got === "?") return closed(h("div.card.sendcard", pick, noteOf("bad", got === null ? "No asset with this ID is on the chain." : "This validator didn't answer. Try again in a minute.")));
+    if (got === undefined) return closed(h("div.card.sendcard", pick, noteOf("dim", tr("Reading the asset…"))));
+    if (!got || got === "?") return closed(h("div.card.sendcard", pick, noteOf("bad", got === null ? tr("No asset with this ID is on the chain.") : tr("This validator didn't answer. Try again in a minute."))));
     a = got;
     held = heldIn(list, a.assetId);
   }
@@ -668,22 +669,22 @@ function holderForm(S, A, on, verb) {
   const c = verb === "burn" ? checkBurn(f, { a, held }) : checkSend(f, { a, held, acct });
   const P = c.problems;
   const fields = h("div.card.sendcard", pick, facts(a, held),
-    field("Amount", h("span", sym), textIn(S, A, f, "amount", { numeric: true, placeholder: assetText(held, d), label: "Amount" }), noteOf("bad", f.amount ? P.amount : null)),
+    field(tr("Amount"), h("span", sym), textIn(S, A, f, "amount", { numeric: true, placeholder: assetText(held, d), label: tr("Amount") }), noteOf("bad", f.amount ? P.amount : null)),
     verb === "send" ? field("To", null, textIn(S, A, f, "to", { addr: true, placeholder: "0x…", label: "To" }), noteOf("bad", f.to ? P.to : null), ...(P.to ? [] : recipientNotes(S, A, String(f.to || "").trim()).map((w) => noteOf("dim", w)))) : null);
-  const left = c.ok ? `This wallet keeps ${assetText(held - c.units, d)} ${sym}.` : "";
+  const left = c.ok ? tr`This wallet keeps ${assetText(held - c.units, d)} ${sym}.` : "";
   const amt = c.ok ? `${assetText(c.units, d, true)} ${sym}` : "";
   return {
     ok: c.ok, fields, extra: 0n,
-    warnings: c.ok ? [verb === "burn" ? "Nobody can get it back, you included." : "Check the address. A transfer can't be undone."] : [],
-    what: c.ok ? (verb === "burn" ? `${amt} is destroyed for good. ${left}` : `${amt} goes to ${short(c.to)} at once. ${left}`) : null,
+    warnings: c.ok ? [verb === "burn" ? tr("Nobody can get it back, you included.") : tr("Check the address. A transfer can't be undone.")] : [],
+    what: c.ok ? (verb === "burn" ? tr`${amt} is destroyed for good. ${left}` : tr`${amt} goes to ${short(c.to)} at once. ${left}`) : null,
     spec: () => ({ op: verb === "burn" ? "ASSET_BURN" : "BALANCE_TRANSFER", principal: null, signer: acct, body: c.body }),
     check: () => [["assetId", lc(a.assetId).slice(-4), `the asset ${sym}`, true], ["amount", c.units.toString(), `${amt}, written with ${d} decimal places`],
       ...(verb === "send" ? [["recipientKind", "2", "a wallet"], ["recipient", c.to.slice(-4), `the wallet ${short(c.to)}`, true]] : [])],
   };
 }
 // The asset's facts above a form: its name and ID, linked to its page.
-const facts = (a, held) => h("dl.kv", h("dt", "Asset"), h("dd", [nameOf(a), " ", h("a", { href: `${ASSET_PATH}/${lc(a.assetId)}`, "data-nav": "" }, mono(a.assetId))]),
-  held != null ? [h("dt", "This wallet holds"), h("dd", `${assetText(held, Number(a.decimals))} ${a.symbol}`)] : [h("dt", "Issued"), h("dd", `${assetText(a.issued, Number(a.decimals))} of ${assetText(a.cap, Number(a.decimals))} ${a.symbol}`)]);
+const facts = (a, held) => h("dl.kv", h("dt", tr("Asset")), h("dd", [nameOf(a), " ", h("a", { href: `${ASSET_PATH}/${lc(a.assetId)}`, "data-nav": "" }, mono(a.assetId))]),
+  held != null ? [h("dt", tr("This wallet holds")), h("dd", `${assetText(held, Number(a.decimals))} ${a.symbol}`)] : [h("dt", tr("Issued")), h("dd", `${assetText(a.issued, Number(a.decimals))} of ${assetText(a.cap, Number(a.decimals))} ${a.symbol}`)]);
 
 // ---------------------------------------------------------------- the draft and the fee
 const draftReq = (spec, account) => (spec && spec.body ? { opType: spec.op, principal: spec.principal || null, signer: spec.signer || lc(account), body: spec.body } : null);
@@ -715,8 +716,8 @@ function preDraft(S, A, req) {
 function feeLine(S, A, form) {
   const F = flow(S), cur = curOf(S);
   const pre = F.pre;
-  if (!pre || pre.state === "wait") return { node: h("p.idfee", "Fee: working it out…"), short: true };
-  if (pre.state === "fail") return { node: h("div.fnote.bad", icon("alert", "g"), h("span", pre.why || "This validator couldn't work out the fee. Nothing was signed.")), short: true };
+  if (!pre || pre.state === "wait") return { node: h("p.idfee", tr("Fee: working it out…")), short: true };
+  if (pre.state === "fail") return { node: h("div.fnote.bad", icon("alert", "g"), h("span", pre.why || tr("This validator couldn't work out the fee. Nothing was signed."))), short: true };
   const about = pre.worst || pre.maxFee;
   const fp = pre.feePayer || { kind: "wallet", account: lc(F.account) };
   const bal = balanceOf(S, A, fp.account);
@@ -729,8 +730,8 @@ function feeLine(S, A, form) {
   const who = fp.kind === "identity" ? "Paid from what's left in your identity" : `Paid by wallet ${short(fp.account)}`;
   const line = h("p.idfee", `Fee: about ${feeAmount(about)} ${cur}, at most ${feeAmount(pre.maxFee, true)}. ${who}${digits(bal) ? ` (${amount(bal)} ${cur})` : ""}.`);
   const words = form.feeWords ? h("p.idfee", form.feeWords) : null;
-  if (bal === undefined || sbal === undefined) return { node: h("div.idfeewrap", line, words, h("p.cap", "Reading its balance…")), short: true };
-  if (!digits(bal) || (sbal !== null && !digits(sbal))) return { node: h("div.idfeewrap", line, words, h("div.fnote.bad", icon("alert", "g"), h("span", "This validator didn't say what the payer holds. Try again in a minute."))), short: true };
+  if (bal === undefined || sbal === undefined) return { node: h("div.idfeewrap", line, words, h("p.cap", tr("Reading its balance…"))), short: true };
+  if (!digits(bal) || (sbal !== null && !digits(sbal))) return { node: h("div.idfeewrap", line, words, h("div.fnote.bad", icon("alert", "g"), h("span", tr("This validator didn't say what the payer holds. Try again in a minute.")))), short: true };
   const bad = (t) => ({ node: h("div.idfeewrap", line, words, h("div.fnote.bad", icon("alert", "g"), h("span", t))), short: true });
   if (BigInt(bal) < need) {
     return bad(fp.kind === "identity" ? `Your identity has ${amount(bal)} ${cur} left, less than this needs.`
@@ -745,33 +746,33 @@ function checkCard(S, lines) {
   const F = flow(S), name = (F.wallet && F.wallet.info.name) || "your wallet";
   const most = F.draft && F.draft.fee ? String(F.draft.fee.maxFee) : F.pre && F.pre.state === "ok" ? F.pre.maxFee : null;
   const all = [...lines, ...(most ? [["maxFee", most, "the most the fee can be, written with 18 decimal places"]] : [])];
-  return h("div.card.you.checkcard.idcheck", h("h3", `Check this in ${name}`),
-    h("p.small.idwallet", `${name} opens a Signature request from this page. Under Message, find these lines.`),
-    h("table.idchecktab", h("thead", h("tr", h("th", "Your wallet shows"), h("th", "Means"))),
+  return h("div.card.you.checkcard.idcheck", h("h3", tr`Check this in ${name}`),
+    h("p.small.idwallet", tr`${name} opens a Signature request from this page. Under Message, find these lines.`),
+    h("table.idchecktab", h("thead", h("tr", h("th", tr("Your wallet shows")), h("th", tr("Means")))),
       h("tbody", all.map(([k, v, meaning, ends]) => h("tr", h("td", h("span.idfield", k), v ? [" ", ends ? h("span.idends", "ends ", h("span.tail", v)) : h("span.tail", v)] : null), h("td", meaning || "–"))))));
 }
 function walletCard(S, form) {
   const F = flow(S), name = F.wallet.info.name || "Your wallet";
   return h("div.card.walletcard", h("div.wname", h("span.wl.mm.sm", (name || "?").slice(0, 1)), name), h("div.waddr", short(F.account)),
-    h(form.ok ? "div.wline" : "div.wline.dim", icon(form.ok ? "checkc" : "info", "g"), h("span", form.ok ? "This wallet signs." : "Fill in the form; Sign opens once it's complete.")));
+    h(form.ok ? "div.wline" : "div.wline.dim", icon(form.ok ? "checkc" : "info", "g"), h("span", form.ok ? tr("This wallet signs.") : tr("Fill in the form; Sign opens once it's complete."))));
 }
 function chooseWallet(S, A) {
   const F = flow(S), wallets = foundWallets();
-  return [wallets.length ? h("div.card", h("span.label", "Wallets in this browser"), h("div.wallets", wallets.map((w) => h("button.wallet", { type: "button", onclick: () => connect(S, A, w) },
-    h("span.wl.other", (w.info.name || "?").slice(0, 1).toUpperCase()), h("span", w.info.name || "Browser wallet", h("small", F.phase === "connecting" && F.wallet === w ? "Connecting…" : "found"))))))
-    : h("div.card.dashed", h("p.statehead", icon("info", "g"), "No wallet in this browser."), h("p.small.m0", "Use the browser where your wallet is, or one of the other ways.")),
+  return [wallets.length ? h("div.card", h("span.label", tr("Wallets in this browser")), h("div.wallets", wallets.map((w) => h("button.wallet", { type: "button", onclick: () => connect(S, A, w) },
+    h("span.wl.other", (w.info.name || "?").slice(0, 1).toUpperCase()), h("span", w.info.name || tr("Browser wallet"), h("small", F.phase === "connecting" && F.wallet === w ? tr("Connecting…") : "found"))))))
+    : h("div.card.dashed", h("p.statehead", icon("info", "g"), tr("No wallet in this browser.")), h("p.small.m0", tr("Use the browser where your wallet is, or one of the other ways."))),
   F.msg ? h("p.fielderr", icon("alert", "g"), F.msg) : null,
-  h("div.btns.mt20", btn("Cancel", { href: "/transactions", cls: "btn-quiet" }))];
+  h("div.btns.mt20", btn(tr("Cancel"), { href: "/transactions", cls: "btn-quiet" }))];
 }
 function otherWays(S, A) {
-  return h("div.card", h("span.label", "Other ways to sign"), h("ul.list.tight",
-    h("li", icon("globe", "g"), h("span", h("b", "Another browser on this computer. "), "Copy a one-time link, then paste it into the address bar of the browser with your wallet.", h("br"), linkButton(S, A, false, S.path))),
-    h("li", icon("key", "g"), h("span", h("b", "A hardware wallet. "), "Connect it through MetaMask or Rabby in your browser."))));
+  return h("div.card", h("span.label", tr("Other ways to sign")), h("ul.list.tight",
+    h("li", icon("globe", "g"), h("span", h("b", tr("Another browser on this computer. ")), tr("Copy a one-time link, then paste it into the address bar of the browser with your wallet."), h("br"), linkButton(S, A, false, S.path))),
+    h("li", icon("key", "g"), h("span", h("b", tr("A hardware wallet. ")), "Connect it through MetaMask or Rabby in your browser."))));
 }
 function appWindow(S, A, path) {
   const url = sessionLink(S, A, path);
-  return [h("div.btns", h("a", { class: "btn btn-primary", href: url || "#", target: url ? "_blank" : null, rel: "noopener noreferrer", "aria-disabled": url ? null : "true", onclick: (e) => { if (!url) { e.preventDefault(); A.flash("The link is on its way. Press again in a moment."); } } }, icon("globe", ""), h("span", "Sign in your browser"))),
-    h("p.cap.mt12", "This opens the step in your default browser, signed in. Your wallet signs there.")];
+  return [h("div.btns", h("a", { class: "btn btn-primary", href: url || "#", target: url ? "_blank" : null, rel: "noopener noreferrer", "aria-disabled": url ? null : "true", onclick: (e) => { if (!url) { e.preventDefault(); A.flash(tr("The link is on its way. Press again in a moment.")); } } }, icon("globe", ""), h("span", tr("Sign in your browser")))),
+    h("p.cap.mt12", tr("This opens the step in your default browser, signed in. Your wallet signs there."))];
 }
 async function connect(S, A, w) {
   const F = flow(S);
@@ -786,7 +787,7 @@ async function connect(S, A, w) {
     Object.assign(F, { account: acct, phase: "idle" });
   } catch (e) {
     if (F.req !== req) return;
-    Object.assign(F, { wallet: null, phase: "idle", msg: e && e.code === 4001 ? `You cancelled in ${w.info.name || "your wallet"}. Nothing was connected.` : `${w.info.name || "Your wallet"} didn't answer. Try again.` });
+    Object.assign(F, { wallet: null, phase: "idle", msg: e && e.code === 4001 ? tr`You cancelled in ${w.info.name || "your wallet"}. Nothing was connected.` : tr`${w.info.name || "Your wallet"} didn't answer. Try again.` });
   }
   A.rerender();
 }
@@ -796,12 +797,12 @@ function actionRow(S, A, form, fee, on) {
   const F = flow(S), name = F.wallet.info.name || "your wallet";
   const back = on ? `${ASSET_PATH}/${on.id}` : "/transactions";
   if (isBusy(F)) {
-    const words = F.phase === "signing" ? `Waiting for ${name}…` : F.phase === "drafting" ? "Getting it ready…" : F.phase === "connecting" ? "Connecting…" : "Sending…";
-    return h("div.card.tight.row.waitcard", { role: "status" }, icon("busy", "g you"), h("div.grow", h("b", words), h("p.small.dim.m0", F.phase === "signing" ? `Check the table, then sign in ${name}.` : "Nothing changes until you sign.")),
-      F.phase === "signing" ? btn("Cancel", { cls: "btn-ghost btn-sm", on: () => { F.req++; Object.assign(F, { phase: "idle", draft: null, lines: null }); A.rerender(); } }) : null);
+    const words = F.phase === "signing" ? tr`Waiting for ${name}…` : F.phase === "drafting" ? tr("Getting it ready…") : F.phase === "connecting" ? tr("Connecting…") : tr("Sending…");
+    return h("div.card.tight.row.waitcard", { role: "status" }, icon("busy", "g you"), h("div.grow", h("b", words), h("p.small.dim.m0", F.phase === "signing" ? tr`Check the table, then sign in ${name}.` : tr("Nothing changes until you sign."))),
+      F.phase === "signing" ? btn(tr("Cancel"), { cls: "btn-ghost btn-sm", on: () => { F.req++; Object.assign(F, { phase: "idle", draft: null, lines: null }); A.rerender(); } }) : null);
   }
   const ok = form.ok && !!fee && !fee.short && !!(F.pre && F.pre.state === "ok");
-  return h("div.signrow", h("div.btns", btn(`Sign with ${name}`, { on: () => start(S, A, form), disabled: !ok }), btn("Cancel", { href: back, cls: "btn-quiet" })), ok ? h("p.cap", "Nothing changes until you sign.") : null);
+  return h("div.signrow", h("div.btns", btn(tr`Sign with ${name}`, { on: () => start(S, A, form), disabled: !ok }), btn(tr("Cancel"), { href: back, cls: "btn-quiet" })), ok ? h("p.cap", tr("Nothing changes until you sign.")) : null);
 }
 async function start(S, A, form) {
   const F = flow(S);
@@ -825,7 +826,7 @@ async function start(S, A, form) {
     return A.rerender();
   }
   if (F.req !== req) return;
-  const stop = (why) => { Object.assign(F, { phase: "idle", draft: null, lines: null, msg: `This validator prepared a different change from the one you asked for, so it never reached ${name}: ${why}. Nothing was changed.` }); A.rerender(); };
+  const stop = (why) => { Object.assign(F, { phase: "idle", draft: null, lines: null, msg: tr`This validator prepared a different change from the one you asked for, so it never reached ${name}: ${why}. Nothing was changed.` }); A.rerender(); };
   if (!d || !d.typedData) return stop("it isn't a draft");
   // a draft that doesn't say its fee is never signed: the wallet's limit
   // must be the one on screen, or below it
@@ -833,7 +834,7 @@ async function start(S, A, form) {
   const dm = BigInt(String(d.fee.maxFee));
   if (dm > shown) {
     F.pre = { key: JSON.stringify(ask), state: "ok", maxFee: dm.toString(), worst: d.fee.worst != null ? String(d.fee.worst) : null, feePayer: payerFrom(d) };
-    Object.assign(F, { phase: "idle", draft: null, lines: null, msg: `Fees went up while you filled this in. The fee can now be as much as ${feeAmount(dm.toString(), true)} ${curOf(S)}. Check it, then sign again.` });
+    Object.assign(F, { phase: "idle", draft: null, lines: null, msg: tr`Fees went up while you filled this in. The fee can now be as much as ${feeAmount(dm.toString(), true)} ${curOf(S)}. Check it, then sign again.` });
     return A.rerender();
   }
   const problems = checkAssetDraft(d.typedData, { op: spec.op, body: spec.body, principal: spec.principal, signer: lc(F.account), networkId: S.chain && S.chain.network_id, txId: d.txId, maxFee: dm.toString(), now: nodeNow(S), mainnet: !!(S.session && S.session.network === "mainnet") });
@@ -846,11 +847,11 @@ async function start(S, A, form) {
     sig = normalizeSig(await F.wallet.provider.request({ method: "eth_signTypedData_v4", params: [F.account, JSON.stringify(d.typedData)] }));
   } catch (e) {
     if (F.req !== req) return;
-    Object.assign(F, { phase: "idle", draft: null, lines: null, msg: e && e.code === 4001 ? `You cancelled in ${name}. Nothing was changed.` : `${name} didn't sign. Nothing was changed.` });
+    Object.assign(F, { phase: "idle", draft: null, lines: null, msg: e && e.code === 4001 ? tr`You cancelled in ${name}. Nothing was changed.` : tr`${name} didn't sign. Nothing was changed.` });
     return A.rerender();
   }
   if (F.req !== req) return;
-  if (!sig) { Object.assign(F, { phase: "idle", draft: null, lines: null, msg: `${name} gave a signature the chain can't use. Nothing was changed.` }); return A.rerender(); }
+  if (!sig) { Object.assign(F, { phase: "idle", draft: null, lines: null, msg: tr`${name} gave a signature the chain can't use. Nothing was changed.` }); return A.rerender(); }
   F.phase = "sending";
   A.rerender();
   // what this wallet holds and the asset change: read them again after
@@ -894,7 +895,7 @@ export function txEntries(S, o = {}) {
   const none = o.identity === null;
   const entries = ENTRIES.filter(([route, , , , idOnly]) => !(idOnly && none) && hasAssetScreen(route))
     .map(([route, glyph, name, line, , op]) => ({ route, glyph, name, line, op, start: resetAssetFlow }));
-  return entries.length ? { key: "assets", label: "Assets and NFTs", entries: [{ ...NFT_HOME }, ...entries] } : null;
+  return entries.length ? { key: "assets", label: tr("Assets and NFTs"), entries: [{ ...NFT_HOME }, ...entries] } : null;
 }
 
 // - txRecords: the three operations' records, as records.js draws them: which

@@ -592,6 +592,15 @@ fn a_network_of_its_own_counts_its_own_slots_and_keeps_its_own_state() {
     use lightclient::config::FAR_FUTURE_EPOCH;
     let main = BeaconNetwork::mainnet();
     assert!(main.is_mainnet());
+    // Mainnet at any fork horizon is mainnet, and only its horizon moves:
+    // at the fallback date it is mainnet itself.
+    assert_eq!(BeaconNetwork::mainnet_until(eth::scan::MAINNET_HORIZON), main);
+    for h in [eth::scan::MAINNET_HORIZON - 10 * 86_400, eth::scan::MAINNET_HORIZON + 7 * 86_400] {
+        let moved = BeaconNetwork::mainnet_until(h);
+        assert!(moved.is_mainnet());
+        assert_ne!(moved, main);
+        assert_eq!(BeaconNetwork { forks: main.forks, ..moved }, main);
+    }
     for t in [0, MAINNET_GENESIS_TIME, MAINNET_GENESIS_TIME + 12 * 1_000_003 + 7] {
         assert_eq!(main.slot_at(t), slot_at(t));
     }

@@ -84,14 +84,20 @@ pub fn create(s: &mut dyn StateWrite, cx: &Cx<'_>, o: &NetworkCreate) -> Result<
     match o.action.pair {
         PAIR => (),
         network::FREEZE_APPLY | network::FREEZE_LIFT => (),
+        network::OUTBOUND => {
+            let action = network::Outbound::parse(&o.action.body).ok_or(Fail::field(codes::FIELD_RULE, 5))?;
+            if action.valid_until_ms <= now {
+                return Err(Fail::field(codes::EXPIRED_AT_EXECUTION, 5));
+            }
+        }
         (0x0D03 | 0x0D04 | 0x0D05 | 0x0D07 | 0x1305 | 0x1306, 1) => {
-            cx.meter.add(o.action.guard_work())?;
-            crate::handlers::r19_bridge::check_network_create(s, o.action.pair.0, &o.action.body).map_err(
-                |e| match e {
+            cx.meter.add(o.action.guard_work_in(r))?;
+            crate::handlers::r19_bridge::check_network_create(s, r, o.action.pair.0, &o.action.body).map_err(|e| {
+                match e {
                     Fail::Rule(r) => Fail::field(if o.action.pair.0 == 0x1306 { 0x3309 } else { r.code }, 5),
                     other => other,
-                },
-            )?;
+                }
+            })?;
         }
         _ => return Err(Fail::field(codes::UNKNOWN_VERSION, 3)),
     }
@@ -193,7 +199,19 @@ pub fn approve(s: &mut dyn StateWrite, cx: &Cx<'_>, o: &ProposalApprove2) -> Res
     Ok(())
 }
 
-fn set_stage(s: &mut dyn StateWrite, p: &Proposal2) -> Result<(), Fail> {
+fn set_designation(s: &mut dyn StateWrite, id: &B32, value: u8, rules: &chain_tx::Rules) -> Result<(), Fail> {
+    let key = keys::decision(id);
+    let mut d = typed::get::<Decision, _>(s, &key)?;
+    d.designation = value;
+    // A decision already on stage when the clock changed also keeps the mark.
+    if chain_tx::actions::active(rules) {
+        d.ever_main_stage = Some(true);
+    }
+    typed::put(s, &key, &d)?;
+    Ok(())
+}
+
+fn set_stage(s: &mut dyn StateWrite, p: &Proposal2, rules: &chain_tx::Rules) -> Result<(), Fail> {
     if p.account != account() {
         return Err(Fail::field(codes::NOT_AUTHORIZED_FOR_OBJECT, 0));
     }
@@ -207,18 +225,12 @@ fn set_stage(s: &mut dyn StateWrite, p: &Proposal2) -> Result<(), Fail> {
         return Err(Fail::field(codes::NOT_FOUND, 0));
     }
     if old != ZERO32 && records::exists(s, &keys::decision(&old))? {
-        let k = keys::decision(&old);
-        let mut d = typed::get::<Decision, _>(s, &k)?;
-        d.designation = 0;
-        typed::put(s, &k, &d)?;
+        set_designation(s, &old, 0, rules)?;
     }
     if id == ZERO32 {
         records::remove(s, &key)?;
     } else {
-        let k = keys::decision(&id);
-        let mut d = typed::get::<Decision, _>(s, &k)?;
-        d.designation = 1;
-        typed::put(s, &k, &d)?;
+        set_designation(s, &id, 1, rules)?;
         typed::put(s, &key, &MainStage { decision_id: id })?;
     }
     Ok(())
@@ -257,6 +269,44 @@ pub fn verdict(p: &Proposal2, r: &Rules, now: u64) -> Result<Verdict, ExecError>
     })
 }
 
+/// Mint a single authorization only after the final NETWORK decision.
+/// Proposal expiry may remove the proposal but must leave this evidence intact.
+fn issue_outbound(s: &mut dyn StateWrite, cx: &Cx<'_>, id: &B32, p: &Proposal2) -> Result<(), Fail> {
+    let now = cx.block.time_ms;
+    let rules = &cx.params.rules;
+    let body = network::decode(network::OUTBOUND, &p.action)
+        .ok_or(ExecError::Invariant("invalid stored outbound authorization"))?;
+    let action = network::Outbound::parse(&body).ok_or(ExecError::Invariant("invalid stored outbound fields"))?;
+    let expected = network::NetworkAction { pair: network::OUTBOUND, body }.hash();
+    if expected != Some(p.action_hash) {
+        return Err(ExecError::Invariant("outbound action hash mismatch").into());
+    }
+    if action.valid_until_ms <= now {
+        return Err(Fail::field(codes::EXPIRED_AT_EXECUTION, 0));
+    }
+    let key = keys::outbound_authorization(&network::outbound_event_id(&rules.network_id, id));
+    let record = typed::OutboundAuthorization {
+        network_id: rules.network_id,
+        authority: account(),
+        proposal_id: *id,
+        policy_hash: p.policy_hash,
+        action_hash: p.action_hash,
+        destination_chain_id: action.destination_chain_id,
+        receiver: action.receiver,
+        action_type: action.action_type,
+        payload_hash: action.payload_hash,
+        issued_at_ms: now,
+        valid_from_ms: action.valid_from_ms,
+        valid_until_ms: action.valid_until_ms,
+    };
+    cx.meter.add(work::NetworkQuotes::W1.action)?;
+    if records::exists(s, &key)? {
+        return Err(Fail::field(codes::PROPOSAL_CLOSED, 1));
+    }
+    typed::put(s, &key, &record)?;
+    Ok(())
+}
+
 pub fn execute(s: &mut dyn StateWrite, cx: &Cx<'_>, id: &B32) -> Result<(), Fail> {
     let mut p = take(s, cx, id)?;
     let now = cx.block.time_ms;
@@ -271,9 +321,10 @@ pub fn execute(s: &mut dyn StateWrite, cx: &Cx<'_>, id: &B32) -> Result<(), Fail
         Verdict::Run => {}
     }
     match p.pair() {
+        network::OUTBOUND => issue_outbound(s, cx, id, &p)?,
         PAIR => {
             cx.meter.add(chain_tx::work::NetworkQuotes::W1.action)?;
-            set_stage(s, &p)?;
+            set_stage(s, &p, r)?;
         }
         network::FREEZE_APPLY | network::FREEZE_LIFT => {
             crate::handlers::champion_governance::execute_freeze(s, cx, id, &p)?
@@ -355,8 +406,9 @@ mod tests {
 
     #[test]
     fn network_replays_historical_calldata_and_carries_open_votes_across_switch() {
-        check_actions(19, 20);
-        check_actions(20, 20);
+        let switch = chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
+        check_actions(19, switch);
+        check_actions(switch, switch);
     }
 
     fn check_actions(created: u32, executed: u32) {
@@ -400,10 +452,10 @@ mod tests {
         old.outbox_end_tries = 1;
         old.max_line_contracts = 2;
         let params_for = |v| {
-            Params::new(if v == 20 {
+            Params::new(if v == chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION {
                 Rules {
-                    version: 20,
-                    min_tx_rule_version: 20,
+                    version: chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION,
+                    min_tx_rule_version: chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION,
                     issuance_start_day: 20480,
                     currency_asset: ids::asset_6529(),
                     ..old.clone()
@@ -844,7 +896,7 @@ mod tests {
         assert_eq!(code_of(execute(&mut s, &c, &id)), codes::PROPOSAL_CLOSED);
         let d = typed::get::<Decision, _>(&s, &keys::decision(&decision)).unwrap();
         assert_eq!((d.status, d.designation), (4, 1));
-        assert_eq!(code_of(set_stage(&mut s, &p)), codes::DESIGNATION_SAME);
+        assert_eq!(code_of(set_stage(&mut s, &p, &params.rules)), codes::DESIGNATION_SAME);
         p.sums[0].sum = 601;
         p.action = ZERO32.to_vec();
         proposal_actions::put(&mut s, &id, &p).unwrap();
@@ -873,6 +925,7 @@ mod tests {
         };
         const TIME: u64 = 1_769_475_600_000;
         const AT: u32 = 20_480;
+        const DAY: u64 = 86_400_000;
 
         struct Two(B32, u64);
         impl RosterLists for Two {
@@ -896,6 +949,8 @@ mod tests {
             }
         }
 
+        const SWITCH: u32 = chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
+
         fn selected(v: u32, configured: bool, successor: bool) -> Params {
             let mut r = Rules::v1(ids::NETWORK_ID_CHAIN_1);
             for version in 1..=v {
@@ -905,9 +960,14 @@ mod tests {
                     r.apply_params(&values).unwrap();
                 }
             }
+            // These synthetic blocks start an hour after the fixture's midnight.
+            // A real schedule supplies this timestamp on entry to Rule 20.
             if v == 20 {
+                r.actions_since_ms = u64::from(AT) * DAY;
+            }
+            if v == SWITCH {
                 r.currency_asset = ids::asset_6529();
-                r.min_tx_rule_version = 20;
+                r.min_tx_rule_version = SWITCH;
                 r.issuance_start_day = 20810;
             }
             assert!(r.joint_19());
@@ -922,19 +982,16 @@ mod tests {
                 r.max_line_contracts = 2;
             }
             assert!(r.joint_19());
-            assert_eq!(
-                network::listed_pairs(&r).collect::<Vec<_>>(),
-                vec![
-                    PAIR,
-                    network::FREEZE_APPLY,
-                    network::FREEZE_LIFT,
-                    (CALL, 1),
-                    (VOID, 1),
-                    (LIMIT, 1),
-                    (SET, 1),
-                    (MOVE, 1)
-                ]
-            );
+            let mut expected =
+                vec![PAIR, network::FREEZE_APPLY, network::FREEZE_LIFT, (CALL, 1), (VOID, 1), (LIMIT, 1)];
+            if v == 20 {
+                expected.push((chain_tx::actions::REGISTER_END, 1));
+            }
+            expected.extend([(SET, 1), (MOVE, 1)]);
+            if v == 20 {
+                expected.push(network::OUTBOUND);
+            }
+            assert_eq!(network::listed_pairs(&r).collect::<Vec<_>>(), expected);
             Params::new(r)
         }
         fn world() -> State {
@@ -1128,7 +1185,7 @@ mod tests {
                             .unwrap();
                     (if live { 67_100 } else { 18_100 }, network::PAUSE_ACTION_BOUND.1)
                 }
-                _ => chain_tx::r19_bridge::network_work(p.op_type).unwrap(),
+                _ => chain_tx::r19_bridge::network_work_in(p.op_type, &end.rules).unwrap(),
             };
             assert_eq!(meter.op_work(), work);
             assert!(meter.handler_bytes() <= cap);
@@ -1168,7 +1225,7 @@ mod tests {
         fn network_pause_starts_on_execution_and_ends_from_creation() {
             use crate::handlers::champion_governance::{frozen, frozen_at_anchor};
             let id = [0xe7; 32];
-            for (a, b) in [(19, 19), (19, 20), (20, 20)] {
+            for (a, b) in [(19, 19), (19, 20), (20, 20), (19, SWITCH), (20, SWITCH), (SWITCH, SWITCH)] {
                 let start = selected(a, false, false);
                 let finish = selected(b, false, false);
                 assert_eq!(start.rules.network_delay_ms, 604_800_000);
@@ -1190,12 +1247,19 @@ mod tests {
         fn network_lift_after_the_wait_keeps_prior_anchors_only() {
             use crate::handlers::champion_governance::{frozen, frozen_at_anchor};
             let id = [0xe7; 32];
-            for (a, b) in [(19, 19), (19, 20), (20, 20)] {
+            for (a, b) in [(19, 19), (19, 20), (20, 20), (19, SWITCH), (20, SWITCH), (SWITCH, SWITCH)] {
                 let start = selected(a, false, false);
-                let finish = selected(b, false, false);
+                let mut finish = selected(b, false, false);
+                let crossed = (a, b) == (19, 20);
+                if crossed {
+                    // The original freeze queued a day notice. The next
+                    // midnight falls inside the seven-day wait for the lift.
+                    finish.rules.actions_since_ms += DAY;
+                }
                 let mut s = champion_world(&id);
                 exercise(&mut s, &start, &start, pause(network::FREEZE_APPLY, id), 800, None);
                 exercise(&mut s, &start, &finish, pause(network::FREEZE_LIFT, id), 600, None);
+                assert_eq!(records::exists(&s, &keys::work_cursor(0x0f23, &ZERO32)).unwrap(), crossed);
                 let end = TIME + start.rules.network_delay_ms;
                 assert!(frozen_at_anchor(&s, &id, TIME, end).unwrap());
                 assert!(frozen_at_anchor(&s, &id, end - 1, end).unwrap());
@@ -1206,7 +1270,7 @@ mod tests {
 
         #[test]
         fn network_pause_cannot_target_an_unknown_champion_or_change_the_roots() {
-            for v in [19, 20] {
+            for v in [19, 20, SWITCH] {
                 let params = selected(v, false, false);
                 for pair in [network::FREEZE_APPLY, network::FREEZE_LIFT] {
                     let mut s = world();
@@ -1220,7 +1284,7 @@ mod tests {
 
         #[test]
         fn no_implicit_register_or_second_contract() {
-            for v in [19, 20] {
+            for v in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
                 let current = selected(v, false, false);
                 let mut s = world();
                 exercise(&mut s, &current, &current, create_line(), 800, Some(0x3306));
@@ -1235,7 +1299,7 @@ mod tests {
 
         #[test]
         fn execute_lower_across_versions_after_real_wait() {
-            for (a, b) in [(19, 19), (19, 20), (20, 20)] {
+            for (a, b) in [(19, 19), (19, 20), (20, 20), (19, SWITCH), (20, SWITCH), (SWITCH, SWITCH)] {
                 let early = selected(a, true, false);
                 let late = selected(b, true, false);
                 let mut s = world();
@@ -1290,7 +1354,7 @@ mod tests {
         fn existing_lock_and_transfer_survive_lowering() {
             use chain_state::keys::HolderKind;
             use chain_tx::bridge_ops::{check_lock, BridgeLock};
-            for v in [19, 20] {
+            for v in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
                 let params = selected(v, true, false);
                 let mut s = world();
                 exercise(&mut s, &params, &params, create_line(), 800, None);
@@ -1386,7 +1450,7 @@ mod tests {
 
         #[test]
         fn call_notice_starts_when_a_majority_proposal_executes() {
-            for (a, b) in [(19, 19), (19, 20), (20, 20)] {
+            for (a, b) in [(19, 19), (19, 20), (20, 20), (19, SWITCH), (20, SWITCH), (SWITCH, SWITCH)] {
                 let early = selected(a, true, false);
                 let late = selected(b, true, false);
                 let mut s = world();
@@ -1417,7 +1481,7 @@ mod tests {
 
         #[test]
         fn a_separate_proposal_cancels_the_exact_call_on_its_original_register() {
-            for (a, b) in [(19, 19), (19, 20), (20, 20)] {
+            for (a, b) in [(19, 19), (19, 20), (20, 20), (19, SWITCH), (20, SWITCH), (SWITCH, SWITCH)] {
                 let start = selected(a, true, false);
                 let end = selected(b, true, false);
                 let mut s = world();
@@ -1459,7 +1523,7 @@ mod tests {
 
         #[test]
         fn proposals_without_a_register_or_with_the_wrong_target_do_not_append() {
-            for version in [19, 20] {
+            for version in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
                 let open = selected(version, true, false);
                 let unset = selected(version, false, false);
                 let mut blank = world();
@@ -1487,6 +1551,7 @@ mod tests {
         // changes the currency setting and funds each test asset explicitly.
         // It does not run governance activation, clear pools, or issue money.
         mod paid_dispatch {
+            mod register;
             use super::*;
             use crate::{
                 fees::{self, BlockFees, FeeRules, FeeStep},
@@ -1698,6 +1763,109 @@ mod tests {
                 }
             }
 
+            fn outbound(until: u64) -> network::Outbound {
+                network::Outbound {
+                    destination_chain_id: 31_337,
+                    receiver: unhex("700b6a60ce7eaaea56f065753d8dcb9653dbad35").unwrap().try_into().unwrap(),
+                    action_type: keccak256(b"6529.SetRecord.v1"),
+                    payload_hash: keccak256(&[1; 32]),
+                    valid_from_ms: TIME + 60_123,
+                    valid_until_ms: until,
+                }
+            }
+
+            fn request(action: &network::Outbound) -> NetworkAction {
+                NetworkAction { pair: network::OUTBOUND, body: action.value() }
+            }
+
+            // These roots exercise the application commitment in isolation.
+            // Their header fields are synthetic. They carry no finality.
+            fn opening(s: &State, p: &Params, key: &[u8], nonce: u64) -> chain_state::StateProof {
+                let (app_state_root, registration_root) = s.roots();
+                let fields = chain_state::StateCommitment {
+                    network_id: p.rules.network_id,
+                    rule_version: p.rules.version,
+                    height: BLOCK.height + nonce,
+                    native_time: TIME + nonce * 1_000,
+                    app_state_root,
+                    registration_root,
+                    roster_root: top(),
+                    ..Default::default()
+                };
+                let proof = chain_state::StateProof {
+                    header_version: 1,
+                    header_fields_hash: keccak256(&nonce.to_be_bytes()),
+                    fields,
+                    proof: s.prove(key).unwrap(),
+                };
+                proof.verify(&proof.block_root()).unwrap();
+                assert_eq!(proof.proof.root, 1);
+                proof
+            }
+
+            #[test]
+            fn outbound_authority_is_stable_across_two_application_roots() {
+                let params = selected(20, false, false);
+                let mut s = funded(&params, &params);
+                let action = outbound(TIME + 259_200_456);
+                let id = at(&params, 0, 800).propose(&mut s, request(&action), 0);
+                let event = network::outbound_event_id(&params.rules.network_id, &id);
+                let key = keys::outbound_authorization(&event);
+                at(&params, 1_000, 800).approve(&mut s, id, 1);
+                let prior = opening(&s, &params, &key, 1);
+                assert!(prior.proof.value.is_none());
+                at(&params, 2_000, 800).dispatch(&mut s, id, 2, 0);
+                let p = stored(&s, &id);
+                assert_eq!(p.status, Proposal::EXECUTED);
+                let saved = typed::get::<typed::OutboundAuthorization, _>(&s, &key).unwrap();
+                assert_eq!(saved.network_id, params.rules.network_id);
+                assert_eq!(saved.authority, account());
+                assert_eq!(saved.proposal_id, id);
+                assert_eq!(saved.destination_chain_id, action.destination_chain_id);
+                assert_eq!(saved.receiver, action.receiver);
+                assert_eq!(saved.action_type, action.action_type);
+                assert_eq!(saved.payload_hash, action.payload_hash);
+                assert_eq!(saved.policy_hash, policy_hash(&params.rules));
+                assert_eq!(saved.action_hash, request(&action).hash().unwrap());
+                assert_eq!(saved.issued_at_ms, TIME + 2_000);
+                assert_eq!(saved.valid_from_ms, action.valid_from_ms);
+                assert_eq!(saved.valid_until_ms, action.valid_until_ms);
+                let first = opening(&s, &params, &key, 2);
+                assert_eq!(first.proof.value.as_ref().unwrap().len(), 280);
+                assert_eq!(&first.proof.value.as_ref().unwrap()[..4], &[0x16, 8, 0, 1]);
+                at(&params, 3_000, 800).dispatch(&mut s, id, 3, codes::PROPOSAL_CLOSED);
+                let second = opening(&s, &params, &key, 3);
+                assert_eq!(first.proof.value, second.proof.value);
+                assert_ne!(first.fields.app_state_root, second.fields.app_state_root);
+                assert!(first.verify(&second.block_root()).is_err());
+                assert_eq!(crate::outbox::count(&s).unwrap(), 0);
+            }
+
+            #[test]
+            fn outbound_wait_and_expiry_do_not_issue_authorizations() {
+                let params = selected(20, false, false);
+                let delay = params.rules.network_delay_ms;
+                for (weight, due, code) in [
+                    (500, 259_200_456, codes::RULE_NOT_MET),
+                    (600, delay + 2_000, codes::EXPIRED_AT_EXECUTION),
+                    (600, delay + 2_001, 0),
+                ] {
+                    let mut s = funded(&params, &params);
+                    let action = outbound(TIME + due);
+                    let id = at(&params, 0, weight).propose(&mut s, request(&action), 0);
+                    let key = keys::outbound_authorization(&network::outbound_event_id(&params.rules.network_id, &id));
+                    at(&params, 1_000, weight).approve(&mut s, id, 1);
+                    at(&params, 2_000, weight).dispatch(&mut s, id, 2, if weight == 500 { code } else { 0 });
+                    assert!(!records::exists(&s, &key).unwrap());
+                    if weight == 600 {
+                        at(&params, delay + 1_999, weight).dispatch(&mut s, id, 3, codes::RULE_NOT_MET);
+                        assert!(!records::exists(&s, &key).unwrap());
+                        at(&params, delay + 2_000, weight).dispatch(&mut s, id, 4, code);
+                        assert_eq!(records::exists(&s, &key).unwrap(), code == 0);
+                    }
+                }
+            }
+
             fn stored(s: &State, id: &B32) -> Proposal2 {
                 match proposal_actions::read(s, id).unwrap() {
                     Some(StoredProposal::V2(data)) => data,
@@ -1772,7 +1940,7 @@ mod tests {
 
                 const UNHELD_LIFT: u64 = 67_100;
                 let id = [0xe7; 32];
-                for version in [19, 20] {
+                for version in [19, 20, SWITCH] {
                     let params = selected(version, false, false);
                     let mut s = funded(&params, &params);
                     let mut principal = crate::handlers::testkit::principal();
@@ -1849,7 +2017,7 @@ mod tests {
             fn charged_lift_marks_held_work_once_even_after_a_second_pause() {
                 use crate::handlers::champion_governance::decisions::paid_hold;
 
-                for version in [19, 20] {
+                for version in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
                     let payer = actor().key_id();
                     paid_hold(version, payer, |s, params, list, target, now, n, (pair, work)| {
                         if n == 0 {
@@ -1879,10 +2047,11 @@ mod tests {
 
             #[test]
             fn charged_call_preserves_prior_register_and_spends_only_current_currency() {
-                for (a, b) in [(19, 19), (19, 20), (20, 20)] {
+                for (a, b) in [(19, 19), (19, 20), (20, 20), (19, SWITCH), (20, SWITCH), (SWITCH, SWITCH)] {
                     let start = selected(a, true, false);
                     let end = selected(b, true, false);
-                    assert_eq!(start.rules.currency_asset != end.rules.currency_asset, a != b);
+                    let changed = a < SWITCH && b == SWITCH;
+                    assert_eq!(start.rules.currency_asset != end.rules.currency_asset, changed);
                     let mut s = funded(&start, &end);
                     let now = at(&start, 0, 800);
                     // Existing register entry created through the same handlers.
@@ -1907,8 +2076,10 @@ mod tests {
                     assert_eq!(crate::outbox::count(&s).unwrap(), 2);
                     assert_eq!(read_request(&s, &end.rules, 0, prior, eth_outbox::kind::CALL), first);
                     assert_eq!(read_request(&s, &end.rules, 1, id, eth_outbox::kind::CALL), second);
-                    if a != b {
+                    if changed {
                         assert_eq!(funds(&s, &start.rules.currency_asset), prior_funds);
+                    } else {
+                        assert!(funds(&s, &start.rules.currency_asset).0 < prior_funds.0);
                     }
                 }
             }
@@ -1916,7 +2087,7 @@ mod tests {
             #[test]
             fn rejected_paid_dispatch_leaves_the_approved_request_intact() {
                 let start = selected(19, true, false);
-                let end = selected(20, true, false);
+                let end = selected(SWITCH, true, false);
                 let mut original = funded(&start, &end);
                 let first = exercise(&mut original, &start, &start, eth_call(&[9], 604_800, 86_400, 0), 800, None);
                 let x = read_request(&original, &start.rules, 0, first, eth_outbox::kind::CALL);
@@ -1945,7 +2116,7 @@ mod tests {
             #[test]
             fn paid_majority_starts_notice_at_dispatch_and_expires_at_the_exclusive_end() {
                 let start = selected(19, true, false);
-                let end = selected(20, true, false);
+                let end = selected(SWITCH, true, false);
                 let mut s = funded(&start, &end);
                 let id = at(&start, 0, 600).propose(&mut s, eth_call(&[13], 604_800, 86_400, 0), 0);
                 at(&start, 1_000, 600).approve(&mut s, id, 1);
@@ -1978,7 +2149,7 @@ mod tests {
             #[test]
             fn charged_void_uses_the_originating_register_across_the_currency_switch() {
                 let start = selected(19, true, false);
-                let end = selected(20, true, false);
+                let end = selected(SWITCH, true, false);
                 let mut s = funded(&start, &end);
                 let first = exercise(&mut s, &start, &start, eth_call(&[12], 604_800, 86_400, 0), 800, None);
                 let issued = read_request(&s, &start.rules, 0, first, eth_outbox::kind::CALL);

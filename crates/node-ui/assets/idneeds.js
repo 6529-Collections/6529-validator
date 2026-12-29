@@ -1,3 +1,4 @@
+import { tr } from "./language.js";
 // The identity page's second section, anything that needs you: only on
 // this validator's own identity, and only when something does. Each item is
 // one line and the one place to act on it:
@@ -78,7 +79,7 @@ export function needsOf(ctx, data) {
   const out = [];
   // a handle given up that only this identity can take back, for a while
   const tb = takeBackOf(id, ctx.now);
-  if (tb) out.push({ key: "handle-back", words: `${tb.handle} is no longer your handle. Only your identity can take it back, until ${whenHere(Math.floor(tb.until / 1000))}.`, short: `Take back your old handle ${tb.handle} by ${dayDate(Math.floor(tb.until / 86400000))}`, action: ctx.can ? { label: "Take it back", href: HANDLE_BACK_PATH } : null });
+  if (tb) out.push({ key: "handle-back", words: tr`${tb.handle} is no longer your handle. Only your identity can take it back, until ${whenHere(Math.floor(tb.until / 1000))}.`, short: tr`Take back your old handle ${tb.handle} by ${dayDate(Math.floor(tb.until / 86400000))}`, action: ctx.can ? { label: tr("Take it back"), href: HANDLE_BACK_PATH } : null });
   // $fake6529 waiting to claim, wallet by wallet, as each wallet's card says
   // it: a wallet this computer signs with claims it here; another is used on
   // this computer first (its card below has Use it on this computer)
@@ -91,10 +92,10 @@ export function needsOf(ctx, data) {
     const amt = `${money(sum)} ${cur}`;
     const here = (mem.wallets || []).some((m) => same(m && m.address, w));
     out.push(here
-      ? { key: `claim:${w}`, words: `${amt} waits for ${shortAddr(w)} to claim.`, short: `${amt} waits for ${shortAddr(w)}`, action: { label: "Claim", href: CLAIM_PATH } }
+      ? { key: `claim:${w}`, words: tr`${amt} waits for ${shortAddr(w)} to claim.`, short: tr`${amt} waits for ${shortAddr(w)}`, action: { label: tr("Claim"), href: CLAIM_PATH } }
       // not usable here: the button opens the wallet's card in Wallets and
       // money, which offers Use it on this computer
-      : { key: `claim:${w}`, words: `${amt} waits for ${shortAddr(w)}. Use that wallet on this computer to claim it.`, short: `${amt} waits for ${shortAddr(w)}. Use that wallet on this computer to claim it.`, action: { label: "Claim from Wallets", href: "#idp-wallets" } });
+      : { key: `claim:${w}`, words: tr`${amt} waits for ${shortAddr(w)}. Use that wallet on this computer to claim it.`, short: tr`${amt} waits for ${shortAddr(w)}. Use that wallet on this computer to claim it.`, action: { label: tr("Claim from Wallets"), href: "#idp-wallets" } });
   }
   // a recovery under way, of each wallet with one
   for (const w of ws) {
@@ -105,15 +106,15 @@ export function needsOf(ctx, data) {
     const when = Number(p.appliesAtMs) > 0 && !pastItsDate(p, ctx.now) ? dateWords(Number(p.appliesAtMs)) : null;
     const here = (mem.wallets || []).find((m) => same(m && m.address, w));
     const own = here ? ownRecovery(p, here) : false;
-    out.push({ key: `recovery:${w}`, short: own ? `Your recovery of ${shortAddr(w)} is under way` : `Check the recovery of ${shortAddr(w)}`, words: own ? `Your recovery of ${shortAddr(w)} is under way${when ? `. This computer takes over on ${when}` : ""}.` : `A recovery of ${shortAddr(w)} has started${when ? `. It takes over on ${when}` : ""}. If you didn't start it, stop it now.`, action: here ? { label: own ? "See your recovery" : "Stop it", href: own ? "/wallet/home" : "/wallet/stop" } : null, alert: !own });
+    out.push({ key: `recovery:${w}`, short: own ? tr`Your recovery of ${shortAddr(w)} is under way` : tr`Check the recovery of ${shortAddr(w)}`, words: own ? tr`Your recovery of ${shortAddr(w)} is under way${when ? `. This computer takes over on ${when}` : ""}.` : tr`A recovery of ${shortAddr(w)} has started${when ? `. It takes over on ${when}` : ""}. If you didn't start it, stop it now.`, action: here ? { label: own ? tr("See your recovery") : tr("Stop it"), href: own ? "/wallet/home" : "/wallet/stop" } : null, alert: !own });
   }
   // a wallet being added, waiting for its own signature (this tab)
   const held = heldJoin(S, id.principalId, ctx.now);
-  if (held) out.push({ key: "join", short: `Finish adding ${shortAddr(held.next || held.joining)}`, words: `${shortAddr(held.next || held.joining)} is being added and needs its signature.`, action: ctx.can ? { label: "Finish adding", href: "/identity/wallets/add" } : null });
+  if (held) out.push({ key: "join", short: tr`Finish adding ${shortAddr(held.next || held.joining)}`, words: tr`${shortAddr(held.next || held.joining)} is being added and needs its signature.`, action: ctx.can ? { label: tr("Finish adding"), href: "/identity/wallets/add" } : null });
   // a merge: waiting for its signatures, or started with steps still to run
   if (mergesOpen(ctx.idv && ctx.idv.ops)) {
-    if (id.merge) out.push({ key: "merge", short: "Finish a merge into this identity", words: "A merge into this identity has started. Some of its steps are still to run.", action: ctx.can ? { label: "Finish the merge", href: MERGE_STEP_PATH } : null });
-    else if (ctx.can && heldMergeOf(S, id.principalId, ctx.now)) out.push({ key: "merge-sign", short: "Sign the merge", words: "A merge is waiting for its signatures.", action: { label: "Go on signing", href: MERGE_PATH } });
+    if (id.merge) out.push({ key: "merge", short: tr("Finish a merge into this identity"), words: tr("A merge into this identity has started. Some of its steps are still to run."), action: ctx.can ? { label: tr("Finish the merge"), href: MERGE_STEP_PATH } : null });
+    else if (ctx.can && heldMergeOf(S, id.principalId, ctx.now)) out.push({ key: "merge-sign", short: tr("Sign the merge"), words: tr("A merge is waiting for its signatures."), action: { label: tr("Go on signing"), href: MERGE_PATH } });
   }
   // a 6529 wallet of this computer whose setting up didn't go through: the
   // node says it has no rules and its rules were refused or never arrived
@@ -122,7 +123,7 @@ export function needsOf(ctx, data) {
     if (!a || !ws.includes(lc(m.address))) continue;
     const noRules = isFailed(a) ? a.status === 404 : !(dataOf(a) || {}).policy;
     const rules = (m.activity || []).find((x) => x && x.kind === "rules");
-    if (noRules && rules && (rules.state === "failed" || rules.state === "gone")) out.push({ key: `setup:${lc(m.address)}`, short: `Finish setting up ${shortAddr(m.address)}`, words: `Setting up your 6529 wallet ${shortAddr(m.address)} didn't finish.`, action: { label: "Finish setting it up", href: "/wallet/home" } });
+    if (noRules && rules && (rules.state === "failed" || rules.state === "gone")) out.push({ key: `setup:${lc(m.address)}`, short: tr`Finish setting up ${shortAddr(m.address)}`, words: tr`Setting up your 6529 wallet ${shortAddr(m.address)} didn't finish.`, action: { label: tr("Finish setting it up"), href: "/wallet/home" } });
   }
   // payments of shared wallets waiting for one of its wallets to approve
   for (const k of Object.keys(data).filter((x) => x.startsWith("prop:"))) {
@@ -145,7 +146,7 @@ export function needsOf(ctx, data) {
     const dest = act && act.to && typeof act.to === "object" ? act.to.address || act.to.account || null : null;
     const to = typeof dest === "string" && /^0x[0-9a-f]+$/.test(lc(dest)) ? ` to ${shortAddr(lc(dest))}` : "";
     const said = `A payment${much} from ${from}${to} waits for your approval.${approvedSoFar(listed)}`;
-    out.push({ key: k, short: said, words: said, action: { label: "Open the payment", href: `/proposal/${id}` } });
+    out.push({ key: k, short: said, words: said, action: { label: tr("Open the payment"), href: `/proposal/${id}` } });
   }
   // a wallet this node started making and didn't finish, in any window of
   // it: last, and only while that wallet isn't one of the identity's
@@ -159,7 +160,7 @@ export function needsOf(ctx, data) {
   if (ctx.mine && pend && read && !ws.includes(lc(pend.address)) && (here || !(seen.rules && seen.identity))) {
     const day = Number(pend.startedMs) > 0 ? when(Number(pend.startedMs)).split(",")[0] : null;
     const started = day ? `You started a wallet on ${day}` : "You started a wallet";
-    out.push({ key: `signup:${lc(pend.address)}`, short: here ? started : `${started} in another window`, words: here ? `${started}. Finish it.` : `${started} in another window. Finish it there.`, action: here && ctx.can ? { label: "Finish the wallet", href: "/wallet/new" } : null });
+    out.push({ key: `signup:${lc(pend.address)}`, short: here ? started : tr`${started} in another window`, words: here ? `${started}. Finish it.` : tr`${started} in another window. Finish it there.`, action: here && ctx.can ? { label: tr("Finish the wallet"), href: "/wallet/new" } : null });
   }
   return out;
 }
@@ -169,7 +170,7 @@ const money = (units) => amount(units.toString(), { dp: 2 });
 // (the members who have approved); nothing at 0 or where it doesn't say
 export function approvedSoFar(row) {
   const n = row && Number(row.memberApprovals);
-  return Number.isInteger(n) && n > 0 ? ` ${n} ${n === 1 ? "member has" : "members have"} approved so far.` : "";
+  return Number.isInteger(n) && n > 0 ? tr` ${n} ${n === 1 ? "member has" : "members have"} approved so far.` : "";
 }
 const safeMemory = (S) => { try { return loadMemory(S) || { wallets: [] }; } catch (_) { return { wallets: [] }; } };
 

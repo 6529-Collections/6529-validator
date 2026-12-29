@@ -10,7 +10,7 @@ use std::sync::Arc;
 pub enum Purpose {
     /// A remote Ethereum server (`tor.ethereum`).
     Ethereum,
-    /// Arweave or 6529.io (`tor.fetches`).
+    /// Content or release downloads (`tor.fetches`).
     Fetch,
 }
 

@@ -106,7 +106,7 @@ impl Open {
     /// What `rules` opens. Rule version 18's row is the first that runs
     /// these operations.
     pub fn of(_rules: &Rules) -> &'static Open {
-        if matches!(_rules.version, 19 | 20) {
+        if matches!(_rules.joint_version(), 19 | 20) {
             const POWERS: &[u8] = &[
                 power::MINT,
                 power::ADD_CLASS,
@@ -285,7 +285,7 @@ pub fn check_content_set_in(o: &ContentSet, open: &Open) -> Result<(), Reject> {
 
 /// POWER_CANCEL's step 6 under the values `rules` opens.
 pub fn check_power_cancel(o: &PowerCancel, rules: &Rules) -> Result<(), Reject> {
-    if matches!(rules.version, 19 | 20) && o.slot == slot::CONTROL_OFFER {
+    if matches!(rules.joint_version(), 19 | 20) && o.slot == slot::CONTROL_OFFER {
         return check_power_cancel_in(
             o,
             &Open { object_kinds: &[object_kind::COLLECTION, object_kind::WORK], ..*Open::of(rules) },

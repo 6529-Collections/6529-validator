@@ -354,25 +354,32 @@ pub fn write_login_file(data: &DataDir, url: &str) -> Result<PathBuf, PortError>
 /// Writes `bytes` to `path` through a temporary file, 0600 on Unix (the
 /// data directory is the validator's own on Windows).
 pub(crate) fn write_private(path: &std::path::Path, bytes: &[u8]) -> Result<(), PortError> {
-    use std::io::Write;
     let dir = path.parent().map(PathBuf::from).unwrap_or_default();
     std::fs::create_dir_all(&dir)?;
-    let tmp =
-        dir.join(format!(".{}.{}.tmp", path.file_name().and_then(|n| n.to_str()).unwrap_or("f"), std::process::id()));
+    let mut nonce = [0; 16];
+    getrandom::getrandom(&mut nonce).map_err(|e| PortError::Io(e.to_string()))?;
+    let tmp = dir.join(format!(".ui-{:032x}.tmp", u128::from_le_bytes(nonce)));
+    write_private_via(path, &tmp, bytes).map_err(PortError::from)
+}
+
+fn write_private_via(path: &std::path::Path, tmp: &std::path::Path, bytes: &[u8]) -> std::io::Result<()> {
+    use std::io::Write;
+    let mut opts = std::fs::OpenOptions::new();
+    opts.write(true).create_new(true);
+    #[cfg(unix)]
     {
-        let mut opts = std::fs::OpenOptions::new();
-        opts.write(true).create(true).truncate(true);
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::OpenOptionsExt;
-            opts.mode(0o600);
-        }
-        let mut f = opts.open(&tmp)?;
-        f.write_all(bytes)?;
-        f.sync_all()?;
+        use std::os::unix::fs::OpenOptionsExt;
+        opts.mode(0o600);
     }
-    std::fs::rename(&tmp, path)?;
-    Ok(())
+    // Only a successful exclusive open gives us a file to clean up.
+    let mut file = opts.open(tmp)?;
+    let written = file.write_all(bytes).and_then(|()| file.sync_all());
+    drop(file);
+    let result = written.and_then(|()| std::fs::rename(tmp, path));
+    if result.is_err() {
+        let _ = std::fs::remove_file(tmp);
+    }
+    result
 }
 
 /// Serves only the grant page, for `validator grant sign-page` without a
@@ -470,26 +477,10 @@ pub fn link_at(at: SocketAddr, token: &str) -> String {
 
 fn write_api_file(data: &DataDir, bind: &SocketAddr, token: &str) -> Result<PathBuf, PortError> {
     let path = data.api_file();
-    let dir = path.parent().map(PathBuf::from).unwrap_or_default();
-    std::fs::create_dir_all(&dir)?;
     let body =
         ApiFile { url: format!("http://{}", server::reach(bind)), token: token.to_string(), pid: std::process::id() };
     let bytes = serde_json::to_vec_pretty(&body).map_err(|e| PortError::Io(e.to_string()))?;
-    let tmp = dir.join(format!(".api.json.{}.tmp", std::process::id()));
-    {
-        use std::io::Write;
-        let mut opts = std::fs::OpenOptions::new();
-        opts.write(true).create(true).truncate(true);
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::OpenOptionsExt;
-            opts.mode(0o600);
-        }
-        let mut f = opts.open(&tmp)?;
-        f.write_all(&bytes)?;
-        f.sync_all()?;
-    }
-    std::fs::rename(&tmp, &path)?;
+    write_private(&path, &bytes)?;
     Ok(path)
 }
 
@@ -567,6 +558,47 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("node-ui-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         DataDir::new(dir)
+    }
+
+    #[test]
+    fn private_write_leaves_an_existing_temporary_file_alone() {
+        let data = temp("private-collision");
+        let path = data.root().join("sample");
+        let tmp = data.root().join("other.tmp");
+        write_private(&path, b"original").unwrap();
+        std::fs::write(&tmp, b"other").unwrap();
+        let err = write_private_via(&path, &tmp, b"replacement").unwrap_err();
+        assert_eq!(err.kind(), std::io::ErrorKind::AlreadyExists);
+        assert_eq!(std::fs::read(&tmp).unwrap(), b"other");
+        assert_eq!(std::fs::read(&path).unwrap(), b"original");
+        std::fs::remove_dir_all(data.root()).unwrap();
+    }
+
+    #[test]
+    fn private_write_cleans_up_after_a_failed_rename() {
+        let data = temp("private-rename");
+        let path = data.root().join("directory");
+        std::fs::create_dir_all(&path).unwrap();
+        assert!(write_private(&path, b"sample").is_err());
+        assert!(path.is_dir());
+        assert_eq!(std::fs::read_dir(data.root()).unwrap().count(), 1);
+        std::fs::remove_dir_all(data.root()).unwrap();
+    }
+
+    #[test]
+    fn private_write_replaces_only_the_destination() {
+        let data = temp("private-replace");
+        let path = data.root().join("sample");
+        write_private(&path, b"first").unwrap();
+        write_private(&path, b"next").unwrap();
+        assert_eq!(std::fs::read(&path).unwrap(), b"next");
+        assert_eq!(std::fs::read_dir(data.root()).unwrap().count(), 1);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            assert_eq!(std::fs::metadata(&path).unwrap().permissions().mode() & 0o777, 0o600);
+        }
+        std::fs::remove_dir_all(data.root()).unwrap();
     }
 
     fn fake() -> Arc<dyn StatusApi> {

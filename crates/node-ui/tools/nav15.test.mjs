@@ -80,10 +80,10 @@ test("the current page is marked, in the list as in the tabs", () => {
   assert.equal(on[0].getAttribute("aria-current"), "page");
   // the tabs: one builder for the bar and the list, with History's count
   // and Settings' update dot
-  assert.match(APP, /const tab = \(t\) => \{[\s\S]*?const on = onTab\(T\.on\) === t\.key;[\s\S]*?class: on \? "on" : null, "aria-current": on \? "page" : null \}, t\.label,/);
-  assert.match(APP, /t\.key === "history" && need \? h\("span\.count", String\(need\), h\("span\.cwords", ` \$\{need === 1 \? "needs" : "need"\} you`\)\) : null,/);
+  assert.match(APP, /const tab = \(t\) => \{[\s\S]*?const on = onTab\(T\.on\) === t\.key;[\s\S]*?class: on \? "on" : null, "aria-current": on \? "page" : null \}, tr\(t\.label\),/);
+  assert.match(APP, /t\.key === "history" && need \? h\("span\.count", String\(need\), h\("span\.cwords", tr` \$\{need === 1 \? "needs" : "need"\} you`\)\) : null,/);
   assert.match(APP, /t\.key === "settings" && upd \? updDot\(upd\) : null\);/);
-  assert.match(APP, /h\("nav\.nav", \{ "aria-label": "Screens" \}, TABS\.map\(tab\)\)/);
+  assert.match(APP, /h\("nav\.nav", \{ "aria-label": tr\("Screens"\) \}, TABS\.map\(tab\)\)/);
   assert.match(APP, /: \[TABS\.map\(tab\), upd && !off \?/);
   // each tab opens its page; the Certificate, a tab until 14 Nov, is
   // Today's now, and marks Today
@@ -142,7 +142,9 @@ test("the measure: everything, without the time, this computer as its glyph, the
   assert.match(APP, /const clock = st \? h\("div", \{ class: utcHere\(\) \? "clock" : "clock local" \}, clockWords\(\)\) : null;/);
   const fit = APP.slice(APP.indexOf("function fitBar() {"), APP.indexOf("\n}\n", APP.indexOf("function fitBar() {")));
   // the tabs fit when they show and the bar's right end stays inside its edge
-  assert.match(fit, /const fits = \(f\) => \(f\.startsWith\("fold"\) \|\| \(!!mid && mid\.getClientRects\(\)\.length > 0\)\) && end\.getBoundingClientRect\(\)\.right <= edge\(\) \+ 0\.5;/);
+  assert.match(fit, /const fits = \(f\) => \(f\.startsWith\("fold"\) \|\| \(!!mid && mid\.getClientRects\(\)\.length > 0\)\) && inside\(\);/);
+  assert.match(fit, /end\.getBoundingClientRect\(\)\.right <= edge\(\) \+ 0\.5;/);
+  assert.match(fit, /end\.getBoundingClientRect\(\)\.left >= wrap\.getBoundingClientRect\(\)\.left/);
   assert.match(fit, /bar\.classList\.add\("measure"\);\n  for \(const f of FITS\) \{\n    set\(f\);\n    if \(f === fit \|\| fits\(f\)\) \{ fit = f; break; \}\n  \}\n  bar\.classList\.remove\("measure"\);/);
   // every tab measured as the current one, so the bar decides the same on every page
   assert.match(CSS, /\n\.topbar\.measure \.nav a \{ font-weight: 600; \}/);
@@ -202,7 +204,7 @@ test("Show the log and Report a problem: in every footer of the app's window, in
 test("the phone's tab bar: Today, Chain, Balance, Network and More, from the same list", () => {
   // the Certificate is Today's (14 Nov 2026): it marks Today
   const VIEWS = readFileSync(new URL("../assets/views.js", import.meta.url), "utf8");
-  assert.equal(VIEWS.match(/tab: "cert", title: "Certificate"/g).length, 2);
+  assert.equal(VIEWS.match(/tab: "cert", title: tr\("Certificate"\)/g).length, 2);
   assert.match(APP, /return phoneTabs\(\{ tabs: TABS, here: onTab\(on\), open: !!S\.moreOpen, dot: upd \? \(\) => updDot\(upd\) : null, toggled: \(now\) => \{ S\.moreOpen = now; \} \}\);/);
   // every tab of nav.js has its glyph
   for (const t of N.TABS) assert.ok(L.TAB_ICONS[t.key], t.key);

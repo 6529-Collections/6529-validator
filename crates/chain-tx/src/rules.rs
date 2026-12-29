@@ -27,7 +27,7 @@ use crate::hash::B32;
 use crate::ids;
 use crate::ops::{budget, code, ACCEPT_NONE, GRANTEE_KEY};
 
-/// A body section's cap, `sectionCap.n` (keys 0x0211-0x021C):
+/// A body section's cap, `sectionCap.n` (keys 0x0211-0x021D):
 /// `SectionCap(uint16 maxItems, uint32 maxBytes, uint64 maxRu)`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct SectionCap {
@@ -77,9 +77,10 @@ pub struct FeeResourceParams {
     pub change_denominator: u16,
 }
 
-/// The body sections rule version 1 defines, 1 to 12 (2.4), each with its
-/// `sectionCap` key.
-pub const SECTIONS: usize = 12;
+/// The first twelve positions retain their historical parameter numbers.
+pub const FIRST_SECTIONS: usize = 12;
+/// STORE_ATTACHMENT has a byte limit and pays through its TXS item.
+pub const SECTIONS: usize = 13;
 
 /// Body section 6, TXS: the user transactions.
 pub const SECTION_TXS: u16 = 6;
@@ -162,7 +163,7 @@ pub struct Rules {
     pub max_tx_bytes: usize,
     /// consensusReserveBytes (0x0205).
     pub consensus_reserve_bytes: u32,
-    /// sectionCap.1 to sectionCap.12 (0x0211-0x021C), section n at n - 1.
+    /// sectionCap.1 to sectionCap.13 (0x0211-0x021D), section n at n - 1.
     pub section_caps: [SectionCap; SECTIONS],
 
     // 0x03 network values.
@@ -536,10 +537,8 @@ pub struct Rules {
     pub max_open_orders_per_maker: u16,
     pub max_order_ms: u64,
     /// AUDIT_REF_MAX (0x0B6D, 6529 AI's part A): the most AuditRefs a
-    /// MODEL_REGISTER carries, 0 until 6529 AI's proved-class row. No rule
-    /// version registers it yet (`params::KEYS_NOT_OPENED`) and no rule
-    /// reads it: rule version 12's model list takes no AuditRef as a rule
-    /// of its own (`ai_models::check_register`, check 15).
+    /// MODEL_REGISTER carries. The model list accepts no reference before
+    /// the schedule opens the audit panel at rule version 20.
     pub audit_ref_max: u8,
     /// 6529 AI's paid channels' keys (P61 "6529 AI's paid channels: rule
     /// version 15", 3.2's [15]; `params::KEYS_AI_CHANNELS`), registered by
@@ -601,9 +600,23 @@ pub struct Rules {
     pub bridge_window_sec: u64,
     pub max_bridge_lines: u16,
     pub max_line_contracts: u8,
+    #[cfg(feature = "test-clock")]
+    pub gateway_trial: Option<crate::actions::gateway::Trial>,
     pub bridge_min_divisor: u32,
     pub bridge_line_keys: [crate::bridge::BridgeLineKey; 8],
     pub bridge_contracts_keys: [crate::bridge::BridgeContractsKey; 8],
+    // NF5 times in milliseconds for new liens and approvals.
+    pub max_lien_ms: u64,
+    pub lien_offer_ms: u64,
+    pub min_refi_ms: u64,
+    pub max_refi_ms: u64,
+    pub approval_life_ms: u64,
+    // NFT mirrors (NF6.13). The opening sets the limits and leaves all
+    // three bridge slots unset.
+    pub nft_bridges: [Option<crate::params::NftBridgeParam>; 3],
+    pub max_nft_bridges: u8,
+    pub nft_window_sec: u64,
+    pub nft_return_wait_ms: u64,
     // Rule version 18's decision export and delivery jobs ([18]; P61 1.31,
     // "Decision export and delivery jobs", "The keys"). The row that opens
     // them registers `params::KEYS_DELIVERY`; the values below are its
@@ -928,11 +941,8 @@ pub struct Rules {
     /// sticks. Set by `cosign::open`, row 17's define first; read through
     /// `Rules::wallet_cosign_open`. No row before it and not rule set L.
     pub wallet_cosign: bool,
-    /// Whether the rule set runs champion key creation on the chain (P61,
-    /// rule version 18, proposed; `champion_keys`): CHAMPION_RELEASE and
-    /// the records it starts. Set by `champion_keys::open`, which puts
-    /// CHAMPION_RELEASE in; read through `Rules::champion_keys`. No row of
-    /// the table sets it, nor rule set L.
+    /// Row 19 first sets this flag and registers CHAMPION_RELEASE and
+    /// CHAMPION_LIST. See `Rules::champion_keys` for the second condition.
     pub champion_keys: bool,
     /// Whether no read of an Escrow that doesn't decode stops the chain
     /// (`escrow_record`, P61 1.29 "An Escrow that can't be read", 1.33,
@@ -959,6 +969,10 @@ pub struct Rules {
     /// version to `wallet_delegates::RULE_VERSION` and needs rule version
     /// 18's approvals. Not rule set L.
     pub wallet_delegates: bool,
+    /// Whether 0x0D01 takes Amsterdam's 23-item headers beside Prague's 21
+    /// (`eth_proof::AMSTERDAM_HEADER_ITEMS`). Read through
+    /// `Rules::eth_header_items`. No row sets it yet. Not rule set L.
+    pub amsterdam_headers: bool,
     /// Which rule set this is (CHAIN-SPEC appendix A): rule version 1's, or
     /// rule set L, the rule set that exists only in the vectors,
     /// registering 3.2's 22 [L] keys too (`params::registered_keys_l`), so
@@ -972,6 +986,16 @@ pub struct Rules {
     /// non-test code does: every non-test write of the field is in those
     /// two. A struct update (`Rules { x, ..base }`) keeps the base's.
     pub rule_set: RuleSet,
+    /// Selected only by the test clock while replaying the predecessor.
+    /// An ordinary schedule on the same synthetic network is still refused.
+    #[cfg(feature = "test-clock")]
+    pub action_prefix: bool,
+    /// Present only on the final row of the optional panel calendar.
+    #[cfg(feature = "test-clock")]
+    pub model_panel: Option<crate::actions::model_panel::Panel>,
+    /// Bound only to the first instrument row of a private test calendar.
+    #[cfg(feature = "test-clock")]
+    pub nft_limits: Option<crate::actions::nft_limits::Trial>,
     /// The price table the rule set prices at (5.4): its rule version's
     /// (`versions::Definition::prices`), rule set L's for rule set L.
     /// `Rules::prices`, chain-exec's `Prices::of` and its settle prices
@@ -985,6 +1009,13 @@ pub struct Rules {
     /// keeps it (`schedule::Tail::push`), as it keeps `version`. A one-wallet
     /// join bound before it is probationary from its day (the control rule).
     pub control_since_ms: u64,
+    /// UTC time of the first scheduled entry that admits the new actions.
+    /// Zero until that entry. Like control_since_ms, it comes from the schedule.
+    pub actions_since_ms: u64,
+    /// Recorded only by the private schedule builder. This keeps a fixture
+    /// distinct from a first-chain rule set even if a test changes its ID.
+    #[cfg(feature = "test-clock")]
+    pub action_fixture: bool,
 }
 
 /// Which rule set a `Rules` is: its registered keys, the rules on them and
@@ -1627,7 +1658,7 @@ pub const TDH_AGREE_RULE_VERSION: u32 = 5;
 /// chain (5 when rule version 4
 /// became the backup maker; 6 from rc.25). It registers rule version 5's
 /// keys, keeps the rules before it, vestRule (3.4 rule 6) and tdhAgreeMode
-/// 1, and runs 3.6. No rule reads this number; the switch is the entry
+/// 1, and runs 3.6. Rules read it through `joint_version`; the switch is the entry
 /// that changes currencyAsset (3.4 rule 6). The vectors give the switch
 /// rule version 2 (`SWITCH_RULE_VERSION`) where no join rules come before
 /// it, grantJoin's rule version 3 (`GRANT_JOIN_SWITCH_RULE_VERSION`), and
@@ -1637,6 +1668,24 @@ pub const TDH_AGREE_RULE_VERSION: u32 = 5;
 /// `versions::FIRST_CHAIN` (3.6: "the next after the last one before
 /// it"), so each rule version defined before the switch moves it by one.
 pub const FIRST_CHAIN_SWITCH_RULE_VERSION: u32 = crate::versions::FIRST_CHAIN.len() as u32 + 1;
+
+/// Rule version `v` as the rules that name row 19 or the first chain's
+/// switch by number read it: 19 for row 19 and each row after it before
+/// the switch, 20 for the switch (`FIRST_CHAIN_SWITCH_RULE_VERSION`), and
+/// any other rule version as itself. While the switch is 20 it is `v`
+/// itself. Each such rule compares a rule version (a rule set's, a
+/// header's or minTxRuleVersion) with 19 or 20 through it, so a row added
+/// after row 19 keeps row 19's rules and the switch keeps its own
+/// (tests/joint_gates.rs scans for one that doesn't).
+pub fn joint_version(v: u32) -> u32 {
+    if v == FIRST_CHAIN_SWITCH_RULE_VERSION {
+        20
+    } else if (19..FIRST_CHAIN_SWITCH_RULE_VERSION).contains(&v) {
+        19
+    } else {
+        v
+    }
+}
 
 /// The rule version grantJoin's vectors give the switch (8.9): straight
 /// after rule version 2's join rules, under rule set L, whose registry
@@ -2328,12 +2377,8 @@ impl Rules {
         self.champions
     }
 
-    /// Whether the rule set runs champion key creation on the chain (P61,
-    /// rule version 18, proposed): the definition's flag, which the row
-    /// that brings it sets (`champion_keys::open`), over a rule set that
-    /// runs the champions. Without them the flag alone opens nothing. Every
-    /// rule version of the table, the switch included, and rule set L run
-    /// none of it.
+    /// Champion key creation also requires the underlying champion rules.
+    /// Row 19 first meets both conditions on the first chain.
     pub fn champion_keys(&self) -> bool {
         self.champion_keys && self.champions
     }
@@ -2456,6 +2501,20 @@ impl Rules {
     /// (`wallet_delegates::signs`). Rule set L runs none of it.
     pub fn wallet_delegates(&self) -> bool {
         self.wallet_delegates && self.version >= crate::wallet_delegates::RULE_VERSION && self.eth_approvals()
+    }
+
+    /// The header item counts 0x0D01's step 6 takes (field 1, and field 3
+    /// for CHILD; `eth_proof::header_fields`): Prague's 21, and Amsterdam's
+    /// 23 beside it where the definition has `amsterdam_headers`. Each
+    /// header and its child is read alone, so a 21-item header and a
+    /// 23-item child are taken together. The handler and the API read the
+    /// same counts.
+    pub fn eth_header_items(&self) -> &'static [usize] {
+        if self.amsterdam_headers {
+            &crate::eth_proof::AMSTERDAM_HEADER_ITEMS
+        } else {
+            &crate::eth_proof::HEADER_ITEMS
+        }
     }
 
     /// Submission edits (P61, "Submission edits: rule version 17") over
@@ -2655,6 +2714,12 @@ impl Rules {
             // until its own re-derivation.
             padded_vote_bytes: 466,
             rule_set: RuleSet(RuleSetKind::V1, 0),
+            #[cfg(feature = "test-clock")]
+            action_prefix: false,
+            #[cfg(feature = "test-clock")]
+            model_panel: None,
+            #[cfg(feature = "test-clock")]
+            nft_limits: None,
             ..Rules::with_later_ops(network_id)
         };
         r.define(crate::versions::definition(1).expect("rule version 1 is the table's first row"));
@@ -2716,7 +2781,8 @@ impl Rules {
                 none,
                 none,
                 none,
-                none,
+                none, // INCLUSION_LISTS
+                none, // STORE_ATTACHMENT
             ],
             hold_ms: 20_000,
             aggregate_forward_bound: 32,
@@ -2919,7 +2985,7 @@ impl Rules {
             // The market's keys at their entry's values (`market::ENTRY`).
             max_open_orders_per_maker: 1_000,
             max_order_ms: 365 * DAY_MS,
-            // Part A's AUDIT_REF_MAX, which no rule set registers yet.
+            // The model list starts without a panel.
             audit_ref_max: 0,
             // The paid channels' keys at their entry's values
             // (`ai_channels::ENTRY`); no rule set registers them yet.
@@ -2951,9 +3017,20 @@ impl Rules {
             bridge_window_sec: 604_800,
             max_bridge_lines: 3,
             max_line_contracts: 1,
+            #[cfg(feature = "test-clock")]
+            gateway_trial: None,
             bridge_min_divisor: 1_000,
             bridge_line_keys: [crate::bridge::BridgeLineKey::ZERO; 8],
             bridge_contracts_keys: [crate::bridge::BridgeContractsKey::ZERO; 8],
+            max_lien_ms: 0,
+            lien_offer_ms: 0,
+            min_refi_ms: 0,
+            max_refi_ms: 0,
+            approval_life_ms: 0,
+            nft_bridges: [None; 3],
+            max_nft_bridges: 0,
+            nft_window_sec: 0,
+            nft_return_wait_ms: 0,
             outbox_window_min_sec: 86_400,
             outbox_window_max_sec: 7_776_000,
             outbox_notice_max_sec: 7_776_000,
@@ -3056,6 +3133,7 @@ impl Rules {
             escrow_read_strict: false,
             eth_approvals: false,
             wallet_delegates: false,
+            amsterdam_headers: false,
             wallet_signer_ops: Vec::new(),
             fail_closed: false,
             merge_key_once: false,
@@ -3075,8 +3153,17 @@ impl Rules {
             proposal_actions: false,
             champions: false,
             rule_set: RuleSet(RuleSetKind::L, 0),
+            #[cfg(feature = "test-clock")]
+            action_prefix: false,
+            #[cfg(feature = "test-clock")]
+            model_panel: None,
+            #[cfg(feature = "test-clock")]
+            nft_limits: None,
             price_table: PriceTable::L,
             control_since_ms: 0,
+            actions_since_ms: 0,
+            #[cfg(feature = "test-clock")]
+            action_fixture: false,
         }
     }
 
@@ -3593,6 +3680,28 @@ impl Rules {
         self.runs(code::PROPOSAL_EXECUTE, crate::network::OP_VERSION)
     }
 
+    /// Select the original operation codecs without confusing their signing
+    /// domain with the private clock. Admission still checks the definition.
+    pub(crate) fn first_codec(net: &B32, version: u32) -> bool {
+        #[cfg(feature = "test-clock")]
+        if *net == crate::actions::NET && joint_version(version) == 19 {
+            return true;
+        }
+        let _ = version;
+        *net == crate::ids::NETWORK_ID_CHAIN_1
+    }
+
+    // A historical store may have been opened on the older rehearsal
+    // which shares this fixture network. Select by the calendar and full
+    // definition, never by the network word alone.
+    fn uses_joint_codes(&self) -> bool {
+        #[cfg(feature = "test-clock")]
+        if self.network_id == crate::actions::NET {
+            return self.joint_shape();
+        }
+        self.network_id == crate::ids::NETWORK_ID_CHAIN_1
+    }
+
     pub(crate) fn allowance2_net(net: &B32) -> bool {
         cfg!(feature = "test-clock")
             && *net
@@ -3601,19 +3710,43 @@ impl Rules {
                     133, 90, 215, 130, 207, 43, 5, 236, 6, 132, 25,
                 ]
     }
+    /// This rule set's rule version as the rules that name row 19 or the
+    /// switch by number read it (`joint_version`).
+    pub fn joint_version(&self) -> u32 {
+        joint_version(self.version)
+    }
     /// This predicate is also used while applying the five entry parameters.
     pub(crate) fn joint_shape(&self) -> bool {
+        #[cfg(feature = "test-clock")]
+        if self.network_id == crate::actions::NET {
+            let prior = self.action_prefix
+                && crate::actions::predecessor(self.version)
+                && crate::versions::definition(self.version).is_some_and(|d| d.held_by(self));
+            return (prior || crate::actions::shape(self)) && !self.rule_set.is_l() && self.rule_set.log_keys() == 0;
+        }
         {
             #[cfg(any(test, feature = "test-clock"))]
             if self.rule_set.log_keys() != 0 {
                 return false;
             }
         }
-        matches!(self.version, 19 | 20)
+        if crate::actions::candidate(self.version) {
+            return !self.rule_set.is_l() && crate::actions::shape(self);
+        }
+        matches!(self.joint_version(), 19 | 20)
             && self.network_id == crate::ids::NETWORK_ID_CHAIN_1
             && !self.rule_set.is_l()
             && crate::versions::definition(self.version).is_some_and(|d| d.held_by(self))
     }
+    /// Rule 20 can issue one-way NETWORK instructions while using the
+    /// current currency. Later rows must select this authority explicitly.
+    pub fn outbound_authorizations(&self) -> bool {
+        crate::versions::allows_outbound(self.version)
+            && self.joint_version() == 19
+            && self.currency_asset == ids::asset_fake6529()
+            && self.joint_19()
+    }
+
     pub fn joint_19(&self) -> bool {
         self.joint_shape()
             && self.deadline_work_bps == 3000
@@ -3666,9 +3799,9 @@ impl Rules {
                     && (1..=4).contains(&self.max_recipe_outputs)
                     && (1..=16).contains(&self.max_citations)))
             && (86_400_000..=315_360_000_000).contains(&self.custody_max_ms)
-            && match self.version {
+            && match self.joint_version() {
                 19 => self.currency_asset == crate::ids::asset_fake6529(),
-                20 => self.currency_asset == crate::ids::asset_6529() && self.min_tx_rule_version == 20,
+                20 => self.currency_asset == crate::ids::asset_6529() && joint_version(self.min_tx_rule_version) == 20,
                 _ => false,
             }
     }
@@ -3744,7 +3877,7 @@ impl Rules {
         }
         Self::set_net(&self.network_id)
             && (1..=32).contains(&self.max_set_members)
-            && self.version == 19
+            && self.joint_version() == 19
             && self.direct_valid()
     }
     pub(crate) fn identity_class_net(net: &B32) -> bool {
@@ -3797,9 +3930,11 @@ impl Rules {
                 && self.display_shape()
                 && (1..=16).contains(&self.max_grants_per_unit)
                 && (86_400_000..=315_360_000_000).contains(&self.max_grant_ms)
-                && match self.version {
+                && match self.joint_version() {
                     19 => self.currency_asset == crate::ids::asset_fake6529(),
-                    20 => self.currency_asset == crate::ids::asset_6529() && self.min_tx_rule_version == 20,
+                    20 => {
+                        self.currency_asset == crate::ids::asset_6529() && joint_version(self.min_tx_rule_version) == 20
+                    }
                     _ => false,
                 }
         }
@@ -3838,12 +3973,12 @@ impl Rules {
         #[cfg(feature = "test-clock")]
         {
             self.direct_shape()
-                && match self.version {
+                && match self.joint_version() {
                     19 => self.currency_asset == crate::ids::asset_fake6529(),
                     20 => {
                         Self::allowance2_net(&self.network_id)
                             && self.currency_asset == crate::ids::asset_6529()
-                            && self.min_tx_rule_version == 20
+                            && joint_version(self.min_tx_rule_version) == 20
                     }
                     _ => false,
                 }
@@ -3889,9 +4024,11 @@ impl Rules {
                 && self.display_shape()
                 && self.max_grants_per_unit == 8
                 && self.max_grant_ms == 157_680_000_000
-                && match self.version {
+                && match self.joint_version() {
                     19 => self.currency_asset == crate::ids::asset_fake6529(),
-                    20 => self.currency_asset == crate::ids::asset_6529() && self.min_tx_rule_version == 20,
+                    20 => {
+                        self.currency_asset == crate::ids::asset_6529() && joint_version(self.min_tx_rule_version) == 20
+                    }
                     _ => false,
                 }
         }
@@ -3908,6 +4045,19 @@ impl Rules {
             self.draft_matches(true)
         }
         #[cfg(not(any(test, feature = "test-clock")))]
+        {
+            false
+        }
+    }
+
+    /// Only the complete offline payment fixture. Nothing on a release clock.
+    pub fn private_ticket_payments(&self) -> bool {
+        #[cfg(feature = "test-clock")]
+        {
+            use crate::actions::agent_grants::{profile, Profile};
+            profile(self) == Some(Profile::Paid)
+        }
+        #[cfg(not(feature = "test-clock"))]
         {
             false
         }
@@ -3938,6 +4088,9 @@ impl Rules {
     /// its value.
     pub fn accepts_op(&self, op_type: u16, op_version: u16) -> bool {
         use crate::{champion_governance::rotation, champion_lifecycle as ch};
+        if crate::beyond::VERSIONS.contains(&(op_type, op_version)) {
+            return crate::actions::active(self) && self.runs(op_type, op_version);
+        }
         if (op_type, op_version) == rotation::FORM
             || op_type == ch::ACT && matches!(op_version, ch::PERSONAL_ACT_VERSION | ch::VOTED_ACT_VERSION)
         {
@@ -3974,6 +4127,20 @@ impl Rules {
         if !self.runs(op_type, op_version) {
             return false;
         }
+        if crate::actions::HIGH_FILLS.contains(&(op_type, op_version)) {
+            return crate::actions::active(self);
+        }
+        // Retain the signed types. Without a beacon neither operation can
+        // start, so refuse both at step 1 before collecting a fee.
+        if matches!(op_type, crate::nft_works::SEED_TERMS_SET | crate::nft_works::SEED_FINALIZE)
+            && !crate::nft_works::seed::available(self)
+        {
+            return false;
+        }
+        if crate::actions::direct(op_type) && !self.private_full_19() {
+            return op_version == 1
+                && (crate::actions::active(self) || crate::r19_bridge::prior_mirror_exit(op_type, self));
+        }
         if op_type == crate::champion_anchor::CODE {
             return op_version == 1 && crate::champion_anchor::enabled(self);
         }
@@ -3992,7 +4159,7 @@ impl Rules {
         if crate::binding_release::FORMS.contains(&(op_type, op_version)) {
             return crate::binding_release::enabled(self);
         }
-        if matches!(self.version, 19 | 20) && self.network_id == crate::ids::NETWORK_ID_CHAIN_1 {
+        if matches!(self.joint_version(), 19 | 20) && self.uses_joint_codes() {
             if crate::pools::OPS.contains(&op_type) {
                 return op_version == 1 && self.joint_19();
             }
@@ -4009,8 +4176,8 @@ impl Rules {
                 return self.joint_19() && self.network();
             }
         }
-        if self.network_id == crate::ids::NETWORK_ID_CHAIN_1
-            && matches!(self.version, 19 | 20)
+        if self.uses_joint_codes()
+            && matches!(self.joint_version(), 19 | 20)
             && crate::versions::JOINT_OPS.contains(&(op_type, op_version))
         {
             return self.joint_19();
@@ -4952,7 +5119,7 @@ impl Rules {
         for (id, r) in res {
             fault(!matches!(r.kind, KIND_BYTES | KIND_RU), &format!("fee resource {id}: kind 1 or 2"));
             fault(
-                !(1..=SECTIONS as u16).contains(&r.section_id),
+                !(1..=FIRST_SECTIONS as u16).contains(&r.section_id),
                 &format!("fee resource {id}: a body section the rule version defines"),
             );
             fault(
@@ -5159,6 +5326,9 @@ impl Rules {
                 self.slots_per_epoch < 2,
                 "slotsPerEpoch at least 2 from rule version 4, so an epoch has a slot after its first (8.2)",
             );
+        }
+        if self.registered().contains(&crate::params::AUDIT_REF_MAX) {
+            fault(self.audit_ref_max > 1, "auditRefMax 0 or 1");
         }
         if self.registered().contains(&vest_key) {
             fault(!(1..=2).contains(&self.vest_rule), "vestRule 1 or 2 (7.4)");
@@ -5610,10 +5780,16 @@ impl Rules {
         bad.extend(crate::handle_fix::key_faults(self, &has).into_iter().map(String::from));
         bad.extend(self.eth_key_faults(&has));
         bad.extend(self.bridge_family_key_faults(&has));
+        if self.network_id == crate::ids::NETWORK_ID_CHAIN_1 && has(crate::params::KEYS_NFT_AGREEMENTS[0]) {
+            bad.extend(self.nft_agreement_faults().into_iter().map(String::from));
+        }
         // The decision export's and the delivery jobs' rules (4) to (10)
         // (P61 1.31), after the outbox's (1) to (3), which the line above
         // holds.
         bad.extend(self.delivery_key_faults(&has));
+        if crate::r19_bridge::registered_mirrors(self) {
+            bad.extend(self.nft_bridge_faults().into_iter().map(String::from));
+        }
         // Proposal actions' gate key (rule version 15, proposed), where the
         // rule set registers it, which comes with the row that calls
         // `proposal_actions::open`.
@@ -5710,6 +5886,10 @@ impl Rules {
     /// both, rule (5) the stricter.
     fn bridge_family_key_faults(&self, has: &dyn Fn(u16) -> bool) -> Vec<String> {
         use crate::params as k;
+        let contract_limit_ok = self.max_line_contracts == 1;
+        #[cfg(feature = "test-clock")]
+        let contract_limit_ok = contract_limit_ok || crate::actions::gateway::active(self);
+        let mirrors = crate::r19_bridge::registered_mirrors(self);
         let lines = has(k::MAX_ETH_LINES);
         let max_items = u32::from(self.section_cap(SECTION_SYSTEM).max_items);
         // A value past the lines names none, so it is a fault; the key
@@ -5726,8 +5906,12 @@ impl Rules {
         let window = |s: u64| (86_400..=7_776_000).contains(&s);
         let rules: [(bool, &str); 13] = [
             (
-                lines && self.eth_line_params.iter().filter(|p| p.is_set()).any(|p| !p.valid()),
-                "each set ethLine.<i> has a non-zero account and codeHash, a role of 4, 5 or 6, a rank from 1 to 9 and a share of at least 1",
+                lines && self.eth_line_params.iter().filter(|p| p.is_set()).any(|p| !p.valid_for(mirrors)),
+                if mirrors {
+                    "each set ethLine.<i> has a non-zero account and codeHash, a role of 4, 5 or 6 with rank 1 to 9 and positive share, or role 8 with rank 3 and share 1"
+                } else {
+                    "each set ethLine.<i> has a non-zero account and codeHash, a role of 4, 5 or 6, a rank from 1 to 9 and a share of at least 1"
+                },
             ),
             (lines && self.max_eth_lines != crate::params::ETH_LINES, "maxEthLines is 32"),
             (
@@ -5754,7 +5938,7 @@ impl Rules {
             ),
             (has(k::BRIDGE_WINDOW_SEC) && !window(self.bridge_window_sec), "bridgeWindowSec from 86,400 to 7,776,000"),
             (has(k::MAX_BRIDGE_LINES) && self.max_bridge_lines > crate::params::BRIDGE_LINES, "maxBridgeLines at most 8"),
-            (has(k::MAX_LINE_CONTRACTS) && self.max_line_contracts != 1, "maxLineContracts is 1"),
+            (has(k::MAX_LINE_CONTRACTS) && !contract_limit_ok, "maxLineContracts is 1"),
             (has(k::BRIDGE_MIN_DIVISOR) && self.bridge_min_divisor < 1_000, "bridgeMinDivisor at least 1,000"),
             (
                 // The listed contracts where the rule set holds their keys: an
@@ -7039,6 +7223,22 @@ mod tests {
         // 6529 AI's paid channels (3.2 [15]) on their preview, each rule
         // alone; the market's rule set holds no channel key, so none there.
         let channels = Rules::ai_channels_preview([1; 32]);
+        let mut panel = Rules::v1(ids::NETWORK_ID_CHAIN_1);
+        for index in 1..=crate::versions::FIRST_CHAIN.len() as u32 {
+            panel.version = index;
+            panel.define(crate::versions::definition(index).unwrap());
+            if let Some(values) = crate::versions::entry_params(index) {
+                panel.apply_params(&values).unwrap();
+            }
+        }
+        panel.eth_start = crate::schedule::TEST_ETH_START;
+        assert!(panel.faults().is_empty());
+        let panel_cases: Vec<Case> = vec![(|r| r.audit_ref_max = 2, &["auditRefMax 0 or 1"])];
+        for (change, expected) in &panel_cases {
+            let mut r = panel.clone();
+            change(&mut r);
+            assert_eq!(r.faults(), *expected);
+        }
         let channels_cases: Vec<Case> = vec![
             (|r| r.ch_min_deposit = r.ch_max_deposit + 1, &["CH_MIN_DEPOSIT at most CH_MAX_DEPOSIT"]),
             (|r| (r.ch_min_deposit, r.ch_max_deposit) = (0, 0), &["CH_MAX_DEPOSIT from 1 base unit to 21e27"]),
@@ -7364,6 +7564,7 @@ mod tests {
             .chain(&ai_cases)
             .chain(&market_cases)
             .chain(&channels_cases)
+            .chain(&panel_cases)
             .flat_map(|c| c.1.iter().copied())
             .collect();
         let templates = fault_templates();
@@ -7574,8 +7775,8 @@ mod tests {
         assert!(at(LIVENESS_RULE_VERSION, fake).grant_join_open(), "rule version 3 on $fake6529");
         assert!(at(BACKUP_RULE_VERSION, fake).grant_join_open(), "rule version 4 on $fake6529");
         assert!(at(TDH_AGREE_RULE_VERSION, fake).grant_join_open(), "rule version 5 on $fake6529");
-        assert_eq!((TDH_AGREE_RULE_VERSION, FIRST_CHAIN_SWITCH_RULE_VERSION), (5, 20));
-        assert!(!at(FIRST_CHAIN_SWITCH_RULE_VERSION, real).grant_join_open(), "after the switch, rule version 20");
+        assert_eq!((TDH_AGREE_RULE_VERSION, FIRST_CHAIN_SWITCH_RULE_VERSION), (5, 21));
+        assert!(!at(FIRST_CHAIN_SWITCH_RULE_VERSION, real).grant_join_open(), "after the switch, rule version 21");
         assert!(!at(GRANT_JOIN_SWITCH_RULE_VERSION, real).grant_join_open(), "grantJoin's switch at rule version 3");
         assert!(!at(SWITCH_RULE_VERSION, real).grant_join_open(), "the vectors' switch at rule version 2");
         assert!(at(7, fake).grant_join_open(), "any later rule version on $fake6529");

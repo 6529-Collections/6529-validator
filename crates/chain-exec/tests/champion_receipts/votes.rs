@@ -91,7 +91,7 @@ fn read_winner(s: &State, b: &gov::Ballot, now: u64) -> Option<Id> {
 
 #[test]
 fn exact_quorum_excludes_recused_weight_and_counts_abstention() {
-    for version in [19, 20] {
+    for version in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
         let p = parameters(version);
         let big = 1_u128 << 64;
         let terms = Poll {
@@ -145,7 +145,7 @@ fn by_ratio(mode: u8, b: &gov::Ballot, votes: [u8; 2], weights: [u128; 2]) -> Op
 fn the_result_and_both_roots_are_independent_of_vote_order() {
     let mut examined = 0;
     let mut distribution = [[0_usize; 3]; 3];
-    for version in [19, 20] {
+    for version in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
         let p = parameters(version);
         for mode in [1, 2, 3] {
             for quorum_bps in [500, 5_000, 10_000] {
@@ -245,7 +245,7 @@ fn a_full_snapshot_and_its_first_vote_pay_for_different_records() {
     use chain_state::Overlay;
     use chain_tx::champion_governance as wire;
 
-    for version in [19, 20] {
+    for version in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
         let params = parameters(version);
         let rate = u64::from(params.rules.state_ru_per_byte);
         assert!(rate > 0);
@@ -305,7 +305,7 @@ fn a_vote_below_the_last_unit_of_the_quorum_has_a_different_result() {
         (9_999, 340_248_338_684_246_369_617_028_269_971_025_034_634),
         (10_000, u128::MAX),
     ];
-    for version in [19, 20] {
+    for version in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
         let p = parameters(version);
         for (quorum_bps, threshold) in thresholds {
             for weight in [threshold - 1, threshold] {

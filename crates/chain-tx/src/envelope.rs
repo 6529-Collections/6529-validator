@@ -23,7 +23,7 @@ use crate::header::{
 use crate::ops::{code, Op};
 use crate::passkeys::{KEY_TYPE_P256, KEY_TYPE_WEBAUTHN};
 use crate::private_groups;
-use crate::rules::Rules;
+use crate::rules::{joint_version, Rules};
 use crate::schema::devnet_registry as registry;
 use crate::schema::{EncodeError, Reader, Ty, Value};
 use crate::shared::{self, Policy};
@@ -166,8 +166,8 @@ impl SignedTx {
     /// the operation doesn't define is 0x010A BAD_ENUM, detail 0, before
     /// the case's fields are read.
     ///
-    /// The header is untrusted. Only an explicit, isolated rule set can
-    /// select additional schemas through decode_admitted.
+    /// The header is untrusted. Only the active rules supplied to
+    /// `decode_admitted` can select the additional schemas.
     pub fn decode(bytes: &[u8]) -> Result<SignedTx, Reject> {
         SignedTx::decode_for(bytes, None, &|_, _| true)
     }
@@ -195,7 +195,23 @@ impl SignedTx {
         let op_type = r.u16().map_err(Reject::new)?;
         let op_version = r.u16().map_err(Reject::new)?;
         let rehearsal = active.is_some_and(|rules| rules.private_base_19() || rules.private_full_19());
-        let schemas = if rehearsal { registry() } else { crate::schema::wire_registry() };
+        let pair = (op_type, op_version);
+        let registered = (crate::actions::direct(op_type)
+            || crate::actions::HIGH_FILLS.contains(&pair)
+            || crate::beyond::VERSIONS.contains(&pair))
+            && active.is_some_and(|r| {
+                network_id == r.network_id
+                    && header.rule_version == r.version
+                    && (crate::actions::active(r)
+                        || (op_version == 1 && crate::r19_bridge::prior_mirror_exit(op_type, r)))
+            });
+        let schemas = if registered && crate::actions::HIGH_FILLS.contains(&pair) {
+            crate::schema::high_fill_registry()
+        } else if rehearsal || (registered && crate::actions::direct(op_type)) {
+            registry()
+        } else {
+            crate::schema::wire_registry()
+        };
         // P61: the action is not an envelope. Never use header version alone
         // to opt into the broader private proposal registry.
         let joint_network = active.is_some_and(|r| {
@@ -259,7 +275,7 @@ impl SignedTx {
                     && crate::r19_bridge::delivery_profile(r)
                     && r.accepts_op(op_type, op_version)
             }) {
-            if network_id == crate::ids::NETWORK_ID_CHAIN_1 {
+            if Rules::first_codec(&network_id, header.rule_version) {
                 crate::schema::joint_delivery_registry()
             } else {
                 crate::schema::delivery_registry()
@@ -269,7 +285,7 @@ impl SignedTx {
         };
         #[cfg(feature = "test-clock")]
         let schemas = if (op_type, op_version) == (code::CLASS_ADD, 2)
-            && header.rule_version == 19
+            && header.joint_version() == 19
             && active.is_some_and(|r| r.network_id == network_id && crate::nft_rights::declarations_enabled(r))
         {
             crate::schema::declaration_registry()
@@ -375,6 +391,11 @@ impl SignedTx {
         } else {
             schemas
         };
+        let schemas = if registered && crate::beyond::VERSIONS.contains(&pair) && runs(op_type, op_version) {
+            crate::schema::extended_work_registry()
+        } else {
+            schemas
+        };
         let variant_form = crate::proposal_actions::is_variant_form(op_type, op_version);
         let primary = match schemas.op(op_type) {
             // Rule version 15's variant forms (proposed): their primary type
@@ -396,7 +417,9 @@ impl SignedTx {
             if crate::network::primary(p)
                 && (!(rehearsal || joint_network)
                     || !runs(code::PROPOSAL_EXECUTE, 2)
-                    || (joint_network && !active.is_some_and(|r| crate::network::proposal_primary(r, p))))
+                    || ((joint_network
+                        || crate::network::names(crate::network::OUTBOUND).is_some_and(|a| a.create == p))
+                        && !active.is_some_and(|r| crate::network::proposal_primary(r, p))))
             {
                 return Err(Reject::field(codes::BAD_ENUM, 3, 0));
             }
@@ -530,9 +553,9 @@ pub struct Admitted {
 }
 
 impl Admitted {
-    /// The regular shared operations and, on the isolated test clock,
-    /// only admitted asset operations governed by the MONEY policy.
-    /// Signer resolution and the full account policy still apply.
+    /// Shared operations whose eligibility follows from the admitted body.
+    /// Use `shared_account_allowed_in` for rules that also depend on the
+    /// active operation table. Signer and account policy checks still apply.
     pub fn shared_account_allowed(&self) -> bool {
         self.shared_admitted()
     }
@@ -540,6 +563,38 @@ impl Admitted {
     /// A shared account can use the additional spending rules only
     /// when the full joint rules are in force.
     pub fn shared_account_allowed_in(&self, rules: &Rules) -> bool {
+        // Z-S, J-S and A-S name shared principals explicitly. Keep step 9's
+        // MONEY rule even where a single person could sign alone.
+        if matches!(self.tx.op_type, 0x1801..=0x1809 | 0x1840..=0x184b | 0x1880..=0x188e) {
+            // Units belong to wallets. A shared principal
+            // has no receiving wallet for a STAKES subscription and cannot
+            // exit or claim against a member's units. It can still submit
+            // a refund or TAKE for a subscriber named by the stake.
+            match self.tx.op_type {
+                0x1883 | 0x1885 => return false,
+                0x188a if !matches!(self.tx.body.as_struct().and_then(|f| f.get(3)), Some(Value::Uint(2 | 3))) => {
+                    return false;
+                }
+                _ => {}
+            }
+            let h = &self.tx.header;
+            return crate::actions::active(rules)
+                && rules.wallet_cosign_open()
+                && rules.accepts_op(self.tx.op_type, 1)
+                && self.tx.network_id == rules.network_id
+                && h.rule_version == rules.version
+                && self.tx.op_version == 1
+                && self.op.code() == self.tx.op_type
+                && self.op.version() == 1
+                && matches!(&self.op, Op::Devnet(body) if body.value() == &self.tx.body)
+                && h.principal != ZERO32
+                && h.key_type == 1
+                && h.auth_ref == ZERO32
+                && h.key_id != ZERO32
+                && word_address(&h.key_id).is_some()
+                && h.fee_mode == 3
+                && h.sponsor_ref == ZERO32;
+        }
         if (self.tx.op_type, self.tx.op_version) == (0x110d, 2) {
             return rules.joint_19()
                 && rules.accepts_op(0x110d, 2)
@@ -571,15 +626,15 @@ impl Admitted {
     }
 
     fn allowance_single(&self) -> bool {
-        if self.tx.network_id == crate::ids::NETWORK_ID_CHAIN_1 && matches!(self.tx.header.rule_version, 19 | 20) {
+        if self.tx.network_id == crate::ids::NETWORK_ID_CHAIN_1 && matches!(self.tx.header.joint_version(), 19 | 20) {
             return matches!(self.op, Op::Devnet(_))
                 && self.tx.op_version == 1
                 && matches!(self.tx.op_type, 0x0907 | 0x0908)
                 && self.op.code() == self.tx.op_type;
         }
         matches!(self.op, Op::Devnet(_))
-            && (self.tx.header.rule_version == 19
-                || (self.tx.header.rule_version == 20 && crate::rules::Rules::allowance2_net(&self.tx.network_id)))
+            && (self.tx.header.joint_version() == 19
+                || (self.tx.header.joint_version() == 20 && crate::rules::Rules::allowance2_net(&self.tx.network_id)))
             && crate::rules::Rules::allowance_net(&self.tx.network_id)
             && self.tx.op_version == 1
             && matches!(self.tx.op_type, 0x0907 | 0x0908)
@@ -589,12 +644,12 @@ impl Admitted {
     fn shared_admitted(&self) -> bool {
         if (self.tx.op_type, self.tx.op_version) == (0x110d, 2) {
             return self.tx.network_id == crate::ids::NETWORK_ID_CHAIN_1
-                && matches!(self.tx.header.rule_version, 19 | 20)
+                && matches!(self.tx.header.joint_version(), 19 | 20)
                 && matches!(&self.op, Op::Devnet(b) if b.is_shared_mandate_v2() && b.value() == &self.tx.body)
                 && self.policy_class() == Some(shared::class::MONEY);
         }
         if self.tx.network_id == crate::ids::NETWORK_ID_CHAIN_1
-            && matches!(self.tx.header.rule_version, 19 | 20)
+            && matches!(self.tx.header.joint_version(), 19 | 20)
             && crate::versions::JOINT_OPS.contains(&(self.tx.op_type, self.tx.op_version))
         {
             return matches!(self.tx.op_type, 0x0906..=0x0908 | 0x1404 | 0x1441 | 0x1464)
@@ -608,7 +663,7 @@ impl Admitted {
                 && self.op.code() == self.tx.op_type
                 && matches!(&self.op, Op::Devnet(b) if b.is_pool())
                 && crate::rules::Rules::pool_book_net(&self.tx.network_id)
-                && matches!(self.tx.header.rule_version, 19 | 20)
+                && matches!(self.tx.header.joint_version(), 19 | 20)
                 && self.policy_class() == Some(shared::class::MONEY)
             {
                 return true;
@@ -618,20 +673,20 @@ impl Admitted {
                 && self.policy_class() == Some(shared::class::MONEY)
             {
                 if self.tx.op_type == crate::nft_rights::SET
-                    && self.tx.header.rule_version == 19
+                    && self.tx.header.joint_version() == 19
                     && crate::rules::Rules::set_net(&self.tx.network_id)
                 {
                     return true;
                 }
                 if self.tx.op_type == crate::nft_rights::END
-                    && matches!(self.tx.header.rule_version, 19 | 20)
+                    && matches!(self.tx.header.joint_version(), 19 | 20)
                     && crate::rules::Rules::book_net(&self.tx.network_id)
                 {
                     return true;
                 }
             }
             use crate::r19_assets::{CONFIGURE, REVOKE, SET, TRANSFER};
-            return matches!(self.tx.header.rule_version, 19 | 20)
+            return matches!(self.tx.header.joint_version(), 19 | 20)
                 && matches!(self.tx.op_type, SET | REVOKE | TRANSFER | CONFIGURE)
                 && self.op.code() == self.tx.op_type
                 && (self.allowance_single() || self.policy_class() == Some(shared::class::MONEY));
@@ -738,6 +793,18 @@ impl Admitted {
         }
         match &self.op {
             Op::Devnet(_) if self.allowance_single() => None,
+            // Z-9. Only a personal cancellation can use one bound wallet.
+            // Step 9 applies MONEY to a shared account and to co-signers.
+            Op::Devnet(body)
+                if Rules::first_codec(&self.tx.network_id, h.rule_version)
+                    && crate::actions::candidate(h.rule_version)
+                    && self.tx.op_version == 1
+                    && matches!(self.tx.op_type, 0x1801 | 0x1807)
+                    && body.row().code == self.tx.op_type
+                    && matches!(body.value().as_struct().and_then(|v| v.get(4)), Some(Value::Uint(1))) =>
+            {
+                None
+            }
             Op::Devnet(body) => body.row().policy_class(),
             Op::IdentityJoin(_) | Op::IdentityMerge(_) | Op::ValidatorSeatSet(_) => Some(shared::class::POLICY),
             Op::ExternalCheckpointSubmit(_) | Op::ExternalInputSubmit(_) => Some(shared::class::POLICY),
@@ -906,8 +973,12 @@ pub fn admit(bytes: &[u8], rules: &Rules) -> Result<Admitted, Reject> {
     // Every operation a rule set runs has a typed body here (the
     // `every_typed_operation_round_trips...` test), so typing it can't
     // fail for one.
-    // An empty list otherwise has the same tree shape as a version 1 approval.
-    let op = if (tx.op_type, tx.op_version) == (code::PROPOSAL_APPROVE, 2) {
+    let pair = (tx.op_type, tx.op_version);
+    let op = if crate::beyond::VERSIONS.contains(&pair) {
+        crate::devnet::Body::work_revision(tx.op_type, tx.op_version, &tx.body).map(Op::Devnet)
+    } else if crate::actions::HIGH_FILLS.contains(&pair) {
+        Op::high_fill(tx.op_type, tx.op_version, &tx.body)
+    } else if (tx.op_type, tx.op_version) == (code::PROPOSAL_APPROVE, 2) {
         tx.body.as_struct().and_then(crate::network::ProposalApprove2::from_fields).map(Op::ProposalApprove2)
     } else if crate::r19_bridge::person_locks(rules) && (tx.op_type, tx.op_version) == (0x0b08, 2) {
         crate::devnet::Body::decode(tx.op_type, &tx.body).map(Op::Devnet)
@@ -1000,6 +1071,29 @@ fn check_body_text(body: &Value) -> Result<(), Reject> {
     Ok(())
 }
 
+/// Starting at row 20 the first chain excludes both P-256 key types from
+/// bridge transfers, decision exports, delivery jobs and batch payments.
+/// The effective row governs the signer and ordinary co-signers, even
+/// after the currency switch (P61 1.26, 1.28, 1.31 and Batch payments).
+/// Role 8 signs a separate member-wallet approval under rule 17.
+fn refuses_p256(op_type: u16, key_type: u8, rules: &Rules) -> bool {
+    matches!(key_type, KEY_TYPE_P256 | KEY_TYPE_WEBAUTHN)
+        && rules.version >= 20
+        && rules.network_id == crate::ids::NETWORK_ID_CHAIN_1
+        && matches!(
+            op_type,
+            code::BRIDGE_LOCK
+                | code::BRIDGE_BURN
+                | code::BRIDGE_REFUND
+                | code::DECISION_EXPORT_SET
+                | code::DECISION_EXPORT
+                | code::DELIVERY_JOB_FUND
+                | code::DELIVERY_FEE_CLAIM
+                | code::DELIVERY_JOB_SETTLE
+                | code::BATCH_TRANSFER
+        )
+}
+
 /// The header rules (P40 §2.1; CHAIN-SPEC 1.3 and 1.5 step 5) in the
 /// reference's order (`check_header_rule1`): the key type (3) first, then
 /// the principal (2) and the other fields in order, then the signer rule: a
@@ -1036,7 +1130,7 @@ pub fn check_header(tx: &SignedTx, rules: &Rules) -> Result<(), Reject> {
     {
         return Err(Reject::header(codes::WALLET_ONLY_OP, 3));
     }
-    if !rules.key_types.contains(&h.key_type) {
+    if !rules.key_types.contains(&h.key_type) || refuses_p256(tx.op_type, h.key_type, rules) {
         return Err(Reject::header(codes::KEY_TYPE_NOT_ALLOWED, 3));
     }
     // Key type 3 (rule version 18, proposed): below rule version 18, while
@@ -1091,7 +1185,12 @@ pub fn check_header(tx: &SignedTx, rules: &Rules) -> Result<(), Reject> {
     // not, on PROPOSAL_CREATE opVersion 2, PROPOSAL_APPROVE opVersion 3 and
     // PROPOSAL_EXECUTE opVersion 3, by version, not by code (step 6 refuses
     // CREATE's transfer pair at principal zero, 0x020C).
+    // An NFT transit and its return rights name a principal. The earlier
+    // test calendar also allowed a wallet with no account.
+    let named_mirror =
+        matches!(tx.op_type, 0x1460 | 0x1461 | 0x1467 | 0x1468) && crate::r19_bridge::registered_mirrors(rules);
     let zero_allowed = (rules.principal_zero_ops.contains(&tx.op_type)
+        && !named_mirror
         && !(tx.op_type == 0x1441 && tx.op_version != 2 && rules.joint_19()))
         || (rules.network() && crate::network::OPS.contains(&(tx.op_type, tx.op_version)))
         || (rules.proposal_actions() && crate::proposal_actions::OPS.contains(&(tx.op_type, tx.op_version)));
@@ -1169,7 +1268,7 @@ pub fn check_header(tx: &SignedTx, rules: &Rules) -> Result<(), Reject> {
     // 11: the operations a sponsored mode takes (P61 "Fee sponsors: rule
     // version 11"): never the claims, KEEP, LEAVE or the sponsor
     // operations, and mode 2 never IDENTITY_JOIN.
-    if crate::sponsor::mode_refused(tx.op_type, h.fee_mode) {
+    if crate::sponsor::mode_refused_in(tx.op_type, h.fee_mode, rules) {
         return Err(Reject::header(codes::FEE_MODE_NOT_ALLOWED, 11));
     }
     // 12: a sponsor reference with fee modes 1 and 2 only, and in mode 2 a
@@ -1504,6 +1603,9 @@ pub(crate) fn wallet_key_type(key_type: u8, rules: &Rules) -> bool {
 pub(crate) fn cosigner_key_type(key_type: u8, op_type: u16, principal: &B32, rules: &Rules) -> bool {
     if crate::approvals::key_type_1_only(op_type) {
         return key_type == 1;
+    }
+    if refuses_p256(op_type, key_type, rules) {
+        return false;
     }
     let contract = key_type == KEY_TYPE_CONTRACT
         && crate::approvals::contract_wallets(rules)
@@ -3053,6 +3155,12 @@ pub fn check_session_key(
     let Some(g) = grant.filter(|g| g.active && g.not_before <= tau_ms && tau_ms < g.expires_at) else {
         return Err(Reject::header(codes::GRANT_INACTIVE, 5));
     };
+    // Offline keys cannot use even the operations ordinary session keys
+    // may sign without listing them, including a revocation of their grant.
+    #[cfg(feature = "test-clock")]
+    if crate::actions::agent_grants::session_forbidden(&a.tx.network_id, g.ops) {
+        return Err(Reject::header(codes::OP_NOT_GRANTED, 5));
+    }
     let unlisted = match &a.op {
         Op::NonceSkip(_) => true,
         Op::CapabilityRevoke(r) => r.grant_id == h.auth_ref,
@@ -3078,13 +3186,50 @@ pub fn check_window(h: &TxHeader, tau_ms: u64) -> Result<(), Reject> {
 }
 
 impl SignedTx {
+    /// Select the signing schema for a transaction admitted by the registered
+    /// action set. A candidate header alone cannot enable its wallet forms.
+    pub fn action_registry(&self, rules: &Rules) -> Option<&'static crate::schema::Registry> {
+        (self.network_id == rules.network_id
+            && self.header.rule_version == rules.version
+            && (crate::actions::active(rules) || crate::r19_bridge::prior_mirror_exit(self.op_type, rules))
+            && rules.accepts_op(self.op_type, self.op_version))
+        .then(|| self.encode_registry())
+    }
+
+    /// Look up the wallet schema only on a complete synthetic schedule.
+    /// A header alone cannot select a rehearsal profile.
+    #[cfg(feature = "test-clock")]
+    pub fn rehearsal_registry(&self, rules: &Rules) -> Option<&'static crate::schema::Registry> {
+        (self.network_id == crate::actions::NET
+            && self.network_id == rules.network_id
+            && self.header.rule_version == rules.version
+            && rules.joint_19()
+            && rules.runs(self.op_type, self.op_version))
+        .then(|| self.encode_registry())
+    }
+
     fn joint_form(network: &B32, version: u32, code: u16, v: u16) -> bool {
-        *network == crate::ids::NETWORK_ID_CHAIN_1
-            && matches!(version, 19 | 20)
+        crate::rules::Rules::first_codec(network, version)
+            && matches!(joint_version(version), 19 | 20)
             && crate::versions::JOINT_OPS.contains(&(code, v))
     }
     fn encode_registry(&self) -> &'static crate::schema::Registry {
-        if self.network_id == crate::ids::NETWORK_ID_CHAIN_1 && matches!(self.header.rule_version, 19 | 20) {
+        if Rules::first_codec(&self.network_id, self.header.rule_version)
+            && crate::actions::candidate(self.header.rule_version)
+        {
+            let pair = (self.op_type, self.op_version);
+            if crate::beyond::VERSIONS.contains(&pair) {
+                return crate::schema::extended_work_registry();
+            }
+            if crate::actions::HIGH_FILLS.contains(&pair) {
+                return crate::schema::high_fill_registry();
+            }
+        }
+        // Pick every inherited primary the same way as the ordinary joint
+        // forms, including those whose body has a specialized registry.
+        let first = Rules::first_codec(&self.network_id, self.header.rule_version)
+            && matches!(self.header.joint_version(), 19 | 20);
+        if first {
             if (self.op_type, self.op_version) == crate::champion_governance::rotation::FORM {
                 return crate::schema::rotation_registry();
             }
@@ -3094,44 +3239,26 @@ impl SignedTx {
                 return crate::schema::voted_act_registry();
             }
         }
-        if self.network_id == crate::ids::NETWORK_ID_CHAIN_1
-            && matches!(self.header.rule_version, 19 | 20)
+        if first
             && (self.op_type, self.op_version)
                 == (crate::champion_lifecycle::ACT, crate::champion_lifecycle::PERSONAL_ACT_VERSION)
         {
             return crate::schema::personal_act_registry();
         }
-        if self.network_id == crate::ids::NETWORK_ID_CHAIN_1
-            && matches!(self.header.rule_version, 19 | 20)
-            && (self.op_type, self.op_version) == (0x110d, 2)
-        {
+        if first && (self.op_type, self.op_version) == (0x110d, 2) {
             return crate::schema::shared_issuer_registry();
         }
-        if self.network_id == crate::ids::NETWORK_ID_CHAIN_1
-            && matches!(self.header.rule_version, 19 | 20)
-            && crate::binding_release::FORMS.contains(&(self.op_type, self.op_version))
-        {
+        if first && crate::binding_release::FORMS.contains(&(self.op_type, self.op_version)) {
             return crate::schema::binding_registry();
         }
-        if self.network_id == crate::ids::NETWORK_ID_CHAIN_1
-            && matches!(self.header.rule_version, 19 | 20)
-            && (self.op_type, self.op_version) == (code::MIXED_REQUEST, 1)
-        {
+        if first && (self.op_type, self.op_version) == (code::MIXED_REQUEST, 1) {
             return crate::schema::mixed_registry();
         }
-        if self.network_id == crate::ids::NETWORK_ID_CHAIN_1
-            && matches!(self.header.rule_version, 19 | 20)
-            && self.op_version == 1
-            && wd::OPS.contains(&self.op_type)
-        {
+        if first && self.op_version == 1 && wd::OPS.contains(&self.op_type) {
             return crate::schema::joint_delegate_registry();
         }
 
-        if self.network_id == crate::ids::NETWORK_ID_CHAIN_1
-            && matches!(self.header.rule_version, 19 | 20)
-            && self.op_type == crate::r19_bridge::REFUND
-            && self.op_version == 2
-        {
+        if first && self.op_type == crate::r19_bridge::REFUND && self.op_version == 2 {
             return crate::schema::joint_delivery_registry();
         }
         if Self::joint_form(&self.network_id, self.header.rule_version, self.op_type, self.op_version) {
@@ -3140,15 +3267,15 @@ impl SignedTx {
         #[cfg(feature = "test-clock")]
         if self.op_version == 2
             && crate::rules::Rules::pool_book_net(&self.network_id)
-            && ((self.header.rule_version == 19 && matches!(self.op_type, 0x1405 | 0x1440 | 0x1441))
-                || (self.header.rule_version == 20 && self.op_type == 0x1441))
+            && ((self.header.joint_version() == 19 && matches!(self.op_type, 0x1405 | 0x1440 | 0x1441))
+                || (self.header.joint_version() == 20 && self.op_type == 0x1441))
         {
             return crate::schema::wallet_pool_registry();
         }
         #[cfg(feature = "test-clock")]
         if self.op_type == crate::r19_bridge::REFUND
             && self.op_version == 2
-            && self.header.rule_version == 19
+            && self.header.joint_version() == 19
             && crate::r19_bridge::delivery_domain(&self.network_id)
         {
             return crate::schema::delivery_registry();
@@ -3156,7 +3283,7 @@ impl SignedTx {
         #[cfg(feature = "test-clock")]
         if self.op_type == code::CLASS_ADD
             && self.op_version == 2
-            && self.header.rule_version == 19
+            && self.header.joint_version() == 19
             && (crate::nft_rights::writer_domain(&self.network_id)
                 || crate::rules::Rules::identity_class_net(&self.network_id))
         {
@@ -3164,6 +3291,104 @@ impl SignedTx {
         }
         registry()
     }
+}
+
+/// These forms have a different body from the one selected by operation
+/// code alone. The extended forms also require the active rules.
+pub fn wallet_form_registry(
+    network: &B32,
+    rule: u32,
+    code: u16,
+    version: u16,
+) -> Result<Option<&'static crate::schema::Registry>, Reject> {
+    wallet_form_registry_in(network, rule, code, version, None)
+}
+
+fn wallet_domain(network: &B32, rule: u32, active: Option<&Rules>) -> bool {
+    #[cfg(feature = "test-clock")]
+    if *network == crate::actions::NET {
+        return active.is_some_and(|r| r.network_id == *network && r.version == rule && r.joint_19());
+    }
+    let _ = (rule, active);
+    *network == crate::ids::NETWORK_ID_CHAIN_1
+}
+
+/// Select the exact wallet form under the supplied rules.
+pub fn wallet_form_registry_in(
+    network: &B32,
+    rule: u32,
+    code: u16,
+    version: u16,
+    active: Option<&Rules>,
+) -> Result<Option<&'static crate::schema::Registry>, Reject> {
+    // Ok(None) leaves ordinary forms to the existing wallet tables. A
+    // recognized pair on an unrelated network must never fall through.
+    if crate::beyond::VERSIONS.contains(&(code, version)) || crate::actions::HIGH_FILLS.contains(&(code, version)) {
+        let Some(r) = active.filter(|r| r.network_id == *network && r.version == rule && crate::actions::active(r))
+        else {
+            return Err(Reject::new(codes::UNKNOWN_VERSION));
+        };
+        if !r.accepts_op(code, version) {
+            return Err(Reject::new(codes::UNKNOWN_VERSION));
+        }
+        return Ok(Some(if crate::actions::HIGH_FILLS.contains(&(code, version)) {
+            crate::schema::high_fill_registry()
+        } else {
+            crate::schema::extended_work_registry()
+        }));
+    }
+    let registry = match (code, version) {
+        pair if crate::binding_release::FORMS.contains(&pair) => crate::schema::binding_registry(),
+        (crate::r19_bridge::REFUND, 2) => crate::schema::joint_delivery_registry(),
+        (
+            crate::champion_lifecycle::CONSTITUTION
+            | crate::nft_rights::pool::CREATE
+            | code::CLASS_ADD
+            | crate::nft_rights::GRANT
+            | crate::nft_rights::END,
+            2,
+        ) => crate::schema::joint_registry(),
+        _ => return Ok(None),
+    };
+    if !wallet_domain(network, rule, active)
+        || !matches!(joint_version(rule), 19 | 20)
+        || !crate::versions::definition(rule).is_some_and(|d| d.runs(code, version))
+    {
+        return Err(Reject::new(codes::UNKNOWN_VERSION));
+    }
+    Ok(Some(registry))
+}
+
+/// Parse just the body used by a fee estimate. The caller must price it
+/// with the header and still verify the complete transaction at submit.
+pub fn wallet_form_draft(rules: &Rules, code: u16, version: u16, body: &Value) -> Option<Op> {
+    use crate::devnet::Body;
+    if !rules.joint_19() || !rules.accepts_op(code, version) {
+        return None;
+    }
+    wallet_form_registry_in(&rules.network_id, rules.version, code, version, Some(rules)).ok()??;
+    let pair = (code, version);
+    if crate::beyond::VERSIONS.contains(&pair) {
+        return Body::work_revision(code, version, body).map(Op::Devnet);
+    }
+    if crate::actions::HIGH_FILLS.contains(&pair) {
+        return Op::high_fill(code, version, body);
+    }
+    if crate::binding_release::FORMS.contains(&pair) {
+        return crate::binding_release::enabled(rules).then(|| Body::binding(code, version, body))?.map(Op::Devnet);
+    }
+    let typed = match pair {
+        (crate::r19_bridge::REFUND, 2) if crate::r19_bridge::person_locks(rules) => {
+            Body::decode(code, body).filter(Body::is_delivery)
+        }
+        (crate::champion_lifecycle::CONSTITUTION, 2) => Body::decode(code, body).filter(Body::is_constitution_text),
+        (code::CLASS_ADD, 2) => Body::decode(code, body),
+        (crate::nft_rights::pool::CREATE | crate::nft_rights::GRANT | crate::nft_rights::END, 2) => {
+            Body::pool_v2(code, body)
+        }
+        _ => None,
+    };
+    typed.map(Op::Devnet)
 }
 
 /// The wallet uses the same operation pair and network as the envelope.
@@ -3174,8 +3399,19 @@ pub fn champion_registry(
     code: u16,
     version: u16,
 ) -> Option<&'static crate::schema::Registry> {
-    if *network != crate::ids::NETWORK_ID_CHAIN_1
-        || !matches!(rule, 19 | 20)
+    champion_registry_in(network, rule, code, version, None)
+}
+
+/// An unscoped read retains the historical network restriction.
+pub fn champion_registry_in(
+    network: &B32,
+    rule: u32,
+    code: u16,
+    version: u16,
+    active: Option<&Rules>,
+) -> Option<&'static crate::schema::Registry> {
+    if !wallet_domain(network, rule, active)
+        || !matches!(joint_version(rule), 19 | 20)
         || !crate::versions::definition(rule)?.runs(code, version)
     {
         return None;
@@ -3195,7 +3431,7 @@ pub fn champion_draft(rules: &Rules, code: u16, version: u16, body: &Value) -> O
     if !rules.joint_19() || !rules.accepts_op(code, version) {
         return None;
     }
-    champion_registry(&rules.network_id, rules.version, code, version)?;
+    champion_registry_in(&rules.network_id, rules.version, code, version, Some(rules))?;
     champion_body(code, version, body)
 }
 
@@ -3230,6 +3466,9 @@ pub fn champion_body(code: u16, version: u16, body: &Value) -> Option<Op> {
 
 #[cfg(test)]
 mod shared_tests;
+
+#[cfg(test)]
+mod inherited;
 
 #[cfg(test)]
 mod tests {
@@ -3369,21 +3608,25 @@ mod tests {
             signatures: vec![],
         };
         let mut ordinary = Rules::v1(tx.network_id);
-        for version in 1..=20 {
+        for version in 1..=crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION {
             ordinary.version = version;
             ordinary.define(crate::versions::definition(version).unwrap());
-            for header in [version, 19, 20, u32::MAX] {
+            for header in [version, 19, crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION, u32::MAX] {
                 tx.header.rule_version = header;
                 let bytes = tx.encode().unwrap();
                 assert_eq!(SignedTx::decode(&bytes), Err(Reject::new(codes::UNKNOWN_OP)));
                 assert_eq!(SignedTx::decode_admitted(&bytes, &ordinary), Err(Reject::new(codes::UNKNOWN_OP)));
             }
         }
-        assert_eq!(crate::versions::definition(20).unwrap(), crate::versions::definition(19).unwrap());
-        for version in [19, 20] {
+        for version in [19, 20, crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
+            let definition = crate::versions::definition(version).unwrap();
+            assert!(definition.runs(tx.op_type, 1));
+            assert!(!definition.runs(tx.op_type, 2));
+        }
+        for version in [19, crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
             let mut active = Rules::rule19_devnet(tx.network_id);
             active.version = version;
-            if version == 20 {
+            if version == crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION {
                 active.currency_asset = crate::ids::asset_6529();
             }
             assert!(active.private_full_19());

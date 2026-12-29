@@ -242,6 +242,58 @@ fn a_block_whose_slot_hasnt_begun_waits_for_it() {
     assert_eq!(drive(&mut e, out, 2), kept(&[b2.root()]));
 }
 
+/// Give distinct test parents the same initial state.
+fn remember_step(steps: &mut Steps, c: &Chain, tag: u8, slot: u64) {
+    let root = [tag; 32];
+    let parent = chain_block::frame::Parent::new(&c.state, root, c.slot, c.height, &c.beside);
+    steps.put(root, chain_block::frame::slot_step(&parent, slot, &c.inputs()).unwrap());
+}
+
+fn full_step_cache(c: &Chain) -> Steps {
+    let mut steps = Steps::new();
+    for tag in 0..u8::try_from(import::STEPS_MAX).unwrap() {
+        remember_step(&mut steps, c, tag, 2);
+    }
+    steps
+}
+
+#[test]
+fn step_cache_keeps_an_earlier_slot_and_refreshes_hits() {
+    let c = Chain::logs();
+    let mut steps = full_step_cache(&c);
+    let mut other = steps.clone();
+    assert!(steps.get(&[0; 32], 2).is_some());
+    assert!(steps.get(&[1; 32], 1).is_none());
+    remember_step(&mut steps, &c, 0, 1);
+    assert_eq!(steps.len(), import::STEPS_MAX);
+    assert!(steps.get(&[0; 32], 1).is_some());
+    assert!(steps.get(&[0; 32], 2).is_some());
+    assert!(steps.get(&[1; 32], 2).is_none());
+
+    // The lookup in the original left the clone's order alone.
+    remember_step(&mut other, &c, 0, 1);
+    assert!(other.get(&[0; 32], 2).is_none());
+    assert!(other.get(&[1; 32], 2).is_some());
+}
+
+#[test]
+fn step_cache_refreshes_replacements_and_prunes_in_order() {
+    let c = Chain::logs();
+    let mut steps = full_step_cache(&c);
+    remember_step(&mut steps, &c, 0, 2);
+    assert_eq!(steps.len(), import::STEPS_MAX);
+    steps.retain(|p| *p != [1; 32]);
+    assert_eq!(steps.len(), import::STEPS_MAX - 1);
+    remember_step(&mut steps, &c, 0, 1);
+    remember_step(&mut steps, &c, 1, 1);
+    assert_eq!(steps.len(), import::STEPS_MAX);
+    assert!(steps.get(&[0; 32], 2).is_some());
+    assert!(steps.get(&[1; 32], 2).is_none());
+    assert!(steps.get(&[2; 32], 2).is_none());
+    assert!(steps.get(&[1; 32], 1).is_some());
+    assert_eq!(steps.computed(), 0);
+}
+
 #[test]
 fn a_bad_copy_never_marks_its_root_and_its_slot_step_is_kept() {
     let (mut e, mut c, _) = logs();

@@ -123,12 +123,16 @@ pub fn least_max_work_with(bound: u64, room: u64, most: u64) -> Result<u64, ApiE
     Ok(bound.saturating_add(room).min(most))
 }
 
-/// The ordinary work margin, or the exact channel reserve for the active
-/// rules, including state growth and additional voucher checks.
+/// Extra room above admission for the journal and channel voucher checks.
+/// On the registered basket schedule the admission limit excludes all
+/// handler growth. Price the possible first credits and holdings here.
 pub fn draft_room(op: &Op, rules: &Rules) -> Result<u64, ApiError> {
     if chain_tx::work::ai_channels::prices(op.code()) {
         chain_tx::work::ai_channels::handler_room(op, rules)
             .ok_or_else(|| bad("Cannot calculate the channel work for this body."))
+    } else if matches!((op.code(), op.version()), (0x142c, 1 | 2)) && chain_tx::work::market::catalogue::active(rules) {
+        let bytes = chain_tx::work::handler_bound_bytes_under(op, rules);
+        Ok(DRAFT_WORK_MARGIN.max(bytes.saturating_mul(u64::from(rules.state_ru_per_byte))))
     } else {
         Ok(DRAFT_WORK_MARGIN)
     }
@@ -554,16 +558,30 @@ pub(crate) fn sponsor_words(r: Reject, op: u16, mode: u8, modes: &[u8]) -> &'sta
 pub(crate) fn fee_mode_words(op: u16, mode: u8, modes: &[u8]) -> &'static str {
     use chain_tx::sponsor;
     if sponsor::mode_refused(op, mode) {
-        if mode == 2 && sponsor::NO_MODE2.contains(&op) {
-            "A sponsor who signs the transaction can't pay for joining an identity. A sponsorship allowance can."
-        } else {
-            "A sponsor can't pay the fee for this kind of transaction."
-        }
+        refused_fee_mode_words(op, mode)
     } else if modes.iter().any(|m| matches!(m, 1 | 2)) {
         "The chain doesn't take this kind of sponsored fee yet."
     } else {
         "The chain doesn't take sponsored fees yet."
     }
+}
+
+fn refused_fee_mode_words(op: u16, mode: u8) -> &'static str {
+    if mode == 2 && chain_tx::sponsor::NO_MODE2.contains(&op) {
+        "A sponsor who signs the transaction can't pay for joining an identity. A sponsorship allowance can."
+    } else {
+        "A sponsor can't pay the fee for this kind of transaction."
+    }
+}
+
+/// Price both the first draft and later signature lists with the same
+/// records that admission reads for this job.
+pub(super) fn delivery_inputs(state: &chain_state::State, op: &Op) -> Result<(u32, bool), ApiError> {
+    Ok(match op {
+        Op::DecisionExport(o) => (chain_exec::jobs::stored_export_head(state, &o.decision_id)?, false),
+        Op::DeliveryJobFund(o) => (0, chain_exec::jobs::stored_first_job(state, o.index)?),
+        _ => (0, false),
+    })
 }
 
 /// What a draft says of a HANDLE_CLAIM whose seasoned TDH this node can't
@@ -675,6 +693,7 @@ fn op_type_of(j: Option<&J>) -> Result<u16, ApiError> {
             let parsed = match s.strip_prefix("0x") {
                 Some(hex) => u16::from_str_radix(hex, 16).ok(),
                 None if s.eq_ignore_ascii_case("MIXED_REQUEST") => Some(chain_tx::mixed::MIXED_REQUEST),
+                None if s.eq_ignore_ascii_case("BIND_RELEASE") => Some(chain_tx::binding_release::OPEN),
                 None if s.eq_ignore_ascii_case("CHAMPION_ACT") => Some(0x1103),
                 None if s.eq_ignore_ascii_case("MANDATE_SET") => Some(0x110d),
                 None if s.eq_ignore_ascii_case("KEY_COMMITTEE_RESHARE") => Some(0x1112),
@@ -864,8 +883,17 @@ pub fn check_op(rules: &Rules, op_type: u16, op_version: u16) -> Result<(), ApiE
     if rules.accepts_op(op_type, op_version) && chain_tx::approvals::runs(rules, op_type, op_version) {
         return Ok(());
     }
+    if matches!((op_type, op_version), (0x1435 | 0x1436, 1))
+        && chain_tx::actions::active(rules)
+        && !chain_tx::nft_works::seed::available(rules)
+    {
+        return Err(ApiError::new(422, "not_admitted", "This chain has no seed provider for NFT classes."));
+    }
     let proves = op_type == code::APPROVAL_PROVE;
-    let message = if !rules.runs(op_type, op_version) || (proves && !rules.eth_approvals()) {
+    let message = if !rules.runs(op_type, op_version)
+        || (proves && !rules.eth_approvals())
+        || crate::send::needs_action_rules(op_type, op_version)
+    {
         format!("rule version {} doesn't run operation 0x{op_type:04x} version {op_version}", rules.version)
     } else if proves {
         format!(
@@ -879,6 +907,34 @@ pub fn check_op(rules: &Rules, op_type: u16, op_version: u16) -> Result<(), ApiE
         )
     };
     Err(ApiError::new(422, "not_admitted", message))
+}
+
+// The earlier test calendar let a wallet act alone. Under the registered
+// mirror rules the signed request must always name a principal.
+fn mirror_requires_principal(rules: &Rules, code: u16) -> bool {
+    use chain_tx::r19_bridge::{EXPORT, OPEN, RECLAIM, RETURN};
+    matches!(code, EXPORT | OPEN | RETURN | RECLAIM) && chain_tx::r19_bridge::registered_mirrors(rules)
+}
+
+pub(super) fn check_mirror_principal(rules: &Rules, code: u16, principal: &B32) -> Result<(), ApiError> {
+    if *principal == ZERO32 && mirror_requires_principal(rules, code) {
+        let r = Reject::header(chain_tx::codes::PRE_IDENTITY_OP, 2);
+        return Err(reject_error(r, "Choose an identity for this bridge request."));
+    }
+    Ok(())
+}
+
+/// Classes and offers remain available without a seed provider. Check their
+/// actual fields on the same rules as admission before asking for a signature.
+pub(super) fn check_seed_fields(tx: &SignedTx, op: &Op, rules: &Rules) -> Result<(), ApiError> {
+    if matches!((tx.op_type, tx.op_version), (code::CLASS_ADD | 0x142d | 0x1435 | 0x1436, 1))
+        && chain_tx::actions::active(rules)
+        && !chain_tx::nft_works::seed::available(rules)
+    {
+        check_op(rules, tx.op_type, tx.op_version)?;
+        op.check(&tx.header, rules).map_err(|r| reject_error(r, "Check the fields for this operation."))?;
+    }
+    Ok(())
 }
 
 // A mixed request has one envelope. The admission calculation already charges
@@ -1177,6 +1233,14 @@ pub fn build_draft_with(
     let op_version = u64_of(o.get("opVersion"), "opVersion")?.unwrap_or(1);
     let op_version = u16::try_from(op_version).map_err(|_| bad("opVersion"))?;
     check_op(rules, op_type, op_version)?;
+    if crate::send::needs_action_rules(op_type, op_version)
+        && (views.network_id != rules.network_id
+            || !(chain_tx::actions::active(rules)
+                || crate::send::prior_mirror(op_type, op_version, rules)
+                || crate::send::rehearsal_form(op_type, op_version, rules)))
+    {
+        return Err(bad("This chain doesn't accept that form of the operation."));
+    }
     if op_type == chain_tx::mixed::MIXED_REQUEST {
         return build_mixed_draft(views, o, rules, op_version);
     }
@@ -1184,8 +1248,12 @@ pub fn build_draft_with(
     // opVersion 2 and PROPOSAL_APPROVE at opVersion 3 take the primary type
     // of the pair the body names in its `opType` and `opVersion`.
     let champion = matches!(op_type, 0x1103 | 0x1109 | 0x110d | 0x1112..=0x1114);
-    let reg = if champion {
-        envelope::champion_registry(&views.network_id, rules.version, op_type, op_version)
+    let extra = envelope::wallet_form_registry_in(&views.network_id, rules.version, op_type, op_version, Some(rules))
+        .map_err(|_| bad("This chain doesn't accept that form of the operation."))?;
+    let reg = if let Some(reg) = extra {
+        reg
+    } else if champion {
+        envelope::champion_registry_in(&views.network_id, rules.version, op_type, op_version, Some(rules))
             .ok_or_else(|| bad("This chain doesn't accept that form of the operation."))?
     } else {
         registry()
@@ -1251,7 +1319,12 @@ pub fn build_draft_with(
         Some(c) => Value::Struct(vec![Value::Uint(c.into()), body]),
         None => body,
     };
-    let mut op = if champion {
+    let mut op = if extra.is_some() {
+        Some(
+            envelope::wallet_form_draft(rules, op_type, op_version, &body)
+                .ok_or_else(|| bad("Check the fields for this operation."))?,
+        )
+    } else if champion {
         Some(
             envelope::champion_draft(rules, op_type, op_version, &body)
                 .ok_or_else(|| bad("Check the fields for this champion action."))?,
@@ -1279,6 +1352,7 @@ pub fn build_draft_with(
         Some(J::String(s)) => word(s).ok_or_else(|| bad("principal: 0x and 64 hex digits"))?,
         _ => return Err(bad("principal: 0x and 64 hex digits")),
     };
+    check_mirror_principal(rules, op_type, &principal)?;
     let key_type = u64_of(o.get("keyType"), "keyType")?.unwrap_or(1);
     let key_type = u8::try_from(key_type).map_err(|_| bad("keyType"))?;
     // A group's epoch key signs for its group, which the head holds.
@@ -1302,7 +1376,7 @@ pub fn build_draft_with(
             // Draft only the wallet's own direct appointment. A draft neither
             // identifies a contract by its address nor proves an approval.
             use chain_tx::approvals as ap;
-            if rules.version != wd::RULE_VERSION
+            if rules.joint_version() != wd::RULE_VERSION
                 || !wd::signs(rules)
                 || !ap::prove_open(rules)
                 || !ap::contract_wallets(rules)
@@ -1385,6 +1459,15 @@ pub fn build_draft_with(
     // Fee modes 1 and 2 (P61 "Fee sponsors"): who pays, as the header will
     // name it.
     let (fee_mode, sponsor_ref) = fee_mode_of(o)?;
+    if chain_tx::actions::active(rules)
+        && chain_tx::delivery::OPS.contains(&op_type)
+        && chain_tx::sponsor::mode_refused_in(op_type, fee_mode, rules)
+    {
+        return Err(reject_error(
+            Reject::header(chain_tx::codes::FEE_MODE_NOT_ALLOWED, 11),
+            refused_fee_mode_words(op_type, fee_mode),
+        ));
+    }
     // A wallet removes only itself (1.14): IDENTITY_REMOVE signed by a
     // wallet and naming another is refused 0x2112 REMOVE_NOT_SELF in its
     // handler, its fee charged, so no draft of one is made, for any client.
@@ -1481,14 +1564,31 @@ pub fn build_draft_with(
             _ => {}
         }
     }
+    let rotation = super::wallet_committee::rotation_quote(rules, (op_type, op_version), &body)?;
     let given_not_before = u64_of(o.get("notBefore"), "notBefore")?;
+    let valid_for = u64_of(o.get("validForMs"), "validForMs")?;
+    let mut expiry = u64_of(o.get("expiresAt"), "expiresAt")?;
+    let mut given_work = u64_of(o.get("maxWork"), "maxWork")?;
+    let mut given_fee = u128_of(o.get("maxFee"), "maxFee")?;
+    // The relay signs the committee's limits. Do not replace an explicit
+    // request or offer the wallet an independently estimated header.
+    let mut start = given_not_before;
+    if let Some(q) = &rotation {
+        if valid_for.is_some_and(|ms| now.checked_add(ms) != Some(q.expires_at())) {
+            return Err(bad("The requested duration differs from the committee's expiry."));
+        }
+        start.get_or_insert(q.valid_from().max(q.expires_at().saturating_sub(rules.max_validity_ms)));
+        expiry.get_or_insert(q.expires_at());
+        given_work.get_or_insert(q.max_work());
+        given_fee.get_or_insert(q.max_fee());
+    }
     let (mut not_before, expires_at) = window(
         now,
         head.at.time_ms,
         grant_floor(op.as_ref(), rules.max_session_lifetime_ms),
-        given_not_before,
-        u64_of(o.get("validForMs"), "validForMs")?,
-        u64_of(o.get("expiresAt"), "expiresAt")?,
+        start,
+        valid_for,
+        expiry,
         rules.max_validity_ms,
     )?;
     // Rule version 8: a HANDLE_CLAIM by an identity in its wait starts no
@@ -1812,8 +1912,18 @@ pub fn build_draft_with(
     // principal, and by the header keyId's wallet when entry 0 is that
     // wallet's own key (`Admitted::wallet_address`).
     let whose = chain_exec::champions::of_signer(&head.state, rules, &principal, signer.filter(|_| wallet_entry))?;
+    // Step 9 uses the principal in the header to distinguish a currency
+    // claim from an identity claim. Preserve earlier clocks' larger quote.
+    let with_header = champion
+        || extra.is_some()
+        || (chain_tx::actions::active(rules) && op_type == chain_tx::r19_bridge::CLAIM && principal == ZERO32);
     let bound = match &op {
-        Some(op) => if champion {
+        Some(op) if chain_tx::delivery::OPS.contains(&op.code()) && chain_tx::actions::active(rules) => {
+            let (export, first) = delivery_inputs(&head.state, op)?;
+            chain_tx::work::delivery::admission_bound(op, &sigs, rules, has_policy, export, first)
+                .ok_or_else(|| bad("The rule set has no price for this job."))?
+        }
+        Some(op) => if with_header {
             let hd = TxHeader {
                 rule_version: rules.version,
                 principal,
@@ -1831,9 +1941,14 @@ pub fn build_draft_with(
                 eth_ref_hash: ZERO32,
                 // Header-aware pricing validates fees and work before it
                 // computes their floors. ACT already commits both in its proof.
-                max_work: u64_of(o.get("maxWork"), "maxWork")?.unwrap_or(rules.max_tx_work),
-                max_fee: u128_of(o.get("maxFee"), "maxFee")?.unwrap_or(u128::MAX),
+                max_work: given_work.unwrap_or(rules.max_tx_work),
+                max_fee: given_fee.unwrap_or(u128::MAX),
             };
+            if extra.is_some() {
+                // Give the wallet the actual field rejection before pricing
+                // reduces it to an unavailable estimate.
+                op.check(&hd, rules).map_err(|r| reject_error(r, "Check the fields for this operation."))?;
+            }
             chain_tx::work::admission_bound_for_header(
                 op,
                 &sigs,
@@ -1868,6 +1983,13 @@ pub fn build_draft_with(
         op.as_ref().ok_or_else(|| bad("missing operation"))?,
         bound,
     )?;
+    // A v1 refund has no asset field. Use the stored lock just as step 9
+    // does, before applying the wallet's usual work margin.
+    let bound = if chain_tx::actions::active(rules) && (op_type, op_version) == (chain_tx::r19_bridge::REFUND, 1) {
+        chain_exec::tx::lock_trigger_bound(&head.state, (op_type, op_version), &body, rules, bound)?
+    } else {
+        bound
+    };
     // From rule version 10, a shared account's members' wallet records,
     // which step 9's signer check reads, as chain-exec's `tx` counts them.
     let members_read =
@@ -1894,7 +2016,8 @@ pub fn build_draft_with(
     // IDENTITY_JOIN's joiner, IDENTITY_MERGE's two sides and the co-signers
     // the caller names, each co-signer's signature and reads (P61 1.9,
     // `work::cosigner_reads`). 6529 AI's paid channels add their handler's
-    // handler reserve instead of the margin ([`draft_room`]). A key-epoch
+    // reserve instead of the margin. Basket fills on the registered
+    // schedule also reserve growth ([`draft_room`]). A key-epoch
     // transaction's lies from its bound B to its ceiling.
     let (least, most) = match epoch_range {
         Some((b, ceiling)) => (b, ceiling),
@@ -1909,7 +2032,7 @@ pub fn build_draft_with(
             (least_max_work_with(bound, room, most)?, most)
         }
     };
-    let max_work = match u64_of(o.get("maxWork"), "maxWork")? {
+    let max_work = match given_work {
         Some(w) if w < least => {
             return Err(bad(format!(
                 "maxWork {w} is too low: this transaction needs at least {least}. Leave maxWork out to get \
@@ -1947,6 +2070,9 @@ pub fn build_draft_with(
         tip_per_ru: tip,
     };
     let mut tx = SignedTx { network_id: views.network_id, header, op_type, op_version, body, signatures: sigs };
+    if let Some(op) = &op {
+        check_seed_fields(&tx, op, rules)?;
+    }
     let size = tx.encode().map_err(|e| bad(format!("the operation doesn't encode: {}", e.0)))?.len() as u64;
     // IDENTITY_MERGE under wallet rules: step 9 holds each entry whose
     // wallet has a policy to it, in 1.29's order (chain-exec's
@@ -1976,13 +2102,14 @@ pub fn build_draft_with(
     };
     let worst = worst_at(max_work).ok_or_else(|| ApiError::unavailable("the fee couldn't be figured"))?;
     let most = node_api::chain::transfer_most(node_api::chain::Amount(worst)).0;
-    tx.header.max_fee = u128_of(o.get("maxFee"), "maxFee")?.unwrap_or(most);
+    tx.header.max_fee = given_fee.unwrap_or(most);
     if champion {
         let encoded = tx.encode().map_err(|_| bad("Check the champion action."))?;
         envelope::admit(&encoded, rules).map_err(|r| reject_error(r, "the champion action"))?;
     }
-    let fee_payer = match &op {
-        Some(_) if fee_mode != FEE_MODE_SIGNER => {
+    let fee_payer = match (&op, &rotation) {
+        (Some(_), Some(q)) => super::wallet_committee::rotation_payer(q, &tx.header, size)?,
+        (Some(_), None) if fee_mode != FEE_MODE_SIGNER => {
             // The key addresses the signatures will carry, for step 9's
             // judgement: entry 0's, then the co-signers' and the NEW_SIGNER
             // entries'.
@@ -1990,8 +2117,18 @@ pub fn build_draft_with(
             let news: Vec<[u8; 20]> = new_signers.iter().map(|c| c.0).collect();
             sponsored(views, rules, &fee_rules, &base, &tx, max_work, (&signed, &news))?
         }
-        Some(op) => fee_payer(&head.state, rules, &fee_rules, &base, size, &tx.header, op, now, entry0)?,
-        None => return Err(bad("no typed body for this operation here")),
+        (Some(op), None) => {
+            // An earned delivery job has a strict claim deadline. It
+            // cannot pay for a draft that already misses the next slot.
+            let at = if matches!(op, Op::DeliveryFeeClaim(_)) && chain_tx::actions::active(rules) {
+                let next = views.schedule.slot_start_ms(slot).ok_or_else(|| ApiError::unavailable("no next slot"))?;
+                now.max(next).max(tx.header.not_before)
+            } else {
+                now
+            };
+            fee_payer(&head.state, rules, &fee_rules, &base, size, &tx.header, op, at, entry0)?
+        }
+        (None, _) => return Err(bad("no typed body for this operation here")),
     };
     let merge = match merge_sides {
         Some((from, payer)) => merge_reserve(&head.state, rules, &fee_rules, &base, &principal, &from, &payer)?,
@@ -2000,7 +2137,7 @@ pub fn build_draft_with(
     tx.signatures = Vec::new();
     let tx_id = tx.tx_id().map_err(|e| bad(format!("no txId: {}", e.0)))?;
     let unsigned = tx.unsigned_bytes().map_err(|e| bad(format!("no bytes: {}", e.0)))?;
-    let typed = crate::send::typed_data(&tx).ok_or_else(|| bad("no typed data for this operation"))?;
+    let typed = crate::send::draft_data(&tx, rules).ok_or_else(|| bad("no typed data for this operation"))?;
     // Fee mode 2: what the sponsor's wallet signs, and its digest.
     let approval = if fee_mode == 2 {
         let max_fee = tx.header.max_fee;
@@ -2321,6 +2458,36 @@ pub(super) fn fee_payer(
 ) -> Result<J, ApiError> {
     let wallet = |a: &[u8; 20]| json!({ "kind": "wallet", "account": h(a) });
     let zero = hd.principal == ZERO32;
+    // The bound relayer pays from this job's earnings. A self-paid
+    // settlement may count only a return this signer can receive now.
+    if zero && hd.fee_mode == FEE_MODE_SIGNER && chain_tx::actions::active(rules) {
+        let currency = &rules.currency_asset;
+        let coverage = match op {
+            Op::DeliveryFeeClaim(o) => {
+                chain_exec::jobs::check_claim(state, hd, o, t_ms, currency).map_err(|e| match e {
+                    chain_exec::Fail::Rule(r) => reject_error(r, "Check the job, relayer and claim deadline."),
+                    chain_exec::Fail::Stop(e) => e.into(),
+                })?;
+                Some((Payer::ClaimedTotal, chain_exec::jobs::claimed_pay(state, &o.job_id)?, J::Null))
+            }
+            Op::DeliveryJobSettle(o) => {
+                let a = word_address(&hd.key_id).ok_or_else(|| bad("The settlement needs a wallet address."))?;
+                Some((Payer::AddressAccount, chain_exec::jobs::settle_coverage(state, &a, o, currency)?, wallet(&a)))
+            }
+            _ => None,
+        };
+        if let Some((payer, available, result)) = coverage {
+            let terms = TxTerms::new(size, hd.max_work, hd.max_fee, hd.tip_per_ru);
+            fee_rules
+                .fee(base, terms, payer, available, None)
+                .map_err(|_| ApiError::unavailable("The job fee is unavailable."))?
+                .cover(None)
+                .map_err(|r| {
+                    reject_error(Reject { code: r.code, detail: r.detail }, "The job payment cannot cover this fee.")
+                })?;
+            return Ok(result);
+        }
+    }
     // A standing claim pays from its proceeds even when the identity has funds.
     // The hashlock handler accepts principal zero only for a currency claim.
     // Other assets use the identity or its wallet below.
@@ -2435,14 +2602,24 @@ pub(super) fn signed_bytes_at(o: &Map<String, J>, active: Option<&Rules>) -> Res
         .or_else(|original| {
             let Some(rules) = active else { return Err(original) };
             let tx = SignedTx::decode_admitted(&whole, rules).map_err(|_| original)?;
-            if rules.network_id == tx.network_id
-                && rules.version == tx.header.rule_version
-                && envelope::champion_draft(rules, tx.op_type, tx.op_version, &tx.body).is_some()
+            // The wallet returns a draft as unsigned bytes and a list.
+            // Select additional schemas only for joint or paid-ticket rules.
+            // Require exactly the bytes the wallet saw, then attach the list.
+            // Both forms of submit still pass through the same precheck.
+            if !(rules.joint_19() || crate::send::ticket_payment(rules, tx.op_type, tx.op_version))
+                || rules.network_id != tx.network_id
+                || rules.version != tx.header.rule_version
+                || tx.encode().ok().as_ref() != Some(&whole)
             {
-                Ok(tx)
-            } else {
-                Err(original)
+                return Err(original);
             }
+            if envelope::champion_registry_in(&tx.network_id, rules.version, tx.op_type, tx.op_version, Some(rules))
+                .is_some()
+                && envelope::champion_draft(rules, tx.op_type, tx.op_version, &tx.body).is_none()
+            {
+                return Err(original);
+            }
+            Ok(tx)
         })
         .map_err(|r| reject_error(r, "the unsigned bytes"))?;
     let list = o.get("signatures").and_then(J::as_array).ok_or_else(|| bad("signatures: a list"))?;
@@ -2519,7 +2696,9 @@ pub(super) fn submit_within(hub: &Hub, body: &[u8], wait: Duration) -> Result<J,
     let req: J = serde_json::from_slice(body).map_err(|e| bad(format!("a JSON object: {e}")))?;
     let o = req.as_object().ok_or_else(|| bad("a JSON object"))?;
     let active = views.schedule.rules_at(views.head.at.slot.saturating_add(1));
-    let bytes = if active.is_some_and(Rules::joint_19) { signed_bytes_at(o, active)? } else { signed_bytes(o)? };
+    let selected =
+        active.is_some_and(|r| r.joint_19() || (cfg!(feature = "test-clock") && r.private_ticket_payments()));
+    let bytes = if selected { signed_bytes_at(o, active)? } else { signed_bytes(o)? };
     let a = precheck(&views, &bytes)?;
     let driver = hub.driver().ok_or_else(|| ApiError::unavailable("the node's pool isn't running"))?;
     let (tx, rx) = std::sync::mpsc::sync_channel(1);
@@ -2626,12 +2805,40 @@ pub fn ops_json(views: &Views) -> Result<J, ApiError> {
         let body = reg.fields(&format!("{primary}Body"))?;
         Some(body.iter().map(|(n, ty)| json!({ "name": n, "type": ty.eip712_name() })).collect())
     };
+    let joint = views.network_id == rules.network_id && rules.joint_19();
+    let actions = joint && chain_tx::actions::active(rules);
+    let rehearsal = views.network_id == rules.network_id && rules.private_full_19();
     let rows: Vec<J> = rules
         .ops
         .iter()
         .filter_map(|(t, v)| {
-            let reg = if matches!(*t, 0x1103 | 0x1109 | 0x110d | 0x1112..=0x1114) {
-                envelope::champion_registry(&views.network_id, rules.version, *t, *v)?
+            let form = (*t, *v);
+            if crate::send::needs_action_rules(*t, *v)
+                && !(actions
+                    || (joint && crate::send::prior_mirror(*t, *v, rules))
+                    || (rehearsal && crate::send::rehearsal_form(*t, *v, rules)))
+            {
+                return None;
+            }
+            let extra = if actions {
+                envelope::wallet_form_registry_in(&views.network_id, rules.version, *t, *v, Some(rules)).ok()?
+            } else {
+                None
+            };
+            let reg = if let Some(extra) = extra {
+                extra
+            } else if rehearsal {
+                registry()
+            } else if matches!(*t, 0x1103 | 0x1109 | 0x110d | 0x1112..=0x1114) {
+                envelope::champion_registry_in(&views.network_id, rules.version, *t, *v, Some(rules))?
+            } else if joint && form == (chain_tx::mixed::MIXED_REQUEST, chain_tx::mixed::VERSION) {
+                chain_tx::schema::mixed_registry()
+            } else if joint && chain_tx::binding_release::FORMS.contains(&form) {
+                chain_tx::schema::binding_registry()
+            } else if joint && form == (chain_tx::r19_bridge::REFUND, 2) {
+                chain_tx::schema::joint_delivery_registry()
+            } else if joint && chain_tx::versions::JOINT_OPS.contains(&form) {
+                chain_tx::schema::joint_registry()
             } else {
                 registry()
             };
@@ -2679,7 +2886,8 @@ pub fn ops_json(views: &Views) -> Result<J, ApiError> {
                 "primaryType": primary,
                 "body": body,
                 "variant": variant,
-                "principalZero": rules.principal_zero_ops.contains(t)
+                "principalZero": (rules.principal_zero_ops.contains(t) && !mirror_requires_principal(rules, *t)
+                    && !(joint && *t == 0x1441 && *v != 2))
                     || (rules.proposal_actions() && chain_tx::proposal_actions::OPS.contains(&(*t, *v))),
             }))
         })

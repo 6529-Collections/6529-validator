@@ -334,7 +334,8 @@ fn tor_use_vectors() {
 
 /// The day's state (`vectors/sm/day`, `lean/validator/Validator/Day.lean`):
 /// `day` on every case's status, network view and keys view, read as the
-/// node reads them ([`node_api::display::DayIn::from_json`]).
+/// node reads them ([`node_api::display::DayIn::from_json`]), plus any
+/// records the reader holds beside the status.
 #[test]
 fn day_vectors() {
     use node_api::display::{day, DayIn};
@@ -344,12 +345,16 @@ fn day_vectors() {
         let id = &case["id"];
         assert_eq!(case["fn"], "day", "{file} {id}: fn");
         let input = &case["input"];
-        let i = DayIn::from_json(
+        let mut i = DayIn::from_json(
             input["status"].clone(),
             Some(input["network"].clone()).filter(|x| !x.is_null()),
             Some(input["keys"].clone()).filter(|x| !x.is_null()),
         )
         .unwrap_or_else(|e| panic!("{file} {id}: the input does not read: {e}"));
+        if let Some(cycles) = input.get("cycles") {
+            i.cycles = serde_json::from_value(cycles.clone())
+                .unwrap_or_else(|e| panic!("{file} {id}: the extra records do not read: {e}"));
+        }
         let got = value(&day(&i));
         if got != case["expect"] {
             failures.push(format!("{file} {id}:\n  expected {}\n  got      {}", case["expect"], got));

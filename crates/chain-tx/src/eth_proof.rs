@@ -837,14 +837,22 @@ pub struct HeaderFields {
 /// and the blob-parameter forks keep.
 pub const HEADER_ITEMS: [usize; 1] = [21];
 
+/// The header item counts a definition with `amsterdam_headers` lists:
+/// Prague's 21 and Amsterdam's 23 (Glamsterdam adds item 22,
+/// block_access_list_hash, and item 23, slot_number). No rule version
+/// takes 22 or 24.
+pub const AMSTERDAM_HEADER_ITEMS: [usize; 2] = [21, 23];
+
 /// A header's shape (0x0D01's step 6, field 1's rules): an RLP list in
-/// shortest form of 21 items, nothing after it; its items 1, 4 and 6
+/// shortest form of one of the item counts `items` lists
+/// (`Rules::eth_header_items`), nothing after it; its items 1, 4 and 6
 /// (parent hash, state root, receipts root) 32-byte strings, and items 9
-/// and 12 (number, timestamp) integers of at most 8 bytes.
-pub fn header_fields(raw: &[u8]) -> Result<HeaderFields, RlpError> {
+/// and 12 (number, timestamp) integers of at most 8 bytes. The items it
+/// reads are the same in every count.
+pub fn header_fields(raw: &[u8], items: &[usize]) -> Result<HeaderFields, RlpError> {
     let x = decode(raw, NODE_LEN_FIELD_MAX)?;
     let it = x.items().ok_or(RlpError)?;
-    if !HEADER_ITEMS.contains(&it.len()) {
+    if !items.contains(&it.len()) {
         return Err(RlpError);
     }
     let b32 = |i: usize| -> Result<B32, RlpError> { it[i].as_str().and_then(|s| s.try_into().ok()).ok_or(RlpError) };

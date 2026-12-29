@@ -343,6 +343,154 @@ fn epoch_6(bs: &[Owned]) -> ChainCheckpoint {
     ChainCheckpoint { epoch: 6, root: bs[7].root() }
 }
 
+fn read_record(core: &mut Core<Eng>) -> Option<Vec<u8>> {
+    let (tx, rx) = std::sync::mpsc::sync_channel(1);
+    let command = chain_node::read::ports::finalized_record_command(Box::new(move |v| {
+        tx.try_send(v).unwrap();
+    }));
+    assert!(matches!(core.inboxes().api.push(Peer::Own, command), Pushed::Queued));
+    core.pass();
+    rx.try_recv().unwrap()
+}
+
+fn snapshot(engine: &Eng) -> chain_node::read::ChainRead {
+    let mut index = chain_node::store::index::Index::in_memory();
+    chain_node::read::ports::reconcile(&mut index, engine).unwrap();
+    chain_node::read::ChainRead::build(
+        engine,
+        Arc::new(schedule()),
+        Arc::new(vec![]),
+        Arc::new(std::sync::RwLock::new(index)),
+        None,
+        None,
+        clock().slot_start(20),
+    )
+    .unwrap()
+}
+
+fn evidence(
+    core: &mut Core<Eng>,
+    read: chain_node::read::ChainRead,
+    from: u64,
+    limit: u64,
+) -> Option<chain_node::read::evidence::Page> {
+    let (tx, rx) = std::sync::mpsc::sync_channel(1);
+    let command = chain_node::read::ports::evidence_command(
+        Arc::new(read),
+        from,
+        limit,
+        Box::new(move |v| {
+            assert!(tx.try_send(v).is_ok());
+        }),
+    );
+    assert!(matches!(core.inboxes().api.push(Peer::Own, command), Pushed::Queued));
+    core.pass();
+    rx.try_recv().unwrap()
+}
+
+#[test]
+fn evidence_blocks_follow_one_head_across_the_finalized_boundary() {
+    let At20 { mut r, bs, .. } = at_slot_20(Costs::default(), &[]);
+    let stale = snapshot(r.core.chain());
+    r.core.pass();
+    assert!(evidence(&mut r.core, stale, 1, 1).is_none());
+    let engine = r.core.chain();
+    let record = engine.finalized_record().unwrap().unwrap();
+    let height = record.header.height;
+    let head = engine.tree().head();
+    let tip = snapshot(engine).head.height;
+    let mut read = |from, limit| {
+        let s = snapshot(r.core.chain());
+        evidence(&mut r.core, s, from, limit)
+    };
+    assert!(read(height, 17).is_none());
+    assert!(read(0, 1).is_none());
+    let early = read(height - 1, 1).unwrap();
+    assert_eq!(early.blocks, [bs[6].block.encode()]);
+    assert_eq!(early.checked(height - 1, 1), Some(record.clone()));
+    let page = read(height - 1, 16).unwrap();
+    assert_eq!(page.tip_root, head);
+    assert_eq!(page.tip_height, tip);
+    assert_eq!(page.blocks[0], bs[6].block.encode());
+    assert_eq!(page.blocks[1], bs[7].block.encode());
+    assert_eq!(page.blocks[2], bs[8].block.encode());
+    assert_eq!(page.checked(height - 1, 16), Some(record.clone()));
+    let empty = read(tip + 1, 1).unwrap();
+    assert!(empty.blocks.is_empty());
+    assert_eq!(empty.checked(tip + 1, 1), Some(record));
+}
+
+#[test]
+fn state_exports_follow_the_realized_checkpoint_and_its_selected_descendants() {
+    use chain_node::read::evidence::{SnapshotError, SnapshotRequest};
+    use chain_state::{keys, StateProof};
+
+    let At20 { mut r, bs, .. } = at_slot_20(Costs::default(), &[]);
+    let stale = snapshot(r.core.chain());
+    r.core.pass();
+    let record = r.core.chain().finalized_record().unwrap().unwrap();
+    let key = keys::finality();
+    let read = |core: &mut Core<Eng>, view, i: usize| {
+        let h = &bs[i].block.header;
+        let (tx, rx) = std::sync::mpsc::sync_channel(1);
+        let command = chain_node::read::ports::snapshot_command(
+            Arc::new(view),
+            SnapshotRequest { height: h.height, root: h.block_root(), keys: vec![key.clone()], day: None },
+            Box::new(move |v| assert!(tx.try_send(v).is_ok())),
+        );
+        assert!(matches!(core.inboxes().api.push(Peer::Own, command), Pushed::Queued));
+        core.pass();
+        rx.recv_timeout(std::time::Duration::from_secs(3)).unwrap()
+    };
+    assert_eq!(read(&mut r.core, stale, 7), Err(SnapshotError::Unavailable));
+    let mut open = |i| {
+        let view = snapshot(r.core.chain());
+        read(&mut r.core, view, i)
+    };
+    // This early rule has no undo journal below the durable checkpoint.
+    assert_eq!(open(6), Err(SnapshotError::Pruned));
+    let durable = open(7).unwrap();
+    assert_eq!(durable.block, bs[7].block.encode());
+    assert_eq!(record.membership(&key, &durable.proofs[0]), Some(true));
+    let held = open(8).unwrap();
+    assert_eq!(held.block, bs[8].block.encode());
+    let proof = StateProof::decode(&held.proofs[0]).unwrap();
+    proof.verify(&bs[8].block.header.block_root()).unwrap();
+    assert!(proof.verify(&record.root).is_err());
+}
+
+#[test]
+fn finalized_record_requires_the_store_and_the_heads_realized_checkpoint() {
+    let At20 { mut r, bs, .. } = at_slot_20(Costs::default(), &[]);
+    // Slot 19 has only the unrealized pair. Slot 20 commits the checkpoint
+    // and its new block processes the epoch.
+    assert!(r.core.chain().finalized_record().unwrap().is_none());
+    r.core.pass();
+    let engine = r.core.chain();
+    let record = engine.finalized_record().unwrap().unwrap();
+    assert_eq!(record.epoch, 6);
+    assert_eq!(record.root, epoch_6(&bs).root);
+    assert_eq!(record.time_ms, clock().slot_start(12));
+    assert_eq!(record.header, bs[7].block.header);
+    assert_eq!(record.commitment.hash(), record.header.state_commitment);
+    assert_eq!(record.commitment.app_state_root, engine.store().finalized_state().roots().0);
+    let bytes = record.encode();
+    assert_eq!(&bytes[..8], &6u64.to_be_bytes());
+    assert_eq!(&bytes[8..16], &clock().slot_start(12).to_be_bytes());
+    assert_eq!(&bytes[16..48], &epoch_6(&bs).root);
+    assert_eq!(bytes[48..bytes.len() - 576], bs[7].block.header.encode());
+    assert_eq!(bytes[bytes.len() - 576..], record.commitment.words().concat());
+    assert_eq!(engine.finalized_record().unwrap().unwrap().encode(), bytes);
+
+    let head = engine.tree().head_state();
+    let read = |header, fields| chain_block::finalized::record(head, engine.sched(), header, fields);
+    assert!(read(&bs[8].block.header, &record.commitment).is_none());
+    let mut wrong = record.commitment.clone();
+    wrong.app_state_root[0] ^= 1;
+    assert!(read(&record.header, &wrong).is_none());
+    assert_eq!(read_record(&mut r.core), Some(bytes));
+}
+
 #[test]
 fn the_epochs_finalize_waits_for_the_turn() {
     // Each of the 8 commits costs a quarter of the send time, twice the
@@ -386,6 +534,11 @@ fn a_turn_late_for_its_build_says_so_in_its_times() {
     assert_eq!((times.checked_ms, times.sent_ms), (Some(1 + send), None), "{times:?}");
     assert_eq!(*r.events.lock().unwrap(), ["commit"; 8], "nothing published; the finalize ran");
     assert_eq!(r.core.chain().tree().base().root, bs[7].root());
+    // Fork choice has committed the block but no new head processed epoch 10.
+    assert!(r.core.chain().finalized_record().unwrap().is_none());
+    assert!(read_record(&mut r.core).is_none());
+    let current = snapshot(r.core.chain());
+    assert!(evidence(&mut r.core, current, 1, 2).is_none());
 }
 
 #[test]
@@ -412,6 +565,7 @@ fn a_crash_after_any_write_of_the_held_pass_restarts_finalized() {
     let At20 { mut r, bs, keys } = at_slot_20(Costs::default(), &[]);
     let n0 = r.core.chain().store().writes.len();
     r.core.pass();
+    let export = r.core.chain().finalized_record().unwrap().unwrap().encode();
     let notes = r.notes.lock().unwrap().clone();
     let Note::Proposed { root: own, .. } = turn(&notes, 20) else { panic!("{notes:?}") };
     let log = r.core.chain().store().clone();
@@ -463,6 +617,12 @@ fn a_crash_after_any_write_of_the_held_pass_restarts_finalized() {
         assert_eq!((tree.head(), tree.get(&next).map(|h| h.record.parent)), (next, Some(head)), "it goes on {at}");
         assert_eq!(back.core.choice().unwrap().fc().finalized(), epoch_6(&bs), "{at}");
         assert_eq!(tree.base().root, bs[7].root(), "the engine's base at slot 21 {at}");
+        assert_eq!(back.core.chain().finalized_record().unwrap().unwrap().encode(), export, "{at}");
+        assert_eq!(read_record(&mut back.core).as_deref(), Some(export.as_slice()), "{at}");
+        let current = snapshot(back.core.chain());
+        let page = evidence(&mut back.core, current, bs[7].block.header.height, 2).unwrap();
+        assert_eq!(page.record, export, "{at}");
+        assert_eq!(page.blocks, [bs[7].block.encode(), bs[8].block.encode()], "{at}");
     }
 }
 

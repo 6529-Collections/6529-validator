@@ -584,7 +584,7 @@ pub fn parse(code: u16, body: &Value) -> Result<Body, Reject> {
     Ok(Body { id: id0, version: num(1)? as u32, change })
 }
 pub fn check(code: u16, body: &Value, h: &TxHeader, rules: &Rules) -> Result<(), Reject> {
-    if !matches!(rules.version, 19 | 20) || h.rule_version != rules.version || !rules.network() {
+    if !matches!(rules.joint_version(), 19 | 20) || h.rule_version != rules.version || !rules.network() {
         return Err(Reject::new(codes::UNKNOWN_VERSION));
     }
     if code == ACT {

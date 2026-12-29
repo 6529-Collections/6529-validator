@@ -14,6 +14,7 @@ use chain_state::{keys, randao, state::check_entry, Entries, StateError, StatePr
 use chain_tx::{
     block::HEADER_VERSION,
     hash::{keccak256_parts, Abi, B32, ZERO32},
+    rules::joint_version,
     schedule::{schedule_root, Schedule},
 };
 
@@ -348,7 +349,7 @@ fn first_at(
     present(parent, p, &keys::finality())?;
     let current_slot = slot(schedule, network, p)?;
     let rule = p.fields.rule_version;
-    if !matches!(rule, 19 | 20) {
+    if !matches!(chain_tx::rules::joint_version(rule), 19 | 20) {
         return None;
     }
     let finality = typed::get::<Finality, _>(&Rows(vec![p]), &keys::finality()).ok()?.finalized;
@@ -924,7 +925,7 @@ pub(crate) mod issuance {
         use chain_tx::champion_keys::{CHAMPION_SWITCH_MS, CHAMPION_TERM_MS, LIST_WINDOW_SLOTS};
         if !schedule.check().is_empty()
             || parent.root == ZERO32
-            || !matches!(parent.rule_version, 19 | 20)
+            || !matches!(joint_version(parent.rule_version), 19 | 20)
             || schedule.epoch(trigger)?.checked_add(2)? != epoch
         {
             return None;
@@ -963,6 +964,62 @@ pub(crate) mod issuance {
         Some(Policy { binding, seats, threshold })
     }
 
+    // A counted ballot also checks that the principal number space agrees
+    // with the completed import. Use a fixed synthetic cut on that clock.
+    #[cfg(feature = "test-clock")]
+    pub(crate) fn counted_schedule() -> &'static Schedule {
+        static COUNTED: std::sync::OnceLock<Schedule> = std::sync::OnceLock::new();
+        COUNTED.get_or_init(|| {
+            let cut = chain_tx::hash::keccak256(b"6529 synthetic numbered Champion identities");
+            let waves = chain_tx::hash::keccak256(b"6529 synthetic Champion waves");
+            with_files(cut, waves)
+        })
+    }
+
+    #[cfg(feature = "test-clock")]
+    pub(crate) fn with_files(cut: B32, waves: B32) -> Schedule {
+        use chain_tx::{
+            actions,
+            schedule::{rule_entry_with_import, Entry},
+        };
+        let first = actions::clock_genesis();
+        let ordinary = actions::calendar(&first);
+        let mut rows = ordinary.entries().to_vec();
+        let before = Schedule::action_clock(rows[..5].to_vec());
+        rows[5] = rule_entry_with_import(&before, 6, Some(first.issuance_start_day + 5), cut).unwrap();
+        for (i, row) in rows.iter_mut().enumerate().skip(6) {
+            if let Some((_, value)) =
+                row.params.iter_mut().find(|(k, _)| *k == chain_tx::params::WAVES_IMPORT_FILE_HASH)
+            {
+                *value = waves.to_vec();
+            }
+            if let Some((_, value)) = row.params.iter_mut().find(|(k, _)| *k == chain_tx::params::IMPORT_FILE_HASH) {
+                *value = cut.to_vec();
+            }
+            *row = Entry::new(i as u32 + 1, row.params.clone(), row.activation_slot, row.activation_time_ms);
+        }
+        let counted = Schedule::action_clock(rows);
+        assert!(counted.check().is_empty(), "{:?}", counted.check());
+        counted
+    }
+
+    // Admit only complete, independently reconstructed trial calendars.
+    #[cfg(feature = "test-clock")]
+    fn rehearsal(schedule: &Schedule, slot: u64) -> bool {
+        use chain_tx::actions;
+        static EXPECTED: std::sync::OnceLock<Schedule> = std::sync::OnceLock::new();
+        let exact = EXPECTED.get_or_init(|| actions::calendar(&actions::clock_genesis()));
+        static STORE: std::sync::OnceLock<Schedule> = std::sync::OnceLock::new();
+        (schedule.entries() == exact.entries()
+            || schedule.entries() == counted_schedule().entries()
+            || schedule.entries()
+                == crate::handlers::champion_governance::clock_drafts::imports::files().clock.entries()
+            || (schedule.rules_at(slot).is_some_and(actions::store_profile)
+                && schedule.entries() == STORE.get_or_init(actions::store_calendar).entries()))
+            && schedule.rules_at(slot).is_some_and(actions::active)
+            && schedule.check().is_empty()
+    }
+
     // The selected Network schedule authenticates activation. A grant has
     // no say in when a rule starts. Pin the carried prefix, parameter
     // commitment and profile independently of every statement version.
@@ -976,8 +1033,12 @@ pub(crate) mod issuance {
         let active = schedule.activated(slot);
         let last = active.last()?;
         let rules = schedule.rules_at(slot)?;
+        #[cfg(feature = "test-clock")]
+        if rehearsal(schedule, slot) {
+            return Some(());
+        }
         if rules.network_id != NETWORK_ID_CHAIN_1
-            || !matches!(rules.version, 19 | 20)
+            || !matches!(rules.joint_version(), 19 | 20)
             || !rules.champion_keys()
             || last.rule_version != rules.version
             || slot < last.activation_slot
@@ -1022,11 +1083,10 @@ pub(crate) mod issuance {
     // This does not authorize a grant, a re-share or an action.
     fn trusted_policy(s: &Schedule, p: Checkpoint, trigger: u64, epoch: u64) -> Option<Policy> {
         let tip = s.slot_at_ms(p.time_ms)?;
-        if !matches!(p.rule_version, 19 | 20)
-            || p.network != chain_tx::ids::NETWORK_ID_CHAIN_1
-            || p.height == 0
-            || trigger > tip
-        {
+        let network = chain_tx::ids::NETWORK_ID_CHAIN_1;
+        #[cfg(feature = "test-clock")]
+        let network = if rehearsal(s, tip) { chain_tx::actions::NET } else { network };
+        if !matches!(joint_version(p.rule_version), 19 | 20) || p.network != network || p.height == 0 || trigger > tip {
             return None;
         }
         registered(s, tip)?;
@@ -1059,7 +1119,18 @@ pub(crate) mod issuance {
     // Only the shipped, non-dormant activation can authorize this profile.
     fn certificate_carried(s: &Schedule, p: Checkpoint) -> Option<()> {
         use chain_tx::{schedule::decode_schedule_file, versions};
-        if !matches!(p.rule_version, 19 | 20) || (19..=p.rule_version).any(versions::dormant) || !s.check().is_empty() {
+        #[cfg(feature = "test-clock")]
+        {
+            let slot = s.slot_at_ms(p.time_ms)?;
+            if rehearsal(s, slot) {
+                let rules = s.rules_at(slot)?;
+                return (p.network == rules.network_id && p.rule_version == rules.version).then_some(());
+            }
+        }
+        if !matches!(joint_version(p.rule_version), 19 | 20)
+            || (19..=p.rule_version).any(versions::dormant)
+            || !s.check().is_empty()
+        {
             return None;
         }
         let carried = decode_schedule_file(include_bytes!("../../../../chain-node/release/schedule.bin")).ok()?;
@@ -1276,7 +1347,7 @@ pub(crate) mod issuance {
                     First { anchor_height: p.height, ..b.clone() },
                     First { draw_root: ZERO32, ..b.clone() },
                     First { network: ZERO32, ..b.clone() },
-                    First { rule: 20, ..b.clone() },
+                    First { rule: chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION, ..b.clone() },
                 ] {
                     assert!(matches_profile(s, p, &bad, b.policy).is_none());
                 }
@@ -1294,7 +1365,7 @@ pub(crate) mod issuance {
                 assert_eq!(profile(at(d.first_attempt_slot + 1)), Some(d.policy));
                 for bad in [
                     Checkpoint { rule_version: 18, ..p },
-                    Checkpoint { rule_version: 20, ..p },
+                    Checkpoint { rule_version: chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION, ..p },
                     Checkpoint { network: ZERO32, ..p },
                     Checkpoint { root: ZERO32, ..p },
                     Checkpoint { height: 0, ..p },
@@ -1353,8 +1424,18 @@ pub(crate) mod issuance {
             assert_eq!(certificate_carried(&shipped, p), authorized.then_some(()));
             let mut rows = original[..19].to_vec();
             let day = 86_400_000;
-            let next_slot = at + day / u64::from(shipped.rules_at(at).unwrap().slot_ms);
-            let next_time = row.activation_time_ms + day;
+            // Even an otherwise valid action row, with all its exact
+            // parameter commitments, cannot choose its own activation.
+            let later = original.last().unwrap().activation_time_ms + day;
+            let slot = shipped.slot_at_ms(later).unwrap();
+            let mut local = rows.clone();
+            local.push(Entry::new(20, versions::entry_params(20).unwrap(), slot, later));
+            let candidate = Schedule::new(local, NET);
+            assert!(candidate.check().is_empty());
+            assert!(chain_tx::actions::active(candidate.rules_at(slot).unwrap()));
+            assert_eq!(registered(&candidate, slot), Some(()));
+            let unshipped = Checkpoint { rule_version: 20, time_ms: later, ..p };
+            assert_eq!(certificate_carried(&candidate, unshipped), None);
             if let Some(next) = original.get(19) {
                 let tip = Checkpoint { rule_version: 20, time_ms: next.activation_time_ms, ..p };
                 let released = versions::entry_params(20).is_some() || versions::SWITCH_SCHEDULABLE;
@@ -1362,21 +1443,25 @@ pub(crate) mod issuance {
                     certificate_carried(&shipped, tip),
                     (authorized && released && !versions::dormant(20)).then_some(())
                 );
-            } else if chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION == 20 {
+            } else {
+                let slots = day / u64::from(shipped.rules_at(at).unwrap().slot_ms);
+                let (next_slot, next_time) = chain_tx::schedule::rows_to_switch(&mut rows, slots);
                 let mut r = shipped.rules_at(at).unwrap().clone();
-                r.min_tx_rule_version = 20;
+                r.min_tx_rule_version = chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
                 r.issuance_start_day = (next_time / day) as u32;
                 r.currency_asset = chain_tx::ids::asset_6529();
                 let params = [0x0601, 0x0902, chain_tx::params::CURRENCY_ASSET]
                     .into_iter()
                     .map(|k| (k, r.param(k).unwrap()))
                     .collect();
-                rows.push(Entry::new(20, params, next_slot, next_time));
+                rows.push(Entry::new(chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION, params, next_slot, next_time));
                 let proposed = Schedule::new(rows, NET);
-                assert_eq!(
-                    certificate_carried(&proposed, Checkpoint { rule_version: 20, time_ms: next_time, ..p }),
-                    None
-                );
+                let tip = Checkpoint {
+                    rule_version: chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION,
+                    time_ms: next_time,
+                    ..p
+                };
+                assert_eq!(certificate_carried(&proposed, tip), None);
             }
             let mut changed = original[..19].to_vec();
             changed[17].program_ids_root[0] ^= 1;
@@ -1458,7 +1543,7 @@ pub(crate) mod issuance {
                     Checkpoint { network: ZERO32, ..at },
                     Checkpoint { root: ZERO32, ..at },
                     Checkpoint { rule_version: 18, ..at },
-                    Checkpoint { rule_version: 20, ..at },
+                    Checkpoint { rule_version: chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION, ..at },
                     Checkpoint { time_ms: at.time_ms + 1, ..at },
                 ] {
                     assert!(trusted_policy(b.schedule, p, old.trigger_slot, old.draw_epoch).is_none());
@@ -1486,7 +1571,8 @@ pub(crate) mod issuance {
                 assert_eq!((plan.seats, plan.threshold), (32, 22));
                 assert_ne!(plan.binding, ZERO32);
                 assert_eq!(trusted_policy(b.schedule, b.parent, old.trigger_slot, old.draw_epoch), Some(plan));
-                let unregistered = Checkpoint { rule_version: 20, ..b.parent };
+                let unregistered =
+                    Checkpoint { rule_version: chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION, ..b.parent };
                 assert!(trusted_policy(b.schedule, unregistered, old.trigger_slot, old.draw_epoch).is_none());
                 let list = List(old.draw_day, old.draw_root, b.prior_entries.to_vec());
                 let read = |l: &List, p, at| {
@@ -1631,10 +1717,10 @@ mod conflicts {
         duties: &Duties,
     ) -> Result<bool, Fail> {
         if cx.block.cycle_day() != Some(day)
-            || !matches!((draw.rule, cx.params.rules.version), (19, 19 | 20) | (20, 20))
+            || !matches!((joint_version(draw.rule), cx.params.rules.joint_version()), (19, 19 | 20) | (20, 20))
             || cx.header.rule_version != cx.params.rules.version
             || cx.params.rules.network_id != draw.network
-            || !matches!(draw.rule, 19 | 20)
+            || !matches!(joint_version(draw.rule), 19 | 20)
             || !cx.params.rules.champion_keys()
             || !cx.params.network()
         {

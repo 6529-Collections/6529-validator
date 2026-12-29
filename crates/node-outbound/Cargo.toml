@@ -1,7 +1,7 @@
 [package]
 name = "node-outbound"
-version = "0.31.18"
-description = "Every outbound HTTP call of the node (docs/node/ARCHITECTURE.md): the route per server (direct, or through the built-in Tor client), HTTP over Arti streams with DNS through the exit and isolation per server, the eth crate's Transport, the compare crate's Fetcher, and the comparison with 6529.io"
+version = "0.31.21"
+description = "The validator's HTTP transport, Tor routing policy and HTTPS downloads"
 edition.workspace = true
 # eth's: ethverify's pinned alloy crates require Rust 1.94.1.
 rust-version = "1.94.1"
@@ -23,7 +23,7 @@ test-feed = []
 # Lane tor-eth owns this crate (ARCHITECTURE.md, "Lane ownership").
 [dependencies]
 node-api = { path = "../node-api" }
-compare = { path = "../compare" }
+compare = { path = "../compare", default-features = false }
 eth = { path = "../eth" }
 p2p = { path = "../p2p" }
 protocol = { path = "../protocol" }
@@ -39,6 +39,8 @@ tokio = { version = "=1.54.1", features = ["sync", "io-util"] }
 ureq = { version = "=3.4.2", default-features = false, features = ["rustls", "gzip"] }
 
 [dev-dependencies]
+# Historical report and routing fixtures use the standalone reader.
+compare = { path = "../compare", features = ["analysis"] }
 tokio = { version = "=1.54.1", features = ["rt-multi-thread", "macros", "net", "time", "sync", "io-util"] }
 # The gzip bombs of the body-limit tests (security review H1); the version
 # ureq's gzip decoding already pins.

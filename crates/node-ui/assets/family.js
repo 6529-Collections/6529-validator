@@ -1,3 +1,4 @@
+import { tr } from "./language.js";
 // The family pack (0.31.7): up to five accounts on one validator, each with
 // its own key here. Where this computer's keys
 // serve two or more accounts the node lists them (StatusSnapshot.accounts,
@@ -226,7 +227,7 @@ export function allNote(V) {
   const f = V && V.family;
   if (!f || !f.all) return null;
   return h("div.flash", { role: "status" }, h("div.wrap", icon("info", "g"),
-    h("span", h("b", `This page shows ${f.name}${f.named ? ` (${short(f.address)})` : ""}.`), " All identities is chosen; pick an identity in the switch to see another.")));
+    h("span", h("b", tr`This page shows ${f.name}${f.named ? ` (${short(f.address)})` : ""}.`), tr(" All identities is chosen; pick an identity in the switch to see another."))));
 }
 
 // Account and Identity show this computer's account on the 6529 chain
@@ -242,7 +243,7 @@ export function chainNote(S, wallet) {
   if (p !== ALL && shown && same(shown.address, p)) return null;
   const n = nameOf(S, wallet);
   return h("div.flash", { role: "status" }, h("div.wrap", icon("info", "g"),
-    h("span", h("b", `This page shows ${n.name}${n.named ? ` (${short(wallet)})` : ""} on the 6529 chain.`), " The switch picks the identity for Today, Keys and History, and for the 6529 wallets on every page.")));
+    h("span", h("b", tr`This page shows ${n.name}${n.named ? ` (${short(wallet)})` : ""} on the 6529 chain.`), tr(" The switch picks the identity for Today, Keys and History, and for the 6529 wallets on every page."))));
 }
 
 // An account's day in a word or two, for the switch: signed,
@@ -251,21 +252,21 @@ export function dayWord(S, address) {
   const V = lens(S, address);
   const st = V.status;
   let d;
-  try { d = derive(V); } catch (_) { return { tone: "wait", word: "Not known yet" }; }
-  if (st.day && st.day.signed) return { tone: "ok", word: "Signed" };
+  try { d = derive(V); } catch (_) { return { tone: "wait", word: tr("Not known yet") }; }
+  if (st.day && st.day.signed) return { tone: "ok", word: tr("Signed") };
   const from = d.from;
   const now = S.now ? S.now() : st.now_unix;
   switch (d.state) {
-    case "authorized": return { tone: "wait", word: from != null ? `From ${relDay(from, now) === "tomorrow" ? "tomorrow" : dayDate(from)}` : "Authorized" };
-    case "empty": return { tone: "bad", word: "Not authorized" };
-    case "nokey": return { tone: "bad", word: "No key yet" };
-    case "ended": return { tone: "wait", word: "Stopped" };
-    case "excluded": return { tone: "bad", word: "Excluded" };
-    case "grantchanged": return { tone: "bad", word: "Authorization changed" };
-    case "elsewhere": return { tone: "bad", word: "Stopped here" };
-    case "notcounted": case "notgranted": return { tone: "bad", word: "Not counted" };
-    case "missed": return { tone: "bad", word: "Didn't sign" };
-    default: return { tone: "wait", word: "Not signed yet" };
+    case "authorized": return { tone: "wait", word: from != null ? tr`From ${relDay(from, now) === "tomorrow" ? "tomorrow" : dayDate(from)}` : tr("Authorized") };
+    case "empty": return { tone: "bad", word: tr("Not authorized") };
+    case "nokey": return { tone: "bad", word: tr("No key yet") };
+    case "ended": return { tone: "wait", word: tr("Stopped") };
+    case "excluded": return { tone: "bad", word: tr("Excluded") };
+    case "grantchanged": return { tone: "bad", word: tr("Authorization changed") };
+    case "elsewhere": return { tone: "bad", word: tr("Stopped here") };
+    case "notcounted": case "notgranted": return { tone: "bad", word: tr("Not counted") };
+    case "missed": return { tone: "bad", word: tr("Didn't sign") };
+    default: return { tone: "wait", word: tr("Not signed yet") };
   }
 }
 
@@ -280,7 +281,7 @@ export function allWords(S) {
   const days = list.map((a) => ({ a, n: nameOf(S, a.address), w: dayWord(S, a.address) }));
   const signed = days.filter((x) => x.w.tone === "ok").length;
   const rest = days.filter((x) => x.w.tone !== "ok").map((x) => `${x.n.name} ${x.w.word.charAt(0).toLowerCase()}${x.w.word.slice(1)}`);
-  if (!rest.length) return `All ${signed} signed`;
+  if (!rest.length) return tr`All ${signed} signed`;
   return [signed ? `${signed} signed` : null, ...rest].filter(Boolean).join(", ");
 }
 
@@ -294,7 +295,7 @@ export function accountSwitch(S, o) {
   const p = picked(S);
   const all = p === ALL;
   const cur = all ? null : nameOf(S, p);
-  const label = all ? "All identities" : cur.name;
+  const label = all ? tr("All identities") : cur.name;
   const full = list.length >= MAX_ACCOUNTS;
   const row = (a) => {
     const n = nameOf(S, a.address);
@@ -304,20 +305,20 @@ export function accountSwitch(S, o) {
       avatar(n), h("span.anm", h("b", n.name), n.named ? h("span.ad", short(a.address)) : null),
       h("span", { class: `ast ${w.tone}` }, dot(w.tone), w.word));
   };
-  const menu = h("div", { class: `acctmenu${o.open ? " open" : ""}`, id: "acctmenu", role: "menu", "aria-label": "Identities on this computer" },
-    h("div.amhead", h("span.label", "Identities on this computer")),
+  const menu = h("div", { class: `acctmenu${o.open ? " open" : ""}`, id: "acctmenu", role: "menu", "aria-label": tr("Identities on this computer") },
+    h("div.amhead", h("span.label", tr("Identities on this computer"))),
     list.map(row),
     h("hr.menusep"),
     h("button", { type: "button", class: `arow all${all ? " on" : ""}`, role: "menuitemradio", "aria-checked": all ? "true" : "false", onclick: () => o.choose(ALL) },
-      h("span.av.all", { "aria-hidden": "true" }, icon("accounts", "gi")), h("span.anm", h("b", "All identities"), h("span.sub", allWords(S)))),
+      h("span.av.all", { "aria-hidden": "true" }, icon("accounts", "gi")), h("span.anm", h("b", tr("All identities")), h("span.sub", allWords(S)))),
     h("hr.menusep"),
     full
-      ? [h("span.arow.add.off", { role: "menuitem", "aria-disabled": "true" }, h("span.av.add", { "aria-hidden": "true" }, icon("plus", "gi")), h("span.anm", h("b", "Add another identity")), headCount(list.length)),
+      ? [h("span.arow.add.off", { role: "menuitem", "aria-disabled": "true" }, h("span.av.add", { "aria-hidden": "true" }, icon("plus", "gi")), h("span.anm", h("b", tr("Add another identity"))), headCount(list.length)),
         h("p.capwhy", fullWords(list.length, " in Keys"))]
-      : h("a.arow.add", { href: "/keys/add-account", "data-nav": "", role: "menuitem" }, h("span.av.add", { "aria-hidden": "true" }, icon("plus", "gi")), h("span.anm", h("b", "Add another identity")), h("span.acount", countWords(list.length))));
+      : h("a.arow.add", { href: "/keys/add-account", "data-nav": "", role: "menuitem" }, h("span.av.add", { "aria-hidden": "true" }, icon("plus", "gi")), h("span.anm", h("b", tr("Add another identity"))), h("span.acount", countWords(list.length))));
   const btnEl = h("button", { type: "button", class: "acctsw", "aria-haspopup": "menu", "aria-controls": "acctmenu", "aria-expanded": o.open ? "true" : "false",
-    title: all ? "All identities" : cur.named ? `${cur.name}, ${short(p)}` : short(p),
-    "aria-label": `Identity: ${all ? "All identities" : cur.named ? `${cur.name}, ${short(p)}` : short(p)}. Switch identity`, onclick: o.toggle },
+    title: all ? tr("All identities") : cur.named ? `${cur.name}, ${short(p)}` : short(p),
+    "aria-label": tr`Identity: ${all ? "All identities" : cur.named ? `${cur.name}, ${short(p)}` : short(p)}. Switch identity`, onclick: o.toggle },
   all ? h("span.av.all", { "aria-hidden": "true" }, icon("accounts", "gi")) : avatar(cur), h("span.aname", label), icon("caret", "caret"));
   return h("div.acctwrap", btnEl, menu);
 }
@@ -397,13 +398,13 @@ export function fivePlaces(S, o = {}) {
   // o.centre: the day's words in the middle instead (All accounts):
   // {top, big, sub}. Past the most: "6 here", "1 over the most".
   const over = n > MAX_ACCOUNTS;
-  const c = o.centre || { top: o.removing ? "Afterwards" : null, big: over ? `${n} here` : `${n} of ${MAX_ACCOUNTS}`, sub: over ? `${n - MAX_ACCOUNTS} over the most` : "identities here" };
+  const c = o.centre || { top: o.removing ? "Afterwards" : null, big: over ? tr`${n} here` : tr`${n} of ${MAX_ACCOUNTS}`, sub: over ? tr`${n - MAX_ACCOUNTS} over the most` : "identities here" };
   const centre = [c.top ? s("text", { x: cx, y: cy - 26, "text-anchor": "middle", class: "fp-sub" }, c.top) : null,
     s("text", { x: cx, y: cy + 10, "text-anchor": "middle", class: o.centre ? "fp-big fp-day" : "fp-big" }, c.big),
     c.sub ? s("text", { x: cx, y: cy + 34, "text-anchor": "middle", class: "fp-sub" }, c.sub) : null];
   const said = o.centre ? [c.big, c.sub].filter(Boolean).join(", ")
-    : over ? `${n} identities on this computer, ${n - MAX_ACCOUNTS} over the most${o.removing ? ", after the removal" : ""}`
-      : `${n} of ${MAX_ACCOUNTS} identities on this computer${o.adding ? ", with the new one" : ""}${o.removing ? " after the removal" : ""}`;
+    : over ? tr`${n} identities on this computer, ${n - MAX_ACCOUNTS} over the most${o.removing ? ", after the removal" : ""}`
+      : tr`${n} of ${MAX_ACCOUNTS} identities on this computer${o.adding ? ", with the new one" : ""}${o.removing ? " after the removal" : ""}`;
   return s("svg", { class: "fpring", viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": said }, parts, words, centre);
 }
 
@@ -422,41 +423,41 @@ export function allToday(S, A) {
   const one = (r) => (r.w.word.startsWith("From ") ? `${r.nm.name} starts ${r.w.word.slice(5)}.` : `${r.nm.name}: ${lower(r.w.word)}.`);
   const lead = !rest.length ? `All ${rows.length} identities signed.` : signed ? `${signed === 1 ? "1 identity" : `${signed} identities`} signed.` : "No identity signed yet.";
   const h1 = [lead, ...(rest.length > 2 ? [`${rest.length} more haven't signed yet.`] : rest.map(one))].join(" ");
-  const lede = !signed ? null : signed === 1 ? "Its signature counts toward the day's agreement." : signed === 2 ? "Both signatures count toward the day's agreement." : `All ${signed} signatures count toward the day's agreement.`;
+  const lede = !signed ? null : signed === 1 ? tr("Its signature counts toward the day's agreement.") : signed === 2 ? tr("Both signatures count toward the day's agreement.") : tr`All ${signed} signatures count toward the day's agreement.`;
   // The network's day, from the first account's view of it.
   let agreed = false;
   try { const d = derive(rows[0].V); const c = d.rec && (d.rec.certificate || null); agreed = !!(c && c.level === "STRONG"); } catch (_) { /* said as being signed */ }
   const bad = rest.find((r) => r.w.tone === "bad");
-  const act = bad ? h("div.btns", btn(`See ${bad.nm.name}`, { cls: "btn-primary", arrow: true, on: () => { pick(bad.a.address); A.rerender(); } })) : h("p.nothing", icon("checkc", "g"), h("span", "Nothing to do."));
+  const act = bad ? h("div.btns", btn(tr`See ${bad.nm.name}`, { cls: "btn-primary", arrow: true, on: () => { pick(bad.a.address); A.rerender(); } })) : h("p.nothing", icon("checkc", "g"), h("span", tr("Nothing to do.")));
   const later = rest.filter((r) => r.w.word.startsWith("From ")), tomorrow = later.length && later.every((r) => r.w.word === "From tomorrow");
-  const fig = fivePlaces(S, { centre: { top: dayDate(n), big: `${signed} signed`, sub: later.length ? `${later.length} from ${tomorrow ? "tomorrow" : "a later day"}` : rest.length ? `${rest.length} not yet` : null } });
-  const head = ["Identity", "TDH", "Key", "Today", "Last 7 days"];
+  const fig = fivePlaces(S, { centre: { top: dayDate(n), big: tr`${signed} signed`, sub: later.length ? tr`${later.length} from ${tomorrow ? "tomorrow" : "a later day"}` : rest.length ? tr`${rest.length} not yet` : null } });
+  const head = [tr("Identity"), "TDH", tr("Key"), tr("Today"), tr("Last 7 days")];
   const line = (r) => {
     const k = r.V.status.keys[0];
     const week = keyDaysOf(r.V, n);
     return h("button.arow3", { type: "button", onclick: () => { pick(r.a.address); A.rerender(); } },
       h("span.acell", avatar(r.nm), h("span.anm", h("b", r.nm.name), r.nm.named ? h("span.ad", short(r.a.address)) : null)),
       h("span.tnum", r.a.tdh != null ? fmt(r.a.tdh) : "–"),
-      h("span", k ? keycode(k.key.pubkey) : "No key here"),
+      h("span", k ? keycode(k.key.pubkey) : tr("No key here")),
       h("span", { class: `ast ${r.w.tone}` }, dot(r.w.tone), r.w.word),
       h("span.week", week),
       h("span.go", icon("arrow", "")));
   };
   const card = h("div.card.acctcard",
-    h("div.spread", h("span.label.m0", `Identities on ${O.this}`), h("span.cap", countWords(rows.length))),
+    h("div.spread", h("span.label.m0", tr`Identities on ${O.this}`), h("span.cap", countWords(rows.length))),
     h("div.atable", h("div.ahead", head.map((x) => h("span", x)), h("span")), rows.map(line)),
-    h("p.cap.mt12", `Everyone who uses ${O.this} sees these identities. Only each identity's own wallet can authorize its key.`));
+    h("p.cap.mt12", tr`Everyone who uses ${O.this} sees these identities. Only each identity's own wallet can authorize its key.`));
   const main = h("main#main.anim", { tabindex: "-1" }, h("div.wrap",
     h("section.hero.act-first",
       h("div.htext",
-        h("div.eyebrow.rise", { "data-answer": "" }, h("span.label", "Today")),
-        h("p.signedline.rise", { "data-answer": "" }, icon(agreed ? "checkc" : "ring", "g"), h("span", agreed ? `${dayDate(n)} is agreed.` : `${dayDate(n)} is being signed.`)),
+        h("div.eyebrow.rise", { "data-answer": "" }, h("span.label", tr("Today"))),
+        h("p.signedline.rise", { "data-answer": "" }, icon(agreed ? "checkc" : "ring", "g"), h("span", agreed ? tr`${dayDate(n)} is agreed.` : tr`${dayDate(n)} is being signed.`)),
         h("h1.display.rise.d1", { "data-answer": "" }, h1),
         lede ? h("p.lede.rise.d2", { "data-answer": "" }, lede) : null,
-        h("div.rise.d3.hbody", h("div", { "data-answer": "" }, act), h("div.btns.mt16", btn("See the certificate", { href: "/certificate", arrow: true, cls: "btn-ghost" })))),
-      h("figure.figure.hfig", fig, h("figcaption.cap", `Each part is one identity's key. ${O.This} runs up to ${MAX_ACCOUNTS}.`))),
+        h("div.rise.d3.hbody", h("div", { "data-answer": "" }, act), h("div.btns.mt16", btn(tr("See the certificate"), { href: "/certificate", arrow: true, cls: "btn-ghost" })))),
+      h("figure.figure.hfig", fig, h("figcaption.cap", tr`Each part is one identity's key. ${O.This} runs up to ${MAX_ACCOUNTS}.`))),
     h("section.acctsec", card)));
-  return { top: { on: "home" }, main, tab: "home", title: "Today" };
+  return { top: { on: "home" }, main, tab: "home", title: tr("Today") };
 }
 // An account's last 7 days, as its Today card draws them.
 function keyDaysOf(V, n) {
@@ -471,7 +472,7 @@ function keyDaysOf(V, n) {
 // How many accounts are here against the most for one computer: "3 of 5",
 // or past it (set up by hand before 0.31.7) "6 here, 1 over the most".
 export function countWords(n) {
-  return n > MAX_ACCOUNTS ? `${n} here, ${n - MAX_ACCOUNTS} over the most` : `${n} of ${MAX_ACCOUNTS}`;
+  return n > MAX_ACCOUNTS ? tr`${n} here, ${n - MAX_ACCOUNTS} over the most` : tr`${n} of ${MAX_ACCOUNTS}`;
 }
 // The count beside a heading or the switch's Add row: "3 of 5"; past the
 // most none, as the words under it start with "6 here, 1 over the most".
@@ -484,7 +485,7 @@ function headCount(n, tag = "span.acount") {
 export function fullWords(n, where = "") {
   const remove = n - MAX_ACCOUNTS + 1;
   const first = n > MAX_ACCOUNTS ? `${countWords(n)} for one computer.` : `${MAX_ACCOUNTS} is the most for one computer.`;
-  return `${first} To add one, remove ${remove === 1 ? "another" : `${remove} others`}${where}. An identity whose wallet hasn't signed yet holds its place too.`;
+  return tr`${first} To add one, remove ${remove === 1 ? "another" : `${remove} others`}${where}. An identity whose wallet hasn't signed yet holds its place too.`;
 }
 
 export function accountsCard(S, A) {
@@ -501,11 +502,11 @@ export function accountsCard(S, A) {
       avatar(n), h("span.anm", h("b", n.name, on ? h("span.sel", " · shown") : null), n.named ? h("span.ad", short(a.address)) : null)));
   };
   return h("div.card.acctsmall.mt16",
-    h("div.spread", h("span.label.m0", "Identities on this computer"), headCount(list.length, "span.cap")),
+    h("div.spread", h("span.label.m0", tr("Identities on this computer")), headCount(list.length, "span.cap")),
     h("ul.alist", list.map(row)),
-    h("p.small.mt12", `${O.This} also signs for ${others} other ${others === 1 ? "identity" : "identities"}.`),
+    h("p.small.mt12", tr`${O.This} also signs for ${others} other ${others === 1 ? "identity" : "identities"}.`),
     full ? h("p.small", fullWords(list.length))
-      : h("div.btns.mt12", btn("Add another identity", { href: "/keys/add-account", cls: "btn-sm btn-ghost", icon: "plus" })));
+      : h("div.btns.mt12", btn(tr("Add another identity"), { href: "/keys/add-account", cls: "btn-sm btn-ghost", icon: "plus" })));
 }
 
 // Keys with one account: its one way in to adding another, and nothing
@@ -516,7 +517,7 @@ export function addLink(S) {
   // Not before this computer's own account is authorized (no account yet).
   if (!S.status.account && !S.status.keys.some((k) => k.granted_for)) return null;
   if (!S.session || S.session.mode !== "node") return null;
-  return h("p.small.mt16.addacct", h("a", { href: "/keys/add-account", "data-nav": "" }, "Add another identity ", icon("arrow", "g")));
+  return h("p.small.mt16.addacct", h("a", { href: "/keys/add-account", "data-nav": "" }, tr("Add another identity "), icon("arrow", "g")));
 }
 
 const mainOf = (...kids) => h("main#main.anim", { tabindex: "-1" }, h("div.wrap", kids));
@@ -539,7 +540,7 @@ export function removePage(S0, A, address) {
   const keys = st.keys.filter((k) => ids.some((id) => same(id, k.key.key_id)));
   const elsewhere = ((S.keys && S.keys.account_keys) || []).length;
   const signed = !!(st.day && st.day.signed);
-  const when = signed ? `From ${dayDate(st.today + 1)}` : "From today";
+  const when = signed ? tr`From ${dayDate(st.today + 1)}` : tr("From today");
   const busy = !!S.removing;
   const go = async () => {
     if (busy) return;
@@ -560,31 +561,31 @@ export function removePage(S0, A, address) {
       return A.rerender();
     }
     pick(null);
-    A.flash(`${O.This} no longer signs for ${f.name}.`);
+    A.flash(tr`${O.This} no longer signs for ${f.name}.`);
     A.go("/keys");
   };
   const item = (ic, b, rest) => h("li", icon(ic, `g${ic === "checkc" ? " ok" : ""}`), h("span", h("b", b), ` ${rest}`));
   const main = h("div.card",
-    h("span.label", keys.length === 1 ? "The key it retires" : "The keys it retires"),
+    h("span.label", keys.length === 1 ? tr("The key it retires") : tr("The keys it retires")),
     h("p.small", `${O.This}'s ${keys.length === 1 ? "key" : "keys"} for that identity, `, keys.map((k, i) => [i ? ", " : null, keycode(k.key.pubkey)]), `. ${O.This} never signs with ${keys.length === 1 ? "it" : "them"} again.`),
     h("hr.rule"),
-    h("span.label", "What happens"),
+    h("span.label", tr("What happens")),
     h("ul.list.tight",
-      item("info", `${when} ${O.this} stops signing for ${short(f.address)}.`, elsewhere ? `Its ${elsewhere === 1 ? "other computer keeps" : `${elsewhere} other computers keep`} signing for it.` : "No other computer signs for it, so the identity stops counting toward each day's agreement."),
+      item("info", tr`${when} ${O.this} stops signing for ${short(f.address)}.`, elsewhere ? tr`Its ${elsewhere === 1 ? "other computer keeps" : `${elsewhere} other computers keep`} signing for it.` : tr("No other computer signs for it, so the identity stops counting toward each day's agreement.")),
       // Never read as revoking it: the authorization is the wallet's to
       // change (review, 0.31.7).
-      item("info", "The identity's authorization on the chain doesn't change.", `It still lists ${keys.length === 1 ? "this key" : "these keys"} until the identity's wallet changes it, with Stop in Keys.`),
-      item("checkc", "The identity, its TDH, NFTs and wallets don't change.", "Signatures already made stay in the record."),
-      item("checkc", "It can come back.", `Add it again later: ${O.this} makes a new key, and the identity's wallet authorizes it.`)),
-    h("div.btns.mt16", btn(busy ? "Removing…" : "Remove from this computer", { cls: "btn-danger", on: go, disabled: busy }), h("a.btn.btn-quiet", { href: "/keys", "data-nav": "" }, "Keep it")),
+      item("info", tr("The identity's authorization on the chain doesn't change."), tr`It still lists ${keys.length === 1 ? "this key" : "these keys"} until the identity's wallet changes it, with Stop in Keys.`),
+      item("checkc", tr("The identity, its TDH, NFTs and wallets don't change."), tr("Signatures already made stay in the record.")),
+      item("checkc", tr("It can come back."), tr`Add it again later: ${O.this} makes a new key, and the identity's wallet authorizes it.`)),
+    h("div.btns.mt16", btn(busy ? tr("Removing…") : tr("Remove from this computer"), { cls: "btn-danger", on: go, disabled: busy }), h("a.btn.btn-quiet", { href: "/keys", "data-nav": "" }, tr("Keep it"))),
     S.removeLeft && same(S.removeLeft.address, f.address) ? h("p.small.bad.mt8", { role: "alert" }, S.removeLeft.text) : null);
   // The five places: in the aside on a desk; on a phone first, above the
   // fold, as the add page does.
   const places = () => fivePlaces(S, { removing: f.address });
   const side = h("div.card.fpdesk", h("span.label", O.This), places());
-  const out = mainOf(head(h("span.label", "Keys"), `Remove ${f.name} from ${O.this}.`, `${O.This} retires that identity's ${keys.length === 1 ? "key" : "keys"}. Nobody needs to sign.`),
+  const out = mainOf(head(h("span.label", tr("Keys")), tr`Remove ${f.name} from ${O.this}.`, tr`${O.This} retires that identity's ${keys.length === 1 ? "key" : "keys"}. Nobody needs to sign.`),
     h("section.split.keyssplit", h("div", h("div.fpphone.mb16", { "aria-hidden": "true" }, places()), main), h("aside", side)));
-  return { top: { on: "keys" }, main: out, tab: "keys", title: "Remove an identity" };
+  return { top: { on: "keys" }, main: out, tab: "keys", title: tr("Remove an identity") };
 }
 
 // ---------------------------------------------------------------- Add another account
@@ -595,16 +596,16 @@ export function removePage(S0, A, address) {
 export function addHead(S, plan) {
   const O = machine(S);
   const item = (ic, b, rest) => h("li", icon(ic, "g"), h("span", h("b", b), ` ${rest}`));
-  const inp = h("input.input", { type: "text", id: "acctname", maxlength: "40", autocomplete: "off", spellcheck: "false", placeholder: "For example Sam", value: plan.name || "" });
+  const inp = h("input.input", { type: "text", id: "acctname", maxlength: "40", autocomplete: "off", spellcheck: "false", placeholder: tr("For example Sam"), value: plan.name || "" });
   inp.addEventListener("input", () => { plan.name = inp.value; });
-  return [h("div.card.sharecard2.mb16", h("span.label", `Sharing ${O.this}`),
+  return [h("div.card.sharecard2.mb16", h("span.label", tr`Sharing ${O.this}`),
     h("ul.list.tight",
-      item("eye", "Anyone using this computer sees each identity's", "address, TDH, signing record and history. All of it is public on the network anyway."),
-      item("lock", "Validator keys can't move anything or authorize keys.", "Authorizing a key needs the identity's own wallet."),
-      item("wallet", "A 6529 wallet that signs with this computer's passkey can spend up to its daily limit from here, or all of it while its rules aren't set up.",
-        "Each identity's wallets show only under that identity, but anyone using this computer can pick any identity."),
-      item("key", "Whoever can use this computer controls all its keys.", "They can stop signing or retire a key, and a key they copy to another computer gets its identity excluded."))),
-  h("div.namefield.mb16", h("label.field", { for: "acctname" }, h("span", "A name for it, shown only here")), inp)];
+      item("eye", tr("Anyone using this computer sees each identity's"), "address, TDH, signing record and history. All of it is public on the network anyway."),
+      item("lock", tr("Validator keys can't move anything or authorize keys."), tr("Authorizing a key needs the identity's own wallet.")),
+      item("wallet", tr("A 6529 wallet that signs with this computer's passkey can spend up to its daily limit from here, or all of it while its rules aren't set up."),
+        tr("Each identity's wallets show only under that identity, but anyone using this computer can pick any identity.")),
+      item("key", tr("Whoever can use this computer controls all its keys."), tr("They can stop signing or retire a key, and a key they copy to another computer gets its identity excluded.")))),
+  h("div.namefield.mb16", h("label.field", { for: "acctname" }, h("span", tr("A name for it, shown only here"))), inp)];
 }
 
 // Keeps the name typed on the add page for the account its wallet signed
@@ -624,5 +625,5 @@ export async function keepName(S, plan, address, post) {
 // address, its TDH and the new key, so a wrong wallet is easy to spot.
 export function addedLine(acct, pubkey, address) {
   const tdh = acct && acct.tdh != null ? `${fmt(acct.tdh)} TDH` : null;
-  return h("p.acctline", h("span.mono", short(address)), tdh ? h("span", tdh) : null, pubkey ? h("span", "Key ", keycode(pubkey)) : null);
+  return h("p.acctline", h("span.mono", short(address)), tdh ? h("span", tdh) : null, pubkey ? h("span", tr("Key "), keycode(pubkey)) : null);
 }

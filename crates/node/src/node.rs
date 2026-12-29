@@ -60,7 +60,7 @@ where
     pub compute: C,
     /// Peers.
     pub network: Arc<dyn Network>,
-    /// The comparison with 6529.io, when on.
+    /// Historical comparison port. The validator leaves this unset.
     pub comparator: Option<Arc<dyn Comparator>>,
     /// The 6529 chain's TDH day bridge, when the chain is on: handed each
     /// computed day once, never waited for ([`crate::chain_days`]).
@@ -298,6 +298,9 @@ pub(crate) struct Shared {
     pub after_compute: Mutex<Option<AfterCompute>>,
     /// `StatusSnapshot::power` ([`Node::set_power`]).
     pub power: Mutex<Option<PowerSource>>,
+    /// The Ethereum fork horizon in force ([`Node::set_eth_horizon`]): the
+    /// alerts', the status's and the daily inputs' (`crate::eth_horizon`).
+    pub eth_horizon: node_api::EthHorizon,
     /// The keys the holder retired, as the chain's key ring reads them
     /// ([`Node::chain_retired`]): the settings' retired set at start, and
     /// each key `ControlCommand::RetireKey` puts there; `None` while the
@@ -317,6 +320,12 @@ impl Shared {
 
     pub(crate) fn lock(&self) -> MutexGuard<'_, Core> {
         self.core.lock().unwrap_or_else(|p| p.into_inner())
+    }
+
+    /// The Ethereum fork horizon this node shows at `now`: mainnet's in
+    /// force, none on a devnet (`crate::eth_horizon::on_network`).
+    pub(crate) fn eth_horizon_at(&self, now: u64) -> Option<u64> {
+        crate::eth_horizon::on_network(self.network.kind, &self.eth_horizon, now)
     }
 
     pub(crate) fn is_devnet(&self) -> bool {
@@ -639,7 +648,7 @@ fn reconcile_stopped_keys(core: &mut Core, signer: &dyn node_api::Signer) {
     }
 }
 
-/// Pages of a peer's grant book asked in one catch-up ([`Purpose::GrantBook`]).
+/// Pages of a peer's grant book asked in one catch-up (`Purpose::GrantBook`).
 pub const GRANT_BOOK_PAGES: usize = 64;
 
 /// Peers asked for the exclusion timeline, at most.
@@ -1013,7 +1022,11 @@ impl<D: DataSource, C: Compute<Input = D::Input>> Worker<D, C> {
                 Some(path) => {
                     std::fs::read(path).map_err(|e| Why::BundleFile { path: path.clone(), detail: e.to_string() })?
                 }
-                None => hp.bundle(&agreed.history).map_err(|e| Why::Download { detail: e.to_string() })?,
+                None => hp
+                    .checked_bundle(&agreed.history, &|bytes| {
+                        self.ports.data.check_history_bundle(&agreed.history, &header, bytes)
+                    })
+                    .map_err(|e| Why::Download { detail: e.to_string() })?,
             };
             self.walk_on(seq)?;
             self.join_stage(Walk::Checking { day, bytes: bundle.len() as u64 }, seq);
@@ -1910,20 +1923,20 @@ impl<D: DataSource, C: Compute<Input = D::Input>> Worker<D, C> {
     }
 }
 
-/// The longest a walk over peers ([`Job::Join`], [`Job::Lease`],
-/// [`Job::Timeline`]) runs, in real time, before it stops with what it has
+/// The longest a walk over peers (`Job::Join`, `Job::Lease`,
+/// `Job::Timeline`) runs, in real time, before it stops with what it has
 /// (security re-review N1). They run on their own thread, never on the one
 /// that sends sync requests.
 pub const HISTORY_JOB_DEADLINE: Duration = Duration::from_secs(20 * 60);
 
 /// The shortest real time one request of a walk over peers may take through
-/// Tor ([`Job::Join`], [`Job::Lease`], [`Job::Timeline`]): an onion circuit
+/// Tor (`Job::Join`, `Job::Lease`, `Job::Timeline`): an onion circuit
 /// takes seconds to build.
 pub const PEER_WALK_TIMEOUT_TOR: Duration = Duration::from_secs(60);
 /// The shortest real time any other sync request may take through Tor.
 pub const SYNC_TIMEOUT_TOR: Duration = Duration::from_secs(30);
 /// The longest real time one request of the checkpoint chain at connect
-/// ([`Job::Chain`], B93) may take, through Tor too: it should show the
+/// (`Job::Chain`, B93) may take, through Tor too: it should show the
 /// network's newest day within seconds, and a run that comes up short is
 /// tried again within seconds.
 pub const CHAIN_TIMEOUT_MAX: Duration = Duration::from_secs(20);
@@ -2303,6 +2316,7 @@ where
             identity_days: Mutex::new(None),
             after_compute: Mutex::new(None),
             power: Mutex::new(None),
+            eth_horizon: node_api::EthHorizon::default(),
             chain_retired: RwLock::new(chain_retired),
         });
         let node = Node {
@@ -2924,6 +2938,20 @@ where
         *self.shared.power.lock().unwrap_or_else(|p| p.into_inner()) = Some(power);
     }
 
+    /// Where the node reads the Ethereum fork horizon in force at a time
+    /// (`ChainRun::eth_horizon`: the 6529 chain's rule set in force): until
+    /// set, this release's date (`crate::eth_horizon::FALLBACK`).
+    pub fn set_eth_horizon(&self, at: node_api::HorizonAt) {
+        self.shared.eth_horizon.set(at);
+    }
+
+    /// The Ethereum fork horizon this node reads by at Unix time `now`
+    /// ([`Node::set_eth_horizon`]'s, else this release's date): the one its
+    /// status and page show on mainnet.
+    pub fn eth_horizon_in_force(&self, now: u64) -> u64 {
+        self.shared.eth_horizon.at(now)
+    }
+
     /// Whether the newest release list the release check holds leaves the
     /// 6529 chain's backup duty on (`Updates::backup_duty`, P61 8.2): the
     /// proposer asks it at each backup turn (`ChainRun::set_backup_duty`).
@@ -3239,7 +3267,7 @@ where
         n
     }
 
-    /// The days whose comparison with 6529.io is out: handed to its lane and
+    /// The days whose external comparison is out: handed to its lane and
     /// not back yet.
     pub(crate) fn comparing(&self) -> BTreeSet<u32> {
         let f = self.in_flight.lock().unwrap_or_else(|p| p.into_inner());
@@ -3422,7 +3450,14 @@ where
         // A NODE alert may be held, from before this start: the first pass
         // that works ends it.
         let mut node_alert = true;
+        let network = self.shared.network.kind;
+        let mut last_notice_day = None;
         while !stop.load(Ordering::SeqCst) {
+            let now = self.ports.clock.now();
+            let horizon = self.shared.eth_horizon.at(now);
+            if let Some(line) = crate::updates::operator_notice(network, horizon, now, &mut last_notice_day) {
+                tracing::warn!(horizon_unix = horizon, "{line}");
+            }
             match self.tick() {
                 Ok(_) if node_alert => {
                     self.shared.lock().alert_ok("NODE", None, None);

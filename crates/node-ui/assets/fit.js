@@ -1,3 +1,4 @@
+import { tr } from "./language.js";
 // Whether a shared wallet's rules can be met in one transaction (P61 1.9,
 // 5.4; CHAIN-SPEC 1.1, 1.5): the guard on the create and change-rules
 // screens. The rule for changing the members and rules, and a recovery
@@ -220,9 +221,9 @@ export function refusalWords(cls, fit, F) {
   const name = RULE_NAME[cls];
   const most = Math.min(F.maxSignatures, 1 + F.maxCosigners);
   const own = (k) => ((fit.node || []).includes(k) ? NODE_FIGURE : "");
-  if (fit.over.includes("signatures")) return `${name} can need ${fit.signatures} signatures, and one transaction carries at most ${most}. Choose fewer required members.${own("signatures")}`;
-  if (fit.over.includes("bytes")) return `${name} can need more signatures than fit in one transaction. Choose fewer required members, or members whose wallets sign with one Ethereum key.${own("bytes")}`;
-  return `${name} can need more checking than one transaction may take. Choose fewer members, or fewer required members.${own("work")}`;
+  if (fit.over.includes("signatures")) return tr`${name} can need ${fit.signatures} signatures, and one transaction carries at most ${most}. Choose fewer required members.${own("signatures")}`;
+  if (fit.over.includes("bytes")) return tr`${name} can need more signatures than fit in one transaction. Choose fewer required members, or members whose wallets sign with one Ethereum key.${own("bytes")}`;
+  return tr`${name} can need more checking than one transaction may take. Choose fewer members, or fewer required members.${own("work")}`;
 }
 
 // The rule for the members and rules, and a recovery rule, of `body`,

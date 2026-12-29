@@ -272,10 +272,18 @@ where
         let transport = self.transport.clone();
         let tls_config = self.tls_config.clone();
         let max_redirects = self.max_redirects;
+        let max_size = self.max_data_size;
 
         let future = async move {
             loop {
-                match Self::dial_once(transport.clone(), addr, tls_config.clone(), dial_opts).await
+                match Self::dial_once(
+                    transport.clone(),
+                    addr,
+                    tls_config.clone(),
+                    dial_opts,
+                    max_size,
+                )
+                .await
                 {
                     Ok(Either::Left(redirect)) => {
                         if remaining_redirects == 0 {
@@ -300,6 +308,7 @@ where
         addr: WsAddress,
         tls_config: tls::Config,
         dial_opts: DialOpts,
+        max_size: usize,
     ) -> Result<Either<String, Connection<T::Output>>, Error<T::Error>> {
         tracing::trace!(address=?addr, "Dialing websocket address");
 
@@ -359,7 +368,7 @@ where
             }
             handshake::ServerResponse::Accepted { .. } => {
                 tracing::trace!(port=%addr.host_port, "websocket handshake successful");
-                Ok(Either::Right(Connection::new(client.into_builder())))
+                Ok(Either::Right(Connection::new(client.into_builder(), max_size)))
             }
         }
     }
@@ -432,14 +441,7 @@ where
                 .map_err(|e| Error::Handshake(Box::new(e)))
                 .await?;
 
-            let conn = {
-                let mut builder = server.into_builder();
-                builder.set_max_message_size(max_size);
-                builder.set_max_frame_size(max_size);
-                Connection::new(builder)
-            };
-
-            Ok(conn)
+            Ok(Connection::new(server.into_builder(), max_size))
         }
         .boxed()
     }
@@ -718,7 +720,11 @@ impl<T> Connection<T>
 where
     T: AsyncRead + AsyncWrite + Send + Unpin + 'static,
 {
-    fn new(builder: connection::Builder<TlsOrPlain<T>>) -> Self {
+    // 6529validator patch: apply the configured receive limits on both sides
+    // of the handshake, including the final connection after a redirect.
+    fn new(mut builder: connection::Builder<TlsOrPlain<T>>, max_size: usize) -> Self {
+        builder.set_max_message_size(max_size);
+        builder.set_max_frame_size(max_size);
         let (sender, receiver) = builder.finish();
         let sink = quicksink::make_sink(sender, |mut sender, action| async move {
             match action {

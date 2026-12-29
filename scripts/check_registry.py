@@ -43,14 +43,15 @@ number under the name the specification assigns it.
     systemKind  both ways: chain-exec daily.rs's SystemItem kinds against
               the systemKind rows, each under its name
     opType    both ways: every operation and pseudo-operation the spec
-              assigns (rows with no prefix, PSEUDO:) is one of schema.rs's
-              rows or ops.rs's pseudo-operations, under its name, and each
+              assigns (rows with no prefix, PSEUDO:) has a schema,
+              a NETWORK proposal body or a named grant right, and each
               of ours is an assigned or validator-message (VMSG:) row; our
-              queue item kinds are QUEUE: rows, under their names
-    scheduleKey  both ways: params.rs's keys and keys_all's sectionCap
-              and feeResource keys, all 103, against the scheduleKey
-              rows, each single key under its name, the section caps in
-              their range row
+              queue item kinds are QUEUE: rows, under their names.
+              ENTRY_RELEASE and DECISION_DISPOSITION keep their names
+              without executable items. Voters release their own votes.
+    scheduleKey  both ways: each key and each member of a numbered range
+              in keys_all against its scheduleKey row
+    ethLineRole  both ways: each line role that has an event handler
     feeResource  both ways, by number: chain-econ fees.rs's RESOURCE_
               constants against the feeResource rows
     principalKind  one way: chain-exec's Principal kinds (the one place
@@ -80,8 +81,10 @@ The numbers are read from the Rust source, each from the one table or
 block the code itself runs on:
 
     error          chain-tx codes.rs REGISTRY (every code and its name)
-    opType         chain-tx schema.rs's operation rows, and ops.rs's
-                   pseudo-operations; chain-state queue.rs's queue item kinds
+    opType         schema.rs's operation rows, actions.rs and beyond.rs's
+                   registered bodies, ops.rs's pseudo-operations, network.rs's
+                   nested proposals and the item kinds beside their queues
+                   or handlers
     signatureRole  chain-tx header.rs ROLE_ constants, LATER_ROLES's
                    passed in a proposed row and no other
     objectKind     chain-tx ids.rs `mod kind`
@@ -90,22 +93,19 @@ block the code itself runs on:
     family         chain-state keys.rs `mod family`, named by records.rs's
                    family table
     holderKind     chain-state keys.rs HolderKind::from_u8
-    queueId        chain-state queue.rs's u8 constants (EXPIRY)
+    queueId        chain-state queue.rs's u8 constants and the Champion queue
+    ethLineRole    chain-tx eth_lines.rs's roles with a data limit
     keyType        chain-tx rules.rs Rules::with_later_ops's key_types
                    and grantee_key_types, which Rules::v1 keeps
     familyGroup    the schema IDs' high byte: chain-tx envelope.rs's,
                    params.rs's and schedule.rs's SCHEMA_ constants,
                    chain-state anchor.rs's and proof.rs's _SCHEMA constants
-    scheduleKey    chain-tx params.rs: the integer_keys! rows, FEES_VEST,
-                   INCIDENT_LADDER, CURRENCY_ASSET, IMPORT_FILE_HASH,
-                   WAVES_IMPORT_FILE_HASH, HANDLE_FIX_FILE_HASH, ETH_START,
-                   APPROVALS_CONTRACT, SECTION_CAP_BASE + 1 to
-                   rules.rs's SECTIONS, and the fee resources `keys_all`
-                   lists (rule set L's 101 keys)
-    bodySection    chain-tx rules.rs's and chain-econ fees.rs's SECTION_TXS
+    scheduleKey    params.rs's integer_keys! rows and the other keys
+                   registered by keys_all, including NFT bridge slots
+    bodySection    SECTION_TXS in chain-tx and chain-econ, and the signed
+                   storage attachment in actions.rs and chain-block
     feeResource    chain-econ fees.rs's RESOURCE_ constants
-    principalKind  chain-exec typed/accounts.rs's Principal::PERSON and
-                   SHARED, read only
+    principalKind  chain-exec's PERSON, SHARED and DAEMON
     systemKind     chain-exec daily.rs's constants documented as a
                    SystemItem kind, read only
 
@@ -114,6 +114,9 @@ source against a second view of it, and stops with exit 1 if they differ:
 
     REGISTRY        its declared length, and every u16 constant in codes.rs
     operation rows  their `Form::` count, and ops.rs's `mod code`
+    action lists    the signed bodies and versions, including nested proposals
+    queue handlers  their producers, operation gates and costs
+    schedule keys   the registered ranges and each action's entry
     `mod` blocks    their count of `pub const` lines
     from_u8         its enum's variants
     `mod family`    records.rs's family table
@@ -363,8 +366,11 @@ CONST_ALIASES = {"HEADER_FIELD_RULE": "HEADER_FIELD"}
 def result_codes():
     path = TX / "codes.rs"
     text = read(path)
-    table = block(text, "pub const REGISTRY:", path)
-    declared = re.search(r"pub const REGISTRY: \[\(u16, &str\); (\d+)\]", table)
+    headers = re.findall(r"^pub (?:const|static) REGISTRY:", text, re.M)
+    if len(headers) != 1:
+        raise Drift(f"{where(path)}: expected one public REGISTRY array")
+    table = rust_item(path, headers[0])
+    declared = re.match(re.escape(headers[0]) + r" \[\(u16, &str\); (\d+)\]", table)
     entries = re.findall(r"\(([A-Z][A-Z0-9_]*), \"([A-Z0-9_]+)\"\)", table)
     named = consts(text, "u16")
     if not declared or len(entries) != int(declared[1]):
@@ -441,6 +447,104 @@ def profile_operations(path):
     return result
 
 
+def rust_item(path, start):
+    """Read an item with comments removed, including comments inside tables."""
+    return rust_code(block(read(path), start, path), path)
+
+
+def scalar(path, symbol, ty="u16"):
+    """Read one literal definition, including a module-private constant."""
+    pattern = (r"^[ \t]*(?:pub(?:\(\w+\))? )?const " + symbol
+               + r": " + ty + r" = (0x[0-9a-fA-F]+|\d+);")
+    values = re.findall(pattern, read(path), re.M)
+    if len(values) != 1:
+        raise Drift(f"{where(path)}: expected one {symbol} number")
+    return int(values[0], 0)
+
+
+def array_items(text, pattern, path):
+    """Read all entries between the brackets of a Rust array literal."""
+    body = text.partition("=")[2].partition("[")[2].rpartition("]")[0].strip().removesuffix(",")
+    if not re.fullmatch(rf"{pattern}(?:,\s*{pattern})*", body):
+        raise Drift(f"{where(path)}: unreadable array entry")
+    return [value.groups() for value in re.finditer(pattern, body)]
+
+
+def action_operations(ordinary):
+    """Resolve only the rows that the first chain opens. Its schema table
+    also holds names for earlier and experimental rule sets."""
+    actions, beyond = TX / "actions.rs", TX / "beyond.rs"
+    schema, devnet = TX / "schema.rs", TX / "devnet.rs"
+    versions = TX / "versions.rs"
+    table = rust_item(versions, "pub const FIRST_CHAIN:")
+    opening = rust_item(actions, "pub(crate) fn open(")
+    if (not re.search(r"keys_added:\s*&ACTION_KEYS,\s*entry:\s*crate::actions::entry,\s*"
+                      r"define:\s*crate::actions::open,\s*outbound:\s*true,\s*dormant:\s*false", table)
+            or "for &code in DIRECT.iter().chain(crate::beyond::DIRECT)" not in opening
+            or "d.ops.push((code, 1));" not in opening
+            or "d.ops.extend_from_slice(crate::beyond::VERSIONS);" not in opening
+            or "d.ops.extend_from_slice(HIGH_FILLS);" not in opening
+            or opening.count("d.ops") != 3
+            or "DIRECT.contains(&code) || crate::beyond::DIRECT.contains(&code)" not in rust_item(actions, "pub fn direct(")):
+        raise Drift(f"{where(actions)}: check the action lists and their registration")
+    if "pub const FOLLOW: u16 = crate::standing::FOLLOW;" not in rust_code(read(actions).split("pub fn direct(")[0], actions):
+        raise Drift(f"{where(actions)}: FOLLOW must use the standing order's number")
+    aliases = {n: scalar(actions, n) for n in ("POST", "FAULT", "CLAIM")}
+    aliases["FOLLOW"] = scalar(TX / "standing.rs", "FOLLOW")
+
+    def value(expr):
+        if expr.startswith("0x"):
+            return int(expr, 16)
+        key = expr.removeprefix("crate::actions::")
+        if key not in aliases:
+            raise Drift(f"{where(actions)}: unknown operation {expr}")
+        return aliases[key]
+
+    direct = []
+    for path in (actions, beyond):
+        rows = rust_item(path, "pub const DIRECT:")
+        direct += [value(x) for x, in array_items(rows, r"(0x[0-9a-fA-F]{4}|[A-Z_]+)", path)]
+    if len(set(direct)) != len(direct) or set(direct).intersection(ordinary):
+        raise Drift(f"{where(actions)}: repeated operation or conflict with an existing operation")
+    registration = rust_item(schema, "pub fn devnet_registry(")
+    if ("crate::devnet::ROWS.iter().chain(crate::devnet::ADDITIONS)" not in registration
+            or "let (code, name, primary) = (row.code, row.name, row.primary);" not in registration
+            or "ops.push(OpDef { code, name, primary: Some(primary)," not in registration):
+        raise Drift(f"{where(schema)}: missing action schema")
+
+    def body_rows(start):
+        source = rust_item(devnet, start)
+        entries = re.findall(r'Row\s*\{\s*code:\s*([\w:]+),\s*name:\s*"([A-Z0-9_]+)",\s*'
+                             r'primary:\s*"([A-Za-z0-9]+)",', source)
+        if not entries or len(entries) != source.count("code:"):
+            raise Drift(f"{where(devnet)}: unreadable operation row in {start}")
+        return [(value(expr), name, primary) for expr, name, primary in entries]
+
+    rows = body_rows("pub static ROWS:") + body_rows("pub(crate) const ADDITIONS:")
+    names = {code: name for code, name, _ in rows}
+    if len(names) != len(rows) or not set(direct) <= names.keys():
+        raise Drift(f"{where(devnet)}: repeated or missing action body")
+    known = {**ordinary, **{n: names[n] for n in direct}}
+    pattern = r"\((0x[0-9a-fA-F]{4}),\s*(\d+)\)"
+    revisions = array_items(rust_item(beyond, "pub const VERSIONS:"), pattern, beyond)
+    declared = [(int(code, 16), int(version)) for code, version in revisions]
+    bodies = body_rows("const WORK_REVISIONS:")
+    if (len(set(declared)) != len(declared) or len(declared) != len(bodies)
+            or any((n, known.get(n)) != (code, name) or version < 2 or not primary.endswith(str(version))
+                   for (n, version), (code, name, primary) in zip(declared, bodies))
+            or "for &(code, version) in crate::beyond::VERSIONS" not in rust_item(schema, "pub fn extended_work_registry(")):
+        raise Drift(f"{where(beyond)}: work versions and their signed bodies differ")
+    fills = re.search(r"^pub const HIGH_FILLS: .+? = &\[(.*)\];$", read(actions), re.M)
+    signed = rust_item(schema, "pub fn high_fill_registry(")
+    pairs = re.findall(r'\("(\w+)Body", \d+, "(\w+)2", "(\w+)2Body"\)', signed)
+    if (not fills or not pairs or len(pairs) != signed.count("2Body")
+            or any(a != b or a != c for a, b, c in pairs)
+            or [(known.get(int(n, 16)), int(v)) for n, v in array_items(fills[0], pattern, actions)]
+            != [(snake(a), 2) for a, _, _ in pairs]):
+        raise Drift(f"{where(actions)}: fill versions and their signed bodies differ")
+    return [("opType", n, names[n], where(devnet)) for n in direct]
+
+
 def operations():
     path = TX / "schema.rs"
     rows = block(read(path), "let rows: Vec<OpRow> = vec![", path)
@@ -478,7 +582,61 @@ def operations():
     if any((v, n) not in found for n, v in code.items() if n not in pseudo):
         raise Drift(f"{where(ops)}: `mod code` names an operation schema.rs's rows do not")
     out = [("opType", n, name, where(path)) for n, name in found]
+    more = action_operations(dict(found))
+    out.extend(more)
+    # MAIN_STAGE_SET has a schema for its nested body. It is the only
+    # proposal that also has a row in the base operation table.
+    out.extend(proposal_operations(code, {n: name for _, n, name, _ in out}))
     return out + [("opType", v, n, where(ops)) for n, v in pseudo.items()]
+
+
+def proposal_operations(code, ordinary):
+    """Match the pairs from NETWORK's proposal table to the dispatch lists."""
+    network = TX / "network.rs"
+    prefix = read(network).partition("pub fn names(")[0]
+    source = rust_code(prefix, network)
+    pairs = re.findall(r"^pub const OUTBOUND: Pair = \(0x([0-9a-fA-F]{4}), 1\);$", source, re.M)
+    actions = block(source, "const ACTIONS: &[Names] = &[", network)
+    binding = 'action!(OUTBOUND, "OutboundAuthorize", "Outbound", "outboundAuthorize"),'
+    if len(pairs) != 1 or actions.count(binding) != 1 or actions.count("OUTBOUND") != 1:
+        raise Drift(f"{where(network)}: expected one nested OUTBOUND_AUTHORIZE at version 1")
+    outbound = int(pairs[0], 16)
+    if outbound in code.values() or outbound in ordinary or "OUTBOUND_AUTHORIZE" in ordinary.values():
+        raise Drift(f"{where(network)}: OUTBOUND_AUTHORIZE conflicts with an operation")
+    stage = code.get("MAIN_STAGE_SET")
+    if (stage is None or ordinary.get(stage) != "MAIN_STAGE_SET"
+            or "pub const PAIR: (u16, u16) = (code::MAIN_STAGE_SET, 1);" not in source):
+        raise Drift(f"{where(network)}: expected MAIN_STAGE_SET at version 1")
+    aliases = {"PAIR": stage}
+    for label, n in re.findall(r"^pub const (\w+): Pair = \((0x[0-9A-Fa-f]{4}), 1\);$", source, re.M):
+        aliases[label] = int(n, 16)
+    entries = array_items(actions, r'action!\((\w+|\(0x[0-9A-Fa-f]{4}, 1\)), "(\w+)", "\w+", "(\w+)"\)', network)
+    bridge = rust_item(network, "const BRIDGE_ACTIONS:")
+    linked = {scalar(TX / "r19_bridge.rs", symbol)
+              for symbol, in array_items(bridge, r"\(crate::r19_bridge::(\w+), 1\)", network)}
+    linked.add(scalar(TX / "actions.rs", "REGISTER_END"))
+    listed = rust_item(network, "pub fn listed(")
+    if (set(aliases) != {"PAIR", "FREEZE_APPLY", "FREEZE_LIFT", "OUTBOUND"}
+            or len({*linked, *aliases.values()}) != len(entries)
+            or not all(x in listed for x in ("BRIDGE_ACTIONS.contains(&pair)", "FREEZE_APPLY | FREEZE_LIFT",
+                                             "pair == (crate::actions::REGISTER_END, 1)", "pair == OUTBOUND", "pair == PAIR"))):
+        raise Drift(f"{where(network)}: NETWORK actions and their dispatch lists differ")
+    used = set()
+    out = []
+    for expr, body, kind in entries:
+        n = int(expr[1:7], 16) if expr.startswith("(") else aliases.get(expr)
+        name = snake(body)
+        if (n is None or n in used or (expr.startswith("(") and n not in linked)
+                or (expr in aliases and name != ("MAIN_STAGE_SET" if expr == "PAIR" else
+                                                  "OUTBOUND_AUTHORIZE" if expr == "OUTBOUND" else expr))
+                or norm(kind) != norm(name)):
+            raise Drift(f"{where(network)}: inconsistent NETWORK action {body}")
+        used.add(n)
+        if n != stage:
+            if n in ordinary or n in code.values() or name in ordinary.values():
+                raise Drift(f"{where(network)}: {name} conflicts with an operation")
+            out.append(("opType", n, name, where(network)))
+    return out
 
 
 def signature_roles():
@@ -547,8 +705,9 @@ def holder_kinds():
     arms = from_u8_arms(text, "HolderKind", path)
     opened = re.search(r"pub fn open_in_v1\(self\) -> bool \{.*?matches!\(self, ([A-Za-z| ]+)\)", text, re.S)
     names = [x.strip() for x in opened[1].split("|")] if opened else []
-    if not names or not set(names) <= set(arms.values()):
-        raise Drift(f"{where(path)}: open_in_v1 does not list HolderKind variants")
+    # Assignment on a later row does not open a holder in the first row.
+    if not set(names) <= set(arms.values()) or {n for n, v in arms.items() if v in names} != {1, 2, 3, 4, 11, 15, 27}:
+        raise Drift(f"{where(path)}: open_in_v1 differs from the original holder kinds")
     NAMED_ONLY.update(("holderKind", n) for n, v in arms.items() if v not in names)
     return [("holderKind", n, snake(v), where(path)) for n, v in arms.items()]
 
@@ -558,6 +717,87 @@ def every_const(text, ty, found, path, what):
     total = len(re.findall(r"\bpub const [A-Z][A-Z0-9_]*: " + re.escape(ty) + r"\b", text))
     if total != len(found):
         raise Drift(f"{where(path)}: {what}: {total} {ty} constants, {len(found)} read")
+
+
+# Some item kinds live beside their handlers. Each short local name is
+# qualified here so two unrelated END constants never share a binding.
+HANDLERS = EXEC / "handlers"
+MARKET = HANDLERS / "market" / "extended"
+QUEUE_BINDINGS = {
+    EXEC / "items.rs": {"PENDING_EXPIRE": "PENDING_EXPIRE"},
+    EXEC / "decisions" / "polls.rs": {"OCCURRENCE": "OCCURRENCE"},
+    EXEC / "control.rs": {"CONTROL_DUE": "CONTROL_DUE"},
+    HANDLERS / "proposal.rs": {"PROPOSAL_END": "PROPOSAL_END", "PROPOSAL_PURGE": "PROPOSAL_PURGE"},
+    TX / "nft_held.rs": {"RECEIPT_END": "RECEIPT_END"},
+    TX / "approvals.rs": {"APPROVAL_PROVEN_END": "APPROVAL_PROVEN_END"},
+    TX / "holds.rs": {"HOLD_END": "HOLD_END"},
+    TX / "r19_bridge.rs": {"HASHLOCK_END": "HASHLOCK_END"},
+    HANDLERS / "standing.rs": {"CLOSE": "STANDING_CLOSE", "PURGE": "STANDING_PURGE"},
+    HANDLERS / "ai_payments.rs": {"RELEASE": "AI_BOND_RELEASE"},
+    HANDLERS / "ai_payments" / "deposits.rs": {"SETTLE": "AI_DEPOSIT_SETTLE", "EXPIRE": "AI_TICKET_EXPIRE"},
+    HANDLERS / "champion_anchor.rs": {"EXPIRE": "ANCHOR_EXPIRE"},
+    HANDLERS / "champion_governance.rs": {"LAPSE": "FREEZE_LAPSE"},
+    HANDLERS / "ai_audit.rs": {"ROUND": "AI_AUDIT_ROUND"},
+    HANDLERS / "ai_payments" / "request.rs": {"EXPIRY": "CHANNEL_REQUEST_EXPIRE"},
+    MARKET.with_suffix(".rs"): {"END": "AUCTION_END"},
+    MARKET / "sales.rs": {"END": "SALE_BID_END"},
+    MARKET / "sealed.rs": {"END": "SEALED_END", "BID_END": "SEALED_BID_END"},
+    MARKET / "baskets.rs": {"END": "BASKET_END"},
+    MARKET / "offers.rs": {"END": "MATCH_OFFER_END"},
+}
+QUEUE_SOURCES = {where(path) for path in QUEUE_BINDINGS} | {where(STATE / "queue.rs")}
+# Each item uses its queue and the operation that enables the handler.
+ACTION_QUEUES = {
+    "FREEZE_LAPSE": ("CHAMPION", "CHAMPION_VOTE"),
+    "AI_AUDIT_ROUND": ("EXPIRY", "AUDITOR_JOIN"),
+    "CHANNEL_REQUEST_EXPIRE": ("EXPIRY", "CHANNEL_REQUEST_POST"),
+    "AUCTION_END": ("MARKET", "AUCTION_CREATE"),
+    "SALE_BID_END": ("MARKET", "SALE_BID"),
+    "SEALED_END": ("MARKET", "SEALED_COMMIT"),
+    "SEALED_BID_END": ("MARKET", "SEALED_COMMIT"),
+    "BASKET_END": ("MARKET", "BASKET_CREATE"),
+    "MATCH_OFFER_END": ("MARKET", "MATCH_OFFER_CREATE"),
+}
+
+
+def queue_dispatch(found):
+    """Check the gate, cost and handler against the producer's own constant."""
+    items = {name: x for space, x, name, src in found if space == "opType" and src in QUEUE_SOURCES}
+    ops = {x: name for space, x, name, src in found if space == "opType" and src not in QUEUE_SOURCES}
+    path = EXEC / "items.rs"
+    selector = rust_item(path, "fn combined_item(")
+    arms = re.search(r"matches!\(kind, ([^)]+)\)", selector)
+    selected = set()
+    for expr in arms[1].split(" | ") if arms else []:
+        if not re.fullmatch(r"0x[0-9a-fA-F]{4}(?:\.\.=0x[0-9a-fA-F]{4})?", expr):
+            raise Drift(f"{where(path)}: unreadable queue item {expr}")
+        bounds = [int(x, 16) for x in expr.split("..=")]
+        selected.update(range(bounds[0], bounds[-1] + 1))
+    gated = {items[name]: op for name, (_, op) in ACTION_QUEUES.items()}
+    runners = {items[name]: "market::extended" for name, (queue, _) in ACTION_QUEUES.items() if queue == "MARKET"}
+    runners[items["FREEZE_LAPSE"]] = "champion_governance"
+    runners[items["AI_AUDIT_ROUND"]] = "ai_audit"
+    dispatcher = rust_item(path, "fn draft_item(")
+    # Directly named request expiry has a different handler from the other
+    # AI payments. All the remaining arms name both a runner and a cost.
+    request = re.search(r"handlers::ai_payments::request::EXPIRY => \{\s*"
+                        r"\(chain_tx::actions::POST, handlers::ai_payments::request::expire, "
+                        r"handlers::ai_payments::item_cost\)", dispatcher)
+    registered = {items["CHANNEL_REQUEST_EXPIRE"]: ops.get(scalar(TX / "actions.rs", "POST"))}
+    for number, op, handler in re.findall(r"(0x[0-9A-Fa-f]{4}) => \((0x[0-9A-Fa-f]{4}), "
+                                          r"handlers::([\w:]+)::run_item, handlers::\3::item_cost\)", dispatcher):
+        n = int(number, 16)
+        if n not in items.values() or n in registered or runners.get(n, handler) != handler or int(op, 16) not in ops:
+            raise Drift(f"{where(path)}: repeated or mismatched queue item {number} for {handler}")
+        registered[n] = ops[int(op, 16)]
+    if (not request or selected != gated.keys() or not gated.items() <= registered.items()
+            or len(registered) + 1 != dispatcher.count("=>")
+            or "combined_item(it.kind) && on_combined(env.params)" not in read(path)
+            or "self.combined && combined_item(it.kind)" not in read(path)):
+        raise Drift(f"{where(path)}: queue dispatch, pricing and the registered items differ")
+    live = EXEC / "halt_clock.rs"
+    if read(live).count("crate::handlers::champion_anchor::EXPIRE if chain_tx::champion_anchor::enabled(r)") != 2:
+        raise Drift(f"{where(live)}: check the anchor expiry handler and cost")
 
 
 def queue_numbers():
@@ -570,7 +810,27 @@ def queue_numbers():
     if not items or "EXPIRY" not in queues:
         raise Drift(f"{where(path)}: no queue item kinds or no EXPIRY")
     out = [("opType", v, n, where(path)) for n, v in items.items()]
-    return out + [("queueId", v, n, where(path)) for n, v in queues.items()]
+    out.extend(("queueId", v, n, where(path)) for n, v in queues.items())
+    champion = HANDLERS / "champion_governance.rs"
+    queues["CHAMPION"] = scalar(champion, "QUEUE", "u8")
+    if len(set(queues.values())) != len(queues):
+        raise Drift(f"{where(path)}: two queues share an identifier")
+    out.append(("queueId", queues["CHAMPION"], "CHAMPION", where(champion)))
+    for source, bindings in QUEUE_BINDINGS.items():
+        for symbol, name in bindings.items():
+            value = scalar(source, symbol)
+            if name in items or value in items.values():
+                raise Drift(f"{where(source)}: duplicate queue item {name} at 0x{value:04X}")
+            if name in ACTION_QUEUES or name == "ANCHOR_EXPIRE":
+                queue = ACTION_QUEUES[name][0] if name in ACTION_QUEUES else "AI_RECLAIM"
+                usage = read(source).partition("\nmod tests")[0]
+                target = "QUEUE" if source == champion else "queue::" + queue
+                if (queue not in queues or not re.search(r"Item\s*\{\s*kind:\s*" + symbol + ",", usage)
+                        or not re.search(r"queue::add\([^,]+,\s*" + target + ",", usage)):
+                    raise Drift(f"{where(source)}: {name} missing from queue {queue}")
+            items[name] = value
+            out.append(("opType", value, name, where(source)))
+    return out
 
 
 def key_types():
@@ -645,12 +905,65 @@ def schema_ids():
     return out
 
 
+def action_keys(found, named):
+    """Follow the keys from the version table through the entry to the codecs."""
+    versions, actions = TX / "versions.rs", TX / "actions.rs"
+    params = TX / "params.rs"
+    keys = rust_item(versions, "pub const ACTION_KEYS:")
+    entry = rust_item(actions, "pub(crate) fn entry(")
+    store = scalar(actions, "STORE_SECTION")
+    audit = scalar(params, "AUDIT_REF_MAX")
+    if ("crate::params::SECTION_CAP_BASE + STORE_SECTION" not in entry
+            or "changes.push((crate::params::AUDIT_REF_MAX, vec![1]));" not in entry
+            or not any(x == audit and n == "auditRefMax" for x, n in found)):
+        raise Drift(f"{where(actions)}: check the storage and audit entry keys")
+    bindings = {"crate::params::SECTION_CAP_BASE + crate::actions::STORE_SECTION": named["SECTION_CAP_BASE"] + store,
+                "crate::params::AUDIT_REF_MAX": audit}
+    groups = re.findall(r"let \[([a-z0-9_, ]+)\] = crate::params::(KEYS_NFT_\w+);", keys)
+    if [name for _, name in groups] != ["KEYS_NFT_AGREEMENTS", "KEYS_NFT_BRIDGES"] or len(groups) != keys.count("let "):
+        raise Drift(f"{where(versions)}: unreadable NFT key groups")
+    for variables, group in groups:
+        module = group.removeprefix("KEYS_").removesuffix("S").lower()
+        path = TX / "params" / (module + ".rs")
+        declaration = re.search(r"^pub const " + group + r": \[u16; (\d+)\] =\s*\[[^]]+\];", read(path), re.M)
+        if not declaration or f"changes.extend(crate::params::{module}_entry());" not in entry:
+            raise Drift(f"{where(path)}: missing {group} or its entry")
+        values = [int(expr, 16) if expr.startswith("0x") else scalar(path, expr)
+                  for expr, in array_items(declaration[0], r"(0x[0-9A-Fa-f]{4}|[A-Z_]+)", path)]
+        symbols = [v.strip() for v in variables.split(",")]
+        if len(values) != int(declaration[1]) or len(values) != len(symbols) or set(symbols) & bindings.keys():
+            raise Drift(f"{where(path)}: {group} and ACTION_KEYS disagree")
+        bindings.update(zip(symbols, values))
+        if group == "KEYS_NFT_AGREEMENTS":
+            by_name = {name: key for key, name in found}
+            agreement = ["maxLienMs", "lienOfferMs", "minRefiMs", "maxRefiMs", "approvalLifeMs"]
+            if (values != [by_name.get(n) for n in agreement]
+                    or "KEYS_NFT_AGREEMENTS.into_iter()" not in rust_item(path, "pub fn nft_agreement_entry(")):
+                raise Drift(f"{where(path)}: NFT agreement keys and their entry disagree")
+        else:
+            base = scalar(path, "NFT_BRIDGE_BASE")
+            expected = [base + i for i in range(1, 4)]
+            expected += [scalar(path, n) for n in ("MAX_NFT_BRIDGES", "NFT_WINDOW_SEC", "NFT_RETURN_WAIT_MS")]
+            if (values != expected or values[3] != base + 4
+                    or "KEYS_NFT_BRIDGES[..3].iter()" not in rust_item(path, "pub fn nft_bridge_entry(")
+                    or "keys.extend_from_slice(&KEYS_NFT_BRIDGES[..3]);" not in rust_item(params, "fn keys_all(")
+                    or 'format!("nftBridge.{}", i + 1)' not in rust_item(params, "pub fn key_name_type(")):
+                raise Drift(f"{where(path)}: NFT bridge keys and their codecs disagree")
+            found.extend((x, f"nftBridge.{i}") for i, x in enumerate(values[:3], 1))
+    order = re.search(r";\s*\[([^]]+)\]\s*}", keys)
+    registered = [bindings.get(v.strip()) for v in order[1].strip().rstrip(",").split(",")] if order else []
+    if (not registered or None in registered or registered != sorted(set(bindings.values()))
+            or len(registered) != len(bindings) or f"ACTION_KEYS: [u16; {len(registered)}]" not in keys
+            or not set(registered) <= {x for x, _ in found}):
+        raise Drift(f"{where(versions)}: ACTION_KEYS and the schedule table disagree")
+    return set(registered)
+
+
 def schedule_keys():
-    """Every key of 3.2's table, as params.rs's keys_all lists them: rule
-    version 1's 79 and the 22 [L] keys rule set L adds."""
+    """Read each key that keys_all declares, including numbered lines."""
     path = TX / "params.rs"
     text = read(path)
-    rows = block(text, "integer_keys! {", path)
+    rows = rust_item(path, "integer_keys! {")
     found = [(int(m[1], 16), m[2]) for m in re.finditer(r"^\s*0x([0-9A-Fa-f]{4}) \"([A-Za-z0-9]+)\" [A-Z0-9]+ [a-z0-9_]+;$", rows, re.M)]
     if len(found) != len(re.findall(r"^\s*0x", rows, re.M)) or not found:
         raise Drift(f"{where(path)}: an integer_keys! row is not `0x.... \"name\" TYPE field;`")
@@ -672,7 +985,15 @@ def schedule_keys():
             f"{where(path)}: FEES_VEST, INCIDENT_LADDER, CURRENCY_ASSET, IMPORT_FILE_HASH, WAVES_IMPORT_FILE_HASH, "
             "HANDLE_FIX_FILE_HASH, ETH_START, APPROVALS_CONTRACT, SECTION_CAP_BASE or FEE_RESOURCE_BASE"
         )
-    fee = re.findall(r"keys\.extend\(\[([^\]]*)\]\);", block(text, "fn keys_all(", path))
+    registered = rust_item(path, "fn keys_all(")
+    singles = wanted - {"SECTION_CAP_BASE", "FEE_RESOURCE_BASE"}
+    if (set(re.findall(r"keys\.push\((\w+)\);", registered)) != singles
+            or registered.count("keys.push") != len(singles)
+            or registered.count("keys.extend") != 6  # NFT slots, section caps, fees and three line ranges
+            or "INTEGER_KEYS.iter().map(|k| k.0)" not in registered
+            or "keys.extend((1..=SECTIONS as u16).map(|n| SECTION_CAP_BASE + n));" not in registered):
+        raise Drift(f"{where(path)}: missing or unknown key in keys_all")
+    fee = re.findall(r"keys\.extend\(\[([^\]]*)\]\);", registered)
     ids = re.findall(r"FEE_RESOURCE_BASE \+ (\d+)", fee[0]) if len(fee) == 1 else []
     if not ids or len(ids) != fee[0].count(",") + 1:
         raise Drift(f"{where(path)}: keys_all's fee resource keys are not `FEE_RESOURCE_BASE + n`")
@@ -693,14 +1014,21 @@ def schedule_keys():
     found.append((named["APPROVALS_CONTRACT"], "approvalsContract"))
     found += [(named["SECTION_CAP_BASE"] + n, f"sectionCap.{n}") for n in range(1, int(sections[1]) + 1)]
     found += [(named["FEE_RESOURCE_BASE"] + int(i), f"feeResource.{i}") for i in ids]
-    # Keys 3.2's table names that no row registers (KEYS_NOT_OPENED): our
-    # code marks them as not opened, so they may lie in a reserved row. At
-    # The AI model list reserves AUDIT_REF_MAX (0x0B6D) for 6529 AI.
-    # Rule 12 does not register it as a parameter.
+    for count, base, name in (("ETH_LINES", "ETH_LINE_BASE", "ethLine"),
+                              ("BRIDGE_LINES", "BRIDGE_LINE_BASE", "bridgeLine"),
+                              ("BRIDGE_LINES", "BRIDGE_CONTRACTS_BASE", "bridgeLineContracts")):
+        if f"keys.extend((1..={count}).map(|i| {base} + i));" not in registered or not {count, base} <= named.keys():
+            raise Drift(f"{where(path)}: check the {name} range in keys_all")
+        found.extend((named[base] + i, f"{name}.{i}") for i in range(1, named[count] + 1))
+    added = action_keys(found, named)
+    if len({x for x, _ in found}) != len(found):
+        raise Drift(f"{where(path)}: repeated schedule key")
+    # Only keys outside the active schedule can use a reserved AI number.
     shut = re.search(r"pub const KEYS_NOT_OPENED: \[u16; (\d+)\] =\s*\[([^\]]*)\];", text)
     shut_names = re.findall(r"[A-Z][A-Z0-9_]*", shut[2]) if shut else []
-    if not shut or len(shut_names) != int(shut[1]) or not set(shut_names) <= set(named):
-        raise Drift(f"{where(path)}: KEYS_NOT_OPENED names a key params.rs's constants do not")
+    if (not shut or len(shut_names) != int(shut[1]) or not set(shut_names) <= set(named)
+            or any(named[n] in added for n in shut_names)):
+        raise Drift(f"{where(path)}: KEYS_NOT_OPENED names an unknown or registered key")
     NAMED_ONLY.update(("scheduleKey", named[n]) for n in shut_names)
     return [("scheduleKey", x, name, where(path)) for x, name in found]
 
@@ -712,7 +1040,27 @@ def body_sections():
         if "SECTION_TXS" not in named:
             raise Drift(f"{where(path)}: SECTION_TXS")
         out.append(("bodySection", named["SECTION_TXS"], "TXS", where(path)))
+    actions = TX / "actions.rs"
+    store = scalar(actions, "STORE_SECTION")
+    first = scalar(TX / "rules.rs", "FIRST_SECTIONS", "usize")
+    if (store != first + 1 or store != scalar(TX / "rules.rs", "SECTIONS", "usize")
+            or not rust_item(actions, "pub fn store_section(").rstrip().endswith("STORE_SECTION\n}")
+            or any("chain_tx::actions::store_section(rules)" not in read(ROOT / "crates" / "chain-block" / "src" / f)
+                   for f in ("validity.rs", "frame.rs"))):
+        raise Drift(f"{where(actions)}: storage section and block reader differ")
+    out.append(("bodySection", store, "STORE_ATTACHMENT", where(actions)))
     return out
+
+
+def eth_line_roles():
+    """Read event handlers only. Roles that have no event remain reserved."""
+    path = TX / "eth_lines.rs"
+    roles = rust_item(path, "impl EthLineRole {")
+    numbers = consts(roles, "u8")
+    live = set(re.findall(r"Self::(\w+)", block(roles, "pub const fn max_data(", path)))
+    if not live or not live <= numbers.keys() or "NFT_MIRROR" not in live:
+        raise Drift(f"{where(path)}: incomplete Ethereum line roles")
+    return [("ethLineRole", numbers[n], n, where(path)) for n in sorted(live)]
 
 
 def fee_resources():
@@ -729,7 +1077,12 @@ def principal_kinds():
     kinds = {n: int(v) for n, v in re.findall(r"pub const (PERSON|SHARED): u8 = (\d+);", body)}
     if set(kinds) != {"PERSON", "SHARED"}:
         raise Drift(f"{where(path)}: Principal::PERSON and SHARED")
-    return [("principalKind", v, n, where(path)) for n, v in kinds.items()]
+    storage = HANDLERS / "champion_governance" / "storage_key.rs"
+    if "principal.kind = DAEMON;" not in read(storage):
+        raise Drift(f"{where(storage)}: missing daemon principal assignment")
+    out = [("principalKind", v, n, where(path)) for n, v in kinds.items()]
+    out.append(("principalKind", scalar(storage, "DAEMON", "u8"), "DAEMON", where(storage)))
+    return out
 
 
 def system_kinds():
@@ -745,7 +1098,7 @@ def system_kinds():
     return [("systemItem", int(v), name, where(path)) for _, name, v in found]
 
 
-READERS = [result_codes, operations, signature_roles, object_kinds, number_kinds,
+READERS = [result_codes, operations, signature_roles, eth_line_roles, object_kinds, number_kinds,
            families, holder_kinds, queue_numbers, key_types, schema_ids, schedule_keys,
            body_sections, fee_resources, principal_kinds, system_kinds]
 
@@ -932,9 +1285,8 @@ def prefix_of(n):
 def op_problems(rows, found):
     """Operation codes both ways against the opType rows."""
     out = []
-    ours = {x: (name, src) for space, x, name, src in found
-            if space == "opType" and not src.endswith("queue.rs")}
-    queue = {x: (name, src) for space, x, name, src in found if space == "opType" and src.endswith("queue.rs")}
+    ours = {x: (name, src) for space, x, name, src in found if space == "opType" and src not in QUEUE_SOURCES}
+    queue = {x: (name, src) for space, x, name, src in found if space == "opType" and src in QUEUE_SOURCES}
     single = [(lo, name, status) for space, lo, hi, name, status in rows
               if space == "opType" and lo == hi and "(old name" not in name]
     spec_tx = {lo: name for lo, name, status in single if status == "assigned" and prefix_of(name) in ("", "PSEUDO")}
@@ -956,8 +1308,26 @@ def op_problems(rows, found):
             out.append(f"opType 0x{x:04X} {name} ({src}): no assigned operation row of the spec")
         elif not any(norm(first_name(n)) == norm(name) for n in claim):
             out.append(f"opType 0x{x:04X}: {src} names it {name}, the spec {' or '.join(claim)}")
+    # The voter releases these votes directly. P40's two walk identifiers
+    # remain assigned, but the queue must never dispatch them.
+    unused = {0x0F35: "ENTRY_RELEASE", 0x0F36: "DECISION_DISPOSITION"}
+    assigned = {x: first_name(n) for x, n, status in single if status == "assigned" and prefix_of(n) == "QUEUE"}
+    queues = {name: x for space, x, name, _ in found if space == "queueId"}
+    for x, claim, status in single:
+        binding = re.search(r"\(queue item, queue (\d+) ([A-Z_]+)\)", claim)
+        if binding and status == "assigned":
+            name = first_name(claim)
+            target = ACTION_QUEUES[name][0] if name in ACTION_QUEUES else "AI_RECLAIM"
+            if queues.get(target) != int(binding[1]) or target != binding[2]:
+                out.append(f"opType 0x{x:04X}: {claim} differs from the queue binding")
+    for x, name in unused.items():
+        if assigned.get(x) != name or x in queue:
+            out.append(f"opType 0x{x:04X} {name}: keep the old queue name without an executable item")
+    for x in sorted(assigned.keys() - queue.keys() - unused.keys()):
+        out.append(f"opType 0x{x:04X} {assigned[x]}: the spec assigns it, no queue item of ours")
     for x, (name, src) in sorted(queue.items()):
-        claim = [n for lo, n, status in single if lo == x and prefix_of(n) == "QUEUE"]
+        claim = [n for lo, n, status in single if lo == x and prefix_of(n) == "QUEUE"
+                 and (status == "assigned" or (status == "proposed" and ("opType", x) in LISTED))]
         if not any(norm(first_name(n)) == norm(name) for n in claim):
             out.append(f"opType 0x{x:04X} {name} ({src}): no QUEUE row of the spec under that name")
     return out
@@ -970,6 +1340,14 @@ def schedule_problems(rows, found):
     keys = [(lo, hi, name) for space, lo, hi, name, status in rows if space == "scheduleKey" and status == "assigned"]
     for lo, hi, name in keys:
         if lo != hi:
+            first, _, start = first_name(name).partition(".")
+            if not start.isdigit() or f"{first}.{int(start) + hi - lo}" not in name:
+                out.append(f"scheduleKey 0x{lo:04X}: check the numbered range {name}")
+                continue
+            for x in range(lo, hi + 1):
+                expected = f"{first}.{int(start) + x - lo}"
+                if x not in ours or ours[x][0] != expected:
+                    out.append(f"scheduleKey 0x{x:04X}: missing or changed member of {name}")
             continue
         if lo not in ours:
             out.append(f"scheduleKey 0x{lo:04X} {name}: the spec assigns it, params.rs registers no such key")
@@ -996,6 +1374,11 @@ def table_problems(claims, found):
     ours_res = {x for space, x, *_ in found if space == "feeResource"}
     if spec_res != ours_res:
         out.append(f"feeResource: the spec assigns {sorted(spec_res)}, fees.rs defines {sorted(ours_res)}")
+    roles = {lo: first_name(name) for space, lo, hi, name, status in rows
+             if space == "ethLineRole" and status == "assigned" and lo == hi}
+    used = {x: name for space, x, name, _ in found if space == "ethLineRole"}
+    if roles != used:
+        out.append(f"ethLineRole: the spec assigns {roles}, eth_lines.rs handles {used}")
     for space, x, name, src in found:
         if space == "principalKind":
             names = claims.get("principalKind", {}).get(x, [])
@@ -1106,6 +1489,7 @@ def check(reg, claims_table=None):
             if not got:
                 raise Drift(f"{reader.__name__} read nothing")
             found += got
+        queue_dispatch(found)
         bad = not_ours_yet_problems(not_yet, found)
     except Drift as e:
         return 1, [f"check_registry: a source changed form, so its numbers cannot be read: {e}"], []
@@ -1134,6 +1518,78 @@ def check(reg, claims_table=None):
 
 # Breakages the check must catch: (what, file, [(text, replacement)]).
 PLANTED = [
+    ("two result tables", TX / "codes.rs",
+     [('    (OK, "OK"),', '    (OK, "OK"),\npub const REGISTRY: [(u16, &str); 0] = [];')]),
+    ("one result row commented out", TX / "codes.rs",
+     [('    (OK, "OK"),', '    // (OK, "OK"),')]),
+    ("a direct operation omitted from the action list", TX / "actions.rs",
+     [("FOLLOW, POST, 0x1030,", "FOLLOW, 0x1030,")]),
+    ("a storage operation left on the former number", TX / "standing.rs",
+     [("pub const FOLLOW: u16 = 0x0b19;", "pub const FOLLOW: u16 = 0x0b1a;")]),
+    ("a direct operation read from the wrong list", TX / "actions.rs",
+     [("DIRECT.iter().chain(crate::beyond::DIRECT)", "DIRECT.iter().chain(DIRECT)")]),
+    ("a body outside the operation lists", TX / "actions.rs",
+     [("d.ops.push((code, 1));", "d.ops.push((code, 1)); d.ops.push((0x0bad, 1));")]),
+    ("a missing funds operation", TX / "beyond.rs",
+     [("0x188c, 0x188d, 0x188e,", "0x188c, 0x188d,")]),
+    ("a signed action renamed in the schema table", TX / "devnet.rs",
+     [('name: "LIEN_AUCTION",', 'name: "LIEN_OTHER",')]),
+    ("another signed version for a lien", TX / "beyond.rs",
+     [("    (0x1454, 2),", "    (0x1454, 3),")]),
+    ("a fill version dropped", TX / "actions.rs",
+     [("&[(0x140e, 2), (0x142c, 2)]", "&[(0x140e, 2)]")]),
+    ("a duplicated ETH proposal action", TX / "network.rs",
+     [('action!((0x0D05, 1), "EthLimitLower"', 'action!((0x0D04, 1), "EthLimitLower"')]),
+    ("a missing bridge action", TX / "network.rs",
+     [('    action!((0x1306, 1), "BridgeLineMove", "BridgeMove", "bridgeLineMove"),', "")]),
+    ("a freeze action included as an envelope", TX / "actions.rs",
+     [("FOLLOW, POST, 0x1030,", "FOLLOW, POST, 0x110e, 0x1030,")]),
+    ("a missing register-end dispatch", TX / "network.rs",
+     [("pair == (crate::actions::REGISTER_END, 1)", "pair == (crate::actions::REGISTER_END, 2)")]),
+    ("a missing auction queue dispatch", EXEC / "items.rs",
+     [("        0x0f88 =>", "        // 0x0f88 =>")]),
+    ("an auction item enabled by sales", EXEC / "items.rs",
+     [("0x0f88 => (0x1422,", "0x0f88 => (0x1425,")]),
+    ("a request omitted from the registered queue", EXEC / "items.rs",
+     [("0x0f39 | 0x0f54 | 0x0f88", "0x0f39 | 0x0f88")]),
+    ("a different anchor expiry number", HANDLERS / "champion_anchor.rs",
+     [("const EXPIRE: u16 = 0x0f50;", "const EXPIRE: u16 = 0x0f51;")]),
+    ("a different Champion queue", HANDLERS / "champion_governance.rs",
+     [("const QUEUE: u8 = 3;", "const QUEUE: u8 = 4;")]),
+    ("the wrong queue for an audit round", HANDLERS / "ai_audit.rs",
+     [("        queue::EXPIRY,\n        now,", "        queue::MARKET,\n        now,")]),
+    ("a different storage principal", HANDLERS / "champion_governance" / "storage_key.rs",
+     [("const DAEMON: u8 = 5;", "const DAEMON: u8 = 2;")]),
+    ("a queue item named as a direct operation", CLAIMS,
+     [("opType\t0x0F39\tQUEUE:AI_AUDIT_ROUND", "opType\t0x0F39\tAI_AUDIT_ROUND")]),
+    ("an assigned queue item with no producer", CLAIMS,
+     [("opType\t0x0F31\tQUEUE:GRANT_END", "opType\t0x0F51\tQUEUE:EXTRA_END\tP61\t4.4\tassigned\n"
+       "opType\t0x0F31\tQUEUE:GRANT_END")]),
+    ("a storage attachment at the reserved section", TX / "actions.rs",
+     [("pub const STORE_SECTION: u16 = 13;", "pub const STORE_SECTION: u16 = 12;")]),
+    ("the storage cap omitted from the action entry", TX / "actions.rs",
+     [("crate::params::SECTION_CAP_BASE + STORE_SECTION", "crate::params::SECTION_CAP_BASE")]),
+    ("an omitted audit reference key", TX / "actions.rs",
+     [("    changes.push((crate::params::AUDIT_REF_MAX, vec![1]));", "")]),
+    ("the registered audit reference key listed as closed", TX / "params.rs",
+     [("pub const KEYS_NOT_OPENED: [u16; 0] = [];", "pub const KEYS_NOT_OPENED: [u16; 1] = [AUDIT_REF_MAX];")]),
+    ("an omitted NFT agreement entry", TX / "actions.rs",
+     [("    changes.extend(crate::params::nft_agreement_entry());", "")]),
+    ("an omitted NFT bridge key", TX / "params" / "nft_bridge.rs",
+     [("0x1060, 0x1061, 0x1062,", "0x1060, 0x1062,")]),
+    ("a bridge line range missing its last key", TX / "params.rs",
+     [("pub const BRIDGE_LINES: u16 = 8;", "pub const BRIDGE_LINES: u16 = 7;")]),
+    ("an extra schedule key outside the declarations", TX / "params.rs",
+     [("keys.push(APPROVALS_CONTRACT);", "keys.push(APPROVALS_CONTRACT); keys.push(0x1234);")]),
+    ("a reserved Ethereum line role in use", TX / "eth_lines.rs",
+     [("pub const NFT_MIRROR: u8 = 8;", "pub const NFT_MIRROR: u8 = 7;")]),
+    ("a nested NETWORK action collides with a regular operation", TX / "network.rs",
+     [("pub const OUTBOUND: Pair = (0x0D20, 1);", "pub const OUTBOUND: Pair = (0x0701, 1);")]),
+    ("a nested NETWORK action changes version", TX / "network.rs",
+     [("pub const OUTBOUND: Pair = (0x0D20, 1);", "pub const OUTBOUND: Pair = (0x0D20, 2);")]),
+    ("a nested NETWORK action removed", TX / "network.rs",
+     [('    action!(OUTBOUND, "OutboundAuthorize", "Outbound", "outboundAuthorize"),',
+       '    // action!(OUTBOUND, "OutboundAuthorize", "Outbound", "outboundAuthorize"),')]),
     ("MIXED_REQUEST conflicts with RATING_SET", TX / "mixed.rs",
      [("pub const MIXED_REQUEST: u16 = 0x0702;", "pub const MIXED_REQUEST: u16 = 0x0701;")]),
     ("MIXED_REQUEST alias points elsewhere", TX / "ops.rs",
@@ -1176,7 +1632,8 @@ PLANTED = [
     ("payoutCreditFee moved to 0x0909, a reserved key", TX / "params.rs",
      [('0x0907 "payoutCreditFee" U128 payout_credit_fee;', '0x0909 "payoutCreditFee" U128 payout_credit_fee;')]),
     ("a key in a reserved row that KEYS_NOT_OPENED no longer lists", TX / "params.rs",
-     [("pub const KEYS_NOT_OPENED: [u16; 1] = [AUDIT_REF_MAX];", "pub const KEYS_NOT_OPENED: [u16; 0] = [];")]),
+     [('    0x0B6D "auditRefMax" U8 audit_ref_max;',
+       '    0x0B70 "otherLimit" U8 other_limit;\n    0x0B6D "auditRefMax" U8 audit_ref_max;')]),
     ("a schedule key the spec assigns and params.rs leaves out", CLAIMS,
      [("scheduleKey\t0x0908\tmaxSettleCredits", "scheduleKey\t0x0908\tmaxSettleCredits\tP61\t3.2\tassigned\n"
        "scheduleKey\t0x0909\tsettleSomething")]),
@@ -1210,7 +1667,7 @@ PLANTED = [
      [("family\t0x091B\tSettleRange\tP61\t4.3, 7.5\tassigned\n", "")]),
     ("an assigned family claimed as reserved, a stale claim", CLAIMS,
      [("family\t0x091C\tDaySplits\tP61\t4.3, 7.5\tassigned", "family\t0x091C\tDaySplits\tP61\t4.3, 7.5\treserved")]),
-    ("BOND opened in rule version 1, a proposed holder kind", STATE / "keys.rs",
+    ("BOND opened in rule version 1 before its assignment", STATE / "keys.rs",
      [("matches!(self, Principal | Address | Unvested | FeeAccrual | System | Pending | Claimable)",
        "matches!(self, Principal | Address | Unvested | FeeAccrual | Bond | System | Pending | Claimable)")]),
     ("an operation of ours claimed as proposed and not listed in proposed.rs", CLAIMS,
@@ -1234,6 +1691,17 @@ PLANTED = [
 # itself as its gate the check must PASS and count it (the number); with a
 # gate that is no listed operation or key it must fail on that (None).
 PASSING = [
+    ("a reserved AI number held outside the schedule", 0, [
+        (TX / "params.rs", [('    0x0B6D "auditRefMax" U8 audit_ref_max;',
+                             '    0x0B70 "otherLimit" U8 other_limit;\n    0x0B6D "auditRefMax" U8 audit_ref_max;'),
+                            ("pub const KEYS_NOT_OPENED: [u16; 0] = [];",
+                             "pub const OTHER_LIMIT: u16 = 0x0B70;\n"
+                             "pub const KEYS_NOT_OPENED: [u16; 1] = [OTHER_LIMIT];")]),
+    ]),
+    ("STORE_FOLLOW listed after assignment", "opType 0x0B19: listed, but its registry row", [
+        (PROPOSED_RS, [("pub const IN_USE: &[Entry] = &[];",
+                        'pub const IN_USE: &[Entry] = &[("opType", 0x0B19, ("opType", 0x0B19))];')]),
+    ]),
     ("a listed proposed schedule key our code uses", 1, [
         (TX / "params.rs", [('    0x0603 "maxTxWork" U64 max_tx_work;\n',
                              '    0x0603 "maxTxWork" U64 max_tx_work;\n    0x0D15 "maxFollowLeaves" U64 max_follow_leaves;\n')]),
@@ -1263,48 +1731,48 @@ PASSING = [
     ]),
     ("a listed proposed operation our code uses", 1, [
         (TX / "schema.rs", [("            // CHAIN-SPEC 1.11 and 1.10: payout routes and pending credits.\n",
-                            "            // CHAIN-SPEC 1.11 and 1.10: payout routes and pending credits.\n            (0x0B19, \"STORE_FOLLOW\", None, None, Form::Envelope),\n")]),
+                            "            // CHAIN-SPEC 1.11 and 1.10: payout routes and pending credits.\n            (0x1104, \"CHAMPION_CHALLENGE\", None, None, Form::Envelope),\n")]),
         (CLAIMS, [("opType\t0x0902\tPAYOUT_SET\tP61\t1.3, 1.11\tassigned\n",
-                   "opType\t0x0902\tPAYOUT_SET\tP61\t1.3, 1.11\tassigned\nopType\t0x0B19\tSTORE_FOLLOW\tSTREAMS\t1\tproposed\n")]),
+                   "opType\t0x0902\tPAYOUT_SET\tP61\t1.3, 1.11\tassigned\nopType\t0x1104\tCHAMPION_CHALLENGE\tCHAMPIONS\t1\tproposed\n")]),
         (PROPOSED_RS, [("pub const IN_USE: &[Entry] = &[];",
-                        'pub const IN_USE: &[Entry] = &[("opType", 0x0B19, ("opType", 0x0B19))];')]),
+                        'pub const IN_USE: &[Entry] = &[("opType", 0x1104, ("opType", 0x1104))];')]),
     ]),
     ("a listed proposed operation our code names otherwise", "names it", [
         (TX / "schema.rs", [("            // CHAIN-SPEC 1.11 and 1.10: payout routes and pending credits.\n",
-                            "            // CHAIN-SPEC 1.11 and 1.10: payout routes and pending credits.\n            (0x0B19, \"STORE_FOLLOWS\", None, None, Form::Envelope),\n")]),
+                            "            // CHAIN-SPEC 1.11 and 1.10: payout routes and pending credits.\n            (0x1104, \"CHAMPION_CHALLENGES\", None, None, Form::Envelope),\n")]),
         (CLAIMS, [("opType\t0x0902\tPAYOUT_SET\tP61\t1.3, 1.11\tassigned\n",
-                   "opType\t0x0902\tPAYOUT_SET\tP61\t1.3, 1.11\tassigned\nopType\t0x0B19\tSTORE_FOLLOW\tSTREAMS\t1\tproposed\n")]),
+                   "opType\t0x0902\tPAYOUT_SET\tP61\t1.3, 1.11\tassigned\nopType\t0x1104\tCHAMPION_CHALLENGE\tCHAMPIONS\t1\tproposed\n")]),
         (PROPOSED_RS, [("pub const IN_USE: &[Entry] = &[];",
-                        'pub const IN_USE: &[Entry] = &[("opType", 0x0B19, ("opType", 0x0B19))];')]),
+                        'pub const IN_USE: &[Entry] = &[("opType", 0x1104, ("opType", 0x1104))];')]),
     ]),
     # Commented out, an entry is not in Rust's IN_USE, so it is not listed
     # here either: the operation our code uses fails as unlisted.
     ("a proposed operation our code uses, its entry commented out", "not an assigned one", [
         (TX / "schema.rs", [("            // CHAIN-SPEC 1.11 and 1.10: payout routes and pending credits.\n",
-                            "            // CHAIN-SPEC 1.11 and 1.10: payout routes and pending credits.\n            (0x0B19, \"STORE_FOLLOW\", None, None, Form::Envelope),\n")]),
+                            "            // CHAIN-SPEC 1.11 and 1.10: payout routes and pending credits.\n            (0x1104, \"CHAMPION_CHALLENGE\", None, None, Form::Envelope),\n")]),
         (CLAIMS, [("opType\t0x0902\tPAYOUT_SET\tP61\t1.3, 1.11\tassigned\n",
-                   "opType\t0x0902\tPAYOUT_SET\tP61\t1.3, 1.11\tassigned\nopType\t0x0B19\tSTORE_FOLLOW\tSTREAMS\t1\tproposed\n")]),
+                   "opType\t0x0902\tPAYOUT_SET\tP61\t1.3, 1.11\tassigned\nopType\t0x1104\tCHAMPION_CHALLENGE\tCHAMPIONS\t1\tproposed\n")]),
         (PROPOSED_RS, [("pub const IN_USE: &[Entry] = &[];",
-                        'pub const IN_USE: &[Entry] = &[\n    // ("opType", 0x0B19, ("opType", 0x0B19)),\n];')]),
+                        'pub const IN_USE: &[Entry] = &[\n    // ("opType", 0x1104, ("opType", 0x1104)),\n];')]),
     ]),
     ("a proposed operation our code uses, its entry in a nested block comment", "not an assigned one", [
         (TX / "schema.rs", [("            // CHAIN-SPEC 1.11 and 1.10: payout routes and pending credits.\n",
-                            "            // CHAIN-SPEC 1.11 and 1.10: payout routes and pending credits.\n            (0x0B19, \"STORE_FOLLOW\", None, None, Form::Envelope),\n")]),
+                            "            // CHAIN-SPEC 1.11 and 1.10: payout routes and pending credits.\n            (0x1104, \"CHAMPION_CHALLENGE\", None, None, Form::Envelope),\n")]),
         (CLAIMS, [("opType\t0x0902\tPAYOUT_SET\tP61\t1.3, 1.11\tassigned\n",
-                   "opType\t0x0902\tPAYOUT_SET\tP61\t1.3, 1.11\tassigned\nopType\t0x0B19\tSTORE_FOLLOW\tSTREAMS\t1\tproposed\n")]),
+                   "opType\t0x0902\tPAYOUT_SET\tP61\t1.3, 1.11\tassigned\nopType\t0x1104\tCHAMPION_CHALLENGE\tCHAMPIONS\t1\tproposed\n")]),
         (PROPOSED_RS, [("pub const IN_USE: &[Entry] = &[];",
-                        'pub const IN_USE: &[Entry] = &[\n    /* held /* for now */ ("opType", 0x0B19, ("opType", 0x0B19)), */\n];')]),
+                        'pub const IN_USE: &[Entry] = &[\n    /* held /* for now */ ("opType", 0x1104, ("opType", 0x1104)), */\n];')]),
     ]),
     # The pools moved to assigned. Keep the decimal parser's positive
     # case on a proposed number and require the old pool entry to fail.
-    ("STORE_FOLLOW listed over lines by its decimal kind", 1, [
+    ("CHAMPION_CHALLENGE listed over lines by its decimal kind", 1, [
         (TX / "schema.rs", [("            // CHAIN-SPEC 1.11 and 1.10: payout routes and pending credits.\n",
-                            "            // CHAIN-SPEC 1.11 and 1.10: payout routes and pending credits.\n            (0x0B19, \"STORE_FOLLOW\", None, None, Form::Envelope),\n")]),
+                            "            // CHAIN-SPEC 1.11 and 1.10: payout routes and pending credits.\n            (0x1104, \"CHAMPION_CHALLENGE\", None, None, Form::Envelope),\n")]),
         (CLAIMS, [("opType\t0x0902\tPAYOUT_SET\tP61\t1.3, 1.11\tassigned\n",
-                   "opType\t0x0902\tPAYOUT_SET\tP61\t1.3, 1.11\tassigned\nopType\t0x0B19\tSTORE_FOLLOW\tSTREAMS\t1\tproposed\n")]),
+                   "opType\t0x0902\tPAYOUT_SET\tP61\t1.3, 1.11\tassigned\nopType\t0x1104\tCHAMPION_CHALLENGE\tCHAMPIONS\t1\tproposed\n")]),
         (PROPOSED_RS, [("pub const IN_USE: &[Entry] = &[];",
                         'pub const IN_USE: &[Entry] = &[\n'
-                        '    (\n        "opType",\n        2841,\n        ("opType", 0x0B19),\n    ),\n];')]),
+                        '    (\n        "opType",\n        4356,\n        ("opType", 0x1104),\n    ),\n];')]),
     ]),
     ("POOL_CREATE listed after assignment", "opType 0x1501: listed, but its registry row", [
         (PROPOSED_RS, [("pub const IN_USE: &[Entry] = &[];",
@@ -1373,7 +1841,7 @@ PASSING = [
     ("a rule version 18 code the list leaves out", "codes.rs has no such code", [
         (CLAIMS, [("error\t0x3452\tVERSION_RANGE\tP61\t6529 NFT content changes: rule version 18, B\tassigned\n",
                    "error\t0x3452\tVERSION_RANGE\tP61\t6529 NFT content changes: rule version 18, B\tassigned\n"
-                   "error\t0x345B\tCONTENT_PROBE\tP61\t6529 NFT content changes: rule version 18, B\tproposed\n")]),
+                   "error\t0x345E\tCONTENT_PROBE\tP61\t6529 NFT content changes: rule version 18, B\tproposed\n")]),
     ]),
     ("a reserved code listed at rule version 16", "none (its claims row is reserved), the list says 16", [
         (NOT_OURS_YET, [("error\t0x3A01\tRECORD_ABSENT\tMessaging devices and records\tnone",

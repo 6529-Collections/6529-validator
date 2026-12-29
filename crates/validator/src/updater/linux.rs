@@ -138,10 +138,41 @@ fn run_at(
     }
 }
 
+/// Flush regular files before the folders naming them. Links copied by
+/// `cp -a` are directory entries. Never open their targets.
+fn sync_staged(dir: &Path, sync: &mut impl FnMut(&Path) -> std::io::Result<()>) -> std::io::Result<()> {
+    if !dir.symlink_metadata()?.is_dir() {
+        return Err(std::io::Error::other("expected a staged folder"));
+    }
+    for entry in std::fs::read_dir(dir)? {
+        let entry = entry?;
+        let ty = entry.file_type()?;
+        if ty.is_dir() {
+            sync_staged(&entry.path(), sync)?;
+        } else if ty.is_file() {
+            sync(&entry.path())?;
+        }
+    }
+    sync(dir)
+}
+
 /// `cp -a` of a folder, made beside `to` and put in its place whole: the
 /// two folders swap in one step (`renameat2`, `RENAME_EXCHANGE`), so a
 /// power cut never leaves `to` missing. The old one is removed after.
 fn copy_tree(log: &super::Log, from: &Path, to: &Path) -> Result<(), String> {
+    use std::os::unix::fs::OpenOptionsExt;
+    copy_tree_with_sync(log, from, to, |path| {
+        let flags = libc::O_NOFOLLOW | libc::O_NONBLOCK;
+        std::fs::OpenOptions::new().read(true).custom_flags(flags).open(path)?.sync_all()
+    })
+}
+
+fn copy_tree_with_sync(
+    log: &super::Log,
+    from: &Path,
+    to: &Path,
+    mut sync: impl FnMut(&Path) -> std::io::Result<()>,
+) -> Result<(), String> {
     let staged = to.with_extension("new");
     let _ = std::fs::remove_dir_all(&staged);
     run(log, "/bin/cp", &["-a", &from.display().to_string(), &staged.display().to_string()]).map_err(|(why, _)| {
@@ -149,10 +180,17 @@ fn copy_tree(log: &super::Log, from: &Path, to: &Path) -> Result<(), String> {
         let _ = std::fs::remove_dir_all(&staged);
         format!("the copy of {} didn't finish ({why})", from.display())
     })?;
+    sync_staged(&staged, &mut sync).map_err(|e| {
+        let _ = std::fs::remove_dir_all(&staged);
+        format!("the copy of {} couldn't be synced ({e})", from.display())
+    })?;
+    // Keep the previous folder until the new name is durable.
+    let parent = to.parent().filter(|p| !p.as_os_str().is_empty()).unwrap_or_else(|| Path::new("."));
+    let mut sync_parent = || sync(parent).map_err(|e| format!("{} couldn't be synced ({e})", parent.display()));
     if to.exists() {
         match exchange(&staged, to) {
             // `staged` now holds the old folder.
-            Ok(()) => {}
+            Ok(()) => sync_parent()?,
             // A file system that can't swap in one step (some ZFS and
             // overlay mounts): two renames, the old folder aside first.
             Err(e) if matches!(e.raw_os_error(), Some(libc::EINVAL | libc::ENOTSUP | libc::ENOSYS)) => {
@@ -165,6 +203,7 @@ fn copy_tree(log: &super::Log, from: &Path, to: &Path) -> Result<(), String> {
                     return Err(format!("{} couldn't be put in place ({e})", to.display()));
                 }
                 // `to` is in place: the old folder only goes.
+                sync_parent()?;
                 let _ = std::fs::remove_dir_all(&old);
             }
             Err(e) => return Err(format!("{} couldn't be put in place ({e})", to.display())),
@@ -172,6 +211,7 @@ fn copy_tree(log: &super::Log, from: &Path, to: &Path) -> Result<(), String> {
         let _ = std::fs::remove_dir_all(&staged);
     } else {
         std::fs::rename(&staged, to).map_err(|e| format!("{} couldn't be put in place ({e})", to.display()))?;
+        sync_parent()?;
     }
     Ok(())
 }
@@ -259,19 +299,63 @@ fn put_units_back(log: &super::Log, from: &Path, names: &[String], to: &Path) ->
     Ok(())
 }
 
+/// Recheck after a stop, unpack or file copy. Each can cross a release cutoff.
+fn check_back(ctx: &Ctx<'_>, version: &str) -> Result<(), String> {
+    (ctx.check_launch)(version).map_err(|why| {
+        let message = format!(
+            "{why} Keep your data folder and install the current verified Debian package from 6529.io/validator."
+        );
+        ctx.log.line(&message);
+        message
+    })
+}
+
+/// If the destination becomes ineligible while systemd stops a healthy
+/// service, we can still resume the unchanged, allowed installation. The
+/// service itself honors the holder's Stop. Never start a partial package.
+fn stop_for_back(ctx: &Ctx<'_>, host: &Host, version: &str) -> Result<(), String> {
+    check_back(ctx, version)?;
+    let program = host.lib.join("validator");
+    let before = super::program_file_of(&program);
+    let running = host.systemctl_says(&["is-active", SERVICE]) == "active";
+    let _ = host.systemctl(ctx.log, &["stop", SERVICE]);
+    check_back(ctx, version).inspect_err(|_| {
+        if !running
+            || before.is_none()
+            || before != super::program_file_of(&program)
+            || !package_installed(&host.status())
+            || !ctx.still_installed("restarting the unchanged service")
+        {
+            return;
+        }
+        let (id, kind) = crate::software::software_id_of(&program, crate::software::target(), "");
+        let Some(current) = ctx.feed.releases.iter().find(|r| r.software_id() == Some(id)) else { return };
+        if kind == crate::software::Kind::Release
+            && current.version != version
+            && (ctx.check_launch)(&current.version).is_ok()
+        {
+            if let Err((why, _)) = host.systemctl(ctx.log, &["start", SERVICE]) {
+                ctx.log.line(&format!("{SERVICE} didn't start: {why}"));
+            }
+        }
+    })
+}
+
 /// Puts the kept copy of `version` back (the folder, then the units, then
 /// systemd reads them again), then `config` (config.toml's kept bytes and
-/// owner) while nothing runs, then starts the service whatever came of the
+/// owner) while nothing runs. Start the service only after a successful
 /// copy (the holder's Stop on file keeps it waiting). `Ok` once the folder
 /// is back: what fails after it (the units, the start) is logged, and the
 /// check after going back says whether the release before runs. dpkg's
 /// record isn't changed ([`go_back`]).
 fn restore(ctx: &Ctx<'_>, host: &Host, version: &str, config: super::ConfigWrite<'_>) -> Result<(), String> {
     let kept = ctx.own.join("kept");
-    let put = match kept_version(&kept) {
+    check_back(ctx, version)?;
+    match kept_version(&kept) {
         Some(v) if v == version => {
-            let _ = host.systemctl(ctx.log, &["stop", SERVICE]);
+            stop_for_back(ctx, host, version)?;
             let units = kept_units(&kept);
+            check_back(ctx, version)?;
             copy_tree(ctx.log, &kept.join("lib"), &host.lib).map(|()| {
                 match units {
                     Some(names) => {
@@ -286,12 +370,13 @@ fn restore(ctx: &Ctx<'_>, host: &Host, version: &str, config: super::ConfigWrite
             })
         }
         Some(v) => Err(format!("the copy kept is of another release ({v})")),
-        None => Err("no copy of the release before was kept".into()),
-    };
+        None => Err("no copy of the release before was kept".to_string()),
+    }?;
+    check_back(ctx, version)?;
     if let Err((why, _)) = host.systemctl(ctx.log, &["start", SERVICE]) {
         ctx.log.line(&format!("{SERVICE} didn't start: {why}"));
     }
-    put
+    Ok(())
 }
 
 /// Whether the validator's service ran before the install, as the kept
@@ -1071,6 +1156,11 @@ fn back_record(
     Some(format!("{} {}\n", kept.unwrap_or("active"), mark.unwrap_or_default()))
 }
 
+enum BackError {
+    Refused(String),
+    Package(String),
+}
+
 /// Goes back to the kept .deb `deb` with dpkg, so the files, the scripts
 /// and dpkg's record of the package agree. The service is stopped, and
 /// the postinst is told whether it ran before the install
@@ -1090,9 +1180,9 @@ fn back_with_dpkg(
     deb: &Path,
     config: super::ConfigWrite<'_>,
     ours: bool,
-) -> Result<(), String> {
+) -> Result<(), BackError> {
     let envs: &[(&str, &str)] = if ours { &[("DPKG_FRONTEND_LOCKED", "1")] } else { &[] };
-    let _ = host.systemctl(ctx.log, &["stop", SERVICE]);
+    stop_for_back(ctx, host, version).map_err(BackError::Refused)?;
     let record = ctx.own.join(BEFORE_UPGRADE);
     let mark = host.mark();
     let kept = kept_service(&ctx.own.join("kept"));
@@ -1107,22 +1197,27 @@ fn back_with_dpkg(
             ctx.log.line("this boot or the service's last start can't be read: the postinst may not count the record");
         }
         super::write_whole(ctx.own, BEFORE_UPGRADE, r.as_bytes())
-            .map_err(|e| format!("{BEFORE_UPGRADE} couldn't be written ({e})"))?;
+            .map_err(|e| BackError::Package(format!("{BEFORE_UPGRADE} couldn't be written ({e})")))?;
     }
     let [unpack, configure] = back_args(deb);
     fn args(a: &[String]) -> Vec<&str> {
         a.iter().map(String::as_str).collect()
     }
-    if let Err((why, words)) = host.dpkg(ctx.log, &args(&unpack), envs) {
+    let discard_record = || {
         if written.is_some() {
             let _ = std::fs::remove_file(&record);
         }
-        return Err(if lock_refused(&words) { format!("{why}; {LOCK_REFUSED}") } else { why });
+    };
+    check_back(ctx, version).inspect_err(|_| discard_record()).map_err(BackError::Refused)?;
+    if let Err((why, words)) = host.dpkg(ctx.log, &args(&unpack), envs) {
+        discard_record();
+        return Err(BackError::Package(if lock_refused(&words) { format!("{why}; {LOCK_REFUSED}") } else { why }));
     }
     put_config(ctx, version, config);
+    check_back(ctx, version).inspect_err(|_| discard_record()).map_err(BackError::Refused)?;
     let configured = host.dpkg(ctx.log, &args(&configure), envs);
     match (configured, package_installed(&host.status())) {
-        (_, false) => Err("dpkg's record of it isn't a finished install".into()),
+        (_, false) => Err(BackError::Package("dpkg's record of it isn't a finished install".into())),
         (Err((why, _)), true) => {
             ctx.log.line(&format!("{PACKAGE} is installed; dpkg stopped on other packages ({why})"));
             Ok(())
@@ -1156,6 +1251,7 @@ fn go_back(
     ours: bool,
 ) -> Result<(), String> {
     let kept = ctx.own.join("kept");
+    (ctx.check_launch)(version)?;
     ctx.check_repair_program(version, &kept.join("lib").join("validator"))?;
     let _ = std::fs::remove_file(ctx.own.join(BACK_NOTE_FILE));
     let deb = kept_deb(&kept, version).filter(|_| kept_version(&kept).as_deref() == Some(version));
@@ -1168,13 +1264,16 @@ fn go_back(
                 after_back(ctx, host, install, version, Some(deb), None);
                 return Ok(());
             }
-            Err(e) => {
+            Err(BackError::Refused(why)) => return Err(why),
+            Err(BackError::Package(e)) => {
                 locked = e.ends_with(LOCK_REFUSED);
                 ctx.log.line(&format!("the kept .deb of {version} didn't install ({e}): its files go back"));
             }
         }
     }
     let r = restore(ctx, host, version, config);
+    // Never recommend a kept package if the list has since withdrawn it.
+    check_back(ctx, version)?;
     let why = match (&deb, locked) {
         (None, _) => NO_DEB,
         (Some(_), true) => NO_LOCK,
@@ -1355,6 +1454,19 @@ fn landed(version: Option<&str>, before: Option<(u64, u64)>) -> bool {
     written && out.is_ok_and(|o| o.status.success() && is_landed(&String::from_utf8_lossy(&o.stdout), version))
 }
 
+/// Match the Debian epoch and candidate spelling used by installers.py.
+fn deb_matches(install: Install, release: &str, fields: &str) -> bool {
+    use node_api::install::DebArch;
+    let architecture = match install {
+        Install::Deb(DebArch::Amd64) => "amd64",
+        Install::Deb(DebArch::Arm64) => "arm64",
+        _ => return false,
+    };
+    let version = format!("1:{}", release.replacen("-rc.", "~rc.", 1));
+    updater_6529::Debian::parse(fields)
+        == Some(updater_6529::Debian { package: PACKAGE, architecture, version: &version })
+}
+
 /// The package version the .deb `copy` carries (its control file's
 /// `Version`, which needn't be the release's name).
 fn deb_version(copy: &Path) -> Option<String> {
@@ -1399,7 +1511,25 @@ fn waits_for_unconfigured(words: &str) -> bool {
 /// Whether dpkg's `words` are its own refusal because apt or another dpkg
 /// holds its lock: it then unpacked nothing.
 fn lock_refused(words: &str) -> bool {
-    words.lines().any(|l| l.starts_with("dpkg: error:") && l.contains("lock"))
+    // A lock refusal precedes unpacking. Don't ignore a separate dpkg error.
+    let mut errors = words.lines().filter(|line| line.starts_with("dpkg: error"));
+    let (Some(line), None) = (errors.next(), errors.next()) else { return false };
+    let Some(reason) = line.strip_prefix("dpkg: error: dpkg ") else { return false };
+    if matches!(reason, "frontend is locked by another process" | "status database is locked by another process") {
+        return true;
+    }
+    // Newer dpkg names the lock and gives the holder's PID.
+    let holder = reason
+        .strip_prefix("frontend lock was locked by ")
+        .or_else(|| reason.strip_prefix("database lock was locked by "));
+    // A lock held by an open file description has no process ID. Linux
+    // reports -1, and dpkg calls the holder "another" or "<unknown>".
+    if matches!(holder, Some("another process with pid -1" | "<unknown> process with pid -1")) {
+        return true;
+    }
+    holder
+        .and_then(|s| s.rsplit_once(" process with pid "))
+        .is_some_and(|(name, pid)| !name.is_empty() && pid.parse::<u32>().is_ok_and(|id| id > 0))
 }
 
 /// dpkg's words when the disk is full.
@@ -1587,9 +1717,18 @@ impl System for Linux {
         note_of(&text?)
     }
 
-    fn check_file(&self, _copy: &Path) -> Result<(), String> {
-        // A .deb carries no signature apt would check by hand either: its
-        // SHA-256 in 6529's signed list is the check.
+    fn check_release(&self, copy: &Path, release: &str) -> Result<(), String> {
+        let output = Command::new("/usr/bin/dpkg-deb")
+            .arg("-f")
+            .arg(copy)
+            .args(["Package", "Version", "Architecture"])
+            .env("LC_ALL", "C")
+            .output()
+            .map_err(|e| format!("dpkg-deb couldn't read the package ({e})"))?;
+        let fields = std::str::from_utf8(&output.stdout).unwrap_or_default();
+        if !output.status.success() || !deb_matches(self.install, release, fields) {
+            return Err(format!("6529 Validator needs the package for {release} and this computer's processor."));
+        }
         Ok(())
     }
 
@@ -1641,6 +1780,9 @@ impl System for Linux {
         if !ctx.still_installed(&format!("dpkg's install of {to}")) {
             return Installed::Later(node_api::sm::auto::BY_HAND.into());
         }
+        if let Err(why) = (ctx.check_launch)(to) {
+            return Installed::Later(why);
+        }
         match run_with(ctx.log, "/usr/bin/dpkg", &["-i", &copy.display().to_string()], envs) {
             Ok(()) => Installed::Done,
             // dpkg's lock is held while apt or another dpkg runs: try again
@@ -1676,7 +1818,10 @@ impl System for Linux {
             Err((why, words)) if words.contains(DISK_FULL) => {
                 // The installer ran: its scripts stopped the validator.
                 let then = Installed::RetryAfterRun(super::DISK_FULL.into());
-                if program_file() == before {
+                if before.is_some() && program_file() == before {
+                    if let Err(why) = check_back(ctx, from) {
+                        return Installed::Broken(why);
+                    }
                     // The release before is in place; one that doesn't
                     // start is the check's to say, at the last try.
                     if let Err((e, _)) = run(ctx.log, "/usr/bin/systemctl", &["start", SERVICE]) {
@@ -1734,24 +1879,9 @@ impl System for Linux {
     }
 
     fn lock_installs(&self, log: &super::Log, wait: bool) -> Result<(), String> {
-        // A way back waits up to five minutes, then goes on without.
-        let tries = if wait { 150 } else { 1 };
-        for i in 0..tries {
-            match take_frontend_lock() {
-                Ok(Some(f)) => {
-                    *self.held.lock().unwrap_or_else(|p| p.into_inner()) = Some(f);
-                    return Ok(());
-                }
-                Ok(None) if i + 1 < tries => std::thread::sleep(std::time::Duration::from_secs(2)),
-                Ok(None) => break,
-                // No lock file to take (no dpkg here): nothing to keep out.
-                Err(e) => {
-                    log.line(&format!("{} can't be locked ({e})", DPKG_LOCKS[0]));
-                    return Ok(());
-                }
-            }
-        }
-        Err("another package install was running".into())
+        let lock = acquire_install_lock(log, wait, take_frontend_lock, std::thread::sleep)?;
+        *self.held.lock().unwrap_or_else(|p| p.into_inner()) = Some(lock);
+        Ok(())
     }
 
     fn unlock_installs(&self) {
@@ -1760,9 +1890,65 @@ impl System for Linux {
     }
 }
 
+/// A way back can wait up to five minutes for another install. Return the
+/// acquired lock so the caller can keep it until the install finishes.
+fn acquire_install_lock<T>(
+    log: &super::Log,
+    wait: bool,
+    mut take: impl FnMut() -> std::io::Result<Option<T>>,
+    mut sleep: impl FnMut(std::time::Duration),
+) -> Result<T, String> {
+    let tries = if wait { 150 } else { 1 };
+    for i in 0..tries {
+        match take() {
+            Ok(Some(lock)) => return Ok(lock),
+            Ok(None) if i + 1 < tries => sleep(std::time::Duration::from_secs(2)),
+            Ok(None) => break,
+            Err(e) => {
+                log.line(&format!("{} can't be locked ({e})", DPKG_LOCKS[0]));
+                return Err("the package manager couldn't be locked".into());
+            }
+        }
+    }
+    Err("another package install was running".into())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn install_lock_errors_defer_without_waiting() {
+        let log = super::super::Log::new(None);
+        for wait in [false, true] {
+            let take = || -> std::io::Result<Option<()>> { Err(std::io::ErrorKind::PermissionDenied.into()) };
+            let result = acquire_install_lock(&log, wait, take, |_| panic!("only contention should wait"));
+            assert_eq!(result.unwrap_err(), "the package manager couldn't be locked");
+        }
+    }
+
+    #[test]
+    fn install_lock_contention_has_a_bounded_wait() {
+        let log = super::super::Log::new(None);
+        for (wait, expected) in [(false, 0), (true, 149)] {
+            let mut pauses = 0;
+            let sleep = |delay| {
+                assert_eq!(delay, std::time::Duration::from_secs(2));
+                pauses += 1;
+            };
+            let result = acquire_install_lock(&log, wait, || Ok(None::<()>), sleep);
+            assert_eq!(result.unwrap_err(), "another package install was running");
+            assert_eq!(pauses, expected);
+        }
+    }
+
+    #[test]
+    fn install_lock_success_returns_the_acquired_guard() {
+        let log = super::super::Log::new(None);
+        let mut attempts = [None, Some(42)].into_iter();
+        let lock = acquire_install_lock(&log, true, || Ok(attempts.next().unwrap()), |_| {}).unwrap();
+        assert_eq!(lock, 42);
+    }
 
     /// The service's command line as systemd shows it: `--no-ui` is seen
     /// as a word of its own, never inside a path.
@@ -1797,6 +1983,58 @@ mod tests {
         // Into a place that has none yet.
         copy_tree(&log, &d.join("from"), &d.join("fresh")).unwrap();
         assert_eq!(std::fs::read(d.join("fresh").join("validator")).unwrap(), b"new");
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn a_copy_syncs_files_then_folders_then_the_new_name() {
+        let d = std::env::temp_dir().join(format!("validator-linux-copy-order-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        let (from, to, staged) = (d.join("from"), d.join("lib"), d.join("lib.new"));
+        std::fs::create_dir_all(from.join("bin")).unwrap();
+        std::fs::write(from.join("bin/validator"), b"new").unwrap();
+        std::os::unix::fs::symlink("bin/validator", from.join("validator")).unwrap();
+        let log = super::super::Log::new(None);
+        let mut synced = Vec::new();
+        copy_tree_with_sync(&log, &from, &to, |path| {
+            assert_eq!(to.exists(), path == d);
+            synced.push(path.to_owned());
+            Ok(())
+        })
+        .unwrap();
+        assert_eq!(synced, [staged.join("bin/validator"), staged.join("bin"), staged, d.clone()]);
+        assert_eq!(std::fs::read(to.join("validator")).unwrap(), b"new");
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn a_failed_sync_reports_failure_and_keeps_the_previous_copy() {
+        let d = std::env::temp_dir().join(format!("validator-linux-copy-sync-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        let (from, to, staged) = (d.join("from"), d.join("lib"), d.join("lib.new"));
+        std::fs::create_dir_all(&from).unwrap();
+        std::fs::write(from.join("validator"), b"new").unwrap();
+        std::fs::create_dir_all(&to).unwrap();
+        std::fs::write(to.join("validator"), b"old").unwrap();
+        let log = super::super::Log::new(None);
+        for fail in [staged.join("validator"), staged.clone(), d.clone()] {
+            let error = copy_tree_with_sync(&log, &from, &to, |path| {
+                if path == fail {
+                    return Err(std::io::Error::other("test sync failure"));
+                }
+                Ok(())
+            })
+            .unwrap_err();
+            assert!(error.contains("test sync failure"));
+            if fail == d {
+                assert_eq!(std::fs::read(to.join("validator")).unwrap(), b"new");
+                let previous = if staged.exists() { staged.clone() } else { d.join("lib.old") };
+                assert_eq!(std::fs::read(previous.join("validator")).unwrap(), b"old");
+            } else {
+                assert_eq!(std::fs::read(to.join("validator")).unwrap(), b"old");
+                assert!(!staged.exists());
+            }
+        }
         let _ = std::fs::remove_dir_all(&d);
     }
 
@@ -1895,6 +2133,71 @@ mod tests {
         let _ = std::fs::remove_dir_all(&d);
     }
 
+    #[test]
+    fn the_package_must_match_the_release_and_processor() {
+        use node_api::install::DebArch;
+        let amd = Install::Deb(DebArch::Amd64);
+        let fields = "Package: 6529-validator\nArchitecture: amd64\nVersion: 1:0.31.18\n";
+        assert!(deb_matches(amd, "0.31.18", fields));
+        assert!(deb_matches(amd, "0.1.0-rc.20", &fields.replace("0.31.18", "0.1.0~rc.20")));
+        assert!(!deb_matches(amd, "0.31.17", fields));
+        assert!(!deb_matches(Install::Deb(DebArch::Arm64), "0.31.18", fields));
+        assert!(!deb_matches(amd, "0.31.18", &fields.replace("6529-validator", "other")));
+        assert!(!deb_matches(amd, "0.31.18", &fields.repeat(2)));
+    }
+
+    // Use the real field output, without installing either architecture.
+    #[test]
+    fn the_updater_reads_both_processors_from_their_deb_files() {
+        use node_api::install::DebArch;
+        use std::os::unix::fs::PermissionsExt;
+        let d = std::env::temp_dir().join(format!("validator-linux-deb-fields-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        let tree = d.join("tree");
+        let control = tree.join("DEBIAN");
+        std::fs::create_dir_all(&control).unwrap();
+        std::fs::set_permissions(&control, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let system = |cpu| Linux { install: Install::Deb(cpu), held: std::sync::Mutex::new(None) };
+        for (arch, cpu, other) in [("amd64", DebArch::Amd64, DebArch::Arm64), ("arm64", DebArch::Arm64, DebArch::Amd64)]
+        {
+            let deb = d.join(format!("6529-validator_0.31.18_{arch}.deb"));
+            let fields = control_of(STANZA).unwrap().replace("amd64", arch).replace("0.1.0", "1:0.31.18");
+            std::fs::write(control.join("control"), fields).unwrap();
+            let made = Command::new("dpkg-deb").arg("--build").arg(&tree).arg(&deb).output().unwrap();
+            assert!(made.status.success(), "{}", String::from_utf8_lossy(&made.stderr));
+            assert_eq!(system(cpu).check_release(&deb, "0.31.18"), Ok(()));
+            assert!(system(other).check_release(&deb, "0.31.18").is_err());
+            assert!(system(cpu).check_release(&deb, "0.31.19").is_err());
+        }
+        let _ = std::fs::remove_dir_all(d);
+    }
+
+    #[test]
+    fn only_package_lock_contention_counts_as_a_lock_refusal() {
+        let busy = "dpkg: error: dpkg database lock was locked by /usr/bin/apt process with pid 23";
+        assert!(lock_refused(&format!("{busy}\nNote: removing the lock file is always wrong.\n")));
+        assert!(lock_refused("dpkg: error: dpkg frontend is locked by another process"));
+        assert!(!lock_refused("dpkg: error: unable to open lock file: Permission denied"));
+        assert!(!lock_refused("dpkg: error: cannot read archive block"));
+        assert!(!lock_refused("dpkg: error: dpkg frontend lock was locked by another process with pid unknown"));
+        assert!(!lock_refused(&format!("{busy}\ndpkg: error: cannot read archive")));
+    }
+
+    #[test]
+    fn an_open_file_description_can_hold_either_package_lock() {
+        for lock in ["frontend", "database"] {
+            let prefix = format!("dpkg: error: dpkg {lock} lock was locked by ");
+            for holder in ["another", "<unknown>"] {
+                let busy = format!("{prefix}{holder} process with pid -1");
+                assert!(lock_refused(&busy));
+                assert!(!lock_refused(&format!("{busy}\ndpkg: error: cannot read archive")));
+                assert!(!lock_refused(&format!("{prefix}{holder} process with pid -2")));
+                assert!(!lock_refused(&format!("{prefix}{holder} process with pid 0")));
+            }
+            assert!(!lock_refused(&format!("{prefix}apt process with pid -1")));
+        }
+    }
+
     /// Other packages whose install didn't finish, as dpkg --configure -a
     /// finishes them; and this release installed whatever dpkg said of
     /// others.
@@ -1985,6 +2288,15 @@ mod tests {
         std::fs::set_permissions(lib.join("validator"), std::fs::Permissions::from_mode(0o755)).unwrap();
         std::fs::write(lib.join("release.json"), b"{\"version\":\"A\"}").unwrap();
         std::fs::write(root.join("usr/lib/systemd/system/6529-validator.service"), b"ExecStart=A").unwrap();
+        // Match dpkg's installed modes even when the test runner uses a different umask.
+        for file in [lib.join("release.json"), root.join("usr/lib/systemd/system/6529-validator.service")] {
+            std::fs::set_permissions(file, std::fs::Permissions::from_mode(0o644)).unwrap();
+        }
+        for folder in
+            ["usr", "usr/bin", "usr/lib", "usr/lib/6529-validator", "usr/lib/systemd", "usr/lib/systemd/system"]
+        {
+            std::fs::set_permissions(root.join(folder), std::fs::Permissions::from_mode(0o755)).unwrap();
+        }
         std::os::unix::fs::symlink("../lib/6529-validator/validator", root.join("usr/bin/validator")).unwrap();
         let list = "/.\n/usr\n/usr/bin\n/usr/bin/validator\n/usr/lib\n/usr/lib/6529-validator\n\
                     /usr/lib/6529-validator/release.json\n/usr/lib/6529-validator/validator\n/lib\n/lib/systemd\n\
@@ -2538,6 +2850,113 @@ mod tests {
         Command::new("dpkg").arg("--version").output().is_ok_and(|o| o.status.success())
     }
 
+    #[test]
+    fn crossing_a_cutoff_while_stopping_resumes_only_an_eligible_active_release() {
+        use super::super::tests::{program, release};
+        use std::os::unix::fs::PermissionsExt;
+        if !have_dpkg() {
+            eprintln!("no dpkg here");
+            return;
+        }
+        let d = std::env::temp_dir().join(format!("validator-linux-resume-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        let mut host = dpkg_root(&d);
+        let deb = release_deb(&d, "B", "the validator of B", "", &[]);
+        let (ok, words) = dpkg_in(&host.root, &["--install", &deb.display().to_string()]);
+        assert!(ok, "{words}");
+        let mut feed = no_list();
+        feed.releases.push(release("B", program(&host.lib, "B")));
+        let systemctl = d.join("systemctl");
+        host.systemctl = Some(systemctl.to_string_lossy().into_owned());
+        let (data, log) = (node_api::DataDir::new(d.join("data")), super::super::Log::new(None));
+        for (state, eligible) in [("active", true), ("active", false), ("inactive", true)] {
+            let events = d.join("events");
+            std::fs::write(&events, "").unwrap();
+            let script = format!(
+                r#"#!/bin/sh
+echo "$1" >> "$(dirname "$0")/events"
+echo {state}
+"#
+            );
+            std::fs::write(&systemctl, script).unwrap();
+            std::fs::set_permissions(&systemctl, std::fs::Permissions::from_mode(0o755)).unwrap();
+            let saw = |event| std::fs::read_to_string(&events).unwrap().lines().any(|line| line == event);
+            let check = |v: &str| {
+                if (v == "A" && !saw("stop")) || (v == "B" && eligible) {
+                    Ok(())
+                } else {
+                    Err("withdrawn".into())
+                }
+            };
+            let ctx = Ctx { data: &data, own: &d, feed: &feed, log: &log, still: &|| true, check_launch: &check };
+            assert!(stop_for_back(&ctx, &host, "A").is_err());
+            assert!(saw("stop"));
+            assert_eq!(saw("start"), state == "active" && eligible);
+        }
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn recovery_checks_after_stopping_and_unpacking_before_starting_the_service() {
+        use std::os::unix::fs::PermissionsExt;
+        if !have_dpkg() {
+            eprintln!("no dpkg here");
+            return;
+        }
+        for when in ["before", "stopped", "copied", "unpacked", "copy-failed"] {
+            let d = std::env::temp_dir().join(format!("validator-linux-withdrawn-{}-{when}", std::process::id()));
+            let _ = std::fs::remove_dir_all(&d);
+            let mut host = dpkg_root(&d);
+            a_then_b_unfinished(&d, &host, "active", false, when == "unpacked");
+            let systemctl = d.join("systemctl");
+            std::fs::write(&systemctl, "#!/bin/sh\nprintf '%s\\n' \"$1\" >> \"$(dirname \"$0\")/service-log\"\n")
+                .unwrap();
+            std::fs::set_permissions(&systemctl, std::fs::Permissions::from_mode(0o755)).unwrap();
+            host.systemctl = Some(systemctl.to_string_lossy().into_owned());
+            let (data, feed, log) = (node_api::DataDir::new(d.join("data")), no_list(), super::super::Log::new(None));
+            let own = d.join("own");
+            let events = || std::fs::read_to_string(d.join("service-log")).unwrap_or_default();
+            let program = || std::fs::read(host.lib.join("validator")).unwrap();
+            let refused = std::cell::Cell::new(false);
+            if when == "copy-failed" {
+                std::fs::rename(own.join("kept/lib"), own.join("missing")).unwrap();
+            }
+            let check = |v: &str| {
+                assert_eq!(v, "A");
+                let barred = match when {
+                    "before" => true,
+                    "stopped" => events().contains("stop"),
+                    // A newer verified list can disappear before the file fallback.
+                    "unpacked" => program() == b"the program of A" && !refused.replace(true),
+                    _ => program() == b"the program of A",
+                };
+                if barred {
+                    Err("The minimum changed.".into())
+                } else {
+                    Ok(())
+                }
+            };
+            let ctx = Ctx { data: &data, own: &own, feed: &feed, log: &log, still: &|| true, check_launch: &check };
+            let result = if when == "unpacked" {
+                go_back(&ctx, &host, Install::Deb(node_api::install::DebArch::Amd64), "A", None, false)
+            } else {
+                restore(&ctx, &host, "A", None)
+            };
+            let why = result.unwrap_err();
+            if when != "copy-failed" {
+                assert!(why.contains("6529.io/validator"), "{why}");
+            }
+            assert_eq!(events().contains("stop"), when != "before");
+            assert!(!events().contains("start"));
+            assert_eq!(program() == b"the program of A", matches!(when, "copied" | "unpacked"));
+            if when == "unpacked" {
+                assert!(package_unfinished(&host.status()));
+                assert!(!own.join(BEFORE_UPGRADE).exists());
+            }
+            let _ = std::fs::remove_dir_all(&d);
+        }
+    }
+
     /// Going back with the kept .deb, as the updater does it: the postinst
     /// of A is told the service's state from before the install (here
     /// inactive: an administrator disabled and stopped it), the record is
@@ -2555,7 +2974,7 @@ mod tests {
         a_then_b_unfinished(&d, &host, "inactive", true, true);
         let (data, feed, log) = (node_api::DataDir::new(d.join("data")), no_list(), super::super::Log::new(None));
         let own = d.join("own");
-        let ctx = Ctx { data: &data, own: &own, feed: &feed, log: &log, still: &|| true };
+        let ctx = Ctx { data: &data, own: &own, feed: &feed, log: &log, still: &|| true, check_launch: &|_| Ok(()) };
         let config: super::super::ConfigWrite<'_> = Some((b"[update]\nauto = true\n".as_slice(), None));
         go_back(&ctx, &host, Install::Deb(node_api::install::DebArch::Amd64), "A", config, false).unwrap();
         assert!(package_installed(&host.status()), "{}", host.status());
@@ -2590,7 +3009,8 @@ mod tests {
             std::fs::write(d.join("fail-preinst"), "").unwrap();
             let (data, feed, log) = (node_api::DataDir::new(d.join("data")), no_list(), super::super::Log::new(None));
             let own = d.join("own");
-            let ctx = Ctx { data: &data, own: &own, feed: &feed, log: &log, still: &|| true };
+            let ctx =
+                Ctx { data: &data, own: &own, feed: &feed, log: &log, still: &|| true, check_launch: &|_| Ok(()) };
             go_back(&ctx, &host, Install::Deb(node_api::install::DebArch::Amd64), "A", None, false).unwrap();
             assert_eq!(std::fs::read(host.lib.join("validator")).unwrap(), b"the program of A", "the files");
             assert!(package_unfinished(&host.status()), "{}", host.status());
@@ -2664,7 +3084,8 @@ mod tests {
             }
             let (data, feed) = (node_api::DataDir::new(d.join("data")), no_list());
             let own = d.join("own");
-            let ctx = Ctx { data: &data, own: &own, feed: &feed, log: &log, still: &|| true };
+            let ctx =
+                Ctx { data: &data, own: &own, feed: &feed, log: &log, still: &|| true, check_launch: &|_| Ok(()) };
             go_back(&ctx, &host, Install::Deb(node_api::install::DebArch::Amd64), "A", None, false).unwrap();
             drop(lock);
             assert_eq!(std::fs::read(host.lib.join("validator")).unwrap(), b"the program of A");

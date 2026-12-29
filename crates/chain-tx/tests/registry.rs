@@ -1,8 +1,10 @@
-//! `scripts/check_registry.py` compares the numbers in chain-tx and
-//! chain-state with the section 9 registry and the claims table.
-//! The fixture manifest pins both inputs. The self-test checks that
-//! the script catches 62 deliberate failures and accepts five valid cases.
-//! The Rust test tries `python3` first, then `python`.
+//! CHAIN-SPEC section 9: every number chain-tx and chain-state use lies in
+//! the registry, under the registry's name where it names one, and every
+//! result code and schema ID matches the spec's tables both ways.
+//! `scripts/check_registry.py` checks it against the registry's own data
+//! and the claims table, both pinned in vectors/manifest.json, and
+//! its `--self-test` checks both invalid and valid changes. It needs
+//! Python 3: the test tries `python3`, then `python`, as CI's steps do.
 //! Where neither runs, the test fails, unless `CHAIN_TX_NO_PYTHON` is set
 //! to say the check is knowingly skipped.
 
@@ -49,7 +51,13 @@ fn every_number_lies_in_the_registry() {
     // swapped, a schema ID changed) makes the check fail.
     let (ok, text) = run(python, &["--self-test"]);
     assert!(ok, "{python}: {text}");
-    assert!(text.contains("all 62 planted breakages caught and 5 planted pass"), "{python}: {text}");
+    assert!(text.contains("all 98 planted breakages caught and 6 planted pass"), "{python}: {text}");
+    for case in ["a missing bridge action", "the storage cap omitted from the action entry"] {
+        assert!(text.contains(&format!("{case}: caught")), "{python}: {text}");
+    }
+    for case in ["collides with a regular operation", "changes version", "removed"] {
+        assert!(text.contains(&format!("a nested NETWORK action {case}: caught")), "{python}: {text}");
+    }
 }
 
 /// The pinned claims file's numbers in `space` whose row is proposed (a

@@ -171,15 +171,16 @@ fn activate(s: &mut State, r: &Rules, chunk: u32) -> Params {
 }
 fn activate_with_lock(s: &mut State, r: &Rules, chunk: u32, lock: u128) -> Params {
     let next = Rules {
-        version: 20,
-        min_tx_rule_version: 20,
+        version: chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION,
+        min_tx_rule_version: chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION,
         currency_asset: new(),
         issuance_start_day: 101,
         system_chunk_items: chunk,
         ..r.clone()
     };
-    assert!(switch::changes_currency(r, &next).unwrap());
-    assert_eq!(switch::step(s, r, &next, 101, 2).unwrap().burned, 8 + lock);
+    let before = Rules { version: chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION - 1, ..r.clone() };
+    assert!(switch::changes_currency(&before, &next).unwrap());
+    assert_eq!(switch::step(s, &before, &next, 101, 2).unwrap().burned, 8 + lock);
     for key in [keys::fee_shares(), keys::fee_share(1), keys::fee_share(2)] {
         assert!(!records::exists(s, &key).unwrap());
     }

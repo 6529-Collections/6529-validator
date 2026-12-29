@@ -3,6 +3,11 @@
 mod lots;
 use super::*;
 use crate::handlers::nft::{class_quantity, creator_side, event_root};
+use crate::handlers::nft_rights::locks;
+use crate::handlers::{
+    beyond::court::{checked_leave, Leave},
+    nft_rights::pot,
+};
 use crate::handlers::{market, nft::Holder};
 use crate::typed::{NftClass, Unit, Work};
 use chain_econ::arith::mul_div;
@@ -10,9 +15,11 @@ use chain_tx::{
     ids,
     nft_ops::{numbering, resale_base},
     r19_bridge::{Nft, Units},
+    work::mirror,
 };
 use lots::Lots;
 
+#[cfg(any(test, feature = "test-clock"))]
 const SCHEDULE: u16 = 0xe183;
 const BRIDGE: u16 = 0xe184;
 const CONTRACT: u16 = 0xe185;
@@ -52,6 +59,7 @@ macro_rules! record{
  }
  };
 }
+#[cfg(any(test, feature = "test-clock"))]
 record!(Schedule { a: u16, b: u16, window: u32, closing: u8 });
 record!(Slot { line: u16, account: [u8; 20], seen: u64, live: u64 });
 record!(Bridge {
@@ -137,6 +145,23 @@ record!(Abroad {
 record!(Arrival { q: u64, time: u64 });
 record!(Sent { open: u64, home: u64, lots: Lots });
 
+#[path = "nft_records.rs"]
+mod records;
+use records::{Book, NF6};
+
+impl Transit {
+    fn units(&self, bridge: u8) -> Units {
+        Units {
+            bridge,
+            work: self.work,
+            class: self.class,
+            serial: self.serial,
+            quantity: self.q,
+            recipient: self.recipient,
+        }
+    }
+}
+
 fn get<T: Fixed>(s: &dyn StateView, f: u16, k: &[u8]) -> Result<Option<T>, ExecError> {
     let Some(bytes) = load(s, f, k)? else { return Ok(None) };
     let mut input = &bytes[..];
@@ -151,6 +176,7 @@ fn put<T: Fixed>(s: &mut dyn StateWrite, f: u16, k: &[u8], v: &T) -> Result<(), 
     v.encode(&mut bytes);
     write(s, f, k, &bytes)
 }
+#[cfg(any(test, feature = "test-clock"))]
 fn required<T: Fixed>(s: &dyn StateView, f: u16, k: &[u8], field: u32) -> Result<T, Fail> {
     get(s, f, k)?.ok_or_else(|| Fail::field(0x1002, field))
 }
@@ -168,10 +194,13 @@ fn transit(i: u8, n: u64) -> Vec<u8> {
     [&[i][..], &n.to_be_bytes()].concat()
 }
 fn asset(u: &Units) -> B32 {
-    if u.serial == 0 {
-        market::class_id(&u.work, u.class)
+    asset_id(&u.work, u.class, u.serial)
+}
+fn asset_id(work: &B32, class: u8, serial: u64) -> B32 {
+    if serial == 0 {
+        market::class_id(work, class)
     } else {
-        market::unit_id(&u.work, u.class, u.serial)
+        market::unit_id(work, class, serial)
     }
 }
 fn pair(i: u8, id: &B32) -> Vec<u8> {
@@ -188,19 +217,36 @@ fn sent(k: &[u8], p: &B32, identity: B32) -> Vec<u8> {
 fn arrival(k: &[u8], kind: u8, p: &B32, burner: &B32) -> Vec<u8> {
     [k, &[kind], p, burner].concat()
 }
-fn save_abroad(s: &mut dyn StateWrite, k: &[u8], a: &Abroad) -> Result<(), ExecError> {
-    if a.outbound == 0 && a.minted == 0 {
-        remove(s, ABROAD, k)
-    } else {
-        put(s, ABROAD, k, a)
-    }
+struct Listing {
+    individual: u16,
+    pooled: u16,
+    window: u64,
+    closing: bool,
 }
-fn save_count(s: &mut dyn StateWrite, k: &[u8], c: &Sent) -> Result<(), ExecError> {
-    if c.home == 0 && c.open == 0 {
-        remove(s, SENT, k)
-    } else {
-        put(s, SENT, k, c)
+
+fn listing(_s: &dyn StateView, r: &Rules, i: u8, book: Book) -> Result<Listing, Fail> {
+    #[cfg(any(test, feature = "test-clock"))]
+    if !book.registered() {
+        let old: Schedule = required(_s, SCHEDULE, &[i], 1)?;
+        return Ok(Listing {
+            individual: old.a,
+            pooled: old.b,
+            window: u64::from(old.window),
+            closing: old.closing != 0,
+        });
     }
+    guard(book.registered(), 0x0107)?;
+    let entry = usize::from(i)
+        .checked_sub(1)
+        .and_then(|n| r.nft_bridges.get(n))
+        .and_then(Option::as_ref)
+        .ok_or_else(|| Fail::field(0x1002, 1))?;
+    Ok(Listing {
+        individual: entry.mirror721_line,
+        pooled: entry.mirror1155_line,
+        window: r.nft_window_sec,
+        closing: entry.closing != 0,
+    })
 }
 impl Bridge {
     fn slot(&mut self, pooled: bool) -> &mut Slot {
@@ -211,41 +257,60 @@ impl Bridge {
         }
     }
 }
-fn mirror(s: &dyn StateView, index: u16) -> Result<Slot, Fail> {
+fn end_requested(r: &Rules, line: u16) -> bool {
+    usize::from(line).checked_sub(1).and_then(|n| r.eth_line_params.get(n)).is_some_and(|entry| entry.last_block != 0)
+}
+
+pub(crate) fn in_force(s: &dyn StateView, account: &[u8; 20]) -> Result<bool, ExecError> {
+    let Some(c) = load(s, NF6.contract(), &address_word(account))? else { return Ok(false) };
+    let [i @ 1..=3, slot @ 1..=2] = c.as_slice() else { return Err(BAD) };
+    let mut b = NF6.read::<Bridge>(s, &[*i])?.ok_or(BAD)?;
+    let mirror = b.slot(*slot == 2);
+    if mirror.account != *account {
+        return Err(BAD);
+    }
+    Ok(mirror.live != 0)
+}
+
+fn mirror(s: &dyn StateView, index: u16, book: Book, r: &Rules) -> Result<Slot, Fail> {
     let l = lines::line(s, index)?.ok_or_else(|| Fail::field(0x34b0, 1))?;
     ensure(
-        l.role == 8
+        l.role == EthLineRole::NFT_MIRROR
+            && (!book.registered()
+                || usize::from(index)
+                    .checked_sub(1)
+                    .and_then(|n| r.eth_line_params.get(n))
+                    .is_some_and(|p| p.role == l.role && p.account == l.account && p.code_hash == l.code_hash))
             && l.account != [0; 20]
             && l.state == state::LIVE
             && l.code_changed == 0
-            && ending(s, index)?.is_none(),
+            && (book.registered() || ending(s, index)?.is_none()),
         0x34b0,
         1,
     )?;
     Ok(Slot { line: index, account: l.account, ..Default::default() })
 }
-fn open(s: &mut dyn StateWrite, r: &Rules, i: u8) -> Result<(), Fail> {
-    let schedule: Schedule = required(s, SCHEDULE, &[i], 1)?;
-    ensure(load(s, BRIDGE, &[i])?.is_none(), 0x1003, 1)?;
-    let a = mirror(s, schedule.a)?;
-    let b = mirror(s, schedule.b)?;
+fn open(s: &mut dyn StateWrite, r: &Rules, i: u8, book: Book) -> Result<(), Fail> {
+    let schedule = listing(s, r, i, book)?;
+    ensure(load(s, book.family::<Bridge>(), &[i])?.is_none(), 0x1003, 1)?;
+    let a = mirror(s, schedule.individual, book, r)?;
+    let b = mirror(s, schedule.pooled, book, r)?;
     ensure(
         a.account != b.account
             && schedule.window > 0
-            && schedule.closing == 0
+            && (book.registered() || !schedule.closing)
             && lines::register_live(s, r.outbox_value_register)?
-            && ending(s, r.outbox_value_register)?.is_none(),
+            && (book.registered() || ending(s, r.outbox_value_register)?.is_none()),
         0x34b0,
         1,
     )?;
     for m in [&a, &b] {
-        ensure(load(s, CONTRACT, &address_word(&m.account))?.is_none(), 0x34b0, 1)?;
+        ensure(load(s, book.contract(), &address_word(&m.account))?.is_none(), 0x34b0, 1)?;
     }
-    write(s, CONTRACT, &address_word(&a.account), &[i, 1])?;
-    write(s, CONTRACT, &address_word(&b.account), &[i, 2])?;
-    put(
+    write(s, book.contract(), &address_word(&a.account), &[i, 1])?;
+    write(s, book.contract(), &address_word(&b.account), &[i, 2])?;
+    book.store(
         s,
-        BRIDGE,
         &[i],
         &Bridge {
             currency: r.currency_asset,
@@ -302,7 +367,7 @@ fn export_inputs(s: &dyn StateView, u: &Units, r: &Rules, now: u64) -> Result<(W
     ensure(matches!(c.gift_rule, 1 | 2) && resale.base <= resale_base::NEW_HIGH, 0x3419, 3)?;
     ensure(c.pay_asset == ZERO32, 0x34bd, 3)?;
     ensure((1..=8).contains(&c.role) && c.storage != 2, 0x34b2, 3)?;
-    let b = required(s, BRIDGE, &[u.bridge], 1)?;
+    let b = Book::for_rules(r).ok_or_else(|| err(0x0107))?.need(s, &[u.bridge], 1)?;
     Ok((w, c, b))
 }
 /// Read-only partial check, never authorizes export or substitutes for a mirror proof.
@@ -311,24 +376,68 @@ pub fn export_prefix(s: &dyn StateView, u: &Units, r: &Rules, now: u64) -> Resul
     ensure(r.private_identity_class(), 0x0107, 0)?;
     export_inputs(s, u, r, now).map(|_| ())
 }
-fn export(s: &mut dyn StateWrite, cx: &Cx<'_>, p: B32, u: Units) -> Result<(), Fail> {
+// Mint and transfer track a numbered unit's first sale on Unit itself.
+// Older schedules keep their original handling of the aggregate counter.
+fn aggregate_primary(_cx: &Cx<'_>, _serial: u64) -> bool {
+    if _serial != 0 && (chain_tx::actions::active(_cx.params) || tx::registered_mirrors(_cx.params)) {
+        return false;
+    }
+    true
+}
+
+fn export_unit(s: &dyn StateView, cx: &Cx<'_>, key: &[u8], holder: B32) -> Result<Unit, Fail> {
+    let mut x = typed::get::<Unit, _>(s, key)?;
+    ensure(x.status != 0, 0x1002, 4)?;
+    // A title written abroad must shed expired stop hints. The export
+    // still checks the stored court order before moving the unit.
+    x.flags = locks::title_flags(cx, &x);
+    ensure(
+        x.status == Unit::HELD && x.holder == holder && x.flags & !Unit::PRIMARY_PENDING == 0 && x.lock_ref == ZERO32,
+        0x341a,
+        4,
+    )?;
+    ensure(x.vault_hash == ZERO32, 0x3481, 4)?;
+    ensure(x.seed_state != 1, 0x345d, 4)?;
+    Ok(x)
+}
+
+// At the closed register's launch rates the two asset kinds and the
+// mirror together need a share of at least 13 (N3.6, K14).
+const MINT_REGISTER_SHARE: u8 = 13;
+
+fn export(s: &mut dyn StateWrite, cx: &Cx<'_>, p: B32, u: Units, book: Book) -> Result<(), Fail> {
+    pot::fold(s, cx, &u.work, u.class)?;
     let (mut w, mut c, mut b) = export_inputs(s, &u, &cx.params.rules, cx.block.time_ms)?;
     let resale = terms(&c, cx.block.time_ms);
     let i = u.bridge;
-    let schedule: Schedule = required(s, SCHEDULE, &[i], 1)?;
+    let schedule = listing(s, cx.params, i, book)?;
     let pooled = u.serial == 0;
     let high = pooled && resale.base == resale_base::NEW_HIGH;
     let slot = b.slot(pooled).clone();
     ensure(
-        schedule.closing == 0
+        !schedule.closing
             && b.currency == w.birth_currency
             && b.currency == cx.params.currency_asset
-            && mirror(s, slot.line)?.account == slot.account,
+            && (!book.registered()
+                || (slot.line == if pooled { schedule.pooled } else { schedule.individual }
+                    && !end_requested(cx.params, slot.line)))
+            && mirror(s, slot.line, book, cx.params)?.account == slot.account,
         0x34b0,
         1,
     )?;
+    if book.registered() {
+        let reg = lines::line(s, b.register)?.ok_or_else(|| Fail::field(0x2d08, 1))?;
+        ensure(reg.share >= MINT_REGISTER_SHARE, 0x34b0, 1)?;
+    }
+    if book.registered() && pooled {
+        cx.meter.add(mirror::charges(cx.params).ok_or(BAD)?.sent_count)?;
+    }
     let now = cx.block.time_ms;
     let q = u.quantity;
+    let uk = keys::unit(&u.work, u.class, u.serial);
+    // For numbered units the Unit itself decides title before any
+    // aggregate holding check. Keep the earlier test calendar's order.
+    let numbered = if book.registered() && !pooled { Some(export_unit(s, cx, &uk, p)?) } else { None };
     let mut holder = Holder::read(s, &u.work, u.class, &w, &p)?;
     let h = &holder.holding;
     ensure(
@@ -343,7 +452,7 @@ fn export(s: &mut dyn StateWrite, cx: &Cx<'_>, p: B32, u: Units) -> Result<(), F
     )?;
     let id = asset(&u);
     let n = add(b.count, 1)?;
-    let expiry = add(now / 1000, schedule.window.into())?;
+    let expiry = add(now / 1000, schedule.window)?;
     let issuer = bridge_id(i);
     let rate = if resale.term_end_ms != 0 && now >= resale.term_end_ms {
         0
@@ -376,9 +485,7 @@ fn export(s: &mut dyn StateWrite, cx: &Cx<'_>, p: B32, u: Units) -> Result<(), F
         guard(owner.quantity >= q.into(), 0x3405)?;
         *a = age(owner.avg_acquired_ms, owner.qty_ms, owner.last_update_ms, owner.quantity, q, now)?;
     }
-    let k = pair(i, &id);
-    let mut abroad = get::<Abroad>(s, ABROAD, &k)?.unwrap_or_default();
-    let uk = keys::unit(&u.work, u.class, u.serial);
+    let mut abroad = book.abroad(s, &u)?.unwrap_or_default();
     let unit = if pooled {
         t.basis = Basis::product(h.avg_basis, q);
         t.primary = q.saturating_sub(sub(h.quantity, h.primary_qty)?);
@@ -388,15 +495,10 @@ fn export(s: &mut dyn StateWrite, cx: &Cx<'_>, p: B32, u: Units) -> Result<(), F
         }
         None
     } else {
-        let mut x = typed::get::<Unit, _>(s, &uk)?;
-        ensure(x.status != 0, 0x1002, 4)?;
-        ensure(
-            x.status == Unit::HELD && x.holder == p && x.flags & !Unit::PRIMARY_PENDING == 0 && x.lock_ref == ZERO32,
-            0x341a,
-            4,
-        )?;
-        ensure(x.vault_hash == ZERO32, 0x3481, 4)?;
-        ensure(x.seed_state != 1, 0x345d, 4)?;
+        let mut x = match numbered {
+            Some(unit) => unit,
+            None => export_unit(s, cx, &uk, p)?,
+        };
         t.acquired = x.acquired_ms;
         t.primary = u64::from(x.flags & Unit::PRIMARY_PENDING != 0);
         sub(now, x.acquired_ms)?;
@@ -409,7 +511,14 @@ fn export(s: &mut dyn StateWrite, cx: &Cx<'_>, p: B32, u: Units) -> Result<(), F
         abroad.last_identity = cx.header.principal;
         Some(x)
     };
-    holder.holding.primary_qty = sub(holder.holding.primary_qty, t.primary)?;
+    // The native holder and the still-present Unit are the evidence for
+    // export. Reclaims and returns put custody back and never ask to leave.
+    if chain_tx::actions::active(cx.params) {
+        checked_leave(s, cx, &u.work, u.class, u.serial, &p, q, now, Leave::Export)?;
+    }
+    if aggregate_primary(cx, u.serial) {
+        holder.holding.primary_qty = sub(holder.holding.primary_qty, t.primary)?;
+    }
     holder.dispose_for(q, now, &c, u.serial)?;
     c.excluded_qty = add(c.excluded_qty, q)?;
     guard(c.excluded_qty <= sub(c.minted, c.burned)?, 0x3405)?;
@@ -417,7 +526,9 @@ fn export(s: &mut dyn StateWrite, cx: &Cx<'_>, p: B32, u: Units) -> Result<(), F
     b.count = n;
     b.sent = add(b.sent, q)?;
     b.slot(pooled).live = add(slot.live, q)?;
-    guard(lines::register_live(s, b.register)?, 0x2d08)?;
+    if !book.registered() {
+        guard(lines::register_live(s, b.register)?, 0x2d08)?;
+    }
     let data_hash = Abi::tagged("6529.OutboxNftMint.v1")
         .bytes32(&issuer)
         .uint(n.into())
@@ -447,41 +558,63 @@ fn export(s: &mut dyn StateWrite, cx: &Cx<'_>, p: B32, u: Units) -> Result<(), F
         ..Default::default()
     };
     let hook_ref = uint_word((u128::from(i) << 64) | u128::from(n));
+    if book.registered() {
+        cx.meter.add(mirror::charges(cx.params).ok_or(BAD)?.append)?;
+    }
     (t.index, _) = outbox::append(s, cx.params, &outbox::Append { fields, register_line: b.register, hook_ref }, now)?;
-    let sent_root = |root: &B32| event_root(root, 52, now, cx.tx_id, &p, &issuer, class_quantity(u.class, q), 0);
+    let exporter = if book.registered() { cx.header.principal } else { p };
+    let sent_root = |root: &B32| event_root(root, 52, now, cx.tx_id, &exporter, &issuer, class_quantity(u.class, q), 0);
     if let Some(mut x) = unit {
         x.history_root = sent_root(&x.history_root);
         typed::put(s, &uk, &x)?;
     } else {
         w.provenance_root = sent_root(&w.provenance_root);
         typed::put(s, &keys::work(&u.work), &w)?;
-        let sk = sent(&k, &p, cx.header.principal);
-        let mut sc = get::<Sent>(s, SENT, &sk)?.unwrap_or_default();
+        let sk = book.sent_key(&u, &p, cx.header.principal);
+        let mut sc = book.read::<Sent>(s, &sk)?.unwrap_or_default();
         sc.open = add(sc.open, q)?;
-        save_count(s, &sk, &sc)?;
+        book.save_count(s, &sk, &sc)?;
     }
     holder.write_class(s, &u.work, u.class, &w, &c)?;
     typed::put(s, &keys::nft_class(&u.work, u.class), &c)?;
-    put(s, BRIDGE, &[i], &b)?;
-    put(s, ABROAD, &k, &abroad)?;
-    put(s, TRANSIT, &transit(i, n), &t)?;
+    book.store(s, &[i], &b)?;
+    book.save_abroad(s, &u, &abroad)?;
+    book.store(s, &transit(i, n), &t)?;
     Ok(())
 }
 
-pub(crate) fn enabled<V: StateView + ?Sized>(s: &V, e: &OutboxEntry) -> Result<bool, ExecError> {
+// The hook also runs in the expiry queue. Choose the bridge that owns
+// this entry from state, even if the register or the currency has changed.
+fn entry_book<V: StateView + ?Sized>(s: &V, e: &OutboxEntry) -> Result<Option<Book>, ExecError> {
     let i = e.hook_ref[23];
-    Ok(e.kind == ob::kind::MIRROR_MINT
-        && e.issuer_kind == ob::ISSUER_SYSTEM
-        && (1..=3).contains(&i)
-        && e.hook_ref[..23] == [0; 23]
-        && e.issuer == bridge_id(i)
-        && load(s, SCHEDULE, &[i])?.is_some())
+    if e.kind != ob::kind::MIRROR_MINT
+        || e.issuer_kind != ob::ISSUER_SYSTEM
+        || !(1..=3).contains(&i)
+        || e.hook_ref[..23] != [0; 23]
+        || e.issuer != bridge_id(i)
+    {
+        return Ok(None);
+    }
+    if load(s, NF6.family::<Bridge>(), &[i])?.is_some() {
+        return Ok(Some(NF6));
+    }
+    #[cfg(any(test, feature = "test-clock"))]
+    if load(s, SCHEDULE, &[i])?.is_some() {
+        return Ok(Some(records::PREVIEW));
+    }
+    Ok(None)
 }
+
+pub(crate) fn enabled<V: StateView + ?Sized>(s: &V, e: &OutboxEntry) -> Result<bool, ExecError> {
+    Ok(entry_book(s, e)?.is_some())
+}
+
 pub(crate) fn on_end(s: &mut dyn StateWrite, e: &OutboxEntry, index: u64, out: u8) -> Result<(), ExecError> {
+    let Some(book) = entry_book(s, e)? else { return Ok(()) };
     let i = e.hook_ref[23];
     let tk = &e.hook_ref[23..];
-    let Some(mut b) = get::<Bridge>(s, BRIDGE, &[i])? else { return Ok(()) };
-    let Some(mut t) = get::<Transit>(s, TRANSIT, tk)?.filter(|t| {
+    let Some(mut b) = book.read::<Bridge>(s, &[i])? else { return Ok(()) };
+    let Some(mut t) = book.read::<Transit>(s, tk)?.filter(|t| {
         t.status == 1
             && t.index == index
             && t.expiry == e.expires_at
@@ -489,39 +622,39 @@ pub(crate) fn on_end(s: &mut dyn StateWrite, e: &OutboxEntry, index: u64, out: u
             && b.slot(t.serial == 0).account == e.line
     }) else {
         b.faults = b.faults.saturating_add(1);
-        return put(s, BRIDGE, &[i], &b);
+        return book.store(s, &[i], &b);
     };
     let q = t.q;
     if out == ob::outcome::EXECUTED {
-        let k = pair(i, &t.id);
-        let mut a = get::<Abroad>(s, ABROAD, &k)?.ok_or(BAD)?;
+        let u = t.units(i);
+        let mut a = book.abroad(s, &u)?.ok_or(BAD)?;
         a.outbound = sub(a.outbound, q)?;
         a.minted = add(a.minted, q)?;
         a.basis = a.basis.plus(&t.basis)?;
         if t.serial == 0 && t.lots.total()? == 0 && a.on_base == 1 {
             a.add_plain(q, &t.basis)?;
         }
-        put(s, ABROAD, &k, &a)?;
+        book.save_abroad(s, &u, &a)?;
         if t.serial == 0 {
-            let sk = sent(&k, &t.sender, t.principal);
-            let mut sc = get::<Sent>(s, SENT, &sk)?.ok_or(BAD)?;
+            let sk = book.sent_key(&u, &t.sender, t.principal);
+            let mut sc = book.read::<Sent>(s, &sk)?.ok_or(BAD)?;
             sc.open = sub(sc.open, q)?;
             sc.home = add(sc.home, q)?;
             sc.lots.merge(t.lots)?;
-            save_count(s, &sk, &sc)?;
+            book.save_count(s, &sk, &sc)?;
         }
-        remove(s, TRANSIT, tk)?;
+        remove(s, book.family::<Transit>(), tk)?;
         b.executed = add(b.executed, q)?;
     } else if out == ob::outcome::EXPIRED {
         let slot = b.slot(t.serial == 0);
         slot.live = sub(slot.live, q)?;
         b.expired = add(b.expired, q)?;
         t.status = 2;
-        put(s, TRANSIT, tk, &t)?;
+        book.store(s, tk, &t)?;
     } else {
         return Err(BAD);
     }
-    put(s, BRIDGE, &[i], &b)
+    book.store(s, &[i], &b)
 }
 // Reverse only the age effect of acquiring the saved share at the present time.
 fn restore(
@@ -562,8 +695,9 @@ fn bring(
         Home::Expired(t) => (Some(t), t.sender, t.sender, 0, t.lots.clone()),
         Home::Burned { burner, previous, fee, lots } => (None, burner, previous, fee, lots),
     };
+    let recipient = if tx::registered_mirrors(cx.params) { cx.header.principal } else { holder };
     let came_home =
-        |root: &B32| event_root(root, 53, now, cx.tx_id, &holder, &other, class_quantity(u.class, u.quantity), fee);
+        |root: &B32| event_root(root, 53, now, cx.tx_id, &recipient, &other, class_quantity(u.class, u.quantity), fee);
     let mut h = Holder::read(s, &u.work, u.class, w, &holder)?;
     ensure(h.holding.lots_out <= h.holding.locked && h.holding.locked <= h.holding.quantity, 0x3419, 3)?;
     if u.serial == 0 && terms(c, now).base == resale_base::NEW_HIGH {
@@ -587,7 +721,9 @@ fn bring(
             unit.acquired_ms = now;
             if unit.flags & Unit::PRIMARY_PENDING != 0 {
                 if creator_side(s, &holder, w, cx.params.heirs)?.0 {
-                    h.holding.primary_qty = add(h.holding.primary_qty, 1)?;
+                    if aggregate_primary(cx, u.serial) {
+                        h.holding.primary_qty = add(h.holding.primary_qty, 1)?;
+                    }
                 } else {
                     unit.flags &= !Unit::PRIMARY_PENDING;
                 }
@@ -610,7 +746,9 @@ fn bring(
     let collection = h.collection.as_ref().map_or(0, |o| o.avg_acquired_ms);
     h.acquire_for(q, now, basis, c, u.serial)?;
     if let Some(t) = saved {
-        h.holding.primary_qty = add(h.holding.primary_qty, t.primary)?;
+        if aggregate_primary(cx, u.serial) {
+            h.holding.primary_qty = add(h.holding.primary_qty, t.primary)?;
+        }
         restore(
             &t.holding,
             avg,
@@ -630,31 +768,43 @@ fn bring(
     typed::put(s, &keys::nft_class(&u.work, u.class), c)?;
     Ok(())
 }
-fn reclaim(s: &mut dyn StateWrite, cx: &Cx<'_>, p: B32, i: u8, n: u64) -> Result<(), Fail> {
+fn reclaim(s: &mut dyn StateWrite, cx: &Cx<'_>, p: B32, i: u8, n: u64, book: Book) -> Result<(), Fail> {
     let tk = transit(i, n);
-    let mut t: Transit = required(s, TRANSIT, &tk, 2)?;
+    let mut t: Transit = book.need(s, &tk, 2)?;
     ensure(same_sender(s, cx, p, t.sender, t.principal)?, 0x1004, 2)?;
+    let charges = mirror::charges(cx.params);
+    if book.registered() && t.serial == 0 {
+        cx.meter.add(charges.ok_or(BAD)?.sent_count)?;
+    }
     if t.status == 1 {
+        if book.registered() {
+            cx.meter.add(charges.ok_or(BAD)?.settle)?;
+        }
         ensure(outbox::settle(s, t.index, cx.block.height)?.0 == ob::settled::GONE, 0x34b4, 2)?;
-        t = required(s, TRANSIT, &tk, 2)?;
+        t = book.need(s, &tk, 2)?;
+        // Only the expiry hook can change an outbound transit to returnable.
+        if book.registered() && t.status == 2 {
+            cx.meter.add(charges.ok_or(BAD)?.expiry)?;
+        }
     }
     ensure(t.status == 2, 0x34b4, 2)?;
-    let u = Units { bridge: i, work: t.work, class: t.class, serial: t.serial, quantity: t.q, recipient: p };
+    let u = t.units(i);
+    pot::fold(s, cx, &u.work, u.class)?;
     let (w, mut c) = read_class(s, &u)?;
-    let k = pair(i, &t.id);
-    let mut a: Abroad = required(s, ABROAD, &k, 2)?;
+    let mut a = book.abroad(s, &u)?.ok_or_else(|| Fail::field(0x1002, 2))?;
     a.outbound = sub(a.outbound, t.q)?;
     if t.serial == 0 {
-        let sk = sent(&k, &t.sender, t.principal);
-        let mut sc: Sent = required(s, SENT, &sk, 2)?;
+        let sk = book.sent_key(&u, &t.sender, t.principal);
+        let mut sc: Sent = book.need(s, &sk, 2)?;
         sc.open = sub(sc.open, t.q)?;
-        save_count(s, &sk, &sc)?;
+        book.save_count(s, &sk, &sc)?;
     }
     bring(s, &u, &w, &mut c, (p, t.basis.average(t.q)?.0), cx, Home::Expired(&t))?;
-    save_abroad(s, &k, &a)?;
-    remove(s, TRANSIT, &tk)?;
+    book.save_abroad(s, &u, &a)?;
+    remove(s, book.family::<Transit>(), &tk)?;
     Ok(())
 }
+#[cfg(any(test, feature = "test-clock"))]
 const RETURN_WAIT_MS: u64 = 30 * 86_400_000;
 fn same_sender(s: &dyn StateView, cx: &Cx<'_>, wallet: B32, from: B32, id: B32) -> Result<bool, ExecError> {
     if id == ZERO32 {
@@ -687,30 +837,66 @@ fn may_take(
         2 => bound(&recipient)?,
         _ => false,
     };
-    Ok(named || (cx.block.time_ms.checked_sub(at).is_some_and(|age| age >= RETURN_WAIT_MS) && bound(&burner)?))
+    let wait = cx.params.nft_return_wait_ms;
+    #[cfg(any(test, feature = "test-clock"))]
+    let wait = if tx::registered_mirrors(cx.params) { wait } else { RETURN_WAIT_MS };
+    Ok(named || (cx.block.time_ms.checked_sub(at).is_some_and(|age| age >= wait) && bound(&burner)?))
 }
+// The validated shares total 10,000. pay_shares gives the first address
+// everything left after the other rounded-down shares. A zero part pays
+// nobody and adds no work.
+fn split_payees(fee: u128, shares: &[&chain_tx::nft_ops::Share]) -> u64 {
+    let mut first = fee;
+    let mut count = 0;
+    for s in shares.iter().skip(1) {
+        let paid = fee * u128::from(s.bps) / 10_000;
+        count += u64::from(paid != 0);
+        first -= paid;
+    }
+    count + u64::from(first != 0)
+}
+
+// A switch can return only copies sent through a pair already on the
+// schedule. RECLAIM must have its own Transit. RETURN needs an
+// Arrival, a minted quantity in Abroad and the original bridge record.
+// Neither path depends on the mirror still accepting new exports.
+fn action_book(s: &dyn StateView, r: &Rules, op: &Nft) -> Result<Book, Fail> {
+    if let Some(book) = Book::for_rules(r) {
+        return Ok(book);
+    }
+    let (code, i) = match op {
+        Nft::Reclaim(i, _) => (tx::RECLAIM, *i),
+        Nft::Return { units, .. } => (tx::RETURN, units.bridge),
+        _ => return Err(err(0x0107)),
+    };
+    guard(tx::prior_mirror_exit(code, r), 0x0107)?;
+    listing(s, r, i, NF6)?;
+    Ok(NF6)
+}
+
 pub(super) fn run(s: &mut dyn StateWrite, cx: &Cx<'_>, op: Nft) -> Result<(), Fail> {
-    guard(
-        matches!(cx.params.version, 19 | 20) && cx.params.runs(tx::RETURN, 1) && cx.params.runs(tx::RECLAIM, 1),
-        0x0107,
-    )?;
+    let book = action_book(s, cx.params, &op)?;
     let principal = cx.header.principal;
-    let address = wallet_address(s, cx.signer, principal, false)?;
+    guard(!book.registered() || principal != ZERO32, 0x0205)?;
+    // Opening writes no title. Other operations use the signing wallet's native holdings.
+    let shared = book.registered() && matches!(op, Nft::Open(_));
+    let address = wallet_address(s, cx.signer, principal, shared)?;
     if principal == ZERO32 {
         guard(crate::policy::bound_to(s, &address)?.is_none(), 0x2101)?;
     }
     let p = address_word(&address);
     match op {
-        Nft::Open(i) => open(s, cx.params, i),
-        Nft::Export(u) => export(s, cx, p, u),
-        Nft::Reclaim(i, n) => reclaim(s, cx, p, i, n),
+        Nft::Open(i) => open(s, cx.params, i, book),
+        Nft::Export(u) => export(s, cx, p, u, book),
+        Nft::Reclaim(i, n) => reclaim(s, cx, p, i, n, book),
         Nft::Return { units: u, kind, sender, fee, min_basis, count_of } => {
+            pot::fold(s, cx, &u.work, u.class)?;
             let (w, mut c) = read_class(s, &u)?;
             let k = pair(u.bridge, &asset(&u));
             let ak = arrival(&k, kind, &u.recipient, &sender);
-            let mut burn: Arrival = required(s, ARRIVAL, &ak, 7)?;
+            let mut burn: Arrival = book.need(s, &ak, 7)?;
             ensure(may_take(s, cx, p, kind, u.recipient, sender, burn.time)?, 0x1004, 6)?;
-            let mut a = get::<Abroad>(s, ABROAD, &k)?.unwrap_or_default();
+            let mut a = book.abroad(s, &u)?.unwrap_or_default();
             let q = u.quantity;
             ensure(burn.q >= q && a.minted >= q, 0x34b7, 8)?;
             let (unit_basis, share) = a.basis.portion(q, a.minted)?;
@@ -721,10 +907,13 @@ pub(super) fn run(s: &mut dyn StateWrite, cx: &Cx<'_>, op: Nft) -> Result<(), Fa
                 ensure(crate::heirs::acts_for(s, cx.params, &principal, &count_of)?, 0x1004, 11)?;
                 count_of
             };
-            let mut b: Bridge = required(s, BRIDGE, &[u.bridge], 1)?;
+            let mut b: Bridge = book.need(s, &[u.bridge], 1)?;
             b.taken = add(b.taken, q)?;
-            let sk = sent(&k, &p, count_identity);
-            let count = if u.serial == 0 { get::<Sent>(s, SENT, &sk)? } else { None };
+            let sk = book.sent_key(&u, &p, count_identity);
+            if book.registered() && u.serial == 0 {
+                cx.meter.add(mirror::charges(cx.params).ok_or(BAD)?.sent_count)?;
+            }
+            let count = if u.serial == 0 { book.read::<Sent>(s, &sk)? } else { None };
             let own = if u.serial == 0 {
                 count.as_ref().map_or(0, |sc| sc.home.min(q))
             } else {
@@ -763,6 +952,10 @@ pub(super) fn run(s: &mut dyn StateWrite, cx: &Cx<'_>, op: Nft) -> Result<(), Fa
                     money::debit(s, keys::HolderKind::Principal, &principal, cur, fee)?;
                     money::credit(s, held_money::KIND, cx.tx_id, cur, fee)?;
                 }
+                if book.registered() {
+                    let paid = split_payees(fee, &shares);
+                    cx.meter.add(paid * mirror::charges(cx.params).ok_or(BAD)?.split_payment)?;
+                }
                 market::pay_shares(s, cx.tx_id, cur, &shares, fee, 10_000, cx.block.height)?;
             }
             let mut sc = count.unwrap_or_default();
@@ -773,7 +966,7 @@ pub(super) fn run(s: &mut dyn StateWrite, cx: &Cx<'_>, op: Nft) -> Result<(), Fa
             };
             if own > 0 && u.serial == 0 {
                 sc.home -= own;
-                save_count(s, &sk, &sc)?;
+                book.save_count(s, &sk, &sc)?;
             }
             bring(
                 s,
@@ -788,30 +981,47 @@ pub(super) fn run(s: &mut dyn StateWrite, cx: &Cx<'_>, op: Nft) -> Result<(), Fa
             a.basis = a.basis.minus(&share)?;
             burn.q -= q;
             if burn.q == 0 {
-                remove(s, ARRIVAL, &ak)?;
+                remove(s, book.family::<Arrival>(), &ak)?;
             } else {
-                put(s, ARRIVAL, &ak, &burn)?;
+                book.store(s, &ak, &burn)?;
             }
-            save_abroad(s, &k, &a)?;
-            put(s, BRIDGE, &[u.bridge], &b)?;
+            book.save_abroad(s, &u, &a)?;
+            book.store(s, &[u.bridge], &b)?;
             Ok(())
         }
     }
 }
-pub(crate) use chain_tx::eth_lines::is_nft_burn as is_burn;
+// A paid export can still receive its final event after a change of
+// currency. That event records an Arrival and grants no export rights.
+fn burn_book(r: &Rules) -> Option<Book> {
+    if tx::registered_mirrors(r) {
+        Some(NF6)
+    } else {
+        Book::for_rules(r)
+    }
+}
+
+pub(crate) fn handles_burn(r: &Rules) -> bool {
+    burn_book(r).is_some()
+}
 pub(crate) fn on_burn(
     s: &mut dyn StateWrite,
+    rules: &Rules,
     account: &[u8; 20],
     e: &chain_tx::eth_lines::EthEvent,
     now: u64,
 ) -> Result<&'static str, ExecError> {
     use chain_tx::hash::word_u64;
-    if !is_burn(&e.topics) || e.data_length != 160 || e.data.len() != 160 {
+    let Some(book) = burn_book(rules) else { return Ok("to nobody") };
+    if !chain_tx::eth_lines::is_nft_burn(&e.topics) || e.data_length != 160 || e.data.len() != 160 {
         return Ok("malformed");
     }
-    let Some(c) = load(s, CONTRACT, &address_word(account))? else { return Ok("unknown mirror") };
+    let Some(c) = load(s, book.contract(), &address_word(account))? else { return Ok("unknown mirror") };
     let [i, slot] = c.as_slice() else { return Err(BAD) };
-    let mut b = get::<Bridge>(s, BRIDGE, &[*i])?.ok_or(BAD)?;
+    if !(1..=3).contains(i) || !(1..=2).contains(slot) {
+        return Err(BAD);
+    }
+    let mut b = book.read::<Bridge>(s, &[*i])?.ok_or(BAD)?;
     let m = b.slot(*slot == 2);
     if m.line != e.line || m.account != *account {
         return Ok("wrong mirror");
@@ -819,7 +1029,7 @@ pub(crate) fn on_burn(
     let seq = word_u64(&e.topics[1]).unwrap_or(0);
     if seq <= m.seen {
         b.faults = b.faults.saturating_add(1);
-        put(s, BRIDGE, &[*i], &b)?;
+        book.store(s, &[*i], &b)?;
         return Ok("old burn");
     }
     let gap = seq != m.seen + 1;
@@ -842,18 +1052,18 @@ pub(crate) fn on_burn(
         || word_address(&sender).is_none()
     {
         b.faults = b.faults.saturating_add(1);
-        put(s, BRIDGE, &[*i], &b)?;
+        book.store(s, &[*i], &b)?;
         return Ok("invalid burn");
     }
     let ak = arrival(&pair(*i, &id), kind as u8, &p, &sender);
-    let mut a = get::<Arrival>(s, ARRIVAL, &ak)?.unwrap_or_default();
+    let mut a = book.read::<Arrival>(s, &ak)?.unwrap_or_default();
     a.q = a.q.saturating_add(q);
     a.time = now;
     let m = b.slot(*slot == 2);
     m.live = m.live.saturating_sub(q);
     b.burned = b.burned.saturating_add(q);
-    put(s, ARRIVAL, &ak, &a)?;
-    put(s, BRIDGE, &[*i], &b)?;
+    book.store(s, &ak, &a)?;
+    book.store(s, &[*i], &b)?;
     Ok("NFT burn")
 }
 #[cfg(test)]
@@ -874,6 +1084,23 @@ mod tests {
         let signer = Signer::PreIdentity { address: [a; 20] };
         super::super::run(s, &Cx { block: &block, ..cx(&h, &signer, &p) }, code, &Value::Struct(body))
     }
+    #[test]
+    fn return_price_counts_only_addresses_paid_by_the_split() {
+        let share = |i, bps| chain_tx::nft_ops::Share { recipient_kind: 2, recipient: address_word(&[i; 20]), bps };
+        let rows = [share(1, 1000), share(2, 6000), share(3, 3000)];
+        let shares = rows.each_ref();
+        let cur = ids::asset_fake6529();
+        for (fee, expected) in [(1, [1, 0, 0]), (2, [1, 1, 0]), (4, [1, 2, 1]), (10, [1, 6, 3])] {
+            let mut s = State::new();
+            money::credit(&mut s, held_money::KIND, &W, &cur, fee).unwrap();
+            market::pay_shares(&mut s, &W, &cur, &shares, fee, 10_000, 123).unwrap();
+            let got = shares.map(|r| money::balance(&s, keys::HolderKind::Address, &r.recipient, &cur).unwrap());
+            assert_eq!(got, expected);
+            assert_eq!(held_money::held(&s, &W, &cur).unwrap(), 0);
+            assert_eq!(split_payees(fee, &shares), got.iter().filter(|x| **x > 0).count() as u64);
+        }
+    }
+
     #[test]
     fn return_authority_checks_identity_binding_heir_and_exact_burner_deadline() {
         let (mut s, mut r) = state_for(1);

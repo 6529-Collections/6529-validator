@@ -91,8 +91,39 @@ jobs:
         env:
           P2P_DELIVERY_SIMS: skip
         run: cargo test --workspace --locked --no-fail-fast
+
+  delivery:
+    name: Peer delivery (${{ matrix.os }})
+    needs: repository
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 150
+    env:
+      # Hundreds of peers share one runner. Keep the test assertions and
+      # overflow checks while compiling the simulation with optimizations.
+      CARGO_PROFILE_TEST_OPT_LEVEL: "2"
+      CARGO_PROFILE_TEST_DEBUG_ASSERTIONS: "true"
+      CARGO_PROFILE_TEST_OVERFLOW_CHECKS: "true"
+      # Bound compiler memory before the timed run. Keep the large object
+      # directory out of Spotlight indexing on macOS.
+      CARGO_BUILD_JOBS: "2"
+      CARGO_TARGET_DIR: t.noindex
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Keep build paths short on Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: '"CARGO_TARGET_DIR=$(Join-Path $env:RUNNER_TEMP t)" >> $env:GITHUB_ENV'
+      - name: Show the Rust compiler
+        run: rustup show active-toolchain
+      - name: Build the delivery tests before timing them
+        run: cargo test --workspace --locked --test chain_home_delivery --no-run
       - name: p2p delivery simulations, alone, one test at a time
-        if: ${{ !cancelled() && steps.workspace-tests.outcome != 'skipped' }}
         timeout-minutes: 90
         env:
           P2P_DELIVERY_SIMS: run
@@ -124,6 +155,13 @@ jobs:
           grep -Fx 'test each_current_form_appears_once_with_its_name_and_first_rule ... ok' "$RUNNER_TEMP/guide.log"
           cargo test --locked -p chain-block --features test-chain --test rule19_capacity --test rule19_standing --test rule19_switch | tee "$RUNNER_TEMP/rule19.log"
           test "$(grep -Ec '^test result: ok\. [1-9][0-9]* passed; 0 failed;' "$RUNNER_TEMP/rule19.log")" -eq 3
+      - name: Check Rule 20 on the release clock and a test clock
+        shell: bash
+        run: |
+          cargo test --locked -p chain-node --test rule20_release_clock --test rule20_storage --test rule20_fix | tee "$RUNNER_TEMP/clock.log"
+          test "$(grep -Ec '^test result: ok\. [1-9][0-9]* passed; 0 failed;' "$RUNNER_TEMP/clock.log")" -eq 3
+          cargo test --locked -p chain-tx --features test-clock --test rule20_parameters --test rule20_actions --test rule20_bodies --test rule20_high | tee "$RUNNER_TEMP/rule20.log"
+          test "$(grep -Ec '^test result: ok\. [1-9][0-9]* passed; 0 failed;' "$RUNNER_TEMP/rule20.log")" -eq 4
       - name: Check the validator without test features
         shell: bash
         run: |
@@ -142,7 +180,7 @@ jobs:
           import json, os, sys
           from pathlib import Path
           data = json.loads(Path(sys.argv[1]).read_bytes())
-          expected = {"build": "development", "release": "0.31.18", "tdh_rule_version": "tdh-v1.4",
+          expected = {"build": "development", "release": "0.31.21", "tdh_rule_version": "tdh-v1.4",
                       "commit": os.environ["GITHUB_SHA"], "chain_genesis": None}
           for field, value in expected.items():
               if data[field] != value:
@@ -199,7 +237,7 @@ jobs:
   checks:
     name: Validator checks
     if: always() && github.event.repository.visibility == 'public'
-    needs: [repository, test, build, vectors, dependencies]
+    needs: [repository, test, delivery, build, vectors, dependencies]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -210,8 +248,8 @@ jobs:
           python3 -I - <<'PY'
           import json, os
           jobs = json.loads(os.environ["RESULTS"])
-          if set(jobs) != {"repository", "test", "build", "vectors", "dependencies"}:
-              raise SystemExit("Expected all five checks")
+          if set(jobs) != {"repository", "test", "delivery", "build", "vectors", "dependencies"}:
+              raise SystemExit("Expected all six checks")
           for job, details in jobs.items():
               if details["result"] != "success":
                   raise SystemExit(f"{job} ended with {details['result']}")

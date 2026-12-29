@@ -199,7 +199,7 @@ export function dayOf(S0) {
 function pageRule(S) {
   const st = S.status;
   const today = st.today;
-  const rec = recordOf(S, today) || st.cycles[0] || null;
+  const rec = recordOf(S, today);
   const own = ownKey(rec);
   const me = st.keys[0] || null;
   const net = netFacts(S);
@@ -299,7 +299,22 @@ function pageRule(S) {
   if (!everSigned && rec && (rec.state === "CLOSED" || rec.state === "OPEN") && rec.waiting === "WAITING_HISTORY") return pick(net.any ? "syncing" : beforeAny());
   // No certificate anywhere yet: the network hasn't started.
   if (!net.any && !everSigned) return pick(beforeAny());
-  if (!everSigned && rec && rec.compare && rec.compare.status === "COMPARED") return pick("ready");
+  // Mirror the node's first-day check. A certificate alone does not prove both programs ran here.
+  const checked = (kind) => kind === "FULL_CHECK" || kind === "NETWORK_AGREED" || (isTest(S) && kind === "REPLAY");
+  const bits = rec?.dual_run?.implementations;
+  const bothRan = Number.isInteger(bits) && bits >= 0 && bits <= 255 && (bits & 3) === 3;
+  const reason = own?.reason ?? rec?.not_signed;
+  const expected = reason == null ? FINAL_STATES.includes(rec?.state)
+    : ["BEFORE_START", "BEFORE_HISTORY", "BEFORE_GRANT"].includes(reason) || (reason === "NOT_GRANTED" && listsKey(g, me));
+  const settled = (k) => k.outcome === "NOT_SIGNED" && ["BEFORE_START", "BEFORE_HISTORY", "BEFORE_GRANT", "NOT_GRANTED"].includes(k.reason);
+  const priorSignature = () => st.keys.some((k) => k.first_signed_day != null)
+    || [...st.cycles, ...(S.cycles || [])].some((c) => (c.keys || []).some((k) => k.outcome === "SIGNED"));
+  if (!everSigned && authorized(S) && checked(st.data.history) && (hp == null || hp === 1000)
+      && (st.data.history_held ?? !pending.includes("HISTORY")) && rec?.day === today
+      && (rec.state === "NOT_SIGNED" || FINAL_STATES.includes(rec.state)) && expected && rec.waiting == null
+      && typeof rec.cycle_root === "string" && rec.cycle_root.length > 0 && checked(rec.history_kind)
+      && rec.dual_run?.outcome === "AGREED" && bothRan
+      && (rec.keys || []).every(settled) && !priorSignature()) return pick("ready");
   // Authorized, counting from a later day (round 1: right after
   // "You're a validator." Today said "This key isn't in your
   // authorization today" with a primary "Replace this key").

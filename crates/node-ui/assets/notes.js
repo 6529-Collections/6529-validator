@@ -1,3 +1,4 @@
+import { tr } from "./language.js";
 // A release's full notes (docs/releases-feed.md section 9): the file the
 // validator fetched beside the release's other files and checked against
 // 6529's signed list (releases::notes). The page never fetches them itself;
@@ -565,7 +566,7 @@ export function whatsNewNotes(rels, version, o = {}) {
     top ? [top.head, top.body, top.why] : null,
     links.length ? h("p.wnlink", links) : null,
     earlier.length ? h("details.wnearlier", { "data-key": `${key}-earlier` },
-      h("summary", "Earlier releases"),
+      h("summary", tr("Earlier releases")),
       h("div.wnolds", earlier.map((r) => {
         const one = earlier.length === 1;
         const p = whatsNewParts(r, 3, !one);
@@ -610,13 +611,13 @@ export function whatsNewCard(S, A) {
     A.control({ command: "whats_new_seen", version: w.version }, null);
     if (auto) A.control({ command: "auto_result_seen", at_unix: auto.at_unix }, null);
   };
-  const title = `What's new in ${w.version}`;
+  const title = tr`What's new in ${w.version}`;
   return h("section.card.mt20.whatsnew", { "aria-label": title, "data-auto": auto ? "UPDATED" : null },
     // After an automatic update, the day it updated, not the release's
     // date (review, rc.18: "Updated to rc.15 · Mon 9 Nov" for an update
     // made on the 14th).
-    h("div.wnbar", h("p.wnkick", auto ? [`Updated to ${w.version}`, h("span.wndate", h("span.wndot", " · "), localDate(auto.at_unix))] : [title, whenOf(newest)]), closeButton("Close What's new", close)),
-    newest ? null : h("p.small.dim.mt8", "Its notes aren't on this validator yet."),
+    h("div.wnbar", h("p.wnkick", auto ? [`Updated to ${w.version}`, h("span.wndate", h("span.wndot", " · "), localDate(auto.at_unix))] : [title, whenOf(newest)]), closeButton(tr("Close What's new"), close)),
+    newest ? null : h("p.small.dim.mt8", tr("Its notes aren't on this validator yet.")),
     whatsNewNotes(rels, w.version));
 }
 
@@ -649,10 +650,10 @@ export function autoLastCard(S, A) {
     A.rerender();
     if (S.session && S.session.admin) A.control({ command: "auto_result_seen", at_unix: l.at_unix }, null);
   };
-  return h(`section.card.tight.mt20.autolast${warn ? ".you" : ".dashed"}`, { "aria-label": "Automatic update", "data-outcome": l.outcome },
+  return h(`section.card.tight.mt20.autolast${warn ? ".you" : ".dashed"}`, { "aria-label": tr("Automatic update"), "data-outcome": l.outcome },
     h("div.spread.wrapgap",
       h("p.small.quietline.m0", icon(warn ? "alert" : "checkc", warn ? "g you" : "g dim"), h("span", l.line)),
-      closeButton("Close the automatic update's note", close)));
+      closeButton(tr("Close the automatic update's note"), close)));
 }
 
 // Settings › About › Release notes, its words and body (pages.js draws
@@ -663,18 +664,18 @@ export function releasesParts(S, cur) {
   const list = releaseList(S);
   const check = !(S.status && S.status.update && S.status.update.check === false);
   let body;
-  if (S.releases === undefined) body = h("p.small.dim", "Reading the release list…");
-  else if (S.releases === null) body = h("p.small.dim", "This validator didn't answer with its release list. This page asks again within a minute.");
+  if (S.releases === undefined) body = h("p.small.dim", tr("Reading the release list…"));
+  else if (S.releases === null) body = h("p.small.dim", tr("This validator didn't answer with its release list. This page asks again within a minute."));
   else if (!list.length) {
-    body = h("p.small.dim", check ? "This validator holds no release list yet. It asks 6529.io for the signed list 15 to 75 seconds after it starts, then once an hour."
-      : "This validator holds no release list yet. The check for new releases is off, so it waits for another validator to pass one on.");
+    body = h("p.small.dim", check ? tr`This validator holds no release list yet. It asks ${"6529.io"} for the signed list 15 to 75 seconds after it starts, then once an hour.`
+      : tr("This validator holds no release list yet. The check for new releases is off, so it waits for another validator to pass one on."));
   } else {
     body = list.map((r, i) => h("details.card.mt12.foldcard.relcard", { open: i === 0 || r.version === cur ? true : null, "data-key": `rel-${r.version}` },
       h("summary", h("div.spread.wrapgap",
-        h("span.relhead", h("h2.relver", r.version), r.version === cur ? h("span.tag", "This validator") : null, r.severity ? h("span.tag.urgent", "Urgent") : null),
+        h("span.relhead", h("h2.relver", r.version), r.version === cur ? h("span.tag", tr("This validator")) : null, r.severity ? h("span.tag.urgent", tr("Urgent")) : null),
         releaseDate(r.date) ? h("span.cap", releaseDate(r.date)) : null)),
       h("div.mt12", releaseNotes(r, { top: 3 }))));
   }
-  const lede = cur ? `The releases 6529's signed list offers, newest first. This validator runs ${cur}.` : "The releases 6529's signed list offers to this validator, newest first.";
+  const lede = cur ? `The releases 6529's signed list offers, newest first. This validator runs ${cur}.` : tr("The releases 6529's signed list offers to this validator, newest first.");
   return { lede, body };
 }

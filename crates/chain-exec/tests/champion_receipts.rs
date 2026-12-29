@@ -184,7 +184,7 @@ impl Decision {
 
 impl Book {
     fn settle(&mut self, decision: &Decision, cx: &Context<'_>) -> Result<Outcome, Refusal> {
-        if !matches!(cx.rules, 19 | 20) {
+        if !matches!(chain_tx::rules::joint_version(cx.rules), 19 | 20) {
             return Err(Refusal::Rules);
         }
         if decision.scope != self.scope || self.scope.network == ZERO || self.scope.champion == ZERO {
@@ -344,7 +344,7 @@ impl Book {
     }
 
     fn current<'a>(&self, certificate: &'a CertifiedAct, live: &Observed<'_>) -> Result<Confirmed<'a>, Refusal> {
-        if !matches!(live.rules, 19 | 20) {
+        if !matches!(chain_tx::rules::joint_version(live.rules), 19 | 20) {
             return Err(Refusal::Rules);
         }
         if live.frozen {
@@ -633,9 +633,9 @@ fn parameters(version: u32) -> Params {
         if let Some(p) = versions::entry_params(v) {
             r.apply_params(&p).unwrap();
         }
-        if v == 20 {
+        if v == chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION {
             r.currency_asset = ids::asset_6529();
-            r.min_tx_rule_version = 20;
+            r.min_tx_rule_version = chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
         }
     }
     Params::new(r)

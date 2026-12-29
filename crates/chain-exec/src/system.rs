@@ -105,7 +105,8 @@ pub struct SystemRun {
     pub merge: u64,
     pub scan: u64,
     /// Founder-run champions' daily champion pass (rule version 17), after
-    /// the rating scan.
+    /// the rating scan. Includes freeze notices after the other queues
+    /// when the rules enable them.
     pub champions: u64,
     /// The grant scan (P65 section 8), after the rating scan.
     pub grants: u64,
@@ -429,6 +430,17 @@ pub fn run_with_imports(
         env,
         budget.saturating_sub(used).saturating_sub(market.work).saturating_sub(payment_migration.work),
     )?;
+    // A separate item limit and first-item guarantee. Keep each earlier
+    // queue's work allowance and the existing accounting of Champion work.
+    let champions = {
+        let room = budget
+            .saturating_sub(used)
+            .saturating_sub(market.work)
+            .saturating_sub(payment_migration.work)
+            .saturating_sub(reclaim.work);
+        let notices = crate::handlers::champion_governance::notices::run(s, env, room)?;
+        champions.saturating_add(notices.work)
+    };
     Ok(SystemRun {
         deadlines,
         reclaim,

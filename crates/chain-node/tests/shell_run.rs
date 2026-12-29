@@ -14,7 +14,8 @@ use chain_node::shell::run::{AtNext, BlockItems, ListVerdict, Shell};
 use chain_node::shell::{Cap, OwnEvent, OwnState, Room, UNSAVED_WORDS};
 use chain_node::sm::mempool::{key_epoch, Budget, Cfg, Dropped, Namespace, Rules as MRules, Tx};
 use chain_tx::codes::{
-    Reject, AUTH_NO_TDH, AUTH_POP, AUTH_VERSION, BAD_SIGNATURE, FAULT_RECORDED, KEY_REVOKED, NONCE, PENDING_CAP,
+    Reject, AUTH_NO_TDH, AUTH_POP, AUTH_VERSION, BAD_SIGNATURE, FAULT_RECORDED, KEY_REVOKED, NONCE, NONCE_WINDOW,
+    PENDING_CAP,
 };
 use chain_tx::consensus::{encode_auth_item, encode_fault_item, AuthKey, Authorization, Evidence};
 use chain_tx::envelope::SignedTx;
@@ -661,6 +662,68 @@ fn an_item_that_fails_is_refused_and_the_rest_of_its_list_taken() {
     s.list(&f, [9; 32], false, &list(&[wrap(Kind::Auth, &a), wrap(Kind::Auth, &b)]), 10);
     assert_eq!(s.pools().len(), 1);
     assert_eq!(s.counts().items_refused, 1);
+}
+
+#[test]
+fn a_peer_list_skips_nonces_outside_the_window_and_keeps_the_rest() {
+    let mut f = Fake::new();
+    let rules = MRules { nonce_window: 3, hold_ms: 100, hold_random_wait_ms: 0 };
+    let mut s = Shell::open(&dir("peer-window"), Cfg::new([3; 32]), rules, 1, 1).unwrap().0;
+    f.nexts.insert(ns(1), 5);
+    let stale = tx(&mut f, 1, 4, 5);
+    let first = tx(&mut f, 1, 5, 5);
+    let last = tx(&mut f, 1, 7, 5);
+    let outside = tx(&mut f, 1, 8, 5);
+    let items = list(&[outside, first.clone(), stale, last.clone()]);
+    assert_eq!(s.list(&f, [9; 32], false, &items, 10), ListVerdict::Ignore);
+    assert_eq!(s.counts().items_refused, 2);
+    assert_eq!(s.mempool().len(), 2);
+    assert_eq!(*f.lowers.borrow(), vec![(first.clone(), vec![]), (last.clone(), vec![first.clone()])]);
+    assert_eq!(published(&mut s), vec![first, last]);
+}
+
+#[test]
+fn local_and_relayed_nonces_keep_their_window_errors_without_admission() {
+    let mut f = Fake::new();
+    let mut s = shell("local-window");
+    f.nexts.insert(ns(1), 5);
+    let stale = tx(&mut f, 1, 4, 5);
+    let outside = tx(&mut f, 1, 21, 5);
+    assert_eq!(s.add_own(&f, 10, &stale).unwrap_err().reject, Reject::header(NONCE, 7));
+    assert_eq!(s.add_relayed(&f, 11, &outside).unwrap_err().reject, Reject::header(NONCE_WINDOW, 7));
+    assert!(f.lowers.borrow().is_empty());
+    assert!(s.mempool().is_empty());
+    assert!(s.own(&keccak256(&stale)).is_none());
+    assert!(published(&mut s).is_empty());
+}
+
+#[test]
+fn a_valid_nonce_near_the_limit_keeps_its_predecessor() {
+    let mut f = Fake::new();
+    let mut s = shell("window-end");
+    f.nexts.insert(ns(1), u64::MAX - 1);
+    let first = tx(&mut f, 1, u64::MAX - 1, 5);
+    let last = tx(&mut f, 1, u64::MAX, 5);
+    let items = list(&[first.clone(), last.clone()]);
+    assert_eq!(s.list(&f, [9; 32], true, &items, 10), ListVerdict::Accept);
+    assert_eq!(*f.lowers.borrow(), vec![(first.clone(), vec![]), (last, vec![first])]);
+}
+
+#[test]
+fn a_new_head_only_counts_held_predecessors_at_or_after_its_next_nonce() {
+    let mut f = Fake::new();
+    let mut s = shell("window-head");
+    f.nexts.insert(ns(1), 5);
+    let first = tx(&mut f, 1, 5, 5);
+    let middle = tx(&mut f, 1, 7, 5);
+    let last = tx(&mut f, 1, 9, 5);
+    let items = list(&[first.clone(), middle.clone(), last.clone()]);
+    assert_eq!(s.list(&f, [9; 32], true, &items, 10), ListVerdict::Accept);
+    f.lowers.borrow_mut().clear();
+    f.nexts.insert(ns(1), 7);
+    s.head(&f, &[], &[], 20);
+    assert_eq!(*f.lowers.borrow(), vec![(first, vec![]), (middle.clone(), vec![]), (last, vec![middle])]);
+    assert_eq!(s.mempool().len(), 2);
 }
 
 #[test]

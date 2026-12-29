@@ -239,7 +239,7 @@ pub fn claim(s: &mut dyn StateWrite, cx: &Cx<'_>, o: &ChannelClaim) -> Result<()
     let id = o.channel_id;
     let mut ch = load(&*s, &id)?;
     if (chain_tx::ai_payments::accounting(&cx.params.rules)
-        || (cx.params.rules.version == 20 && cx.params.rules.joint_19()))
+        || (cx.params.rules.joint_version() == 20 && cx.params.rules.joint_19()))
         && ch.asset_id != cx.params.currency_asset
     {
         return Err(Fail::field(codes::CHANNEL_STATE, 1));
@@ -289,7 +289,7 @@ pub fn close(s: &mut dyn StateWrite, cx: &Cx<'_>, o: &ChannelCloseCoop) -> Resul
     let id = o.channel_id;
     let mut ch = load(&*s, &id)?;
     if (chain_tx::ai_payments::accounting(&cx.params.rules)
-        || (cx.params.rules.version == 20 && cx.params.rules.joint_19()))
+        || (cx.params.rules.joint_version() == 20 && cx.params.rules.joint_19()))
         && ch.asset_id != cx.params.currency_asset
     {
         return Err(Fail::field(codes::CHANNEL_STATE, 1));
@@ -384,7 +384,7 @@ pub(crate) fn settle_checked(s: &mut dyn StateWrite, it: &Item, env: &Env<'_>, l
     {
         original_channel(s, &id, &ch, Change::End)?;
     }
-    if accounting || (env.params.rules.version == 20 && env.params.rules.joint_19()) {
+    if accounting || (env.params.rules.joint_version() == 20 && env.params.rules.joint_19()) {
         // P61 3.6. The settlement item is the end of a retired channel.
         // Its remainder burns here, never at a new-currency address.
         if ch.asset_id != env.params.currency_asset {

@@ -4079,6 +4079,7 @@ mod comparison {
             const END: u64 = START + 3_600_000;
             const MAKE: B32 = [93; 32];
             const TAKE: B32 = [94; 32];
+            const SWITCH: u32 = chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
 
             fn profile(v: u32) -> Params {
                 let mut r = Rules::v1(ids::NETWORK_ID_CHAIN_1);
@@ -4089,10 +4090,10 @@ mod comparison {
                         r.apply_params(&params).unwrap();
                     }
                 }
-                if v == 20 {
+                if v == SWITCH {
                     r.currency_asset = ids::asset_6529();
                     r.issuance_start_day = 20810;
-                    r.min_tx_rule_version = 20;
+                    r.min_tx_rule_version = SWITCH;
                 }
                 assert!(r.joint_19() && r.direct_orders3());
                 assert!(r.accepts_op(0x140c, 1) && r.accepts_op(0x140e, 1));
@@ -4913,7 +4914,7 @@ mod comparison {
 
             #[test]
             fn real_listing_hold_and_clearing_match_the_exact_worst_case_quote() {
-                for version in [19, 20] {
+                for version in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
                     let p = profile(version);
                     let f = world(&p, &[1]);
                     let sample = &f.consent;
@@ -4968,7 +4969,7 @@ mod comparison {
 
             #[test]
             fn a_listing_that_fits_cannot_be_posted_when_the_later_passes_would_not_fit() {
-                for version in [19, 20] {
+                for version in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
                     let p = profile(version);
                     for widths in [vec![23, 18, 26, 6], vec![32, 32, 32], vec![32; 33]] {
                         let SampleState { mut state, records, consent, pieces } = world(&p, &widths);
@@ -5048,7 +5049,7 @@ mod comparison {
                     ));
                 }
                 assert!(matches!(
-                    post(&mut s.state, &s.records, &profile(20), Some(&s.consent), Some(STRESS), cap),
+                    post(&mut s.state, &s.records, &profile(SWITCH), Some(&s.consent), Some(STRESS), cap),
                     Err(Wait::Profile)
                 ));
                 assert_eq!(s.state.roots(), original);
@@ -5062,7 +5063,7 @@ mod comparison {
                 assert!(matches!(hold(&s.state, &s.records, &p, &posted, Some(&b), None, cap), Err(Wait::Price)));
                 for wrong in [
                     Buyer { network: ZERO32, ..b.clone() },
-                    Buyer { rule: 20, ..b.clone() },
+                    Buyer { rule: SWITCH, ..b.clone() },
                     Buyer { wallet: wallet(1), ..b.clone() },
                     Buyer { order_id: [33; 32], ..b.clone() },
                     Buyer { review: Observation::Legacy, ..b.clone() },
@@ -5079,7 +5080,7 @@ mod comparison {
                     Err(Wait::Price)
                 ));
                 assert!(matches!(
-                    hold(&s.state, &s.records, &profile(20), &posted, Some(&b), Some(STRESS), cap),
+                    hold(&s.state, &s.records, &profile(SWITCH), &posted, Some(&b), Some(STRESS), cap),
                     Err(Wait::Profile)
                 ));
                 assert_eq!(s.state.roots(), lock);
@@ -5120,7 +5121,7 @@ mod comparison {
 
             #[test]
             fn the_prepaid_pass_is_exact_and_never_authorizes_a_partial_result() {
-                let p = profile(20);
+                let p = profile(SWITCH);
                 let cap = p.max_tx_work;
                 let mut s = world(&p, &[5, 4, 3, 2]);
                 let listed = post(&mut s.state, &s.records, &p, Some(&s.consent), Some(STRESS), cap).unwrap();
@@ -5158,7 +5159,7 @@ mod comparison {
 
             #[test]
             fn the_unchanged_market_still_settles_its_own_preexisting_order() {
-                for version in [19, 20] {
+                for version in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
                     let p = profile(version);
                     let mut s = world(&p, &[2, 1]);
                     let mut old = s.state.fork();
@@ -5228,7 +5229,7 @@ mod comparison {
 
             #[test]
             fn owner_and_ordinary_funds_checks_cannot_be_replaced_by_the_graph_quote() {
-                let p = profile(20);
+                let p = profile(SWITCH);
                 let mut s = world(&p, &[4, 6]);
                 for field in 0..5 {
                     let mut alt = s.state.fork();
@@ -5372,7 +5373,7 @@ mod comparison {
 
             #[test]
             fn the_sale_buyer_can_recover_both_generations_after_an_interrupted_return() {
-                for version in [19, 20] {
+                for version in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
                     let p = profile(version);
                     let SampleState { state, records, consent, pieces } = world(&p, &[2, 1]);
                     let (parent, other, child) = (pieces[1], pieces[2], pieces[3]);
@@ -5976,7 +5977,7 @@ mod comparison {
                 for other in [
                     SelectedClass { root: [4; 32], ..selected },
                     SelectedClass { network: [5; 32], ..selected },
-                    SelectedClass { rule: 20, ..selected },
+                    SelectedClass { rule: SWITCH, ..selected },
                     SelectedClass { height: CREATE.height - 1, ..selected },
                     SelectedClass { time: CREATE.time_ms - 1, ..selected },
                     SelectedClass { key: (LEAF.work, 1), ..selected },
@@ -6014,7 +6015,7 @@ mod comparison {
             #[test]
             fn retained_grant_masks_and_proven_absence_never_authorize_placement() {
                 let key = (TOP.work, TOP.class);
-                for version in [19, 20] {
+                for version in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
                     let p = profile(version);
                     for mask in [0, 2, 0x3e] {
                         let s = class_fixture(&p, mask, false);
@@ -6071,7 +6072,7 @@ mod comparison {
 
             #[test]
             fn a_decodable_schedule_is_a_preview_and_cannot_supply_a_release() {
-                for version in [19, 20] {
+                for version in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
                     let p = profile(version);
                     let key = (TOP.work, TOP.class);
                     let s = class_fixture(&p, 2, true);
@@ -6340,7 +6341,7 @@ mod comparison {
             #[test]
             fn three_record_paths_match_the_compact_read_at_one_selection() {
                 let key = (TOP.work, TOP.class);
-                for version in [19, 20] {
+                for version in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
                     let p = profile(version);
                     for mask in [0, 2, 62] {
                         for scheduled in [false, true] {
@@ -6469,7 +6470,7 @@ mod comparison {
                 for bad in [
                     SelectedClass { root: ZERO32, ..at },
                     SelectedClass { network: ZERO32, ..at },
-                    SelectedClass { rule: 20, ..at },
+                    SelectedClass { rule: SWITCH, ..at },
                     SelectedClass { key: (MID.work, 1), ..at },
                     SelectedClass { height: 0, ..at },
                     SelectedClass { height: FILL.height, ..at },
@@ -6679,7 +6680,7 @@ mod comparison {
                 let born = Block { height: 8, time_ms: t::BLOCK.time_ms - 60_000 };
                 let announced = Block { height: 9, time_ms: t::BLOCK.time_ms - 30_000 };
                 let next = t::BLOCK;
-                for version in [19, 20] {
+                for version in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
                     let p = profile(version);
                     for mask in [0, 2, 62] {
                         let mut s = prepare_static_class(&p, mask);
@@ -6736,7 +6737,7 @@ mod comparison {
             #[test]
             fn the_static_release_producer_cannot_issue_an_accessory_schedule() {
                 let key = (TOP.work, TOP.class);
-                for version in [19, 20] {
+                for version in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
                     let p = profile(version);
                     let mut s = prepare_static_class(&p, 2);
                     let mut c = TOP.edition(&s).unwrap();

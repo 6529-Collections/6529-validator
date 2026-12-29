@@ -43,9 +43,22 @@ impl Bundle<'_> {
     /// Never make an unfinalized earlier list into a deciding one on
     /// account of a later frame's finality.
     pub fn recover_lists<S: Store>(&self, store: &S, bls: &dyn Bls) -> Result<(), ExecError> {
+        self.recover_lists_before(store, bls, None)
+    }
+
+    /// Only the local operator's preview has a wall-clock budget.
+    pub(in crate::engine) fn recover_lists_before<S: Store>(
+        &self,
+        store: &S,
+        bls: &dyn Bls,
+        until: Option<std::time::Instant>,
+    ) -> Result<(), ExecError> {
+        super::check_time(until)?;
+        self.recover_store(store, bls, until)?;
         let mut prefix = None;
         let mut appended = 0;
         for i in 1..=self.through {
+            super::check_time(until)?;
             let p = &self.points[i];
             if p.lists.is_empty() {
                 continue;
@@ -60,6 +73,7 @@ impl Bundle<'_> {
             let archive = prefix.as_mut().ok_or_else(missing)?;
             let mut tip = None;
             for row in &self.points[appended..i] {
+                super::check_time(until)?;
                 tip = Some(archive.append(&row.header, &row.fields).map_err(|_| missing())?);
             }
             appended = i;
@@ -78,6 +92,7 @@ impl Bundle<'_> {
             let rosters = Rosters::prefix(store, &self.points[..i]);
             let mut receipts = Vec::with_capacity(p.lists.len());
             for &index in &p.lists {
+                super::check_time(until)?;
                 let at = usize::from(index);
                 let tx = admit(p.txs.get(at).ok_or_else(missing)?, rules).map_err(|_| missing())?;
                 let result = p.results.get(at).ok_or_else(missing)?;

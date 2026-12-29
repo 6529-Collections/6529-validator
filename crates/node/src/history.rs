@@ -4,9 +4,9 @@
 //!
 //! **Pages.** A `sync/history` page holds the bundle's bytes for leaves
 //! `fromLeaf .. fromLeaf + maxLeaves` (fewer only on the last page): the
-//! first page starts with the bundle's header, the last ends with its
-//! trailing hash, and the pages' `entries` concatenated are the bundle in
-//! `eth::HistoryBundle`'s encoding. The client asks for `fromLeaf = k x
+//! first page starts with the bundle's header. The checked download
+//! accepts pages with or without the trailing hash, validating the whole
+//! bundle either way. The client asks for `fromLeaf = k x
 //! maxLeaves`, page after page, until `more` is false; the data source
 //! decodes and checks the whole bundle (its hash, then its leaves against
 //! the agreed `historyRoot`), so a peer can withhold a bundle but not
@@ -28,8 +28,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-/// The largest bundle accepted from peers (about 120 MB today, ARCHITECTURE.md §15).
-pub const BUNDLE_MAX_BYTES: usize = 1 << 30;
+pub use node_api::sync::HISTORY_BUNDLE_MAX_BYTES as BUNDLE_MAX_BYTES;
 
 /// [`HistoryPeers`] over the node's [`Network`].
 pub struct PeersHistory {
@@ -262,20 +261,55 @@ impl HistoryPeers for PeersHistory {
     }
 
     fn bundle(&self, history: &History) -> Result<Vec<u8>, PortError> {
+        self.checked_bundle(history, &|_| Ok(()))
+    }
+
+    fn checked_bundle(
+        &self,
+        history: &History,
+        check: &dyn Fn(&[u8]) -> Result<(), PortError>,
+    ) -> Result<Vec<u8>, PortError> {
+        node_api::sync::check_history_count(history.count)?;
         let mut last = PortError::Unavailable("no peer serves the bundle".into());
-        self.set_progress(Some((0, history.count)));
+        *self.bundle_from.lock().unwrap_or_else(|e| e.into_inner()) = None;
+        let mut tried = BTreeSet::new();
         for p in self.net.peers() {
             if self.stopped() {
                 last = PortError::Unavailable(GIVEN_UP.into());
                 break;
             }
-            match self.bundle_from(&p, history) {
-                Ok(b) => {
+            if !tried.insert(p.clone()) {
+                continue;
+            }
+            self.set_progress(Some((0, history.count)));
+            let mut bytes = match self.bundle_from(&p, history) {
+                Ok(bytes) => bytes,
+                Err(e) => {
+                    last = e;
+                    continue;
+                }
+            };
+            let mut result = check(&bytes);
+            // Current sync pages omit the trailer. Only try completing
+            // that encoding for a content error, within the same cap.
+            if matches!(result, Err(PortError::Invalid(_)))
+                && bytes.starts_with(b"6529HB\x00\x01")
+                && bytes.len() <= BUNDLE_MAX_BYTES - 32
+            {
+                let hash = keys::keccak256(&bytes);
+                result = node_api::sync::append_history_page(&mut bytes, &hash, 0).and_then(|()| check(&bytes));
+            }
+            match result {
+                Ok(()) => {
                     self.set_progress(None);
                     *self.bundle_from.lock().unwrap_or_else(|e| e.into_inner()) = Some(p);
-                    return Ok(b);
+                    return Ok(bytes);
                 }
-                Err(e) => last = e,
+                Err(e @ PortError::Invalid(_)) => last = e,
+                Err(e) => {
+                    last = e;
+                    break;
+                }
             }
         }
         self.set_progress(None);
@@ -335,10 +369,8 @@ impl PeersHistory {
                     if from_leaf != from {
                         return Err(PortError::Invalid(format!("a page from leaf {from_leaf}, {from} asked")));
                     }
-                    if out.len() + entries.len() > BUNDLE_MAX_BYTES {
-                        return Err(PortError::Invalid("the bundle is larger than any history".into()));
-                    }
-                    out.extend_from_slice(&entries);
+                    // A missing trailer is added only during the checked download.
+                    node_api::sync::append_history_page(&mut out, &entries, 0)?;
                     if !more {
                         return Ok(out);
                     }
@@ -363,10 +395,11 @@ mod tests {
     use std::sync::Arc;
     use std::time::Instant;
 
-    /// Peers whose requests hold for their whole timeout and then fail; a
-    /// history page comes at once, with more to come.
+    /// Non-history requests hold for their whole timeout and then fail.
+    /// Serve a supplied single-page history or a page with more to come.
     struct Hung {
         asked: Mutex<Vec<String>>,
+        pages: Option<[Vec<u8>; 2]>,
     }
 
     impl Network for Hung {
@@ -383,6 +416,10 @@ mod tests {
         fn request(&self, p: &PeerRef, r: &SyncRequest, timeout: Duration) -> Result<SyncAnswer, PortError> {
             self.asked.lock().unwrap().push(p.0.clone());
             if let SyncRequest::History { from_leaf, .. } = r {
+                if let Some(pages) = &self.pages {
+                    let entries = pages[usize::from(p.0 == "b")].clone();
+                    return Ok(SyncAnswer::History { from_leaf: *from_leaf, entries, more: false });
+                }
                 return Ok(SyncAnswer::History { from_leaf: *from_leaf, entries: vec![0; 8], more: true });
             }
             std::thread::sleep(timeout);
@@ -400,13 +437,84 @@ mod tests {
         fn shutdown(&self) {}
     }
 
+    #[test]
+    fn an_impossible_history_count_is_rejected_before_requesting_pages() {
+        let net = Arc::new(Hung { asked: Mutex::default(), pages: None });
+        let h = PeersHistory::new(net.clone(), Duration::from_secs(1));
+        let history = History { root: [7; 32], count: u64::MAX };
+        assert!(matches!(h.bundle(&history), Err(PortError::Invalid(_))));
+        assert!(net.asked.lock().unwrap().is_empty());
+        assert_eq!(h.bundle_progress(), None);
+    }
+
+    #[test]
+    fn both_clients_retry_one_complete_source_against_the_agreed_leaves() {
+        use crate::testnode::Idle;
+        use node_api::DataSource;
+
+        let start = eth::contracts::HISTORY_START;
+        let fixture = |value: u8| eth::history::HistoryBundle {
+            start,
+            start_parent_hash: [1; 32].into(),
+            through: start + 1,
+            through_hash: [2; 32].into(),
+            through_timestamp: 101,
+            logs: vec![eth::IngestedLog {
+                block_number: start,
+                block_hash: [3; 32].into(),
+                block_timestamp: 100,
+                tx_index: 0,
+                tx_hash: [4; 32].into(),
+                log_index: 0,
+                address: eth::contracts::GRADIENTS.address,
+                topics: vec![],
+                data: vec![value].into(),
+            }],
+        };
+        let current = fixture(2);
+        let commitment = current.commitment().unwrap();
+        let history = History { root: commitment.root.0, count: commitment.count };
+        // Another cutoff with the exact same leaves is valid on import.
+        let header = node_api::types::CycleHeader {
+            cycle_day: 1,
+            boundary: 86_400,
+            tdh_rule_id: [0; 32],
+            cutoff_number: start + 2,
+            cutoff_hash: [5; 32],
+            cutoff_timestamp: 102,
+            wallet_root: [0; 32],
+            wallet_count: 0,
+            identity_count: 0,
+            total_tdh: 0,
+            token_root: [0; 32],
+            token_count: 0,
+        };
+        let check = |bytes: &[u8]| Idle.check_history_bundle(&history, &header, bytes);
+        let mut pages = [fixture(1).encode(), current.encode()];
+        assert!(matches!(check(&pages[0]), Err(PortError::Invalid(_))));
+        for bytes in &mut pages {
+            bytes.truncate(bytes.len() - 32);
+        }
+        let net = Arc::new(Hung { asked: Mutex::default(), pages: Some(pages) });
+        let primary = node_net::HistoryClient::new(net.clone(), &[]);
+        let fallback = PeersHistory::new(net.clone(), Duration::from_secs(1));
+        let clients: [&dyn HistoryPeers; 2] = [&primary, &fallback];
+        for client in clients {
+            assert_eq!(client.checked_bundle(&history, &check).unwrap(), current.encode());
+            assert_eq!(*net.asked.lock().unwrap(), ["a", "b"]);
+            net.asked.lock().unwrap().clear();
+            assert_eq!(client.bundle_progress(), None);
+        }
+        assert_eq!(*fallback.bundle_from.lock().unwrap(), Some(PeerRef("b".into())));
+    }
+
     /// rc.26: a walk the node gave up ends this client's round at its next
     /// look at the stop, though the requests out still hold to their
     /// timeout, and its download before the next page. Without a stop, or
     /// once it is cleared, nothing changes.
     #[test]
     fn a_given_up_walk_ends_the_round_and_the_download_at_the_next_wait() {
-        let net = Arc::new(Hung { asked: Mutex::default() });
+        let net = Arc::new(Hung { asked: Mutex::default(), pages: None });
         let h = PeersHistory::new(net.clone(), Duration::from_secs(30));
         let given_up = Arc::new(AtomicBool::new(false));
         let flag = given_up.clone();

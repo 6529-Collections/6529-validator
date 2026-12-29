@@ -63,7 +63,8 @@ fn dump_the_backfills_lists_and_their_input() {
             Some("NETWORK_AGREED") => HistoryKind::NetworkAgreed,
             other => panic!("day {day}: history kind {other:?} is never worked out again"),
         };
-        let prepared = past_input_from(&store, day, kind).unwrap_or_else(|e| panic!("day {day}: the input: {e:?}"));
+        let prepared = past_input_from(&store, day, kind, node_api::UPDATE_BY_UNIX)
+            .unwrap_or_else(|e| panic!("day {day}: the input: {e:?}"));
         let cycle = recompute(&prepared, &net).unwrap_or_else(|e| panic!("day {day}: {e}"));
         drop(prepared);
         assert_eq!(rec["cycle_root"].as_str(), Some(hex(&cycle.cycle_root).as_str()), "day {day}: gate 1's root");

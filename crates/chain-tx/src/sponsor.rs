@@ -233,6 +233,15 @@ pub fn mode_refused(op_type: u16, mode: u8) -> bool {
     }
 }
 
+/// A delivery claim pays its own fee from the bounty. Check the same
+/// restriction when you list operations in an allowance and when you sign.
+pub fn mode_refused_in(op_type: u16, mode: u8, rules: &Rules) -> bool {
+    if op_type == code::DELIVERY_FEE_CLAIM && matches!(mode, 1 | 2) && crate::actions::active(rules) {
+        return true;
+    }
+    mode_refused(op_type, mode)
+}
+
 /// `sponsorRef`'s form for fee modes 1 and 2 (header field 12, 0x010E),
 /// once step 5 has found it present: mode 1 a non-zero allowanceId (its
 /// presence says so); mode 2 the sponsor's address word, its address
@@ -301,7 +310,7 @@ pub fn check_set(o: &FeeSponsorSet, h: &TxHeader, rules: &Rules) -> Result<(), R
         return Err(bound(2));
     }
     for (i, c) in o.ops.iter().enumerate() {
-        if NO_SPONSOR.contains(c) || !rules.ops.iter().any(|(op, _)| op == c) {
+        if mode_refused_in(*c, 1, rules) || !rules.ops.iter().any(|(op, _)| op == c) {
             return Err(rule(2, i as u32 + 1));
         }
     }

@@ -63,7 +63,7 @@ pub enum DayState {
     Joining,
     /// Taking or checking the network's history.
     Syncing,
-    /// The history is checked and today compared: ready, not signed yet.
+    /// The history is checked and both programs agree on today's TDH. No key has signed yet.
     Ready,
     /// Authorized from a later day.
     Authorized,
@@ -231,6 +231,7 @@ pub struct ClockIn {
 pub struct Data {
     pub history: String,
     pub history_progress_permille: Option<u32>,
+    pub history_held: Option<bool>,
 }
 
 #[allow(missing_docs)]
@@ -243,6 +244,7 @@ pub struct Key {
     pub excluded_until: Option<u32>,
     pub elsewhere: Option<Value>,
     pub last_signed_day: Option<u32>,
+    pub first_signed_day: Option<u32>,
     pub counts_from_day: Option<u32>,
     pub listed_since_day: Option<u32>,
     pub unlisted: bool,
@@ -268,7 +270,8 @@ pub struct Cycle {
     pub keys: Vec<Outcome>,
     pub certificate: Option<Cert>,
     pub other_roots: Vec<Cert>,
-    pub compare: Option<Compare>,
+    pub history_kind: Option<String>,
+    pub dual_run: Option<crate::types::DualRunReport>,
     pub cycle_root: Option<String>,
 }
 
@@ -300,13 +303,6 @@ pub struct Cert {
     pub ours: Option<bool>,
     pub signed_keys: u32,
     pub signing_accounts: u32,
-}
-
-#[allow(missing_docs)]
-#[derive(Clone, Debug, Default, Deserialize)]
-#[serde(default)]
-pub struct Compare {
-    pub status: String,
 }
 
 #[allow(missing_docs)]
@@ -610,7 +606,8 @@ pub fn day(i: &DayIn) -> DayView {
     let st = &i.status;
     let today = st.today;
     let now = st.now_unix;
-    let rec = record_of(i, today).or_else(|| st.cycles.first());
+    // Status can still contain yesterday's record before today's first cycle opens.
+    let rec = record_of(i, today);
     let own = own_key(rec);
     let own_signed = own.is_some_and(|o| o.outcome == "SIGNED");
     let me = st.keys.first();
@@ -723,7 +720,45 @@ pub fn day(i: &DayIn) -> DayView {
     if !net.any && !ever_signed {
         return pick(out, before_any);
     }
-    if !ever_signed && rec.and_then(|r| r.compare.as_ref()).is_some_and(|c| c.status == "COMPARED") {
+    // A certificate can arrive before this computer finishes checking the day.
+    // Only its own two programs can establish agreement, and only for today.
+    let checked = |kind: &str| matches!(kind, "FULL_CHECK" | "NETWORK_AGREED") || (is_test(i) && kind == "REPLAY");
+    let completed = rec.is_some_and(|r| {
+        let reason = own.and_then(|o| o.reason.as_deref()).or(r.not_signed.as_deref());
+        let expected = match reason {
+            Some("BEFORE_START" | "BEFORE_HISTORY" | "BEFORE_GRANT") => true,
+            Some("NOT_GRANTED") => lists_key(g, me),
+            None => FINAL_STATES.contains(&r.state.as_str()),
+            _ => false,
+        };
+        // The best key alone cannot speak for a second key still trying to sign.
+        let settled = r
+            .keys
+            .iter()
+            .all(|k| k.outcome == "NOT_SIGNED" && k.reason.as_deref().is_some_and(|why| NOT_ITS_DAY.contains(&why)));
+        r.day == today
+            && settled
+            && (r.state == "NOT_SIGNED" || FINAL_STATES.contains(&r.state.as_str()))
+            && expected
+            && r.waiting.is_none()
+            && r.cycle_root.as_ref().is_some_and(|root| !root.is_empty())
+            && r.history_kind.as_deref().is_some_and(checked)
+            && r.dual_run.as_ref().is_some_and(crate::types::DualRunReport::agreed)
+    });
+    // A retired key may survive only in the local cycle records. A current
+    // key may have a first signature older than the records we still keep.
+    let prior_signature = || {
+        st.keys.iter().any(|k| k.first_signed_day.is_some())
+            || st.cycles.iter().chain(&i.cycles).any(|c| c.keys.iter().any(|k| k.outcome == "SIGNED"))
+    };
+    if !ever_signed
+        && authorized(me, g)
+        && checked(history)
+        && hp.is_none_or(|p| p == 1000)
+        && st.data.history_held.unwrap_or_else(|| !pending("HISTORY"))
+        && completed
+        && !prior_signature()
+    {
         return pick(out, D::Ready);
     }
     let later = from.is_some_and(|f| f > today);

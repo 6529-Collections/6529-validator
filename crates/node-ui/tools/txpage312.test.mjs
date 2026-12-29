@@ -110,7 +110,7 @@ test("Send opens at /transactions/send; /awards/send and a sent transfer's /awar
   // Transactions' entry and the balance's button open the new address
   const v = T.transactionsPage(state(), null, every);
   assert.equal(all(groupNamed(v, "Money"), "a.txp-row")[0].getAttribute("href"), "/transactions/send");
-  assert.ok(src("../assets/account.js").includes('btn(`Send ${cur}`, { href: "/transactions/send", cls: "btn-sm btn-ghost", icon: "out" })'));
+  assert.ok(src("../assets/account.js").includes('btn(tr`Send ${cur}`, { href: "/transactions/send", cls: "btn-sm btn-ghost", icon: "out" })'));
   assert.doesNotMatch(src("../assets/account.js") + src("../assets/transactions.js"), /"\/awards\/send"/);
 });
 
@@ -128,7 +128,7 @@ test("Back: Send and each new screen under Transactions; devices and notes under
 test("Send's own links and Help's open /transactions/send; a sent transfer's page keeps its address", () => {
   const SEND = src("../assets/send.js");
   // its one-time links for another browser, Back to Send, Send more, after a cancel
-  for (const x of ['sessionLink(S, A, "/transactions/send")', 'deviceLinks(S, A, "/transactions/send")', 'btn("Back to Send", { href: "/transactions/send" })', 'btn("Send more", { href: "/transactions/send", cls: "btn-quiet" })', 'A.go("/transactions/send");']) assert.ok(SEND.includes(x), x);
+  for (const x of ['sessionLink(S, A, "/transactions/send")', 'deviceLinks(S, A, "/transactions/send")', 'btn(tr("Back to Send"), { href: "/transactions/send" })', 'btn(tr("Send more"), { href: "/transactions/send", cls: "btn-quiet" })', 'A.go("/transactions/send");']) assert.ok(SEND.includes(x), x);
   assert.doesNotMatch(SEND, /"\/awards\/send"/);
   assert.ok(SEND.includes("A.go(`/awards/send/${r.id}`);"), "a sent transfer's own page");
   assert.ok(src("../assets/explain.js").includes('send: ["/transactions/send", "Send $fake6529"],'));
@@ -154,10 +154,10 @@ test("no link to /awards/send is left outside the old-route handling: every way 
   // links for another browser, Back to Send, Send more, after a cancel)
   const EXPLAIN = src("../assets/explain.js"), RULES = src("../assets/rules.js"), WALLET = src("../assets/wallet.js"), SEND = src("../assets/send.js");
   assert.ok(EXPLAIN.includes('send: ["/transactions/send", "Send $fake6529"],'));
-  assert.equal((RULES.match(/btn\(`Send \$\{cur\}`, \{ href: "\/transactions\/send", cls: "btn-sm btn-ghost", icon: "out" \}\)/g) || []).length, 2);
+  assert.equal((RULES.match(/btn\(tr`Send \$\{cur\}`, \{ href: "\/transactions\/send", cls: "btn-sm btn-ghost", icon: "out" \}\)/g) || []).length, 2);
   assert.equal((WALLET.match(/href: "\/transactions\/send"/g) || []).length, 2);
   assert.ok(WALLET.includes("href: `/transactions/send?to=${lc(F.pk.keyAddress)}`"));
-  for (const x of ['sessionLink(S, A, "/transactions/send")', 'deviceLinks(S, A, "/transactions/send")', 'btn("Back to Send", { href: "/transactions/send" })', 'btn("Send more", { href: "/transactions/send", cls: "btn-quiet" })', 'A.go("/transactions/send");']) assert.ok(SEND.includes(x), x);
+  for (const x of ['sessionLink(S, A, "/transactions/send")', 'deviceLinks(S, A, "/transactions/send")', 'btn(tr("Back to Send"), { href: "/transactions/send" })', 'btn(tr("Send more"), { href: "/transactions/send", cls: "btn-quiet" })', 'A.go("/transactions/send");']) assert.ok(SEND.includes(x), x);
   // a sent transfer's own page keeps its address
   assert.ok(SEND.includes("A.go(`/awards/send/${r.id}`);"));
 });

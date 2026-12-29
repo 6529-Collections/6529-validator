@@ -1299,7 +1299,7 @@ dependencies = [
 
 [[package]]
 name = "chain-api"
-version = "0.31.18"
+version = "0.31.21"
 dependencies = [
  "chain-block",
  "chain-econ",
@@ -1315,7 +1315,7 @@ dependencies = [
 
 [[package]]
 name = "chain-block"
-version = "0.31.18"
+version = "0.31.21"
 dependencies = [
  "chain-econ",
  "chain-exec",
@@ -1328,7 +1328,7 @@ dependencies = [
 
 [[package]]
 name = "chain-econ"
-version = "0.31.18"
+version = "0.31.21"
 dependencies = [
  "chain-econ",
  "chain-tx",
@@ -1339,33 +1339,38 @@ dependencies = [
 
 [[package]]
 name = "chain-exec"
-version = "0.31.18"
+version = "0.31.21"
 dependencies = [
  "blst",
  "chain-econ",
  "chain-exec",
  "chain-state",
  "chain-tx",
+ "champion-keys",
  "keys",
  "proptest",
+ "rand_chacha 0.3.1",
  "serde_json",
  "sha2 0.10.9",
 ]
 
 [[package]]
 name = "chain-node"
-version = "0.31.18"
+version = "0.31.21"
 dependencies = [
+ "blst",
  "chain-block",
  "chain-econ",
  "chain-exec",
  "chain-node",
  "chain-state",
  "chain-tx",
+ "champion-keys",
  "commit",
  "keys",
  "proptest",
  "protocol",
+ "rand_chacha 0.3.1",
  "serde_json",
  "sha2 0.10.9",
  "tdh-core",
@@ -1375,7 +1380,7 @@ dependencies = [
 
 [[package]]
 name = "chain-schedule"
-version = "0.31.18"
+version = "0.31.21"
 dependencies = [
  "chain-block",
  "chain-exec",
@@ -1392,7 +1397,7 @@ dependencies = [
 
 [[package]]
 name = "chain-state"
-version = "0.31.18"
+version = "0.31.21"
 dependencies = [
  "chain-tx",
  "proptest",
@@ -1401,7 +1406,7 @@ dependencies = [
 
 [[package]]
 name = "chain-tx"
-version = "0.31.18"
+version = "0.31.21"
 dependencies = [
  "chain-tx",
  "curve25519-dalek 4.1.3",
@@ -1512,14 +1517,14 @@ dependencies = [
 
 [[package]]
 name = "commit"
-version = "0.31.18"
+version = "0.31.21"
 dependencies = [
  "tdh-core",
 ]
 
 [[package]]
 name = "compare"
-version = "0.31.18"
+version = "0.31.21"
 dependencies = [
  "commit",
  "flate2",
@@ -2661,7 +2666,7 @@ dependencies = [
 
 [[package]]
 name = "eth"
-version = "0.31.18"
+version = "0.31.21"
 dependencies = [
  "commit",
  "ethverify",
@@ -2682,7 +2687,7 @@ dependencies = [
 
 [[package]]
 name = "ethverify"
-version = "0.31.18"
+version = "0.31.21"
 dependencies = [
  "alloy-consensus",
  "alloy-eips",
@@ -2694,7 +2699,7 @@ dependencies = [
 
 [[package]]
 name = "ethverify-b"
-version = "0.31.18"
+version = "0.31.21"
 
 [[package]]
 name = "event-listener"
@@ -3244,7 +3249,7 @@ dependencies = [
 
 [[package]]
 name = "geo"
-version = "0.31.18"
+version = "0.31.21"
 dependencies = [
  "getrandom 0.3.4",
  "log",
@@ -4473,7 +4478,7 @@ dependencies = [
 
 [[package]]
 name = "keys"
-version = "0.31.18"
+version = "0.31.21"
 dependencies = [
  "aes 0.8.4",
  "blst",
@@ -5097,7 +5102,7 @@ dependencies = [
 
 [[package]]
 name = "lightclient"
-version = "0.31.18"
+version = "0.31.21"
 dependencies = [
  "blst",
  "serde",
@@ -5515,7 +5520,7 @@ dependencies = [
 
 [[package]]
 name = "node"
-version = "0.31.18"
+version = "0.31.21"
 dependencies = [
  "blst",
  "chain-api",
@@ -5548,11 +5553,12 @@ dependencies = [
  "tokio",
  "tracing",
  "tracing-subscriber",
+ "zeroize",
 ]
 
 [[package]]
 name = "node-api"
-version = "0.31.18"
+version = "0.31.21"
 dependencies = [
  "commit",
  "compare",
@@ -5572,7 +5578,7 @@ dependencies = [
 
 [[package]]
 name = "node-compute"
-version = "0.31.18"
+version = "0.31.21"
 dependencies = [
  "commit",
  "eth",
@@ -5596,7 +5602,7 @@ dependencies = [
 
 [[package]]
 name = "node-net"
-version = "0.31.18"
+version = "0.31.21"
 dependencies = [
  "blst",
  "chain-block",
@@ -5625,7 +5631,7 @@ dependencies = [
 
 [[package]]
 name = "node-outbound"
-version = "0.31.18"
+version = "0.31.21"
 dependencies = [
  "arti-client",
  "compare",
@@ -5647,7 +5653,7 @@ dependencies = [
 
 [[package]]
 name = "node-ui"
-version = "0.31.18"
+version = "0.31.21"
 dependencies = [
  "chain-tx",
  "getrandom 0.2.17",
@@ -6122,7 +6128,7 @@ dependencies = [
 
 [[package]]
 name = "p2p"
-version = "0.31.18"
+version = "0.31.21"
 dependencies = [
  "arti-client",
  "bytes",
@@ -6138,6 +6144,7 @@ dependencies = [
  "safelog",
  "saturating-time",
  "serde_json",
+ "tiny-keccak",
  "tokio",
  "tor-cell",
  "tor-chanmgr",
@@ -6791,7 +6798,7 @@ dependencies = [
 
 [[package]]
 name = "protocol"
-version = "0.31.18"
+version = "0.31.21"
 dependencies = [
  "blst",
  "commit",
@@ -7153,7 +7160,7 @@ checksum = "d6f6ff9a378485b298a5286656da665ba74413d36db0979633275d2e708145d4"
 
 [[package]]
 name = "releases"
-version = "0.31.18"
+version = "0.31.21"
 dependencies = [
  "aws-lc-rs",
  "base64 0.22.1",
@@ -7803,7 +7810,7 @@ dependencies = [
 
 [[package]]
 name = "service-sm"
-version = "0.31.18"
+version = "0.31.21"
 dependencies = [
  "proptest",
  "serde",
@@ -8469,7 +8476,7 @@ checksum = "c3a6bfce3d99adfa72d24750a61f782f3036a81e7f86d8841ee1326deaebd171"
 
 [[package]]
 name = "tdh-b"
-version = "0.31.18"
+version = "0.31.21"
 dependencies = [
  "serde_json",
  "tiny-keccak",
@@ -8477,7 +8484,7 @@ dependencies = [
 
 [[package]]
 name = "tdh-core"
-version = "0.31.18"
+version = "0.31.21"
 
 [[package]]
 name = "tendril"
@@ -10102,6 +10109,14 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6d49784317cd0d1ee7ec5c716dd598ec5b4483ea832a2dced265471cc0f690ae"
 
 [[package]]
+name = "updater-6529"
+version = "0.1.0"
+dependencies = [
+ "rustix",
+ "sha2 0.10.9",
+]
+
+[[package]]
 name = "ureq"
 version = "3.4.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -10167,7 +10182,7 @@ dependencies = [
 
 [[package]]
 name = "validator"
-version = "0.31.18"
+version = "0.31.21"
 dependencies = [
  "chain-block",
  "chain-exec",
@@ -10202,6 +10217,7 @@ dependencies = [
  "tokio",
  "tracing",
  "tracing-subscriber",
+ "updater-6529",
  "windows-registry",
  "windows-service",
  "windows-sys 0.61.2",
@@ -10210,7 +10226,7 @@ dependencies = [
 
 [[package]]
 name = "validator-app"
-version = "0.31.18"
+version = "0.31.21"
 dependencies = [
  "commit",
  "getrandom 0.2.17",

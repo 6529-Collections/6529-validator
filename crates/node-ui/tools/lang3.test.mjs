@@ -283,7 +283,7 @@ test("This computer: where a machine that served the history is, without fear, a
 test("Update: unsafe says what to do; the reminder without a passed date; 6529.io named", () => {
   assert.doesNotMatch(read("node-ui", "assets", "pages.js"), /If the reason above could make it sign wrongly|Today reminds you to install the next release once it's out\.`\)|The release list didn't answer/);
   // language round 5: the standing facts once, under "About updates"
-  assert.match(read("node-ui", "assets", "pages.js"), /h\("span\.label", "About updates"\)/);
+  assert.match(read("node-ui", "assets", "pages.js"), /h\("span\.label", tr\("About updates"\)\)/);
 });
 
 test("the top bar: the time always shows, a read-only page says why and the way back, a newer release on the pill", () => {
@@ -293,8 +293,8 @@ test("the top bar: the time always shows, a read-only page says why and the way 
   assert.doesNotMatch(APP, /HIDDEN_TIME|HIDDEN_WHY|Time hidden|Clock hidden|This page can only look|· time hidden|opened by its address/);
   // language round 6: "what app, if this page is the app?"
   assert.match(APP, /Read-only preview\./);
-  assert.match(APP, /This page wasn't opened \$\{app \? "from 6529 Validator" : "with the validator's one-time link"\}\. To change settings, \$\{reopenWords\(O\)\}/);
-  assert.match(APP, /h\("span\.sword", "Update available"\)/);
+  assert.match(APP, /This page wasn't opened \$\{app \? tr\("from 6529 Validator"\) : tr\("with the validator's one-time link"\)\}\. To change settings, \$\{reopenWords\(O\)\}/);
+  assert.match(APP, /h\("span\.sword", tr\("Update available"\)\)/);
 });
 
 // Every alert code the node can raise has the page's words: no engine
@@ -370,11 +370,13 @@ test("How keys work: statements as headings, at least 30 days, any backup, no vi
   // language round 4: what "stops counting" costs, where the folder is, at most once
   // language round 5: how long, at most, said where it is first said
   // language round 6: how much longer, in plain lengths
-  assert.match(t, /the most that happens is that the network ignores your identity's signatures for 30 days, or a year or more if it has happened before in the past two years\./);
+  assert.match(t, /The validator key can't move NFTs or spend from your wallet\. Keep the key on one computer\. If it signs two different TDH results for the same day, the network stops counting your identity's signatures for 30 days\. A repeat within two years can cost a year or more\. You'll need fresh keys to return\./);
   assert.doesNotMatch(t, /at least 30 days|or longer if/);
-  // everything the key signs (language round 5: "only" was false), in one
-  // sentence (language round 6)
-  assert.match(t, /It also signs two kinds of proof that it is a real validator key, one in your authorization and one for a connected validator that asks\./);
+  // A validator can also sign blocks and votes when it joins the chain.
+  assert.doesNotMatch(t, /It signs nothing else|the most that happens|Only a second copy/);
+  assert.match(t, /The validator makes this key on your computer when you set it up\. The key signs your identity's daily TDH result\. It can also sign reports on how your validator worked it out and how it compared with 6529\.io\. It signs two kinds of proof that it is a real validator key, one in your authorization and one for a connected validator that asks\. When your validator takes part in the chain, it uses the key to sign blocks and votes\./);
+  assert.match(t, /Your validator has to sign while you're away\. Your wallet stays separate\. It signs an authorization when you set up or change your keys\. If you use a separate chain authorization, update it too when you replace the keys that vote on blocks\./);
+  assert.match(t, /If the key signs two different TDH results for one day, your identity loses its vote for 30 days\. A repeat within two years can cost a year or more\. None of the keys in that day's authorization can ever count for your identity again\./);
   // language round 6: which backups, so the key step's Time Machine and this agree
   assert.match(t, /Never put an old copy of the validator's folder back from any backup, because an old copy can make the key sign a day twice\. That includes the signer folder inside it, the key's signing record: never put an older one back over the one in use\. Settings › Where it lives shows where the validator's folder is\./);
   // The validator keeps every folder out of Time Machine at each start; a

@@ -1,9 +1,13 @@
-//! Private proposal for a new ballot. No ordinary entry point.
+//! Counted ballots. OPEN, cast, count and PAY each enter through a
+//! signed transaction against the same ordered branch.
 mod lane;
 mod membership;
 pub(crate) use product::{vote_at, voted};
 pub use product::{voted_funding_quote, with_batch};
 pub mod count_service {
+    #[cfg(feature = "test-clock")]
+    #[doc(hidden)]
+    pub use super::product::clock;
     pub use super::product::ordinary::{member_crossings, recover, required_crossings, ArchiveSource, Recovery};
 }
 mod product;
@@ -34,6 +38,19 @@ pub(in super::super) struct Domain {
 }
 
 impl Domain {
+    // Only the first action row can carry an earlier same-currency
+    // approval. The retained frame binds the original profile and
+    // proves compatibility of every intervening schedule entry.
+    fn carries_opening(&self, r: &chain_tx::Rules, opening: u32, at: u64) -> bool {
+        opening.checked_add(1) == Some(r.version)
+            && chain_tx::rules::joint_version(opening) == 19
+            && r.joint_version() == 19
+            && chain_tx::actions::active(r)
+            && self.network == r.network_id
+            && self.binding.opens < r.actions_since_ms
+            && r.actions_since_ms <= at
+    }
+
     pub(in super::super) fn choices(&self) -> Result<u8, Fail> {
         require(
             self.network != ZERO32

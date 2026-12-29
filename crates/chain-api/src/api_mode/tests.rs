@@ -28,6 +28,8 @@ use super::feed::{FeedBlock, FeedMsg, HeadBlock};
 use super::http::{Limits, Request, Response};
 use super::*;
 
+#[cfg(feature = "test-clock")]
+mod action_clock;
 mod ai;
 mod ai_channels;
 mod ai_models;
@@ -62,6 +64,7 @@ mod tx_status;
 mod txs;
 mod validator_days;
 mod validators;
+mod wallet_actions;
 mod wallet_record;
 mod wallets;
 mod waves;
@@ -242,6 +245,21 @@ fn limits() -> Limits {
 
 fn get(hub: &Hub, path: &str) -> Response {
     routes::handle(hub, &Request::get(path), &limits())
+}
+
+#[test]
+fn public_api_has_no_finalized_record_route() {
+    let hub = hub("local-checkpoint");
+    for path in [
+        "/v1/finalized-record",
+        "/v1/chain/finalized-record",
+        "/api/v1/chain/finalized-record",
+        "/v1/evidence-blocks",
+        "/v1/chain/evidence-blocks",
+        "/api/v1/chain/evidence-blocks",
+    ] {
+        assert_eq!(get(&hub, path).status, 404, "{path}");
+    }
 }
 
 fn ok(hub: &Hub, path: &str) -> J {

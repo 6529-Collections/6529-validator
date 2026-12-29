@@ -33,10 +33,10 @@
 //! not get that place yet.
 
 use std::collections::BTreeMap;
-use std::io::{BufRead, BufReader};
+use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{IpAddr, SocketAddr};
 use std::path::{Path, PathBuf};
-use std::process::{Child, ChildStdin, Command, Stdio};
+use std::process::{Child, Command, Stdio};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
@@ -211,11 +211,44 @@ impl ProbeFail {
     }
 }
 
+trait ChildProcess {
+    fn terminate(&mut self) -> std::io::Result<()>;
+    fn reap(&mut self) -> std::io::Result<()>;
+}
+
+impl ChildProcess for Child {
+    fn terminate(&mut self) -> std::io::Result<()> {
+        self.kill()
+    }
+
+    fn reap(&mut self) -> std::io::Result<()> {
+        self.wait().map(|_| ())
+    }
+}
+
+/// Own the child throughout startup, including pipe setup and reader creation.
+/// On success the same guard lives until the running transport is dropped.
+struct ManagedChild<C: ChildProcess>(C);
+
+impl<C: ChildProcess> ManagedChild<C> {
+    fn initialize<T>(child: C, setup: impl FnOnce(&mut C) -> Result<T, String>) -> Result<(Self, T), String> {
+        let mut owned = Self(child);
+        let ready = setup(&mut owned.0)?;
+        Ok((owned, ready))
+    }
+}
+
+impl<C: ChildProcess> Drop for ManagedChild<C> {
+    fn drop(&mut self) {
+        // Even if the child already exited, collect its status.
+        let _ = self.0.terminate();
+        let _ = self.0.reap();
+    }
+}
+
 /// A running lyrebird.
 pub struct Lyrebird {
-    child: Mutex<Child>,
-    /// Held open: lyrebird exits when it closes.
-    _stdin: ChildStdin,
+    child: Mutex<ManagedChild<Child>>,
     methods: BTreeMap<String, SocketAddr>,
     path: PathBuf,
 }
@@ -239,10 +272,16 @@ impl Lyrebird {
         std::fs::create_dir_all(state_dir).map_err(|e| format!("{}: {e}", state_dir.display()))?;
         let own_limit = inherits_go_memory_limit(std::env::var_os("GOMEMLIMIT").as_deref());
         let mut cmd = command(path, state_dir, transports, proxy, own_limit);
-        let mut child = cmd.spawn().map_err(|e| format!("{}: {e}", path.display()))?;
+        let child = cmd.spawn().map_err(|e| format!("{}: {e}", path.display()))?;
+        let (child, methods) = ManagedChild::initialize(child, Self::start_transports)?;
+        Ok(Self { child: Mutex::new(child), methods, path: path.to_path_buf() })
+    }
+
+    fn start_transports(child: &mut Child) -> Result<BTreeMap<String, SocketAddr>, String> {
         #[cfg(target_os = "linux")]
         oom_first(child.id());
-        let stdin = child.stdin.take().ok_or("lyrebird: no stdin")?;
+        // Keep stdin open in Child until wait closes it.
+        child.stdin.as_ref().ok_or("lyrebird: no stdin")?;
         let stdout = child.stdout.take().ok_or("lyrebird: no stdout")?;
         let (tx, rx) = std::sync::mpsc::channel::<String>();
         // Its stdout is read to the end, or a full pipe would stop it.
@@ -260,23 +299,15 @@ impl Lyrebird {
         let mut methods = BTreeMap::new();
         let mut errors = Vec::new();
         let deadline = Instant::now() + START_WITHIN;
-        let fail = |child: &mut Child, m: String| {
-            let _ = child.kill();
-            let _ = child.wait();
-            Err(m)
-        };
         loop {
             let left = deadline.saturating_duration_since(Instant::now());
             let line = match rx.recv_timeout(left) {
                 Ok(line) => line,
                 Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => {
-                    return fail(&mut child, format!("lyrebird stopped at start: {}", errors.join("; ")));
+                    return Err(format!("lyrebird stopped at start: {}", errors.join("; ")));
                 }
                 Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
-                    return fail(
-                        &mut child,
-                        format!("lyrebird did not list its transports within {} s", START_WITHIN.as_secs()),
-                    );
+                    return Err(format!("lyrebird did not list its transports within {} s", START_WITHIN.as_secs()));
                 }
             };
             let mut w = line.split_whitespace();
@@ -289,17 +320,15 @@ impl Lyrebird {
                 }
                 Some("CMETHOD-ERROR") => errors.push(line.clone()),
                 Some("CMETHODS") => break,
-                Some("ENV-ERROR" | "VERSION-ERROR" | "PROXY-ERROR") => {
-                    return fail(&mut child, format!("lyrebird: {line}"))
-                }
+                Some("ENV-ERROR" | "VERSION-ERROR" | "PROXY-ERROR") => return Err(format!("lyrebird: {line}")),
                 _ => {}
             }
         }
         drop(rx);
         if methods.is_empty() {
-            return fail(&mut child, format!("lyrebird offered no transport: {}", errors.join("; ")));
+            return Err(format!("lyrebird offered no transport: {}", errors.join("; ")));
         }
-        Ok(Self { child: Mutex::new(child), _stdin: stdin, methods, path: path.to_path_buf() })
+        Ok(methods)
     }
 
     /// The program it runs.
@@ -322,7 +351,7 @@ impl Lyrebird {
 
     /// Whether it is still running.
     pub fn running(&self) -> bool {
-        matches!(self.child.lock().unwrap_or_else(|e| e.into_inner()).try_wait(), Ok(None))
+        matches!(self.child.lock().unwrap_or_else(|e| e.into_inner()).0.try_wait(), Ok(None))
     }
 
     /// Tries `line` through lyrebird: a SOCKS5 CONNECT to the bridge, which
@@ -362,11 +391,46 @@ impl Lyrebird {
         port: u16,
         within: Duration,
     ) -> std::io::Result<std::net::TcpStream> {
-        use std::io::{Error, Read, Write};
+        use std::io::Error;
         let at = self.addr(transport).ok_or_else(|| Error::other(format!("lyrebird has no {transport}")))?;
         let mut s = std::net::TcpStream::connect_timeout(&at, within)?;
         s.set_read_timeout(Some(within))?;
         s.set_write_timeout(Some(within))?;
+        Self::negotiate(&mut s, transport, args, host, port)?;
+        Ok(s)
+    }
+
+    /// Like [`Self::connect_blocking`], with one deadline for the TCP
+    /// connection, SOCKS negotiation and every operation on the stream.
+    /// Each operation also keeps the shorter limit `within`.
+    ///
+    /// # Errors
+    ///
+    /// As for [`Self::connect_blocking`], or a timeout when the deadline passes.
+    pub fn connect_blocking_until(
+        &self,
+        transport: &str,
+        args: &[(String, String)],
+        host: &str,
+        port: u16,
+        within: Duration,
+        deadline: Instant,
+    ) -> std::io::Result<impl Read + Write> {
+        let at = self.addr(transport).ok_or_else(|| std::io::Error::other(format!("lyrebird has no {transport}")))?;
+        let tcp = std::net::TcpStream::connect_timeout(&at, io_timeout(within, deadline, Instant::now())?)?;
+        let mut s = DeadlineStream { tcp, within, deadline };
+        Self::negotiate(&mut s, transport, args, host, port)?;
+        Ok(s)
+    }
+
+    fn negotiate(
+        s: &mut (impl Read + Write),
+        transport: &str,
+        args: &[(String, String)],
+        host: &str,
+        port: u16,
+    ) -> std::io::Result<()> {
+        use std::io::Error;
         let auth = socks_auth(&socks_args(args)).map_err(Error::other)?;
         s.write_all(&[5, 1, if auth.is_some() { 2 } else { 0 }])?;
         let mut two = [0u8; 2];
@@ -408,16 +472,42 @@ impl Lyrebird {
             _ => return Err(Error::other("lyrebird's reply has no address")),
         };
         let mut skip = vec![0u8; rest];
-        s.read_exact(&mut skip)?;
-        Ok(s)
+        s.read_exact(&mut skip)
     }
 }
 
-impl Drop for Lyrebird {
-    fn drop(&mut self) {
-        let mut c = self.child.lock().unwrap_or_else(|e| e.into_inner());
-        let _ = c.kill();
-        let _ = c.wait();
+// Check at the socket so that partial reads, write_all and TLS handshakes
+// all spend the same time budget. A zero socket timeout is not portable.
+struct DeadlineStream {
+    tcp: std::net::TcpStream,
+    within: Duration,
+    deadline: Instant,
+}
+
+fn io_timeout(within: Duration, deadline: Instant, now: Instant) -> std::io::Result<Duration> {
+    let left = within.min(deadline.saturating_duration_since(now));
+    if left.is_zero() {
+        return Err(std::io::ErrorKind::TimedOut.into());
+    }
+    Ok(left)
+}
+
+impl Read for DeadlineStream {
+    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        self.tcp.set_read_timeout(Some(io_timeout(self.within, self.deadline, Instant::now())?))?;
+        self.tcp.read(buf)
+    }
+}
+
+impl Write for DeadlineStream {
+    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+        self.tcp.set_write_timeout(Some(io_timeout(self.within, self.deadline, Instant::now())?))?;
+        self.tcp.write(buf)
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        io_timeout(self.within, self.deadline, Instant::now())?;
+        self.tcp.flush()
     }
 }
 
@@ -607,6 +697,62 @@ async fn socks_connect(at: SocketAddr, line: &BridgeLine) -> Result<(), ProbeFai
 mod tests {
     use super::*;
 
+    struct TestChild<'a> {
+        events: &'a std::cell::RefCell<Vec<&'static str>>,
+        exited: bool,
+    }
+
+    impl ChildProcess for TestChild<'_> {
+        fn terminate(&mut self) -> std::io::Result<()> {
+            self.events.borrow_mut().push("terminate");
+            if self.exited {
+                return Err(std::io::Error::other("already exited"));
+            }
+            Ok(())
+        }
+
+        fn reap(&mut self) -> std::io::Result<()> {
+            self.events.borrow_mut().push("reap");
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn managed_child_reaps_on_startup_error_and_preserves_the_error() {
+        for (message, exited) in [("missing pipe", false), ("output thread unavailable", false), ("stopped", true)] {
+            let events = std::cell::RefCell::new(Vec::new());
+            let child = TestChild { events: &events, exited };
+            let result = ManagedChild::initialize(child, |_| Err::<(), _>(message.to_string()));
+            assert_eq!(result.err().as_deref(), Some(message));
+            assert_eq!(*events.borrow(), ["terminate", "reap"]);
+        }
+    }
+
+    #[test]
+    fn managed_child_stays_alive_after_startup_until_dropped() {
+        let events = std::cell::RefCell::new(Vec::new());
+        let child = TestChild { events: &events, exited: false };
+        let (owned, ready) = ManagedChild::initialize(child, |_| Ok("ready")).unwrap();
+        assert_eq!(ready, "ready");
+        assert!(events.borrow().is_empty());
+        drop(owned);
+        assert_eq!(*events.borrow(), ["terminate", "reap"]);
+    }
+
+    #[test]
+    fn repeated_io_keeps_the_request_deadline_and_each_operation_limit() {
+        let start = Instant::now();
+        let deadline = start + Duration::from_secs(60);
+        let within = Duration::from_secs(15);
+        let timeout = |secs| io_timeout(within, deadline, start + Duration::from_secs(secs));
+        assert_eq!(timeout(0).unwrap(), within);
+        assert_eq!(timeout(46).unwrap(), Duration::from_secs(14));
+        assert_eq!(timeout(59).unwrap(), Duration::from_secs(1));
+        for elapsed in [60, 61] {
+            assert_eq!(timeout(elapsed).unwrap_err().kind(), std::io::ErrorKind::TimedOut);
+        }
+    }
+
     #[test]
     fn bridge_lines_parse_as_tor_writes_them() {
         let l =
@@ -783,7 +929,7 @@ mod tests {
                 panic!("start: {e}");
             }
         };
-        let pid = lyrebird.child.lock().unwrap().id();
+        let pid = lyrebird.child.lock().unwrap().0.id();
         let environ = std::fs::read(format!("/proc/{pid}/environ"));
         let adj = std::fs::read_to_string(format!("/proc/{pid}/oom_score_adj"));
         drop(lyrebird);

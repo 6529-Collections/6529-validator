@@ -24,6 +24,7 @@
 //! | 0x0F47 | POLICY_DUE: `objectRef` an account, `data` the count of terms, one byte | Rule version 19 (proposed): if `PendingTerms[account]` is still the PENDING record of this due time and count, the account's waiting change with bit 7 comes into force with the bit cleared, or lapses with reason 13 or 12, else the dead record is deleted (`policy::due`); 21,700 + 3,700 per term (`work::policy_due_work`), which the writer prepays |
 //! | 0x0F80 | ETH_PROOF_END: `objectRef` zero, `data` the stateKey of a record of reading by proof | P61 rule version 13: its five cases (`eth::proof_end`); 8,700, 16,100 in case 4 |
 //! | 0x0F78 | OUTBOX_END: `objectRef` an outbox entry's index as a word, `data` the class byte (1 CHECK with the tries left, 2 END) | P61 1.25, rule version 18: CHECK's five cases and END's settle (`outbox::run_end`); 20,500 and 28,900, by the class |
+//! | 0x0F79 | DELIVERY_JOB_END by entry index or job ID | 1.31, JOBS returns expired entries' escrows and CLAIM_END returns unclaimed earnings |
 //! | 0x0F86 | RECEIPT_END: `objectRef` the receipt, `data` empty | Where the rule set holds NFT sends: if `Receipt[receiptId]` still exists with `expiresMs` at or before the run, its units go back to its sender (`handlers::nft::receipt_end`); 44,300 at rule version 7's prices |
 //! | 0x0F87 | ORDER_END: `objectRef` a stored order, `data` empty | Rule version 14's market: if the Order still exists and has expired, its units are released and UNLISTED written (`handlers::market::order_end`); 20,300, the four records it reads at most and its event (`work::market::ORDER_END_RUN`) |
 //!
@@ -62,7 +63,9 @@ use chain_tx::hash::{B32, ZERO32};
 use crate::bindings::{self, held};
 use crate::decisions::polls;
 use crate::error::ExecError;
+use crate::handlers::ai_audit;
 use crate::handlers::ai_channels;
+use crate::handlers::ai_payments::request;
 use crate::handlers::escrow;
 use crate::handlers::handle::handle_key;
 use crate::handlers::proposal;
@@ -111,9 +114,30 @@ type Effect = fn(&mut dyn StateWrite, &Item, &Env<'_>) -> Result<(), ExecError>;
 
 type QueueHandler = (u16, Effect, fn(&Item) -> u64);
 
+fn combined_item(kind: u16) -> bool {
+    matches!(kind, 0x0f23 | 0x0f39 | 0x0f54 | 0x0f88 | 0x0f89 | 0x0f8b..=0x0f8e)
+}
+
+fn on_combined(p: &crate::params::Params) -> bool {
+    chain_tx::actions::active(&p.rules)
+}
+
+// The switch's phase 5 visits jobs but leaves their 0F79 items queued
+// (1.31, 3.6). They also run if the queue reaches them first. Keep the
+// class prices and expiry handler only, never new funding or claims.
+fn retiring_jobs(r: &chain_tx::Rules) -> bool {
+    r.version == chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION
+        && r.delivery()
+        && r.holds_key(chain_tx::params::OUTBOX_VALUE_REGISTER)
+        && chain_tx::r19_bridge::registered_ends(r)
+}
+
 fn draft_item(kind: u16) -> Option<QueueHandler> {
     use crate::handlers;
     Some(match kind {
+        handlers::ai_payments::request::EXPIRY => {
+            (chain_tx::actions::POST, handlers::ai_payments::request::expire, handlers::ai_payments::item_cost)
+        }
         0x0f23 => (0x1113, handlers::champion_governance::run_item, handlers::champion_governance::item_cost),
         0x0f39 => (0x1035, handlers::ai_audit::run_item, handlers::ai_audit::item_cost),
         0x0f3a => (0x1006, handlers::ai_payments::run_item, handlers::ai_payments::item_cost),
@@ -186,6 +210,14 @@ pub fn run_item_in(
 /// Runs one item's effect in the block `env` gives: `run_item`, and
 /// KEEP_DUE, which reads the day's lists and the rule values.
 pub fn run_item_at(s: &mut dyn StateWrite, it: &Item, env: &Env<'_>) -> Result<(), ExecError> {
+    // An executed NETWORK proposal can also create a freeze notice.
+    // No earlier version of CHAMPION_ACT or key rotation is required.
+    if it.kind == 0x0f23 && on_combined(env.params) {
+        if it.due_time > env.block.time_ms {
+            return Ok(());
+        }
+        return crate::handlers::champion_governance::run_item(s, it, env);
+    }
     if it.kind == chain_tx::r19_bridge::HASHLOCK_END && env.params.rules.joint_19() && env.params.rules.runs(0x0b06, 1)
     {
         return if it.due_time <= env.block.time_ms {
@@ -196,6 +228,9 @@ pub fn run_item_at(s: &mut dyn StateWrite, it: &Item, env: &Env<'_>) -> Result<(
     }
     if let Some((op, run, _)) = draft_item(it.kind) {
         if (env.params.rules.private_full_19()
+            || (combined_item(it.kind) && on_combined(env.params))
+            || (it.kind == request::EXPIRY && request::retiring(env.params))
+            || (it.kind == ai_audit::ROUND && ai_audit::retiring(env.params))
             || (matches!(it.kind, 0x0f48 | 0x0f49) && chain_tx::standing::enabled(&env.params.rules))
             || (matches!(it.kind, 0x0f3a | 0x0f3b | 0x0f53) && chain_tx::ai_payments::extended(&env.params.rules))
             || (it.kind == 0x0f46 && env.params.rules.direct_allowances()))
@@ -292,7 +327,14 @@ pub fn run_item_at(s: &mut dyn StateWrite, it: &Item, env: &Env<'_>) -> Result<(
         if it.due_time > env.block.time_ms {
             return Err(ExecError::Invariant("an OUTBOX_END before its due time"));
         }
-        crate::outbox::run_end(s, it, env.block.time_ms, env.block.height)?;
+        crate::outbox::run_end_in(s, it, env.block.time_ms, env.block.height, on_combined(env.params))?;
+        return Ok(());
+    }
+    if it.kind == queue::DELIVERY_JOB_END && (on_combined(env.params) || retiring_jobs(&env.params.rules)) {
+        if it.due_time > env.block.time_ms {
+            return Err(ExecError::Invariant("a DELIVERY_JOB_END before its due time"));
+        }
+        crate::jobs::run_job_end(s, it, &env.params.rules)?;
         return Ok(());
     }
     let (p, now) = (env.params, env.block.time_ms);
@@ -462,8 +504,13 @@ pub struct ItemCosts {
     standing_expiry: bool,
     currency_expiry: bool,
     payment_expiry: bool,
+    delivery_expiry: bool,
+    retiring_posts: bool,
+    retiring_audits: bool,
     direct_allowances: bool,
     draft: bool,
+    combined: bool,
+    catalogue_market: bool,
     items: crate::prices::ItemPrices,
     poll_close: u64,
     receipt_end: u64,
@@ -482,15 +529,23 @@ impl ItemCosts {
     /// The costs under `p`'s rule set.
     pub fn of(p: &crate::params::Params) -> ItemCosts {
         let r = p.rules.prices();
+        let receipt_end = chain_tx::work::nft::receipt_end(r);
+        let combined = on_combined(p);
+        let receipt_end = receipt_end + u64::from(combined) * chain_tx::work::nft::DATED_RECEIPT_END;
         ItemCosts {
             standing_expiry: chain_tx::standing::enabled(&p.rules),
             currency_expiry: p.rules.joint_19() && p.rules.runs(0x0b06, 1),
             payment_expiry: chain_tx::ai_payments::extended(&p.rules),
+            delivery_expiry: combined || retiring_jobs(&p.rules),
+            retiring_posts: request::retiring(&p.rules),
+            retiring_audits: ai_audit::retiring(&p.rules),
             direct_allowances: p.rules.direct_allowances(),
             draft: p.rules.private_full_19(),
+            combined,
+            catalogue_market: chain_tx::work::market::catalogue::active(&p.rules),
             items: crate::prices::Prices::of(&p.rules).items(),
             poll_close: r.poll_close(),
-            receipt_end: chain_tx::work::nft::receipt_end(r),
+            receipt_end,
             control_due: crate::control::due_work(r),
             held: p.held_transfers.then(|| chain_tx::work::held_expire(r)),
             take_back: if p.rules.identity_extras { r.read() } else { 0 },
@@ -501,7 +556,7 @@ impl ItemCosts {
                 let handoff = r.read()
                     + chain_tx::work::ai_channels::PUSH
                     + chain_tx::work::ai_channels::PUSH_BYTES * u64::from(p.rules.state_ru_per_byte)
-                    + if p.rules.version == 19 { crate::handlers::ai_payments::legacy::worst(&p.rules) } else { 0 };
+                    + if p.joint_version() == 19 { crate::handlers::ai_payments::legacy::worst(&p.rules) } else { 0 };
                 r.read() + handoff.max(chain_tx::work::ai_channels::payment_settle())
             } else {
                 0
@@ -514,6 +569,11 @@ impl ItemCosts {
 
     /// Item `it`'s work, before it runs.
     pub fn cost(&self, it: &Item) -> u64 {
+        if self.catalogue_market {
+            if let Some(work) = chain_tx::work::market::catalogue::expiry(it.kind, &it.data) {
+                return work;
+            }
+        }
         if self.currency_expiry && it.kind == chain_tx::r19_bridge::HASHLOCK_END {
             if it.data.as_slice() == [1] {
                 return chain_tx::work::TrialQuotes::W1.lock_end;
@@ -521,6 +581,9 @@ impl ItemCosts {
             return crate::handlers::r19_bridge::item_cost(it);
         }
         if self.draft
+            || (self.combined && combined_item(it.kind))
+            || (self.retiring_posts && it.kind == request::EXPIRY)
+            || (self.retiring_audits && it.kind == ai_audit::ROUND)
             || (self.standing_expiry && matches!(it.kind, 0x0f48 | 0x0f49))
             || (self.direct_allowances && it.kind == 0x0f46)
             || (self.payment_expiry && matches!(it.kind, 0x0f3a | 0x0f3b | 0x0f53))
@@ -537,6 +600,7 @@ impl ItemCosts {
             (polls::OCCURRENCE, _) => self.poll_close,
             (ETH_PROOF_END, _) => crate::eth::proof_end::fit_cost(it),
             (OUTBOX_END, _) => crate::outbox::fit_cost(it),
+            (queue::DELIVERY_JOB_END, _) if self.delivery_expiry => crate::jobs::fit_cost(it),
             (RECEIPT_END, _) => self.receipt_end,
             (crate::control::CONTROL_DUE, _) => self.control_due,
             (crate::policy::due::POLICY_DUE, _) => crate::policy::due::cost(it, self.prices),
@@ -861,6 +925,70 @@ mod tests {
         let mut o = Overlay::new(&s);
         let bad = Item { data: vec![1; 63], ..namespace_cleanup(&GRANT, &P, &KEY, 0) };
         assert!(matches!(run_item(&mut o, &bad, 0, &chain_tx::ids::asset_fake6529()), Err(ExecError::Invariant(_))));
+    }
+
+    #[test]
+    fn first_chain_job_handlers_and_expiries_use_the_complete_definition() {
+        use crate::{handlers, jobs, params::Params};
+        use chain_tx::{actions, delivery, ids, ops::Op, versions, work::nft, Rules};
+
+        // Apply the installed rows without choosing an activation day.
+        let mut prior = Rules::v1(ids::NETWORK_ID_CHAIN_1);
+        let apply = |r: &mut Rules, version| {
+            r.version = version;
+            r.define(versions::definition(version).unwrap());
+            if let Some(params) = versions::entry_params(version) {
+                r.apply_params(&params).unwrap();
+            }
+        };
+        for version in 1..=19 {
+            apply(&mut prior, version);
+        }
+        let mut current = prior.clone();
+        apply(&mut current, 20);
+        let mut altered = current.clone();
+        // Same version, network, operation count and timer producers.
+        *altered.ops.iter_mut().find(|op| **op == (actions::FOLLOW, 1)).unwrap() = (0x1033, 1);
+        let mut closed = current.clone();
+        closed.delivery_open = 0;
+
+        let now = delivery::JOBS_LAG_MS + 1000;
+        let jobs = jobs::jobs_item(1, 1);
+        let claim = jobs::claim_end_item(&P, now);
+        let request = Item { kind: 0x0f54, due_time: now, object_ref: P, data: vec![] };
+        let mut state = State::new();
+        let before = state.roots();
+        for (rules, enabled, starts) in
+            [(prior, false, false), (current, true, true), (closed, true, false), (altered, false, false)]
+        {
+            let params = Params::new(rules);
+            let env = Env { params: &params, ..at(now) };
+            let costs = ItemCosts::of(&params);
+            for (op, available) in [
+                (Op::DecisionExport(Default::default()), starts),
+                (Op::DeliveryJobFund(Default::default()), starts),
+                (Op::DeliveryFeeClaim(Default::default()), enabled),
+                (Op::DeliveryJobSettle(Default::default()), enabled),
+                (Op::OrderFill2(Default::default(), 1), enabled),
+            ] {
+                assert_eq!(handlers::supports_in(&op, &params), available, "{:04x}", op.code());
+            }
+            let prior_cost = nft::receipt_end(params.prices());
+            let extra = if enabled { nft::DATED_RECEIPT_END } else { 0 };
+            assert_eq!(costs.cost(&receipt_end(&P, now)), prior_cost + extra);
+            for (item, price) in [(&jobs, 63_200), (&claim, 19_500), (&request, 80_000)] {
+                assert_eq!(item.due_time, now);
+                let result = run_item_at(&mut state, item, &env);
+                if enabled {
+                    assert_eq!(costs.cost(item), price);
+                    result.unwrap();
+                } else {
+                    assert!(matches!(result, Err(ExecError::Unsupported { code, .. }) if code == item.kind));
+                }
+                // No matching job or request exists. A stale timer changes nothing.
+                assert_eq!(state.roots(), before);
+            }
+        }
     }
 
     #[test]

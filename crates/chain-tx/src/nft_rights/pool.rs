@@ -53,7 +53,7 @@ pub fn check(code: u16, body: &Value, h: &TxHeader, rules: &Rules) -> Result<(),
         || !rules.accepts_op(code, 2)
         || !rules.runs(code, 2)
         || h.rule_version != rules.version
-        || !(rules.version == 19 || (rules.version == 20 && (code == END || rules.joint_19())))
+        || !(rules.joint_version() == 19 || (rules.joint_version() == 20 && (code == END || rules.joint_19())))
     {
         return Err(Reject::new(codes::UNKNOWN_VERSION));
     }

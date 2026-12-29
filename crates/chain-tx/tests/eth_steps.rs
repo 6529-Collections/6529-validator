@@ -191,11 +191,11 @@ fn child_steps_go_down_from_the_held_header() {
     // chain[k] with chain[k - 1] as its child.
     let a = bytes(&fx["child"]["header"]);
     let b = bytes(&fx["leaf"]["header"]);
-    let steps = es::child_steps(&[a.clone(), b.clone(), a.clone()]).unwrap();
+    let steps = es::child_steps(&[a.clone(), b.clone(), a.clone()], &rules()).unwrap();
     assert_eq!(steps.len(), 2);
     assert_eq!((steps[0].header.clone(), steps[0].child.clone(), steps[0].via), (b.clone(), a.clone(), 1));
     assert_eq!((steps[1].header.clone(), steps[1].child.clone()), (a.clone(), b));
-    assert!(es::child_steps(std::slice::from_ref(&a)).unwrap().is_empty(), "a held header needs no step");
-    let h = es::history_step(a.clone(), 9).unwrap();
+    assert!(es::child_steps(std::slice::from_ref(&a), &rules()).unwrap().is_empty(), "a held header needs no step");
+    let h = es::history_step(a.clone(), 9, &rules()).unwrap();
     assert_eq!((h.via, h.anchor, h.child.is_empty()), (2, 9, true));
 }

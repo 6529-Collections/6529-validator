@@ -163,15 +163,15 @@ fn probe(rules: &Rules, code: u16, form: u16, present: bool) -> u16 {
 
 fn each(mut f: impl FnMut(&Rules)) {
     let mut rules = Rules::v1(ids::NETWORK_ID_CHAIN_1);
-    for version in 1..=20 {
+    for version in 1..=chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION {
         rules.version = version;
         rules.define(versions::definition(version).unwrap());
         if let Some(params) = versions::entry_params(version) {
             rules.apply_params(&params).unwrap();
         }
-        if version == 20 {
+        if version == chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION {
             rules.currency_asset = ids::asset_6529();
-            rules.min_tx_rule_version = 20;
+            rules.min_tx_rule_version = chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
         }
         f(&rules);
     }
@@ -188,8 +188,24 @@ fn all_original_ids_have_only_the_declared_forms() {
     each(|r| {
         for &(code, forms) in COHORT {
             for version in 1..=5 {
-                let direct = r.version >= 19 && forms.contains(&version);
-                probe(r, code, version, direct);
+                let added = match version {
+                    1 => matches!(
+                        code,
+                        0x0b19 | 0x1015 | 0x1030..=0x1032 | 0x1034..=0x1038 | 0x1422..=0x1426
+                            | 0x1428..=0x142f | 0x1435 | 0x1436 | 0x1447..=0x144a | 0x1450..=0x1457
+                            | 0x1460 | 0x1461 | 0x1467 | 0x1468
+                    ),
+                    2 => matches!(code, 0x1412 | 0x142c | 0x1431 | 0x1432 | 0x1437 | 0x1446 | 0x1452 | 0x1454),
+                    _ => false,
+                };
+                let registered = (r.version >= 19 && forms.contains(&version)) || (r.version == 20 && added);
+                let unavailable = registered && matches!(code, 0x1435 | 0x1436);
+                let direct = registered && !unavailable;
+                let error = probe(r, code, version, direct);
+                if unavailable {
+                    assert!(r.runs(code, version));
+                    assert_eq!(error, codes::UNKNOWN_VERSION);
+                }
                 if direct {
                     allowed += 1;
                 } else {
@@ -198,17 +214,21 @@ fn all_original_ids_have_only_the_declared_forms() {
             }
         }
     });
-    assert_eq!((allowed, denied), (168, 13_232));
+    // Every joint row retains the 84 earlier forms. Row 20 also adds 41
+    // initial versions and eight second versions among the original numbers.
+    let versions = chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION as usize;
+    let allowed_all = 84 * (versions - 18) + 49 - 2;
+    assert_eq!((allowed, denied), (allowed_all, 5 * COHORT.len() * versions - allowed_all));
 }
 
 #[test]
-fn both_joint_definitions_select_only_mixed_v1_and_exclude_appeals() {
+fn the_carried_schedule_opens_only_the_selected_forms() {
     use chain_tx::schedule::{decode_schedule_file, encode_schedule_file};
     use sha2::{Digest, Sha256};
 
     const PRIOR: &str = "6fddc88ad07ec294dffdc5b86f63609c097d2a71dd9266330eb7e7cc6eaadb9e";
     const DATED: &str = "fffa65545fd4f3a94d1870739c4e0df32b800f4b60ec2e8dedcc39ffed14a769";
-    assert_eq!(versions::definition(19), versions::definition(20));
+    assert_ne!(versions::definition(19), versions::definition(20));
     let carried = include_bytes!("../../chain-node/release/schedule.bin");
     let rows = decode_schedule_file(carried).unwrap();
     let prior = encode_schedule_file(&rows[..18]).unwrap();
@@ -219,9 +239,17 @@ fn both_joint_definitions_select_only_mixed_v1_and_exclude_appeals() {
             assert!(versions::dormant(19));
             assert_eq!(carried.as_slice(), prior.as_slice());
         }
-        19 => {
+        19 | 20 => {
             assert!(!versions::dormant(19));
-            assert_eq!(format!("{:x}", Sha256::digest(carried)), DATED);
+            let published = encode_schedule_file(&rows[..19]).unwrap();
+            assert_eq!(format!("{:x}", Sha256::digest(&published)), DATED);
+            assert_eq!(encode_schedule_file(&rows).unwrap().as_slice(), carried.as_slice());
+            if let Some(next) = rows.get(19) {
+                assert_eq!(next.rule_version, 20);
+                assert_eq!(Some(next.params.clone()), versions::entry_params(20));
+            } else {
+                assert_eq!(carried.as_slice(), published.as_slice());
+            }
             let row = &rows[18];
             assert_eq!(row.rule_version, 19);
             assert_eq!(row.activation_slot, 110_880);
@@ -233,12 +261,12 @@ fn both_joint_definitions_select_only_mixed_v1_and_exclude_appeals() {
     const _: () = assert!(!versions::SWITCH_SCHEDULABLE);
     each(|r| {
         if r.version >= 19 {
-            assert_eq!(r.ops.len(), 213);
-            assert_eq!(r.keys_in_force().len(), 297);
+            assert_eq!(r.ops.len(), if r.version == 19 { 213 } else { 308 });
+            assert_eq!(r.keys_in_force().len(), if r.version == 19 { 297 } else { 310 });
             assert!(r.accepts_op(0x1415, 1));
         }
         probe(r, 0x1415, 2, r.version >= 19);
-        probe(r, 0x1415, 3, false);
+        probe(r, 0x1415, 3, r.version == 20);
         for form in 1..=3 {
             probe(r, 0x0702, form, r.version >= 19 && form == 1);
             for code in [0x1033, 0x1111] {
@@ -254,13 +282,29 @@ fn bridge_actions_are_only_inside_complete_network_proposals() {
     let nested = [(0x0d05, 1), (0x1305, 1), (0x1306, 1)];
     let calls = [(0x0d03, 1), (0x0d04, 1)];
     each(|r| {
-        let expected = if r.version >= 19 {
+        let mut expected = if r.version >= 19 {
             vec![PAIR, (0x110e, 1), (0x110f, 1), calls[0], calls[1], nested[0], nested[1], nested[2]]
         } else {
             Vec::new()
         };
+        // The outbound instruction is a proposal body only in the one
+        // designated row. The shipped rows and the switch retain their lists.
+        let outbound = (0x0d20, 1);
+        if r.version == 20 {
+            expected.insert(6, (0x0d07, 1));
+            expected.push(outbound);
+        }
         assert_eq!(listed_pairs(r).collect::<Vec<_>>(), expected);
-        assert!(!listed(r, (0x0d07, 1)));
+        for v in [0, 1, 2, u16::MAX] {
+            assert_eq!(listed(r, (outbound.0, v)), r.version == 20 && v == 1);
+            assert!(!r.runs(outbound.0, v));
+            probe(r, outbound.0, v, false);
+        }
+        for version in [0, 1, 2, u16::MAX] {
+            assert_eq!(listed(r, (0x0d07, version)), r.version == 20 && version == 1);
+            assert!(!r.runs(0x0d07, version));
+            probe(r, 0x0d07, version, false);
+        }
         for pair in calls.into_iter().chain([(0x110e, 1), (0x110f, 1)]) {
             assert_eq!(listed(r, pair), r.version >= 19);
             for version in [0, 1, 2, u16::MAX] {
@@ -302,7 +346,8 @@ fn bridge_actions_are_only_inside_complete_network_proposals() {
         partial.deadline_work_bps = 0;
         only_main_stage(&partial);
         let mut wrong_currency = r.clone();
-        wrong_currency.currency_asset = if r.version == 19 { ids::asset_6529() } else { ids::asset_fake6529() };
+        let wrong = if r.currency_asset == ids::asset_fake6529() { ids::asset_6529() } else { ids::asset_fake6529() };
+        wrong_currency.currency_asset = wrong;
         only_main_stage(&wrong_currency);
     });
 }

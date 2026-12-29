@@ -833,6 +833,14 @@ test("Main Stage votes and delayed proposals carry no payment or outcome claim",
   }
 });
 
+test("an outbound request names the proposal without claiming delivery", () => {
+  const sentence = (opVersion) => said(txv("0x0108", ID, {
+    op: { type: "proposal_create", action: { type: "outboundAuthorize", opVersion } },
+  }), KNOWN);
+  assert.equal(sentence(1), IDW + " proposed an action on another chain.");
+  for (const other of [undefined, 2]) assert.doesNotMatch(sentence(other), /another chain/);
+});
+
 test("Network votes and executions do not infer the action from a proposal ID", () => {
   for (const [kind, type, action, expected] of [
     ["0x0108", "proposal_create", "freezeApply", "submitted a network proposal"],

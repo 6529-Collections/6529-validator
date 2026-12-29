@@ -34,6 +34,7 @@ use crate::typed::{
     Pending, PendingCount, SettleAccount, SettleAccountAt, SettleCursorRecord,
 };
 
+mod accounts;
 pub mod preview;
 
 fn econ(_: chain_econ::Error) -> ExecError {
@@ -145,6 +146,8 @@ pub struct Switched {
 ///    `offAccounts` the off-roster list's length; from rule version 18,
 ///    when the rule set before registers the outbox, SwitchJobs with
 ///    `jobsTo`, OutboxState's `count`, one read more (P61 1.31).
+///    The action profile also snapshots the original currency's account
+///    and pot counts. Each nonempty list gets its own retirement cursor.
 ///
 /// Its price is the new rule set's (3.6 counts it in 5.4's read price).
 /// A rule set whose section 7 values break 3.2's rules stops the block,
@@ -265,11 +268,16 @@ pub fn step(s: &mut dyn StateWrite, prev: &Rules, rules: &Rules, day: u32, heigh
         .switch_work(prev.is_linear())
         .ok_or(ExecError::Invariant("section 7's rule values break 3.2's rules"))?;
     let jobs_read = crate::jobs::switch_step(s, prev, &prices)?;
+    let instrument_reads = if chain_tx::actions::active(prev) {
+        accounts::begin(s, prev, rules)? + crate::handlers::nft_rights::pot::begin_retirement(s, prev, rules)?
+    } else {
+        0
+    };
     let mut standing_read = 0;
     if chain_tx::standing::enabled(prev) {
         if !chain_tx::standing::enabled(rules)
-            || rules.version != 20
-            || prev.version != 19
+            || rules.joint_version() != 20
+            || prev.joint_version() != 19
             || retired != chain_tx::ids::asset_fake6529()
         {
             return Err(ExecError::Invariant("standing switch without continuation"));
@@ -289,6 +297,7 @@ pub fn step(s: &mut dyn StateWrite, prev: &Rules, rules: &Rules, day: u32, heigh
         work: sw::step_work_at(shares.len() as u64, &prices)
             + jobs_read
             + bridge_reads * prices.share()
+            + instrument_reads
             + standing_read,
         shares_deleted: shares,
         burned,
@@ -488,12 +497,15 @@ pub fn deletion(
 /// The deletion as system work runs it under the rule set in force `p`
 /// (5.1): its prices, vestRule 2's entries where `p` vests linearly
 /// (D181), `p`'s `systemChunkItems`, and phase 6 where `p` runs POOL_SWAP
-/// (rule version 19, "Pools"). `system::deletion_then_settle` calls it.
+/// (rule version 19, "Pools"). At the switch following the action profile,
+/// standing holders come first, then accounts, pots, AI and the ordinary
+/// phases. Each list gives up the block when it consumes its last item.
+/// `system::deletion_then_settle` calls it.
 pub fn deletion_in(s: &mut dyn StateWrite, budget: u64, p: &crate::Params) -> Result<Option<Deleted>, ExecError> {
     let linear = p.is_linear();
     let prices = p.switch_work(linear).ok_or(ExecError::Invariant("section 7's rule values break 3.2's rules"))?;
     let mut probe = 0u64;
-    if chain_tx::standing::enabled(&p.rules) && p.rules.version == 20 {
+    if chain_tx::standing::enabled(&p.rules) && p.rules.joint_version() == 20 {
         let k = keys::st_retirement();
         let raw = s.get(&k).map_err(records::AccessError::State)?;
         if let Some(raw) = raw {
@@ -545,24 +557,36 @@ pub fn deletion_in(s: &mut dyn StateWrite, budget: u64, p: &crate::Params) -> Re
             burn(s, &retired, burned)?;
             return Ok(Some(Deleted { work, burned, units: vec![], finished: false }));
         }
-        // Charge the missing StandingRetirement probe before the AI or ordinary walk.
+        // Charge the missing StandingRetirement probe before later walks.
         probe = p.rules.prices().absent();
     }
-    let mut result = deletion_after_standing(s, budget.saturating_sub(probe), p, linear, prices)?;
+    if accounts::eligible(&p.rules) {
+        if let Some(mut d) = accounts::run(s, budget.saturating_sub(probe), p, &prices)? {
+            d.work += probe;
+            return Ok(Some(d));
+        }
+        probe += p.rules.prices().absent();
+        if let Some(mut d) = crate::handlers::nft_rights::pot::delete_retired(s, budget.saturating_sub(probe), p)? {
+            d.work += probe;
+            return Ok(Some(d));
+        }
+        probe += p.rules.prices().absent();
+    }
+    let mut result = deletion_after_instruments(s, budget.saturating_sub(probe), p, linear, prices)?;
     if let Some(d) = &mut result {
         d.work += probe;
     }
     Ok(result)
 }
 
-fn deletion_after_standing(
+fn deletion_after_instruments(
     s: &mut dyn StateWrite,
     budget: u64,
     p: &crate::Params,
     linear: bool,
     prices: sw::work::Prices,
 ) -> Result<Option<Deleted>, ExecError> {
-    if chain_tx::ai_payments::accounting(&p.rules) && p.rules.version == preview::NEXT {
+    if chain_tx::ai_payments::accounting(&p.rules) && p.rules.joint_version() == preview::NEXT {
         if p.currency_asset != chain_tx::ids::asset_6529() {
             return Err(ExecError::Invariant("wrong currency for the preview switch"));
         }
