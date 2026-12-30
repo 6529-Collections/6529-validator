@@ -1914,7 +1914,7 @@ export function locationRows(S, A, O, { row, sw, can, act }) {
     } else if (r) { delete pend.publish_continent; delete pend.publish_country; }
     A.rerender();
   }, !can("publish_continent"), tr("Show my location"));
-  rows.push(row(tr("Show my location"), next?.code === "SPACE" ? tr("Show the kind of place without a continent.") : locationWords(locOn, { continent: !!next || !!L.continent, country: countryOn }, O), locSwitch, "locrow"));
+  rows.push(row(tr("Show my location"), locOn && next?.code === "SPACE" ? tr("Reports share the kind of place without a continent.") : locationWords(locOn, { continent: !!next || !!L.continent, country: countryOn }, O), locSwitch, "locrow"));
 
   // 2. Your country: what the continent is read from. Why it isn't set,
   // only while it isn't.

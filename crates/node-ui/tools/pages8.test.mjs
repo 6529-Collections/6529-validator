@@ -172,7 +172,7 @@ test("B78: a member reached directly at a hosting provider is named by its regio
   const src = readFileSync(new URL("../assets/network.js", import.meta.url), "utf8");
   // rc.26: with no place, whether its report left it out or none of its
   // reports has reached this computer
-  assert.match(src, /row\(tr\("Where"\), said\(k\.place \? `\$\{k\.place\}, from its address as \$\{O\.this\} sees it` : placeOf\(r\) \? `\$\{placeOf\(r\)\}, as its report says` : null\)\)/);
+  assert.match(src, /row\(tr\("Where"\), said\(addressPlace\(k\) \? `\$\{k\.place\}, from its address as \$\{O\.this\} sees it` : placeOf\(r\) \? `\$\{placeOf\(r\)\}, as its report says` : null\)\)/);
   assert.match(src, /const said = \(v\) => v \|\| \(r \? "Its report doesn't say" : "Not known here"\);/);
   assert.match(src, /const place = whereOf\(k\) \|\| \(k\.report \? "Doesn't say where" : "No report here yet"\);/);
 });

@@ -580,7 +580,8 @@ export function placeOf(r) {
 // region ("Frankfurt (europe-west3) · data center · Google": B78,
 // MemberMachine.place, which no report carries), else what its report
 // declares. A ground gateway cannot locate an orbital computer.
-export const whereOf = (k) => k.report?.country === "XS" ? placeOf(k.report) : k.place || placeOf(k.report);
+const addressPlace = (k) => k.report?.country === "XS" ? null : k.place;
+export const whereOf = (k) => addressPlace(k) || placeOf(k.report);
 
 // The time of a signature, short, in UTC or, with Show this computer's
 // time on, the holder's time zone (the caption says which once, under the
@@ -871,7 +872,7 @@ function details(S, O, mem, k) {
     row(tr("Signing since"), sinceOf(k), ".mdsince"),
     row(tr("Last signed"), lastSignedOf(k)),
     // Where it runs, and who says so (B78: worked out here, or declared).
-    row(tr("Where"), said(k.place ? `${k.place}, from its address as ${O.this} sees it` : placeOf(r) ? `${placeOf(r)}, as its report says` : null)),
+    row(tr("Where"), said(addressPlace(k) ? `${k.place}, from its address as ${O.this} sees it` : placeOf(r) ? `${placeOf(r)}, as its report says` : null)),
     row(tr("Connection"), k.own ? tr`This is ${O.this}` : k.chain_only ? tr("Not known here") : k.link ? tr`Connected to ${O.this}, ${k.link === "TOR" ? "through Tor" : k.link === "DIRECT" ? "direct" : k.link === "RELAY" ? "through a relay" : "on your local network"}` : tr`Not connected to ${O.this}`),
     row(tr("Newest report"), r ? dayDate(r.cycle_day) : tr`None has reached ${O.this} yet`));
 }
@@ -1207,7 +1208,7 @@ function connWho(S, c, mem) {
     const own = (c.accounts || []).some((a) => mine.has(a.toLowerCase()));
     // Where it runs, when this node reaches it at a hosting provider's
     // address (B78: its machine's MemberMachine.place).
-    const place = machinesOf(mem).map((k) => (c.keys || []).includes(k.key_id) ? k.place : null).find(Boolean);
+    const place = machinesOf(mem).map((k) => (c.keys || []).includes(k.key_id) ? (k.report?.country === "XS" ? placeOf(k.report) : addressPlace(k)) : null).find(Boolean);
     return [h("b", tr("Validator")), h("span.sub", [own ? "Another computer of your identity" : `Identity ${(c.accounts || []).map((a) => short(a)).join(" and ")}`, place || null].filter(Boolean).join(" · "))];
   }
   // 6529's own by name (rc.8), as Who sent this computer the

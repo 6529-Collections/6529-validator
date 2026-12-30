@@ -373,5 +373,14 @@ test("Space is chosen explicitly and sharing starts off", async () => {
   assert.deepEqual(A.calls[0], { command: "configure", country: "SPACE", publish_country: false });
   const space = { ...GR, country: "XS", continent: null, country_published: true };
   assert.equal(U.publicLabel({ location: space }).text, "Space · home");
+  const shared = node(space, { country: "SPACE", publish_country: true });
+  assert.equal(textOf(rowOf(P.settings(shared, actions(), ""), "Daily reports show now")), "Daily reports show now Space · home");
+  const welcome = checks(U.welcome(shared, actions()).main);
+  assert.match(welcome, /In daily reports Space · home/);
+  assert.doesNotMatch(welcome, /wasn't found|Pick your country/);
+  const local = node({ ...space, country_published: false }, { country: "SPACE" });
+  assert.doesNotMatch(checks(U.welcome(local, actions()).main), /wasn't found|Pick your country|no continent yet/);
+  const off = node({ ...space, country_published: false, continent_published: false }, { country: "SPACE", publish_continent: false });
+  assert.match(textOf(rowOf(P.settings(off, actions(), ""), "Show my location")), /say nothing/);
   assert.doesNotMatch(U.publicLabel({ location: { ...space, country_source: "DETECTED" } }).text, /Space/);
 });
