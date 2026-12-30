@@ -64,7 +64,7 @@ pub fn cutoff(headers: &BTreeMap<u64, u64>, finalized: u64, m: i64) -> Result<(u
             Some(&t) => t,
             None => continue,
         };
-        if (ts as i64) < m && m <= next as i64 {
+        if i128::from(ts) < i128::from(m) && i128::from(m) <= i128::from(next) {
             if b + 1 > finalized {
                 return Err(format!("block {} (after the boundary) is not finalized yet", b + 1));
             }
@@ -109,6 +109,20 @@ mod tests {
         // no pair straddles, and the search reaches block 2^64 - 1: no cutoff, no overflow
         let none: BTreeMap<u64, u64> = [(top - 1, m as u64 - 20), (top, m as u64 - 8)].into_iter().collect();
         assert!(cutoff(&none, top, m).is_err());
+    }
+
+    /// Header timestamps are unsigned 64-bit: one of `2^63` or more is after
+    /// the boundary, not before it.
+    #[test]
+    fn cutoff_reads_timestamps_as_unsigned() {
+        let m = boundary(1);
+        for next in [i64::MAX as u64, 1 << 63, u64::MAX] {
+            let headers: BTreeMap<u64, u64> = [(0, 0), (1, next)].into_iter().collect();
+            assert_eq!(cutoff(&headers, 1, m), Ok((0, 0)), "{}", next);
+        }
+        // both headers are after the boundary: no cutoff
+        let after: BTreeMap<u64, u64> = [(0, 1 << 63), (1, u64::MAX)].into_iter().collect();
+        assert!(cutoff(&after, 1, m).is_err());
     }
 
     #[test]
