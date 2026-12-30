@@ -241,6 +241,10 @@ impl<'a> Parser<'a> {
             return Err(self.err("short \\u escape"));
         }
         let text = std::str::from_utf8(&self.s[self.i..end]).map_err(|_| self.err("bad \\u escape"))?;
+        // from_str_radix also takes a leading '+'
+        if !text.bytes().all(|c| c.is_ascii_hexdigit()) {
+            return Err(self.err("bad \\u escape"));
+        }
         let v = u32::from_str_radix(text, 16).map_err(|_| self.err("bad \\u escape"))?;
         self.i = end;
         Ok(v)
@@ -393,6 +397,15 @@ mod tests {
         assert!(parse("01").is_err());
         assert!(parse("{} x").is_err());
         assert!(parse("\"\\ud800\"").is_err());
+    }
+
+    /// RFC 8259 §7: `\u` takes exactly four hex digits, so no sign.
+    #[test]
+    fn unicode_escapes_take_four_hex_digits() {
+        for bad in [r#""\u+041""#, r#""\u-041""#, r#""\u 041""#, r#""\u004g""#, r#""\u041""#, r#""\ud83d\u+e00""#] {
+            assert!(parse(bad).is_err(), "{} parsed", bad);
+        }
+        assert_eq!(parse(r#""\u0041\u00e9\u00E9""#).unwrap().as_str(), Some("A\u{e9}\u{e9}"));
     }
 
     /// I-JSON (RFC 7493 §2.1): strings hold Unicode scalar values only. A
