@@ -24,6 +24,83 @@ function load() {
   return ctx.TDH_FIG;
 }
 
+test("the contents expose one current location and clear it when the heading changes", () => {
+  function classes() {
+    const values = new Set();
+    return {
+      add: name => values.add(name),
+      remove: name => values.delete(name),
+      contains: name => values.has(name),
+      toggle: (name, on) => on ? values.add(name) : values.delete(name),
+    };
+  }
+  const events = new Map();
+  const frames = [];
+  const tops = [100, 300];
+  const parts = tops.map(() => ({ classList: classes() }));
+  const links = parts.map((part, i) => {
+    const attrs = new Map([["href", "#s" + (i + 1)]]);
+    return {
+      classList: classes(),
+      getAttribute: name => attrs.get(name) ?? null,
+      setAttribute: (name, value) => attrs.set(name, value),
+      removeAttribute: name => attrs.delete(name),
+      getBoundingClientRect: () => ({ top: 80, bottom: 100 }),
+      closest: () => part,
+    };
+  });
+  const toc = {
+    classList: classes(),
+    querySelector: () => parts[0],
+    querySelectorAll: selector => selector === "li.tpart" ? parts : links,
+    getBoundingClientRect: () => ({ top: 0, bottom: 600, height: 600 }),
+    scrollTop: 0,
+  };
+  const ctx = {
+    window: {
+      addEventListener(name, fn) {
+        if (!events.has(name)) events.set(name, []);
+        events.get(name).push(fn);
+      },
+      localStorage: { getItem: () => null },
+      requestAnimationFrame: fn => frames.push(fn),
+    },
+    location: { hash: "" },
+    document: {
+      documentElement: { setAttribute() {} },
+      querySelector: selector => selector === "nav.toc" ? toc : null,
+      querySelectorAll: () => [],
+      addEventListener() {},
+      getElementById: id => ({ getBoundingClientRect: () => ({ top: tops[Number(id.slice(1)) - 1] }) }),
+    },
+  };
+  vm.createContext(ctx);
+  vm.runInContext(SRC, ctx);
+  for (const fn of events.get("DOMContentLoaded")) fn();
+
+  function assertCurrent(index) {
+    links.forEach((link, i) => {
+      assert.equal(link.classList.contains("here"), i === index);
+      assert.equal(link.getAttribute("aria-current"), i === index ? "location" : null);
+    });
+  }
+  function scrollTo(a, b) {
+    tops[0] = a;
+    tops[1] = b;
+    for (const fn of events.get("scroll")) fn();
+    while (frames.length) frames.shift()();
+  }
+  assertCurrent(0);
+  scrollTo(20, 110);
+  assertCurrent(1);
+  assert.equal(parts[0].classList.contains("open"), false);
+  assert.equal(parts[1].classList.contains("open"), true);
+  scrollTo(200, 400);
+  assertCurrent(-1);
+  scrollTo(100, 300);
+  assertCurrent(0);
+});
+
 test("One copy, as an area: the specification's BASE and FINAL, the copy's checked values", () => {
   const F = load();
   // BASE(rate, days), FINAL(base, beta)
