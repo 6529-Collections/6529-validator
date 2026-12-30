@@ -1,4 +1,4 @@
-import { tr } from "./language.js";
+import { language, tr } from "./language.js";
 // The chain authorization (rc.16): one more wallet signature, separate
 // from the daily grant, that names this wallet's validator keys for the
 // 6529 chain's blocks and block votes (P61 8.1).
@@ -791,7 +791,10 @@ function status(S, A, V) {
         break;
       }
       tag = tr("Validating");
-      h1 = tr`${Key} vote${s1} on the chain.`;
+      // The German catalog supplies the stem "stimm" before the ending.
+      h1 = language().locale === "de-DE"
+        ? tr`${tr(Key)} vote${many ? "en" : "t"} on the chain.`
+        : tr`${Key} vote${s1} on the chain.`;
       lede = joins != null ? tr`${many ? tr("They have") : tr("It has")} been validating since ${dayDate(joins)}, earning ${cur(S)} each day.` : tr`${many ? tr("They are") : tr("It is")} validating, earning ${cur(S)} each day.`;
       // a key added beside seated ones: when it joins
       if (unseated(V)) lede += ` ${seatWords(unseated(V), unseatedWho(S, unseated(V))).line}`;
