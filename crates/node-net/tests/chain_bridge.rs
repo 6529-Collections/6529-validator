@@ -12,12 +12,13 @@ mod common;
 
 use common::*;
 use node_api::config::Mode;
-use node_api::ports::Network;
+use node_api::ports::{Network, PeerRef};
 use node_net::chain::bridge::ChainNet;
-use node_net::chain::ChainParams;
+use node_net::chain::{ChainHost, ChainParams, ChainSink};
 use node_net::P2pNetwork;
-use p2p::{ChainTopic, HostConfig, Identity, VoteSchedule};
-use std::sync::Arc;
+use p2p::chain::ChainRequest;
+use p2p::{ChainMessage, ChainTopic, HostConfig, HostError, Identity, PeerId, VotePiece, VoteSchedule};
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use chain_node::driver::chain::{BlockCopy, Chain, ChainError, Gossip, Moved, Out};
@@ -95,6 +96,48 @@ struct Side {
     node: Node,
     inboxes: Arc<Inboxes<NoChain>>,
     bridge: Arc<ChainNet<NoChain>>,
+    hosts: Arc<Hosts>,
+}
+
+/// The bridge as the network's sink, keeping each host that is up, so a
+/// test can ask a host itself whether it is ready.
+struct Hosts {
+    bridge: Arc<ChainNet<NoChain>>,
+    up: Mutex<Vec<ChainHost>>,
+}
+
+impl Hosts {
+    fn new(bridge: &Arc<ChainNet<NoChain>>) -> Arc<Hosts> {
+        Arc::new(Hosts { bridge: bridge.clone(), up: Mutex::default() })
+    }
+
+    /// The host that sends the node's own items, or a home's onion host.
+    fn get(&self, own: bool) -> ChainHost {
+        self.up.lock().unwrap().iter().rev().find(|h| h.own == own).expect("the host is up").clone()
+    }
+}
+
+impl ChainSink for Hosts {
+    fn host_up(&self, host: &ChainHost) {
+        self.up.lock().unwrap().push(host.clone());
+        self.bridge.host_up(host);
+    }
+    fn message(&self, host: &ChainHost, message: ChainMessage) {
+        self.bridge.message(host, message);
+    }
+    fn request(&self, host: &ChainHost, request: ChainRequest) {
+        self.bridge.request(host, request);
+    }
+    fn host_gone(&self, id: u64) {
+        self.up.lock().unwrap().retain(|h| h.id != id);
+        self.bridge.host_gone(id);
+    }
+    fn vote(&self, host: &ChainHost, piece: VotePiece) {
+        self.bridge.vote(host, piece);
+    }
+    fn hold_copies(&self) -> u64 {
+        self.bridge.hold_copies()
+    }
 }
 
 fn side(name: &str) -> Side {
@@ -133,12 +176,13 @@ fn side_caps(name: &str, attached: bool, caps: Caps, champion_keys: bool, tweak:
         assert!(bridge.attach(inboxes.clone()));
         assert!(!bridge.attach(inboxes.clone()), "the inboxes are set once");
     }
-    net.set_chain(ChainParams { tag: TAG, sink: bridge.clone(), champion_keys });
+    let hosts = Hosts::new(&bridge);
+    net.set_chain(ChainParams { tag: TAG, sink: hosts.clone(), champion_keys });
     let fake = Arc::new(FakeNode::default());
     net.start(fake.clone(), fake.clone()).unwrap();
     let id = net.local_peer().unwrap();
     eventually("the host is up", || bridge.hosts() == 1);
-    Side { node: Node { net, fake, addr, id }, inboxes, bridge }
+    Side { node: Node { net, fake, addr, id }, inboxes, bridge, hosts }
 }
 
 /// Publishes until the other side's inbox holds it (the mesh forms in a
@@ -789,8 +833,7 @@ fn now_ms() -> u64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() as u64
 }
 
-/// A vote schedule whose slot 1 is due about 3.5 s from now: 2 s slots,
-/// each piece due 1 s into its slot.
+/// A vote schedule of 2 s slots, each piece due 1 s into its slot.
 fn vote_schedule() -> VoteSchedule {
     VoteSchedule {
         genesis_ms: now_ms() + 500,
@@ -804,6 +847,25 @@ fn vote_schedule() -> VoteSchedule {
         block_send_ms: 250,
         padded_block_bytes: 16_384,
     }
+}
+
+/// Waits until every host of `links` has the vote schedule and has its peer
+/// in its chain-block mesh, where an unpadded piece goes, then gives a slot
+/// whose deadline is 3 to 5 s away. A piece for it can be published once.
+fn slot_when_ready(schedule: &VoteSchedule, links: &[(&ChainHost, &PeerRef)]) -> u64 {
+    let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
+    for (host, peer) in links {
+        // A host without a schedule says so before it reads the piece, and
+        // one with it refuses these bytes and holds nothing.
+        eventually("the host has the vote schedule", || {
+            matches!(rt.block_on(host.handle.publish_vote_piece(Vec::new())), Err(HostError::Malformed(_)))
+        });
+        let peer: PeerId = peer.0.parse().unwrap();
+        eventually("the peer is in the host's chain-block mesh", || {
+            rt.block_on(host.handle.chain_mesh_peers(ChainTopic::Block)).unwrap().contains(&peer)
+        });
+    }
+    schedule.slot_at(now_ms()) + 2
 }
 
 /// Publishes the home's own block through `bridge` until `to`'s driver holds
@@ -832,7 +894,8 @@ fn the_onion_host_passes_on_the_homes_own_vote_as_a_node_of_its_own_would() {
     let inboxes = Arc::new(Inboxes::new(Caps::default()));
     let bridge = ChainNet::<NoChain>::new();
     assert!(bridge.attach(inboxes.clone()));
-    let chain = ChainParams { tag: TAG, sink: bridge.clone(), champion_keys: false };
+    let hosts = Hosts::new(&bridge);
+    let chain = ChainParams { tag: TAG, sink: hosts.clone(), champion_keys: false };
     let home = Home::with_chain("bridge-vote", vec![s.node.dial_addr()], vec![], chain);
     for x in [&o, &o2] {
         x.node.net.dial(home.onion_dial()).unwrap();
@@ -846,19 +909,26 @@ fn the_onion_host_passes_on_the_homes_own_vote_as_a_node_of_its_own_would() {
     for b in [&bridge, &s.bridge, &o.bridge, &o2.bridge] {
         b.set_vote_schedule(schedule);
     }
-    let vote = ChainVote { slot: 1, head: [6; 32], ..ChainVote::default() };
+    let (session, onion) = (hosts.get(true), hosts.get(false));
+    let slot = slot_when_ready(
+        &schedule,
+        &[
+            (&session, &s.node.id),
+            (&s.hosts.get(true), &home.session),
+            (&o.hosts.get(true), &home.onion()),
+            (&onion, &o.node.id),
+            (&onion, &o2.node.id),
+            (&o2.hosts.get(true), &home.onion()),
+        ],
+    );
+    let vote = ChainVote { slot, head: [6; 32], ..ChainVote::default() };
     let own = CommitteeAggregate { vote, committee: 0, counts: vec![1, 0], signature: [7; 96] };
     bridge.vote_out().publish(own.clone());
     // The home's piece, back from the network: O sends it to the onion host.
-    let mut out = o.bridge.vote_out();
-    let mut again = std::time::Instant::now();
+    o.bridge.vote_out().publish(own.clone());
     let from_o = Peer::Net(o.node.id.0.clone());
     let mut ticket = None;
     eventually("the home's driver holds O's copy", || {
-        if std::time::Instant::now() >= again {
-            out.publish(own.clone());
-            again += Duration::from_millis(500);
-        }
         ticket = ticket.or_else(|| {
             inboxes.votes.take().into_iter().find(|(p, v)| *p == from_o && v.bytes == own.encode().unwrap())?.1.ticket
         });
@@ -892,7 +962,8 @@ fn a_homes_two_hosts_stay_apart_and_its_own_items_leave_by_the_session_host() {
     let inboxes = Arc::new(Inboxes::new(Caps::default()));
     let bridge = ChainNet::<NoChain>::new();
     assert!(bridge.attach(inboxes.clone()));
-    let chain = ChainParams { tag: TAG, sink: bridge.clone(), champion_keys: false };
+    let hosts = Hosts::new(&bridge);
+    let chain = ChainParams { tag: TAG, sink: hosts.clone(), champion_keys: false };
     let home = Home::with_chain("bridge-home", vec![s.node.dial_addr()], vec![], chain);
     o.node.net.dial(home.onion_dial()).unwrap();
     eventually("both hosts up, the session host the own one", || bridge.hosts() == 2 && bridge.own_hosts() == 1);
@@ -919,17 +990,20 @@ fn a_homes_two_hosts_stay_apart_and_its_own_items_leave_by_the_session_host() {
     for b in [&bridge, &s.bridge, &o.bridge] {
         b.set_vote_schedule(schedule);
     }
-    let vote = ChainVote { slot: 1, head: [5; 32], ..ChainVote::default() };
+    // Published once: that the home's own send arrives is what is tested.
+    let slot = slot_when_ready(
+        &schedule,
+        &[
+            (&hosts.get(true), &s.node.id),
+            (&s.hosts.get(true), &home.session),
+            (&hosts.get(false), &o.node.id),
+            (&o.hosts.get(true), &home.onion()),
+        ],
+    );
+    let vote = ChainVote { slot, head: [5; 32], ..ChainVote::default() };
     let piece = CommitteeAggregate { vote, committee: 0, counts: vec![1], signature: [7; 96] };
-    let mut out = bridge.vote_out();
-    let mut again = std::time::Instant::now();
-    eventually("S's driver holds the home's vote piece", || {
-        if std::time::Instant::now() >= again {
-            out.publish(piece.clone());
-            again += Duration::from_millis(500);
-        }
-        !s.inboxes.votes.is_empty()
-    });
+    bridge.vote_out().publish(piece.clone());
+    eventually("S's driver holds the home's vote piece", || !s.inboxes.votes.is_empty());
     assert_eq!(s.inboxes.votes.take()[0].1.bytes, piece.encode().unwrap());
     std::thread::sleep(Duration::from_secs(1));
     assert!(o.inboxes.votes.is_empty(), "the onion host's peer never gets the home's own vote");
