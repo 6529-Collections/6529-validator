@@ -129,6 +129,35 @@ currency’s smallest units.
 The reservation is 0.0024 `$fake6529`. If the transaction uses
 50,000 work units, the charge is 0.0016 and the refund is 0.0008.
 
+For a transaction that owes a fee, let `len` be its signed length in
+bytes, `maxFee` its fee limit, `maxWork` its work limit and `ruUsed`
+its charged work. With a tip per work unit (`tipPerRU`), the
+reservation is
+`reserve = min(maxFee, len × b1 + maxWork × (b2 + tipPerRU))`, where
+`b1` and `b2` are the block’s byte and work base fees. Admission
+requires `maxFee` to cover `len × b1 + maxWork × b2`, and the payer and
+any applicable fee budget must cover `reserve`. Settlement charges
+`base = len × b1 + ruUsed × b2` plus
+`tip = ruUsed × min(tipPerRU, floor((maxFee − base) / ruUsed))`, and
+refunds `reserve − (base + tip)`. If execution hits `WORK_EXHAUSTED`
+(`0x1009`), the validator sets `ruUsed` to `maxWork`.
+
+For each active resource, let `parentFee` be the parent block’s
+recorded `FeeMarket` base fee; the block uses
+`b = max(parentFee, minBaseFee)`. A resource with no parent record
+starts at `minBaseFee`. A higher floor applies immediately. A lower
+floor leaves the inherited fee unchanged.
+
+Empty slots leave fee records unchanged. At block end, let
+`slots = slot − parentSlot` and
+`T = min(targetPerSlot × slots, maxPerBlock)`. For usage `U > T`, the
+validator caps the next fee at the currency supply limit
+(`2.1 × 10^28` smallest units, `SUPPLY_CAP`). It records
+`min(SUPPLY_CAP, b + max(1, floor(b × (U − T) / (T × changeDenominator))))`.
+Otherwise it records
+`max(minBaseFee, b − floor(b × (T − U) / (T × changeDenominator)))`
+for the next block.
+
 For an ordinary personal transaction without a sponsor, the validator
 first checks the identity balance. If that balance is insufficient,
 [one wallet](../crates/chain-exec/src/fees.rs) must cover the entire
