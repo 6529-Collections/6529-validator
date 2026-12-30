@@ -300,6 +300,23 @@ const actions = () => { const A = { went: null, flashed: null, rerender() {}, go
 const view = (S, A = actions()) => X.identityPage(S, A);
 const words = (S) => textOf(view(S).main);
 
+test("Croatian stolen-wallet instructions point to the actual Identity action", async () => {
+  const { useLanguage } = await import("../assets/language.js");
+  const { keyFaq } = await import("../assets/pages.js");
+  const read = (path) => JSON.parse(readFileSync(new URL(".." + path, import.meta.url), "utf8"));
+  try {
+    await useLanguage("hr-HR", [], read);
+    const S = state();
+    const button = all(view(S).main, "button").find((b) => textOf(b) === X.LEAVE);
+    assert.ok(button);
+    const step = keyFaq(S).flat(Infinity).find((s) => typeof s === "string" && s.includes("koji nije ukraden"));
+    assert.ok(step?.includes("„" + textOf(button) + "”"));
+    assert.match(step, /potpis novčanika koji odlazi/);
+  } finally {
+    await useLanguage("en-US", [], read);
+  }
+});
+
 test("each state of the chain and the import has its own screen", () => {
   assert.equal(X.screenOf(state({ chain: undefined })), "loading");
   assert.equal(X.screenOf(state({ chain: null })), "no-chain");
