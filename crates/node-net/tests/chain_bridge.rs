@@ -850,10 +850,15 @@ fn the_onion_host_passes_on_the_homes_own_vote_as_a_node_of_its_own_would() {
     let own = CommitteeAggregate { vote, committee: 0, counts: vec![1, 0], signature: [7; 96] };
     bridge.vote_out().publish(own.clone());
     // The home's piece, back from the network: O sends it to the onion host.
-    o.bridge.vote_out().publish(own.clone());
+    let mut out = o.bridge.vote_out();
+    let mut again = std::time::Instant::now();
     let from_o = Peer::Net(o.node.id.0.clone());
     let mut ticket = None;
     eventually("the home's driver holds O's copy", || {
+        if std::time::Instant::now() >= again {
+            out.publish(own.clone());
+            again += Duration::from_millis(500);
+        }
         ticket = ticket.or_else(|| {
             inboxes.votes.take().into_iter().find(|(p, v)| *p == from_o && v.bytes == own.encode().unwrap())?.1.ticket
         });
@@ -916,8 +921,15 @@ fn a_homes_two_hosts_stay_apart_and_its_own_items_leave_by_the_session_host() {
     }
     let vote = ChainVote { slot: 1, head: [5; 32], ..ChainVote::default() };
     let piece = CommitteeAggregate { vote, committee: 0, counts: vec![1], signature: [7; 96] };
-    bridge.vote_out().publish(piece.clone());
-    eventually("S's driver holds the home's vote piece", || !s.inboxes.votes.is_empty());
+    let mut out = bridge.vote_out();
+    let mut again = std::time::Instant::now();
+    eventually("S's driver holds the home's vote piece", || {
+        if std::time::Instant::now() >= again {
+            out.publish(piece.clone());
+            again += Duration::from_millis(500);
+        }
+        !s.inboxes.votes.is_empty()
+    });
     assert_eq!(s.inboxes.votes.take()[0].1.bytes, piece.encode().unwrap());
     std::thread::sleep(Duration::from_secs(1));
     assert!(o.inboxes.votes.is_empty(), "the onion host's peer never gets the home's own vote");
