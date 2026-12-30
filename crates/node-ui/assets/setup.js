@@ -56,7 +56,8 @@ export function publicLabel(st) {
 // a data center, the country first, then the kind and the provider.
 export const NO_PLACE = "Nothing about where it is";
 export function labelWords({ continent, kind, country, tier1 = true, provider = null, dc = false }) {
-  const parts = (dc || country === "Space") && country ? [country, ...(tier1 ? [kind, ...(provider ? [provider] : [])] : [])]
+  if (country === "Space") return tier1 ? `Space · ${kind}` : "Space";
+  const parts = dc && country ? [country, ...(tier1 ? [kind, ...(provider ? [provider] : [])] : [])]
     : [...(tier1 ? (continent ? [continent, kind] : [`${kind} (no continent yet)`]) : []), ...(country ? [country] : [])];
   return parts.length ? parts.join(" · ") : NO_PLACE;
 }

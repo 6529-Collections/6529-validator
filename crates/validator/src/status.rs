@@ -2932,6 +2932,19 @@ fn location_lines(l: &node_api::status::LocationView) -> Vec<String> {
         Some(k) => k,
         None => "kind of place not set",
     };
+    if l.country.as_deref() == Some("XS") && l.country_source.as_deref() == Some(node_api::status::COUNTRY_CONFIGURED) {
+        let shared = match (l.country_published, l.continent_published) {
+            (true, true) => format!("Space · {kind}"),
+            (true, false) => "Space".to_string(),
+            (false, true) => kind.to_string(),
+            (false, false) => "nothing about where it runs".to_string(),
+        };
+        let mut out = vec![format!("In daily reports: {shared}")];
+        if !l.country_published {
+            out.push("  You chose Space. It stays on this computer while Show my country is off.".into());
+        }
+        return out;
+    }
     let mut label: Vec<String> = Vec::new();
     let mut own: Vec<String> = Vec::new();
     match l.continent.as_deref() {
@@ -5374,6 +5387,28 @@ pub mod tests {
         // The node's count can trail the host's: never below zero.
         s.net.peers = 1;
         assert_eq!(peers_by_release(&s.net).as_deref(), Some("0.1.0-rc.9 1, other 1"));
+    }
+
+    #[test]
+    fn space_in_status_respects_both_sharing_switches() {
+        for (country_published, continent_published, expected) in [
+            (false, true, "home"),
+            (true, true, "Space · home"),
+            (true, false, "Space"),
+            (false, false, "nothing about where it runs"),
+        ] {
+            let lines = location_lines(&node_api::status::LocationView {
+                country: Some("XS".into()),
+                country_source: Some(node_api::status::COUNTRY_CONFIGURED.into()),
+                infrastructure: Some("home".into()),
+                country_published,
+                continent_published,
+                ..Default::default()
+            });
+            assert_eq!(lines[0], format!("In daily reports: {expected}"));
+            assert_eq!(lines.len(), if country_published { 1 } else { 2 });
+            assert!(!lines.iter().any(|s| s.contains("XS") || s.contains("continent")));
+        }
     }
 
     /// Owner, rc.3: the page showed a time-zone guess as the public label,

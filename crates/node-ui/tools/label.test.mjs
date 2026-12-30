@@ -373,6 +373,8 @@ test("Space is chosen explicitly and sharing starts off", async () => {
   assert.deepEqual(A.calls[0], { command: "configure", country: "SPACE", publish_country: false });
   const space = { ...GR, country: "XS", continent: null, country_published: true };
   assert.equal(U.publicLabel({ location: space }).text, "Space · home");
+  const orbitalRack = { ...space, infrastructure: "rack", hosting: "Ground provider" };
+  assert.equal(U.publicLabel({ location: orbitalRack }).text, "Space · data center");
   const shared = node(space, { country: "SPACE", publish_country: true });
   assert.equal(textOf(rowOf(P.settings(shared, actions(), ""), "Daily reports show now")), "Daily reports show now Space · home");
   const welcome = checks(U.welcome(shared, actions()).main);

@@ -1943,7 +1943,7 @@ export function locationRows(S, A, O, { row, sw, can, act }) {
   // location is on, or while it is on by itself.
   if ((next || (!known && L.continent)) && (locOn || countryOn)) {
     const words = !known ? tr("When on, daily reports name your country too.")
-      : next.code === "SPACE" ? tr("Turn this on to include Space in daily reports.")
+      : next.code === "SPACE" ? tr("When on, daily reports name Space.")
       : L.dc ? (showOn ? tr("On by default here, since a data center's address is public.") : tr`When on, daily reports name ${next.name} too, as a data center's do by default.`)
         : tr`When on, daily reports name ${next.name} too.`;
     rows.push(row(tr("Show my country"), words, sw("publish_country", !!cfg.publish_country, "Show my country")));
