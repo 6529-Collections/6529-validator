@@ -80,7 +80,7 @@ fn execute(account: &mut Account, action: &Action, at: u64, code: u16, bytes: u6
 
 #[test]
 fn charge_the_shared_nonce_once_even_if_the_handler_refuses() {
-    for version in [19, 20] {
+    for version in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
         let (mut account, issue) = Account::new(version);
         let currency = account.params.currency_asset;
         money::credit(&mut account.state, HolderKind::Principal, &ACCOUNT, &currency, 100_000_000_000_000_000_000)

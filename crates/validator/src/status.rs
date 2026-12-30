@@ -533,18 +533,9 @@ fn alert_words(a: &Alert) -> AlertWords {
             ),
             todo: None,
         },
-        "LIVE_GAP" => w(
-            "Note",
-            "6529.io didn't publish the day's file within 24 hours, so there was no comparison that day. Signing \
-             isn't affected.",
-            None,
-        ),
-        "SCHEMA_PAUSE" => w(
-            "Note",
-            "6529.io's daily file came in a form this release can't read, so the comparison with it paused. Signing \
-             isn't affected.",
-            None,
-        ),
+        "LIVE_GAP" | "SCHEMA_PAUSE" => {
+            w("Note", "An earlier version couldn't check an external result. Your signatures are unaffected.", None)
+        }
         "PANIC" => w("Note", "Part of the validator hit a program error and is trying that part again.", twice()),
         "NOT_GRANTED" => w("Note", "This key isn't in your authorization for the day.", None),
         // In an authorization that doesn't count (the app lane's code).
@@ -570,7 +561,7 @@ fn alert_words(a: &Alert) -> AlertWords {
         // The release check's alerts say what to install and from where,
         // in words the node writes for people (node-api updates.rs).
         c if node_api::updates::CODES.contains(&c) => w(level_name(a.level), &a.message, None),
-        // The comparison with 6529.io's file (its own codes, AL1 to AL4).
+        // Keep earlier notices readable on upgrade.
         c if c.starts_with("COMPARE")
             || a.message.contains(" difference(s)")
             || a.message.contains("first appearance") =>
@@ -975,7 +966,7 @@ fn role_words(s: &StatusSnapshot) -> String {
     if s.keys.iter().any(|k| k.standing == STANDING_ENDED) {
         "Watcher (its authorization was withdrawn, so it follows the network without signing)".into()
     } else {
-        // Its key still signs the daily report to 6529.io (node reports.rs),
+        // Its key still signs the daily status report (node reports.rs),
         // so the day's result, never "nothing" (language round 4).
         "Watcher (it follows and checks the network, and doesn't sign the day's result until a wallet authorizes its \
          key)"
@@ -1576,27 +1567,6 @@ fn release_night(s: &StatusSnapshot, net: Option<&NetworkView>) -> bool {
 /// Mainnet's first day, Sun 1 Nov 2026 (the page's `MAINNET_FIRST_DAY`).
 const MAINNET_FIRST_DAY: u32 = 20_758;
 
-/// The 6529.io comparison in the page's words (language round 1:
-/// "COMPARED (0 of 10291 identities differ ...)").
-fn compare_words(c: &node_api::status::CompareView) -> String {
-    match c.status.as_str() {
-        "COMPARED" if c.identities_differing == 0 => format!(
-            "the same TDH for each of the {} accounts and {} wallets",
-            thousands(c.identities_compared as u64),
-            thousands(c.wallets_compared as u64)
-        ),
-        "COMPARED" | "DISAGREED" => format!(
-            "{} of {} accounts differ ({} of {} wallets)",
-            thousands(c.identities_differing as u64),
-            thousands(c.identities_compared as u64),
-            thousands(c.wallets_differing as u64),
-            thousands(c.wallets_compared as u64)
-        ),
-        "PENDING_LIVE" => "its file for the day isn't out yet".into(),
-        other => other.to_ascii_lowercase().replace('_', " "),
-    }
-}
-
 /// Where a validator without the history is, from the node's stage, in one
 /// sentence about "it", as Today's lede says it (views.js readyLede;
 /// language round 4: the node's own note, "waiting for a peer to serve the
@@ -1909,6 +1879,15 @@ fn update_todo(s: &StatusSnapshot) -> Option<String> {
         // Pause only where the release can sign wrong (the page's
         // views.js signsWrong); for any other reason, update.
         if signs_wrong(why) {
+            if u.install.as_deref() == Some("appimage") {
+                if let Some((step, _)) = u.restart_step() {
+                    return Some(if s.signing_paused {
+                        format!("{step} Then run validator resume.")
+                    } else {
+                        format!("Run validator pause now. {step}")
+                    });
+                }
+            }
             // Already paused: never "Run validator pause" (LB8).
             return Some(match (latest, s.signing_paused) {
                 // Paused already, and the fix installs by itself: no duty
@@ -2260,7 +2239,7 @@ fn day_answer(s: &StatusSnapshot, net: Option<&NetworkView>, state: Option<node_
     let today = s.cycles.iter().find(|r| r.day == s.today);
     let signed_today = today.is_some_and(|r| r.keys.iter().any(|k| k.outcome == Outcome::Signed));
     let history_held = s.history_held();
-    // Ready: the history checked and today compared, nothing signed yet.
+    // Ready after checking the history and completing both local calculations.
     if state == Some(D::Ready) {
         return ready(s, net, s.today);
     }
@@ -3195,20 +3174,6 @@ fn rows(s: &StatusSnapshot) -> Vec<(&'static str, String)> {
         (Some(r), None) => v.push(("Your record", r)),
         (None, _) => {}
     }
-    if let Some(c) = s.cycles.first().and_then(|r| r.compare.as_ref()).filter(|c| c.status == "COMPARED") {
-        v.push((
-            "6529.io",
-            if c.identities_differing == 0 {
-                format!("the same TDH for all {} accounts", thousands(c.identities_compared as u64))
-            } else {
-                format!(
-                    "{} of {} accounts differ",
-                    thousands(c.identities_differing as u64),
-                    thousands(c.identities_compared as u64)
-                )
-            },
-        ));
-    }
     let d = &s.data;
     if s.network.kind == "devnet" {
         v.push(("Data", "the test network's recorded history".to_string()));
@@ -3381,7 +3346,8 @@ fn busy_words(w: &str) -> String {
 const CHECK_TAKES: &str = "The check takes up to 10 minutes.";
 
 /// The updater's sentence while it goes back, or checks the release
-/// before, with a newer release listed ([`UpdateView::busy_else`]).
+/// before, with a newer release listed
+/// ([`UpdateView::busy_else`](node_api::status::UpdateView::busy_else)).
 fn busy_else(s: &StatusSnapshot) -> Option<&str> {
     let u = s.update.as_ref().filter(|u| u.newer && u.check && u.busy_else())?;
     let w = u.auto.as_ref().filter(|a| a.on)?.waiting_for.as_deref()?;
@@ -3519,6 +3485,9 @@ pub fn render_lean_with(s: &StatusSnapshot, source: &Source, net: Option<&Networ
     if let Some(line) = s.update.as_ref().and_then(crate::update::auto_warning) {
         let _ = writeln!(o, "{}{line}", if auto_busy(s) && !said { "" } else { "\n" });
     }
+    if let Some(line) = s.update.as_ref().and_then(|u| u.warning.as_deref()) {
+        let _ = writeln!(o, "\nWarning: {line}");
+    }
     let lines = alert_lines(s, &a, false);
     if !lines.is_empty() {
         o.push('\n');
@@ -3565,15 +3534,6 @@ pub fn render_full(s: &StatusSnapshot, source: &Source, net: Option<&NetworkView
     // output).
     if let Some(line) = s.record.as_ref().and_then(record_line) {
         let _ = writeln!(o, "{line}");
-    }
-    if let Some(c) = s.cycles.first().and_then(|r| r.compare.as_ref()).filter(|c| c.status == "COMPARED") {
-        if c.identities_differing == 0 {
-            let _ = writeln!(
-                o,
-                "6529.io has the same TDH for each of the {} accounts.",
-                thousands(c.identities_compared as u64)
-            );
-        }
     }
     o.push('\n');
     if let Source::Stale { .. } = source {
@@ -3648,6 +3608,9 @@ pub fn render_full(s: &StatusSnapshot, source: &Source, net: Option<&NetworkView
     }
     if let Some(line) = s.update.as_ref().and_then(crate::update::auto_warning) {
         let _ = writeln!(o, "{line}");
+    }
+    if let Some(line) = s.update.as_ref().and_then(|u| u.warning.as_deref()) {
+        let _ = writeln!(o, "Warning: {line}");
     }
     if s.signing_paused {
         // The headline says paused and since when; this line says what goes
@@ -3747,10 +3710,6 @@ pub fn render_full(s: &StatusSnapshot, source: &Source, net: Option<&NetworkView
         };
         if let Some(window) = window {
             let _ = writeln!(o, "  {window}");
-        }
-        // The same TDH as 6529.io is said under the headline.
-        if let Some(c) = today.compare.as_ref().filter(|c| !(c.status == "COMPARED" && c.identities_differing == 0)) {
-            let _ = writeln!(o, "  6529.io: {}", compare_words(c));
         }
     }
     let _ = writeln!(o, "\nValidator keys:");
@@ -6397,8 +6356,8 @@ pub mod tests {
         assert!(!render(&s, &live).contains("15 Jan"));
         // From 48 hours before: the line, in the answer, said once.
         s.now_unix = node_api::UPDATE_BY_UNIX - 48 * 3_600;
-        let line = "Update to 0.1.1, a test version: this release stops reading Ethereum on Fri 15 Jan 2027. From \
-                    then it makes no daily signatures and stops following the chain.";
+        let line = "Update to 0.1.1, a test version: this validator stops reading Ethereum on Fri 15 Jan 2027. \
+                    From then it makes no daily signatures and stops following the chain.";
         assert_eq!(update_line(&s).as_deref(), Some(line));
         assert_eq!(update_todo(&s).as_deref(), Some(line));
         let text = render(&s, &live);
@@ -6408,7 +6367,7 @@ pub mod tests {
         assert_eq!(
             update_todo(&s).as_deref(),
             Some(
-                "Update to 0.1.1, a test version: this release stopped reading Ethereum on Fri 15 Jan 2027. It \
+                "Update to 0.1.1, a test version: this validator stopped reading Ethereum on Fri 15 Jan 2027. It \
                  makes no daily signatures and has stopped following the chain."
             )
         );
@@ -8141,7 +8100,7 @@ pub mod tests {
         let (head, _) = headline_of(&s, &live, None);
         assert!(
             head.contains(
-                "Update to 0.1.1, a test version: this release stopped reading Ethereum on Fri 15 Jan 2027. It \
+                "Update to 0.1.1, a test version: this validator stopped reading Ethereum on Fri 15 Jan 2027. It \
                  makes no daily signatures and has stopped following the chain."
             ),
             "{head}"
@@ -8167,7 +8126,7 @@ pub mod tests {
         let early = node_api::status::UpdateView { deadline_unix: Some(h - 5 * 86_400), ..s.update.clone().unwrap() };
         let w = crate::update::words(&early, Some(h), s.now_unix, false);
         assert!(
-            w.contains("Update to 0.1.1, a test version: this release stopped reading Ethereum on Fri 15 Jan 2027."),
+            w.contains("Update to 0.1.1, a test version: this validator stopped reading Ethereum on Fri 15 Jan 2027."),
             "{w}"
         );
         assert!(!w.contains("when it suits you") && !w.contains("has not been supported"), "{w}");
@@ -8951,6 +8910,46 @@ mod auto_updates {
     }
 
     #[test]
+    fn appimage_status_keeps_the_pause_step_when_the_fix_is_ready_to_open() {
+        let mut s = tests::sample();
+        let line = "0.1.0-rc.15 is ready. Stop the validator when it is safe, then reopen this AppImage.";
+        let auto = AutoView { waiting_for: Some(line.into()), ..on("READY") };
+        s.update = Some(UpdateView {
+            install: Some("appimage".into()),
+            install_file: None,
+            unsafe_reason: Some("It can sign the wrong day.".into()),
+            ..view(Some(auto), true)
+        });
+        s.signing_paused = false;
+        assert_eq!(update_todo(&s).unwrap(), format!("Run validator pause now. {line}"));
+        s.signing_paused = true;
+        assert_eq!(update_todo(&s).unwrap(), format!("{line} Then run validator resume."));
+    }
+
+    #[test]
+    fn appimage_status_warns_about_the_file_on_disk_while_the_next_fix_downloads_or_checks_are_off() {
+        let mut s = tests::sample();
+        s.now_unix = NOW;
+        let line = "Do not reopen this AppImage until 0.1.0-rc.14 has been replaced.";
+        for (auto, check) in [
+            (on("DOWNLOADING"), true),
+            (on("BLOCKED"), true),
+            (on("OFF"), false),
+            (AutoView { on: false, state: "OFF".into(), ..AutoView::default() }, true),
+        ] {
+            s.update = Some(UpdateView {
+                install: Some("appimage".into()),
+                check,
+                warning: Some(line.into()),
+                ..view(Some(auto), true)
+            });
+            for text in [render_lean(&s, &Source::Live, None), render(&s, &Source::Live)] {
+                assert_eq!(text.matches(line).count(), 1, "{text}");
+            }
+        }
+    }
+
+    #[test]
     fn status_says_it_in_one_line_lean_and_verbose() {
         let mut s = tests::sample();
         s.now_unix = NOW;
@@ -9428,8 +9427,8 @@ mod auto_updates {
         let line = update_line(&s).unwrap();
         assert_eq!(
             line,
-            "Update to 0.1.0-rc.15, a test version: this release stops reading Ethereum on Fri 20 Nov 2026. From \
-             then it makes no daily signatures and stops following the chain."
+            "Update to 0.1.0-rc.15, a test version. This validator stops reading Ethereum on Fri 20 Nov 2026 at \
+             13:05:00 UTC. Daily signing stops then. It can vote until a block needs missing Ethereum data."
         );
         assert!(update_todo(&s).is_some_and(|t| t.starts_with("Restart Windows to finish installing 0.1.0-rc.15.")));
         // The updater busy with the release before: no install step of its
@@ -9481,8 +9480,8 @@ mod auto_updates {
         let line = update_line(&s).unwrap();
         assert_eq!(
             line,
-            "Update to 0.1.0-rc.15, a test version: this release stopped reading Ethereum on Wed 18 Nov 2026. It \
-             makes no daily signatures and has stopped following the chain."
+            "Update to 0.1.0-rc.15, a test version. This validator stopped reading Ethereum on Wed 18 Nov 2026 at \
+             14:04:00 UTC. Daily signing has stopped. It can vote until a block needs missing Ethereum data."
         );
         // The node's note for a newest release listed unsafe.
         let u = UpdateView { latest_unsafe: Some("it stops signing".into()), ..view(Some(on("IDLE")), true) };

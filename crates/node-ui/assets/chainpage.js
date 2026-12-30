@@ -1,3 +1,4 @@
+import { tr } from "./language.js";
 // Chain (rc.18; 14 Nov 2026: "why is the chain hidden down here,
 // shouldn't this be top level menu"): this validator's work on the 6529
 // chain at a glance. Whether this computer follows the chain, the blocks
@@ -30,7 +31,7 @@ export const WINDOW_WORDS = "Voting doesn't guarantee a turn. Weighted draws use
 export const TOR_BLOCKS = "Over Tor your validator votes and makes blocks, as every validator does. Other validators see the identity but not where it runs.";
 function torBox(S) {
   if (!torIsTheWay(S.status)) return null;
-  return howBox(TOR_BLOCKS, "privacy", "tor", "Blocks over Tor");
+  return howBox(TOR_BLOCKS, "privacy", "tor", tr("Blocks over Tor"));
 }
 
 // The chain's lease at launch (CHAIN-SPEC 8.1, leaseMs): the days an
@@ -87,9 +88,9 @@ export function validating(S) {
 export function chainPage(S, A) {
   const c = S.chain;
   const top = { on: "chain" };
-  const wrap = (...kids) => ({ top, main: h("main#main.anim", { tabindex: "-1" }, h("div.wrap", kids)), tab: "chain", title: "Chain" });
-  if (c === undefined) return wrap(h("p.loading", "Reading the 6529 chain…"));
-  if (c === null) return wrap(hero(S, { h1: "The 6529 chain isn't here yet.", lede: "This release of the validator doesn't run the chain. An update brings it.", acts: [btn("See updates", { href: "/update", cls: "btn-ghost" })] }));
+  const wrap = (...kids) => ({ top, main: h("main#main.anim", { tabindex: "-1" }, h("div.wrap", kids)), tab: "chain", title: tr("Chain") });
+  if (c === undefined) return wrap(h("p.loading", tr("Reading the 6529 chain…")));
+  if (c === null) return wrap(hero(S, { h1: tr("The 6529 chain isn't here yet."), lede: tr("This release of the validator doesn't run the chain. An update brings it."), acts: [btn(tr("See updates"), { href: "/update", cls: "btn-ghost" })] }));
   // the day's blocks, wherever the chain has blocks to list
   const listed = !!c.head && !["before_start", "off"].includes(c.state);
   return wrap(hero(S, answer(S)), listed ? blocksSection(S, A) : null);
@@ -102,29 +103,29 @@ function answer(S) {
   const cur = c.currency.symbol;
   const W = chainStanding(S);
   // Account: the tab's own name, one neutral button in every state
-  const links = [accountBtn(), c.state !== "before_start" ? btn("Network awards", { href: "/awards/network", cls: "btn-quiet", arrow: true }) : null];
+  const links = [accountBtn(), c.state !== "before_start" ? btn(tr("Network awards"), { href: "/awards/network", cls: "btn-quiet", arrow: true }) : null];
   const hd = c.head, fin = c.finalized;
   switch (c.state) {
     case "before_start":
-      return { h1: startsAt(c) ? `The 6529 chain starts ${startsAt(c)}.` : "The 6529 chain hasn't started yet.", lede: W ? W.words : "", line: waitLine(S), fig: startFigure(S) };
+      return { h1: startsAt(c) ? tr`The 6529 chain starts ${startsAt(c)}.` : tr("The 6529 chain hasn't started yet."), lede: W ? W.words : "", line: waitLine(S), fig: startFigure(S) };
     case "catching_up": {
       const k = c.catch_up || {};
       const m = k.seconds_left != null ? minutes(k.seconds_left * 1000) : null;
       const left = m ? `, about ${m} ${m === 1 ? "minute" : "minutes"} left` : "";
       // Its store set aside at this start (GET /chain `refetch`): the
       // chain fetched again, said until it is live.
-      if (c.refetch) return { h1: "Fetching the chain again.", lede: `${c.refetch.words} It makes no blocks and casts no votes until it has it${left}.`, line: nothingToDo(), acts: links, fig: catchFigure(S) };
-      return { h1: "Catching up with the chain.", lede: `This computer is fetching blocks it lacks${left}. It makes no blocks and casts no votes until it has them.`, line: nothingToDo(), acts: links, fig: catchFigure(S) };
+      if (c.refetch) return { h1: tr("Fetching the chain again."), lede: tr`${c.refetch.words} It makes no blocks and casts no votes until it has it${left}.`, line: nothingToDo(), acts: links, fig: catchFigure(S) };
+      return { h1: tr("Catching up with the chain."), lede: tr`This computer is fetching blocks it lacks${left}. It makes no blocks and casts no votes until it has them.`, line: nothingToDo(), acts: links, fig: catchFigure(S) };
     }
     case "stopped":
-      return { h1: "Update to follow the chain.", lede: `The chain's rules changed, and this release can't follow its blocks. Until you update, your validator makes no blocks and casts no votes. ${dailyGoesOn(S)}`, acts: [btn("See the update", { href: "/update" }), links[0]], fig: hd ? stripFigure(S, "stopped") : null };
+      return { h1: tr("Update to follow the chain."), lede: tr`The chain's rules changed, and this release can't follow its blocks. Until you update, your validator makes no blocks and casts no votes. ${dailyGoesOn(S)}`, acts: [btn(tr("See the update"), { href: "/update" }), links[0]], fig: hd ? stripFigure(S, "stopped") : null };
     case "off":
-      return { h1: "The chain isn't running here.", lede: `${c.reason === "config" ? "It's turned off in config.toml." : "It stopped after an error."} ${dailyGoesOn(S)}`, acts: [links[0]] };
+      return { h1: tr("The chain isn't running here."), lede: `${c.reason === "config" ? "It's turned off in config.toml." : tr("It stopped after an error.")} ${dailyGoesOn(S)}`, acts: [links[0]] };
     case "no_peers":
-      return { h1: "No other validator is connected.", lede: `This computer can't hear new blocks or send its votes.${hd ? ` Its newest block is from ${whenSeen(S, hd.time)}.` : ""}`, line: checkNetwork(), acts: [btn("Open Network", { href: "/network" }), links[0]], fig: hd ? stripFigure(S, "no_peers") : null };
+      return { h1: tr("No other validator is connected."), lede: tr`This computer can't hear new blocks or send its votes.${hd ? tr` Its newest block is from ${whenSeen(S, hd.time)}.` : ""}`, line: checkNetwork(), acts: [btn(tr("Open Network"), { href: "/network" }), links[0]], fig: hd ? stripFigure(S, "no_peers") : null };
     case "stalled": {
       const since = fin ? minutes(hd.time - fin.time) : null;
-      return { h1: since ? `No block has become final for ${since} minutes.` : "No block has become final yet.", lede: `Blocks are still made, but too few votes reach the chain to make them final. It usually takes ${minutes(c.final_after_ms)} minutes. ${signsNoMore(S) ? `This release no longer reads Ethereum. ${horizonStep(S)}` : "Your validator keeps voting."}`, line: signsNoMore(S) ? null : nothingToDo(), acts: links, fig: hd ? stripFigure(S, "stalled") : null };
+      return { h1: since ? tr`No block has become final for ${since} minutes.` : tr("No block has become final yet."), lede: tr`Blocks are still made, but too few votes reach the chain to make them final. It usually takes ${minutes(c.final_after_ms)} minutes. ${signsNoMore(S) ? tr`This release no longer reads Ethereum. ${horizonStep(S)}` : tr("Your validator keeps voting.")}`, line: signsNoMore(S) ? null : nothingToDo(), acts: links, fig: hd ? stripFigure(S, "stalled") : null };
     }
     default:
       break;
@@ -157,8 +158,8 @@ function answer(S) {
     // V + 8 after a last vote on day V (V + 9 after the day's fix). Named as
     // the cause only where the days fit it; else the last vote alone.
     const lv = R && R.last_vote_day != null ? R.last_vote_day : null;
-    const why = lv == null ? "" : left != null && left - lv >= LEASE_DAYS + 1 ? `It stopped voting on ${dayDate(lv)}, so after ${LEASE_DAYS} days without a vote it left the chain's validators. ` : `Its last vote was on ${dayDate(lv)}. `;
-    return { h1: lapsed && left != null ? `Not validating since ${dayDate(left)}.` : soon ? "Not validating yet." : "Not validating.",
+    const why = lv == null ? "" : left != null && left - lv >= LEASE_DAYS + 1 ? tr`It stopped voting on ${dayDate(lv)}, so after ${LEASE_DAYS} days without a vote it left the chain's validators. ` : tr`Its last vote was on ${dayDate(lv)}. `;
+    return { h1: lapsed && left != null ? tr`Not validating since ${dayDate(left)}.` : soon ? tr("Not validating yet.") : tr("Not validating."),
       lede: stuck ? `${why}None of its votes reached the chain since it joined, so it can't rejoin by itself.${tdhApplied(S) ? ` ${notVotingNext(S)}` : ""}`
         : waits ? `${why}${IN_LINE}`
         : lapsed ? `${why}${back}` : W ? W.words : "",
@@ -168,8 +169,8 @@ function answer(S) {
       line: lapsed && rules && (rejoinNoVote(R) || stuck) ? checkNetwork()
         : waits ? calmLine("Nothing to do.")
         : lapsed ? (self ? calmLine("Nothing to do.") : updatesThemselves(S) ? calmLine("Nothing to do. The update installs by itself.") : waitLine(S)) : null,
-      acts: stuck ? [btn("Open Network", { href: "/network" }), tdhApplied(S) ? btn("Open Keys", { href: "/keys", cls: "btn-ghost", icon: "key" }) : null, accountBtn()]
-        : [W && W.link ? btn(W.link === "Details" ? "See why" : W.link, { href: "/keys/chain", cls: "btn-ghost" }) : null, accountBtn()], fig: hd ? stripFigure(S, "watch") : null };
+      acts: stuck ? [btn(tr("Open Network"), { href: "/network" }), tdhApplied(S) ? btn(tr("Open Keys"), { href: "/keys", cls: "btn-ghost", icon: "key" }) : null, accountBtn()]
+        : [W && W.link ? btn(W.link === "Details" ? tr("See why") : W.link, { href: "/keys/chain", cls: "btn-ghost" }) : null, accountBtn()], fig: hd ? stripFigure(S, "watch") : null };
   }
   const t = a && a.today;
   const blocks = t ? t.blocks : 0, votes = t ? t.votes : 0;
@@ -182,13 +183,13 @@ function answer(S) {
   const keys = (a && a.keys) || [];
   const several = new Set(keys.filter((k) => k.name).map((k) => k.name)).size + keys.filter((k) => !k.name).length > 1;
   const who = several ? "Your validators" : "Your validator";
-  const h1 = !t ? "Following the 6529 chain." : c.proposes ? `${who} made ${count(blocks, "block", "blocks")} and cast ${count(votes, "vote", "votes")} today.` : `${who} cast ${count(votes, "vote", "votes")} today.`;
-  const does = several ? (c.proposes ? `They make blocks and vote, and earn ${cur}.` : `They vote and earn ${cur}.`) : W && W.does ? W.does : c.proposes ? `It makes blocks and votes, and earns ${cur}.` : `It votes and earns ${cur}.`;
-  const lede = [W ? W.words : "Validating on the 6529 chain.", " ", does];
+  const h1 = !t ? tr("Following the 6529 chain.") : c.proposes ? tr`${who} made ${count(blocks, "block", "blocks")} and cast ${count(votes, "vote", "votes")} today.` : tr`${who} cast ${count(votes, "vote", "votes")} today.`;
+  const does = several ? (c.proposes ? tr`They make blocks and vote, and earn ${cur}.` : tr`They vote and earn ${cur}.`) : W && W.does ? W.does : c.proposes ? tr`It makes blocks and votes, and earns ${cur}.` : tr`It votes and earns ${cur}.`;
+  const lede = [W ? W.words : tr("Validating on the 6529 chain."), " ", does];
   // folded under the strip, so the hero's words stay short and a phone
   // keeps the strip on its first screen:
   // blocks over Tor at home, and from rule version 3 who makes blocks
-  const how = [torBox(S), c.rule_version >= 3 ? howBox(WINDOW_WORDS, null, null, "Who makes blocks") : null].filter(Boolean);
+  const how = [torBox(S), c.rule_version >= 3 ? howBox(WINDOW_WORDS, null, null, tr("Who makes blocks")) : null].filter(Boolean);
   return { h1, lede, line: nothingToDo(), acts: links, fig: hd ? stripFigure(S, "live", how) : null };
 }
 
@@ -198,7 +199,7 @@ function answer(S) {
 function hero(S, o) {
   const c = S.chain;
   const tag = c ? TAGS[c.state] : null;
-  const eyebrow = h("div.eyebrow1.mb12", h("span.label", "The 6529 chain"), tag ? h("span", { class: `tag${tag[1] ? " " + tag[1] : ""}` }, tag[0]) : null);
+  const eyebrow = h("div.eyebrow1.mb12", h("span.label", tr("The 6529 chain")), tag ? h("span", { class: `tag${tag[1] ? " " + tag[1] : ""}` }, tag[0]) : null);
   const text = h("div.htext", eyebrow, h("div", { "data-answer": "" }, h("h1.h1", o.h1), o.lede ? h("p.lede", o.lede) : null,
     o.line ? h("div.hbody", o.line) : null));
   const acts = o.acts && o.acts.some(Boolean) ? h("div.btns.chacts", o.acts) : null;
@@ -249,7 +250,7 @@ export function safeSooner(c) {
 // What Safe means, in one line, where the page shows it, and how soon it
 // is final, while the chain is live (on a stalled, stopped or unheard
 // chain the usual wait says nothing).
-export const safeWords = (c) => `Safe: more than two thirds of the validators' weight voted for the block or a block built on it.${c.state === "live" ? ` It is final about ${count(safeSooner(c), "minute", "minutes")} later.` : ""}`;
+export const safeWords = (c) => tr`Safe: more than two thirds of the validators' weight voted for the block or a block built on it.${c.state === "live" ? ` It is final about ${count(safeSooner(c), "minute", "minutes")} later.` : ""}`;
 
 // The figure's title, and the mark over the newest block's slot, by its
 // mode: a stopped chain's and an unheard one's newest block can be old.
@@ -333,17 +334,17 @@ function stripFigure(S, mode, folds) {
   const usual = lag != null && lag <= c.final_after_ms * 1.5;
   // a stopped or unheard chain names no final block it can't vouch for
   const facts = h("dl.chfacts",
-    h("div", h("dt", "Newest block"), h("dd", n(hd.height), h("span", here(sec(hd.time))))),
-    fin || mode === "live" || mode === "watch" ? h("div", h("dt", "Final block"), h("dd", fin ? n(fin.height) : "None yet", fin ? h("span", `${minutes(lag)} min behind${usual ? "" : `, usually ${minutes(c.final_after_ms)}`}`) : null)) : null);
-  const note = mode === "watch" ? "It has no turns while it isn't validating."
-    : mode === "live" && !mine.length && c.proposes ? "This computer shows no turns for you here." : null;
+    h("div", h("dt", tr("Newest block")), h("dd", n(hd.height), h("span", here(sec(hd.time))))),
+    fin || mode === "live" || mode === "watch" ? h("div", h("dt", tr("Final block")), h("dd", fin ? n(fin.height) : tr("None yet"), fin ? h("span", tr`${minutes(lag)} min behind${usual ? "" : `, usually ${minutes(c.final_after_ms)}`}`) : null)) : null);
+  const note = mode === "watch" ? tr("It has no turns while it isn't validating.")
+    : mode === "live" && !mine.length && c.proposes ? tr("This computer shows no turns for you here.") : null;
   // what Safe means, wherever the strip shows safe slots; how soon it is
   // final only on a live strip (safeWords)
   const safe = win.slots.some((x) => x.kind === "safe") ? h("p.small.dim.chnote", safeWords(c)) : null;
   return h("figure.figure.chfig.hfig", h("div.chcard",
-    h("div.rfhead", h("b", TITLES[mode] || `The last ${win.minutes} minutes`), h("span.rfkey", `A slot every ${Math.round(c.slot_ms / 1000)} seconds`)),
+    h("div.rfhead", h("b", TITLES[mode] || tr`The last ${win.minutes} minutes`), h("span.rfkey", tr`A slot every ${Math.round(c.slot_ms / 1000)} seconds`)),
     ["w", "m", "n"].map((z) => stripSvg(c, win, z, mode)), legend, safe, note ? h("p.small.dim.chnote", note) : null, facts),
-  h("figcaption.figcap", "In each slot one validator, drawn by weight, makes the block, and the others vote on it."),
+  h("figcaption.figcap", tr("In each slot one validator, drawn by weight, makes the block, and the others vote on it.")),
   folds && folds.length ? h("div.chfolds", folds) : null,
   // the day's TDH on the chain, once the chain agrees days (rc.25): a card
   // of its own under the slots' caption
@@ -353,7 +354,7 @@ function stripFigure(S, mode, folds) {
 // Today's TDH on the chain, in a card of its own; nothing before the chain
 // agrees days.
 function dayCard(S) {
-  const line = dayLine(S, tdhToday(S), { who: "Your validator", title: "Today's TDH", bar: true });
+  const line = dayLine(S, tdhToday(S), { who: "Your validator", title: tr("Today's TDH"), bar: true });
   return line ? h("div.chcard.dlcard", line) : null;
 }
 
@@ -373,24 +374,24 @@ function startFigure(S) {
   const days = c.start_day - today;
   const kids = (size) => {
     const W = WIDTH[size], y = 40, x0 = 8, x1 = W - 8;
-    return s("svg", { class: `chstart fig-${size}`, viewBox: `0 0 ${W} 80`, role: "img", "aria-label": `${days > 0 ? `${count(days, "day", "days")} until` : "Today is"} the chain's first block, ${startsAt(c)}.` },
+    return s("svg", { class: `chstart fig-${size}`, viewBox: `0 0 ${W} 80`, role: "img", "aria-label": tr`${days > 0 ? `${count(days, "day", "days")} until` : "Today is"} the chain's first block, ${startsAt(c)}.` },
       s("line", { class: "chs-line", x1: x0, y1: y, x2: x1, y2: y }),
       s("circle", { class: "chs-now", cx: x0, cy: y, r: 6 }), s("circle", { class: "chs-start", cx: x1, cy: y, r: 7 }),
       s("text", { class: "ch-t strong", x: x0, y: y + 30 }, "Today"),
       s("text", { class: "ch-t strong", x: x1, y: y + 30, "text-anchor": "end" }, "First block"),
       days > 0 ? s("text", { class: "chs-days", x: W / 2, y: y - 14, "text-anchor": "middle" }, count(days, "day", "days")) : null);
   };
-  return h("figure.figure.chfig.hfig", h("div.chcard", h("div.rfhead", h("b", "Until the chain starts")), ["w", "m", "n"].map(kids)),
-    h("figcaption.figcap", "This page shows your validator's blocks and votes once the chain runs."));
+  return h("figure.figure.chfig.hfig", h("div.chcard", h("div.rfhead", h("b", tr("Until the chain starts"))), ["w", "m", "n"].map(kids)),
+    h("figcaption.figcap", tr("This page shows your validator's blocks and votes once the chain runs.")));
 }
 
 // Catching up: the blocks it has of the best height a peer reported.
 function catchFigure(S) {
   const k = S.chain.catch_up || {};
   const pct = k.target ? Math.min(100, Math.round((k.have / k.target) * 100)) : 0;
-  return h("figure.figure.chfig.hfig", h("div.chcard", h("div.rfhead", h("b", "Blocks fetched")),
+  return h("figure.figure.chfig.hfig", h("div.chcard", h("div.rfhead", h("b", tr("Blocks fetched"))),
     h("div.syncbar", s("svg", { class: "pbar sync", viewBox: "0 0 100 8", preserveAspectRatio: "none", "aria-hidden": "true" }, s("rect", { class: "pbar-t", width: 100, height: 8, rx: 4 }), s("rect", { class: "pbar-v", width: pct, height: 8, rx: 4 }))),
-    k.target ? h("p.cap", `Block ${n(k.have)} of about ${n(k.target)}`) : null));
+    k.target ? h("p.cap", tr`Block ${n(k.have)} of about ${n(k.target)}`) : null));
 }
 
 // ---------------------------------------------------------------- the day's blocks
@@ -517,7 +518,7 @@ const linked = (href, kid) => (href ? h("a", { href, "data-nav": "" }, kid) : ki
 // An account as the table shows it: its key's stripes, then "You" or its
 // short form, through accountHref.
 function who(S, acct, code) {
-  const name = isYou(S, acct) ? h("b.you", "You") : h("span.mono", acct ? short(acct) : "Unknown");
+  const name = isYou(S, acct) ? h("b.you", tr("You")) : h("span.mono", acct ? short(acct) : "Unknown");
   return h("span.na-who", code ? stripes(code, 22, 10) : h("span.na-nostripe"), linked(acct ? accountHref(acct) : null, name));
 }
 
@@ -535,7 +536,7 @@ const counted = (x) => BigInt(x.w || "0") > 0n;
 
 // A row's stage: final, safe (GET .../blocks `safe`, true for final rows
 // too; a node before rc.26 sends none) or not final yet.
-export const stageOf = (r) => (r.final ? "Final" : r.safe ? "Safe" : "Not final yet");
+export const stageOf = (r) => (r.final ? tr("Final") : r.safe ? tr("Safe") : tr("Not final yet"));
 
 function blockRow(S, r, ms) {
   const p = r.proposer || {};
@@ -556,17 +557,17 @@ function blockRow(S, r, ms) {
     h("summary.na-brow", { "aria-label": `Block ${fmt(r.height)}, ${hms(r.time)} UTC, made by ${by}, ${plural(live.length, "vote")}${mineIn ? ", yours among them" : ""}` },
       h("span.na-h", linked(blockHref(r.height), height)), h("span.dim.ph-hide", hms(r.time)), who(S, p.account, p.key_code),
       // final in green, safe in the plain ink, not final yet dim
-      h("span.mono.dim.chkeyc", p.key_code || "–"), h("span.chfin", r.final ? h("span.ok", "Final") : r.safe ? h("span", { title: safeWords(S.chain) }, "Safe") : h("span.dim", "Not final yet")),
+      h("span.mono.dim.chkeyc", p.key_code || "–"), h("span.chfin", r.final ? h("span.ok", tr("Final")) : r.safe ? h("span", { title: safeWords(S.chain) }, tr("Safe")) : h("span.dim", tr("Not final yet"))),
       h("span.num.na-vn", h("span", { class: `na-yv${mineIn ? "" : " off"}` }), fmt(live.length)), h("span.na-chev", icon("caret", "gi"))),
     h("div.na-open",
       // the meta on whole lines: who and when, then the key and whether it's final
-      h("p.na-made", `Made at ${hms(r.time)} UTC by `, who(S, p.account, p.key_code)),
-      p.key_code || !r.final ? h("p.na-made.chmeta", p.key_code ? ["Key ", h("span.mono", p.key_code)] : null, p.key_code && !r.final ? " · " : null, r.final ? null : stageOf(r)) : null,
+      h("p.na-made", tr`Made at ${hms(r.time)} UTC by `, who(S, p.account, p.key_code)),
+      p.key_code || !r.final ? h("p.na-made.chmeta", p.key_code ? [tr("Key "), h("span.mono", p.key_code)] : null, p.key_code && !r.final ? " · " : null, r.final ? null : stageOf(r)) : null,
       slots.length ? slots.map((sl) => h("div.na-votes",
-        h("p.na-vt", `Votes on the ${slotTime(sl)} block, heaviest first`),
+        h("p.na-vt", tr`Votes on the ${slotTime(sl)} block, heaviest first`),
         h("ul.na-vlist", bySlot.get(sl).map((x) => h("li", { class: isYou(S, x.account) && counted(x) ? "me" : null }, who(S, x.account, x.key_code),
-          h("span.dim", counted(x) ? `${fmt(Number(w(x)))} TDH` : "0, another block"))))))
-        : h("p.na-made.dim", "It carried no votes.")));
+          h("span.dim", counted(x) ? tr`${fmt(Number(w(x)))} TDH` : tr("0, another block")))))))
+        : h("p.na-made.dim", tr("It carried no votes."))));
 }
 
 // A slot with no block: its time and a quiet "No block", so the heights
@@ -574,8 +575,8 @@ function blockRow(S, r, ms) {
 function emptyRow(S, slot, ms) {
   const c = S.chain;
   const at = c.head.time + (slot - c.head.slot) * ms;
-  return h("div.na-brow.chempty", { "aria-label": `${hms(at)} UTC: no block` }, h("span"), h("span.dim.ph-hide", hms(at)),
-    h("span.dim", h("span.ph-show", `${hms(at)} · `), "No block"), h("span.chkeyc"), h("span.chfin"), h("span"), h("span"));
+  return h("div.na-brow.chempty", { "aria-label": tr`${hms(at)} UTC: no block` }, h("span"), h("span.dim.ph-hide", hms(at)),
+    h("span.dim", h("span.ph-show", `${hms(at)} · `), tr("No block")), h("span.chkeyc"), h("span.chfin"), h("span"), h("span"));
 }
 
 // The first day this validator recorded blocks on, from the network's
@@ -593,10 +594,10 @@ export function blocksSection(S, A) {
   const B = S.chainBlocks && S.chainBlocks.day === d && (S.chainBlocks.by || null) === proposerOf(S) ? S.chainBlocks : null;
   // "Blocks" at the left, the explorer's search and the day picker at the
   // right (rc.19)
-  const head = h("div.chblocks-head", h("h2.chblocks-h", "Blocks"), h("div.chblocks-tools", searchBox(S, A), dayPicker(S, d, t)));
+  const head = h("div.chblocks-head", h("h2.chblocks-h", tr("Blocks")), h("div.chblocks-tools", searchBox(S, A), dayPicker(S, d, t)));
   const say = (txt) => h("section", { class: "section chblocks", id: "blocks" }, head, h("div.card", h("p.small.dim.m0", txt)));
-  if (!B || (!B.head && !B.gone)) return say("Reading the day's blocks…");
-  if (B.gone) return say("This validator lists no blocks for this day.");
+  if (!B || (!B.head && !B.gone)) return say(tr("Reading the day's blocks…"));
+  if (B.gone) return say(tr("This validator lists no blocks for this day."));
   const H = B.head;
   if (H.recorded === "none") {
     const f = blocksFrom(S);
@@ -621,19 +622,19 @@ export function blocksSection(S, A) {
     }
   }
   const more = windows(c, d, B.n + 1).length > wins.length;
-  const sub = H.blocks == null ? null : d === t ? `${plural(H.blocks, "block")} so far` : `${plural(H.blocks, "block")} in ${fmt(H.slots)} slots`;
+  const sub = H.blocks == null ? null : d === t ? tr`${plural(H.blocks, "block")} so far` : tr`${plural(H.blocks, "block")} in ${fmt(H.slots)} slots`;
   const showMore = () => { B.n += SHOWN; if (A && A.refresh) A.refresh(); else if (A) A.rerender(); };
   const reading = wins.some((w) => !B.rows[w.j]);
-  const moreBtn = more ? h("button.linkbtn.showall", { type: "button", onclick: showMore }, "Show more blocks") : null;
+  const moreBtn = more ? h("button.linkbtn.showall", { type: "button", onclick: showMore }, tr("Show more blocks")) : null;
   return h("section", { class: "section chblocks", id: "blocks" }, head,
     sub ? h("p.cap.chblocks-sub", sub, H.not_recorded ? ` · ${plural(H.not_recorded, "block")} not recorded` : null) : null,
     items.length ? h("div.card.na-list",
       // the dot's meaning beside the column it marks
-      h("div.na-lhead.na-brow", h("span", "Block"), h("span.ph-hide", "Time UTC"), h("span.chmadeh", h("span", "Made by"), h("span.chkey", h("span.na-yv"), h("span.ph-hide", "your vote is in it"), h("span.ph-show", "your vote"))), h("span.chkeyc", "Key"), h("span.chfin", "Stage"), h("span.num", "Votes"), h("span")),
+      h("div.na-lhead.na-brow", h("span", tr("Block")), h("span.ph-hide", tr("Time UTC")), h("span.chmadeh", h("span", tr("Made by")), h("span.chkey", h("span.na-yv"), h("span.ph-hide", tr("your vote is in it")), h("span.ph-show", tr("your vote")))), h("span.chkeyc", tr("Key")), h("span.chfin", tr("Stage")), h("span.num", tr("Votes")), h("span")),
       items,
-      h("div.na-lfoot", h("span.cap", "Newest first."), moreBtn))
+      h("div.na-lfoot", h("span.cap", tr("Newest first.")), moreBtn))
       // none in the windows read: older ones may still hold some
-      : h("div.card", h("p.small.dim.m0", reading ? "Reading the day's blocks…" : more ? "No blocks in these slots." : d === t ? "No blocks yet today." : "No blocks on this day."), moreBtn));
+      : h("div.card", h("p.small.dim.m0", reading ? tr("Reading the day's blocks…") : more ? tr("No blocks in these slots.") : d === t ? tr("No blocks yet today.") : tr("No blocks on this day.")), moreBtn));
 }
 
 // One account's blocks of the day, newest first: every row its pages hold,
@@ -651,14 +652,14 @@ function byAccount(S, A, B, d, t, head) {
   const rows = read.slice(0, shown);
   const more = read.length > rows.length;
   const whose = isYou(S, B.by) ? h("b.you", "you") : linked(accountHref(B.by), h("span.mono", short(B.by)));
-  const all = h("a", { href: `${d === t ? "/chain" : chainDayPath(d)}#blocks`, "data-nav": "" }, "All of the day's blocks");
+  const all = h("a", { href: `${d === t ? "/chain" : chainDayPath(d)}#blocks`, "data-nav": "" }, tr("All of the day's blocks"));
   const part = pages.some((v) => v.recorded === "part");
-  const sub = h("p.cap.chblocks-sub", `${plural(read.length, "block")}${unread ? " or more" : ""} made by `, whose, `${d === t ? " so far" : ""}${part ? ", of the blocks recorded" : ""} · `, all);
+  const sub = h("p.cap.chblocks-sub", `${plural(read.length, "block")}${unread ? " or more" : ""} made by `, whose, `${d === t ? tr(" so far") : ""}${part ? ", of the blocks recorded" : ""} · `, all);
   const showMore = () => { B.shown = shown + BY_SHOWN; if (A) A.rerender(); };
   return h("section", { class: "section chblocks", id: "blocks" }, head, sub,
     rows.length ? h("div.card.na-list",
-      h("div.na-lhead.na-brow", h("span", "Block"), h("span.ph-hide", "Time UTC"), h("span.chmadeh", h("span", "Made by"), h("span.chkey", h("span.na-yv"), h("span.ph-hide", "your vote is in it"), h("span.ph-show", "your vote"))), h("span.chkeyc", "Key"), h("span.chfin", "Stage"), h("span.num", "Votes"), h("span")),
+      h("div.na-lhead.na-brow", h("span", tr("Block")), h("span.ph-hide", tr("Time UTC")), h("span.chmadeh", h("span", tr("Made by")), h("span.chkey", h("span.na-yv"), h("span.ph-hide", tr("your vote is in it")), h("span.ph-show", tr("your vote")))), h("span.chkeyc", tr("Key")), h("span.chfin", tr("Stage")), h("span.num", tr("Votes")), h("span")),
       rows.map((r) => blockRow(S, r, ms)),
-      h("div.na-lfoot", h("span.cap", "Newest first."), more ? h("button.linkbtn.showall", { type: "button", onclick: showMore }, "Show more blocks") : null))
-      : h("div.card", h("p.small.dim.m0", isYou(S, B.by) ? (d === t ? "No blocks made by you yet today." : "No blocks made by you on this day.") : d === t ? "None of its blocks yet today." : "It made no blocks on this day.")));
+      h("div.na-lfoot", h("span.cap", tr("Newest first.")), more ? h("button.linkbtn.showall", { type: "button", onclick: showMore }, tr("Show more blocks")) : null))
+      : h("div.card", h("p.small.dim.m0", isYou(S, B.by) ? (d === t ? tr("No blocks made by you yet today.") : tr("No blocks made by you on this day.")) : d === t ? tr("None of its blocks yet today.") : tr("It made no blocks on this day."))));
 }

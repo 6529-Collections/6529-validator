@@ -68,11 +68,12 @@ fn placeholders_are_only_where_the_source_says() {
 /// ChampionScan to the shared records (`commit_joint::FIGURES`'s
 /// ruleVersion17); and row 18's 8,024 too (ruleVersion18), its entry
 /// block's EthDeliver outside the rule set's count. Row 19 adds 26
-/// writes for the first two payment steps and five shared writes. The
-/// fill stays the same for both blocks, as commit_rule_rows checks.
-const COMMIT_RECORDS: [u64; 19] = [
+/// writes for the first two payment steps and five shared writes.
+/// Row 20 adds two writes for the first freeze notice and four shared
+/// writes for the heads and carried buckets. The fill stays the same.
+const COMMIT_RECORDS: [u64; 20] = [
     13_805, 13_805, 13_861, 13_861, 13_861, 23_340, 23_271, 23_271, 23_271, 23_591, 23_596, 23_676, 8_015, 8_022,
-    8_022, 8_022, 8_024, 8_024, 8_055,
+    8_022, 8_022, 8_024, 8_024, 8_055, 8_061,
 ];
 
 /// The release's entries before any placeholder, and then each row of the
@@ -217,36 +218,79 @@ fn row_12_at_row_11s_import_records_is_refused() {
     assert_eq!(counted.rules(i).unwrap().system_commit_records().0, 23_783);
 }
 
-/// Rehearse the full next entry before the cut. Once the release is cut,
-/// verify its exact previous file, source and activation slot instead.
-fn next_cut() -> (Source, Vec<Entry>, Vec<u8>, String) {
+/// Replay the original rule 19 cut against the 18 entries shipped with 0.31.16.
+fn rule_19_cut() -> (Source, Vec<Entry>, Vec<u8>, String) {
     use chain_tx::schedule::{encode_schedule_file, released_through_eighteen};
-    let (mut source, bin, prev, hashes) = tree();
-    let rows = the_release_then_the_table(&source);
+    let (mut source, bin, _, hashes) = tree();
+    let mut rows = decode_schedule_file(&bin).unwrap();
+    assert!(matches!(rows.len(), 19 | 20));
+    assert_eq!(source.rows.len(), rows.len());
+    source.rows.truncate(19);
+    rows.truncate(19);
     let history = released_through_eighteen();
     let previous = encode_schedule_file(&history).unwrap();
     assert_eq!(history.len(), 18);
     assert_eq!(rows.len(), 19);
     assert_eq!(&rows[..18], history.as_slice());
     let day = u32::try_from(rows[18].activation_time_ms / DAY_MS).unwrap();
-    if source.rows.len() == 18 {
-        assert_eq!(bin, previous);
-        let last = source.rows[17].clone();
-        source.rows.push(rs::Row { rule_version: 19, day: Some(day), what: "rule version 19".to_owned(), ..last });
-    } else {
-        assert_eq!(source.rows.len(), 19);
-        assert_eq!(source.rows[18].rule_version, 19);
-        assert_eq!(source.rows[18].day, Some(day));
-        assert_eq!(bin, encode_schedule_file(&rows).unwrap());
-        assert_eq!(prev, previous);
-    }
+    assert_eq!(source.rows.len(), 19);
+    assert_eq!(source.rows[18].rule_version, 19);
+    assert_eq!(source.rows[18].day, Some(day));
+    assert_eq!(rs::file(&source, &history).unwrap(), encode_schedule_file(&rows).unwrap());
     (source, rows, previous, hashes)
+}
+
+#[test]
+fn the_file_preserves_the_shipped_rows_and_only_the_horizon_may_follow() {
+    use chain_tx::schedule::encode_schedule_file;
+    use sha2::{Digest, Sha256};
+    let (mut source, file, shipped, hashes) = tree();
+    let digest = "fffa65545fd4f3a94d1870739c4e0df32b800f4b60ec2e8dedcc39ffed14a769";
+    assert_eq!(format!("{:x}", Sha256::digest(&shipped)), digest);
+    let rows = decode_schedule_file(&shipped).unwrap();
+    assert_eq!(rows.len(), 19);
+    assert_eq!(rs::publish_by(&rows, rows.len(), source.network_id), None);
+    assert_eq!(rs::publish_by_normal(&rows, rows.len(), source.network_id), None);
+    // Keep the original maintenance cut exact, including the byte-for-byte
+    // previous file. Also check the complete cut if it has a new row.
+    let complete = decode_schedule_file(&file).unwrap();
+    assert_eq!(complete.len(), source.rows.len());
+    assert_eq!(&complete[..19], rows.as_slice());
+    match &complete[19..] {
+        [] => assert_eq!(file, shipped),
+        [next] => {
+            let day = source.rows[19].day;
+            let expected = rule_entry(&Schedule::new(rows.clone(), source.network_id), 20, day).unwrap();
+            assert_eq!(next, &expected);
+            assert_eq!(file, encode_schedule_file(&complete).unwrap());
+            assert_eq!(is_placeholder(next), day.is_none());
+            let text = source.text();
+            let published_ms = next.activation_time_ms.saturating_sub(rs::NOTICE_MS);
+            let trial = rs::Cut { source: &text, file: &file, previous: &shipped, hashes: &hashes, published_ms };
+            if day.is_some() {
+                assert_eq!(rs::cut_faults(&trial), Vec::<String>::new());
+                let late = rs::Cut { published_ms: published_ms + 1, ..trial };
+                let faults = rs::cut_faults(&late);
+                assert_eq!(faults.len(), 1);
+                assert!(faults[0].contains("rule version 20") && faults[0].contains("6 hours"));
+            } else {
+                assert!(!rs::cut_faults(&trial).is_empty());
+            }
+        }
+        _ => panic!("unexpected rows after rule 19"),
+    }
+    source.rows.truncate(19);
+    let text = source.text();
+    assert_eq!(rs::file(&source, &rows).unwrap(), shipped);
+    let published_ms = rows[18].activation_time_ms + DAY_MS;
+    let cut = rs::Cut { source: &text, file: &shipped, previous: &shipped, hashes: &hashes, published_ms };
+    assert_eq!(rs::cut_faults(&cut), Vec::<String>::new());
 }
 
 #[test]
 fn the_cut_preserves_every_previous_entry_and_opens_only_at_the_named_slot() {
     use chain_tx::schedule::encode_schedule_file;
-    let (source, rows, previous, _) = next_cut();
+    let (source, rows, previous, _) = rule_19_cut();
     let file = encode_schedule_file(&rows).unwrap();
     let net = source.network_id;
     assert_eq!(check_cut(&file, Some(&previous), &rows[0], net), Vec::<String>::new());
@@ -269,7 +313,7 @@ fn the_cut_preserves_every_previous_entry_and_opens_only_at_the_named_slot() {
 #[test]
 fn the_release_cut_obeys_the_notice_deadline_and_the_rule_and_switch_gates() {
     use chain_tx::schedule::encode_schedule_file;
-    let (source, rows, previous, hashes) = next_cut();
+    let (source, rows, previous, hashes) = rule_19_cut();
     let net = source.network_id;
     let activation = rows[18].activation_time_ms;
     let published_ms = activation - rs::NOTICE_MS;
@@ -295,5 +339,6 @@ fn the_release_cut_obeys_the_notice_deadline_and_the_rule_and_switch_gates() {
     assert_eq!(rs::cut_faults(&cut), want);
     want.extend(late);
     assert_eq!(rs::cut_faults(&rs::Cut { published_ms: published_ms + 1, ..cut }), want);
-    assert!(rs::unschedulable(20).unwrap().contains("SWITCH_SCHEDULABLE"));
+    let switch = chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
+    assert!(rs::unschedulable(switch).unwrap().contains("SWITCH_SCHEDULABLE"));
 }

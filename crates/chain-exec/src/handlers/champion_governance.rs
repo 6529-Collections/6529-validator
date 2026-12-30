@@ -23,6 +23,8 @@ const QUEUE: u8 = 3;
 const DAY: u64 = 86_400_000;
 const TERM: u64 = 90 * DAY;
 
+pub mod notices;
+
 fn invariant() -> Fail {
     ExecError::Invariant("invalid champion governance record").into()
 }
@@ -65,6 +67,9 @@ impl Freeze {
     }
     fn load<V: StateView + ?Sized>(s: &V, id: &B32) -> Result<Self, Fail> {
         let Some(raw) = read(s, &Self::key(id))? else { return Ok(Self::default()) };
+        Self::decode(&raw)
+    }
+    fn decode(raw: &[u8]) -> Result<Self, Fail> {
         // Held actions have their own authenticated index. Never erase
         // unknown fields from a later writer of the fixed pause record.
         if raw.len() != 288 || raw[80..].iter().any(|&v| v != 0) {
@@ -213,6 +218,16 @@ mod archive {
     }
 }
 
+pub(crate) fn freeze_on_branch(raw: Option<&[u8]>, end: u64) -> Result<bool, Fail> {
+    let Some(bytes) = raw else { return Ok(false) };
+    let data = bytes.strip_prefix(&[0xe1, 0x60, 0, 1]).ok_or_else(invariant)?;
+    let f = Freeze::decode(data)?;
+    if end < f.prev_since {
+        return Err(invariant());
+    }
+    Ok(f.active(end) || (f.prev_since <= end && end < f.prev_until))
+}
+
 pub fn frozen(s: &dyn StateWrite, id: &B32, now: u64) -> Result<bool, Fail> {
     frozen_read(s, id, now)
 }
@@ -239,7 +254,7 @@ pub(crate) fn execute_freeze(s: &mut dyn StateWrite, cx: &Cx<'_>, id: &B32, p: &
     let now = cx.block.time_ms;
     let rules = &cx.params.rules;
     require(
-        matches!(rules.version, 19 | 20)
+        matches!(rules.joint_version(), 19 | 20)
             && cx.params.network()
             && matches!(p.op_type, APPLY | LIFT)
             && p.op_version == 1,
@@ -317,7 +332,11 @@ pub(crate) fn execute_freeze(s: &mut dyn StateWrite, cx: &Cx<'_>, id: &B32, p: &
     }
     f.store(s, &champion)?;
     if let Some(due_time) = due {
-        queue::add(s, QUEUE, now, Item { kind: LAPSE, due_time, object_ref: champion, data: vec![] })?;
+        let notice = Item { kind: LAPSE, due_time, object_ref: champion, data: vec![] };
+        if chain_tx::actions::active(rules) {
+            return notices::push(s, rules, now, notice).map_err(Fail::Stop);
+        }
+        queue::add(s, QUEUE, now, notice)?;
     }
     Ok(())
 }
@@ -325,7 +344,7 @@ pub(crate) fn execute_freeze(s: &mut dyn StateWrite, cx: &Cx<'_>, id: &B32, p: &
 /// A renewed freeze leaves stale queue entries. A lapse never clears the
 /// interval. The separate timer is authoritative for each held head.
 pub fn run_item(s: &mut dyn StateWrite, it: &Item, env: &crate::params::Env<'_>) -> Result<(), ExecError> {
-    if !matches!(env.params.rules.version, 19 | 20)
+    if !matches!(env.params.rules.joint_version(), 19 | 20)
         || !env.params.network()
         || it.kind != LAPSE
         || !it.data.is_empty()
@@ -343,7 +362,7 @@ pub fn item_cost(it: &Item) -> u64 {
     if it.kind == LAPSE {
         // Read the interval, head, position, timer and at most one marker.
         // Five present reads plus 5,000 for the check fit this reservation.
-        26_100
+        chain_tx::work::champions::FREEZE_LAPSE
     } else {
         u64::MAX
     }
@@ -422,7 +441,7 @@ mod tests {
         assert_eq!(queue::head(&s, QUEUE).unwrap().pending, 3);
         // Lapse entries survive the rehearsal clock's currency switch.
         let mut params = Params::new(Rules::rule19_preview([3; 32]));
-        params.rules.version = 20;
+        params.rules.version = chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
         let env = crate::params::Env {
             params: &params,
             block: crate::params::Block { time_ms: now + TERM + DAY, ..BLOCK },
@@ -725,10 +744,15 @@ mod voting;
 pub use voting::{approved, open_vote, run, winner, Ballot};
 
 pub(crate) mod authority;
+#[cfg(feature = "test-clock")]
+#[doc(hidden)]
+pub mod clock_drafts;
+mod storage_key;
+pub(crate) use storage_key::{storage_binding_key, storage_key};
 pub(crate) mod authority_history;
 pub(crate) mod budget;
 pub(crate) use decisions::vote_at;
-pub use decisions::{count_service, voted_funding_quote};
+pub use decisions::{count_service, voted_funding_quote, RotationQuote};
 pub(crate) mod decisions;
 pub(crate) mod draw_history;
 #[cfg(test)]

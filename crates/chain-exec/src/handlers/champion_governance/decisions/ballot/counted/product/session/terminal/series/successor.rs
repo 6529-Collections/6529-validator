@@ -246,7 +246,7 @@ impl Observed<'_> {
             receipt != ZERO32
                 && cx.header.principal == d.binding.champion
                 && p.asset == seal.opening.offer.asset
-                && terms.capacity.rules == cx.params.rules.version
+                && admission::payment_profile(cx, d, p, terms)
                 && terms.capacity.until >= p.cutoff
                 && terms.deadline == seal.opening.deadline
                 && terms.deadline <= d.binding.expires

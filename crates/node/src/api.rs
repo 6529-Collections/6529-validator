@@ -40,7 +40,7 @@ pub struct Cache {
     /// `GET /api/v1/network`.
     pub network: Option<NetworkView>,
     /// The daily grants this computer's keys sign under on its newest
-    /// roster ([`join_grants`]): the 6529 chain's joiner reads them
+    /// roster (`join_grants`): the 6529 chain's joiner reads them
     /// (`Node::chain_join_grants`).
     pub join: Vec<Grant>,
 }
@@ -116,7 +116,7 @@ impl DraftFields {
 }
 
 /// Whether `text` is this node's own draft file ([`GrantDraft`]): the
-/// fields every writer puts in it ([`DraftFields`]), and neither `state`
+/// fields every writer puts in it (`DraftFields`), and neither `state`
 /// nor `signature`, which only `validator grant draft`'s file has.
 pub fn is_node_draft(text: &str) -> bool {
     serde_json::from_str::<DraftFields>(text).is_ok_and(|d| d.state.is_none() && d.signature.is_none())
@@ -145,7 +145,7 @@ impl KeptFile {
 
 /// Whether a new draft may be written at `path`, an authorization's file
 /// in `grants/`: yes when no file is there, or when it is either writer's
-/// draft ([`DraftFields`]) that no wallet signed, which says neither
+/// draft (`DraftFields`) that no wallet signed, which says neither
 /// `submitted`, nor a `state` past `DRAFT`, nor a `signature`. A signed
 /// file may be the only copy of its signature (imported while no validator
 /// ran, and not sent yet), and so may a file that can't be read or parsed.
@@ -1814,7 +1814,7 @@ pub(crate) fn build_cache(shared: &Shared) -> Cache {
         record: Some(record_view(shared, &core)),
         // Written below, where this computer's keys serve two or more.
         accounts: vec![],
-        update_by_unix: (shared.network.kind == NetworkKind::Mainnet).then_some(node_api::UPDATE_BY_UNIX),
+        update_by_unix: shared.eth_horizon_at(core.now),
         cli_data_dir: shared.cli_data_dir.lock().unwrap_or_else(|p| p.into_inner()).clone(),
         // What `validator run`'s keep-awake thread sees now (rc.27).
         power: shared.power.lock().unwrap_or_else(|p| p.into_inner()).as_ref().and_then(|f| f()),

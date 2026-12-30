@@ -1,3 +1,4 @@
+import { tr } from "./language.js";
 // The block explorer (rc.19; 14 Nov 2026: "the chain page is the
 // natural page for the block by block table — and block explorer etc"):
 // search in Chain's Blocks heading, and a page for a block, a transaction
@@ -120,25 +121,25 @@ export const isMine = (S, acct, own) => own === true || (own == null && same(acc
 function who(S, a, own, o = {}) {
   if (!a) return h("span.exdim", "–");
   const href = accountHref(a);
-  if (isMine(S, a, own)) return h("a.exyou", { href, "data-nav": "" }, o.lower ? "you" : "You");
+  if (isMine(S, a, own)) return h("a.exyou", { href, "data-nav": "" }, o.lower ? "you" : tr("You"));
   return h("a.mono", { href, "data-nav": "", title: a }, short(a));
 }
 // An account in full: "You" and the address, an identity's handle and its
 // ID, or the address alone, linked.
 function whoFull(S, a, own) {
   if (!a) return unrec("–");
-  if (isMine(S, a, own)) return [h("a.exyou", { href: accountHref(a), "data-nav": "" }, "You"), " ", h("span.mono.exdim", a)];
+  if (isMine(S, a, own)) return [h("a.exyou", { href: accountHref(a), "data-nav": "" }, tr("You")), " ", h("span.mono.exdim", a)];
   const hd = handleOf(S, a);
   if (hd) return [h("a", { href: accountHref(a), "data-nav": "" }, `@${hd}`), " ", h("span.mono.exdim", a)];
   return h("a.mono", { href: accountHref(a), "data-nav": "" }, a);
 }
 const ownSide = (t, side) => (t.own === side ? true : null);
 const link = (href, kid) => (href ? h("a", { href, "data-nav": "" }, kid) : kid);
-const copyLink = (text, what) => h("button.linkbtn.copy", { type: "button", "aria-label": `Copy ${what}`, onclick: async (e) => {
+const copyLink = (text, what) => h("button.linkbtn.copy", { type: "button", "aria-label": tr`Copy ${what}`, onclick: async (e) => {
   const b = e.currentTarget;
   const ok = await copyText(text);
-  b.lastChild.textContent = ok ? "Copied" : "Select and copy";
-} }, icon("copy", ""), h("span", "Copy"));
+  b.lastChild.textContent = ok ? tr("Copied") : tr("Select and copy");
+} }, icon("copy", ""), h("span", tr("Copy")));
 const okMark = (w = "Done") => h("span.exok", icon("check", ""), w);
 const badMark = (w = "Failed") => h("span.exbad", icon("stop", ""), w);
 const unrec = (w = "Not recorded") => h("span.exdim", w);
@@ -495,21 +496,21 @@ export function matchOf(S, m) {
     case "block": {
       const off = m.on_chain === false || m.state === "off_chain";
       return { href: blockHref(off ? m.root : m.height), k: "Block", v: fmt(m.height), num: true,
-        sub: [short(m.root, 6, 4), " · ", off ? "Not on the chain" : st(BLOCK_WORD[m.state] || "On the chain", m.state === "final")] };
+        sub: [short(m.root, 6, 4), " · ", off ? tr("Not on the chain") : st(BLOCK_WORD[m.state] || "On the chain", m.state === "final")] };
     }
     case "tx":
       return { href: txHref(m.id), k: "Transaction", v: short(m.id, 6, 4),
-        sub: m.height == null ? TX_WORD[m.state] || "Not in a block yet" : [`Block ${fmt(m.height)} · `, m.state === "waiting_for_block" ? "Not on the chain" : st(TX_WORD[m.state] || "In a block", m.state === "final")] };
+        sub: m.height == null ? TX_WORD[m.state] || tr("Not in a block yet") : [tr`Block ${fmt(m.height)} · `, m.state === "waiting_for_block" ? tr("Not on the chain") : st(TX_WORD[m.state] || "In a block", m.state === "final")] };
     case "account": {
       const mine = isMine(S, m.account, m.own);
-      const what = m.validator ? (m.keys != null ? `Validator, ${plural(m.keys, "key")}` : "Validator") : "Not a validator";
+      const what = m.validator ? (m.keys != null ? tr`Validator, ${plural(m.keys, "key")}` : tr("Validator")) : tr("Not a validator");
       return { href: accountHref(m.account), k: AcctWord(S, m.account), v: mine ? "You" : short(m.account), you: mine, sub: mine ? `${short(m.account)} · ${what}` : what };
     }
     case "key":
       return { href: m.account ? `${accountHref(m.account)}#keys` : findHref(m.key_code), k: "Key", v: m.key_code,
-        sub: m.account && isMine(S, m.account, m.own) ? "Yours" : m.account ? ["Of ", short(m.account)] : "Its wallet isn't known" };
+        sub: m.account && isMine(S, m.account, m.own) ? tr("Yours") : m.account ? ["Of ", short(m.account)] : tr("Its wallet isn't known") };
     case "day":
-      return { href: dayBlocksHref(S, m.day), k: "Day", v: dayDate(m.day), num: true, sub: "Its blocks" };
+      return { href: dayBlocksHref(S, m.day), k: "Day", v: dayDate(m.day), num: true, sub: tr("Its blocks") };
     default:
       return null;
   }
@@ -539,12 +540,12 @@ const dayInChain = (S, d) => { const c = S.chain, t = chainToday(c); return t !=
 function results(S, F) {
   const a = asked(F.q, chainToday(S.chain));
   if (a.kind === "empty") return null;
-  if (a.kind === "day") return dayInChain(S, a.day) ? { list: [{ kind: "day", day: a.day }] } : { list: [], note: "Not on this chain" };
-  if (a.kind === "bad") return { list: [], note: "A block number, an ID, a wallet, a key code or a date" };
+  if (a.kind === "day") return dayInChain(S, a.day) ? { list: [{ kind: "day", day: a.day }] } : { list: [], note: tr("Not on this chain") };
+  if (a.kind === "bad") return { list: [], note: tr("A block number, an ID, a wallet, a key code or a date") };
   const r = F.res[a.q];
-  if (r === undefined) return { list: [], note: "Searching…" };
+  if (r === undefined) return { list: [], note: tr("Searching…") };
   if (r.error) return { list: [], note: DIDNT };
-  return { list: r.matches || [], note: "Not on this chain", prefix: prefixOf(a.q) };
+  return { list: r.matches || [], note: tr("Not on this chain"), prefix: prefixOf(a.q) };
 }
 
 // What the list says, read out: one live region kept outside the page the
@@ -642,15 +643,15 @@ export function searchBox(S, A, o = {}) {
   // no focus on a click, so the list would close before the click lands)
   say(R ? (list.length ? `${list.length === 1 ? "1 found" : `${list.length} found`}` : R.note) : "");
   const drop = R ? h("div#exdrop.exdrop", { onmousedown: (e) => e.preventDefault() },
-    h("div.exdhead", list.length ? [h("span", list.length === 1 ? "1 found" : `${list.length} found`), R.prefix ? h("span", `Starts with ${R.prefix}`) : null] : h("span.exdnote", R.note)),
-    list.length ? h("div#exlist", { role: "listbox", "aria-label": "Found on the chain" }, list.map((m, i) => h("a", { id: id(i), href: m.href, "data-nav": "", role: "option", tabindex: "-1", "aria-selected": i === F.sel ? "true" : "false", class: i === F.sel ? "sel" : null, onclick: () => { F.q = ""; F.open = false; F.sel = -1; } },
+    h("div.exdhead", list.length ? [h("span", list.length === 1 ? tr("1 found") : tr`${list.length} found`), R.prefix ? h("span", tr`Starts with ${R.prefix}`) : null] : h("span.exdnote", R.note)),
+    list.length ? h("div#exlist", { role: "listbox", "aria-label": tr("Found on the chain") }, list.map((m, i) => h("a", { id: id(i), href: m.href, "data-nav": "", role: "option", tabindex: "-1", "aria-selected": i === F.sel ? "true" : "false", class: i === F.sel ? "sel" : null, onclick: () => { F.q = ""; F.open = false; F.sel = -1; } },
       h("span.k", m.k), h("span", { class: `v${m.num ? " n" : ""}${m.you ? " exyou" : ""}` }, m.v), h("span.m", m.sub)))) : null) : null;
   return h("div", { class: `exsearch${o.wide ? " wide" : ""}`, onfocusout },
     h("label.input.exinput", { for: "exq" }, icon("search", "exsi"),
-      h("input#exq", { type: "text", value: F.q, placeholder: "Block, transaction, wallet, key or date", autocomplete: "off", autocapitalize: "off", spellcheck: "false", enterkeyhint: "search",
-        role: "combobox", "aria-label": "Search the chain", "aria-autocomplete": "list", "aria-controls": list.length ? "exlist" : null, "aria-expanded": list.length ? "true" : "false",
+      h("input#exq", { type: "text", value: F.q, placeholder: tr("Block, transaction, wallet, key or date"), autocomplete: "off", autocapitalize: "off", spellcheck: "false", enterkeyhint: "search",
+        role: "combobox", "aria-label": tr("Search the chain"), "aria-autocomplete": "list", "aria-controls": list.length ? "exlist" : null, "aria-expanded": list.length ? "true" : "false",
         "aria-activedescendant": F.sel >= 0 && list[F.sel] ? id(F.sel) : null, oninput, onkeydown, onfocus }),
-      h("kbd.ph-hide", { "aria-hidden": "true" }, "Enter")),
+      h("kbd.ph-hide", { "aria-hidden": "true" }, tr("Enter"))),
     drop);
 }
 
@@ -658,7 +659,7 @@ export function searchBox(S, A, o = {}) {
 export function explorerPage(S, A) {
   const E = explorerOf(S.path);
   if (E.page !== "find") say("");
-  if (S.chain === null) return wrap("Chain", notHere("The 6529 chain", "The 6529 chain isn't here yet.", "This release of the validator doesn't run the chain. An update brings it."));
+  if (S.chain === null) return wrap("Chain", notHere(tr("The 6529 chain"), tr("The 6529 chain isn't here yet."), tr("This release of the validator doesn't run the chain. An update brings it.")));
   if (E.page === "find") return findPage(S, A);
   if (E.page === "block") return blockPage(S, A, E.id);
   if (E.page === "tx") return txPage(S, A, E.id);
@@ -677,15 +678,15 @@ function findPage(S, A) {
   const list = a.kind === "day" ? (dayInChain(S, a.day) ? [{ kind: "day", day: a.day }] : []) : a.kind === "ask" ? (r ? r.matches || [] : r === null ? [] : null) : [];
   const shown = `“${text.trim()}”`;
   let h1, lede = null;
-  if (a.kind === "empty") { h1 = "Search the chain."; lede = WHAT; }
-  else if (list === null) h1 = `Searching for ${shown}…`;
-  else if (!list.length) { h1 = "Not on this chain."; lede = `Nothing on it matches ${shown}. ${WHAT}`; }
-  else h1 = `${list.length === 1 ? "1 match" : `${list.length} matches`} for ${shown}.`;
+  if (a.kind === "empty") { h1 = tr("Search the chain."); lede = WHAT; }
+  else if (list === null) h1 = tr`Searching for ${shown}…`;
+  else if (!list.length) { h1 = tr("Not on this chain."); lede = tr`Nothing on it matches ${shown}. ${WHAT}`; }
+  else h1 = tr`${list.length === 1 ? "1 match" : `${list.length} matches`} for ${shown}.`;
   const rows = (list || []).map((m) => matchOf(S, m)).filter(Boolean);
   // a match opened empties the box, as from the list under it
   const opened = () => { F.q = ""; F.page = null; };
   const out = rows.length ? h("div.card.exfound", h("ul", rows.map((m) => h("li", h("a", { href: m.href, "data-nav": "", onclick: opened }, h("span.k", m.k), h("span", { class: `v${m.num ? " n" : ""}${m.you ? " exyou" : ""}` }, m.v), h("span.m", m.sub), icon("arrow", "gi")))))) : null;
-  return wrap("Search", h("section.exfind", h("div.eyebrow1.mb12", h("span.label", "Search")), h("div", { "data-answer": "" }, h("h1.h1", h1), lede ? h("p.lede", lede) : null), h("div.exfindbox", searchBox(S, A, { wide: true })), out));
+  return wrap("Search", h("section.exfind", h("div.eyebrow1.mb12", h("span.label", tr("Search"))), h("div", { "data-answer": "" }, h("h1.h1", h1), lede ? h("p.lede", lede) : null), h("div.exfindbox", searchBox(S, A, { wide: true })), out));
 }
 
 // ---------------------------------------------------------------- a block
@@ -769,11 +770,11 @@ const LINE2 = 16;
 // not final yet (rc.26, its block at or below GET /chain's safe block):
 // Safe, and when it is expected final.
 function finalFact(S, final, finalTime, from, eta, safe) {
-  if (final) return finalTime != null ? ["Final", `${hms(finalTime)} UTC`, from != null ? `${span(finalTime - from)} later` : null] : ["Final", "Yes", "Its time wasn't recorded"];
+  if (final) return finalTime != null ? [tr("Final"), tr`${hms(finalTime)} UTC`, from != null ? tr`${span(finalTime - from)} later` : null] : [tr("Final"), tr("Yes"), tr("Its time wasn't recorded")];
   const c = S.chain;
   const late = !eta && c && c.final_after_ms && c.head && from != null && from + c.final_after_ms < c.head.time;
-  if (safe) return ["Safe", "Yes", eta ? `Final about ${hm(eta)} UTC` : late ? `Final later than the usual ${Math.round(c.final_after_ms / 60000)} min` : "Not final yet"];
-  return ["Final", "Not yet", eta ? `About ${hm(eta)} UTC` : late ? `Later than the usual ${Math.round(c.final_after_ms / 60000)} min` : null];
+  if (safe) return [tr("Safe"), tr("Yes"), eta ? tr`Final about ${hm(eta)} UTC` : late ? tr`Final later than the usual ${Math.round(c.final_after_ms / 60000)} min` : tr("Not final yet")];
+  return [tr("Final"), tr("Not yet"), eta ? tr`About ${hm(eta)} UTC` : late ? tr`Later than the usual ${Math.round(c.final_after_ms / 60000)} min` : null];
 }
 
 // When a block not final yet is expected final: its time and the chain's
@@ -790,24 +791,24 @@ function blockFigure(S, b) {
   const slots = aroundSlots(S, b);
   const has = (k) => slots.some((x) => x.has === k);
   const off = b.state === "off_chain";
-  const legend = h("ul.chlegend", h("li", h("i", { class: `chsw thisone${off ? " off" : ""}` }), off ? "This block, not on the chain" : "This block"),
-    slots.some((x) => x.mine) ? h("li", h("i.chsw.made"), "Your block") : null,
-    has("none") ? h("li", h("i.chsw.none"), "No block") : null,
-    has("unrecorded") ? h("li", h("i.chsw.unrec"), "Not recorded") : null);
+  const legend = h("ul.chlegend", h("li", h("i", { class: `chsw thisone${off ? " off" : ""}` }), off ? tr("This block, not on the chain") : tr("This block")),
+    slots.some((x) => x.mine) ? h("li", h("i.chsw.made"), tr("Your block")) : null,
+    has("none") ? h("li", h("i.chsw.none"), tr("No block")) : null,
+    has("unrecorded") ? h("li", h("i.chsw.unrec"), tr("Not recorded")) : null);
   return h("figure.figure.chfig.hfig", h("div.chcard",
-    h("div.rfhead", h("b", "Slots around it"), h("span.rfkey", `A slot every ${Math.round(((c && c.slot_ms) || 30000) / 1000)} seconds`)),
+    h("div.rfhead", h("b", tr("Slots around it")), h("span.rfkey", tr`A slot every ${Math.round(((c && c.slot_ms) || 30000) / 1000)} seconds`)),
     ["w", "m", "n"].map((z) => slotsSvg(b, slots, z)), legend,
-    facts(["Made", `${hms(b.time)} UTC`, dayDate(dayOf(b.time))], off ? ["On the chain", "No", "Another block has its height"] : finalFact(S, b.state === "final", b.final_time, b.time, blockEta(S, b), b.state === "safe"))));
+    facts([tr("Made"), tr`${hms(b.time)} UTC`, dayDate(dayOf(b.time))], off ? [tr("On the chain"), tr("No"), tr("Another block has its height")] : finalFact(S, b.state === "final", b.final_time, b.time, blockEta(S, b), b.state === "safe"))));
 }
 
 function blockPage(S, A, id) {
   const X = ex(S), b = X.block[id];
   const num = /^\d+$/.test(id), named = num ? `Block ${fmt(Number(id))}` : "Block";
-  if (b === undefined) return wrap(named, loading("Reading the block…"));
+  if (b === undefined) return wrap(named, loading(tr("Reading the block…")));
   if (b === null) {
     const c = S.chain, ahead = num && c && c.head && Number(id) > c.head.height;
-    const lede = ahead ? ["The newest block is ", link(blockHref(c.head.height), fmt(c.head.height)), "."] : num ? "This validator holds no block at that height." : `This validator holds no block with root ${short(id, 6, 4)}.`;
-    return wrap(named, notHere("Block", ahead ? `Block ${fmt(Number(id))} isn't made yet.` : "Not on this chain.", lede));
+    const lede = ahead ? [tr("The newest block is "), link(blockHref(c.head.height), fmt(c.head.height)), "."] : num ? tr("This validator holds no block at that height.") : tr`This validator holds no block with root ${short(id, 6, 4)}.`;
+    return wrap(named, notHere(tr("Block"), ahead ? tr`Block ${fmt(Number(id))} isn't made yet.` : tr("Not on this chain."), lede));
   }
   const p = b.proposer;
   const txs = b.transactions || [];
@@ -821,26 +822,26 @@ function blockPage(S, A, id) {
     : p.recorded === false && p.account ? [p.key_code ? `Made by key ${p.key_code}, held today by ` : "Made by a key held today by ", who(S, p.account, p.own, { lower: true }), "."]
     : p.backup && p.account ? ["Made by the backup, ", who(S, p.account, p.own, { lower: true }), ": the key whose turn it was made no block in time."]
     : p.account ? ["Made by ", who(S, p.account, p.own, { lower: true }), "."] : p.key_code ? `Made by key ${p.key_code}.` : "Made by a key this validator can't name.";
-  const lede = [by, " ", off ? "The chain has another block at its height. " : null,
-    b.votes ? `${holds} and carried ${live.length ? plural(live.length, "vote") : "no votes"}${!mineIn ? "" : live.length === 1 ? ", yours" : ", yours among them"}.` : `${holds}. This validator didn't record its votes.`];
+  const lede = [by, " ", off ? tr("The chain has another block at its height. ") : null,
+    b.votes ? tr`${holds} and carried ${live.length ? plural(live.length, "vote") : "no votes"}${!mineIn ? "" : live.length === 1 ? ", yours" : ", yours among them"}.` : `${holds}. This validator didn't record its votes.`];
   const tags = off ? tag("Not on the chain", "partial") : b.state === "final" ? tag("Final", "final", "check") : b.state === "safe" ? tag("Safe") : tag("Not final yet");
   const d = b.day != null ? b.day : dayOf(b.time);
   const quiet = (words, href) => h("a.btn.btn-quiet", { href, "data-nav": "" }, h("span", words), icon("arrow", ""));
   const steps = h("div.btns.exsteps",
-    b.parent ? h("a.btn.btn-ghost.btn-sm", { href: blockHref(b.parent.height), "data-nav": "", "aria-label": `The block before, ${fmt(b.parent.height)}` }, icon("left", ""), h("span", fmt(b.parent.height))) : null,
-    b.next ? h("a.btn.btn-ghost.btn-sm", { href: blockHref(b.next.height), "data-nav": "", "aria-label": `The block after, ${fmt(b.next.height)}` }, h("span", fmt(b.next.height)), icon("right", "")) : null,
-    off && b.chain_block ? quiet(`The chain's block ${fmt(b.chain_block.height)}`, blockHref(b.chain_block.height)) : quiet(`All blocks of ${dayDate(d)}`, dayBlocksHref(S, d)));
-  const top = hero({ label: "Block", tags, h1: fmt(b.height), lede, under: steps, fig: blockFigure(S, b) });
+    b.parent ? h("a.btn.btn-ghost.btn-sm", { href: blockHref(b.parent.height), "data-nav": "", "aria-label": tr`The block before, ${fmt(b.parent.height)}` }, icon("left", ""), h("span", fmt(b.parent.height))) : null,
+    b.next ? h("a.btn.btn-ghost.btn-sm", { href: blockHref(b.next.height), "data-nav": "", "aria-label": tr`The block after, ${fmt(b.next.height)}` }, h("span", fmt(b.next.height)), icon("right", "")) : null,
+    off && b.chain_block ? quiet(tr`The chain's block ${fmt(b.chain_block.height)}`, blockHref(b.chain_block.height)) : quiet(tr`All blocks of ${dayDate(d)}`, dayBlocksHref(S, d)));
+  const top = hero({ label: tr("Block"), tags, h1: fmt(b.height), lede, under: steps, fig: blockFigure(S, b) });
   return wrap(`Block ${fmt(b.height)}`, top, h("div.exgrid", h("div", blockTransactions(S, b), blockVotes(S, A, b)), h("aside", blockDetails(S, b))));
 }
 
 function blockTransactions(S, b) {
   const txs = b.transactions || [], off = b.state === "off_chain";
-  if (!txs.length) return section({ name: "Transactions", count: 0 }, h("p.cap.exempty", "This block holds no transactions."));
+  if (!txs.length) return section({ name: "Transactions", count: 0 }, h("p.cap.exempty", tr("This block holds no transactions.")));
   // each row its record: what it did in a sentence, its fee and its result
   const C = recCtx(S);
   return section({ name: "Transactions", count: txs.length }, table(
-    [["Transaction"], ["What happened"], ["Fee", "num ph-hide"], ["Result", "num"]],
+    [[tr("Transaction")], [tr("What happened")], [tr("Fee"), "num ph-hide"], [tr("Result"), "num"]],
     txs.map((t) => [t.own ? "mine" : null,
       h("a.mono", { href: txHref(t.id), "data-nav": "" }, short(t.id, 6, 4)), h("span.exrec", partsNodes(txRecord(t, C).words, C)),
       t.fee != null ? feeAmount(t.fee) : unrec("–"), off ? unrec("Not counted") : resultCell(t)]),
@@ -849,21 +850,21 @@ function blockTransactions(S, b) {
 
 const VOTES_SHOWN = 8;
 function blockVotes(S, A, b) {
-  if (!b.votes) return section({ name: "Votes carried" }, h("p.cap.exempty", "Not recorded. This validator records votes from the day it was updated to rc.18."));
+  if (!b.votes) return section({ name: "Votes carried" }, h("p.cap.exempty", tr`Not recorded. This validator records votes from the day it was updated to ${"rc.18"}.`));
   // heaviest first; a vote with weight 0 is for another block, last
   const w = (v) => units(v.w || "0");
   const list = b.votes.slice().sort((x, y) => (w(x) === w(y) ? 0 : w(x) > w(y) ? -1 : 1));
-  if (!list.length) return section({ name: "Votes carried", count: 0 }, h("p.cap.exempty", "It carried no votes."));
+  if (!list.length) return section({ name: "Votes carried", count: 0 }, h("p.cap.exempty", tr("It carried no votes.")));
   const X = ex(S), every = X.allVotes === b.root;
   // the block each vote is for: the chain's newest at the slot voted in
-  const forCell = (v) => (!counted(v) ? h("span.exdim", "Another block") : v.height != null ? link(blockHref(v.height), fmt(v.height)) : h("span.exdim", `Slot ${fmt(v.slot)}`));
+  const forCell = (v) => (!counted(v) ? h("span.exdim", tr("Another block")) : v.height != null ? link(blockHref(v.height), fmt(v.height)) : h("span.exdim", tr`Slot ${fmt(v.slot)}`));
   const shown = every ? list : list.slice(0, VOTES_SHOWN);
   return section({ name: "Votes carried", count: list.filter(counted).length }, table(
-    [["Validator"], ["Key"], ["For block", "num"], ["TDH", "num ph-hide"]],
+    [[tr("Validator")], [tr("Key")], [tr("For block"), "num"], ["TDH", "num ph-hide"]],
     shown.map((v) => [isMine(S, v.account, v.own) && counted(v) ? "mine" : null, who(S, v.account, v.own), v.key_code ? keycode(v.key_code) : unrec(), forCell(v), fmt(Number(w(v)))]),
     "The votes this block carried first, heaviest first"),
-  list.length > shown.length ? button("Show all votes", () => { X.allVotes = b.root; if (A) A.rerender(); }) : null,
-  b.votes_recorded === "part" ? h("p.cap.exnote", "Some of its votes weren't recorded: these are the ones this validator could place.") : null);
+  list.length > shown.length ? button(tr("Show all votes"), () => { X.allVotes = b.root; if (A) A.rerender(); }) : null,
+  b.votes_recorded === "part" ? h("p.cap.exnote", tr("Some of its votes weren't recorded: these are the ones this validator could place.")) : null);
 }
 
 // A block's metered resources (as GET /chain's base fees name them): its
@@ -883,17 +884,17 @@ function blockDetails(S, b) {
   // the node's sum, null when any result isn't recorded
   const fees = b.state === "off_chain" && (b.transactions || []).length ? unrec("Not counted") : b.fees == null ? unrec() : `${feeAmount(b.fees)} ${b.currency || cur(S)}`;
   return section({ name: "Block" }, dl([
-    ["Slot", fmt(b.slot)],
-    ["Day", link(`/awards/network/${d}`, dayDate(d)), `Paid with the day's${NB}awards`],
-    p ? ["Made with key", p.key_code ? keycode(p.key_code) : unrec()] : null,
-    ["Parent", b.parent ? [link(blockHref(b.parent.height), fmt(b.parent.height)), h("small.mono", short(b.parent.root))] : "None, the first block"],
-    ["Root", root(b.root, "the block's root")],
-    ["State", root(r.state, "the state root")],
-    ["Body", root(r.body, "the body root")],
-    ["Results", root(r.results, "the results root")],
+    [tr("Slot"), fmt(b.slot)],
+    [tr("Day"), link(`/awards/network/${d}`, dayDate(d)), tr`Paid with the day's${NB}awards`],
+    p ? [tr("Made with key"), p.key_code ? keycode(p.key_code) : unrec()] : null,
+    [tr("Parent"), b.parent ? [link(blockHref(b.parent.height), fmt(b.parent.height)), h("small.mono", short(b.parent.root))] : tr("None, the first block")],
+    [tr("Root"), root(b.root, "the block's root")],
+    [tr("State"), root(r.state, "the state root")],
+    [tr("Body"), root(r.body, "the body root")],
+    [tr("Results"), root(r.results, "the results root")],
     ...sizeRows(b),
-    ["Fees", fees],
-    ["Rules", `Version ${b.rule_version}`],
+    [tr("Fees"), fees],
+    [tr("Rules"), tr`Version ${b.rule_version}`],
   ]));
 }
 
@@ -978,10 +979,10 @@ const workNotes = {
 
 function paymentFacts(t, rec) {
   if (!rec.payment) return [];
-  if (rec.type === "unknown") return [["Request", "This validator couldn't read the request details."]];
+  if (rec.type === "unknown") return [[tr("Request"), tr("This validator couldn't read the request details.")]];
   if (rec.never && !t.block) return [];
   if (rec.state.key === "lost" || !t.block || rec.state.note && !rec.state.done && t.state !== "failed")
-    return [["Next step", "Wait for this transaction to return before trying again."]];
+    return [[tr("Next step"), tr("Wait for this transaction to return before trying again.")]];
   if (!rec.state.done) {
     const reason = String(t.result?.code || "").toLowerCase();
     const next = {
@@ -999,8 +1000,8 @@ function paymentFacts(t, rec) {
       "0x2b29": "Wait for the day to settle.",
       "0x2b2a": "This payment uses a retired currency.",
     }[reason];
-    return [["Next step", t.state === "failed" && t.result?.ok === false && typeof next === "string" ?
-      next : "Check the result before trying again."]];
+    return [[tr("Next step"), t.state === "failed" && t.result?.ok === false && typeof next === "string" ?
+      next : tr("Check the result before trying again.")]];
   }
   const o = t.op;
   const ref = (label, id) => [label, h("span.mono", id)];
@@ -1009,95 +1010,95 @@ function paymentFacts(t, rec) {
     return currency ? exact(n) + " " + currency : BigInt(n).toLocaleString("en-US") + " base units";
   };
   if (Object.prototype.hasOwnProperty.call(workNotes, rec.type)) {
-    const rows = [o.champion ? ref("Champion", o.champion) : o.attId ? ref("Statement", o.attId) : ref("Work", o.workId)];
-    if (o.enabled != null) rows.push(["Setting requested", o.enabled ? "On" : "Off"]);
-    if (o.classIndex != null) rows.push(["Class", String(o.classIndex)]);
-    if (o.amount != null) rows.push(["Recorded amount", units(o.amount)]);
-    rows.push(["What this means", workNotes[rec.type]]);
+    const rows = [o.champion ? ref(tr("Champion"), o.champion) : o.attId ? ref(tr("Statement"), o.attId) : ref(tr("Work"), o.workId)];
+    if (o.enabled != null) rows.push([tr("Setting requested"), o.enabled ? tr("On") : tr("Off")]);
+    if (o.classIndex != null) rows.push([tr("Class"), String(o.classIndex)]);
+    if (o.amount != null) rows.push([tr("Recorded amount"), units(o.amount)]);
+    rows.push([tr("What this means"), workNotes[rec.type]]);
     return rows;
   }
   switch (rec.type) {
     case "0x0906":
-      return [ref("Spender", o.spender), ["Original limit", units(o.amount), "Only the unused amount can be drawn. The owner's wallet balance stays separate."],
-        ["Expiry", new Date(Number(o.expiresAt)).toISOString().replace("T", " ").replace("Z", " UTC"),
-          "A first signing policy does not cancel an earlier allowance. Check current permissions before relying on it."]];
+      return [ref(tr("Spender"), o.spender), [tr("Original limit"), units(o.amount), tr("Only the unused amount can be drawn. The owner's wallet balance stays separate.")],
+        [tr("Expiry"), new Date(Number(o.expiresAt)).toISOString().replace("T", " ").replace("Z", " UTC"),
+          tr("A first signing policy does not cancel an earlier allowance. Check current permissions before relying on it.")]];
     case "0x0907":
-      return [ref("Spender", o.spender), ref("Asset", o.assetId), ["Effect", "Revoking permission does not undo earlier payments."]];
+      return [ref(tr("Spender"), o.spender), ref(tr("Asset"), o.assetId), [tr("Effect"), tr("Revoking permission does not undo earlier payments.")]];
     case "0x0908":
-      return [ref("Allowance owner", o.owner), ["Amount used", units(o.amount), "This record does not show the remaining limit."]];
+      return [ref(tr("Allowance owner"), o.owner), [tr("Amount used"), units(o.amount), tr("This record does not show the remaining limit.")]];
     case "0x1006":
     case "0x1008":
-      return [["Amount", units(o.amount), "This change is not the current bond balance."]];
+      return [[tr("Amount"), units(o.amount), tr("This change is not the current bond balance.")]];
     case "0x1007":
-      return [["Next step", "Check the provider status before withdrawing the bond."]];
+      return [[tr("Next step"), tr("Check the provider status before withdrawing the bond.")]];
     case "0x1011":
-      return [ref("Channel", o.channelId), ["Top-up", units(o.amount)]];
+      return [ref(tr("Channel"), o.channelId), ["Top-up", units(o.amount)]];
     case "0x1016":
-      return [ref("Payment record", o.objectId), ["Keys added", String(o.addKeys.length)], ["Keys removed", String(o.removeKeys.length)]];
+      return [ref(tr("Payment record"), o.objectId), [tr("Keys added"), String(o.addKeys.length)], [tr("Keys removed"), String(o.removeKeys.length)]];
     case "0x1018":
-      return [["Funds", units(o.funds)], ["Reserve", units(o.reserve)], ["Total added", units(BigInt(o.funds) + BigInt(o.reserve))]];
+      return [[tr("Funds"), units(o.funds)], [tr("Reserve"), units(o.reserve)], [tr("Total added"), units(BigInt(o.funds) + BigInt(o.reserve))]];
     case "0x1019":
     case "0x101a":
-      return [ref("Deposit", o.depositId), ["Next step", rec.type === "0x1019" ?
-        "Check the waiting period before withdrawing. Starting the wait does not move funds." : "Check the receiving wallet for the amount paid."]];
+      return [ref(tr("Deposit"), o.depositId), [tr("Next step"), rec.type === "0x1019" ?
+        tr("Check the waiting period before withdrawing. Starting the wait does not move funds.") : tr("Check the receiving wallet for the amount paid.")]];
     case "0x1412":
-      return [ref("Work", o.workId), ["Class", String(o.classIndex), "Closing an edition stops new issues."]];
+      return [ref(tr("Work"), o.workId), [tr("Class"), String(o.classIndex), tr("Closing an edition stops new issues.")]];
     case "0x1414":
-      return [["Receipts named", String(o.receiptIds.length), "Check the destination after the block is final."]];
+      return [[tr("Receipts named"), String(o.receiptIds.length), tr("Check the destination after the block is final.")]];
     case "0x1416":
-      return [ref("Item", o.objectId), ref("Proposed controller", o.newController),
-        ["Next step", "The offer needs acceptance before control changes."]];
+      return [ref(tr("Item"), o.objectId), ref(tr("Proposed controller"), o.newController),
+        [tr("Next step"), tr("The offer needs acceptance before control changes.")]];
     case "0x1417":
-      return [ref("Item", o.objectId), ["Control", "Check the current record to see who controls it now."]];
+      return [ref(tr("Item"), o.objectId), [tr("Control"), tr("Check the current record to see who controls it now.")]];
     case "0x1434":
-      return [["File size", plural(o.size, "byte")], ["Part number", String(o.index + 1),
-        "One part does not confirm that the whole file is available."], ref("File root", o.merkleRoot)];
+      return [[tr("File size"), plural(o.size, "byte")], [tr("Part number"), String(o.index + 1),
+        tr("One part does not confirm that the whole file is available.")], ref(tr("File root"), o.merkleRoot)];
     case "0x1440":
     case "0x1441":
-      return [ref("Work", o.workId), ref("Permission for", (o.entry || o).grantee),
-        ["Quantity", (o.entry || o).quantity, "Check the current holder and permission before relying on it."]];
+      return [ref(tr("Work"), o.workId), ref(tr("Permission for"), (o.entry || o).grantee),
+        [tr("Quantity"), (o.entry || o).quantity, tr("Check the current holder and permission before relying on it.")]];
     case "0x1442":
-      return [ref("Work", o.workId), ["Restricted quantity", o.quantity, "Check the current restriction before moving the item."]];
+      return [ref(tr("Work"), o.workId), [tr("Restricted quantity"), o.quantity, tr("Check the current restriction before moving the item.")]];
     case "0x1443":
-      return [ref("Restriction", o.holdId), ["Release", "Check the item for any remaining restrictions."]];
+      return [ref(tr("Restriction"), o.holdId), [tr("Release"), tr("Check the item for any remaining restrictions.")]];
     case "0x1404":
-      return [ref("Asset", o.assetId), ["Supply limit", BigInt(o.newCap).toLocaleString("en-US") + " base units"]];
+      return [ref(tr("Asset"), o.assetId), [tr("Supply limit"), BigInt(o.newCap).toLocaleString("en-US") + " base units"]];
     case "0x0b06":
-      return [["Amount locked", units(o.amount)], ref("Asset", o.assetId),
-        ref("Original recipient", "0x" + o.recipient.slice(-40)),
-        ["Claim deadline", new Date(Number(o.timeoutMs)).toISOString().replace("T", " ").replace("Z", " UTC"),
-          "Check the latest payment record before claiming."]];
+      return [[tr("Amount locked"), units(o.amount)], ref(tr("Asset"), o.assetId),
+        ref(tr("Original recipient"), "0x" + o.recipient.slice(-40)),
+        [tr("Claim deadline"), new Date(Number(o.timeoutMs)).toISOString().replace("T", " ").replace("Z", " UTC"),
+          tr("Check the latest payment record before claiming.")]];
     case "0x0b07":
     case "0x0b08":
-      return [ref("Locked payment", o.lockId), ["Delivery", "Check the destination balance. A claim or return can still need a wallet confirmation."]];
+      return [ref(tr("Locked payment"), o.lockId), [tr("Delivery"), tr("Check the destination balance. A claim or return can still need a wallet confirmation.")]];
     case "0x0b10": {
       const daily = BigInt(o.rate) * BigInt(o.seats);
       const days = BigInt(o.deposit) / daily;
-      return [["Opening deposit", units(o.deposit), "This is the starting amount, not the balance today."],
-        ["Daily budget", units(daily), units(o.rate) + " \u00d7 " + plural(o.seats, "place")],
-        ["Initial funding", days + " full days", "Each payment depends on eligibility."], ref("Asset", o.assetId),
-        ref("Payment ID", objectId(t.id, 0, 0x0b10))];
+      return [[tr("Opening deposit"), units(o.deposit), tr("This is the starting amount, not the balance today.")],
+        [tr("Daily budget"), units(daily), units(o.rate) + " \u00d7 " + plural(o.seats, "place")],
+        [tr("Initial funding"), days + " full days", tr("Each payment depends on eligibility.")], ref(tr("Asset"), o.assetId),
+        ref(tr("Payment ID"), objectId(t.id, 0, 0x0b10))];
     }
     case "0x0b11": {
       // A successful top-up must use the currency of its own block.
       const unit = currencyOfId(t.fee_asset);
-      return [ref("Payment ID", o.standingId), ["Added", unit ? exact(o.amount) + " " + unit : units(o.amount),
-        unit ? "The transaction fee is separate." : "Check the asset on the opening record."]];
+      return [ref(tr("Payment ID"), o.standingId), [tr("Added"), unit ? exact(o.amount) + " " + unit : units(o.amount),
+        unit ? tr("The transaction fee is separate.") : tr("Check the asset on the opening record.")]];
     }
     case "0x0b12":
-      return [ref("Payment ID", o.standingId), ["Notice", "The payment can continue until its stop date. Check the final balance."]];
+      return [ref(tr("Payment ID"), o.standingId), [tr("Notice"), tr("The payment can continue until its stop date. Check the final balance.")]];
     case "0x0b13":
-      return [ref("Payment ID", o.standingId), ["Eligibility", o.act === 4 ?
-        "A check can remove someone who no longer qualifies." : "Participation does not guarantee payment."]];
+      return [ref(tr("Payment ID"), o.standingId), [tr("Eligibility"), o.act === 4 ?
+        tr("A check can remove someone who no longer qualifies.") : tr("Participation does not guarantee payment.")]];
     case "0x0b14":
-      return [["Proof", "This records the proof, not a payment."]];
+      return [[tr("Proof"), tr("This records the proof, not a payment.")]];
     case "0x0b16":
-      return [["Payments named", String(o.standingIds.length), "Check each record to see which payments ended for you."]];
+      return [[tr("Payments named"), String(o.standingIds.length), tr("Check each record to see which payments ended for you.")]];
     case "0x0b17":
-      return [["Size", plural(Number(o.storeBytes), "byte")], ["Check every", plural(o.auditDays, "day")]];
+      return [[tr("Size"), plural(Number(o.storeBytes), "byte")], [tr("Check every"), plural(o.auditDays, "day")]];
     case "0x0b18":
-      return [ref("Storage ID", o.storeId), o.storeBytes === "0" ?
-        ["Removal", "Check the storage record to see when removal takes effect."] : ["New size", plural(Number(o.storeBytes), "byte")]];
+      return [ref(tr("Storage ID"), o.storeId), o.storeBytes === "0" ?
+        [tr("Removal"), tr("Check the storage record to see when removal takes effect.")] : [tr("New size"), plural(Number(o.storeBytes), "byte")]];
     default: return [];
   }
 }
@@ -1115,8 +1116,8 @@ function standingRequests(S, t, rec) {
   const open = ex(S).opening;
   const matching = (id) => open && fullId(open.network) && S.chain?.network_id === open.network &&
     open.payment === id && fullId(open.tx) && open.tx !== t.id;
-  const opening = (id) => matching(id) ? h("a.payment-source", { href: txHref(open.tx), "data-nav": "" }, "View the opening payment") : null;
-  const details = (id) => h("details.why.payment-id", h("summary", h("span", "Payment ID ", h("span.n", short(id, 4, 4)))), h("span.mono", id));
+  const opening = (id) => matching(id) ? h("a.payment-source", { href: txHref(open.tx), "data-nav": "" }, tr("View the opening payment")) : null;
+  const details = (id) => h("details.why.payment-id", h("summary", h("span", tr("Payment ID "), h("span.n", short(id, 4, 4)))), h("span.mono", id));
   if (kind === "0x0b16") {
     const rows = t.op.standingIds.map((id, index) => ["Request " + (index + 1), details(id), opening(id)]);
     return section({ name: "Payments named in this request" }, dl(rows, "wide"));
@@ -1124,19 +1125,19 @@ function standingRequests(S, t, rec) {
   if (kind !== "0x0b15") {
     const match = t.op.standingId;
     return matching(match) ? section({ name: "Related payment" }, dl([
-      ["Opening terms", opening(match), "This request names the same payment you viewed earlier."],
+      [tr("Opening terms"), opening(match), tr("This request names the same payment you viewed earlier.")],
     ], "wide")) : null;
   }
   const items = t.op.items;
   const rows = items.map(({ standingId, day }, index) => {
     const n = Number(day);
-    const when = n === 0 ? "For a place" : n <= 100000000 ? dayDate(n, true) + " UTC" : "Day " + fmt(n);
+    const when = n === 0 ? tr("For a place") : n <= 100000000 ? dayDate(n, true) + " UTC" : "Day " + fmt(n);
     const id = standingId.toLowerCase();
     return ["Request " + (index + 1), [when, details(id)], opening(id)];
   });
-  const note = !t.block.final ? "Wait for this block to be final before checking your wallet." :
-    failed ? "Check the refusal before making another claim." :
-    "Check the receiving wallet for the amount paid. Some requests can be skipped.";
+  const note = !t.block.final ? tr("Wait for this block to be final before checking your wallet.") :
+    failed ? tr("Check the refusal before making another claim.") :
+    tr("Check the receiving wallet for the amount paid. Some requests can be skipped.");
   return section({ name: "What was requested" }, h("p", note), dl(rows, "wide"));
 }
 
@@ -1145,31 +1146,31 @@ function receiptFacts(t, rec, rules) {
   const missingClaim = t.kind === "0x0b15" && !t.op;
   const network = rec.network;
   const list = [];
-  if (missingClaim) list.push(["Claim details", "The validator could not read the claim. The amount and fee source are unknown."]);
+  if (missingClaim) list.push([tr("Claim details"), tr("The validator could not read the claim. The amount and fee source are unknown.")]);
   if (claim && rec.state.done) {
     const fee = rec.fee.exact && t.fee_paid_by === null && t.fee !== "0";
-    if (rec.fee.paid && t.fee_paid_by === undefined) list.push(["Fee source", "Not recorded by this validator."]);
-    list.push(["Standing claim", fee ? "The fee came from the claim." : "The claim went through.",
-      "This record doesn't include the amount received."]);
+    if (rec.fee.paid && t.fee_paid_by === undefined) list.push([tr("Fee source"), tr("Not recorded by this validator.")]);
+    list.push([tr("Standing claim"), fee ? tr("The fee came from the claim.") : tr("The claim went through."),
+      tr("This record doesn't include the amount received.")]);
   }
-  if (claim && t.state === "failed") list.push(["Standing claim", "Check the refusal and your eligibility. No payment is confirmed."]);
-  if (rec.incomplete) list.push(["Proposal", "This record doesn't identify the proposed change."]);
+  if (claim && t.state === "failed") list.push([tr("Standing claim"), tr("Check the refusal and your eligibility. No payment is confirmed.")]);
+  if (rec.incomplete) list.push([tr("Proposal"), tr("This record doesn't identify the proposed change.")]);
   if (network) {
     if (t.state === "failed" && t.block && t.result?.ok === false && t.result.code === "0x2208") {
-      list.push(["Proposal", "The proposal was already closed.", "Check the proposal status to see how it ended."]);
+      list.push([tr("Proposal"), tr("The proposal was already closed."), tr("Check the proposal status to see how it ended.")]);
     } else if (rec.type === "0x0108") {
       const action = t.op.action;
       if (action.type !== "main_stage_set" || action.decision === undefined) {
-        list.push(["Action", "This record names the action only.", "Read the full proposal to check the change."]);
+        list.push([tr("Action"), tr("This record names the action only."), tr("Read the full proposal to check the change.")]);
       } else if (action.decision === null) {
-        list.push(["Action", "The proposal asks to clear the Main Stage."]);
+        list.push([tr("Action"), tr("The proposal asks to clear the Main Stage.")]);
       }
     } else {
-      list.push(["Outcome", "Check the proposal status to see whether the change took effect."]);
+      list.push([tr("Outcome"), tr("Check the proposal status to see whether the change took effect.")]);
     }
   }
   if ((claim || network || missingClaim) && Number.isInteger(rules) && rules > 0 && rules < 19) {
-    list.push(["Availability", "The current chain rules don't allow this action."]);
+    list.push([tr("Availability"), tr("The current chain rules don't allow this action.")]);
   }
   return list;
 }
@@ -1248,9 +1249,9 @@ function batchFacts(t, f, op, stage, C) {
         !quantity(bid.quantity) || bid.quantity === "0" || proof?.index !== i ||
         proof.fillId !== objectId(t.id, i, 0x1421)) return null;
     seen.add(bid.orderRef);
-    facts.push([`Bid ${i + 1} of ${n}`, h("span.mono", bid.orderRef)]);
+    facts.push([tr`Bid ${i + 1} of ${n}`, h("span.mono", bid.orderRef)]);
     if (proof.outcome === null) {
-      facts.push(["Settlement", "No clearing record here. No purchase, refund or skipped bid confirmed."]);
+      facts.push([tr("Settlement"), tr("No clearing record here. No purchase, refund or skipped bid confirmed.")]);
       continue;
     }
     if (!checkedBid(f, proof.outcome, bid, f.row.signer.address, true, op)) return null;
@@ -1264,22 +1265,22 @@ function batchFacts(t, f, op, stage, C) {
 function marketRows(t, f, C) {
   if (!["0x140d", "0x140e", "0x1420", "0x1421"].includes(t.kind)) return [];
   const cancel = t.kind === "0x140d" || t.kind === "0x1420";
-  const label = cancel ? "Cancellation" : "Settlement";
+  const label = cancel ? tr("Cancellation") : tr("Settlement");
   if (!["in_block", "final"].includes(t.state) || t.result?.ok !== true) {
-    const reason = t.state === "replaced" ? "Another transaction used this number."
-      : t.state === "failed" ? "This attempt failed. Check the fee above."
-        : "No result on the current chain.";
-    return [[label, `${reason} No sale or release is confirmed here.`]];
+    const reason = t.state === "replaced" ? tr("Another transaction used this number.")
+      : t.state === "failed" ? tr("This attempt failed. Check the fee above.")
+        : tr("No result on the current chain.");
+    return [[label, tr`${reason} No sale or release is confirmed here.`]];
   }
   const stage = t.state === "final" ? "Final." : "In this block. It can still change.";
   if (t.kind === "0x140d") {
-    const rows = [[label, `${stage} Cancelling a listing is separate from returning a buyer's bid. Check the bid's own record.`]];
+    const rows = [[label, tr`${stage} Cancelling a listing is separate from returning a buyer's bid. Check the bid's own record.`]];
     const entries = t.op?.type === "order_cancel" && t.op.orders;
     if (Array.isArray(entries) && entries.length > 0 && entries.length <= 16 &&
         entries.every((e) => e?.form === "stored" && marketWord(e.order)) &&
         new Set(entries.map((e) => e.order)).size === entries.length) {
-      rows.push(["Stored listings", "A wallet can clear an expired listing or one invalidated by its maker's counter. The signer may not be the seller."]);
-      for (const e of entries) rows.push(["Listing cancelled", h("span.mono", e.order)]);
+      rows.push([tr("Stored listings"), tr("A wallet can clear an expired listing or one invalidated by its maker's counter. The signer may not be the seller.")]);
+      for (const e of entries) rows.push([tr("Listing cancelled"), h("span.mono", e.order)]);
     }
     return rows;
   }
@@ -1287,31 +1288,31 @@ function marketRows(t, f, C) {
     const op = marketRow(t, f);
     if (!marketWord(op?.maker) || !/^0x0{24}/.test(op.maker) || BigInt(op.maker) === 0n ||
         (f.row.principal === null && op.maker.slice(-40) !== t.from.slice(2)) ||
-        !quantity(op.counter) || BigInt(op.counter) >= (1n << 64n) - 1n) return [[label, "Cancellation details unavailable. No release confirmed."]];
-    return [[label, `${stage} The seller's order counter changed from ${op.counter} to ${BigInt(op.counter) + 1n}.`],
-      ["Maker wallet", h("span.mono", "0x" + op.maker.slice(-40))],
-      ["Locked items", "The counter change does not unlock items. Check the listing for a separate cancellation or expiry."]];
+        !quantity(op.counter) || BigInt(op.counter) >= (1n << 64n) - 1n) return [[label, tr("Cancellation details unavailable. No release confirmed.")]];
+    return [[label, tr`${stage} The seller's order counter changed from ${op.counter} to ${BigInt(op.counter) + 1n}.`],
+      [tr("Maker wallet"), h("span.mono", "0x" + op.maker.slice(-40))],
+      [tr("Locked items"), tr("The counter change does not unlock items. Check the listing for a separate cancellation or expiry.")]];
   }
   if (t.kind === "0x1421") {
     const op = marketRow(t, f);
     if (Array.isArray(op?.fills) && op.fills.length > 1) {
-      return batchFacts(t, f, op, stage, C) || [[label, "No matching sale result for this batch."]];
+      return batchFacts(t, f, op, stage, C) || [[label, tr("No matching sale result for this batch.")]];
     }
   }
   const result = clearedBid(t, f);
-  if (!result?.outcome) return [[label, "No matching sale result here. A bid alone confirms neither a purchase nor a refund."]];
+  if (!result?.outcome) return [[label, tr("No matching sale result here. A bid alone confirms neither a purchase nor a refund.")]];
   return saleFacts(result.outcome, stage, C);
 }
 
 function saleFacts(o, stage, C) {
-  const label = "Settlement";
+  const label = tr("Settlement");
   const money = (v) => `${exact(v)} ${C.unit}`;
   const sellers = o.from.flatMap((sale) => [["Seller", h("span.mono", sale.seller)],
     ["Listing filled", h("span.mono", sale.order)], ["Units sold", sale.units]]);
-  return [[label, `${stage} ${o.bought ? "Units went to the buyer at settlement." : "No units changed hands."} This does not show the current owner.`],
-    ["Buyer", h("span.mono", o.buyer)], ["Listing requested", h("span.mono", o.order)],
-    ["Units bought", o.units], ["Purchase price", money(o.paid), "The transaction fee is separate. This is not the seller's net payment."],
-    ["Bid returned", money(o.back)], ...sellers];
+  return [[label, tr`${stage} ${o.bought ? "Units went to the buyer at settlement." : "No units changed hands."} This does not show the current owner.`],
+    [tr("Buyer"), h("span.mono", o.buyer)], [tr("Listing requested"), h("span.mono", o.order)],
+    [tr("Units bought"), o.units], [tr("Purchase price"), money(o.paid), tr("The transaction fee is separate. This is not the seller's net payment.")],
+    [tr("Bid returned"), money(o.back)], ...sellers];
 }
 
 
@@ -1323,7 +1324,7 @@ export function paymentPlanAt(chain, listing, t) {
       !fullId(t.block?.root) || !t.block.final || chain?.state !== "live" ||
       chain.currency?.symbol !== unit || chain.currency?.decimals !== 18 ||
       !fullId(chain.network_id) || listing?.read?.network !== chain.network_id ||
-      !Array.isArray(data?.ops) || ![19, 20].includes(data.ruleVersion) ||
+      !Array.isArray(data?.ops) || !(Number.isInteger(data.ruleVersion) && data.ruleVersion >= 19) ||
       data.ruleVersion !== chain.rule_version || data.currencyAsset !== chain.currency.asset_id ||
       data.currencyAsset !== t.op.assetId || t.fee_asset !== data.currencyAsset) return null;
   const rec = txRecord(t);
@@ -1340,10 +1341,10 @@ export function paymentPlanAt(chain, listing, t) {
 }
 
 export function paymentDays(daily, text) {
-  if (typeof text !== "string" || text.length > 40 || daily <= 0n) return { problem: "Check the amount." };
+  if (typeof text !== "string" || text.length > 40 || daily <= 0n) return { problem: tr("Check the amount.") };
   const n = parseAmount(text);
   if (n.problem) return n;
-  if (n.units > 21n * 10n ** 27n) return { problem: "The amount exceeds the payment limit." };
+  if (n.units > 21n * 10n ** 27n) return { problem: tr("The amount exceeds the payment limit.") };
   return { amount: n.units, days: n.units / daily, remainder: n.units % daily };
 }
 
@@ -1363,25 +1364,25 @@ function reviewFunding(S, t) {
   };
   update();
   return h("section.card.payplan", h("details.why", { open: model.open, ontoggle: (e) => { model.open = e.target.open; } },
-    h("summary", "Plan a top-up"),
+    h("summary", tr("Plan a top-up")),
     h("p", exact(daily) + " " + unit + " per day"),
     h("div.payfields", h("label.field", h("span", "Amount to add in " + unit), h("input.input", {
       type: "text", maxlength: 40, inputmode: "decimal", autocomplete: "off", id: "topup-" + key, value: model.text,
       oninput: (e) => { model.text = e.target.value; update(); },
     }))), answer,
-    h("p", "Fees and the existing balance are excluded."),
-    h("p", "Only the original identity and wallet can add funds while the payment is active and no stop is pending."),
-    h("p", "Read-only estimate. You cannot send funds here.")),
-    plan.stop ? h("details.why", h("summary", "When would payments stop?"),
-      h("p", "Stopping can take several days. The stop date and any return to the original wallet depend on current funding and storage.")) : null,
-    plan.claim ? h("details.why", h("summary", "What can I claim?"),
+    h("p", tr("Fees and the existing balance are excluded.")),
+    h("p", tr("Only the original identity and wallet can add funds while the payment is active and no stop is pending.")),
+    h("p", tr("Read-only estimate. You cannot send funds here."))),
+    plan.stop ? h("details.why", h("summary", tr("When would payments stop?")),
+      h("p", tr("Stopping can take several days. The stop date and any return to the original wallet depend on current funding and storage."))) : null,
+    plan.claim ? h("details.why", h("summary", tr("What can I claim?")),
       h("p", [
         "A place can cover several days. You don’t request a specific day.",
         "Only the current UTC day can qualify. Available places are limited.",
         "Today and the previous six UTC days can qualify. A draw decides who can receive a payment.",
         "Only the previous seven UTC days can qualify. The daily budget is shared.",
       ][t.op.mode - 1]),
-      h("p", "Claims depend on membership and eligible days. Open a claim in this tab to check whether it names this payment.")) : null);
+      h("p", tr("Claims depend on membership and eligible days. Open a claim in this tab to check whether it names this payment."))) : null);
 }
 
 
@@ -1433,47 +1434,47 @@ export function custodyFieldsOf(t, d, id) {
 
 function custodyView(X, t, id) {
   if (t.state === "waiting_for_block" || !t.block)
-    return notHere("Custody request", "Waiting for a block", "An earlier result may have changed. Check again before trying to send anything.");
-  if (!t.result) return notHere("Custody request", "Result unavailable", "The block does not include a record of what happened here.");
+    return notHere(tr("Custody request"), tr("Waiting for a block"), tr("An earlier result may have changed. Check again before trying to send anything."));
+  if (!t.result) return notHere(tr("Custody request"), tr("Result unavailable"), tr("The block does not include a record of what happened here."));
   const d = X.custody?.[custodyKey(t)];
   const v = custodyFieldsOf(t, d, id);
-  if (!v) return d === undefined ? loading("Checking the receipt…") :
-    notHere("Custody request", "Receipt unavailable", "This validator could not match both records. Wait for them to agree before trying again.");
+  if (!v) return d === undefined ? loading(tr("Checking the receipt…")) :
+    notHere(tr("Custody request"), tr("Receipt unavailable"), tr("This validator could not match both records. Wait for them to agree before trying again."));
   const o = v.op, unit = currencyOfId(t.fee_asset);
   const facts = [];
   const identity = (label, value) => [label, h("span.mono", value)];
   let title, note;
   if (t.kind === "0x1464") {
-    title = v.ok ? "Group created" : "Group creation refused";
+    title = v.ok ? tr("Group created") : tr("Group creation refused");
     if (v.ok) note = "A report needs " + plural(Number(o.threshold), "approval") + ".";
-    facts.push(["Approvals requested", o.threshold]);
+    facts.push([tr("Approvals requested"), o.threshold]);
   } else {
-    facts.push(identity("Work ID", o.workId), ["Class", o.classIndex]);
+    facts.push(identity("Work ID", o.workId), [tr("Class"), o.classIndex]);
     if (t.kind === "0x1465") {
-      title = v.ok ? "Custody report recorded" : "Custody report refused";
-      if (v.ok) note = "A report alone cannot verify who holds the physical item.";
+      title = v.ok ? tr("Custody report recorded") : tr("Custody report refused");
+      if (v.ok) note = tr("A report alone cannot verify who holds the physical item.");
       const date = (ms) => Number(ms) <= 8640000000000000 ? new Date(Number(ms)).toISOString().replace("T", " ").replace("Z", " UTC") : "Time unavailable";
-      facts.push(["Serial", o.serial], ["Count reported", o.count], ["Audit time", date(o.auditMs)],
+      facts.push([tr("Serial"), o.serial], [tr("Count reported"), o.count], ["Audit time", date(o.auditMs)],
         ["Valid until", date(o.validUntilMs)], ["Approval deadline", date(o.approvalsUntilMs)], identity("Report hash", o.reportHash));
     } else {
-      title = v.ok ? "Seal opened" : "Seal opening refused";
-      if (v.ok) note = "This record does not confirm delivery.";
+      title = v.ok ? tr("Seal opened") : tr("Seal opening refused");
+      if (v.ok) note = tr("This record does not confirm delivery.");
     }
   }
   const state = t.block.final ? "Final" : "Not final";
   const fee = BigInt(t.fee).toLocaleString("en-US");
-  const technical = h("details.why", h("summary", "Technical details"),
-    dl([["Result code", h("span.mono", t.result.code)],
-      ["Exact fee in base units", h("span.mono", t.fee)],
-      ["Computation", plural(t.computation, "unit")],
+  const technical = h("details.why", h("summary", tr("Technical details")),
+    dl([[tr("Result code"), h("span.mono", t.result.code)],
+      [tr("Exact fee in base units"), h("span.mono", t.fee)],
+      [tr("Computation"), plural(t.computation, "unit")],
       identity("Transaction ID", id), identity("Block ID", t.block.root)], "wide"));
-  return h("div", hero({ label: "Custody request", tags: tag(state, t.block.final ? "final" : "partial"),
+  return h("div", hero({ label: tr("Custody request"), tags: tag(state, t.block.final ? "final" : "partial"),
     h1: title,
     lede: [note, t.block.final ? "" : "This block can change. Wait for it to be final."].filter(Boolean).join(" ") }),
     section({ name: v.ok ? "Details" : "Request details" }, dl([
-      ["Fee paid", unit ? exact(t.fee) + " " + unit : [fee, " ", h("span.baseunit", "base units")], unit ? null : "The receipt does not name the currency."],
+      [tr("Fee paid"), unit ? exact(t.fee) + " " + unit : [fee, " ", h("span.baseunit", tr("base units"))], unit ? null : tr("The receipt does not name the currency.")],
       ...facts, identity("Signing wallet", v.signer), identity("Identity", t.from),
-      ["Block", link(blockHref(t.block.height), fmt(t.block.height))],
+      [tr("Block"), link(blockHref(t.block.height), fmt(t.block.height))],
     ], "wide"), technical));
 }
 
@@ -1481,23 +1482,23 @@ function championFacts(t, rec) {
   if (!["0x1136", "0x1137"].includes(t.kind) || !t.block || rec.state.key === "lost" || !t.result) return [];
   const o = t.op, release = t.kind === "0x1137";
   if (!fullId(o?.champion) || o.type !== (release ? "champion_release" : "champion_list")) return [];
-  if (release) return [["Release", rec.state.done ? "Check the current champion record before relying on this release." :
-    "This request alone does not confirm a release."]];
+  if (release) return [[tr("Release"), rec.state.done ? tr("Check the current champion record before relying on this release.") :
+    tr("This request alone does not confirm a release.")]];
   if (![o.term, o.step].every(countInt)) return [];
-  return [["Key creation", "One step alone cannot confirm a finished key."]];
+  return [[tr("Key creation"), tr("One step alone cannot confirm a finished key.")]];
 }
 
 function txPage(S, A, id) {
   const t = ex(S).tx[id];
-  if (t === undefined) return wrap("Transaction", loading("Reading the transaction…"));
+  if (t === undefined) return wrap("Transaction", loading(tr("Reading the transaction…")));
   if (t === null) {
     const p = ex(S).pool[id];
     // unread yet, or a block holds it and the chain's read hasn't caught up
-    if (p === undefined || (p && ["in_block", "final", "failed"].includes(p.status))) return wrap("Transaction", loading("Reading the transaction…"));
+    if (p === undefined || (p && ["in_block", "final", "failed"].includes(p.status))) return wrap("Transaction", loading(tr("Reading the transaction…")));
     if (p && p.status === "pending") return wrap("Transaction", waitingPage(id, seenBlock(memo(S), id) ? waitNote(seenBlock(memo(S), id).until, pageNow(S), (ms) => `${hm(ms)} UTC`) : null));
     // the pool's route didn't answer (a 503, a timeout): not "not here"
-    if (p) return wrap("Transaction", notHere("Transaction", "This validator didn't answer.", "This page asks it again every few seconds."));
-    return wrap("Transaction", notHere("Transaction", "Not on this chain.", `No transaction here has ID ${short(id, 6, 4)}. Transfers waiting to go into a block show only on the computer that sent them.`));
+    if (p) return wrap("Transaction", notHere(tr("Transaction"), tr("This validator didn't answer."), tr("This page asks it again every few seconds.")));
+    return wrap("Transaction", notHere(tr("Transaction"), tr("Not on this chain."), tr`No transaction here has ID ${short(id, 6, 4)}. Transfers waiting to go into a block show only on the computer that sent them.`));
   }
   if (custodyKind(t)) return wrap("Transaction", custodyView(ex(S), t, id));
   // the record: what it did in plain words, who signed, its fee and where it is
@@ -1523,12 +1524,12 @@ function txPage(S, A, id) {
   const failed = t.state === "failed" || (t.result && !t.result.ok);
   const at = blk ? `on ${dayDate(dayOf(blk.time))} at ${hm(blk.time)} UTC` : null;
   const remark = after ? ` ${rec.state.note}`
-    : lost ? (waits ? " Only a block off the chain holds it, so it isn't on the chain yet." : " Only a block off the chain holds it.")
-    : failed && blk && (rec.network || rec.payment || rec.type === "0x0b15") ? " The request failed."
-    : failed && blk ? (transfer ? " It failed: the amount didn't move and its fee was charged." : " It failed: nothing changed and its fee was charged.")
-    : blk && !t.result ? " Its result wasn't recorded here."
-    : never ? " It was never in a block."
-    : !blk ? " It isn't in a block yet."
+    : lost ? (waits ? tr(" Only a block off the chain holds it, so it isn't on the chain yet.") : tr(" Only a block off the chain holds it."))
+    : failed && blk && (rec.network || rec.payment || rec.type === "0x0b15") ? tr(" The request failed.")
+    : failed && blk ? (transfer ? tr(" It failed: the amount didn't move and its fee was charged.") : tr(" It failed: nothing changed and its fee was charged."))
+    : blk && !t.result ? tr(" Its result wasn't recorded here.")
+    : never ? tr(" It was never in a block.")
+    : !blk ? tr(" It isn't in a block yet.")
     : rec.state.note ? ` ${rec.state.note}.` : null;
   // a transfer leads with its amount and says the record under it; any other
   // type leads with the record itself
@@ -1539,8 +1540,8 @@ function txPage(S, A, id) {
   const idLine = h("div.exid", h("span.label", "ID"), h("span.mono.ph-hide", short(t.id, 8, 6)), h("span.mono.ph-show", short(t.id, 6, 4)), copyLink(t.id, "the transaction's ID"));
   const fact = lost ? ["On the chain", waits ? "Not yet" : "No", waits ? "Waiting for a block" : null] : blk ? finalFact(S, settled, t.final_time, blk.time, t.final_eta, !!blk.safe) : null;
   const blkLink = () => (blk ? link(blockHref(lost ? blk.root : blk.height), fmt(blk.height)) : null);
-  const fig = h("figure.figure.chfig.hfig", h("div.chcard", h("div.rfhead", h("b", transfer ? `Transfer of ${unitOf(S, t)}` : rec.label)), transfer ? ["w", "m", "n"].map((z) => flowSvg(S, t, z)) : null,
-    facts(blk ? [lost ? "In a block off the chain" : "In block", blkLink(), `${hms(blk.time)} UTC`] : was ? ["In a block off the chain", link(blockHref(was.root), fmt(was.height)), null] : ["In block", never ? "Never" : "Not yet", never ? k[0] : "Waiting for a block"], was ? ["On the chain", "No", null] : fact)));
+  const fig = h("figure.figure.chfig.hfig", h("div.chcard", h("div.rfhead", h("b", transfer ? tr`Transfer of ${unitOf(S, t)}` : rec.label)), transfer ? ["w", "m", "n"].map((z) => flowSvg(S, t, z)) : null,
+    facts(blk ? [lost ? tr("In a block off the chain") : tr("In block"), blkLink(), tr`${hms(blk.time)} UTC`] : was ? [tr("In a block off the chain"), link(blockHref(was.root), fmt(was.height)), null] : [tr("In block"), never ? tr("Never") : tr("Not yet"), never ? k[0] : tr("Waiting for a block")], was ? [tr("On the chain"), tr("No"), null] : fact)));
   const top = hero({ label: rec.label, tags: tag(k[0], k[1], k[2]), h1, lede: lede.length ? lede : null, under: idLine, fig });
   // the result in the chain's own words, where its block's execution recorded
   // it; a refusal in the record's words (the node's say "transfer")
@@ -1553,29 +1554,29 @@ function txPage(S, A, id) {
     : never ? [unrec(k[0]), rec.refusal || never] : [unrec("Not in a block yet"), null];
   const pos = blk ? (blk.of > 1 ? `The ${nth(blk.position)} of its ${plural(blk.of, "transaction")}` : "Its only transaction") : null;
   const details = section({ name: "Details" }, dl([
-    ["Result", res[0], res[1]],
-    ["Signed", partsNodes(rec.signer, { ...C, full: true, lower: true })],
+    [tr("Result"), res[0], res[1]],
+    [tr("Signed"), partsNodes(rec.signer, { ...C, full: true, lower: true })],
     ["ID", h("span.mono", t.id)],
-    ["Fee", feeDetail(rec), rec.fee.most],
+    [tr("Fee"), feeDetail(rec), rec.fee.most],
     ...receiptFacts(t, rec, S.chain?.rule_version),
     ...championFacts(t, rec),
     ...paymentFacts(t, rec),
-    rec.fee.by ? ["Fee paid by", partsNodes(rec.fee.by.who, { ...C, full: true }), rec.fee.by.words] : null,
-    rec.held ? ["Held", rec.held] : null,
+    rec.fee.by ? [tr("Fee paid by"), partsNodes(rec.fee.by.who, { ...C, full: true }), rec.fee.by.words] : null,
+    rec.held ? [tr("Held"), rec.held] : null,
     // a batch's payments, each its recipient, amount and whether it waits for its claim
     ...batchPayments(t, C).map((p, i) => [`Payment ${i + 1}`, partsNodes([p.who], { ...C, full: true }), [p.amount, p.held ? `. ${p.held}` : ""]]),
     rec.made ? [rec.made.label, h("a", { href: rec.made.href, "data-nav": "" }, rec.made.words), h("span.mono", short(rec.made.id))] : null,
     // the page it made, where its family's record names one (records.js pageLink)
     rec.link ? [rec.link.label, h("a", { href: rec.link.href, "data-nav": "" }, rec.link.words)] : null,
-    t.computation != null ? ["Computation", plural(t.computation, "unit"),
-      t.kind === "0x1421" ? "Work and fees cover the whole transaction, including attempted bids." : null] : null,
+    t.computation != null ? [tr("Computation"), plural(t.computation, "unit"),
+      t.kind === "0x1421" ? tr("Work and fees cover the whole transaction, including attempted bids.") : null] : null,
     transfer ? ["To", whoFull(S, t.to, ownSide(t, "in"))] : null,
     ...(rec.payment ? [] : linkRows(t, C)),
-    outcome ? ["Outcome", outcome] : null,
+    outcome ? [tr("Outcome"), outcome] : null,
     ...marketRows(t, f, C),
-    ["Block", blk ? blkLink() : was ? link(blockHref(was.root), fmt(was.height)) : never ? "Never" : "Not yet", lost || was ? "Off the chain" : pos],
-    appr && appr.approved ? ["Approved with", appr.approved] : null,
-    appr && appr.added ? ["New signers", appr.added] : null,
+    [tr("Block"), blk ? blkLink() : was ? link(blockHref(was.root), fmt(was.height)) : never ? tr("Never") : tr("Not yet"), lost || was ? tr("Off the chain") : pos],
+    appr && appr.approved ? [tr("Approved with"), appr.approved] : null,
+    appr && appr.added ? [tr("New signers"), appr.added] : null,
   ], "wide"));
   // an AI provider's change: the listing or the serving keys it set
   const pa = providerOf(t);
@@ -1614,7 +1615,7 @@ export const OP_LINKS = [
 function linkRows(t, C) {
   const rows = [];
   const a = t.kind === "transfer" && t.asset ? assetOf(t.asset) : null;
-  if (a && !a.currency) rows.push(["Asset", link(assetHref(a.id), a.named === false ? short(a.id) : a.sym), [h("span.mono", a.id), a.note ? [h("br"), COMMUNITY] : null]]);
+  if (a && !a.currency) rows.push([tr("Asset"), link(assetHref(a.id), a.named === false ? short(a.id) : a.sym), [h("span.mono", a.id), a.note ? [h("br"), COMMUNITY] : null]]);
   const o = t.op && typeof t.op === "object" ? t.op : null;
   // a batch payment pays only in the chain's currency (rule version 18), so
   // its asset is no object of its own to open
@@ -1635,9 +1636,9 @@ function linkRows(t, C) {
 // `note`: where this page saw it in a block that wasn't kept, that said.
 function waitingPage(id, note) {
   const idLine = h("div.exid", h("span.label", "ID"), h("span.mono.ph-hide", short(id, 8, 6)), h("span.mono.ph-show", short(id, 6, 4)), copyLink(id, "the transaction's ID"));
-  const fig = h("figure.figure.chfig.hfig", h("div.chcard", h("div.rfhead", h("b", "Transaction")), facts(["In block", "Not yet", "Waiting for a block"])));
-  return hero({ label: "Transaction", tags: tag("Waiting for a block"), h1: "Waiting for a block.",
-    lede: note ? `${note} This validator has it. Once a block takes it, this page shows what it did.` : "This validator has it. Once a block takes it, this page shows what it did.", under: idLine, fig });
+  const fig = h("figure.figure.chfig.hfig", h("div.chcard", h("div.rfhead", h("b", tr("Transaction"))), facts([tr("In block"), tr("Not yet"), tr("Waiting for a block")])));
+  return hero({ label: tr("Transaction"), tags: tag("Waiting for a block"), h1: tr("Waiting for a block."),
+    lede: note ? tr`${note} This validator has it. Once a block takes it, this page shows what it did.` : tr("This validator has it. Once a block takes it, this page shows what it did."), under: idLine, fig });
 }
 
 // ---------------------------------------------------------------- an account
@@ -1647,7 +1648,7 @@ function holdsSvg(S, v, size) {
   const aw = vest === 0n ? W : Math.max(6, Math.min(W - 9, Number((BigInt(W) * 1000n * av) / tot) / 1000));
   const unit = v.currency || cur(S);
   // vesting only where there is any: a holder's bar is its balance alone
-  return s("svg", { class: `exfig fig-${size}`, viewBox: `0 0 ${W} ${vest > 0n ? 62 : 38}`, role: "img", "aria-label": vest > 0n ? `Balance ${amount(v.available)}, vesting ${amount(v.vesting)} ${unit}.` : `Balance ${amount(v.available)} ${unit}, nothing vesting.` },
+  return s("svg", { class: `exfig fig-${size}`, viewBox: `0 0 ${W} ${vest > 0n ? 62 : 38}`, role: "img", "aria-label": vest > 0n ? tr`Balance ${amount(v.available)}, vesting ${amount(v.vesting)} ${unit}.` : tr`Balance ${amount(v.available)} ${unit}, nothing vesting.` },
     s("text", { class: "exb-t", x: 0, y: 12 }, "Balance"), s("text", { class: "exb-n", x: 0, y: 32 }, amount(v.available)),
     vest > 0n ? [s("text", { class: "exb-t", x: W, y: 12, "text-anchor": "end" }, "Vesting"), s("text", { class: "exb-n", x: W, y: 32, "text-anchor": "end" }, amount(v.vesting))] : null,
     vest > 0n ? (av > 0n ? [s("rect", { class: "exb-av", x: 0, y: 44, width: aw.toFixed(1), height: 16, rx: 3 }), s("rect", { class: "exb-vest", x: (aw + 3).toFixed(1), y: 44.6, width: (W - aw - 3.6).toFixed(1), height: 14.8, rx: 3 })]
@@ -1692,7 +1693,7 @@ function earnedSvg(list, size) {
     kids.push(s("text", { class: "exd-t", x: cx.toFixed(1), y: base + 18, "text-anchor": "middle" }, dayDate(x.day).slice(0, 3)));
   });
   const words = (x) => (x.state === "paid" ? amount(x.total.toString()) : x.state === "open" ? "today not paid yet" : x.state === "unsettled" ? "nothing yet" : x.state === "lump" ? `paid with ${dayDate(x.with)}` : x.state === "unrecorded" ? "not recorded" : x.state === "before" ? "before the chain" : "nothing");
-  return s("svg", { class: `exfig fig-${size}`, viewBox: `0 0 ${W} 114`, role: "img", "aria-label": `Earned each day from ${dayDate(list[0].day)}: ${list.map(words).join(", ")}.` }, kids);
+  return s("svg", { class: `exfig fig-${size}`, viewBox: `0 0 ${W} 114`, role: "img", "aria-label": tr`Earned each day from ${dayDate(list[0].day)}: ${list.map(words).join(", ")}.` }, kids);
 }
 
 // An account's last transfers read, oldest to newest: what each moved in
@@ -1715,7 +1716,7 @@ function lastMovesSvg(rows, size) {
   const when = (t) => (dayOf(t.time) === dayOf(list[list.length - 1].time) ? `${hm(t.time)} UTC` : `${dayDate(dayOf(t.time)).slice(4)} ${hm(t.time)}`);
   if (list.length > 1) kids.push(s("text", { class: "exd-t", x: x0.toFixed(1), y: mid + half + 18 }, when(list[0])), s("text", { class: "exd-t", x: W, y: mid + half + 18, "text-anchor": "end" }, when(list[list.length - 1])));
   const words = (t) => `${moved(t) ? (t.dir === "in" ? "in" : "out") : "nothing moved"} ${amount(t.amount)} on ${dayDate(dayOf(t.time))}`;
-  return s("svg", { class: `exfig fig-${size}`, viewBox: `0 0 ${W} ${mid + half + 24}`, role: "img", "aria-label": `Its last ${plural(list.length, "transfer")}, oldest first: ${list.map(words).join("; ")}.` }, kids);
+  return s("svg", { class: `exfig fig-${size}`, viewBox: `0 0 ${W} ${mid + half + 24}`, role: "img", "aria-label": tr`Its last ${plural(list.length, "transfer")}, oldest first: ${list.map(words).join("; ")}.` }, kids);
 }
 
 // What moved in and out of an account each of its last seven days, from
@@ -1753,7 +1754,7 @@ function movedSvg(list, size) {
     kids.push(s("text", { class: "exd-t", x: cx.toFixed(1), y: mid + half + 18, "text-anchor": "middle" }, dayDate(x.day).slice(0, 3)));
   });
   const words = (x) => `${dayDate(x.day)} in ${amount(x.in.toString())}, out ${amount(x.out.toString())}`;
-  return s("svg", { class: `exfig fig-${size}`, viewBox: `0 0 ${W} ${mid + half + 24}`, role: "img", "aria-label": `In and out each day: ${list.map(words).join("; ")}.` }, kids);
+  return s("svg", { class: `exfig fig-${size}`, viewBox: `0 0 ${W} ${mid + half + 24}`, role: "img", "aria-label": tr`In and out each day: ${list.map(words).join("; ")}.` }, kids);
 }
 
 // The account's days on the chain's lists of validators, in a sentence.
@@ -1763,8 +1764,8 @@ export function listWords(V) {
   const on = days.filter((x) => x.on), off = days.filter((x) => !x.on);
   const from = dayDate(days[0].day);
   const keep = "The chain keeps its lists for about a week.";
-  if (!off.length) return `On the list of validators every day from ${from}. ${keep}`;
-  if (!on.length) return `Not on the list of validators on any day from ${from}. ${keep}`;
+  if (!off.length) return tr`On the list of validators every day from ${from}. ${keep}`;
+  if (!on.length) return tr`Not on the list of validators on any day from ${from}. ${keep}`;
   return `On the list of validators ${on.length} of the ${days.length} days from ${from}; not on ${off.length === 1 ? dayDate(off[0].day) : `${off.length} of them`}. ${keep}`;
 }
 
@@ -1797,7 +1798,7 @@ export function validatingSince(v, today) {
 const acctWord = (S, id) => {
   if (!isIdentity(id)) return "wallet";
   const n = S ? ex(S).names[String(id).toLowerCase()] : null;
-  return n && n.kind === "identity" ? "identity" : n && n.kind === "shared" ? "shared wallet" : "ID";
+  return n && n.kind === "identity" ? tr("identity") : n && n.kind === "shared" ? "shared wallet" : "ID";
 };
 const AcctWord = (S, id) => { const w = acctWord(S, id); return w === "ID" ? w : w.charAt(0).toUpperCase() + w.slice(1); };
 
@@ -1805,8 +1806,8 @@ function accountPage(S, A, id) {
   const X = ex(S), v = X.account[id];
   const w = acctWord(S, id), W = AcctWord(S, id);
   const named = `${W} ${short(id)}`;
-  if (v === undefined) return wrap(named, loading(`Reading the ${w}…`));
-  if (v === null) return wrap(named, notHere(W, "Not on this chain.", `This validator knows no ${w} ${short(id)}.`));
+  if (v === undefined) return wrap(named, loading(tr`Reading the ${w}…`));
+  if (v === null) return wrap(named, notHere(W, tr("Not on this chain."), tr`This validator knows no ${w} ${short(id)}.`));
   const today = chainToday(S.chain);
   const own = isMine(S, v.account, v.own);
   const V = v.validator;
@@ -1817,9 +1818,9 @@ function accountPage(S, A, id) {
   const since = !onToday ? null : V.since_day != null ? { day: V.since_day, days: today - V.since_day + 1, atLeast: false } : validatingSince(v, today);
   const sinceW = !since ? "validating" : since.atLeast ? `validating for ${plural(since.days, "day")} or more` : `validating since ${dayDate(since.day)}`;
   const keysW = listed.length ? `, with ${plural(listed.length, "key")} on today's list` : "";
-  const lede = onToday ? (own ? `Your ${w}, ${sinceW}${keysW}.` : `${cap(sinceW)}${keysW}.`)
+  const lede = onToday ? (own ? tr`Your ${w}, ${sinceW}${keysW}.` : `${cap(sinceW)}${keysW}.`)
     : V && V.authorized ? `${own ? `Your ${w}. ` : ""}Its keys are authorized, but it isn't on today's list of validators.`
-    : own ? `Your ${w}. It isn't a validator.` : "It isn't a validator.";
+    : own ? tr`Your ${w}. It isn't a validator.` : tr("It isn't a validator.");
   const faults = (v.faults || []).length;
   const tags = [onToday ? tag("Validator", "final") : V && V.authorized ? tag("Not on today's list") : null, own ? tag("You", "you") : null,
     faults ? h("a.tag.urgent", { href: "#faults", "data-nav": "" }, plural(faults, "fault")) : null];
@@ -1841,11 +1842,11 @@ function accountFigure(S, v, today) {
   // the node's sums from its ledger, from its first day (null: every day)
   const T = v.totals, todayRow = (v.days || []).find((x) => x.day === today);
   return h("figure.figure.chfig.hfig", h("div.chcard",
-    h("div.rfhead", h("b", "What it holds"), h("span.rfkey", v.as_of && v.as_of.final === false ? [tag("Not final", "partial exnf"), " ", unit] : unit)),
+    h("div.rfhead", h("b", tr("What it holds")), h("span.rfkey", v.as_of && v.as_of.final === false ? [tag("Not final", "partial exnf"), " ", unit] : unit)),
     ["w", "m", "n"].map((z) => holdsSvg(S, v, z)),
-    list ? [h("div.excard-sep"), h("div.rfhead", h("b", "Earned each day"), h("span.rfkey", "Paid the day after")), ["w", "m", "n"].map((z) => earnedSvg(list, z)),
-      facts([T.from_day != null ? [h("span.ph-hide", `Earned since ${dayDate(T.from_day)}`), h("span.ph-show", `Earned since ${dayDate(T.from_day).slice(4)}`)] : "Earned in all", amount(T.earned)], ["Blocks made", fmt(T.blocks), todayRow && todayRow.blocks != null ? `${fmt(todayRow.blocks)} today` : null])] : null,
-    rows.length ? [h("div.excard-sep"), h("div.rfhead", h("b", moves ? "In and out each day" : `Its last ${plural(Math.min(rows.length, LAST_MOVES), "transfer")}`), h("ul.chlegend.exmlegend", h("li", h("i.chsw.exm-in"), "In"), h("li", h("i.chsw.exm-out"), "Out"))),
+    list ? [h("div.excard-sep"), h("div.rfhead", h("b", tr("Earned each day")), h("span.rfkey", tr("Paid the day after"))), ["w", "m", "n"].map((z) => earnedSvg(list, z)),
+      facts([T.from_day != null ? [h("span.ph-hide", tr`Earned since ${dayDate(T.from_day)}`), h("span.ph-show", tr`Earned since ${dayDate(T.from_day).slice(4)}`)] : tr("Earned in all"), amount(T.earned)], [tr("Blocks made"), fmt(T.blocks), todayRow && todayRow.blocks != null ? tr`${fmt(todayRow.blocks)} today` : null])] : null,
+    rows.length ? [h("div.excard-sep"), h("div.rfhead", h("b", moves ? tr("In and out each day") : tr`Its last ${plural(Math.min(rows.length, LAST_MOVES), "transfer")}`), h("ul.chlegend.exmlegend", h("li", h("i.chsw.exm-in"), "In"), h("li", h("i.chsw.exm-out"), tr("Out")))),
       ["w", "m", "n"].map((z) => (moves ? movedSvg(moves, z) : lastMovesSvg(rows, z)))] : null));
 }
 
@@ -1863,13 +1864,13 @@ function awardsSection(S, A, v, today) {
     : x.awards_recorded === false ? unrec() : unrec("–"));
   const X = ex(S), every = X.allDays === acct;
   const shown = every ? days : days.slice(0, DAYS_SHOWN);
-  return section({ name: "Awards by day", link: h("a.exlink", { href: "/awards/network", "data-nav": "" }, "Network awards", icon("arrow", "gi")) }, table(
-    [["Day"], ["Blocks", "num"], ["For blocks", "num ph-hide"], ["For votes", "num ph-hide"], ["Earned", "num"]],
+  return section({ name: "Awards by day", link: h("a.exlink", { href: "/awards/network", "data-nav": "" }, tr("Network awards"), icon("arrow", "gi")) }, table(
+    [[tr("Day")], [tr("Blocks"), "num"], [tr("For blocks"), "num ph-hide"], [tr("For votes"), "num ph-hide"], [tr("Earned"), "num"]],
     shown.map((x) => lineOr(() => [link(`/awards/network/${x.day}`, dayDate(x.day)),
       x.blocks == null ? unrec("–") : x.blocks > 0 ? link(dayBlocksHref(S, x.day, acct), fmt(x.blocks)) : "0",
       x.award ? amount(x.award.blocks_part) : "", x.award ? amount(x.award.votes_part) : "", earned(x)], () => unreadRow(link(`/awards/network/${x.day}`, dayDate(x.day)), 5))),
     `The ${acctWord(S, v.account)}'s awards by day, newest first`),
-  days.length > shown.length ? button(`Show all ${days.length} days`, () => { X.allDays = acct; if (A) A.rerender(); }) : null);
+  days.length > shown.length ? button(tr`Show all ${days.length} days`, () => { X.allDays = acct; if (A) A.rerender(); }) : null);
 }
 
 // An account's transfers as read: every row seen, newest first.
@@ -1883,10 +1884,10 @@ function stateCell(rec) {
 }
 function transfersSection(S, A, id) {
   const X = ex(S), page = X.transfers[id];
-  if (page === undefined) return section({ name: "Transfers" }, h("p.cap.exempty", "Reading the transfers…"));
+  if (page === undefined) return section({ name: "Transfers" }, h("p.cap.exempty", tr("Reading the transfers…")));
   const rows = transferRows(X, id);
   const more = X.olderDone && X.olderDone[id] !== undefined ? X.olderDone[id] : !!(page && page.more);
-  if (!rows.length && !more) return section({ name: "Transfers", count: 0 }, h("p.cap.exempty", "No transfers sent or received."));
+  if (!rows.length && !more) return section({ name: "Transfers", count: 0 }, h("p.cap.exempty", tr("No transfers sent or received.")));
   // where the next page starts: where the node says its last page ended
   // (it leaves other assets' transfers out, so that may be past the last
   // row), else the last row
@@ -1908,14 +1909,14 @@ function transfersSection(S, A, id) {
   const own = X.account[id] ? X.account[id].own : null;
   const ctx = { ...C, mine: (a, o) => (same(a, acct) ? isMine(S, a, own) : C.mine(a, o)) };
   // none of the currency's among the newest, others' on top: say so, and page on
-  if (!rows.length) return section({ name: "Transfers" }, h("p.cap.exempty", `No ${cur(S)} transfers among the newest. Older ones may follow.`), button("Show more", showMore));
+  if (!rows.length) return section({ name: "Transfers" }, h("p.cap.exempty", tr`No ${cur(S)} transfers among the newest. Older ones may follow.`), button(tr("Show more"), showMore));
   return section({ name: "Transfers", count: more ? null : rows.length }, table(
-    [["When (UTC)"], ["What happened"], ["Block", "ph-hide"], ["Fee", "num ph-hide"], ["State", "num"]],
+    [[tr("When (UTC)")], [tr("What happened")], [tr("Block"), "ph-hide"], [tr("Fee"), "num ph-hide"], [tr("State"), "num"]],
     rows.map((t, i) => lineOr(() => {
       const rec = transferRecord(t, acct, ctx);
       // a batch's one fee on its first row (its rows come together), "–" on the rest
       const feeHere = !(t.batch_of > 1) || !rows.slice(0, i).some((r) => r.id === t.id);
-      const why = rec.refusal || rec.note || rec.held || (rec.fee.by ? `Fee paid by ${short(rec.fee.by.who[0].acct)}.` : null);
+      const why = rec.refusal || rec.note || rec.held || (rec.fee.by ? tr`Fee paid by ${short(rec.fee.by.who[0].acct)}.` : null);
       return [h("a.exwhen", { href: txHref(t.id), "data-nav": "" }, [h("span.ph-hide", `${dayDate(dayOf(t.time))}, ${hm(t.time)}`), h("span.ph-show", `${dayDate(dayOf(t.time)).slice(4)} ${hm(t.time)}`)]),
         h("span.exrec", partsNodes(rec.words, ctx), why ? h("small", why) : null),
         t.height != null ? link(blockHref(t.height), fmt(t.height)) : unrec(rec.never ? "Never" : "Not yet"),
@@ -1923,7 +1924,7 @@ function transfersSection(S, A, id) {
         t.dir === "in" || t.fee == null || !feeHere ? unrec("–") : feeAmount(t.fee), stateCell(rec)];
     }, () => unreadRow(lineOr(() => h("a.exwhen", { href: txHref(t.id), "data-nav": "" }, `${dayDate(dayOf(t.time))}, ${hm(t.time)}`), () => unrec("–")), 5))),
     `The ${acctWord(S, id)}'s transfers, newest first`),
-  more ? button("Show more", showMore) : null);
+  more ? button(tr("Show more"), showMore) : null);
 }
 
 // ---------------------------------------------------------------- came back unclaimed
@@ -1942,8 +1943,8 @@ function backSection(S, A, id, own) {
   if (!backShown(S, id)) return null;
   const X = ex(S), page = (X.back || {})[id];
   const name = own ? "Came back to you" : "Came back unclaimed";
-  if (page === undefined) return section({ name }, h("p.cap.exempty", "Reading what came back…"));
-  if (page === null) return section({ name }, h("p.cap.exempty", "This validator doesn't say which held transfers came back, so none show here."));
+  if (page === undefined) return section({ name }, h("p.cap.exempty", tr("Reading what came back…")));
+  if (page === null) return section({ name }, h("p.cap.exempty", tr("This validator doesn't say which held transfers came back, so none show here.")));
   const older = (X.backOlder || (X.backOlder = {}))[id];
   const rows = [...(page.returns || []), ...(older ? older.returns : [])];
   const more = older ? older.more : !!page.more;
@@ -1957,18 +1958,18 @@ function backSection(S, A, id, own) {
   };
   const C = recCtx(S);
   if (!rows.length) {
-    return section({ name, count: more ? null : 0 }, h("p.cap.exempty", more ? "None among its latest transactions." : "No transfer it sent came back unclaimed."), more ? button("Show older", showMore) : null);
+    return section({ name, count: more ? null : 0 }, h("p.cap.exempty", more ? tr("None among its latest transactions.") : tr("No transfer it sent came back unclaimed.")), more ? button(tr("Show older"), showMore) : null);
   }
   return section({ name, count: more ? null : rows.length }, table(
-    [["When (UTC)"], ["What happened"], ["Block", "ph-hide"]],
+    [[tr("When (UTC)")], [tr("What happened")], [tr("Block"), "ph-hide"]],
     rows.map((r) => {
       const rec = returnRecord(r, C);
       return [h("span.exwhen", [h("span.ph-hide", `${dayDate(dayOf(r.at))}, ${hm(r.at)}`), h("span.ph-show", `${dayDate(dayOf(r.at)).slice(4)} ${hm(r.at)}`)]),
-        h("span.exrec", partsNodes(rec.words, C), h("small", link(txHref(rec.tx), "The transfer it was"))),
+        h("span.exrec", partsNodes(rec.words, C), h("small", link(txHref(rec.tx), tr("The transfer it was")))),
         link(blockHref(r.height), fmt(r.height))];
     }),
     `Held transfers the ${acctWord(S, id)} sent that came back unclaimed, newest first`),
-  more ? button("Show older", showMore) : null);
+  more ? button(tr("Show older"), showMore) : null);
 }
 
 function keysSection(S, v) {
@@ -1976,9 +1977,9 @@ function keysSection(S, v) {
   if (!keys.length) return null;
   const lw = listWords(v.validator);
   return section({ name: "Keys", count: keys.length, id: "keys" }, table(
-    [["Key"], ["On today's list", "ph-hide"], ["Share", "num"], ["Blocks today", "num"], ["Votes today", "num"]],
+    [[tr("Key")], [tr("On today's list"), "ph-hide"], [tr("Share"), "num"], [tr("Blocks today"), "num"], [tr("Votes today"), "num"]],
     // this computer's key by the name it gave it; the account's others on other computers
-    keys.map((k) => [k.own ? "mine" : null, [k.key_code ? keycode(k.key_code) : unrec("Code not known"), k.own ? h("span.exdim.exthis", k.name || "This computer") : v.own ? h("span.exdim.exthis", "Another computer") : null],
+    keys.map((k) => [k.own ? "mine" : null, [k.key_code ? keycode(k.key_code) : unrec("Code not known"), k.own ? h("span.exdim.exthis", k.name || tr("This computer")) : v.own ? h("span.exdim.exthis", tr("Another computer")) : null],
       lineOr(() => (units(k.weight) > 0n ? okMark("Yes") : unrec("No")), () => unrec(UNREAD)), share(k.share), fmt(k.blocks), fmt(k.votes)]),
     `The ${acctWord(S, v.account)}'s keys`), lw ? h("p.cap.exnote", lw) : null);
 }
@@ -1988,8 +1989,8 @@ function faultsSection(S, v) {
   const f = v.faults || [];
   if (!f.length) return null;
   return section({ name: "Faults", count: f.length, id: "faults" }, table(
-    [["Day"], ["Key", "ph-hide"], ["Fault"], ["Evidence", "num"]],
+    [[tr("Day")], [tr("Key"), "ph-hide"], [tr("Fault")], [tr("Evidence"), "num"]],
     f.map((x) => [link(dayBlocksHref(S, x.day), dayDate(x.day)), x.key ? keycode(x.key) : unrec(), FAULT[x.kind] || x.kind, link(blockHref(x.evidence_height), fmt(x.evidence_height))]),
     `Faults the chain recorded against the ${acctWord(S, v.account)}`),
-  h("p.cap.exnote", `A copy of a key on a second computer can sign twice. The chain's current rules record it but don't exclude the ${acctWord(S, v.account)}.`));
+  h("p.cap.exnote", tr`A copy of a key on a second computer can sign twice. The chain's current rules record it but don't exclude the ${acctWord(S, v.account)}.`));
 }

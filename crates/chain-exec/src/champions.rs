@@ -249,7 +249,7 @@ impl ChampionTerms {
         self.own_champion
             && self.term_key != 0
             && matches!(mode, 0 | 3)
-            && matches!(rules.version, 19 | 20)
+            && matches!(rules.joint_version(), 19 | 20)
             && rules.joint_19()
     }
 

@@ -1,6 +1,6 @@
 [package]
 name = "chain-tx"
-version = "0.31.18"
+version = "0.31.21"
 description = "The 6529 chain's signed transaction envelope: canonical encoding, EIP-712 hashing and txId, the operation schemas, the stateless admission checks, and secp256k1, Ed25519 (ZIP-215) and P-256 (keyTypes 5 and 6, passkeys) signatures with batch verification. Deterministic, no I/O, no clock"
 edition.workspace = true
 rust-version.workspace = true

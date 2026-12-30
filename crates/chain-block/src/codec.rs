@@ -39,7 +39,8 @@ pub const BODY_ENCODING: u16 = 1;
 pub const BLOCK_VERSION: u16 = 1;
 
 /// The body sections (2.4). 1 to 6 are open in rule version 1 under their
-/// `sectionCap`; 7 to 12 are reserved and closed.
+/// `sectionCap`. Sections 7 to 12 are reserved on the first chain.
+/// The registered storage profile opens STORE_ATTACHMENT at 13.
 pub const SEC_CONTEXT: u16 = 1;
 pub const SEC_SYSTEM: u16 = 2;
 pub const SEC_VOTES: u16 = 3;

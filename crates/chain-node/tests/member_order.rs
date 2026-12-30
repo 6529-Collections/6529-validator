@@ -20,9 +20,9 @@ fn rules(v: u32) -> Rules {
             r.apply_params(&p).unwrap();
         }
     }
-    if v == 20 {
+    if v == chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION {
         r.currency_asset = ids::asset_6529();
-        r.min_tx_rule_version = 20;
+        r.min_tx_rule_version = chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
         r.issuance_start_day = 20_810;
     }
     r
@@ -103,7 +103,7 @@ fn signed(r: &Rules, i: u8, tip: u128) -> Tx {
 }
 #[test]
 fn signed_ballots_and_count_pages_compete_for_the_same_capacity() {
-    for v in [19, 20] {
+    for v in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
         let r = rules(v);
         for tips in [[1, 2, 3, 4, 5, 6], [6, 5, 4, 3, 2, 1], [3; 6]] {
             let mut m = Mempool::new(cfg(), Policy::from(&r), B1, B2);

@@ -1,3 +1,4 @@
+import { tr } from "./language.js";
 // Waiting for you (/transactions/waiting): what needs you, one action each:
 // payments to claim, requests to sign, proposals to approve, changes
 // waiting to apply, escrows with a deadline, NFTs sent to you, results
@@ -37,7 +38,7 @@ export function waitingItems(S, families = FAMILIES) {
 function item(it) {
   return h("li", h("a.txp-row", { href: it.route, "data-nav": "" },
     h("span.txp-i", icon("bell", "")),
-    h("span.txp-m", h("b", it.words), h("span.sub", `${it.count} waiting`)),
+    h("span.txp-m", h("b", it.words), h("span.sub", tr`${it.count} waiting`)),
     icon("arrow", "g chev")));
 }
 
@@ -50,15 +51,15 @@ export function waitingPage(S, A, families = FAMILIES) {
     : c && (c.state === "off" || c.state === "stopped") ? "The 6529 chain isn't running on this computer now." : null;
   // "Nothing waits for you" only once every read answered
   const body = off ? h("p.cap", off)
-    : [items.length ? h("ul.card.txp-list", items.map(item)) : reads.pending || reads.failed ? null : h("p.cap", "Nothing waits for you."),
-      reads.pending ? h("p.loading", "Reading what waits for you…") : null,
-      reads.failed ? h("p.cap", "This validator didn't answer for some of these. It asks again in a minute.") : null];
+    : [items.length ? h("ul.card.txp-list", items.map(item)) : reads.pending || reads.failed ? null : h("p.cap", tr("Nothing waits for you.")),
+      reads.pending ? h("p.loading", tr("Reading what waits for you…")) : null,
+      reads.failed ? h("p.cap", tr("This validator didn't answer for some of these. It asks again in a minute.")) : null];
   return {
-    top: { on: "transactions", crumb: "Waiting for you" },
+    top: { on: "transactions", crumb: tr("Waiting for you") },
     main: h("main#main.anim", { tabindex: "-1" }, h("div.wrap", h("div.txp-head", { "data-answer": "" },
-      h("h1.display", "Waiting for you"),
-      h("p.lede", "What needs you on the 6529 chain, one action each.")), body)),
+      h("h1.display", tr("Waiting for you")),
+      h("p.lede", tr("What needs you on the 6529 chain, one action each."))), body)),
     tab: "transactions",
-    title: "Waiting for you",
+    title: tr("Waiting for you"),
   };
 }

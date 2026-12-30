@@ -19,7 +19,13 @@ pub const MOVE: u16 = 0x0b18;
 pub const FOLLOW: u16 = 0x0b19;
 
 pub fn enabled(r: &Rules) -> bool {
-    r.joint_19() && (OPEN..=MOVE).all(|op| r.runs(op, 1)) && !r.runs(FOLLOW, 1)
+    r.joint_19()
+        && (OPEN..=MOVE).all(|op| r.runs(op, 1))
+        // The dormant currency switch inherits the table but keeps FOLLOW closed.
+        && (!r.runs(FOLLOW, 1)
+            || crate::actions::active(r)
+            || (r.version == crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION
+                && !r.accepts_op(FOLLOW, 1)))
 }
 const MAX: u128 = 21_000_000_000_000_000_000_000_000_000;
 
@@ -169,6 +175,9 @@ pub fn frozen(b: &[u8]) -> Result<Version, Reject> {
 }
 
 pub fn check(code: u16, body: &Value, h: &TxHeader, rules: &Rules) -> Result<(), Reject> {
+    if code == FOLLOW && crate::actions::active(rules) {
+        return crate::actions::check(code, body, h, rules);
+    }
     if rules.joint_19() {
         if !enabled(rules) || !(OPEN..=MOVE).contains(&code) || h.rule_version != rules.version {
             return Err(Reject::new(0x0106));

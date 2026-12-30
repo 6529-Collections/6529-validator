@@ -65,6 +65,22 @@ pub fn create(
     max_active_entries: u32,
     inputs: &mut dyn SubmitInputs,
 ) -> Result<B32, Fail> {
+    create_record(s, height, tau, tx_id, p, o, max_active_entries, inputs, None)
+}
+
+/// Both signed layouts go through the same checks and write one Entry.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn create_record(
+    s: &mut dyn StateWrite,
+    height: u64,
+    tau: u64,
+    tx_id: &B32,
+    p: &B32,
+    o: &SubmissionCreate,
+    max_active_entries: u32,
+    inputs: &mut dyn SubmitInputs,
+    act_hash: Option<B32>,
+) -> Result<B32, Fail> {
     let d_id = o.decision_id;
     let dk = keys::decision(&d_id);
     if !chain_state::records::exists(&*s, &dk)? {
@@ -120,6 +136,7 @@ pub fn create(
         created_ms: tau,
         result_time: 0,
         rank: 0,
+        act_hash,
     };
     typed::put(s, &keys::entry(&e_id), &e)?;
     typed::put(s, &keys::decision_entry_at(&d_id, d.active_entries), &DecisionEntryAt { entry_id: e_id })?;
@@ -260,6 +277,9 @@ pub fn edit(
         created_ms: old.created_ms,
         result_time: 0,
         rank: 0,
+        // An edit creates a different entry without any signed act.
+        // The old entry keeps its original commitment.
+        act_hash: None,
     };
     old.status = entry_status::EDITED;
     old.version = old.version.checked_add(1).ok_or(ExecError::Invariant("an entry's version past 2^32"))?;

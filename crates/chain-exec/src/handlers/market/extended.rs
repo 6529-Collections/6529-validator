@@ -1,4 +1,4 @@
-//! Test-only NFT markets. Pooled and numbered lots use the ordinary
+//! Auctions, baskets and offers. Pooled and numbered lots use the
 //! listing lock and the same primary and resale distributions as a fill.
 use super::*;
 mod baskets;
@@ -25,35 +25,40 @@ impl Charges {
     }
 }
 
-struct Auction {
-    lot: Order,
-    hard: u64,
-    buyer: B32,
-    tx: B32,
-    price: u128,
-    best_fee: chain_tx::market_ops::Fee,
-    basis_at: Option<u128>,
+pub(crate) struct Auction {
+    pub(crate) lot: Order,
+    pub(crate) hard: u64,
+    pub(crate) buyer: B32,
+    pub(crate) tx: B32,
+    pub(crate) price: u128,
+    pub(crate) best_fee: chain_tx::market_ops::Fee,
+    pub(crate) basis_at: Option<u128>,
 }
 
-fn key(id: &B32) -> Vec<u8> {
-    [&[0xe1, 0x11][..], id].concat()
+pub(crate) fn lien_fee(s: &dyn StateView, v: &Value) -> Result<chain_tx::market_ops::Fee, Fail> {
+    fees::read(s, v, 3)
+}
+
+pub(crate) fn key(p: &Params, id: &B32) -> Vec<u8> {
+    Family::Auction.key(p, id)
 }
 
 impl Auction {
-    // E111 v1, hard end, bidder, bid tx, price, then a complete Order value.
-    fn put(&self, s: &mut dyn StateWrite, id: &B32) -> Result<(), ExecError> {
-        let mut v = vec![0xe1, 0x11, 0, 1];
+    // The best bid precedes the complete Order. The version determines
+    // whether there is a fee or a pooled basis.
+    pub(crate) fn put(&self, s: &mut dyn StateWrite, p: &Params, id: &B32) -> Result<(), ExecError> {
+        let mut v = Family::Auction.header(p).to_vec();
         v.extend(self.hard.to_be_bytes());
         v.extend(self.buyer);
         v.extend(self.tx);
         v.extend(self.price.to_be_bytes());
         fees::store_bid(&mut v, &self.best_fee, self.basis_at);
         v.extend(records::encode_value(Order::FAMILY, self.lot.to_fields()).map_err(AccessError::Record)?);
-        Ok(s.set(&key(id), v).map_err(AccessError::State)?)
+        Ok(s.set(&key(p, id), v).map_err(AccessError::State)?)
     }
-    fn read(s: &dyn StateView, id: &B32) -> Result<Option<Self>, ExecError> {
-        let Some(v) = s.get(&key(id)).map_err(AccessError::State)? else { return Ok(None) };
-        if v.len() <= 92 || v[..3] != [0xe1, 0x11, 0] {
+    pub(crate) fn read(s: &dyn StateView, p: &Params, id: &B32) -> Result<Option<Self>, ExecError> {
+        let Some(v) = s.get(&key(p, id)).map_err(AccessError::State)? else { return Ok(None) };
+        if v.len() <= 92 || v[..3] != Family::Auction.header(p)[..3] {
             return Err(BAD);
         }
         let (best_fee, basis_at, off) = fees::load_bid(&v, 92)?;
@@ -67,7 +72,7 @@ impl Auction {
             lot: typed::from_value(&v[off..])?,
         }))
     }
-    fn refund(&self, id: B32, s: &mut dyn StateWrite, p: &Params, h: u64) -> Result<(), ExecError> {
+    pub(crate) fn refund(&self, id: B32, s: &mut dyn StateWrite, p: &Params, h: u64) -> Result<(), ExecError> {
         if self.price == 0 {
             return Ok(());
         }
@@ -82,35 +87,56 @@ impl Auction {
     }
     fn unwind(&self, s: &mut dyn StateWrite, id: &B32, b: &Block, p: &Params, cause: &B32) -> Result<(), ExecError> {
         self.refund(*id, s, p, b.height)?;
-        restore_basis(s, &self.lot, self.basis_at)?;
+        restore_basis(s, &self.lot, self.basis_at, id, p, b.time_ms)?;
         release(s, id, &self.lot, b.time_ms, cause, true)?;
-        Ok(s.delete(&key(id)).map_err(AccessError::State)?)
+        Ok(s.delete(&key(p, id)).map_err(AccessError::State)?)
     }
 }
 
 // N-K excludes an auction's pooled quantity from subsequent purchases.
 // Release blends only the returning lot. Sale leaves the average alone.
-fn hold_basis(s: &mut dyn StateWrite, o: &Order) -> Result<Option<u128>, ExecError> {
+fn hold_basis(s: &mut dyn StateWrite, o: &Order, _id: &B32, _cx: &Cx<'_>) -> Result<Option<u128>, ExecError> {
     if o.serial != 0 {
         return Ok(None);
     }
     let k = keys::holding(&o.work_id, o.class_index, &o.maker);
     let mut h = typed::get::<crate::typed::Holding, _>(&*s, &k)?;
+    if chain_tx::actions::active(&_cx.params.rules) {
+        let c = typed::get::<NftClass, _>(&*s, &keys::nft_class(&o.work_id, o.class_index))?;
+        if crate::handlers::nft::lots::active(&c, _cx.block.time_ms) {
+            high::reserve(s, _cx.params, _id, &mut h, o.quantity)?;
+        }
+    }
     h.lots_out = h.lots_out.checked_add(o.quantity).filter(|n| *n <= h.quantity).ok_or(BAD)?;
     typed::put(s, &k, &h)?;
     Ok(Some(h.avg_basis))
 }
-fn restore_basis(s: &mut dyn StateWrite, o: &Order, basis_at: Option<u128>) -> Result<(), ExecError> {
+fn restore_basis(
+    s: &mut dyn StateWrite,
+    o: &Order,
+    basis_at: Option<u128>,
+    _id: &B32,
+    _params: &Params,
+    _now: u64,
+) -> Result<(), ExecError> {
     let Some(basis) = basis_at else { return Ok(()) };
     let k = keys::holding(&o.work_id, o.class_index, &o.maker);
     let mut h = typed::get::<crate::typed::Holding, _>(&*s, &k)?;
     let free = h.quantity.checked_sub(h.lots_out).ok_or(BAD)?;
+    if chain_tx::actions::active(&_params.rules) {
+        if let Some(group) = high::release(s, _params, _id, o.quantity)? {
+            let c = typed::get::<NftClass, _>(&*s, &keys::nft_class(&o.work_id, o.class_index))?;
+            if crate::handlers::nft::lots::active(&c, _now) {
+                crate::handlers::nft::lots::acquire(&mut h, group, o.quantity, basis)?;
+            }
+        }
+    }
     h.avg_basis = crate::handlers::nft::blend(h.avg_basis, free, basis, o.quantity).map_err(stop)?;
     h.lots_out = h.lots_out.checked_sub(o.quantity).ok_or(BAD)?;
     typed::put(s, &k, &h)?;
     Ok(())
 }
-fn reserve(s: &dyn StateView, now: u64, o: &Order) -> Result<(), Fail> {
+fn reserve(s: &dyn StateView, now: u64, o: &Order, _params: &Params) -> Result<(), Fail> {
     let c = typed::get::<NftClass, _>(s, &keys::nft_class(&o.work_id, o.class_index))?;
     if !matches!(c.gift_rule, no::gift::FALLBACK | no::gift::NONE) {
         return Ok(());
@@ -124,12 +150,26 @@ fn reserve(s: &dyn StateView, now: u64, o: &Order) -> Result<(), Fail> {
         }
         u.basis
     };
+    if o.serial == 0 && high::active(_params, &c, now) {
+        let highest = crate::handlers::nft::lots::take(&mut high::seller(s, o)?, 1, true)?;
+        if high::royalty(&c, now, &highest, o.unit_price)? > o.unit_price {
+            return Err(Fail::field(0x3434, 6));
+        }
+        return Ok(());
+    }
     if fees::royalty(&c, now, 1, o.unit_price, basis)? > o.unit_price {
         return Err(Fail::field(0x3434, 6));
     }
     Ok(())
 }
-fn delivery(s: &dyn StateView, o: &Order, id: &B32) -> Result<(), Fail> {
+fn accepts_any(_s: &dyn StateView, _cx: &Cx<'_>, _id: &B32, w: &Work) -> Result<bool, Fail> {
+    if chain_tx::actions::active(_cx.params) && ownership::has_machine(_s, _id)? {
+        return Ok(false);
+    }
+    Ok(w.mutability == no::mutability::FROZEN)
+}
+
+fn delivery(s: &dyn StateView, p: &Params, o: &Order, id: &B32, class: &NftClass) -> Result<(), Fail> {
     if o.serial == 0 {
         let h = typed::get::<crate::typed::Holding, _>(s, &keys::holding(&o.work_id, o.class_index, &o.maker))?;
         if h.locked < o.quantity || h.quantity.saturating_sub(h.granted) < h.locked {
@@ -139,7 +179,7 @@ fn delivery(s: &dyn StateView, o: &Order, id: &B32) -> Result<(), Fail> {
         let u = typed::get::<Unit, _>(s, &keys::unit(&o.work_id, o.class_index, o.serial))?;
         if u.holder != o.maker
             || u.status != Unit::HELD
-            || u.flags & !Unit::PRIMARY_PENDING != LOCKED
+            || lock_flags(p, u.flags) & placement_mask(p, class) != LOCKED
             || u.lock_ref != *id
         {
             return Err(Fail::field(codes::UNIT_STATE, 1));
@@ -149,6 +189,20 @@ fn delivery(s: &dyn StateView, o: &Order, id: &B32) -> Result<(), Fail> {
 }
 pub fn run(s: &mut dyn StateWrite, cx: &Cx<'_>, code: u16, body: &Value) -> Result<(), Fail> {
     market_ext::check(code, body, cx.header, &cx.params.rules)?;
+    execute(s, cx, code, body)
+}
+
+// The dispatcher has checked the decoded body against its signed version.
+// Running the version-one check again would reject a valid BASKET_FILL v2.
+pub(in crate::handlers) fn run_checked(
+    s: &mut dyn StateWrite,
+    cx: &Cx<'_>,
+    body: &chain_tx::devnet::Body,
+) -> Result<(), Fail> {
+    execute(s, cx, body.row().code, body.value())
+}
+
+fn execute(s: &mut dyn StateWrite, cx: &Cx<'_>, code: u16, body: &Value) -> Result<(), Fail> {
     let a = body.as_struct().ok_or(BAD)?;
     if code == 0x1427 {
         return resale::lower(s, cx, a);
@@ -226,16 +280,16 @@ pub fn run(s: &mut dyn StateWrite, cx: &Cx<'_>, code: u16, body: &Value) -> Resu
             };
             let seller_fee = fees::read(&*s, &a[9], 10)?;
             let mut lot = lock_listing(s, cx, &order, id, false)?;
-            reserve(&*s, now, &lot)?;
+            reserve(&*s, now, &lot, cx.params)?;
             lot.min_keep = n(12);
             lot.maker_fee = seller_fee;
-            let basis_at = hold_basis(s, &lot)?;
+            let basis_at = hold_basis(s, &lot, &id, cx)?;
             if sealed {
-                return sealed::create(s, id, lot, now, basis_at);
+                return sealed::create(s, cx.params, id, lot, now, basis_at);
             }
             let hard = end + MAX_EXTEND;
             Auction { lot, hard, basis_at, buyer: ZERO32, tx: ZERO32, price: 0, best_fee: Default::default() }
-                .put(s, &id)?;
+                .put(s, cx.params, &id)?;
             queue::add(
                 s,
                 queue::MARKET,
@@ -246,7 +300,10 @@ pub fn run(s: &mut dyn StateWrite, cx: &Cx<'_>, code: u16, body: &Value) -> Resu
         }
         0x1423 | 0x1424 => {
             let id = b(1);
-            let mut x = Auction::read(&*s, &id)?.ok_or(Fail::field(codes::NOT_FOUND, 1))?;
+            if chain_tx::actions::active(cx.params) && crate::handlers::beyond::fund::sale_exists(s, &id)? {
+                return crate::handlers::beyond::fund::auction(s, cx, code, body);
+            }
+            let mut x = Auction::read(&*s, cx.params, &id)?.ok_or(Fail::field(codes::NOT_FOUND, 1))?;
             let o = &x.lot;
             let w = typed::get_present::<Work, _>(&*s, &keys::work(&o.work_id), "auction work")?;
             let stale = retired(cx.params, &w.birth_currency);
@@ -275,7 +332,7 @@ pub fn run(s: &mut dyn StateWrite, cx: &Cx<'_>, code: u16, body: &Value) -> Resu
                     return Err(Fail::field(codes::SELF_FILL, 1));
                 }
             }
-            if order_bind(&*s, &o.work_id, &w, o.class_index, o.serial)? != o.bind {
+            if order_bind(&*s, cx, &o.work_id, &w, o.class_index, o.serial)? != o.bind {
                 return Err(Fail::field(codes::STALE_VERSION, 1));
             }
             if code == 0x1423 {
@@ -285,11 +342,13 @@ pub fn run(s: &mut dyn StateWrite, cx: &Cx<'_>, code: u16, body: &Value) -> Resu
                     return Err(Fail::field(0x3438, 2));
                 }
                 let buyer_fee = fees::read(&*s, &a[2], 3)?;
+                caps::bid(s, cx, o, price, &buyer_fee, 2, Some(&p))?;
+                ownership::bid(s, cx, o, &p)?;
                 let total = fees::funding(price, o.quantity, &buyer_fee).ok_or(Fail::field(0x1008, 2))?;
                 if x.price == 0 && o.min_keep != 0 {
                     let ctx = Settle::read(&*s, &o.work_id, o.class_index)?;
                     let lot = Order { unit_price: price, ..o.clone() };
-                    if fees::quote(&*s, cx, &ctx, &lot, &p, o.maker_fee, buyer_fee, true, x.basis_at)?.1
+                    if fees::quote(&*s, cx, &ctx, &lot, &p, o.maker_fee, buyer_fee, Some(&id), x.basis_at)?.1
                         < o.min_keep * u128::from(o.quantity)
                     {
                         return Err(Fail::field(0x343e, 2));
@@ -305,20 +364,23 @@ pub fn run(s: &mut dyn StateWrite, cx: &Cx<'_>, code: u16, body: &Value) -> Resu
                 x.best_fee = buyer_fee;
                 x.price = price;
                 x.tx = *cx.tx_id;
-                x.put(s, &id)?;
+                x.put(s, cx.params, &id)?;
             } else {
+                ownership::fold(s, cx, &o.work_id, o.class_index)?;
                 let mut ctx = Settle::read(&*s, &o.work_id, o.class_index)?;
                 let fill =
                     Fill { order_id: id, quantity: o.quantity, limit: x.price * u128::from(o.quantity), tx_id: x.tx };
                 let bid = Bid { buyer: x.buyer, fill, unit_bid: x.price, draw: ZERO32 };
-                delivery(&*s, o, &id)?;
+                delivery(&*s, cx.params, o, &id, &ctx.class)?;
+                ownership::deliver(s, cx, o, &x.buyer, o.quantity)?;
                 let lot = Order { unit_price: x.price, ..o.clone() };
-                let charges = fees::quote(&*s, cx, &ctx, &lot, &x.buyer, o.maker_fee, x.best_fee, true, x.basis_at)?.0;
+                let charges =
+                    fees::quote(&*s, cx, &ctx, &lot, &x.buyer, o.maker_fee, x.best_fee, Some(&id), x.basis_at)?.0;
                 settle_charged(s, cx.params, cx.block, &mut ctx, &id, o, &bid, o.quantity, x.price, id, charges)?;
                 x.refund(id, s, cx.params, cx.block.height)?;
                 ctx.write(s, &o.work_id, o.class_index)?;
                 close_order(s, &o.maker)?;
-                s.delete(&key(&id)).map_err(AccessError::State)?;
+                s.delete(&key(cx.params, &id)).map_err(AccessError::State)?;
             }
             Ok(())
         }
@@ -380,6 +442,9 @@ pub fn run_item(s: &mut dyn StateWrite, it: &Item, env: &Env<'_>) -> Result<(), 
     if matches!(it.kind, sealed::END | sealed::BID_END) {
         return sealed::expire(s, it, env);
     }
+    if it.kind == END && it.data == [1] && chain_tx::actions::active(env.params) {
+        return crate::handlers::beyond::fund::auction_end(s, it, env).map_err(stop);
+    }
     if !it.data.is_empty() {
         return Err(BAD);
     }
@@ -392,7 +457,7 @@ pub fn run_item(s: &mut dyn StateWrite, it: &Item, env: &Env<'_>) -> Result<(), 
     if it.kind != END {
         return Err(BAD);
     }
-    if let Some(x) = Auction::read(&*s, &it.object_ref)? {
+    if let Some(x) = Auction::read(&*s, env.params, &it.object_ref)? {
         if x.hard + SETTLE != it.due_time {
             return Err(BAD);
         }
@@ -401,9 +466,44 @@ pub fn run_item(s: &mut dyn StateWrite, it: &Item, env: &Env<'_>) -> Result<(), 
     Ok(())
 }
 
+/// Release only a lock that covers the exact target. A matching offer
+/// holds the buyer's money, so it is never a lock on a seller's unit.
+pub(in crate::handlers) fn court_strip(
+    s: &mut dyn StateWrite,
+    cx: &Cx<'_>,
+    i: chain_tx::nft_rights::Item,
+    from: &B32,
+    id: &B32,
+) -> Result<(), Fail> {
+    let check = |lot: &Order| -> Result<(), Fail> {
+        if lot.side != side::SELL
+            || lot.maker != *from
+            || lot.work_id != i.work
+            || lot.class_index != i.class
+            || lot.serial != i.serial
+        {
+            return Err(Fail::field(0x1002, 0));
+        }
+        Ok(())
+    };
+    let k = keys::order(id);
+    if records::exists(s, &k)? {
+        let lot = typed::get::<Order, _>(s, &k)?;
+        check(&lot)?;
+        release(s, id, &lot, cx.block.time_ms, cx.tx_id, true)?;
+    } else if let Some(a) = Auction::read(s, cx.params, id)? {
+        check(&a.lot)?;
+        a.unwind(s, id, cx.block, cx.params, cx.tx_id)?;
+    } else if !sealed::court_strip(s, cx, id, check)? {
+        baskets::court_strip(s, cx, i, from, id)?;
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    mod catalogue;
     use crate::handlers::testkit::{NO_ORDINAL, NO_TDH};
     use chain_state::State;
     use chain_tx::{hash::address_word, header::TxHeader, rules::Rules};
@@ -415,17 +515,22 @@ mod tests {
     fn fee() -> Value {
         S(vec![Value::b32(&ZERO32), N(0), N(0)])
     }
-    fn cx_with<T>(i: u8, tx: u8, time_ms: u64, f: impl FnOnce(&Cx<'_>) -> T) -> T {
+    fn preview() -> Params {
         let mut r = Rules::market_preview(ZERO32);
         r.version = 19;
         r.ops.push((0x1420, 1));
-        let params = Params::new(r);
+        Params::new(r)
+    }
+    fn cx_with<T>(i: u8, tx: u8, time_ms: u64, f: impl FnOnce(&Cx<'_>) -> T) -> T {
+        cx_on(&preview(), i, tx, time_ms, f)
+    }
+    fn cx_on<T>(params: &Params, i: u8, tx: u8, time_ms: u64, f: impl FnOnce(&Cx<'_>) -> T) -> T {
         f(&Cx {
-            header: &TxHeader { key_type: 1, key_id: word(i), rule_version: 19, ..Default::default() },
+            header: &TxHeader { key_type: 1, key_id: word(i), rule_version: params.version, ..Default::default() },
             tx_id: &[tx; 32],
             signer: &Signer::PreIdentity { address: [i; 20] },
             block: &Block { height: 2, time_ms },
-            params: &params,
+            params,
             tdh: &NO_TDH,
             rosters: &crate::consensus::NoRosters,
             meter: &crate::meter::Meter::unlimited(),
@@ -443,8 +548,11 @@ mod tests {
         listing_with_keep(kind, end, 0)
     }
     fn listing_with_keep(kind: u128, end: u128, keep: u128) -> (State, B32, B32) {
+        listing_on(&preview(), kind, end, keep)
+    }
+    fn listing_on(p: &Params, kind: u128, end: u128, keep: u128) -> (State, B32, B32) {
         let mut s = State::new();
-        let cur = cx_with(1, 10, 100, |cx| {
+        let cur = cx_on(p, 1, 10, 100, |cx| {
             let cur = cx.params.currency_asset;
             let w = Work { birth_currency: cur, status: Work::OPEN, ..Default::default() };
             let c = NftClass {
@@ -1376,7 +1484,7 @@ mod tests {
                 assert_eq!(bal(&s, i), 3 * P - held);
                 ids.push(id);
             }
-            assert!(has_open_sales(&s, &W).unwrap());
+            assert!(cx_with(8, 8, 200, |cx| has_open_sales(&s, cx.params, &W).unwrap()));
             let after_bid = bal(&s, charged);
             assert_eq!((bal(&s, 5), recipient(&s)), (0, 0));
             ids.sort();
@@ -1435,7 +1543,7 @@ mod tests {
                 holders.sort();
                 assert_eq!(holders, vec![word(2), word(4)]);
             }
-            assert!(!has_open_sales(&s, &W).unwrap());
+            assert!(!cx_with(8, 8, 200, |cx| has_open_sales(&s, cx.params, &W).unwrap()));
             for id in ids {
                 assert_eq!(held_money::held(&s, &id, &cur), Ok(0))
             }
@@ -1477,7 +1585,7 @@ mod tests {
             assert_eq!(held_money::held(&s, &escrow, &asset), Ok(200));
             let due_time = end + MAX_EXTEND + SETTLE;
             let mut r = Rules::market_preview(ZERO32);
-            r.version = 20;
+            r.version = chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
             r.currency_asset = ids::asset_6529();
             let p = Params::new(r);
             let env = Env {

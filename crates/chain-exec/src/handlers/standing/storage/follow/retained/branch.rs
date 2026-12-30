@@ -13,6 +13,8 @@ use crate::consensus::Bls;
 use chain_state::{keys, state::check_entry, RootClass, TreeProof};
 use chain_tx::ids::object_id;
 
+pub mod trial;
+
 const NUMBER: u8 = 15;
 const NO_ACTION: Refusal = Refusal::Unavailable(Need::Registration);
 
@@ -134,7 +136,36 @@ pub struct Branch<'s> {
     appointments: BTreeMap<(B32, u64), (Checkpoint, Appointment)>,
 }
 
+/// A preflight may already have verified an earlier wake. Keep those
+/// openings with the archive so a proposal never rereads them from disk.
+pub struct StagedBranch {
+    archive: super::Staged,
+    actions: BTreeMap<Ordinal, Action>,
+    originals: BTreeMap<(B32, u64), (Checkpoint, Original)>,
+    appointments: BTreeMap<(B32, u64), (Checkpoint, Appointment)>,
+}
+
+impl StagedBranch {
+    pub fn resume(self, schedule: &Schedule) -> Option<Branch<'_>> {
+        Some(Branch {
+            archive: self.archive.resume(schedule)?,
+            actions: self.actions,
+            originals: self.originals,
+            appointments: self.appointments,
+        })
+    }
+}
+
 impl<'s> Branch<'s> {
+    pub fn into_staged(self) -> StagedBranch {
+        StagedBranch {
+            archive: self.archive.stage(),
+            actions: self.actions,
+            originals: self.originals,
+            appointments: self.appointments,
+        }
+    }
+
     pub fn new(schedule: &'s Schedule) -> Check<Self> {
         Ok(Self {
             archive: Archive::new(schedule)?,

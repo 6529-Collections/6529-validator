@@ -1,3 +1,4 @@
+import { tr } from "./language.js";
 // The identity page's Collected and created (section 6): what the
 // identity holds, summed across its wallets (NFTs on the 6529 chain and
 // the chain's other assets), and what it made (works and collections).
@@ -43,7 +44,7 @@ function answerOf(v) {
   return v && typeof v === "object" && "data" in v ? v.data : v;
 }
 const listIn = (d, key) => (Array.isArray(d) ? d : d && typeof d === "object" && Array.isArray(d[key]) ? d[key] : []);
-const coming = (label) => h("div.idp-coming", h("span", label), h("span.idp-tag", "Coming"));
+const coming = (label) => h("div.idp-coming", h("span", label), h("span.idp-tag", tr("Coming")));
 const big = (x) => { try { return BigInt(String(x == null ? "0" : x)); } catch (_) { return 0n; } };
 const count = (n, one, many) => `${fmt(Number(n))} ${Number(n) === 1 ? one : many}`;
 
@@ -147,25 +148,25 @@ function holds(ctx, data) {
   const shownHeld = works.slice(0, TOP);
   const heldLines = distinct(shownHeld, (w) => `${heldName(titles.get(w.workId), w.since)} · ${unitWords(w.units)}`, (w) => editions(titles.get(w.workId)));
   const assets = heldAssets(ast.rows);
-  const nftLine = nft.failed && !works.length ? h("p.cap", "This validator didn't answer for its NFTs. Try again in a minute.")
-    : nft.reading && !works.length ? h("p.loading", "Reading its NFTs…")
-      : works.length ? h("p.idm-count", `${unitWords(units)} on the 6529 chain, from ${count(works.length, "work", "works")}`)
-        : h("p.small.m0", "No NFTs on the 6529 chain yet.");
-  const assetLine = ast.failed && !assets.length ? h("p.cap", "This validator didn't answer for its assets. Try again in a minute.")
-    : ast.reading && !assets.length ? h("p.loading", "Reading its assets…")
+  const nftLine = nft.failed && !works.length ? h("p.cap", tr("This validator didn't answer for its NFTs. Try again in a minute."))
+    : nft.reading && !works.length ? h("p.loading", tr("Reading its NFTs…"))
+      : works.length ? h("p.idm-count", tr`${unitWords(units)} on the 6529 chain, from ${count(works.length, "work", "works")}`)
+        : h("p.small.m0", tr("No NFTs on the 6529 chain yet."));
+  const assetLine = ast.failed && !assets.length ? h("p.cap", tr("This validator didn't answer for its assets. Try again in a minute."))
+    : ast.reading && !assets.length ? h("p.loading", tr("Reading its assets…"))
       : assets.length ? h("p.idm-count", count(assets.length, "asset", "assets"))
-        : h("p.small.m0", "No other assets yet.");
+        : h("p.small.m0", tr("No other assets yet."));
   return [h("div.idm-block.idm-holds",
-    h("h3.idm-sub", you ? "What you hold" : "What it holds"),
-    h("div.idm-group", h("span.idm-label", "NFTs on the 6529 chain"), nftLine,
+    h("h3.idm-sub", you ? tr("What you hold") : tr("What it holds")),
+    h("div.idm-group", h("span.idm-label", tr("NFTs on the 6529 chain")), nftLine,
       works.length ? h("ul.idm-list", works.slice(0, TOP).map((w) => h("li",
         h("a", { href: workPath(w.workId), "data-nav": "" }, heldLines[shownHeld.indexOf(w)]))), more(works.length - TOP)) : null,
-      nft.failed && works.length ? h("p.cap", `Some of ${you ? "your" : "its"} wallets' NFTs couldn't be read.`) : null)),
-  h("div.idm-block.idm-assets", h("h3.idm-sub", "Other assets"),
+      nft.failed && works.length ? h("p.cap", tr`Some of ${you ? "your" : "its"} wallets' NFTs couldn't be read.`) : null)),
+  h("div.idm-block.idm-assets", h("h3.idm-sub", tr("Other assets")),
     h("div.idm-group", assetLine,
       assets.length ? h("ul.idm-list", assets.slice(0, TOP).map((a) => h("li",
         h("a", { href: `/asset/${a.assetId}`, "data-nav": "" }, `${assetText(a.amount.toString(), a.decimals)} ${a.symbol || short(a.assetId)}`))), more(assets.length - TOP)) : null,
-      ast.failed && assets.length ? h("p.cap", `Some of ${you ? "your" : "its"} wallets' assets couldn't be read.`) : null))];
+      ast.failed && assets.length ? h("p.cap", tr`Some of ${you ? "your" : "its"} wallets' assets couldn't be read.`) : null))];
 }
 
 // ---------------------------------------------------------------- what it made
@@ -183,23 +184,23 @@ function made(ctx, data) {
   const works = wv && typeof wv === "object" ? madeWorks(p, listIn(wv, "works")) : [];
   const cols = cv && typeof cv === "object" ? madeCollections(p, listIn(cv, "collections")) : [];
   const drafts = works.filter((w) => w.status === "DRAFT").length;
-  const workLine = wv === undefined ? h("p.loading", "Reading its works…")
-    : wv === "failed" ? h("p.cap", "This validator didn't answer for its works. Try again in a minute.")
+  const workLine = wv === undefined ? h("p.loading", tr("Reading its works…"))
+    : wv === "failed" ? h("p.cap", tr("This validator didn't answer for its works. Try again in a minute."))
       : works.length ? h("p.idm-count", `${count(works.length, "work", "works")}${drafts ? `, ${fmt(drafts)} still ${drafts === 1 ? "a draft" : "drafts"}` : ""}`)
-        : h("p.small.m0", "No works yet.");
-  const colLine = cv === undefined ? h("p.loading", "Reading its collections…")
-    : cv === "failed" ? h("p.cap", "This validator didn't answer for its collections. Try again in a minute.")
+        : h("p.small.m0", tr("No works yet."));
+  const colLine = cv === undefined ? h("p.loading", tr("Reading its collections…"))
+    : cv === "failed" ? h("p.cap", tr("This validator didn't answer for its collections. Try again in a minute."))
       : cols.length ? h("p.idm-count", count(cols.length, "collection", "collections"))
-        : h("p.small.m0", "No collections yet.");
+        : h("p.small.m0", tr("No collections yet."));
   const workName = (w) => `${w.status === "DRAFT" ? "A draft work" : "A work"}${Number(w.bornMs) > 0 ? `, ${w.status === "DRAFT" ? "proposed" : "made"} ${dayWords(Number(w.bornMs))}` : ""}`;
   const by = (c) => whoName(ctx, data, c.creator);
   const colName = (c) => `A collection${by(c) ? ` by ${by(c)}` : ""}${Number(c.bornMs) > 0 ? `, started ${dayWords(Number(c.bornMs))}` : ""} · ${count(Number(c.workCount) || 0, "work", "works")}`;
   const madeShown = works.slice(0, TOP), madeLines = distinct(madeShown, workName, editions);
   return h("div.idm-block.idm-made",
-    h("h3.idm-sub", you ? "What you made" : "What it made"),
-    h("div.idm-group", h("span.idm-label", "Works"), workLine,
+    h("h3.idm-sub", you ? tr("What you made") : tr("What it made")),
+    h("div.idm-group", h("span.idm-label", tr("Works")), workLine,
       works.length ? h("ul.idm-list", madeShown.map((w, i) => h("li", h("a", { href: workPath(w.workId), "data-nav": "" }, madeLines[i]))), more(works.length - TOP)) : null),
-    h("div.idm-group", h("span.idm-label", "Collections"), colLine,
+    h("div.idm-group", h("span.idm-label", tr("Collections")), colLine,
       cols.length ? h("ul.idm-list", cols.slice(0, TOP).map((c) => h("li", h("a", { href: collectionPath(c.collectionId), "data-nav": "" }, colName(c)))), more(cols.length - TOP)) : null));
 }
 

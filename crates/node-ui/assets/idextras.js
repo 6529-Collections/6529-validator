@@ -1,3 +1,4 @@
+import { tr } from "./language.js";
 // Identity extras (P61 "Identity extras"): five changes on identities and
 // delegations. The screens show only while the node's GET ops lists the
 // changes, whichever rule version opens them.
@@ -102,13 +103,13 @@ export function termRange(nowMs, cap = null) {
 // (Unix seconds) or { problem }; null for nothing chosen.
 export function termOf(choice, nowMs, cap = null) {
   const r = termRange(nowMs, cap);
-  if (r.most < r.least) return { problem: "Your appointment ends too soon to pick a date." };
+  if (r.most < r.least) return { problem: tr("Your appointment ends too soon to pick a date.") };
   let expiry;
   if (choice && choice.days) expiry = (Math.floor(sec(nowMs) / DAY_S) + Number(choice.days)) * DAY_S;
-  else if (choice && choice.date) { expiry = midnightOf(choice.date); if (expiry === null) return { problem: "Pick a date." }; }
+  else if (choice && choice.date) { expiry = midnightOf(choice.date); if (expiry === null) return { problem: tr("Pick a date.") }; }
   else return null;
-  if (expiry < r.least) return { problem: `Pick ${daySecText(r.least)} or later.` };
-  if (expiry > r.most) return { problem: cap != null && Number(cap) < sec(nowMs) + MAX_TERM_S ? `Pick ${daySecText(r.most)} or earlier, before the manager's own end.` : `Pick ${daySecText(r.most)} or earlier. A delegation lasts at most a year.` };
+  if (expiry < r.least) return { problem: tr`Pick ${daySecText(r.least)} or later.` };
+  if (expiry > r.most) return { problem: cap != null && Number(cap) < sec(nowMs) + MAX_TERM_S ? tr`Pick ${daySecText(r.most)} or earlier, before the manager's own end.` : tr`Pick ${daySecText(r.most)} or earlier. A delegation lasts at most a year.` };
   return { expiry };
 }
 // Whether a record's end is a term the identity extras allow at `nowMs`: not
@@ -143,10 +144,10 @@ export const isWalletHolder = (r) => r.scope === "wallet" || Number(r.scope) ===
 // Why a manager can't write for a holder now, from its rules: null when it can.
 export function holderStop(ap, state) {
   if (!ap || state === "none") return null;
-  if (state === "reading") return ["dim", "Checking their signing rules…"];
-  if (state === "failed") return ["bad", "This validator didn't say whether they have signing rules, so this can't be signed now. Try again in a moment."];
-  if (state === "identity") return ["bad", "This wallet's identity has signing rules, so a manager can't act for it."];
-  return ["bad", `This ${isWalletHolder(ap) ? "wallet" : "identity"}'s signing rules stop managers from acting for it.`];
+  if (state === "reading") return ["dim", tr("Checking their signing rules…")];
+  if (state === "failed") return ["bad", tr("This validator didn't say whether they have signing rules, so this can't be signed now. Try again in a moment.")];
+  if (state === "identity") return ["bad", tr("This wallet's identity has signing rules, so a manager can't act for it.")];
+  return ["bad", tr`This ${isWalletHolder(ap) ? "wallet" : "identity"}'s signing rules stop managers from acting for it.`];
 }
 // The holder's managers, from its records as Identity lists them: each
 // with whether it counts now, those that count first.
@@ -242,8 +243,8 @@ export function takeBackOf(id, nowMs) {
 // cooldown; otherwise it stays this identity's to take back until then.
 export function giveUpWords(handle, id, nowMs, coolMs, whenHere) {
   const tb = takeBackOf(id, nowMs);
-  if (tb) return `You can still take back ${tb.handle}, so ${handle} can't be taken back: anyone can claim it after ${coolWords(coolMs)}.`;
-  return `Only your identity can take ${handle} back, until ${whenHere(sec(nowMs + coolMs))}. After that anyone can claim it.`;
+  if (tb) return tr`You can still take back ${tb.handle}, so ${handle} can't be taken back: anyone can claim it after ${coolWords(coolMs)}.`;
+  return tr`Only your identity can take ${handle} back, until ${whenHere(sec(nowMs + coolMs))}. After that anyone can claim it.`;
 }
 
 // ---------------------------------------------------------------- the screens
@@ -255,7 +256,7 @@ export function giveUpWords(handle, id, nowMs, coolMs, whenHere) {
 // useCaseName, USE_CASES, expiryWords, tokenWord, delegationBody,
 // removalWords, rejoinMs, nodeNow, whenHere.
 const shutForm = (C, words, who) => ({ fields: h("div.card.sendcard", C.note(["bad", words])), ready: false, blocked: true, who, spec: () => null });
-const closedWhy = (S) => (!opsOpen(S, EXTRAS_OP) ? "This opens with the chain's next rules." : null);
+const closedWhy = (S) => (!opsOpen(S, EXTRAS_OP) ? tr("This opens with the chain's next rules.") : null);
 // An address field of one of these screens' own forms (`obj`): one line,
 // its letters sized to the field, as Identity's other address fields.
 const addrField = (C, obj, key, label) => h("span", { class: `inp addr${C.busy ? " locked" : ""}` }, h("input.v.mono", { type: "text", inputmode: "text", autocomplete: "off", autocapitalize: "off", spellcheck: "false", placeholder: "0x…", value: obj[key] || "", disabled: C.busy, "aria-label": label, oninput: (e) => { obj[key] = e.target.value.replace(/\s+/g, ""); C.A.rerender(); } }));
@@ -279,7 +280,7 @@ export function untilField(C, obj, nowMs, o = {}) {
   const choice = picked === "date" ? { date: obj.date } : { days: Number(picked) };
   const t = termOf(choice, nowMs, o.cap);
   const node = C.field("Until", null,
-    h("div.idchips", quick.map((d) => chip(obj, "until", String(d), d === 365 ? "A year" : `${d} days`, dflt)), chip(obj, "until", "date", "A date", dflt)),
+    h("div.idchips", quick.map((d) => chip(obj, "until", String(d), d === 365 ? tr("A year") : tr`${d} days`, dflt)), chip(obj, "until", "date", tr("A date"), dflt)),
     picked === "date" && r.most >= r.least ? dateInput(C, obj, "date", "Until", r) : null,
     C.note(t && t.problem ? ["bad", t.problem] : t ? ["dim", `Ends on ${daySecText(t.expiry)}.${o.cap != null ? "" : " A delegation lasts at most a year."}`] : null));
   return { node, expiry: t && t.expiry != null ? t.expiry : null };
@@ -292,7 +293,7 @@ export function releaseForm(C, id) {
   const { S, busy, acct, field, note, X } = C;
   const who = X.member(X.inIdentity(id, acct));
   if (closedWhy(S)) return shutForm(C, closedWhy(S), who);
-  if (!id.handle) return shutForm(C, "Your identity has no handle to release.", who);
+  if (!id.handle) return shutForm(C, tr("Your identity has no handle to release."), who);
   const R = C.f.release || (C.f.release = {});
   const p = lc(id.principalId);
   const now = X.nodeNow(S);
@@ -302,16 +303,16 @@ export function releaseForm(C, id) {
   const typed = String(R.confirm || "").trim().toLowerCase().replace(/^@/, "");
   const ok = typed === id.handle;
   const fields = h("div.card.sendcard",
-    h("div.idtarget", h("span.label", "Releasing"), h("div.idfull", h("b", id.handle))),
-    h("div.idwarn", h("p.statehead", icon("alert", "g"), h("span", live ? `You can't take ${id.handle} back after this.` : `Only your identity can take it back, until ${X.whenHere(sec(until))}.`)),
-      live ? h("p.small", `You can still take back ${live.handle}, until ${X.whenHere(sec(live.until))}, and an identity can take back one name at a time.`) : null,
-      h("p.small", `${live ? `Anyone can claim it after ${coolWords(cooldownMs(S))}` : "After that anyone can claim it"}, and links to ${id.handle} will point at whoever does.`),
-      h("p.small", "Your identity keeps its wallets, REP, NIC and TDH.")),
-    field(`Type ${id.handle} to confirm`, null, h("span", { class: `inp${busy ? " locked" : ""}` }, h("input.v", { type: "text", autocomplete: "off", autocapitalize: "off", spellcheck: "false", placeholder: id.handle, value: R.confirm || "", disabled: busy, "aria-label": `Type ${id.handle} to confirm`, oninput: (e) => { R.confirm = e.target.value; C.A.rerender(); } })),
-      typed && !ok ? note(["bad", `That isn't ${id.handle}.`]) : null));
+    h("div.idtarget", h("span.label", tr("Releasing")), h("div.idfull", h("b", id.handle))),
+    h("div.idwarn", h("p.statehead", icon("alert", "g"), h("span", live ? tr`You can't take ${id.handle} back after this.` : tr`Only your identity can take it back, until ${X.whenHere(sec(until))}.`)),
+      live ? h("p.small", tr`You can still take back ${live.handle}, until ${X.whenHere(sec(live.until))}, and an identity can take back one name at a time.`) : null,
+      h("p.small", `${live ? tr`Anyone can claim it after ${coolWords(cooldownMs(S))}` : tr("After that anyone can claim it")}, and links to ${id.handle} will point at whoever does.`),
+      h("p.small", tr("Your identity keeps its wallets, REP, NIC and TDH."))),
+    field(tr`Type ${id.handle} to confirm`, null, h("span", { class: `inp${busy ? " locked" : ""}` }, h("input.v", { type: "text", autocomplete: "off", autocapitalize: "off", spellcheck: "false", placeholder: id.handle, value: R.confirm || "", disabled: busy, "aria-label": tr`Type ${id.handle} to confirm`, oninput: (e) => { R.confirm = e.target.value; C.A.rerender(); } })),
+      typed && !ok ? note(["bad", tr`That isn't ${id.handle}.`]) : null));
   return {
     fields, ready: ok, who, payer: { kind: "identity", account: p },
-    what: ok ? `${id.handle} leaves your identity. ${giveUpWords(id.handle, id, now, cooldownMs(S), X.whenHere)}` : null,
+    what: ok ? tr`${id.handle} leaves your identity. ${giveUpWords(id.handle, id, now, cooldownMs(S), X.whenHere)}` : null,
     spec: () => ({ op: "HANDLE_RELEASE", principal: p, signer: acct, body: { expectedCurrent: id.handle } }),
     probe: () => ({ opType: "HANDLE_RELEASE", principal: p, signer: acct, body: { expectedCurrent: id.handle } }),
     check: () => X.checkCard([["expectedCurrent", id.handle, "the handle you release"]]),
@@ -326,15 +327,15 @@ export function handleBackForm(C, id) {
   if (closedWhy(S)) return shutForm(C, closedWhy(S), who);
   const tb = takeBackOf(id, X.nodeNow(S));
   const cool = coolWords(cooldownMs(S));
-  if (!tb) return shutForm(C, "Your identity has no handle to take back now.", who);
+  if (!tb) return shutForm(C, tr("Your identity has no handle to take back now."), who);
   const p = lc(id.principalId);
   const body = { handle: tb.handle, expectedCurrent: id.handle || "" };
   const fields = h("div.card.sendcard",
-    h("div.idtarget", h("span.label", "Taking back"), h("div.idfull", h("b", tb.handle))),
-    id.handle ? h("p.cap.m0", `Taking it back uses your one take-back, so you can't take ${id.handle} back: anyone can claim it after ${cool}.`) : null);
+    h("div.idtarget", h("span.label", tr("Taking back")), h("div.idfull", h("b", tb.handle))),
+    id.handle ? h("p.cap.m0", tr`Taking it back uses your one take-back, so you can't take ${id.handle} back: anyone can claim it after ${cool}.`) : null);
   return {
     fields, ready: true, who, payer: { kind: "identity", account: p },
-    what: id.handle ? `${id.handle} becomes ${tb.handle} again.` : `Your identity takes ${tb.handle} back.`,
+    what: id.handle ? tr`${id.handle} becomes ${tb.handle} again.` : tr`Your identity takes ${tb.handle} back.`,
     spec: () => ({ op: "HANDLE_CLAIM", principal: p, signer: acct, body }),
     probe: () => ({ opType: "HANDLE_CLAIM", principal: p, signer: acct, body }),
     check: () => X.checkCard([["handle", tb.handle, "the handle you take back"], ["expectedCurrent", id.handle || "(empty)", id.handle ? "the handle now" : "no handle now"]]),
@@ -345,9 +346,9 @@ export const cooldownMs = (S) => { const v = Number(S && S.idv && S.idv.ops && S
 // A cooldown in words: whole days, or hours under a day.
 export const coolWords = (ms) => {
   const d = Math.round(Number(ms) / 86_400_000);
-  if (d >= 1) return d === 1 ? "1 day" : `${d} days`;
+  if (d >= 1) return d === 1 ? tr("1 day") : tr`${d} days`;
   const hr = Math.max(1, Math.round(Number(ms) / 3_600_000));
-  return hr === 1 ? "1 hour" : `${hr} hours`;
+  return hr === 1 ? "1 hour" : tr`${hr} hours`;
 };
 
 // ---------------------------------------------------------------- Leave this identity (IDENTITY_EXIT)
@@ -358,7 +359,7 @@ export function exitForm(C, id) {
   const w = lc(F.target && typeof F.target === "string" ? F.target : acct);
   const inside = X.inIdentity(id, w);
   const self = !!w && same(acct, w);
-  const who = { ok: self && inside, words: !inside ? ["It isn't in this identity. Switch in your wallet to the one that leaves: ", X.listOf(id.wallets), "."] : self ? "The wallet leaving, so it signs and pays its own fee." : ["Only the wallet leaving, ", X.mono(w), ", can sign this. Switch to it in your wallet."] };
+  const who = { ok: self && inside, words: !inside ? [tr("It isn't in this identity. Switch in your wallet to the one that leaves: "), X.listOf(id.wallets), "."] : self ? tr("The wallet leaving, so it signs and pays its own fee.") : [tr("Only the wallet leaving, "), X.mono(w), ", can sign this. Switch to it in your wallet."] };
   if (closedWhy(S)) return shutForm(C, closedWhy(S), who);
   // A wallet the identity's signing rules list, in force or in a waiting
   // change, can't leave as itself (0x2212): it goes by an IDENTITY_REMOVE
@@ -367,18 +368,18 @@ export function exitForm(C, id) {
   const listed = X.listed ? X.listed(w) : "none";
   // the managers its leaving frees (identity.js freedCard): { node, pending }
   const freed = () => (X.freed ? X.freed(w, busy) : { node: null, pending: null });
-  if (listed === "reading") return { fields: h("div.card.sendcard", note(["dim", "Reading this identity's signing rules…"])), ready: false, blocked: true, who, spec: () => null };
-  if (listed === "failed") return { fields: h("div.card.sendcard", note(["bad", "This page couldn't read your signing rules, so this wallet can't leave from here now. It asks again in a moment."])), ready: false, blocked: true, who, spec: () => null };
+  if (listed === "reading") return { fields: h("div.card.sendcard", note(["dim", tr("Reading this identity's signing rules…")])), ready: false, blocked: true, who, spec: () => null };
+  if (listed === "failed") return { fields: h("div.card.sendcard", note(["bad", tr("This page couldn't read your signing rules, so this wallet can't leave from here now. It asks again in a moment.")])), ready: false, blocked: true, who, spec: () => null };
   if (listed !== "none") {
     // one of the other signers first, unless the rule can't be met without
     // this wallet: then it signs first, with as few others as the rule counts
     const self = listed === "self";
     return {
       fields: h("div.card.sendcard", note(["bad", EXTRAS_WORDS.POLICY_ON_MEMBER]),
-        h("p.small", self ? "The rule for changing the wallets can't be met without this wallet. This wallet signs first, then enough of the others the rules count."
-          : "Another wallet the rule counts signs first, then the others it needs. This wallet's signature isn't needed."),
+        h("p.small", self ? tr("The rule for changing the wallets can't be met without this wallet. This wallet signs first, then enough of the others the rules count.")
+          : tr("Another wallet the rule counts signs first, then the others it needs. This wallet's signature isn't needed.")),
         freed().node,
-        busy ? null : h("div.btns.mt16", btn(self ? "Leave with those signers" : "Remove it with those signers", { on: () => (self ? X.leaveWithSigners(w) : X.removeWithSigners(w)) }))),
+        busy ? null : h("div.btns.mt16", btn(self ? tr("Leave with those signers") : tr("Remove it with those signers"), { on: () => (self ? X.leaveWithSigners(w) : X.removeWithSigners(w)) }))),
       ready: false, blocked: true, who, spec: () => null,
     };
   }
@@ -386,12 +387,12 @@ export function exitForm(C, id) {
   const instead = !busy && !!acct && !same(acct, w) && X.inIdentity(id, acct);
   const fr = last ? { node: null, pending: null } : freed();
   const fields = h("div.card.sendcard",
-    h("div.idtarget", h("span.label", "Leaving"), h("div.idfull", inside ? X.fullAddr(w) : X.mono(w)),
-      instead ? h("p.small", "The connected wallet, ", X.mono(acct), ", is in this identity too. ", h("button.linkbtn", { type: "button", onclick: () => { Object.assign(F, { target: lc(acct), draft: null, msg: null }); C.A.rerender(); } }, "Leave with it instead")) : null),
-    last ? note(["bad", "An identity keeps at least one wallet, so this one can't leave."])
-      : h("div.idwarn", h("p.statehead", icon("alert", "g"), h("span", `It can't join or create another identity until ${X.whenHere(sec(X.nodeNow(S) + X.rejoinMs(S)))}.`)),
-        h("p.small", "It can come back to this identity at any time. Its own balance stays with it."),
-        h("p.small", "This wallet pays the fee from its own balance. Your identity pays nothing and signs nothing."),
+    h("div.idtarget", h("span.label", tr("Leaving")), h("div.idfull", inside ? X.fullAddr(w) : X.mono(w)),
+      instead ? h("p.small", tr("The connected wallet, "), X.mono(acct), ", is in this identity too. ", h("button.linkbtn", { type: "button", onclick: () => { Object.assign(F, { target: lc(acct), draft: null, msg: null }); C.A.rerender(); } }, tr("Leave with it instead"))) : null),
+    last ? note(["bad", tr("An identity keeps at least one wallet, so this one can't leave.")])
+      : h("div.idwarn", h("p.statehead", icon("alert", "g"), h("span", tr`It can't join or create another identity until ${X.whenHere(sec(X.nodeNow(S) + X.rejoinMs(S)))}.`)),
+        h("p.small", tr("It can come back to this identity at any time. Its own balance stays with it.")),
+        h("p.small", tr("This wallet pays the fee from its own balance. Your identity pays nothing and signs nothing.")),
         X.removalWords(S, id, w).map((x) => h("p.small", x))),
     fr.node);
   return {
@@ -422,19 +423,19 @@ export function managerForm(C, id) {
   // its own signing rules stop a manager acting; it may appoint one anyway
   const own = X.ownRules ? X.ownRules() : "none";
   const fields = h("div.card.sendcard",
-    own === "ruled" ? note(["warn", MANAGERS_OFF]) : own === "reading" ? note(["dim", "Checking your signing rules…"])
-      : own === "failed" ? note(["bad", "This page couldn't read your signing rules. A manager can't act while they are on. It asks again in a moment."]) : null,
-    field("Manager", null, addrField(C, M, "delegate", "Manager"), note(dn ? ["bad", dn] : null), X.lowerNote(to)),
-    field("Collection", null, h("div.idchips", X.COLLECTIONS.map((c) => chip(M, "collection", c.contract, c.name, null))),
-      !coll ? note(["dim", "Choose one. A manager of any collection can set delegations for all of them."]) : null),
+    own === "ruled" ? note(["warn", MANAGERS_OFF]) : own === "reading" ? note(["dim", tr("Checking your signing rules…")])
+      : own === "failed" ? note(["bad", tr("This page couldn't read your signing rules. A manager can't act while they are on. It asks again in a moment.")]) : null,
+    field(tr("Manager"), null, addrField(C, M, "delegate", "Manager"), note(dn ? ["bad", dn] : null), X.lowerNote(to)),
+    field(tr("Collection"), null, h("div.idchips", X.COLLECTIONS.map((c) => chip(M, "collection", c.contract, c.name, null))),
+      !coll ? note(["dim", tr("Choose one. A manager of any collection can set delegations for all of them.")]) : null),
     until.node,
-    h("p.cap.m0", "A manager can set and remove delegations such as minting and airdrops for you. It can't add a primary address, give all rights, or name another manager."));
+    h("p.cap.m0", tr("A manager can set and remove delegations such as minting and airdrops for you. It can't add a primary address, give all rights, or name another manager.")));
   const ready = !!(to && !dn && coll && until.expiry != null && own !== "reading" && own !== "failed");
   const record = () => ({ collection: coll, delegate: lc(to), useCase: MANAGER, token: null, expiry: until.expiry });
   const cname = coll ? (same(coll, X.ALL_COLLECTIONS) ? "any collection" : X.collectionName(coll)) : null;
   return {
     fields, ready, who, payer: { kind: "identity", account: p },
-    what: ready ? [X.mono(lc(to)), ` can set and remove delegations for every wallet in ${id.handle || "this identity"}, in ${cname}, until ${daySecText(until.expiry)}. You can cancel it at any time.`] : null,
+    what: ready ? [X.mono(lc(to)), tr` can set and remove delegations for every wallet in ${id.handle || "this identity"}, in ${cname}, until ${daySecText(until.expiry)}. You can cancel it at any time.`] : null,
     spec: () => ({ op: "DELEGATION_SET", principal: p, signer: acct, body: X.delegationBody(record()) }),
     probe: () => ({ opType: "DELEGATION_SET", principal: p, signer: acct, body: X.delegationBody({ collection: coll || X.ALL_COLLECTIONS, delegate: to && isAddress(to) ? to : "0x" + "11".repeat(20), useCase: MANAGER, token: null, expiry: until.expiry || sec(now) + 30 * DAY_S }) }),
     check: () => X.checkCard([["delegate", to ? X.tail4(to) : "…", "the manager", true], ["useCase", String(MANAGER), "a delegation manager"], ["collection", coll ? X.tail4(coll) : "…", cname, true], ["expiry", until.expiry != null ? String(until.expiry) : "…", until.expiry != null ? `${daySecText(until.expiry)}, 00:00 UTC` : null]]),
@@ -452,7 +453,7 @@ export function managedOf(S, nowMs) {
 const apKey = (r) => [r.scope, lc(r.holder), lc(r.collection), lc(r.delegate)].join("|");
 function managedPick(C, list, M, nameOf) {
   const { busy, A } = C;
-  return h("ul.ptpicks", { role: "radiogroup", "aria-label": "Holders you manage" }, list.map((r) => {
+  return h("ul.ptpicks", { role: "radiogroup", "aria-label": tr("Holders you manage") }, list.map((r) => {
     const on = M.pick === apKey(r);
     return h("li", h("button", { type: "button", class: `ptpick${on ? " on" : ""}`, role: "radio", "aria-checked": on ? "true" : "false", disabled: busy, onclick: () => { M.pick = apKey(r); A.rerender(); } },
       h("span.ptmark", on ? icon("check", "") : null),
@@ -469,7 +470,7 @@ function appointmentOf(C, list, M) {
 const managerWho = (C, ap) => {
   const m = lc(ap.delegate);
   const ok = same(C.acct, m);
-  return { ok, words: ok ? "The manager's wallet, so it can sign." : ["Only the manager's wallet, ", C.X.mono(m), ", can sign this. Switch to it in your wallet."] };
+  return { ok, words: ok ? tr("The manager's wallet, so it can sign.") : [tr("Only the manager's wallet, "), C.X.mono(m), ", can sign this. Switch to it in your wallet."] };
 };
 // Who sends a manager's or a delegate's change: the identity its wallet is
 // in, so its leftover can pay; else the wallet as itself.
@@ -483,7 +484,7 @@ export function managedSetForm(C, id) {
   const M = C.f.managedSet || (C.f.managedSet = {});
   const now = X.nodeNow(S);
   const list = managedOf(S, now);
-  if (!list.length) return shutForm(C, "No one has made a wallet of yours their delegation manager.", X.member(X.inIdentity(id, C.acct)));
+  if (!list.length) return shutForm(C, tr("No one has made a wallet of yours their delegation manager."), X.member(X.inIdentity(id, C.acct)));
   const nameOf = handleBy(X);
   const ap = appointmentOf(C, list, M);
   const who = ap ? managerWho(C, ap) : X.member(X.inIdentity(id, C.acct));
@@ -496,20 +497,20 @@ export function managedSetForm(C, id) {
   const tw = oneToken ? X.tokenWord(M.token || "") : ZERO32;
   const until = ap ? untilField(C, M, now, { cap: Number(ap.expiry) }) : null;
   const stop = holderStop(ap, ap && X.holderRules ? X.holderRules(ap) : "none");
-  const sel = h("span", { class: `inp idsel${busy ? " locked" : ""}` }, h("select.v", { disabled: busy, "aria-label": "Use", onchange: (e) => { M.useCase = e.target.value; C.A.rerender(); } },
+  const sel = h("span", { class: `inp idsel${busy ? " locked" : ""}` }, h("select.v", { disabled: busy, "aria-label": tr("Use"), onchange: (e) => { M.useCase = e.target.value; C.A.rerender(); } },
     h("option", { value: "", selected: !use }, "Choose a use"),
     X.USE_CASES.filter(([n]) => managerWrites(n)).map(([n, nm]) => h("option", { value: String(n), selected: use === n }, nm))));
   const fields = h("div.card.sendcard",
-    list.length > 1 ? field("For", null, managedPick(C, list, M, nameOf)) : h("div.idtarget", h("span.label", "For"), h("div.idfull", h("b", holderWords(list[0], nameOf)))),
+    list.length > 1 ? field(tr("For"), null, managedPick(C, list, M, nameOf)) : h("div.idtarget", h("span.label", tr("For")), h("div.idfull", h("b", holderWords(list[0], nameOf)))),
     stop ? note(stop) : ap ? [
-      field("Delegate", null, addrField(C, M, "delegate", "Delegate"), note(dn ? ["bad", dn] : null), X.lowerNote(to)),
-      field("Use", null, sel),
-      field("Collection", null, anyColl ? h("div.idchips", X.COLLECTIONS.map((c) => chip(M, "collection", c.contract, c.name, null))) : h("p.m0", X.collectionName(ap.collection))),
-      field("Tokens", null, h("div.idchips", chip(M, "tokens", "all", "All tokens", "all"), chip(M, "tokens", "one", "One token", "all")),
-        oneToken ? h("span", { class: `inp mt8${busy ? " locked" : ""}` }, h("input.v", { type: "text", inputmode: "numeric", autocomplete: "off", placeholder: "Token ID", "aria-label": "Token ID", value: M.token || "", disabled: busy, oninput: (e) => { M.token = e.target.value.trim(); C.A.rerender(); } })) : null,
-        oneToken && M.token && tw === null ? note(["bad", "A token ID is a whole number."]) : null),
+      field(tr("Delegate"), null, addrField(C, M, "delegate", "Delegate"), note(dn ? ["bad", dn] : null), X.lowerNote(to)),
+      field(tr("Use"), null, sel),
+      field(tr("Collection"), null, anyColl ? h("div.idchips", X.COLLECTIONS.map((c) => chip(M, "collection", c.contract, c.name, null))) : h("p.m0", X.collectionName(ap.collection))),
+      field(tr("Tokens"), null, h("div.idchips", chip(M, "tokens", "all", tr("All tokens"), "all"), chip(M, "tokens", "one", tr("One token"), "all")),
+        oneToken ? h("span", { class: `inp mt8${busy ? " locked" : ""}` }, h("input.v", { type: "text", inputmode: "numeric", autocomplete: "off", placeholder: tr("Token ID"), "aria-label": tr("Token ID"), value: M.token || "", disabled: busy, oninput: (e) => { M.token = e.target.value.trim(); C.A.rerender(); } })) : null,
+        oneToken && M.token && tw === null ? note(["bad", tr("A token ID is a whole number.")]) : null),
       until.node,
-      h("p.cap.m0", `As their manager you can set delegations such as minting and airdrops, ending by ${daySecText(ap.expiry)}, when your appointment ends. They show as set by you.`),
+      h("p.cap.m0", tr`As their manager you can set delegations such as minting and airdrops, ending by ${daySecText(ap.expiry)}, when your appointment ends. They show as set by you.`),
     ] : null);
   const ready = !!(ap && !stop && to && !dn && managerWrites(use) && coll && (!oneToken || (M.token && tw)) && until.expiry != null);
   const holder = ap ? { scope: ap.scope, holder: ap.holder } : null;
@@ -541,7 +542,7 @@ export function managedRevokeForm(C, id) {
   const M = C.f.managedRevoke || (C.f.managedRevoke = {});
   const now = X.nodeNow(S);
   const list = managedOf(S, now);
-  if (!list.length) return shutForm(C, "No one has made a wallet of yours their delegation manager.", X.member(X.inIdentity(id, C.acct)));
+  if (!list.length) return shutForm(C, tr("No one has made a wallet of yours their delegation manager."), X.member(X.inIdentity(id, C.acct)));
   const nameOf = handleBy(X);
   const ap = appointmentOf(C, list, M);
   const who = ap ? managerWho(C, ap) : X.member(X.inIdentity(id, C.acct));
@@ -554,14 +555,14 @@ export function managedRevokeForm(C, id) {
   const r = can.find((x) => key(x) === M.rec) || null;
   const setBy = (x) => (x.setBy && !/^0x0{40}$/i.test(x.setBy) && same(x.setBy, ap.delegate) ? ", set by you" : "");
   const fields = h("div.card.sendcard",
-    list.length > 1 ? C.field("For", null, managedPick(C, list, M, nameOf)) : h("div.idtarget", h("span.label", "For"), h("div.idfull", h("b", holderWords(list[0], nameOf)))),
-    !ap ? null : stop ? note(stop) : rows === undefined ? note(["dim", "Reading their delegations…"]) : rows === "?" ? note(["bad", "This validator didn't list their delegations. Try again in a moment."])
+    list.length > 1 ? C.field("For", null, managedPick(C, list, M, nameOf)) : h("div.idtarget", h("span.label", tr("For")), h("div.idfull", h("b", holderWords(list[0], nameOf)))),
+    !ap ? null : stop ? note(stop) : rows === undefined ? note(["dim", tr("Reading their delegations…")]) : rows === "?" ? note(["bad", tr("This validator didn't list their delegations. Try again in a moment.")])
       : can.length ? recordPick(C, can, r, (x) => { M.rec = key(x); }, "Their delegations", (x) => [h("b", X.useCaseName(x.useCase)), h("span.sub", `To ${shortOf(x.delegate)}, ${X.collectionName(x.collection)}, ${X.expiryWords(x)}${setBy(x)}`)])
-        : note(["dim", "They have no delegation you can remove."]));
+        : note(["dim", tr("They have no delegation you can remove.")]));
   const sender = ap ? senderOf(id, X, ap.delegate) : null;
   return {
     fields, ready: !!(ap && !stop && r), blocked: !!stop, who, payer: sender ? { kind: "identity", account: sender } : { kind: "wallet", account: ap ? lc(ap.delegate) : C.acct },
-    what: ap && r ? [`The ${X.useCaseName(r.useCase)} delegation from ${holderWords(ap, nameOf)} to `, X.mono(lc(r.delegate)), " ends."] : null,
+    what: ap && r ? [tr`The ${X.useCaseName(r.useCase)} delegation from ${holderWords(ap, nameOf)} to `, X.mono(lc(r.delegate)), " ends."] : null,
     spec: () => ({ op: "DELEGATION_MANAGER_REVOKE", principal: sender, signer: lc(ap.delegate), body: recordKey(r) }),
     probe: () => ({ opType: "DELEGATION_MANAGER_REVOKE", principal: sender, signer: ap ? lc(ap.delegate) : C.acct, body: r ? recordKey(r) : ap ? recordKey({ ...ap, useCase: 2 }) : null }),
     check: () => X.checkCard(r ? [["holder", X.tail4(recordKey(r).holder), holderWords(ap, nameOf), true], ["delegate", X.tail4(r.delegate), "the delegate", true], ["useCase", String(r.useCase), X.useCaseName(r.useCase)], ["collection", X.tail4(r.collection), X.collectionName(r.collection), true]] : []),
@@ -587,15 +588,15 @@ export function refuseForm(C, id) {
   const r = rows.find((x) => key(x) === Rf.pick) || (rows.length === 1 ? rows[0] : null);
   const nameOf = handleBy(X);
   const d = r ? lc(r.delegate) : null;
-  const who = r ? { ok: same(acct, d), words: same(acct, d) ? "The wallet it names, so it can sign." : ["Only the wallet it names, ", X.mono(d), ", can refuse it. Switch to it in your wallet."] } : X.member(X.inIdentity(id, acct));
-  if (!rows.length) return shutForm(C, "No delegation names a wallet of yours.", who);
+  const who = r ? { ok: same(acct, d), words: same(acct, d) ? tr("The wallet it names, so it can sign.") : [tr("Only the wallet it names, "), X.mono(d), ", can refuse it. Switch to it in your wallet."] } : X.member(X.inIdentity(id, acct));
+  if (!rows.length) return shutForm(C, tr("No delegation names a wallet of yours."), who);
   const fields = h("div.card.sendcard",
-    recordPick(C, rows, r, (x) => { Rf.pick = key(x); }, "Delegations that name you", (x) => [h("b", `${X.useCaseName(x.useCase)} from ${holderWords(x, nameOf)}`), h("span.sub", `To your wallet ${shortOf(x.delegate)}, ${X.collectionName(x.collection)}, ${X.expiryWords(x)}`)]),
-    h("p.cap.m0", "The one who set it can set it again, and you can refuse it again."));
+    recordPick(C, rows, r, (x) => { Rf.pick = key(x); }, "Delegations that name you", (x) => [h("b", tr`${X.useCaseName(x.useCase)} from ${holderWords(x, nameOf)}`), h("span.sub", tr`To your wallet ${shortOf(x.delegate)}, ${X.collectionName(x.collection)}, ${X.expiryWords(x)}`)]),
+    h("p.cap.m0", tr("The one who set it can set it again, and you can refuse it again.")));
   const sender = d ? senderOf(id, X, d) : null;
   return {
     fields, ready: !!r, who, payer: sender ? { kind: "identity", account: sender } : { kind: "wallet", account: d || acct },
-    what: r ? [`The ${X.useCaseName(r.useCase)} delegation from ${holderWords(r, nameOf)} to `, X.mono(d), " ends."] : null,
+    what: r ? [tr`The ${X.useCaseName(r.useCase)} delegation from ${holderWords(r, nameOf)} to `, X.mono(d), " ends."] : null,
     spec: () => ({ op: "DELEGATION_RENOUNCE", principal: sender, signer: d, body: recordKey(r) }),
     probe: () => ({ opType: "DELEGATION_RENOUNCE", principal: sender, signer: d || acct, body: r ? recordKey(r) : null }),
     check: () => X.checkCard(r ? [["holder", X.tail4(recordKey(r).holder), holderWords(r, nameOf), true], ["delegate", X.tail4(d), "your wallet", true], ["useCase", String(r.useCase), X.useCaseName(r.useCase)], ["collection", X.tail4(r.collection), X.collectionName(r.collection), true]] : []),
@@ -616,7 +617,7 @@ export function extrasReads(S, get, api) {
 }
 // HANDLE_CLAIM's word on a handle with the identity extras (E7): a handle this
 // identity released is its own to take back until its cooldown ends.
-export const takeBackWords = (hd, until, whenHere) => `${hd} is yours to take back, until ${whenHere(sec(until))}.`;
+export const takeBackWords = (hd, until, whenHere) => tr`${hd} is yours to take back, until ${whenHere(sec(until))}.`;
 
 // ---------------------------------------------------------------- Identity
 // A handle given up by a release or a rename, on top of Identity, with
@@ -624,9 +625,9 @@ export const takeBackWords = (hd, until, whenHere) => `${hd} is yours to take ba
 export function releasedBanner(S, id, can, X) {
   const tb = takeBackOf(id, X.nodeNow(S));
   if (!tb) return null;
-  const words = `${tb.handle} is no longer your handle. Only your identity can take it back, until ${X.whenHere(sec(tb.until))}.`;
+  const words = tr`${tb.handle} is no longer your handle. Only your identity can take it back, until ${X.whenHere(sec(tb.until))}.`;
   return h("div.card.you.idhold", { role: "status" }, icon("info", "g you"), h("div.grow", h("b", words)),
-    can ? btn("Take it back", { href: HANDLE_BACK_PATH, cls: "btn-sm btn-primary" }) : null);
+    can ? btn(tr("Take it back"), { href: HANDLE_BACK_PATH, cls: "btn-sm btn-primary" }) : null);
 }
 // The managers this identity named (its 998 records), each with Cancel;
 // the holders its wallets manage, with what a manager can do; and the
@@ -640,26 +641,26 @@ export function extrasSection(S, id, can, X, rows, go) {
   const managed = managedOf(S, now);
   const naming = namingYou(S).filter((r) => Number(r.useCase) !== MANAGER);
   const act = (label, path, target, aria) => h("button.idwact.quiet", { type: "button", "aria-label": aria, onclick: () => go(path, target) }, label);
-  const whenWords = (r) => (r.counts ? `Until ${daySecText(r.expiry)}` : r.expired ? "Ended" : "No end date within a year, so it manages nothing until you set it again");
+  const whenWords = (r) => (r.counts ? tr`Until ${daySecText(r.expiry)}` : r.expired ? tr("Ended") : tr("No end date within a year, so it manages nothing until you set it again"));
   // an imported appointment never acts; none acts while its holder has signing rules
-  const offWords = (r) => (isImported(r) ? "Brought over from the old delegation contract. It can't act until you set it again." : r.counts && X.holderRules && ["ruled", "identity"].includes(X.holderRules(r)) ? "Can't act while your signing rules are on." : null);
+  const offWords = (r) => (isImported(r) ? tr("Brought over from the old delegation contract. It can't act until you set it again.") : r.counts && X.holderRules && ["ruled", "identity"].includes(X.holderRules(r)) ? tr("Can't act while your signing rules are on.") : null);
   const item = (top, acts, meta, ended, why) => h(ended ? "li.iddi.ended" : "li.iddi", h("div.iddtop", top, acts && acts.length ? h("span.ptacts", acts) : null), h("div.iddmeta", meta.filter(Boolean).map((x, i) => [i ? " · " : "", h("span.nowrap", x)])),
     why ? h("p.cap.m0", why) : null);
   const managers = mine.length
     ? h("ul.ptloans", mine.map((r) => { const off = offWords(r); return item(h("span", h("b.mono", shortOf(r.delegate)), " ", h("span.cap", X.collectionName(r.collection))),
-      can && !r.expired ? [act("Cancel manager", "/identity/delegations/revoke", r, `Cancel the manager ${shortOf(r.delegate)}`)] : [],
-      [isImported(r) ? null : whenWords(r), r.scope === "identity" ? "Every wallet" : `Only ${shortOf(isWalletHolder(r) ? holderAddress(r) : r.holder)}`], !r.counts || !!off, off); }))
-    : h("p.cap.m0", "No managers. A manager can set delegations such as minting for you, until a date you choose.");
-  const managing = managed.length ? [h("h3.idgrouph", "You manage"), h("ul.ptloans", managed.map((r) => item(h("span", h("b", holderWords(r, nameOf)), " ", h("span.cap", X.collectionName(r.collection))),
-    can ? [act("Add a delegation", MANAGED_SET_PATH, { managed: r }, `Add a delegation for ${holderWords(r, nameOf)}`), act("Remove one", MANAGED_REVOKE_PATH, { managed: r }, `Remove a delegation of ${holderWords(r, nameOf)}`)] : [],
-    [`Until ${daySecText(r.expiry)}`, `By your wallet ${shortOf(r.delegate)}`])))] : null;
-  const named = naming.length ? [h("h3.idgrouph", "Delegations that name you"), h("ul.ptloans", naming.map((r) => item(h("span", h("b", X.useCaseName(r.useCase)), " ", h("span.cap", `from ${holderWords(r, nameOf)}`)),
-    can ? [act("Refuse", REFUSE_PATH, { refuse: r }, `Refuse ${X.useCaseName(r.useCase)} from ${holderWords(r, nameOf)}`)] : [],
-    [`To your wallet ${shortOf(r.delegate)}`, X.collectionName(r.collection), X.expiryWords(r)])))] : null;
+      can && !r.expired ? [act(tr("Cancel manager"), "/identity/delegations/revoke", r, `Cancel the manager ${shortOf(r.delegate)}`)] : [],
+      [isImported(r) ? null : whenWords(r), r.scope === "identity" ? tr("Every wallet") : tr`Only ${shortOf(isWalletHolder(r) ? holderAddress(r) : r.holder)}`], !r.counts || !!off, off); }))
+    : h("p.cap.m0", tr("No managers. A manager can set delegations such as minting for you, until a date you choose."));
+  const managing = managed.length ? [h("h3.idgrouph", tr("You manage")), h("ul.ptloans", managed.map((r) => item(h("span", h("b", holderWords(r, nameOf)), " ", h("span.cap", X.collectionName(r.collection))),
+    can ? [act(tr("Add a delegation"), MANAGED_SET_PATH, { managed: r }, `Add a delegation for ${holderWords(r, nameOf)}`), act(tr("Remove one"), MANAGED_REVOKE_PATH, { managed: r }, `Remove a delegation of ${holderWords(r, nameOf)}`)] : [],
+    [tr`Until ${daySecText(r.expiry)}`, tr`By your wallet ${shortOf(r.delegate)}`])))] : null;
+  const named = naming.length ? [h("h3.idgrouph", tr("Delegations that name you")), h("ul.ptloans", naming.map((r) => item(h("span", h("b", X.useCaseName(r.useCase)), " ", h("span.cap", `from ${holderWords(r, nameOf)}`)),
+    can ? [act(tr("Refuse"), REFUSE_PATH, { refuse: r }, `Refuse ${X.useCaseName(r.useCase)} from ${holderWords(r, nameOf)}`)] : [],
+    [tr`To your wallet ${shortOf(r.delegate)}`, X.collectionName(r.collection), X.expiryWords(r)])))] : null;
   return h("section.section.idsec",
-    h("div.idsechead", h("h2.sechead", "Delegation managers"), can ? btn("Appoint a manager", { href: MANAGER_PATH, cls: "btn-sm btn-ghost", icon: "plus" }) : null),
+    h("div.idsechead", h("h2.sechead", tr("Delegation managers")), can ? btn(tr("Appoint a manager"), { href: MANAGER_PATH, cls: "btn-sm btn-ghost", icon: "plus" }) : null),
     h("div.card.idcard.ptcard", managers, managing, named,
-      h("p.cap.idnote", "A manager can set delegations such as minting and airdrops. It can never give all rights, choose your primary wallet or name another manager. Cancel manager ends it at once.")));
+      h("p.cap.idnote", tr("A manager can set delegations such as minting and airdrops. It can never give all rights, choose your primary wallet or name another manager. Cancel manager ends it at once."))));
 }
 
 // ---------------------------------------------------------------- managers a wallet's leaving frees
@@ -718,13 +719,13 @@ export function freedManagersCard(fr, collectionName, cancel, busy, o = {}) {
   if (fr.pending) {
     const bad = fr.pending === "failed";
     return h("div.idfreed", h("div", { class: `fnote ${bad ? "bad" : "dim"}` }, icon(bad ? "alert" : "info", "g"),
-      h("span", bad ? "This validator didn't answer. Try again in a moment." : "Checking which managers this frees…")));
+      h("span", bad ? tr("This validator didn't answer. Try again in a moment.") : tr("Checking which managers this frees…"))));
   }
   const identity = o.ownOnly ? [] : fr.identity, others = o.ownOnly ? [] : fr.others;
   if (!fr.wallet.length && !identity.length && !others.length) return null;
   const row = (r) => h("li.iddi", h("div.iddtop", h("span", h("b.mono", shortOf(r.delegate)), " ", h("span.cap", collectionName(r.collection))),
-    busy ? null : h("span.ptacts", h("button.idwact.quiet", { type: "button", "aria-label": `Cancel the manager ${shortOf(r.delegate)}`, onclick: () => cancel(r) }, "Cancel manager"))),
-  h("div.iddmeta", h("span.nowrap", `Until ${daySecText(r.expiry)}`)));
+    busy ? null : h("span.ptacts", h("button.idwact.quiet", { type: "button", "aria-label": tr`Cancel the manager ${shortOf(r.delegate)}`, onclick: () => cancel(r) }, tr("Cancel manager")))),
+  h("div.iddmeta", h("span.nowrap", tr`Until ${daySecText(r.expiry)}`)));
   const part = (rows, words) => (rows.length ? [h("p.small", h("b", words)), h("ul.ptloans", rows.map(row))] : null);
   return h("div.idfreed", part(fr.wallet, "These managers can act for this wallet again once it leaves."),
     part(identity, IDENTITY_FREED),
@@ -742,12 +743,12 @@ export function freedManagersCard(fr, collectionName, cancel, busy, o = {}) {
 export function txEntries(S, o = {}) {
   if (o.identity === null || typeof o.has !== "function") return null;
   const e = (route, glyph, name, line, op) => (o.has(route) ? { route, glyph, name, line, op, start: o.startIdentity } : null);
-  return { key: "identity", label: "Identity", entries: [
-    e(RELEASE_PATH, "x", "Release the handle", `Gives up your identity's handle. Only your identity can take it back, for ${coolWords(cooldownMs(S))}. A wallet in the identity signs.`, "HANDLE_RELEASE"),
-    opsOpen(S, EXTRAS_OP) ? e(MANAGER_PATH, "key", "Appoint a delegation manager", "One wallet that sets delegations such as minting for you, until a date you choose. A wallet in the identity signs.", "DELEGATION_SET") : null,
-    e(MANAGED_SET_PATH, "key", "Set a delegation as a manager", "For someone who made a wallet of yours their manager. That wallet signs.", "DELEGATION_MANAGER_SET"),
-    e(MANAGED_REVOKE_PATH, "stop", "Remove a delegation as a manager", "For someone who made a wallet of yours their manager. That wallet signs.", "DELEGATION_MANAGER_REVOKE"),
-    e(REFUSE_PATH, "stop", "Refuse a delegation", "Ends a delegation that names a wallet of yours. That wallet signs.", "DELEGATION_RENOUNCE"),
+  return { key: "identity", label: tr("Identity"), entries: [
+    e(RELEASE_PATH, "x", tr("Release the handle"), tr`Gives up your identity's handle. Only your identity can take it back, for ${coolWords(cooldownMs(S))}. A wallet in the identity signs.`, "HANDLE_RELEASE"),
+    opsOpen(S, EXTRAS_OP) ? e(MANAGER_PATH, "key", tr("Appoint a delegation manager"), tr("One wallet that sets delegations such as minting for you, until a date you choose. A wallet in the identity signs."), "DELEGATION_SET") : null,
+    e(MANAGED_SET_PATH, "key", tr("Set a delegation as a manager"), tr("For someone who made a wallet of yours their manager. That wallet signs."), "DELEGATION_MANAGER_SET"),
+    e(MANAGED_REVOKE_PATH, "stop", tr("Remove a delegation as a manager"), tr("For someone who made a wallet of yours their manager. That wallet signs."), "DELEGATION_MANAGER_REVOKE"),
+    e(REFUSE_PATH, "stop", tr("Refuse a delegation"), tr("Ends a delegation that names a wallet of yours. That wallet signs."), "DELEGATION_RENOUNCE"),
   ].filter(Boolean) };
 }
 

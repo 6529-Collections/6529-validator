@@ -24,6 +24,9 @@ use crate::rules::Rules;
 use crate::schema::Value;
 use crate::wave_ops::{body, list_field, BodyField};
 
+/// The first step in a uniform sale. A positive reserve must reach it.
+pub const MARKET_LADDER_FLOOR: u128 = 1_000_000_000_000_000;
+
 /// The most units of a class: `minted` is at most 2^63 - 1 (rule N-K's
 /// bounds), and so is every quantity a body carries.
 pub const MAX_QUANTITY: u64 = (1 << 63) - 1;
@@ -118,6 +121,8 @@ pub mod mutability {
     /// A work whose EDIT power offers new versions and whose holders
     /// accept them (part NF3; rule version 18).
     pub const PROPOSE: u8 = 3;
+    /// The manifest reads declared fields. The content commitment stays fixed.
+    pub const ATTESTED: u8 = 5;
     pub const LIVE: u8 = 6;
 }
 
@@ -323,7 +328,7 @@ impl Open {
                 ..Open::RV18
             };
         }
-        if matches!(rules.version, 19 | 20) {
+        if matches!(rules.joint_version(), 19 | 20) {
             return &Open {
                 powers: &[
                     power::MINT,
@@ -733,7 +738,7 @@ pub fn check_work_create_in(o: &WorkCreate, rules: &Rules, open: &Open) -> Resul
         // After the pair rule, EDIT only in a PROPOSE work (the same
         // section).
         let mode_ok = t.power != power::EDIT || o.mutability == mutability::PROPOSE;
-        let mode_ok = if matches!(rules.version, 19 | 20) {
+        let mode_ok = if matches!(rules.joint_version(), 19 | 20) {
             o.mutability == mutability::DECLARED || mode_ok && t.power != power::STATE
         } else {
             mode_ok
@@ -761,9 +766,15 @@ pub fn check_work_create_in(o: &WorkCreate, rules: &Rules, open: &Open) -> Resul
 /// fields in column order (5, 6, 7, 8, 9, 12, 13, 18), then the pairs in
 /// the table's order, each 0x010D on the field the row names.
 pub fn check_class_add(o: &ClassAdd, rules: &Rules) -> Result<(), Reject> {
-    if matches!(rules.version, 19 | 20)
-        && rules.runs(0x1435, 1)
-        && rules.runs(0x1436, 1)
+    if o.resale.base == resale_base::NEW_HIGH
+        && o.numbering == numbering::NONE
+        && o.supply_rule == supply::FIXED
+        && crate::actions::active(rules)
+    {
+        return check_class_add_in(o, rules, &Open { resale_bases: Open::TIER_1.resale_bases, ..*Open::of(rules) });
+    }
+    if matches!(rules.joint_version(), 19 | 20)
+        && crate::nft_works::seed::available(rules)
         && (o.variation == 2 || o.numbering == 3)
     {
         if o.variation != 2 {
@@ -774,14 +785,14 @@ pub fn check_class_add(o: &ClassAdd, rules: &Rules) -> Result<(), Reject> {
         }
         return check_class_add_in(o, rules, &Open { variations: &[2], numberings: &[3], ..*Open::of(rules) });
     }
-    if matches!(rules.version, 19 | 20) && rules.runs(0x1425, 1) && o.supply_rule == supply::MARKET {
+    if matches!(rules.joint_version(), 19 | 20) && rules.runs(0x1425, 1) && o.supply_rule == supply::MARKET {
         return check_class_add_in(
             o,
             rules,
             &Open { supply_rules: &[supply::MARKET], sale_handlers: &[sale::UNIFORM], ..*Open::of(rules) },
         );
     }
-    if matches!(rules.version, 19 | 20)
+    if matches!(rules.joint_version(), 19 | 20)
         && rules.runs(0x143e, 1)
         && o.numbering == numbering::ON_CLAIM
         && o.supply_rule == supply::FIXED
@@ -831,11 +842,13 @@ pub fn check_class_add_in(o: &ClassAdd, rules: &Rules, open: &Open) -> Result<()
     if o.price > rules.max_amount {
         return Err(bound(13, 0));
     }
-    if matches!(rules.version, 19 | 20)
+    if matches!(rules.joint_version(), 19 | 20)
         && o.supply_rule == supply::MARKET
-        && (1..1_000_000_000_000_000).contains(&o.price)
+        && (1..MARKET_LADDER_FLOOR).contains(&o.price)
     {
-        return Err(rule_fail(13, 0));
+        // The first chain reports a price outside the range. Keep the
+        // original field-rule result on the separate trial network.
+        return Err(if crate::work::market::catalogue::active(rules) { bound(13, 0) } else { rule_fail(13, 0) });
     }
     if !open.gift_rules.contains(&o.gift_rule) {
         return Err(bad_enum(14, 0));

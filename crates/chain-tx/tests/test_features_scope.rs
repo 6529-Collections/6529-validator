@@ -2,7 +2,8 @@
 //! `test-clock` (`Rules::faults_test_only`, `Schedule::new_l`, rule set L's
 //! schedule) and `test-utils` (the signing helpers), chain-econ's
 //! `test-values` (the settle's price tables and rule version 1's values by
-//! name) and chain-exec's `test-clock` are for tests: a `[dev-dependencies]`
+//! name) and the `test-clock` features of chain-exec and chain-state
+//! are for tests. A `[dev-dependencies]`
 //! entry turns them on, which resolver 2 keeps out of every normal build,
 //! so no node reaches a test-only check, builds a rule set L schedule or
 //! names a settle price table. One tool, chain-fuzz, turns `test-clock` on
@@ -36,25 +37,26 @@ use std::process::Command;
 
 /// The features for tests alone: (package, feature). Each must be
 /// declared in its package's manifest, so a rename can't drop one out of
-/// the check (`declared`). chain-exec's `test-clock` forwards to chain-tx's
-/// (rule set L's `Params`) and comes with chain-fuzz, which turns it on, on
-/// the exec branch; on a tree without chain-fuzz, as this branch is before
-/// core-v2 meets it, chain-exec need not declare it yet.
-const TEST_FEATURES: [(&str, &str); 4] = [
+/// the check (`declared`). chain-exec's `test-clock` forwards to chain-state
+/// and chain-tx for the trial records and rule set L's schedule. On a tree
+/// without chain-fuzz, chain-exec need not declare it yet.
+const TEST_FEATURES: [(&str, &str); 5] = [
     ("chain-tx", "test-clock"),
     ("chain-tx", "test-utils"),
     ("chain-econ", "test-values"),
     ("chain-exec", "test-clock"),
+    ("chain-state", "test-clock"),
 ];
 
 /// The tool allowed a test feature in its normal graph, and which: rule
-/// set L's clock, chain-tx's and chain-exec's `test-clock`. Its targets
+/// set L's clock, including chain-exec's two forwarded features. Its targets
 /// build rule set L schedules and rule sets from normal code; it is a
 /// tool, every shipped build is per package (build_release.py's and CI's
 /// -p), which never pulls it into the graph, and CI's check of the
 /// non-test build leaves it out (`--workspace --exclude chain-fuzz`).
 const FUZZ: &str = "chain-fuzz";
-const FUZZ_ALLOWED: [(&str, &str); 2] = [("chain-tx", "test-clock"), ("chain-exec", "test-clock")];
+const FUZZ_ALLOWED: [(&str, &str); 3] =
+    [("chain-tx", "test-clock"), ("chain-exec", "test-clock"), ("chain-state", "test-clock")];
 
 /// The packages a release ships, and the tools none of them may reach.
 const RELEASE: [&str; 2] = ["validator", "validator-app"];

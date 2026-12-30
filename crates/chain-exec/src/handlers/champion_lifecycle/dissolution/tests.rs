@@ -31,9 +31,9 @@ fn params(version: u32) -> Params {
             r.apply_params(&e).unwrap();
         }
     }
-    if version == 20 {
+    if version == chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION {
         r.currency_asset = ids::asset_6529();
-        r.min_tx_rule_version = 20;
+        r.min_tx_rule_version = chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
         r.issuance_start_day = 20_810;
     }
     if version == 18 {
@@ -148,7 +148,7 @@ fn writes(v: u32) -> [Vec<u8>; 5] {
 }
 #[test]
 fn public_condition_has_a_precise_boundary_and_an_immutable_pending_destination() {
-    for p in [params(19), params(20)] {
+    for p in [params(19), params(chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION)] {
         for at in [DUE, DUE + 1] {
             let mut s = state();
             let before = current(&s, &ID).unwrap();
@@ -231,7 +231,7 @@ fn current_charter_cannot_stand_in_for_creation_or_change_a_locked_field() {
 }
 #[test]
 fn notice_does_not_replace_existing_evidence_or_overflow_the_revision() {
-    let p = params(20);
+    let p = params(chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION);
     for k in [history(2), key(NOTICE, &ID, &[])] {
         let mut s = state();
         save(&mut s, &k, &[9; 4]).unwrap();
@@ -334,7 +334,7 @@ fn write_failures_discard_the_whole_attempt_and_allow_exact_retry() {
 }
 #[test]
 fn protected_post_limit_edit_preserves_original_and_sparse_replay_needs_each_proof() {
-    for p in [params(19), params(20)] {
+    for p in [params(19), params(chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION)] {
         let mut s = state();
         let c = Charter { post_limit: 8, ..initial() };
         reveal(&mut s, 2, c, initial().commitment(), 1);
@@ -483,7 +483,7 @@ fn an_unrelated_fee_payer_can_only_record_the_objective_trigger() {
     const PAYER: B32 = [81; 32];
     let wallet = [82; 20];
     let secondary = [83; 20];
-    for p in [params(19), params(20)] {
+    for p in [params(19), params(chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION)] {
         let mut s = state();
         actor(&mut s, PAYER, wallet, 0);
         crate::champions::prove(&mut s, &wallet).unwrap();
@@ -571,7 +571,7 @@ fn notice_blocks_new_roles_and_keys_but_preserves_exits_and_existing_evidence() 
         signature: vec![1; 96],
         ..Default::default()
     }));
-    for p in [params(19), params(20)] {
+    for p in [params(19), params(chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION)] {
         let mut s = state();
         let hw = header(&p);
         let author = Signer::Wallet { address: ADDRESS };

@@ -111,7 +111,9 @@ const SHIPPED_BITS: u32 = 2_047;
 /// 2097152 co-signing's (rule version 17), 1048576 champion key
 /// creation's, 4194304 the strict Escrow read's and 8388608 contract
 /// wallets' approvals' (rule version 18), in the digest's order.
-const LATER_BITS: [(u32, &str); 14] = [
+/// 16777216 is contract wallets' delegates' (rule version 19) and 33554432
+/// Amsterdam's 23-item headers', which no row sets yet.
+const LATER_BITS: [(u32, &str); 15] = [
     (8_192, "helpers_never_count"),
     (16_384, "shared_cancels_wait"),
     (2_048, "settle_start_bounded"),
@@ -126,6 +128,7 @@ const LATER_BITS: [(u32, &str); 14] = [
     (4_194_304, "escrow_read_strict"),
     (8_388_608, "eth_approvals"),
     (16_777_216, "wallet_delegates"),
+    (33_554_432, "amsterdam_headers"),
 ];
 
 fn with_flags(d: &Definition, bits: u32) -> Definition {
@@ -155,6 +158,7 @@ fn with_flags(d: &Definition, bits: u32) -> Definition {
         escrow_read_strict: bits & 4_194_304 != 0,
         eth_approvals: bits & 8_388_608 != 0,
         wallet_delegates: bits & 16_777_216 != 0,
+        amsterdam_headers: bits & 33_554_432 != 0,
         ..d.clone()
     }
 }
@@ -185,6 +189,7 @@ fn sets_a_flag(d: &Definition) -> bool {
         || d.escrow_read_strict
         || d.eth_approvals
         || d.wallet_delegates
+        || d.amsterdam_headers
         || !d.wallet_signer_ops.is_empty()
 }
 
@@ -253,6 +258,7 @@ fn a_definition_with_no_flag_hashes_as_before_the_flags() {
         assert!(v >= FIRST_ESCROW_READ_STRICT || !d.escrow_read_strict, "{name} sets 18's flag");
         assert!(v >= FIRST_ETH_APPROVALS || !d.eth_approvals, "{name} sets 18's flag");
         assert!(v >= FIRST_WALLET_DELEGATES || !d.wallet_delegates, "{name} sets 19's flag");
+        assert!(!d.amsterdam_headers, "{name} sets the Amsterdam headers' flag, which no row sets yet");
         assert_eq!(d.digest() == before_flags(d), !sets_a_flag(d), "{name}");
         // `wallet_signer_ops`, which the digest writes only where filled
         // (row 12's AI wallet signers), clears with the flags.

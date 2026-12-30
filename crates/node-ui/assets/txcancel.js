@@ -1,3 +1,4 @@
+import { tr } from "./language.js";
 // Cancel waiting transactions (/transactions/cancel, 4 Dec): the
 // transactions this validator sent that no block has taken yet, and a way
 // to stop them before one does.
@@ -58,7 +59,7 @@ export const NO_LINE_WORDS = "This wallet has other transactions waiting, so it 
 export const GOING_WORDS = "A cancel of these is already on its way.";
 // `until`: when that tab's hold lapses (ms), as it does for a tab closed
 // at the prompt.
-export const goingPressWords = (until) => `A cancel of these is waiting for its signature in another tab. Sign or cancel it there${whenWords(until) ? `, or wait until ${whenWords(until)}` : ""}.`;
+export const goingPressWords = (until) => tr`A cancel of these is waiting for its signature in another tab. Sign or cancel it there${whenWords(until) ? `, or wait until ${whenWords(until)}` : ""}.`;
 // The words for a line another cancel from here covers: `going`, those
 // skipsOnWay gives for it.
 const goingWords = (going, all) => (going.every((x) => x.press) ? goingPressWords(Math.max(...going.map((x) => Number(x.until) || 0))) : all ? GOING_WORDS : GOING_SOME_WORDS);
@@ -78,11 +79,11 @@ export const FINAL_SOON = "Final in a few minutes.";
 // time has passed. A block made before it may still become final, so it
 // is never said not to have gone through.
 export const CHECK_BEFORE_AGAIN = "Check whether it appears here before you send it again.";
-export const unkeptWords = (when, past = false) => `The block it was in wasn't kept.${!when ? "" : past ? ` ${CHECK_BEFORE_AGAIN}` : ` It can still go into a later block until ${when}.`}`;
-export const cancelledWords = (n) => `You cancelled ${n} waiting transaction${n === 1 ? "" : "s"}.`;
+export const unkeptWords = (when, past = false) => tr`The block it was in wasn't kept.${!when ? "" : past ? ` ${CHECK_BEFORE_AGAIN}` : ` It can still go into a later block until ${when}.`}`;
+export const cancelledWords = (n) => tr`You cancelled ${n} waiting transaction${n === 1 ? "" : "s"}.`;
 // One a block took before the cancel, whether the chain did it or refused
 // it there, isn't cancelled: these say only that.
-export const wentThroughWords = (n) => `${n === 1 ? "One" : n} of them ${n === 1 ? "was" : "were"} already in a block, so ${n === 1 ? "it wasn't" : "they weren't"} cancelled.`;
+export const wentThroughWords = (n) => tr`${n === 1 ? "One" : n} of them ${n === 1 ? "was" : "were"} already in a block, so ${n === 1 ? "it wasn't" : "they weren't"} cancelled.`;
 // A cancel refused because its line had already moved past it (0x2201): a
 // block took them, or another cancel went first.
 export const NOTHING_CANCELLED = "The transactions had already gone through or been cancelled, so there was nothing left to cancel. Its fee was paid.";
@@ -99,7 +100,7 @@ function parseSpace(space) {
 export function changeWords(op) {
   const name = String(op || "").toLowerCase() === "send" ? "balance_transfer" : String(op || "").toLowerCase();
   const ask = Object.prototype.hasOwnProperty.call(OP_CODE, name) ? opAsk(name, {}, {}) : null;
-  return ask ? `${ask.charAt(0).toUpperCase()}${ask.slice(1)}` : "A change";
+  return ask ? `${ask.charAt(0).toUpperCase()}${ask.slice(1)}` : tr("A change");
 }
 // The transactions this browser sent that no block has taken yet, by the
 // wallet and line they wait on: [{ space, principal (null for a wallet's
@@ -251,7 +252,7 @@ export async function signCancel(S, A) {
 async function signing(S, A, p, req, token) {
   const F = flowOf(S);
   const name = (F.wallet && F.wallet.info && F.wallet.info.name) || "your wallet";
-  if (!opsOpen(S, "NONCE_SKIP")) { Object.assign(F, { msg: "The chain's rules don't run cancelling now, so nothing was signed." }); return A.rerender(); }
+  if (!opsOpen(S, "NONCE_SKIP")) { Object.assign(F, { msg: tr("The chain's rules don't run cancelling now, so nothing was signed.") }); return A.rerender(); }
   if (!F.wallet || !same(F.account, p.g.address)) return A.rerender();
   const shown = F.probe && F.probe.state === "ok" ? big(F.probe.maxFee) : null;
   // the line chosen at the pick, while nothing else holds a number there
@@ -262,7 +263,7 @@ async function signing(S, A, p, req, token) {
   if (lane === null) lane = cancelLine(S, p.g);
   if (lane === null) { Object.assign(F, { msg: NO_LINE_WORDS }); return A.rerender(); }
   let ask = skipRequest(p.g, p.upto, lane);
-  if (skipsItself(ask)) { Object.assign(F, { msg: "This would be refused, so nothing was signed." }); return A.rerender(); }
+  if (skipsItself(ask)) { Object.assign(F, { msg: tr("This would be refused, so nothing was signed.") }); return A.rerender(); }
   const own = { op: "NONCE_SKIP", principal: p.g.principal, signer: p.g.address, nonceLane: lane };
   // a change holding a number unsent on that line stops it before any draft
   const wait = unsentWait(S, own, token, () => A.rerender());
@@ -281,7 +282,7 @@ async function signing(S, A, p, req, token) {
     const dm = signedMost(d);
     if (shown === null || (dm !== null && dm > shown)) {
       if (dm !== null) F.probe = { key: JSON.stringify(skipRequest(p.g, p.upto, lane)), state: "ok", lane, maxFee: dm.toString(), payer: d.feePayer || null };
-      Object.assign(F, { phase: "idle", msg: shown === null ? FEE_NOT_SHOWN : `Fees went up. The fee can now be as much as ${feeAmount(dm.toString(), true)} ${curOf(S)}. Check it, then sign again.` });
+      Object.assign(F, { phase: "idle", msg: shown === null ? FEE_NOT_SHOWN : tr`Fees went up. The fee can now be as much as ${feeAmount(dm.toString(), true)} ${curOf(S)}. Check it, then sign again.` });
       return A.rerender();
     }
     try { ck = checkedDraft(d, ask, draftCtx(S, { mostFee: shown.toString() })); } catch (e) {
@@ -313,11 +314,11 @@ async function signing(S, A, p, req, token) {
   let sig;
   try { sig = normalizeSig(await signChecked(F.wallet, F.account, ck)); } catch (e) {
     if (F.req !== req) return;
-    Object.assign(F, { phase: "idle", msg: e && (e.code === 4001 || e.kind === "cancelled") ? `You cancelled in ${name}. Nothing was changed.` : (e && e.words) || `${name} didn't sign. Nothing was changed.` });
+    Object.assign(F, { phase: "idle", msg: e && (e.code === 4001 || e.kind === "cancelled") ? tr`You cancelled in ${name}. Nothing was changed.` : (e && e.words) || tr`${name} didn't sign. Nothing was changed.` });
     return A.rerender();
   }
   if (F.req !== req) return;
-  if (!sig) { Object.assign(F, { phase: "idle", msg: `${name} gave a signature the chain can't use. Nothing was changed.` }); return A.rerender(); }
+  if (!sig) { Object.assign(F, { phase: "idle", msg: tr`${name} gave a signature the chain can't use. Nothing was changed.` }); return A.rerender(); }
   Object.assign(F, { phase: "sending" });
   A.rerender();
   const hd = ck.typedData.message.header;
@@ -395,13 +396,13 @@ function follow(S, A) {
 const whenWords = (ms) => (Number.isFinite(ms) && ms > 0 ? whenHere(sec(ms)) : null);
 function itemLine(x) {
   const sent = whenWords(x.at), ends = whenWords(x.until);
-  return [h("b", changeWords(x.op)), h("span.sub", [sent ? `Sent ${sent}.` : "Sent from this validator.", ends ? ` Ends ${ends} if no block takes it.` : "", x.going ? " Being cancelled." : ""].join(""))];
+  return [h("b", changeWords(x.op)), h("span.sub", [sent ? tr`Sent ${sent}.` : tr("Sent from this validator."), ends ? tr` Ends ${ends} if no block takes it.` : "", x.going ? tr(" Being cancelled.") : ""].join(""))];
 }
 function groupView(S, A, g) {
   const F = flowOf(S);
   const me = identityOf(S);
   const whose = g.principal ? (me && same(me, g.principal) ? "for your identity" : `for identity ${short(g.principal)}`) : "for its own address";
-  const head = g.keyId === ZERO32 ? `A shared wallet's, ${whose}` : `From ${short(g.address)}, ${whose}`;
+  const head = g.keyId === ZERO32 ? tr`A shared wallet's, ${whose}` : tr`From ${short(g.address)}, ${whose}`;
   const on = F.pick && F.pick.space === g.space ? g.items.findIndex((x) => x.txId === F.pick.txId) : -1;
   // one cancel at a time: while one is on its way, nothing more is picked
   const onItsWay = onWay(S);
@@ -426,19 +427,19 @@ function review(S, A, p) {
       : F.probe && F.probe.state === "fail" ? F.probe.words || "Your validator couldn't prepare it. Try again in a moment."
         : "Reading the fee…";
   const rows = [
-    ["What happens", h("div", h("p.m0", `${n === 1 ? "This transaction" : `These ${n} transactions`} won't go through:`), h("ul.txc-list", p.items.map((x) => h("li", changeWords(x.op), h("span.mono.exdim", ` ${short(x.txId)}`), whenWords(x.at) ? `, sent ${whenWords(x.at)}` : "")))),
-      h("p.cap.m0", "If a block takes one of them before the cancel, that one isn't cancelled. Any other transaction this wallet has waiting before them stops too, even one sent from another computer.")],
-    ["Fee", fee],
-    ["Who signs", `${short(p.g.address)}, in your browser wallet.`],
-    ["When it applies", "Once a block takes it."],
-    ["What your wallet shows", `NonceSkip, with newNext ${(p.items[n - 1].nonce + 1n).toString()} and lane ${p.g.lane}.`],
+    [tr("What happens"), h("div", h("p.m0", tr`${n === 1 ? tr("This transaction") : tr`These ${n} transactions`} won't go through:`), h("ul.txc-list", p.items.map((x) => h("li", changeWords(x.op), h("span.mono.exdim", ` ${short(x.txId)}`), whenWords(x.at) ? `, sent ${whenWords(x.at)}` : "")))),
+      h("p.cap.m0", tr("If a block takes one of them before the cancel, that one isn't cancelled. Any other transaction this wallet has waiting before them stops too, even one sent from another computer."))],
+    [tr("Fee"), fee],
+    [tr("Who signs"), `${short(p.g.address)}, in your browser wallet.`],
+    [tr("When it applies"), tr("Once a block takes it.")],
+    [tr("What your wallet shows"), `NonceSkip, with newNext ${(p.items[n - 1].nonce + 1n).toString()} and lane ${p.g.lane}.`],
   ];
   const noLine = F.probe && F.probe.state === "noline";
   const connected = F.wallet && same(F.account, p.g.address);
   const wrong = F.wallet && F.account && !connected ? `Your browser wallet is connected as ${short(F.account)}. Switch it to ${short(p.g.address)}, which sent these.` : null;
   const busy = F.phase !== "idle";
   const words = { drafting: "Getting the cancel ready…", signing: `Check it, then sign in ${(F.wallet && F.wallet.info && F.wallet.info.name) || "your wallet"}.`, sending: "Sending…" }[F.phase];
-  return h("div.card.txc-review", h("h3", `Cancel ${n === 1 ? "this transaction" : `these ${n} transactions`}`),
+  return h("div.card.txc-review", h("h3", tr`Cancel ${n === 1 ? "this transaction" : `these ${n} transactions`}`),
     h("dl.txc-rows", rows.map(([k, v]) => [h("dt", k), h("dd", v)])),
     noLine ? h("p.fielderr", icon("alert", "g"), NO_LINE_WORDS) : null,
     wrong ? h("p.fielderr", icon("alert", "g"), wrong) : null,
@@ -446,22 +447,22 @@ function review(S, A, p) {
     F.why ? whyFold(F.why) : null,
     busy ? h("p.loading", words) : null,
     !F.wallet ? chooseWallet(S, A, F, null)
-      : h("div.btns.mt12", btn("Sign the cancel", { on: () => signCancel(S, A), disabled: busy || !connected || noLine || !(F.probe && F.probe.state === "ok") })));
+      : h("div.btns.mt12", btn(tr("Sign the cancel"), { on: () => signCancel(S, A), disabled: busy || !connected || noLine || !(F.probe && F.probe.state === "ok") })));
 }
 function sentView(S, A) {
   const F = flowOf(S);
   const st = cancelState(S);
   if (!st) return null;
-  const link = h("a", { href: `/chain/tx/${F.sent.txId}`, "data-nav": "" }, "Its record");
+  const link = h("a", { href: `/chain/tx/${F.sent.txId}`, "data-nav": "" }, tr("Its record"));
   const label = (cls, words) => h("p.m0", h(`span.txp-state.${cls}`, words));
-  if (st.kind === "sent") return h("div.card.txc-sent", { role: "status" }, h("p.m0", "Sent. Confirming…"), h("p.cap.m0", link));
+  if (st.kind === "sent") return h("div.card.txc-sent", { role: "status" }, h("p.m0", tr("Sent. Confirming…")), h("p.cap.m0", link));
   if (st.kind === "unkept") {
     const until = Number(F.sent.until);
     return h("div.card.txc-sent", { role: "status" }, label("sent", WAITING_BLOCK), h("p.m0", unkeptWords(whenWords(until), until <= nodeNow(S))), h("p.cap.m0", link));
   }
   if (st.kind === "failed") return h("div.card.txc-sent", { role: "status" }, label("failed", FAILED), h("p.m0", st.words), h("p.cap.m0", link));
   return h("div.card.txc-sent", { role: "status" },
-    label(st.kind === "final" ? "final" : "block", DONE),
+    label(st.kind === "final" ? "final" : tr("block"), DONE),
     h("p.m0", st.cancelled ? cancelledWords(st.cancelled) : NOTHING_CANCELLED.replace(" Its fee was paid.", "")),
     // none cancelled: the line above says it already
     st.through && st.cancelled > 0 ? h("p.cap.m0", wentThroughWords(st.through)) : null,
@@ -485,17 +486,17 @@ export function cancelPage(S, A) {
       groups.length ? groups.map((g) => groupView(S, A, g)) : h("p.cap", NOTHING_WAITING),
       p ? review(S, A, p) : null];
   return {
-    top: { on: "transactions", crumb: "Cancel waiting transactions" },
+    top: { on: "transactions", crumb: tr("Cancel waiting transactions") },
     main: h("main#main.anim", { tabindex: "-1" }, h("div.wrap", h("div.txp-head", { "data-answer": "" },
-      h("h1.display", "Cancel waiting transactions"),
-      h("p.lede", "Transactions this validator sent that no block has taken yet. Cancelling stops them before one does.")), body)),
+      h("h1.display", tr("Cancel waiting transactions")),
+      h("p.lede", tr("Transactions this validator sent that no block has taken yet. Cancelling stops them before one does."))), body)),
     tab: "transactions",
-    title: "Cancel waiting transactions",
+    title: tr("Cancel waiting transactions"),
   };
 }
 
 // ---------------------------------------------------------------- on Transactions
 // Its entry under Money, while the chain runs NONCE_SKIP (txfamilies.js).
 export function txEntries() {
-  return { key: "money", label: "Money", entries: [{ route: CANCEL_PATH, glyph: "stop", name: "Cancel waiting transactions", line: "Stops transactions this validator sent that no block has taken yet. The wallet that sent them signs.", op: "NONCE_SKIP" }] };
+  return { key: "money", label: "Money", entries: [{ route: CANCEL_PATH, glyph: "stop", name: "Cancel waiting transactions", line: tr("Stops transactions this validator sent that no block has taken yet. The wallet that sent them signs."), op: "NONCE_SKIP" }] };
 }

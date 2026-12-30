@@ -335,11 +335,23 @@ pub(super) fn submit(
     vote(s, cx, v, d, p, r, body)
 }
 
-fn check_clock(cx: &Cx<'_>, p: &Plan, terms: &Reservation) -> Result<u64, Fail> {
+// Only a retained ordinary count can cross the action cut. A new
+// payment must still use the current signing rule and live authority.
+pub(super) fn payment_profile(cx: &Cx<'_>, d: &Domain, p: &Plan, terms: &Reservation) -> bool {
+    let rules = &cx.params.rules;
+    let opening = terms.capacity.rules;
+    opening == rules.version
+        || (d.carries_opening(rules, opening, cx.block.time_ms)
+            && cx.header.rule_version == rules.version
+            && ordinary::direct(p)
+            && ordinary_limits::terms(rules, p, terms))
+}
+
+fn check_clock(cx: &Cx<'_>, p: &Plan, terms: &Reservation, payment: Option<&Domain>) -> Result<u64, Fail> {
     joint(cx)?;
     let at = slot(cx, cx.block.time_ms)?;
     require(
-        cx.params.rules.version == terms.capacity.rules
+        payment.map_or(cx.params.rules.version == terms.capacity.rules, |d| payment_profile(cx, d, p, terms))
             && p.close_slot <= at
             && at < p.cutoff
             && at < terms.capacity.until,
@@ -377,7 +389,7 @@ pub(super) fn advance(
             p.close_slot,
         )?;
     } else {
-        check_clock(cx, &p, terms)?;
+        check_clock(cx, &p, terms, None)?;
         check_fee(cx)?;
         snapshot.check_plan(
             cx,
@@ -405,7 +417,7 @@ pub(super) fn scheduled(
     r: Tariff,
     terms: &Reservation,
 ) -> Result<Progress, Fail> {
-    let at = check_clock(cx, &p, terms)?;
+    let at = check_clock(cx, &p, terms, None)?;
     if cx.fee.is_some() {
         return Err(invariant());
     }
@@ -436,9 +448,19 @@ pub(super) fn payment<A: session::Evidence>(
     evidence: &A,
 ) -> Result<session::Checked, Fail> {
     let CountInputs { domain: d, snapshot, plan: p, rate: r, reservation: terms } = count;
-    check_clock(cx, p, terms)?;
+    check_clock(cx, p, terms, Some(d))?;
     confirmed(s, d, p, r, terms)?;
-    snapshot.check_plan(
+    // A missed close selects the authenticated parent for an ordinary
+    // paid count. PAY must check that same selection and the original
+    // cutoff. Preserve the scheduled service and all deployed profiles.
+    let check = if chain_tx::actions::active(&cx.params.rules) && ordinary::direct(p) {
+        require(ordinary_limits::terms(&cx.params.rules, p, terms), codes::FIELD_RULE)?;
+        Snapshot::check_paid_plan
+    } else {
+        Snapshot::check_plan
+    };
+    check(
+        snapshot,
         cx,
         terms.capacity.profile,
         terms.capacity.rules,

@@ -13,7 +13,7 @@ const WEIGHTED: u8 = 3;
 const OFFERED: [B32; 3] = [[150; 32], [200; 32], [90; 32]];
 
 fn preview(f: impl Fn(&State, &Cx<'_>)) {
-    for version in [19, 20] {
+    for version in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
         let p = profile(version);
         let (s, list) = setup(64, &p);
         context(&p, &list, |cx| f(&s, cx));

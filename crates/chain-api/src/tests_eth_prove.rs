@@ -47,7 +47,7 @@ fn s(v: &Value) -> &str {
 /// The fixture's header: its RLP, number, hash and timestamp.
 fn header() -> (Vec<u8>, u64, B32, u64) {
     let rlp = unhex(s(&fixtures()["proof"]["header"])).unwrap();
-    let f = chain_tx::eth_proof::header_fields(&rlp).unwrap();
+    let f = chain_tx::eth_proof::header_fields(&rlp, &chain_tx::eth_proof::HEADER_ITEMS).unwrap();
     let hash = keccak256(&rlp);
     (rlp, f.number, hash, f.timestamp)
 }
@@ -102,7 +102,7 @@ fn made(parent: &B32, state_root: &B32, number: u64) -> Vec<u8> {
 /// parent, `top`'s with `top_state` as its state root.
 fn chain_up(top: u64, top_state: &B32) -> Vec<Vec<u8>> {
     let (rlp, number, ..) = header();
-    let f = chain_tx::eth_proof::header_fields(&rlp).unwrap();
+    let f = chain_tx::eth_proof::header_fields(&rlp, &chain_tx::eth_proof::HEADER_ITEMS).unwrap();
     let mut out = vec![rlp];
     for n in number + 1..=top {
         let root = if n == top { *top_state } else { f.state_root };
@@ -141,7 +141,7 @@ fn rules(input: bool) -> Schedule {
 fn views_with(input: bool, held: &[&[u8]]) -> Views {
     let mut st = State::new();
     for rlp in held {
-        let f = chain_tx::eth_proof::header_fields(rlp).unwrap();
+        let f = chain_tx::eth_proof::header_fields(rlp, &chain_tx::eth_proof::HEADER_ITEMS).unwrap();
         let rec = EthHeader {
             hash: keccak256(rlp),
             state_root: f.state_root,
@@ -320,7 +320,7 @@ fn the_block_timestamp_is_the_checked_headers() {
 #[test]
 fn child_steps_from_a_held_header_two_blocks_above() {
     let (rlp, number, hash, _) = header();
-    let f = chain_tx::eth_proof::header_fields(&rlp).unwrap();
+    let f = chain_tx::eth_proof::header_fields(&rlp, &chain_tx::eth_proof::HEADER_ITEMS).unwrap();
     let above = Above { chain: chain_up(number + 2, &f.state_root), ..Above::default() };
     let v = views_with(true, &[&above.chain[2][..]]);
     let req = request(EthBlockRef::Number(number), None);
@@ -746,7 +746,7 @@ fn a_held_fact_gets_no_steps() {
 #[test]
 fn every_fact_held_no_steps_and_no_reach() {
     let (rlp, number, _, _) = header();
-    let f = chain_tx::eth_proof::header_fields(&rlp).unwrap();
+    let f = chain_tx::eth_proof::header_fields(&rlp, &chain_tx::eth_proof::HEADER_ITEMS).unwrap();
     let above = Above { chain: chain_up(number + 2, &f.state_root), ..Above::default() };
     let mut v = views_with(true, &[&above.chain[2][..]]);
     let later = v.made_ms + 2 * 3_600_000;
@@ -780,7 +780,7 @@ fn receipt_fixture() -> (Vec<u8>, u64, u16, Vec<Vec<u8>>, chain_tx::eth_proof::R
     let fx = fixtures();
     let r = &fx["receipts"];
     let rlp = unhex(s(&r["header"])).unwrap();
-    let number = chain_tx::eth_proof::header_fields(&rlp).unwrap().number;
+    let number = chain_tx::eth_proof::header_fields(&rlp, &chain_tx::eth_proof::HEADER_ITEMS).unwrap().number;
     let mut paths: Vec<(u16, Vec<Vec<u8>>)> = r["paths"]
         .as_object()
         .unwrap()

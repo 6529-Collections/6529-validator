@@ -40,7 +40,7 @@ mod integrity {
 
     #[test]
     fn cold_persisted_bytes_include_the_whole_terminal_and_both_daily_records() {
-        for version in [19, 20] {
+        for version in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
             let p = profile(version);
             let (initial, list) = setup(5, &p);
             for key in [true, false] {
@@ -292,7 +292,7 @@ fn v3_term_receipt_cannot_be_relabelled_or_reused_as_an_older_panel() {
 
 #[test]
 fn explicit_key_and_payment_each_use_one_network_fee_and_no_quote() {
-    for v in [19, 20] {
+    for v in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
         let p = profile(v);
         let (mut s, list) = setup(5, &p);
         let (key, key_fee) = fee_context(&p, &list, true, |cx| {
@@ -448,7 +448,7 @@ mod economics05 {
 
     #[test]
     fn ceiling_at_native_reserve_and_one_unit_below() {
-        for rule in [19, 20] {
+        for rule in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
             let p = profile(rule);
             let (mut s, list) = setup(5, &p);
             fee_context(&p, &list, true, |cx| {

@@ -330,6 +330,8 @@ record! {
 impl Receipt {
     pub const MINT: u8 = 1;
     pub const TRANSFER: u8 = 2;
+    /// A first delivery on collective authority. The submitter never owns it.
+    pub const MINT_AUTH: u8 = 3;
 }
 
 record! {

@@ -6,6 +6,7 @@ use super::*;
 use chain_state::StateCommitment;
 use chain_tx::{
     block::SignedBlockHeader,
+    rules::joint_version,
     schedule::{schedule_root, Schedule},
 };
 use std::sync::Arc;
@@ -58,7 +59,7 @@ impl Point<'_> {
             || h.rule_version != f.rule_version
             || f.rule_version != rules.version
             || !rules.joint_19()
-            || !matches!(rules.version, 19 | 20)
+            || !matches!(rules.joint_version(), 19 | 20)
             || entries.last().map(|e| e.rule_version) != Some(rules.version)
             || schedule_root(entries) != f.rule_schedule_root
             || schedule.slot_start_ms(h.slot) != Some(f.native_time)
@@ -157,6 +158,7 @@ impl<'a> Evidence<'a> {
 
 pub(in super::super) struct Snapshot {
     opening: Option<(B32, u32)>,
+    storage: bool,
     domain: Domain,
     proof: Proof,
     cut: B32,
@@ -198,8 +200,16 @@ impl Snapshot {
         if tdh::current_day(state)? != Some(trusted.day) {
             return Err(invariant());
         }
+        // A missed close can use a parent from before the action cut.
+        // Interpret its principals under that exact authenticated row.
+        let selected = match proof.direction {
+            Direction::Parent => evidence.parent.header,
+            Direction::BeforeTransactions => evidence.crossing.header,
+        };
+        let rules = evidence.schedule.rules_at(selected.slot).ok_or_else(invariant)?;
         let pinned = Self {
             opening: None,
+            storage: chain_tx::actions::active(rules),
             domain: d.clone(),
             proof,
             cut: proof.commitment(),
@@ -226,7 +236,7 @@ impl Snapshot {
             self.proof,
             &self.state,
             self.lists.as_ref(),
-            (&self.conflicts, self.frozen.as_deref()),
+            (&self.conflicts, self.frozen.as_deref(), self.storage),
             meter,
         )
     }
@@ -658,15 +668,24 @@ impl Snapshot {
         let first_due = last_open.checked_add(2).ok_or_else(invariant)?;
         let selected = slot_at(p.crossing_ms)?;
         let now = slot_at(cx.block.time_ms)?;
-        let successor = rules == 19 && p.rules == 20 && cx.params.rules.version == 20;
+        let selected_ms = match p.direction {
+            Direction::BeforeTransactions => p.crossing_ms,
+            Direction::Parent => p.parent_ms,
+        };
+        let action_cut = self.domain.carries_opening(&cx.params.rules, rules, selected_ms)
+            && p.rules == cx.params.rules.version
+            && p.network == self.domain.network
+            && p.profile != profile;
+        let successor =
+            joint_version(rules) == 19 && joint_version(p.rules) == 20 && cx.params.rules.joint_version() == 20;
         if !pre_tx
             || self.opening != Some((profile, rules))
             || profile == ZERO32
             || p.profile == ZERO32
-            || (!successor && (p.profile != profile || p.rules != rules))
+            || (!successor && !action_cut && (p.profile != profile || p.rules != rules))
             || p.group != group
             || p.version != version
-            || !matches!((rules, cx.params.rules.version), (19, 19 | 20) | (20, 20))
+            || !matches!((joint_version(rules), cx.params.rules.joint_version()), (19, 19 | 20) | (20, 20))
             || p.closes != self.domain.binding.closes
             || p.parent_ms >= p.closes
             || p.crossing_ms < p.closes

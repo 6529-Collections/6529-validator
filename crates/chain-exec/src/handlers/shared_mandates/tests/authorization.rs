@@ -30,9 +30,9 @@ fn rules(version: u32) -> Rules {
             r.apply_params(&values).unwrap();
         }
     }
-    if version == 20 {
+    if version == chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION {
         r.currency_asset = ids::asset_6529();
-        r.min_tx_rule_version = 20;
+        r.min_tx_rule_version = chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
     }
     r
 }
@@ -197,7 +197,7 @@ fn earlier_versions_and_incomplete_definitions_refuse_the_form() {
         assert!(!old.accepts_op(code, 2));
         assert!(SignedTx::decode_admitted(&bytes, &old).is_err());
     }
-    for v in [19, 20] {
+    for v in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
         let active = rules(v);
         assert!(active.accepts_op(code, 2));
         assert!(!active.accepts_op(code, 1));
@@ -218,7 +218,7 @@ fn earlier_versions_and_incomplete_definitions_refuse_the_form() {
 
 #[test]
 fn two_spending_members_can_appoint_and_dismiss_once() {
-    for v in [19, 20] {
+    for v in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
         let (mut account, issue) = Account::new(v);
         let signed = account.signed(&issue, 0);
         assert_eq!(account.execute(&signed, NOW, codes::OK), 652);

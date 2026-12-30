@@ -300,7 +300,7 @@ const EDITS: [u16; 1] = [0x0617];
 /// Rule version 19's network account and Main Stage: NetworkVotes and
 /// MainStage, 0x013D and 0x0F06, which the pinned section-4 vectors predate.
 // Families added after the Section 4 example vectors, with their maximum CE value lengths.
-const JOINT_FAMILIES: [(u16, usize); 52] = [
+const JOINT_FAMILIES: [(u16, usize); 56] = [
     (0x0903, 112),
     (0x0B03, 157),
     (0x0B04, 205),
@@ -315,6 +315,7 @@ const JOINT_FAMILIES: [(u16, usize); 52] = [
     (0x0B18, 36),
     (0x0B19, 21),
     (0x0B1A, 20),
+    (0x0B1B, 350),
     (0x1722, 1160),
     (0x1730, 123),
     (0x1731, 3080),
@@ -353,9 +354,17 @@ const JOINT_FAMILIES: [(u16, usize); 52] = [
     (0x173D, 40),
     (0x173E, 49),
     (0x173F, 36),
+    (0x1B4D, 84),
+    (0x1B4E, 12),
+    (0x1B4F, 36),
 ];
 
 const NETWORK: [u16; 2] = [0x013D, 0x0F06];
+
+/// The one-way instruction came after the section 4 vectors. Its fixed
+/// key and twelve fields have an independent example below.
+const OUTBOUND: [u16; 1] = [0x1608];
+const HANDOVER: [u16; 1] = [0x0C29];
 
 const ROW_7: [u16; 27] = [
     0x0401, 0x0402, 0x0403, 0x0404, 0x0501, 0x0502, 0x0506, 0x050B, 0x0601, 0x0602, 0x0603, 0x0604, 0x0605, 0x0607,
@@ -413,7 +422,9 @@ fn the_family_registry() {
             + PRIVATE_GROUPS.len()
             + EDITS.len()
             + JOINT_FAMILIES.len()
-            + NETWORK.len(),
+            + NETWORK.len()
+            + OUTBOUND.len()
+            + HANDOVER.len(),
         families().len()
     );
     for (id, _) in JOINT_FAMILIES {
@@ -444,6 +455,8 @@ fn the_family_registry() {
         .chain(&PRIVATE_GROUPS)
         .chain(&EDITS)
         .chain(&NETWORK)
+        .chain(&OUTBOUND)
+        .chain(&HANDOVER)
         .all(|id| records::family(*id).is_ok()));
     for id in STATEMENTS.iter().chain(&MERGES).chain(&RV13_MARKS).chain(&RV13_HANDLE_FIX) {
         assert!(!theirs.iter().any(|f| f["id"].as_u64() == Some(u64::from(*id))), "0x{id:04X} is in the pin now");
@@ -603,7 +616,9 @@ fn one_record_of_each_family() {
         + PRIVATE_GROUPS.len()
         + EDITS.len()
         + JOINT_FAMILIES.len()
-        + NETWORK.len();
+        + NETWORK.len()
+        + OUTBOUND.len()
+        + HANDOVER.len();
     assert_eq!(recs.len(), families().len() - none.len() - not_pinned);
     assert!(!recs.iter().any(|r| none.contains(&s(&r["family"]))));
     for r in recs {
@@ -619,6 +634,156 @@ fn one_record_of_each_family() {
         assert_eq!(path_of(&k), b32(&r["path"]), "{}", d.name);
         assert_eq!(chain_state::tree::leaf_hash(&path_of(&k), &keccak256(&val)), b32(&r["leaf"]), "{}", d.name);
     }
+}
+
+#[test]
+fn store_and_loan_records_keep_their_exact_keys_and_values() {
+    use chain_state::keys;
+    use Value::{Bytes, Uint};
+
+    let hold = [0x11; 32];
+    let owner = [0x22; 32];
+    let store_id = [0x33; 32];
+    let work = [0x44; 32];
+    let mut pending_key = vec![0x1b, 0x4e];
+    pending_key.extend(work);
+    pending_key.push(7);
+    pending_key.extend(owner);
+    let mut prior_key = vec![0x1b, 0x4f];
+    prior_key.extend(hold);
+    prior_key.extend(2_u32.to_be_bytes());
+    assert_eq!(keys::pending_transfer_quantity(&work, 7, &owner), pending_key);
+    assert_eq!(keys::loan_prior_owner(&hold, 2), prior_key);
+
+    let mut store = vec![0x0b, 0x1b, 0, 1];
+    store.extend([1; 32]);
+    store.extend([2; 32]);
+    store.extend([3; 32]);
+    store.extend([4; 154]);
+    store.extend([5; 96]);
+    let mut clock = vec![0x1b, 0x4d, 0, 1];
+    clock.extend(300_u64.to_be_bytes());
+    clock.extend(400_u64.to_be_bytes());
+    clock.extend([6; 32]);
+    clock.extend(owner);
+    let mut quantity = vec![0x1b, 0x4e, 0, 1];
+    quantity.extend(500_u64.to_be_bytes());
+    let mut prior = vec![0x1b, 0x4f, 0, 1];
+    prior.extend(owner);
+
+    for (key, key_len, name, mut raw, fields) in [
+        (
+            keys::st_store_create_receipt(&store_id),
+            34,
+            "StoreCreateReceipt",
+            store,
+            vec![Bytes(vec![1; 32]), Bytes(vec![2; 32]), Bytes(vec![3; 32]), Bytes(vec![4; 154]), Bytes(vec![5; 96])],
+        ),
+        (
+            keys::loan_clock(&hold),
+            34,
+            "LoanClock",
+            clock,
+            vec![Uint(300), Uint(400), Bytes(vec![6; 32]), Bytes(owner.to_vec())],
+        ),
+        (pending_key, 67, "PendingTransferQuantity", quantity, vec![Uint(500)]),
+        (prior_key, 38, "LoanPriorOwner", prior, vec![Bytes(owner.to_vec())]),
+    ] {
+        let (id, key_fields) = decode_key(&key).unwrap();
+        let def = records::family(id).unwrap();
+        assert_eq!((def.name, def.class, key.len()), (name, RootClass::App, key_len));
+        assert_eq!(encode_key(id, key_fields).unwrap(), key);
+        assert!(decode_key(&key[..key_len - 1]).is_err());
+        assert_eq!(records::decode_value_at(&key, &raw).unwrap(), fields);
+        assert_eq!(encode_value(id, fields).unwrap(), raw);
+        assert!(decode_value(id, &raw[..raw.len() - 1]).is_err());
+        raw.push(0);
+        assert!(decode_value(id, &raw).is_err());
+        raw.pop();
+        raw[3] = 2;
+        assert!(decode_value(id, &raw).is_err());
+    }
+}
+
+#[test]
+fn the_roster_handover_binds_both_lists_in_order() {
+    let id = HANDOVER[0];
+    let d = records::family(id).unwrap();
+    assert_eq!((d.name, d.class), ("RosterHandover", RootClass::Registration));
+    let pin = section_4();
+    assert!(!pin["families"].as_array().unwrap().iter().any(|f| f["id"].as_u64() == Some(u64::from(id))));
+    let day = 20_747_u32;
+    let key = vec![Value::Uint(day.into())];
+    let mut raw_key = vec![0x0c, 0x29];
+    raw_key.extend(day.to_be_bytes());
+    assert_eq!(encode_key(id, key.clone()).unwrap(), raw_key);
+    assert_eq!(decode_key(&raw_key), Ok((id, key)));
+
+    let mut wire = vec![0x0c, 0x29, 0, 2];
+    wire.extend([1; 32]);
+    wire.extend(2880_u64.to_be_bytes());
+    wire.extend(day.to_be_bytes());
+    wire.extend([2; 32]);
+    wire.extend([3; 32]);
+    wire.extend(20_u32.to_be_bytes());
+    wire.extend(1_u16.to_be_bytes());
+    wire.extend(6_u32.to_be_bytes());
+    for weight in [126_u64, 78, 10] {
+        wire.extend(weight.to_be_bytes());
+    }
+    wire.push(1);
+    wire.extend([4; 32]);
+    wire.extend([5; 32]);
+    assert_eq!((raw_key.len(), wire.len()), (6, 211));
+    let fields = records::decode_value_at(&raw_key, &wire).unwrap();
+    assert_eq!(records::field(id, &fields, "membersHash").unwrap(), &Value::Bytes(vec![4; 32]));
+    assert_eq!(records::field(id, &fields, "weightsHash").unwrap(), &Value::Bytes(vec![5; 32]));
+    assert_eq!(encode_value(id, fields).unwrap(), wire);
+    assert!(decode_value(id, &wire[..210]).is_err());
+    wire.push(0);
+    assert!(decode_value(id, &wire).is_err());
+    wire.pop();
+    wire[3] = 1;
+    assert!(decode_value(id, &wire).is_err());
+}
+
+#[test]
+fn an_outbound_record_has_one_event_key_and_twelve_fields() {
+    let id = OUTBOUND[0];
+    let d = records::family(id).unwrap();
+    assert_eq!((d.name, d.class), ("OutboundAuthorization", RootClass::App));
+    let pin = section_4();
+    assert!(!pin["families"].as_array().unwrap().iter().any(|f| f["id"].as_u64() == Some(u64::from(id))));
+    let key = vec![Value::Bytes(vec![0x51; 32])];
+    let mut raw_key = vec![0x16, 0x08];
+    raw_key.extend([0x51; 32]);
+    assert_eq!(encode_key(id, key.clone()).unwrap(), raw_key);
+    assert_eq!(decode_key(&raw_key), Ok((id, key)));
+
+    let mut fields = Vec::new();
+    let mut wire = vec![0x16, 0x08, 0, 1];
+    for tag in 1..=5 {
+        fields.push(Value::Bytes(vec![tag; 32]));
+        wire.extend([tag; 32]);
+    }
+    fields.push(Value::Uint(31337));
+    wire.extend(31337_u64.to_be_bytes());
+    fields.push(Value::Bytes(vec![6; 20]));
+    wire.extend([6; 20]);
+    for tag in [7, 8] {
+        fields.push(Value::Bytes(vec![tag; 32]));
+        wire.extend([tag; 32]);
+    }
+    for ms in [1_769_475_600_123_u64, 1_769_475_600_999, 1_769_734_800_001] {
+        fields.push(Value::Uint(u128::from(ms)));
+        wire.extend(ms.to_be_bytes());
+    }
+    assert_eq!((raw_key.len(), wire.len()), (34, 280));
+    assert_eq!(encode_value(id, fields.clone()).unwrap(), wire);
+    assert_eq!(decode_value(id, &wire), Ok(fields));
+    assert!(decode_value(id, &wire[..279]).is_err());
+    wire.push(0);
+    assert!(decode_value(id, &wire).is_err());
 }
 
 /// The decision export's two families (P61 "Decision export", rule version
@@ -790,6 +955,8 @@ fn every_familys_largest_value() {
                     let (_, size) = JOINT_FAMILIES.iter().find(|(id, _)| *id == d.id).unwrap();
                     assert_eq!(bytes.len(), *size, "{}", d.name)
                 }
+                None if OUTBOUND.contains(&d.id) => assert_eq!(bytes.len(), 280, "{}", d.name),
+                None if HANDOVER.contains(&d.id) => assert_eq!(bytes.len(), 211, "{}", d.name),
                 None if NETWORK.contains(&d.id) => {
                     assert_eq!(bytes.len(), if d.id == 0x013D { 4_008 } else { 36 }, "{}", d.name)
                 }

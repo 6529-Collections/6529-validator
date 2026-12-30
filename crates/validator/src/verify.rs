@@ -1306,7 +1306,6 @@ mod tests {
         let mut c = node_api::Config::defaults(node_api::Mode::Rack);
         c.format = node_api::config::CONFIG_FORMAT;
         c.network = node_api::config::NetworkChoice::Devnet;
-        c.compare.enabled = false;
         c.devnet = Some(node_api::config::DevnetSection {
             genesis: PathBuf::from("../devnet.toml"),
             node_index: 0,

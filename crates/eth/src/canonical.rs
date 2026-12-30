@@ -68,7 +68,6 @@ use crate::cutoff::{boundary_time, cutoff_from_store};
 use crate::error::{Error, Result};
 use crate::floors;
 use crate::history::{FullCheck, History, HistoryMode, NetworkAgreed, ProofAnchored, Signable, UncheckedHistory};
-use crate::scan::MAINNET_HORIZON;
 use crate::store::{AnchorKind, Boundary, Commit, FloorRecord, IngestedLog, SegmentMode, Store};
 use commit::abi::Abi;
 use ethverify::alloy_primitives::keccak256;
@@ -481,23 +480,33 @@ fn prepare<H: History>(
 /// Whether a checked commit may enter a [`FullCheck`] input: authenticated
 /// by the node's own light client or the pre-merge accumulator, scanned for
 /// exactly P26's address set, its headers decoded under the mainnet fork
-/// schedule with a fork horizon, no later than this build's unless every
-/// block of the segment comes before this build's (P53 §11.1: the class
-/// follows what the software did).
+/// schedule with a fork horizon, no later than `horizon` (the one in force:
+/// the 6529 chain's ethKnownUntil, else this build's fallback) unless every
+/// block of the segment comes before it (P53 §11.1: the class follows what
+/// the software did).
 ///
 /// One rule: the segment's last block comes before both its own horizon
-/// and this build's. A segment decoded under an earlier horizon holds only
+/// and `horizon`. A segment decoded under an earlier horizon holds only
 /// blocks stamped before it, which this build decodes the same way, so a
-/// store survives a release that moves the horizon. A segment decoded under
-/// a later horizon whose last block comes before this build's horizon
-/// decodes the same way too, so a store survives going back to an older
-/// release. A block at or after the segment's own horizon is a wrong stamp:
-/// no correct scan reads one. Without a horizon, or with a block at or after
-/// this build's, blocks past this build's horizon could have been read
-/// under a schema it does not vouch for (P52 TP11). The stamp covers how the
-/// execution headers were decoded; the anchor they link to is checked by
-/// this build's own light client.
-fn check_full(c: &Commit) -> Result<()> {
+/// store survives a rule or a release that moves the horizon later. A
+/// segment decoded under a later horizon whose last block comes before
+/// `horizon` decodes the same way too, so a store survives going back to
+/// an older release. A block at or after the segment's own horizon is a
+/// wrong stamp: no correct scan reads one. Without a horizon, or with a
+/// block at or after `horizon`, blocks past the horizon in force could have
+/// been read under a schema this build does not vouch for (P52 TP11). So a
+/// horizon moved earlier than blocks already stored refuses every segment
+/// that reaches it with [`Error::Waiting`] (a day past the horizon waits
+/// too), and the days that need one wait: nothing is deleted, and a
+/// horizon moved back past them reads them again as they are. A segment
+/// that runs across the horizon in force holds back the days before the
+/// horizon that need it as well, until a scan's segment ends before it.
+/// Once such a day's anchor is past t_N, the node shows it as waiting for
+/// an Ethereum server whose answers pass the checks (its `finality_wait`),
+/// not as a day past the horizon. The
+/// stamp covers how the execution headers were decoded; the anchor they
+/// link to is checked by this build's own light client.
+fn check_full(c: &Commit, horizon: u64) -> Result<()> {
     let refuse = |why: String| Err(Error::store(format!("blocks {}-{} {why}", c.from(), c.to())));
     if c.mode() != SegmentMode::Checked || !c.anchor_kind().is_trusted() {
         return refuse(format!(
@@ -516,11 +525,17 @@ fn check_full(c: &Commit) -> Result<()> {
         return refuse("were decoded under another fork schedule than mainnet's".into());
     }
     match c.schedule().horizon() {
-        Some(h) if c.to_timestamp() < h.min(MAINNET_HORIZON) => Ok(()),
-        Some(h) => refuse(format!(
-            "were decoded with the fork horizon {h} and reach past it or this build's {MAINNET_HORIZON}, at {}",
+        Some(h) if c.to_timestamp() < h.min(horizon) => Ok(()),
+        // Decoded right, and at or past the horizon in force alone (a rule
+        // moved it earlier): the days that need the segment wait, as a day
+        // past the horizon does, until a horizon moved back reads it again.
+        Some(h) if c.to_timestamp() < h => Err(Error::Waiting(format!(
+            "blocks {}-{} reach the fork horizon in force {horizon}, at {}",
+            c.from(),
+            c.to(),
             c.to_timestamp()
-        )),
+        ))),
+        Some(h) => refuse(format!("were decoded with the fork horizon {h} and reach it, at {}", c.to_timestamp())),
         None => refuse("were decoded without a fork horizon".into()),
     }
 }
@@ -549,14 +564,14 @@ fn store_range(store: &Store, day: u64) -> Result<(Boundary, Option<Boundary>, V
 /// [`Error::Waiting`] while B_N + 1 is not scanned; [`Error::Store`] when
 /// the store does not hold the whole range, or any of it is unchecked, was
 /// linked to an assumed anchor, was scanned for another address set or
-/// under another fork schedule, or without a horizon, or under a later
-/// horizon than this build's with a block at or after this build's;
-/// [`Error::InputInvalid`] for a malformed log or an index that does not
-/// fit its leaf.
-pub fn prepare_checked(store: &Store, day: u64) -> Result<Prepared<FullCheck>> {
+/// under another fork schedule, or without a horizon, or with a block at
+/// or after its own horizon or `horizon`, the fork horizon in force (Unix
+/// seconds; `check_full`); [`Error::InputInvalid`] for a malformed log or
+/// an index that does not fit its leaf.
+pub fn prepare_checked(store: &Store, day: u64, horizon: u64) -> Result<Prepared<FullCheck>> {
     let (cutoff, previous, commits) = store_range(store, day)?;
     for c in commits {
-        check_full(c)?;
+        check_full(c, horizon)?;
     }
     prepare(store.logs(HISTORY_START, cutoff.number())?, cutoff, previous)
 }
@@ -569,14 +584,14 @@ pub fn prepare_checked(store: &Store, day: u64) -> Result<Prepared<FullCheck>> {
 ///
 /// As [`prepare_checked`], and [`Error::Store`] unless the range is one
 /// proof-anchored segment followed by checked ones.
-pub fn prepare_proof_anchored(store: &Store, day: u64) -> Result<Prepared<ProofAnchored>> {
+pub fn prepare_proof_anchored(store: &Store, day: u64, horizon: u64) -> Result<Prepared<ProofAnchored>> {
     let (cutoff, previous, commits) = store_range(store, day)?;
     let (first, rest) = commits.split_first().ok_or_else(|| Error::store("no commits"))?;
     if first.mode() != SegmentMode::ProofAnchored || first.anchor_kind() != AnchorKind::None {
         return Err(Error::store("the store does not start with an anchored bundle"));
     }
     for c in rest {
-        check_full(c)?;
+        check_full(c, horizon)?;
     }
     prepare(store.logs(HISTORY_START, cutoff.number())?, cutoff, previous)
 }
@@ -593,7 +608,7 @@ pub fn prepare_proof_anchored(store: &Store, day: u64) -> Result<Prepared<ProofA
 /// As [`prepare_checked`]; [`Error::Store`] without a confirmed agreement,
 /// for the agreed cycle or an earlier one, or unless the range is the
 /// agreed bundle followed by checked segments.
-pub fn prepare_network_agreed(store: &Store, day: u64) -> Result<Prepared<NetworkAgreed>> {
+pub fn prepare_network_agreed(store: &Store, day: u64, horizon: u64) -> Result<Prepared<NetworkAgreed>> {
     let agreement = *store.agreement().ok_or_else(|| Error::store("no confirmed agreement"))?;
     if day <= agreement.day {
         return Err(Error::store(format!(
@@ -609,7 +624,7 @@ pub fn prepare_network_agreed(store: &Store, day: u64) -> Result<Prepared<Networ
         return Err(Error::store("the store does not start with the agreed bundle"));
     }
     for c in rest {
-        check_full(c)?;
+        check_full(c, horizon)?;
     }
     prepare(store.logs(HISTORY_START, cutoff.number())?, cutoff, previous)
 }
@@ -865,6 +880,7 @@ impl<H: Signable> core::ops::Deref for SignableInput<'_, H> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::scan::MAINNET_HORIZON;
     use crate::store::tests::{checked, tmp};
     use crate::store::{FloorEntry, Segment, SegmentSink};
     use ethverify::{Address, Bytes, U256};
@@ -1273,13 +1289,13 @@ mod tests {
     fn only_a_store_checked_from_the_first_deployment_gives_a_signable_input() {
         let (a, b2) = segments(HISTORY_START);
         let (s, dir) = store("ok", a, b2);
-        let prepared = prepare_checked(&s, DAY).unwrap();
+        let prepared = prepare_checked(&s, DAY, MAINNET_HORIZON).unwrap();
         let input = prepared.finish(floors_at(HISTORY_START + 1_000, &[(2, 300), (3, 0)])).unwrap();
         assert_eq!(input.mode(), HistoryMode::FullCheck);
         assert_eq!(input.signable().compute().unwrap().wallets.len(), 2);
         assert_eq!(input.history(), s.history_commitment(HISTORY_START + 1_000).unwrap());
         // The day before was never crossed; the day after is not finalized.
-        assert!(matches!(prepare_checked(&s, DAY + 1), Err(Error::Waiting(_))));
+        assert!(matches!(prepare_checked(&s, DAY + 1, MAINNET_HORIZON), Err(Error::Waiting(_))));
         drop(s);
         let _ = std::fs::remove_dir_all(&dir);
 
@@ -1288,7 +1304,7 @@ mod tests {
         let (mut a, b2) = segments(HISTORY_START);
         a.commit.schedule = Schedule::mainnet().with_horizon(MAINNET_HORIZON - 86_400);
         let (s, dir) = store("earlier-horizon", a, b2);
-        assert!(prepare_checked(&s, DAY).is_ok());
+        assert!(prepare_checked(&s, DAY, MAINNET_HORIZON).is_ok());
         drop(s);
         let _ = std::fs::remove_dir_all(&dir);
 
@@ -1299,7 +1315,7 @@ mod tests {
         a.commit.schedule = Schedule::mainnet().with_horizon(MAINNET_HORIZON + 86_400);
         assert!(a.commit.to_timestamp < MAINNET_HORIZON);
         let (s, dir) = store("later-horizon-before-it", a, b2);
-        assert!(prepare_checked(&s, DAY).is_ok());
+        assert!(prepare_checked(&s, DAY, MAINNET_HORIZON).is_ok());
         drop(s);
         let _ = std::fs::remove_dir_all(&dir);
 
@@ -1329,7 +1345,9 @@ mod tests {
             // The review's LOW item: the horizon was not compared. Without
             // one, blocks past this build's horizon could have been read.
             ("no-horizon", |_, b| b.commit.schedule = Schedule::mainnet()),
-            // A later horizon, and a block at this build's horizon.
+            // A later horizon, and a block at this build's horizon: what a
+            // rule that lowers the horizon leaves, so the day waits as one
+            // past the horizon in force, and nothing is signed from it.
             ("later-horizon", |a, _| {
                 a.commit.schedule = Schedule::mainnet().with_horizon(MAINNET_HORIZON + 1);
                 a.commit.to_timestamp = MAINNET_HORIZON;
@@ -1343,10 +1361,15 @@ mod tests {
             let (mut a, mut b2) = segments(HISTORY_START);
             spoil(&mut a, &mut b2);
             let (s, dir) = store(name, a, b2);
-            let err = prepare_checked(&s, DAY).unwrap_err();
-            assert!(matches!(err, Error::Store(_)), "{name}: {err}");
-            if name == "later-horizon" || name == "past-its-own-horizon" {
-                assert!(err.to_string().contains("reach past it"), "{name}: {err}");
+            let err = prepare_checked(&s, DAY, MAINNET_HORIZON).unwrap_err();
+            if name == "later-horizon" {
+                assert!(matches!(err, Error::Waiting(_)), "{name}: {err}");
+                assert!(err.to_string().contains("reach the fork horizon in force"), "{name}: {err}");
+            } else {
+                assert!(matches!(err, Error::Store(_)), "{name}: {err}");
+            }
+            if name == "past-its-own-horizon" {
+                assert!(err.to_string().contains("and reach it"), "{name}: {err}");
             }
             drop(s);
             let _ = std::fs::remove_dir_all(&dir);
@@ -1374,7 +1397,7 @@ mod tests {
         let mut plain = a.clone();
         plain.commit.schedule = ours.clone();
         assert!(!rc24_accepts(&plain.commit));
-        assert!(check_full(&plain.commit).is_ok());
+        assert!(check_full(&plain.commit, MAINNET_HORIZON).is_ok());
         // Stamped: rc.24's horizon, accepted by rc.24 and by this build.
         let (mut a, mut b2) = (a, b2);
         for s in [&mut a, &mut b2] {
@@ -1384,7 +1407,7 @@ mod tests {
             assert!(rc24_accepts(&s.commit));
         }
         let (s, dir) = store("stamped", a.clone(), b2);
-        assert!(prepare_checked(&s, DAY).is_ok());
+        assert!(prepare_checked(&s, DAY, MAINNET_HORIZON).is_ok());
         drop(s);
         let _ = std::fs::remove_dir_all(&dir);
         // A segment that reaches rc.24's horizon keeps this build's: rc.24
@@ -1395,8 +1418,53 @@ mod tests {
             late.commit.schedule = stamped_schedule(&ours, last);
             assert_eq!(late.commit.schedule.horizon(), Some(MAINNET_HORIZON), "{last}");
             assert!(!rc24_accepts(&late.commit));
-            assert!(check_full(&late.commit).is_ok());
+            assert!(check_full(&late.commit, MAINNET_HORIZON).is_ok());
         }
+    }
+
+    /// The horizon in force is the reader's, on either side of the fallback
+    /// (the 6529 chain's ethKnownUntil): a rule earlier than 15 Jan refuses
+    /// a segment that reaches it, though the fallback reads it; a later one
+    /// reads a segment the scan stamped with it past 15 Jan.
+    #[test]
+    fn the_horizon_in_force_decides_either_way() {
+        let (mut early, _) = segments(HISTORY_START);
+        early.commit.schedule = crate::scan::ScanConfig::mainnet().schedule;
+        let h = MAINNET_HORIZON - 10 * 86_400;
+        early.commit.to_timestamp = h;
+        assert!(check_full(&early.commit, MAINNET_HORIZON).is_ok());
+        let err = check_full(&early.commit, h).unwrap_err();
+        assert!(err.is_waiting() && err.to_string().contains("reach the fork horizon in force"), "{err}");
+        early.commit.to_timestamp = h - 1;
+        assert!(check_full(&early.commit, h).is_ok());
+        let mut late = early.clone();
+        let h2 = MAINNET_HORIZON + 7 * 86_400;
+        late.commit.schedule = crate::scan::ScanConfig::mainnet_until(h2).schedule;
+        late.commit.to_timestamp = MAINNET_HORIZON + 86_400;
+        assert!(check_full(&late.commit, MAINNET_HORIZON).is_err());
+        assert!(check_full(&late.commit, h2).is_ok());
+    }
+
+    /// A horizon moved earlier after the store took blocks past it (a rule
+    /// that rolls it back): every segment that reaches it is refused, the
+    /// days that need one wait, and nothing is deleted; moved back past
+    /// them, the same segments read again as they are. The boundary is the
+    /// segment's last block: at it refused, one second later read.
+    #[test]
+    fn a_rolled_back_horizon_holds_the_days_and_keeps_the_store() {
+        let (a, b2) = segments(HISTORY_START);
+        let last = a.commit.to_timestamp.max(b2.commit.to_timestamp);
+        let (s, dir) = store("rolled-back", a, b2);
+        let commits = s.commits().len();
+        assert!(prepare_checked(&s, DAY, last + 1).is_ok());
+        let err = prepare_checked(&s, DAY, last).unwrap_err();
+        assert!(matches!(err, Error::Waiting(_)), "a wait, as a day past the horizon: {err}");
+        assert!(err.to_string().contains("reach the fork horizon in force"), "{err}");
+        assert!(prepare_checked(&s, DAY, last - 86_400).is_err());
+        assert_eq!(s.commits().len(), commits, "the store keeps every segment");
+        assert!(prepare_checked(&s, DAY, MAINNET_HORIZON).is_ok());
+        drop(s);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -1405,8 +1473,8 @@ mod tests {
         a.commit.mode = SegmentMode::ProofAnchored;
         a.commit.anchor_kind = AnchorKind::None;
         let (s, dir) = store("anchored", a, b2);
-        assert!(prepare_checked(&s, DAY).is_err());
-        let input = prepare_proof_anchored(&s, DAY)
+        assert!(prepare_checked(&s, DAY, MAINNET_HORIZON).is_err());
+        let input = prepare_proof_anchored(&s, DAY, MAINNET_HORIZON)
             .unwrap()
             .finish(floors_at(HISTORY_START + 1_000, &[(2, 300), (3, 0)]))
             .unwrap();
@@ -1427,7 +1495,7 @@ mod tests {
         let through = (a.commit.to, a.commit.to_hash);
         let history = history_root(a.logs()).unwrap();
         let (mut s, dir) = store("agreed", a, b2);
-        assert!(prepare_network_agreed(&s, DAY).is_err(), "no agreement confirmed yet");
+        assert!(prepare_network_agreed(&s, DAY, MAINNET_HORIZON).is_err(), "no agreement confirmed yet");
         let agreement = crate::store::Agreement {
             day: DAY - 1,
             through: through.0,
@@ -1442,17 +1510,20 @@ mod tests {
         assert!(matches!(s.confirm_agreement(elsewhere), Err(Error::Store(_))));
         s.confirm_agreement(agreement).unwrap();
         assert!(s.confirm_agreement(agreement).is_err(), "one agreement per store");
-        let input = prepare_network_agreed(&s, DAY)
+        let input = prepare_network_agreed(&s, DAY, MAINNET_HORIZON)
             .unwrap()
             .finish(floors_at(HISTORY_START + 1_000, &[(2, 300), (3, 0)]))
             .unwrap();
         let _signable: SignableInput<'_, NetworkAgreed> = input.signable();
-        assert!(prepare_network_agreed(&s, DAY - 1).is_err(), "the agreed cycle itself is not checked here");
-        assert!(prepare_checked(&s, DAY).is_err());
+        assert!(
+            prepare_network_agreed(&s, DAY - 1, MAINNET_HORIZON).is_err(),
+            "the agreed cycle itself is not checked here"
+        );
+        assert!(prepare_checked(&s, DAY, MAINNET_HORIZON).is_err());
         drop(s);
         let s = Store::open(&dir).unwrap();
         assert_eq!(s.agreement(), Some(&agreement), "the confirmation is durable");
-        assert!(prepare_network_agreed(&s, DAY).is_ok());
+        assert!(prepare_network_agreed(&s, DAY, MAINNET_HORIZON).is_ok());
         drop(s);
         let _ = std::fs::remove_dir_all(&dir);
         // A fully checked store has no bundle to confirm.
@@ -1473,7 +1544,7 @@ mod tests {
         b2.boundaries = vec![Boundary::for_tests(0, HISTORY_START + 1_000, B256::repeat_byte(0x10), 0, B256::ZERO, 12)];
         let (s, dir) = store("day0", a, b2);
         assert_eq!(cutoff_from_store(&s, 0).unwrap().day(), 0, "the store holds day 0's witness");
-        let err = prepare_checked(&s, 0).unwrap_err();
+        let err = prepare_checked(&s, 0, MAINNET_HORIZON).unwrap_err();
         assert!(matches!(err, Error::Config(_)) && err.to_string().contains("does not straddle"), "{err}");
         drop(s);
         let _ = std::fs::remove_dir_all(&dir);

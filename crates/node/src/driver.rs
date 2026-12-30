@@ -119,7 +119,7 @@ const COMPARE_RETRY_SECS: u64 = 30 * 60;
 const LIVE_GAP_AFTER_SECS: u64 = 24 * 3600;
 /// Days that keep their records (some 220-290 MB each) for the comparison
 /// at once, at most (`Node::let_go_records`): the newest and the one before
-/// it, whose comparison may still wait for 6529.io's file until `t_N + 24 h`
+/// it, whose comparison could still wait for an external file until `t_N + 24 h`
 /// when the next day is computed.
 pub const COMPARE_RECORDS_HELD: usize = 2;
 
@@ -518,13 +518,31 @@ where
             }
             Done::Poll(Err(PortError::NotYet(w))) => return Err(PortError::NotYet(w)),
             Done::Poll(Err(e)) => {
-                if e.is_transient() {
-                    let now = core.now;
-                    if poll_warning(&mut core.net_warnings, &mut core.poll_failing_since, now, Some(&e)) {
-                        core.changed = true;
+                let now = core.now;
+                match poll_failure(&e, self.shared.eth_horizon_at(now), now) {
+                    PollFailure::PastHorizon => {
+                        tracing::info!("past the Ethereum fork horizon in force: {e}");
+                        core.alert_ok("DATA_SOURCE", None, None);
+                        let before = core.net_warnings.len();
+                        core.net_warnings.retain(|w| !w.starts_with("the data source"));
+                        core.poll_failing_since = None;
+                        if core.net_warnings.len() != before {
+                            core.changed = true;
+                        }
                     }
-                } else {
-                    core.alert(AlertLevel::AL2, "DATA_SOURCE", None, format!("the data source does not answer: {e}"));
+                    PollFailure::Passing => {
+                        if poll_warning(&mut core.net_warnings, &mut core.poll_failing_since, now, Some(&e)) {
+                            core.changed = true;
+                        }
+                    }
+                    PollFailure::Alert => {
+                        core.alert(
+                            AlertLevel::AL2,
+                            "DATA_SOURCE",
+                            None,
+                            format!("the data source does not answer: {e}"),
+                        );
+                    }
                 }
             }
             Done::Input(day, r) => self.on_input(core, day, r, fx)?,
@@ -1938,13 +1956,12 @@ where
                 // agreement) is an alert after an hour.
                 let joining =
                     reason == WaitReason::WaitingHistory && self.history_pending() && core.join.waits_for_the_network();
-                // Past this release's horizon (mainnet) the day never comes
-                // from Ethereum here: no wait blamed on Ethereum or its
+                // Past the fork horizon in force (mainnet) the day never
+                // comes from Ethereum here: no wait blamed on Ethereum or its
                 // servers, after a restart too, when the light client sets
                 // no anchor (rc.25). The page and validator status add the
                 // step, to update.
-                let past = self.shared.network.kind == node_api::NetworkKind::Mainnet
-                    && u64::from(day) * 86_400 >= node_api::UPDATE_BY_UNIX
+                let past = self.shared.eth_horizon_at(now).is_some_and(|h| u64::from(day) * 86_400 >= h)
                     && matches!(reason, WaitReason::WaitingFinality | WaitReason::WaitingSource)
                     && !chain_wait;
                 if now >= after && !joining {
@@ -1954,6 +1971,26 @@ where
                         format!("Waiting for {what}.")
                     };
                     core.alert(level, code, Some(day), words);
+                }
+                // The days after this one are not asked for (strictly in
+                // order, `frontier`), yet past the horizon in force they wait
+                // as it does (`hold_past_horizon`), each written and with the
+                // same past-horizon line.
+                let held = self.shared.eth_horizon_at(now).filter(|_| reason == WaitReason::WaitingFinality);
+                if let Some(h) = held {
+                    for d in hold_past_horizon(&mut core.cycles, day, h, now, reading) {
+                        if let Some(later) = core.cycles.get_mut(&d) {
+                            put_cycle(&*store, later, now)?;
+                        }
+                        if now >= boundary(d) + 2 * 3600 {
+                            core.alert(
+                                AlertLevel::AL3,
+                                "WAITING_FINALITY",
+                                Some(d),
+                                node_api::chain_off::PAST_HORIZON_DAY.to_string(),
+                            );
+                        }
+                    }
                 }
             }
             Err(DataError::NoResult(reason, msg)) => {
@@ -2088,10 +2125,8 @@ where
             },
             root,
             gate: gate.clone(),
-            // Kept only for the comparison with 6529.io, which drops them
-            // when it runs. With the comparison off nothing would, and each
-            // day's records (some 220-290 MB) would stay until the cycle
-            // freezes, seven days later.
+            // Only the historical comparison fixtures need these records.
+            // A running validator keeps no extra reference for this purpose.
             records: self.ports.comparator.is_some().then(|| cyc.records.clone()),
         };
         let history_from = core.settings.history_from_unix;
@@ -4068,8 +4103,16 @@ where
     // ------------------------------------------------------------- compare
 
     fn compare_due(&self, core: &mut Core, now: u64, fx: &mut Effects<D::Input>) -> Result<(), PortError> {
+        // An older release may already have seen an external result. A key added
+        // after that point must still wait for a fresh day before signing.
+        let reading = core.reading(now);
+        let store = self.shared.store.clone();
+        for c in core.cycles.values_mut() {
+            if c.sm.compare_sent && c.sm.may_sign(now) && latch_newcomers(c, &core.key_ids, now, reading) {
+                put_cycle(&*store, c, now)?;
+            }
+        }
         if self.ports.comparator.is_none() {
-            // Nothing will compare: no cycle keeps its records.
             for c in core.cycles.values_mut() {
                 if let Some(o) = c.own.as_mut() {
                     o.records = None;
@@ -4078,8 +4121,6 @@ where
             return Ok(());
         }
         let keys = core.key_ids.clone();
-        let reading = core.reading(now);
-        let store = self.shared.store.clone();
         let comparing = self.comparing();
         self.let_go_records(core, &keys, &comparing, now)?;
         // One comparison at a time (ARCHITECTURE.md §2.1): a job holds its
@@ -4104,15 +4145,6 @@ where
         });
         let mut out = !comparing.is_empty() || catching_up;
         for (day, c) in core.cycles.iter_mut().rev() {
-            // A key that came to this node after the day's comparison went
-            // out, on a day that could still sign for it: it never signs
-            // the day, and the record says so. On a day that can't sign,
-            // every key, newcomer or not, takes the day's own reason at the
-            // close.
-            if c.sm.compare_sent && c.sm.may_sign(now) {
-                latch_newcomers(c, &keys, now, reading);
-                put_cycle(&*store, c, now)?;
-            }
             if c.compare_done
                 || !matches!(c.record.state, CycleState::Signed | CycleState::NotSigned | CycleState::Certified)
             {
@@ -4219,8 +4251,8 @@ where
             c.record.compare = Some(not_compared(now, Some(node_api::status::SKIP_CATCH_UP)));
             put_cycle(&*store, c, now)?;
             tracing::info!(
-                "cycle {day} isn't compared with 6529.io: this validator worked out several days in a row, and keeps \
-                 what a comparison needs for the newest {COMPARE_RECORDS_HELD} days"
+                "Skipped external comparison for cycle {day} while catching up. Only the latest \
+                 {COMPARE_RECORDS_HELD} days retain comparison data."
             );
         }
         Ok(())
@@ -4290,9 +4322,7 @@ where
                 AlertLevel::AL3,
                 "LIVE_GAP",
                 Some(day),
-                "6529.io didn't publish the day's file within 24 hours, so there was no comparison that day. \
-                 Signing isn't affected."
-                    .to_string(),
+                "No external result was available for this day. Signing is unaffected.".to_string(),
             );
         }
         Ok(())
@@ -5183,14 +5213,10 @@ where
         // installs by itself.
         let automatic = updates.map_or(node_api::status::Automatic::ByHand, |u| u.view().automatic());
         let (level, words) = alert(&stop, automatic);
-        // Past this release's horizon (mainnet) no daily signatures go on:
-        // never "Daily TDH signing goes on" then (rc.25).
-        let words =
-            if self.shared.network.kind == node_api::NetworkKind::Mainnet && core.now >= node_api::UPDATE_BY_UNIX {
-                node_api::chain_off::past_horizon_daily(&words)
-            } else {
-                words
-            };
+        // Past the fork horizon in force (mainnet) no daily signatures go
+        // on: never "Daily TDH signing goes on" then (rc.25).
+        let past = self.shared.eth_horizon_at(core.now).is_some_and(|h| core.now >= h);
+        let words = if past { node_api::chain_off::past_horizon_daily(&words) } else { words };
         let held = core.alerts.message_of(CHAIN_OFF).map(str::to_string);
         if held.is_none() {
             tracing::warn!("chain: {}; the daily path goes on", stop.detail);
@@ -5256,13 +5282,12 @@ where
                 Some((_, level, words)) if !(off && code != CHAIN_KEY_ELSEWHERE) => {
                     // CHAIN_DAY_MISSING says what this node's own daily path
                     // does for the day, which only the daily side knows.
-                    // Past this release's horizon it names the release to
-                    // update to; with none listed yet it is a note, as
+                    // Past the fork horizon in force it names the release
+                    // to update to; with none listed yet it is a note, as
                     // nothing waits on the holder (round 5).
                     let mut level = *level;
                     let words = if code == CHAIN_DAY_MISSING {
-                        let horizon = (self.shared.network.kind == node_api::NetworkKind::Mainnet)
-                            .then_some(node_api::UPDATE_BY_UNIX);
+                        let horizon = self.shared.eth_horizon_at(core.now);
                         let newer = self.newer_release();
                         let words = crate::chain_engine::import_log::with_own_day(
                             &core.cycles,
@@ -5350,7 +5375,7 @@ where
     fn update_alerts(&self, core: &mut Core) {
         let updates = self.shared.updates.lock().unwrap_or_else(|p| p.into_inner()).clone();
         let Some(u) = updates else { return };
-        let horizon = (self.shared.network.kind == node_api::NetworkKind::Mainnet).then_some(node_api::UPDATE_BY_UNIX);
+        let horizon = self.shared.eth_horizon_at(core.now);
         crate::updates::apply(core, &u.view(), horizon);
     }
 
@@ -5483,6 +5508,63 @@ pub const DATA_STORE: &str = "DATA_STORE";
 /// the status warns: ten minutes, twenty polls.
 const DATA_SOURCE_WARN_SECS: u64 = 600;
 
+/// What a poll that failed puts in the status.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum PollFailure {
+    /// A passing failure past the fork horizon in force: the light client
+    /// reads no further by design, and each day says so in plain words
+    /// (`PAST_HORIZON_DAY`). The poll's words go to the log alone; no
+    /// warning or alert says the data source does not answer, and one
+    /// raised before goes. A failure that is not passing still alerts, so
+    /// a node catching up on the days before the horizon hears of it.
+    PastHorizon,
+    /// A passing failure: the warning once the polls have failed for
+    /// [`DATA_SOURCE_WARN_SECS`] ([`poll_warning`]).
+    Passing,
+    /// The DATA_SOURCE alert.
+    Alert,
+}
+
+/// What a poll that failed with `e` at `now` puts in the status, with the
+/// fork horizon in force `horizon` (mainnet's; `None` on a devnet, whose
+/// own Ethereum has no fork date).
+fn poll_failure(e: &PortError, horizon: Option<u64>, now: u64) -> PollFailure {
+    if !e.is_transient() {
+        PollFailure::Alert
+    } else if horizon.is_some_and(|h| now >= h) {
+        PollFailure::PastHorizon
+    } else {
+        PollFailure::Passing
+    }
+}
+
+/// The days after `day`, the one asked for, that its wait for finality
+/// holds past the fork horizon in force `horizon`: each CLOSED cycle whose
+/// t_N is at or past it gets the same wait, on the same reading, so it
+/// shows the past-horizon line and, held past t_N + 18 h, has the "not
+/// final" the LATE window needs (P53 §10.2), at its own late time. Without
+/// it such a day would take its normal window, long closed, and be lost.
+/// Their days, to write and to alert.
+fn hold_past_horizon(
+    cycles: &mut BTreeMap<u32, CycleMem>,
+    day: u32,
+    horizon: u64,
+    now: u64,
+    reading: shell::Reading,
+) -> Vec<u32> {
+    let mut held = Vec::new();
+    for (d, c) in cycles.range_mut(day.saturating_add(1)..) {
+        // Past the horizon in force this node cannot read B_N + 1: this is
+        // the wait the source gives if asked.
+        if boundary(*d) >= horizon && matches!(c.sm.stage, Stage::Closed { .. }) {
+            let wait = CycleEvent::Wait { reason: WaitReason::WaitingFinality, trusted: reading.trusted };
+            shell::apply(c, wait, now, reading);
+            held.push(*d);
+        }
+    }
+    held
+}
+
 /// The status's warning about the data source after a poll at `now` that
 /// failed with `failure`, or answered (`None`); `failing_since` is when
 /// the polls began to fail. A failure is a log line; the warning comes only
@@ -5583,11 +5665,11 @@ fn core_wanted_votes(v: &mut BTreeSet<(u32, PeerRef)>, day: u32, p: &PeerRef) {
 /// signs the day ([`node_api::sm::cycle::Cycle::is_refused`] already says
 /// so), signs no CompareReport of it, and its record says NOT_GRANTED, never
 /// a missed day.
-fn latch_newcomers(c: &mut CycleMem, keys: &[B32], now: u64, reading: shell::Reading) {
+fn latch_newcomers(c: &mut CycleMem, keys: &[B32], now: u64, reading: shell::Reading) -> bool {
     let came: Vec<B32> =
         keys.iter().filter(|k| c.outcome(k).is_none() && !c.sm.unwaited.contains(&h32(k))).copied().collect();
     if came.is_empty() {
-        return;
+        return false;
     }
     shell::apply(c, CycleEvent::Unwaited { keys: came.iter().map(h32).collect() }, now, reading);
     for k in &came {
@@ -5595,6 +5677,7 @@ fn latch_newcomers(c: &mut CycleMem, keys: &[B32], now: u64, reading: shell::Rea
         o.outcome = Outcome::NotSigned;
         o.reason = Some(reason_code(NotSignedReason::NotGranted).to_string());
     }
+    true
 }
 
 /// GRANT_CHANGED ([`crate::grant_watch`]): on a day this node can still sign
@@ -5953,6 +6036,59 @@ mod tests {
         assert!(poll_due(at, at));
         assert!(poll_due(1_000_000 - 3600, at), "an hour back: polled now, not in an hour");
         assert!(!poll_due(at - 1, at));
+    }
+
+    /// Past the fork horizon in force (mainnet's), a passing failed poll is
+    /// the light client stopping by design: no warning or alert that the
+    /// data source does not answer, as the days say the one past-horizon
+    /// line. A failure that is not passing alerts there too. Before it, and
+    /// on a devnet, a failure is a passing one or the alert, as it was.
+    /// Must fail: the horizon not looked at.
+    #[test]
+    fn past_the_horizon_a_failed_poll_is_no_data_source_failure() {
+        let h = node_api::UPDATE_BY_UNIX - 10 * 86_400;
+        let stopped = PortError::Unavailable("the light client's finalized block is at or past the horizon".into());
+        let refused = PortError::Refused("a server refused".into());
+        assert!(stopped.is_transient() && !refused.is_transient());
+        for now in [h, h + 86_400] {
+            assert_eq!(poll_failure(&stopped, Some(h), now), PollFailure::PastHorizon, "at {now}");
+            assert_eq!(poll_failure(&refused, Some(h), now), PollFailure::Alert, "at {now}");
+        }
+        assert_eq!(poll_failure(&stopped, Some(h), h - 1), PollFailure::Passing);
+        assert_eq!(poll_failure(&refused, Some(h), h - 1), PollFailure::Alert);
+        assert_eq!(poll_failure(&stopped, None, h), PollFailure::Passing, "a devnet");
+        assert_eq!(poll_failure(&refused, None, h), PollFailure::Alert, "a devnet");
+    }
+
+    /// Past the fork horizon in force the days after the one asked for are
+    /// not asked for, yet wait as it does: each CLOSED day whose t_N is at
+    /// or past the horizon gets the wait for finality, so it shows the
+    /// past-horizon line and, at its own late time, has the "not final"
+    /// the LATE window needs. The day asked, a later day before the
+    /// horizon and a day already given its input are left as they are.
+    /// Must fail: the later days left without the wait.
+    #[test]
+    fn past_the_horizon_the_later_days_wait_as_the_first() {
+        let (day, h) = (20_740, boundary(20_742));
+        let mut cycles: BTreeMap<u32, CycleMem> = (day..=day + 4).map(|d| (d, CycleMem::new_closed(d, 0))).collect();
+        let given = cycles.get_mut(&(day + 4)).unwrap();
+        let opens = given.window.opens;
+        let input = CycleEvent::Input { finalized_unix: opens + 60, next_timestamp: opens + 12 };
+        assert!(shell::apply(given, input, opens + 100, shell::Reading { trusted: true, day: Some(opens + 100) }));
+        assert!(!matches!(given.sm.stage, Stage::Closed { .. }));
+        // The late time of the first day past the horizon.
+        let now = boundary(day + 2) + 18 * 3600;
+        let reading = shell::Reading { trusted: true, day: Some(now) };
+        assert_eq!(hold_past_horizon(&mut cycles, day, h, now, reading), vec![day + 2, day + 3]);
+        for d in [day, day + 1, day + 4] {
+            assert_ne!(cycles[&d].record.waiting, Some(WaitReason::WaitingFinality), "day {d}");
+            assert_eq!(cycles[&d].sm.unfinal_seen, None, "day {d}");
+        }
+        for d in [day + 2, day + 3] {
+            assert_eq!(cycles[&d].record.waiting, Some(WaitReason::WaitingFinality), "day {d}");
+        }
+        assert!(cycles[&(day + 2)].sm.unfinal_seen.is_some(), "at its late time: the LATE window's evidence");
+        assert_eq!(cycles[&(day + 3)].sm.unfinal_seen, None, "before its own late time");
     }
 
     /// Round 2: the network's first day for a node that was not live then

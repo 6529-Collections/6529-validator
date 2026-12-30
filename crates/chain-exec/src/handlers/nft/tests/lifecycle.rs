@@ -292,7 +292,7 @@ fn nft_works_preview_market_needs_issuer_and_valid_window() {
 #[test]
 fn nft_works_cancel_needs_another_wallet_of_the_same_actor() {
     use chain_tx::content_ops::{check_power_cancel, slot, PowerCancel, HOLDER_PATH};
-    for version in [19, 20] {
+    for version in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
         let mut p = held_params();
         let (s, id) = with_units(&p);
         let mut o = Overlay::new(&s);

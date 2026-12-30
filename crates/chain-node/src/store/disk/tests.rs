@@ -217,10 +217,14 @@ fn a_valid_block_over_a_rule_version_verdict_holds_after_reopens() {
     assert!(report_is_clean(s.opened()), "{:?}", s.opened());
     assert!(valid(&s), "through the index");
     assert_eq!(s.block_bytes(&root(4)).unwrap(), Some(bytes_of(4)));
+    let size = bytes_of(4).len();
+    assert_eq!(s.bounded_block(&root(4), size - 1).unwrap(), None);
+    assert_eq!(s.bounded_block(&root(4), size).unwrap(), Some(bytes_of(4)));
     drop(s);
     fs::remove_file(d.join("blocks/index.log")).unwrap();
     let s = open(&d);
     assert!(valid(&s), "rebuilt from the segments");
+    assert_eq!(s.bounded_block(&root(4), size).unwrap(), Some(bytes_of(4)));
     drop(s);
     let _ = fs::remove_dir_all(&d);
 }

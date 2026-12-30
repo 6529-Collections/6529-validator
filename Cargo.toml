@@ -75,12 +75,13 @@ overflow-checks = true
 # send pace. Drop each change once upstream has it.
 libp2p-gossipsub = { path = "vendor/libp2p-gossipsub" }
 # libp2p-websocket 0.46.0 (MIT, Parity), the WebSocket transport of libp2p
-# 0.57.0, with one addition marked "6529validator patch": tls::Config::
+# 0.57.0, with two changes marked "6529validator patch": tls::Config::
 # with_client_config, so that the p2p crate's client can accept the
 # self-signed certificate of a Bootstrap's port-443 listener (B119; the
 # peer is checked by Noise inside, crates/p2p/src/wss.rs). Upstream's client
 # checks certificates against the web's roots only. Drop it once upstream
-# takes a client configuration.
+# takes a client configuration. src/framed.rs also applies the configured
+# frame and message limits when dialing (crates/p2p/tests/websocket_limits.rs).
 libp2p-websocket = { path = "vendor/libp2p-websocket" }
 # yamux 0.14.1 (Apache-2.0 OR MIT, Parity) and libp2p-yamux 0.48.0 (MIT,
 # Parity), the multiplexer of libp2p 0.57.0, with one change marked

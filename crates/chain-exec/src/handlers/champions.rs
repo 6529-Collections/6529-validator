@@ -289,7 +289,9 @@ pub fn release(s: &mut dyn StateWrite, cx: &Cx<'_>, o: &ck::ChampionRelease) -> 
     if rec == ChampionRelease::default() {
         return Err(Fail::Stop(ExecError::Invariant("a release at slot 0 and time 0")));
     }
-    if matches!(cx.params.rules.version, 19 | 20) && chain_tx::champion_lifecycle::registration(&cx.params.rules) {
+    if matches!(cx.params.rules.joint_version(), 19 | 20)
+        && chain_tx::champion_lifecycle::registration(&cx.params.rules)
+    {
         cx.meter.add(cx.params.rules.prices().read().saturating_mul(2))?;
         super::champion_governance::authority_history::release(s, &cx.params.network_id, &o.champion, &rec)?;
     }

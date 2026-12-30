@@ -8,6 +8,8 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { useLanguage, language } from "../assets/language.js";
 import { installDom, textOf, all } from "./dom.mjs";
 
 installDom();
@@ -94,6 +96,28 @@ const readOf = (o = {}) => ({
   lock: null, pending: null, everyday: { used: (40n * R.BASE).toString(), atMs: T0 }, ...o,
 });
 
+test("translated button labels keep every wallet action and signer address", async () => {
+  const read = (path) => JSON.parse(readFileSync(new URL(".." + path, import.meta.url), "utf8"));
+  const choices = (contact) => {
+    const m = Wd.homeModel(readOf({ contact }), memOf({ contact }), T0, UTC);
+    return m.cards.map(({ key, address, action, actions }) => ({ key, address, action, actions }));
+  };
+  const two = choices(false);
+  const three = choices(true);
+  assert.ok(two.some((item) => item.actions?.includes("Add a recovery contact")));
+  assert.ok(three.some((item) => item.actions?.includes("Replace a signer")));
+  try {
+    for (const tag of ["ar", "eu-ES", "ja-JP", "pl-PL"]) {
+      await useLanguage(tag, [], read);
+      assert.equal(language().locale, tag);
+      assert.deepEqual(choices(false), two);
+      assert.deepEqual(choices(true), three);
+    }
+  } finally {
+    await useLanguage("en-US", [], read);
+  }
+});
+
 test("the home page with three signers: who can move the money, in names", () => {
   const m = Wd.homeModel(readOf(), memOf({ contact: true }), T0, UTC);
   assert.equal(m.headline, "Your 6529 wallet");
@@ -169,6 +193,20 @@ test("records: one plain line per change, kinds on the explorer", () => {
   const mem = memOf();
   assert.equal(Wd.approvedWith([{ keyType: 6, keyAddress: A0 }, { keyType: 5, keyAddress: B0 }], mem), "Approved with this computer's passkey and your recovery code");
   assert.equal(Wd.approvedWith([{ keyType: 6, keyAddress: A0, rpId: "localhost" }, { keyType: 5 }], {}, { explorer: true }), "Approved with a computer's passkey and a recovery code");
+});
+
+test("public approvals never attribute another client's passkey to a particular website", () => {
+  for (const rpId of ["wallet.example", "other.example", undefined]) {
+    const approval = [{ keyType: 6, keyAddress: A0, rpId }];
+    assert.equal(Wd.approvedWith(approval, memOf(), { explorer: true }), "Approved with a passkey");
+  }
+});
+
+test("local recovery guidance needs no website", () => {
+  assert.match(Wd.SIGNUP.codeBullets.join(" "), /Enter it only in the 6529 app/);
+  const unknown = memOf({ signers: [{ keyType: 6, keyAddress: A0, label: "This computer" }] });
+  const card = Wd.homeModel(readOf(), unknown, T0, UTC).cards.find((c) => c.key === "works");
+  assert.equal(card.words, "Add a recovery code so you can get back in from another computer.");
 });
 
 test("addresses are shown whole, in groups of four", () => {
@@ -265,11 +303,14 @@ test(`sign-up's two transactions: the rules, then the identity; never an ${AT}na
 
 test(`when an ${AT}name becomes possible: the figures are the node's rules, never the page's`, () => {
   const a = Wd.nameLimitWords({ minTdh: "1000", seasonDays: 30, claimWaitDays: 30, shortNamesOpen: false, minLength: 5 });
-  assert.equal(a, `Your wallet starts without an ${AT}name. ${AT}names need 1,000 TDH, 6529's credit for holding its art, kept for 30 days. Until you have one, people pay you with a payment request or your wallet's address.`);
+  assert.equal(a, `Your wallet starts without an ${AT}name. You need 1,000 eligible TDH for a name. You earn TDH by holding 6529 art. A newly linked wallet counts after 30 daily TDH updates. People can pay you now with a payment request or your wallet's address.`);
+  assert.doesNotMatch(a, /kept for|held for/);
   const b = Wd.nameLimitWords({ minTdh: "2500", seasonDays: 45, claimWaitDays: 10, shortNamesOpen: true, minLength: 3 });
-  assert.equal(b, `Your wallet starts without an ${AT}name. ${AT}names need 2,500 TDH, 6529's credit for holding its art, kept for 45 days. Until you have one, people pay you with a payment request or your wallet's address.`);
+  assert.match(b, /You need 2,500 eligible TDH for a name\./);
+  assert.match(b, /A newly linked wallet counts after 45 daily TDH updates\./);
+  assert.match(b, /People can pay you now with a payment request or your wallet's address\./);
   assert.notEqual(a, b, "other rules, other words");
-  assert.match(Wd.nameLimitWords({ minTdh: 1234567, seasonDays: 1 }), /1,234,567 TDH, 6529's credit for holding its art, kept for 1 day\./);
+  assert.match(Wd.nameLimitWords({ minTdh: 1234567, seasonDays: 1 }), /1,234,567 eligible TDH for a name\. You earn TDH by holding 6529 art\. A newly linked wallet counts after 1 daily TDH update\./);
   for (const none of [undefined, null, {}, { minTdh: "1000" }, { seasonDays: 30 }, { minTdh: "x", seasonDays: 30 }, { minTdh: "1000", seasonDays: 0 }]) {
     assert.equal(Wd.nameLimitWords(none), `A new wallet starts without an ${AT}name. People pay you with a payment request or your wallet's address.`, JSON.stringify(none));
   }
@@ -419,7 +460,7 @@ test("M2: the address goes down beside a hand-written code, on the code check an
   assert.ok(page(N).includes(`Write your wallet's address down too. Without an ${AT}name, you need it to get your wallet back. ${Wd.groupedCase(A0)}`));
   const nn = { ...memOf({ codeCheckedMs: T0 - 91 * R.DAY_MS }), handle: null };
   assert.equal(Wd.homeModel(readOf(), nn, T0, UTC).cards.find((c) => c.key === "check").words, "Check your recovery code still works. Keep your wallet's address with the code.");
-  assert.equal(Wd.homeModel(readOf(), memOf(), T0, UTC).cards.find((c) => c.key === "works").words, "Works without 6529.io: yes. Your recovery code works in the 6529 app on any computer of yours, or your recovery contact's.");
+  assert.equal(Wd.homeModel(readOf(), memOf(), T0, UTC).cards.find((c) => c.key === "works").words, "You can use your recovery code in the 6529 app on another computer of yours or on your recovery contact's computer.");
   const H = { path: "/wallet", chain: {}, session: {} };
   WL.resetWallet(H);
   WL.walletPage(H, AA);

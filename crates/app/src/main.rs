@@ -230,7 +230,7 @@ mod gui {
     #[cfg(windows)]
     fn install(setup: &Setup, status: Option<&Value>, opened: &dyn Fn()) -> Result<(String, update::After), String> {
         let app_dir = sys::app_dir();
-        let (ready, file, _) = checks(setup, &app_dir, "windows").download(status)?;
+        let (ready, file, _) = checks(setup, &app_dir, "windows").download(status, today())?;
         let own = update::own_dir(&app_dir);
         // The way back: the installer of the release running now, when
         // this app installed it (crate::update::keep_way_back).
@@ -272,7 +272,7 @@ mod gui {
     #[cfg(target_os = "macos")]
     fn install(setup: &Setup, status: Option<&Value>, _opened: &dyn Fn()) -> Result<(String, update::After), String> {
         let app_dir = sys::app_dir();
-        let (ready, file, wanted) = checks(setup, &app_dir, "mac").download(status)?;
+        let (ready, file, wanted) = checks(setup, &app_dir, "mac").download(status, today())?;
         let own = update::own_dir(&app_dir);
         let src = update::ready_dir(&setup.data_dir).join(&file.name);
         let dmg = update::copy_download(&src, &own, &file)?;
@@ -399,7 +399,12 @@ mod gui {
     }
 
     pub fn main() {
-        let raw: Vec<String> = std::env::args().skip(1).collect();
+        // The executable path may not be valid UTF-8 on Linux.
+        let Ok(raw) = std::env::args_os().skip(1).map(std::ffi::OsString::into_string).collect::<Result<Vec<_>, _>>()
+        else {
+            eprintln!("validator-app: a command argument is not valid UTF-8");
+            std::process::exit(2);
+        };
         let program = std::env::current_exe().map(|p| p.display().to_string()).unwrap_or_default();
         #[cfg(feature = "test-feed")]
         log(validator_app::TEST_FEED_MARK);
@@ -1594,8 +1599,7 @@ mod gui {
                 w if w.starts_with("page-error\n") => log(&applog::page_error_line(&w["page-error\n".len()..])),
                 // Its bar, for the app's own screens (crate::pages::PageBar).
                 w if w.starts_with("bar\n") => self.on_bar(&w["bar\n".len()..]),
-                "releases" => sys::open_external("https://github.com/6529-Collections/6529validator/releases"),
-                "download" => sys::open_external("https://6529.io/validator"),
+                "releases" | "download" => sys::open_external("https://6529.io/validator"),
                 w => {
                     let live = self.live_page_url();
                     self.feed(target, win::Event::Word(w.to_string(), live));

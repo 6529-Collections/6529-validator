@@ -91,6 +91,16 @@ fn state(hash: &B32, index: u8) -> B32 {
 }
 
 pub(super) fn machine(s: &mut dyn StateWrite, cx: &Cx<'_>, x: &Machine) -> Result<(), Fail> {
+    if chain_tx::actions::active(cx.params) && crate::handlers::beyond::authority::declared(s, &x.work)? {
+        // NF7.11 requires a version-two machine for any field declaration,
+        // including fields that leave the draft's state root at zero.
+        let fields = crate::handlers::beyond::roles::records::work_fields(&x.work);
+        if records::exists(s, &fields)? && existing_work(s, &x.work, 1)?.status == Work::DRAFT {
+            return Err(Reject::new(codes::DRAFT_ORDER).into());
+        }
+        // A version-one edge has no declared party or signed act.
+        return Err(Fail::field(0x3803, 1));
+    }
     let mut work = draft(&*s, cx, &x.work)?;
     if work.mutability != 2 {
         return Err(Reject::new(0x3450).into());
@@ -187,6 +197,10 @@ fn group(s: &dyn StateView, cx: &Cx<'_>, holder: &B32, e: &Edge) -> Result<bool,
 }
 
 pub(super) fn fire(s: &mut dyn StateWrite, cx: &Cx<'_>, x: &Fire, wallet: B32) -> Result<(), Fail> {
+    // A version-one edge has no declared party or signed act.
+    if chain_tx::actions::active(cx.params) && crate::handlers::beyond::authority::declared(s, &x.work)? {
+        return Err(Fail::field(0x3803, 1));
+    }
     let mut work = existing_work(&*s, &x.work, 1)?;
     let tau = cx.block.time_ms;
     if retired(cx, &work.birth_currency) {

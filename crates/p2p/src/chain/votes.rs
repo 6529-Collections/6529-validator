@@ -934,8 +934,8 @@ enum Outbound {
     Unsupported,
 }
 
-struct Inbound {
-    stream: Stream,
+struct Inbound<S> {
+    stream: S,
     buf: Vec<u8>,
 }
 
@@ -951,8 +951,11 @@ pub(crate) struct VoteHandler {
     outbound: Outbound,
     /// Frames waiting for the outbound stream.
     waiting: VecDeque<Bytes>,
-    inbound: Option<Inbound>,
-    events: VecDeque<HandlerOut>,
+    inbound: Option<Inbound<Stream>>,
+    /// Outbound notices carry counts, so they need no per-frame queue.
+    lost: u64,
+    /// Even a negotiation failure with no waiting frames must be reported.
+    unsupported: Option<u64>,
 }
 
 /// The most frames a handler holds for its stream: the behaviour hands one
@@ -970,7 +973,8 @@ impl VoteHandler {
             outbound: Outbound::None,
             waiting: VecDeque::new(),
             inbound: None,
-            events: VecDeque::new(),
+            lost: 0,
+            unsupported: None,
         }
     }
 
@@ -1008,29 +1012,31 @@ impl VoteHandler {
             }
         }
     }
+}
 
-    /// Read whole frames from the inbound stream; `Err` when it ended or
-    /// broke the cap.
-    fn poll_read(&mut self, cx: &mut Context<'_>) -> Result<(), bool> {
-        let Some(inb) = &mut self.inbound else { return Ok(()) };
+impl<S: AsyncRead + Unpin> Inbound<S> {
+    /// Read only until one frame is ready for delivery. Any remaining
+    /// bytes in the chunk wait for the next poll. An error ends the
+    /// stream, with a fault only when the frame exceeds the cap.
+    fn poll_frame(&mut self, cx: &mut Context<'_>, max_payload: usize) -> Poll<Result<Vec<u8>, bool>> {
         let mut chunk = [0u8; 2048];
         loop {
-            while inb.buf.len() >= VOTE_FRAME_PREFIX {
-                let len = usize::from(u16::from_be_bytes([inb.buf[0], inb.buf[1]]));
-                if len > self.max_payload {
-                    return Err(true);
+            if self.buf.len() >= VOTE_FRAME_PREFIX {
+                let len = usize::from(u16::from_be_bytes([self.buf[0], self.buf[1]]));
+                if len > max_payload {
+                    return Poll::Ready(Err(true));
                 }
-                if inb.buf.len() < VOTE_FRAME_PREFIX + len {
-                    break;
+                let end = VOTE_FRAME_PREFIX + len;
+                if self.buf.len() >= end {
+                    let payload = self.buf[VOTE_FRAME_PREFIX..end].to_vec();
+                    self.buf.drain(..end);
+                    return Poll::Ready(Ok(payload));
                 }
-                let payload = inb.buf[VOTE_FRAME_PREFIX..VOTE_FRAME_PREFIX + len].to_vec();
-                inb.buf.drain(..VOTE_FRAME_PREFIX + len);
-                self.events.push_back(HandlerOut::Frame(payload));
             }
-            match Pin::new(&mut inb.stream).poll_read(cx, &mut chunk) {
-                Poll::Ready(Ok(0)) | Poll::Ready(Err(_)) => return Err(false),
-                Poll::Ready(Ok(n)) => inb.buf.extend_from_slice(&chunk[..n]),
-                Poll::Pending => return Ok(()),
+            match Pin::new(&mut self.stream).poll_read(cx, &mut chunk) {
+                Poll::Ready(Ok(0)) | Poll::Ready(Err(_)) => return Poll::Ready(Err(false)),
+                Poll::Ready(Ok(n)) => self.buf.extend_from_slice(&chunk[..n]),
+                Poll::Pending => return Poll::Pending,
             }
         }
     }
@@ -1052,9 +1058,9 @@ impl ConnectionHandler for VoteHandler {
         match event {
             HandlerIn::Send(payload) => {
                 if matches!(self.outbound, Outbound::Unsupported) {
-                    self.events.push_back(HandlerOut::Unsupported(1));
+                    self.unsupported = Some(self.unsupported.unwrap_or(0).saturating_add(1));
                 } else if self.waiting.len() >= HANDLER_WAITING {
-                    self.events.push_back(HandlerOut::Lost(1));
+                    self.lost = self.lost.saturating_add(1);
                 } else {
                     self.waiting.push_back(payload);
                 }
@@ -1077,23 +1083,26 @@ impl ConnectionHandler for VoteHandler {
                 self.waiting.len() as u64 + u64::from(matches!(&self.outbound, Outbound::Open { frame: Some(_), .. }));
             self.waiting.clear();
             self.outbound = Outbound::None;
-            if lost > 0 {
-                self.events.push_back(HandlerOut::Lost(lost));
-            }
+            self.lost = self.lost.saturating_add(lost);
         }
-        match self.poll_read(cx) {
-            Ok(()) => {}
-            Err(fault) => {
-                self.inbound = None;
-                if fault {
-                    self.events.push_back(HandlerOut::Fault);
+        let event = if self.lost > 0 {
+            HandlerOut::Lost(std::mem::take(&mut self.lost))
+        } else if let Some(frames) = self.unsupported.take() {
+            HandlerOut::Unsupported(frames)
+        } else {
+            let Some(inbound) = &mut self.inbound else { return Poll::Pending };
+            match std::task::ready!(inbound.poll_frame(cx, self.max_payload)) {
+                Ok(payload) => HandlerOut::Frame(payload),
+                Err(fault) => {
+                    self.inbound = None;
+                    if !fault {
+                        return Poll::Pending;
+                    }
+                    HandlerOut::Fault
                 }
             }
-        }
-        if let Some(e) = self.events.pop_front() {
-            return Poll::Ready(ConnectionHandlerEvent::NotifyBehaviour(e));
-        }
-        Poll::Pending
+        };
+        Poll::Ready(ConnectionHandlerEvent::NotifyBehaviour(event))
     }
 
     fn on_connection_event(&mut self, event: ConnectionEvent<Self::InboundProtocol, Self::OutboundProtocol>) {
@@ -1111,12 +1120,10 @@ impl ConnectionHandler for VoteHandler {
                 self.waiting.clear();
                 if matches!(error, StreamUpgradeError::NegotiationFailed) {
                     self.outbound = Outbound::Unsupported;
-                    self.events.push_back(HandlerOut::Unsupported(frames));
+                    self.unsupported = Some(frames);
                 } else {
                     self.outbound = Outbound::None;
-                    if frames > 0 {
-                        self.events.push_back(HandlerOut::Lost(frames));
-                    }
+                    self.lost = self.lost.saturating_add(frames);
                 }
             }
             _ => {}
@@ -1128,6 +1135,76 @@ impl ConnectionHandler for VoteHandler {
 mod tests {
     use super::*;
     use chain_tx::consensus::{ChainCheckpoint, ChainVote};
+    use futures::io::Cursor;
+
+    fn frame(payload: &[u8]) -> Vec<u8> {
+        let mut bytes = u16::try_from(payload.len()).unwrap().to_be_bytes().to_vec();
+        bytes.extend_from_slice(payload);
+        bytes
+    }
+
+    #[test]
+    fn inbound_delivers_one_frame_per_poll_before_reading_more() {
+        let first = vote_payload(&piece(1, 0, 3, 1), Some(466));
+        let second = dummy_payload(466);
+        let third = vote_payload(&piece(2, 0, 3, 2), None);
+        let mut buf = frame(&first);
+        buf.extend(frame(&second));
+        let mut inbound = Inbound { stream: Cursor::new(frame(&third)), buf };
+        let mut cx = Context::from_waker(Waker::noop());
+        assert_eq!(inbound.poll_frame(&mut cx, MAX_VOTE_PAYLOAD), Poll::Ready(Ok(first)));
+        assert_eq!(inbound.buf, frame(&second));
+        assert_eq!(inbound.stream.position(), 0);
+        assert_eq!(inbound.poll_frame(&mut cx, MAX_VOTE_PAYLOAD), Poll::Ready(Ok(second)));
+        assert_eq!(inbound.stream.position(), 0);
+        assert_eq!(inbound.poll_frame(&mut cx, MAX_VOTE_PAYLOAD), Poll::Ready(Ok(third)));
+        assert_eq!(inbound.poll_frame(&mut cx, MAX_VOTE_PAYLOAD), Poll::Ready(Err(false)));
+    }
+
+    #[test]
+    fn inbound_keeps_a_split_prefix_and_uses_the_protocol_cap() {
+        let cap = super::super::MAX_HOME_BLOCK_PAYLOAD;
+        let payload = dummy_payload(cap);
+        let bytes = frame(&payload);
+        let mut inbound = Inbound { stream: Cursor::new(&bytes[1..]), buf: bytes[..1].to_vec() };
+        let mut cx = Context::from_waker(Waker::noop());
+        assert_eq!(inbound.poll_frame(&mut cx, cap), Poll::Ready(Ok(payload)));
+        assert!(inbound.buf.is_empty());
+        let (prefix, body) = bytes.split_at(VOTE_FRAME_PREFIX);
+        let mut vote = Inbound { stream: Cursor::new(body), buf: prefix.to_vec() };
+        assert_eq!(vote.poll_frame(&mut cx, MAX_VOTE_PAYLOAD), Poll::Ready(Err(true)));
+        assert_eq!(vote.stream.position(), 0);
+    }
+
+    #[test]
+    fn handler_reports_outbound_counts_once() {
+        let mut handler = VoteHandler::new(StreamProtocol::new("/test"), MAX_VOTE_PAYLOAD);
+        let mut cx = Context::from_waker(Waker::noop());
+        handler.outbound = Outbound::Opening;
+        for _ in 0..HANDLER_WAITING + 2 {
+            handler.on_behaviour_event(HandlerIn::Send(dummy_payload(466).into()));
+        }
+        assert!(matches!(
+            handler.poll(&mut cx),
+            Poll::Ready(ConnectionHandlerEvent::NotifyBehaviour(HandlerOut::Lost(2)))
+        ));
+        assert!(handler.poll(&mut cx).is_pending());
+        handler.waiting.clear();
+        handler.outbound = Outbound::Unsupported;
+        handler.unsupported = Some(0);
+        assert!(matches!(
+            handler.poll(&mut cx),
+            Poll::Ready(ConnectionHandlerEvent::NotifyBehaviour(HandlerOut::Unsupported(0)))
+        ));
+        for _ in 0..2 {
+            handler.on_behaviour_event(HandlerIn::Send(dummy_payload(466).into()));
+        }
+        assert!(matches!(
+            handler.poll(&mut cx),
+            Poll::Ready(ConnectionHandlerEvent::NotifyBehaviour(HandlerOut::Unsupported(2)))
+        ));
+        assert!(handler.poll(&mut cx).is_pending());
+    }
 
     pub(super) fn piece(slot: u64, committee: u16, members: usize, head: u8) -> Vec<u8> {
         let vote = ChainVote {

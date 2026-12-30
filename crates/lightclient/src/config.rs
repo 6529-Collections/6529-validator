@@ -30,8 +30,11 @@ pub const MAINNET_GENESIS_TIME: u64 = 1_606_824_023;
 /// every proof program a horizon at the earliest reported date for the next
 /// fork or, while none is announced, 180 days after registration. Move it
 /// when the date is set, and to the following fork's date once Gloas is
-/// implemented here. The eth crate's `scan::MAINNET_HORIZON` is the same
-/// time (a test there checks it).
+/// implemented here. This is the one place the date is written: the eth
+/// crate's `scan::MAINNET_HORIZON` names it, and a node reads by it only
+/// where no rule set in force sets ethKnownUntil (the 6529 chain's key
+/// 0x1203, which moves the horizon either way). Program B, which depends on
+/// no crate, keeps its own copy, which a page test compares.
 pub const MAINNET_NEXT_FORK_EARLIEST_TIME: u64 = 1_799_971_200;
 
 /// The mainnet fail-closed horizon: epoch 502,988, the first epoch that

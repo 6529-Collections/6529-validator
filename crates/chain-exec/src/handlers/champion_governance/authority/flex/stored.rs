@@ -107,6 +107,9 @@ pub(in super::super) fn retain(s: &mut dyn StateWrite, cx: &Cx<'_>, checked: &Ve
         return Err(invariant());
     }
     write(s, &key(d, 0), &raw)?;
+    if chain_tx::actions::active(&cx.params.rules) {
+        crate::handlers::champion_governance::storage_key::install(s, cx, d, p, issued.draw())?;
+    }
     Ok(())
 }
 

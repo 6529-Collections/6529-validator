@@ -8,6 +8,8 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { useLanguage, language } from "../assets/language.js";
 import { checkTypedData, PURPOSE, MAINNET_SALT } from "../assets/grant.js";
 
 const ACCOUNT = "0x7a3f00000000000000000000000000000000c91e";
@@ -57,4 +59,23 @@ for (const [what, change] of [
 test("not typed data at all", () => {
   assert.ok(checkTypedData(null, opts).length > 0);
   assert.ok(checkTypedData("{}", opts).length > 0);
+});
+
+test("display language never changes the grant or the checks on what it authorizes", async () => {
+  const read = (path) => JSON.parse(readFileSync(new URL(".." + path, import.meta.url), "utf8"));
+  const t = good();
+  const draft = JSON.stringify(t);
+  try {
+    for (const tag of ["ar", "de-DE", "eu-ES", "he-IL"]) {
+      await useLanguage(tag, [], read);
+      assert.equal(language().locale, tag);
+      assert.deepEqual(checkTypedData(t, opts), []);
+      assert.equal(JSON.stringify(t), draft);
+      assert.ok(checkTypedData({ ...t, domain: { ...t.domain, name: "Other" } }, opts).length);
+      assert.ok(checkTypedData({ ...t, message: { ...t.message, purpose: "Other" } }, opts).length);
+      assert.ok(checkTypedData(t, { ...opts, codes: ["00000000"] }).length);
+    }
+  } finally {
+    await useLanguage("en-US", [], read);
+  }
 });

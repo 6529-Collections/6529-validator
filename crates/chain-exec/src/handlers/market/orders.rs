@@ -62,7 +62,7 @@ pub fn run(s: &mut dyn StateWrite, cx: &Cx<'_>, code: u16, body: &Value) -> Resu
         cx.meter.add(if person { price::FILL_HOLD } else { price::FILL })?;
         // The meter belongs to the parent, even for a discarded child.
         // 175000 is a draft admission figure, not an additional charge.
-        match reserve_stored(&mut one, &Cx { tx_id: &child, ..*cx }, &fill, address, Some(left)) {
+        match reserve_stored(&mut one, &Cx { tx_id: &child, ..*cx }, &fill, address, Some(left), 0) {
             Err(Fail::Rule(r)) if r.code != codes::WORK_EXHAUSTED => {
                 if !best {
                     return Err(rule(r.code, 2, i as u32 + 1));

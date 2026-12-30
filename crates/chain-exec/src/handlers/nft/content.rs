@@ -68,6 +68,7 @@
 //! its first write. A refusal is charged what was added before it. Every
 //! check comes before any write.
 
+use crate::handlers::beyond::authority::{self, Who};
 use chain_state::keys;
 use chain_state::records;
 use chain_state::state::{StateView, StateWrite};
@@ -79,6 +80,7 @@ use chain_tx::content_ops::{
 use chain_tx::hash::{address_word, B32, ZERO32};
 use chain_tx::nft_ops::{mutability, numbering, power};
 use chain_tx::ops::code;
+use chain_tx::schema::Value;
 use chain_tx::work::nft as price;
 
 use super::{
@@ -138,6 +140,18 @@ fn charged<V: StateView + ?Sized>(view: &V, cx: &Cx<'_>, key: &[u8]) -> Result<b
 /// ending; a creator's standing right (`creator` i) writes its Standing
 /// record and brings the power's `standingEndsMs` forward to it.
 pub fn power_renounce(s: &mut dyn StateWrite, cx: &Cx<'_>, o: &PowerRenounce) -> Result<(), Fail> {
+    renounce_inner(s, cx, o, None)
+}
+
+// The signed extension checks the holder and appends AUTHORITY_USED
+// before this reads the subject. Ordinary requests still prove ownership
+// here and cannot renounce an office created by an authorized declaration.
+pub(in crate::handlers) fn renounce_inner(
+    s: &mut dyn StateWrite,
+    cx: &Cx<'_>,
+    o: &PowerRenounce,
+    authorized: Option<(B32, B32)>,
+) -> Result<(), Fail> {
     let Signer::Wallet { address: w } = cx.signer else {
         return Err(unexpected(code::POWER_RENOUNCE));
     };
@@ -145,12 +159,21 @@ pub fn power_renounce(s: &mut dyn StateWrite, cx: &Cx<'_>, o: &PowerRenounce) ->
     if o.object_kind != object_kind::WORK || !open.object_kinds.contains(&o.object_kind) {
         return Err(shut(1));
     }
-    if !open.renounce_powers.contains(&o.power) {
+    if authorized.is_none() && !open.renounce_powers.contains(&o.power) {
         return Err(shut(3));
     }
     let (p, tau) = (cx.header.principal, cx.block.time_ms);
     // 3.
     let mut work = named_work(&*s, cx, &o.object_id, 2, true)?;
+    if chain_tx::actions::active(cx.params) && authorized.is_none() {
+        if authority::declared(s, &o.object_id)? {
+            return Err(Fail::field(0x3803, 2));
+        }
+        if work.state_root != ZERO32 {
+            authority::in_force(s, cx, &o.object_id, o.power)?;
+        }
+    }
+    let (by, wallet) = authorized.unwrap_or((p, address_word(w)));
     let coll = collection_of(&*s, &work)?;
     let mut cov = covenant_of(&*s, &o.object_id)?;
     // 4: listed and in force, then the path field 4 chooses.
@@ -160,7 +183,7 @@ pub fn power_renounce(s: &mut dyn StateWrite, cx: &Cx<'_>, o: &PowerRenounce) ->
     let ends_ms = ends_at(tau, cov.delay_days)?;
     let at = cov.powers.iter().position(|x| x.power == o.power).ok_or(ExecError::Invariant("a power in force"))?;
     if o.creator == HOLDER_PATH {
-        if !heirs::acts_for(&*s, cx.params, &p, &holder_principal(entry, &work))? {
+        if authorized.is_none() && !heirs::acts_for(&*s, cx.params, &p, &holder_principal(entry, &work))? {
             return Err(Fail::field(codes::POWER_NOT_HELD, 3));
         }
         if entry.ends_ms != 0 {
@@ -168,12 +191,12 @@ pub fn power_renounce(s: &mut dyn StateWrite, cx: &Cx<'_>, o: &PowerRenounce) ->
         }
         if o.power == power::MINT
             && cx.params.rules.runs(0x1425, 1)
-            && crate::handlers::market::extended::has_open_sales(&*s, &o.object_id)?
+            && crate::handlers::market::extended::has_open_sales(&*s, cx.params, &o.object_id)?
         {
             return Err(Fail::field(0x343d, 3));
         }
         let e = &mut cov.powers[at];
-        (e.ends_ms, e.act_by, e.act_wallet) = (ends_ms, p, address_word(w));
+        (e.ends_ms, e.act_by, e.act_wallet) = (ends_ms, by, wallet);
     } else {
         let creator = work.creators.get(usize::from(o.creator)).copied().unwrap_or(ZERO32);
         if !heirs::acts_for(&*s, cx.params, &p, &creator)? {
@@ -191,7 +214,7 @@ pub fn power_renounce(s: &mut dyn StateWrite, cx: &Cx<'_>, o: &PowerRenounce) ->
     typed::put(s, &keys::covenant(&o.object_id), &cov)?;
     let n = u64::from(o.power);
     work.provenance_root =
-        event_root(&work.provenance_root, event::POWER_ENDING, tau, cx.tx_id, &p, &ZERO32, n, ends_ms.into());
+        event_root(&work.provenance_root, event::POWER_ENDING, tau, cx.tx_id, &by, &ZERO32, n, ends_ms.into());
     typed::put(s, &keys::work(&o.object_id), &work)?;
     Ok(())
 }
@@ -199,6 +222,15 @@ pub fn power_renounce(s: &mut dyn StateWrite, cx: &Cx<'_>, o: &PowerRenounce) ->
 /// CONTENT_SET: an OFFER writes the work's next version; a FREEZE starts
 /// its move to FROZEN after the work's delay.
 pub fn content_set(s: &mut dyn StateWrite, cx: &Cx<'_>, o: &ContentSet) -> Result<(), Fail> {
+    content_inner(s, cx, o, None)
+}
+
+pub(in crate::handlers) fn content_inner(
+    s: &mut dyn StateWrite,
+    cx: &Cx<'_>,
+    o: &ContentSet,
+    authorized: Option<(B32, B32)>,
+) -> Result<(), Fail> {
     let Signer::Wallet { address: w } = cx.signer else {
         return Err(unexpected(code::CONTENT_SET));
     };
@@ -211,9 +243,19 @@ pub fn content_set(s: &mut dyn StateWrite, cx: &Cx<'_>, o: &ContentSet) -> Resul
     // 4: EDIT in force, and p its holder.
     let coll = collection_of(&*s, &work)?;
     let cov = covenant_of(&*s, &o.work_id)?;
-    let holder = in_force(&cov, coll.as_ref(), power::EDIT, tau).map(|x| holder_principal(x, &work));
-    if !heirs::acts_for(&*s, cx.params, &p, &holder.unwrap_or(ZERO32))? {
-        return Err(Fail::field(codes::POWER_NOT_HELD, 1));
+    if authorized.is_none() {
+        if chain_tx::actions::active(cx.params) {
+            if authority::declared(s, &o.work_id)? {
+                return Err(Fail::field(0x3803, 1));
+            }
+            if work.state_root != ZERO32 {
+                authority::in_force(s, cx, &o.work_id, power::EDIT)?;
+            }
+        }
+        let holder = in_force(&cov, coll.as_ref(), power::EDIT, tau).map(|x| holder_principal(x, &work));
+        if !heirs::acts_for(&*s, cx.params, &p, &holder.unwrap_or(ZERO32))? {
+            return Err(Fail::field(codes::POWER_NOT_HELD, 1));
+        }
     }
     let in_force_mode = mode(&work, tau);
     if o.act == act::OFFER {
@@ -261,9 +303,10 @@ pub fn content_set(s: &mut dyn StateWrite, cx: &Cx<'_>, o: &ContentSet) -> Resul
         let ends_ms = ends_at(tau, cov.delay_days)?;
         work.next_mutability = mutability::FROZEN;
         work.next_mutability_ms = ends_ms;
-        (work.mode_act_by, work.mode_act_wallet) = (p, address_word(w));
+        (work.mode_act_by, work.mode_act_wallet) = authorized.unwrap_or((p, address_word(w)));
         let kind = event::MODE_FREEZING;
-        work.provenance_root = event_root(&work.provenance_root, kind, tau, cx.tx_id, &p, &ZERO32, 0, ends_ms.into());
+        work.provenance_root =
+            event_root(&work.provenance_root, kind, tau, cx.tx_id, &work.mode_act_by, &ZERO32, 0, ends_ms.into());
     }
     typed::put(s, &keys::work(&o.work_id), &work)?;
     Ok(())
@@ -283,12 +326,34 @@ enum Pending {
 /// Undo your own pending act. A person needs a different wallet.
 /// A shared account has already met its spending rule.
 pub fn power_cancel(s: &mut dyn StateWrite, cx: &Cx<'_>, o: &PowerCancel) -> Result<(), Fail> {
+    cancel_inner(s, cx, o, None)
+}
+
+/// The classes dispatcher commits the authority write and cancellation
+/// together. A creator's standing right never borrows the holder's proof.
+pub(in crate::handlers) fn cancel_authorized(s: &mut dyn StateWrite, cx: &Cx<'_>, body: &Value) -> Result<(), Fail> {
+    if !chain_tx::actions::active(cx.params) {
+        return Err(Fail::field(chain_tx::codes::UNKNOWN_VERSION, 0));
+    }
+    let o = chain_tx::beyond::classes::cancellation(body, cx.params)?;
+    if !matches!(o.slot, slot::POWER | slot::MODE_FREEZE) {
+        return Err(shut(3));
+    }
+    cancel_inner(s, cx, &o, Some(body))
+}
+
+fn cancel_inner(
+    s: &mut dyn StateWrite,
+    cx: &Cx<'_>,
+    o: &PowerCancel,
+    authorization: Option<&Value>,
+) -> Result<(), Fail> {
     let signing_wallet = match cx.signer {
         Signer::Wallet { address } => Some(address_word(address)),
         Signer::Member { .. } if cx.params.joint_19() => None,
         _ => return Err(unexpected(code::POWER_CANCEL)),
     };
-    if matches!(cx.params.rules.version, 19 | 20) {
+    if matches!(cx.params.rules.joint_version(), 19 | 20) {
         match o.slot {
             slot::CLASS_CLOSE | slot::CONTROL_OFFER => return super::works::cancel(s, cx, o, signing_wallet),
             slot::RESALE if o.object_kind == object_kind::WORK => {
@@ -301,10 +366,10 @@ pub fn power_cancel(s: &mut dyn StateWrite, cx: &Cx<'_>, o: &PowerCancel) -> Res
     if o.object_kind != object_kind::WORK || !open.object_kinds.contains(&o.object_kind) {
         return Err(shut(1));
     }
-    if !open.cancel_slots.contains(&o.slot) {
+    if authorization.is_none() && !open.cancel_slots.contains(&o.slot) {
         return Err(shut(3));
     }
-    if o.slot == slot::POWER && !open.cancel_powers.contains(&o.index) {
+    if authorization.is_none() && o.slot == slot::POWER && !open.cancel_powers.contains(&o.index) {
         return Err(shut(4));
     }
     let (p, tau) = (cx.header.principal, cx.block.time_ms);
@@ -347,13 +412,41 @@ pub fn power_cancel(s: &mut dyn StateWrite, cx: &Cx<'_>, o: &PowerCancel) -> Res
         }
         _ => return Err(shut(3)),
     };
-    // 5: p sent it. Holding the power gives no right to cancel.
-    if !heirs::acts_for(&*s, cx.params, &p, &sender)? {
-        return Err(Fail::field(codes::NOT_AUTHORIZED_FOR_OBJECT, 2));
+    if chain_tx::actions::active(cx.params) && authorization.is_none() && authority::declared(s, &o.object_id)? {
+        return Err(Fail::field(0x3803, 2));
     }
-    // 6: another wallet than the act's.
-    if signing_wallet == Some(wallet) {
-        return Err(Fail::field(codes::CANCEL_SAME_WALLET, 0));
+    // Check 4 takes precedence over the authority check. At the exact
+    // ending there is no pending act, even when the office has also ended.
+    let authorized = if let Some(body) = authorization {
+        if o.creator == HOLDER_PATH {
+            let k = if o.slot == slot::POWER { o.index } else { power::EDIT };
+            let who = Who::Holder(k);
+            authority::authorize(s, cx, &o.object_id, who, code::POWER_CANCEL, body, 6)?;
+            work = typed::get(&*s, &keys::work(&o.object_id))?;
+            Some(authority::actor(s, cx, &o.object_id, who)?)
+        } else {
+            authority::own(body, 6)?;
+            None
+        }
+    } else {
+        None
+    };
+    // A courier has no independent right to cancel a collective act.
+    // Its office must still match what the pending record bound.
+    match authorized {
+        Some(actor) if wallet == ZERO32 && o.creator == HOLDER_PATH => {
+            if actor != (sender, ZERO32) {
+                return Err(Fail::field(codes::NOT_AUTHORIZED_FOR_OBJECT, 2));
+            }
+        }
+        _ => {
+            if !heirs::acts_for(&*s, cx.params, &p, &sender)? {
+                return Err(Fail::field(codes::NOT_AUTHORIZED_FOR_OBJECT, 2));
+            }
+            if signing_wallet == Some(wallet) {
+                return Err(Fail::field(codes::CANCEL_SAME_WALLET, 0));
+            }
+        }
     }
     match pending {
         Pending::Holder { at } => {
@@ -433,7 +526,7 @@ pub fn content_accept(s: &mut dyn StateWrite, cx: &Cx<'_>, o: &ContentAccept) ->
         return Ok(());
     }
     let pooled = class.numbering == numbering::NONE;
-    let pooled = pooled || matches!(cx.params.rules.version, 19 | 20) && class.numbering == numbering::ON_CLAIM;
+    let pooled = pooled || matches!(cx.params.rules.joint_version(), 19 | 20) && class.numbering == numbering::ON_CLAIM;
     if !pooled {
         return Err(Fail::field(codes::UNIT_STATE, 3));
     }

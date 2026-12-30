@@ -447,6 +447,45 @@ test("must fail on a319a78b4: Sign a request's reading is checked whole where th
   assert.throws(() => API.checkDescribed({ ...read, txId: "0x" + "77".repeat(32) }, strictCtx()), (e) => e.detail === "what you would approve isn't this change");
 });
 
+test("a rule change stops a held draft and the whole batch before the first wallet prompt", async () => {
+  const calls = [];
+  const signer = API.browserSigner({ request: async (x) => { calls.push(x); return "0x" + "51".repeat(65); } }, E);
+  const S = { chain: { ...CHAIN, rule_version: 19 }, now: () => NOW / 1000 };
+  const live = () => ({ ...API.draftCtx(S, { mostFee: SHOWN, walletRules: null }), clock: NOW });
+  const req = pay();
+  const issue = (version) => draftOf(req, { change: (t) => { t.message.header.ruleVersion = version; } });
+  const first = API.checkedDraft(issue(19), req, live());
+  const stored = JSON.stringify(API.keepDraft(first));
+  const held = API.restoreDraft(JSON.parse(stored), live());
+  const why = (e) => e.mismatch && e.detail === "it is for other rules than the chain's" &&
+    e.words.includes("network rules") && e.words.includes("review a new draft");
+  S.chain = { ...S.chain, rule_version: 20 };
+  assert.throws(() => API.restoreDraft(JSON.parse(stored), live()), why);
+  assert.throws(() => API.checkedDraft(issue(19), req, live()), why);
+  const next = API.checkedDraft(issue(20), req, live());
+  assert.notEqual(API.idOf(first), API.idOf(next));
+  await assert.rejects(API.approveDrafts([next, first], [{ signer }, { signer }]), why);
+  await assert.rejects(API.approveDrafts([held], [{ signer }]), why);
+  assert.equal(calls.length, 0);
+  assert.equal(JSON.stringify(API.keepDraft(first)), stored);
+  S.chain = { ...S.chain, rule_version: "20" };
+  await API.approveDrafts([next], [{ signer }]);
+  assert.equal(calls.length, 1);
+  assert.equal(JSON.parse(calls[0].params[1]).message.header.ruleVersion, 20);
+});
+
+test("a changed network or a lost chain reading stops signing without rewriting the draft", async () => {
+  const S = { chain: { ...CHAIN, rule_version: 19 }, now: () => NOW / 1000 };
+  const old = draftOf(pay(), { change: (t) => { t.message.header.ruleVersion = 19; } });
+  const d = API.checkedDraft(old, pay(), { ...API.draftCtx(S, { mostFee: SHOWN, walletRules: null }), clock: NOW });
+  const signer = API.browserSigner({ request: () => assert.fail("unexpected prompt") }, E);
+  S.chain = { ...S.chain, network_id: word(EVIL) };
+  await assert.rejects(API.approveDrafts([d], [{ signer }]), (e) => e.mismatch && e.detail === "it is for another network");
+  S.chain = null;
+  await assert.rejects(API.approveDrafts([d], [{ signer }]), (e) => e.mismatch);
+  assert.equal(API.idOf(d), old.txId);
+});
+
 test("must fail on a319a78b4: MetaMask signs only a checked draft, over the page's own typed data", async () => {
   exists("browserSigner");
   const calls = [];

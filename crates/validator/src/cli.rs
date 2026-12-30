@@ -650,10 +650,9 @@ pub const RUN: Spec = Spec {
         "run --api-frozen-snapshot [--data-dir DIR] [--config FILE]",
     ],
     description: "Runs the validator until stopped (Ctrl-C, or the service manager). Every day it computes the \
-         day's TDH v1.4 twice, with two programs written separately, from Ethereum data it checks itself. It \
+         day's TDH twice, with two programs written separately, from Ethereum data it checks itself. It \
          signs the day's result with each validator key only if both programs agree, and sends the signature \
-         to other validators. It builds the day's certificate from the signatures it holds, and afterwards \
-         compares its result with 6529.io's daily files.\n\n\
+         to other validators. It builds the day's certificate from the signatures it has verified.\n\n\
          At home the validator reaches other validators and Ethereum servers through its built-in Tor client \
          and shows no internet address. Its page and local API listen on 127.0.0.1 only, on a port of this \
          install's own: drawn at random once and kept in DIR/ui/port.json, and drawn again if another program \
@@ -939,6 +938,175 @@ pub const ID: Spec = Spec {
     see_also: "validator status, validator run",
 };
 
+/// Read the local validator's latest finalized block.
+pub const FINALIZED_RECORD: Spec = Spec {
+    name: "chain finalized-record",
+    valued: &["--data-dir", "--proof-key..."],
+    switches: &["--json"],
+    positional: (0, 0),
+    lane: "cli",
+    about: "read a finalized checkpoint from this computer",
+    synopsis: &["chain finalized-record [--data-dir DIR] [--json [--proof-key HEX]...]"],
+    description: "Start the validator with VALIDATOR_FINALIZED_RECORD=1 and a loopback address. This command reads \
+        the checkpoint and checks its encoding and state commitment. The local validator supplies finality. \
+        With --json, record holds the checkpoint bytes in hex. With --proof-key, the command also checks each \
+        state proof against its key and the same block root.",
+    options: &[
+        DATA_DIR,
+        JSON,
+        (
+            "--proof-key HEX",
+            "With --json, request a state key in 0x hex, 2 to 128 bytes. Repeat for up to four distinct keys.",
+        ),
+    ],
+    exit: "3 the validator or its checkpoint is unavailable. 1 the read is disabled or the answer failed a check.",
+    files: &[FILES_API],
+    examples: &[("validator chain finalized-record --json", "Read the local checkpoint for a script.")],
+    see_also: "validator status, validator run",
+};
+
+/// Selected signed blocks, including tentative descendants.
+pub const EVIDENCE_BLOCKS: Spec = Spec {
+    name: "chain evidence-blocks",
+    valued: &["--data-dir", "--from-height", "--limit", "--parent-root"],
+    switches: &["--json"],
+    positional: (0, 0),
+    lane: "cli",
+    about: "read signed blocks on the local validator's selected chain",
+    synopsis: &["chain evidence-blocks --from-height N --limit N [--parent-root HASH] [--data-dir DIR] [--json]"],
+    description:
+        "Start the validator with VALIDATOR_FINALIZED_RECORD=1 on loopback. Blocks above the checkpoint are tentative. \
+        With --json, record holds the checkpoint, tip_height and tip_root identify the selected head, \
+        and blocks holds the signed blocks in height order as hex. Verify each page against a trusted parent.",
+    options: &[
+        DATA_DIR,
+        JSON,
+        ("--from-height N", "Start at height N, at least 1."),
+        ("--limit N", "Read up to N blocks, from 1 to 16."),
+        ("--parent-root HASH", "Require a nonempty page extending this block root at height N minus one."),
+    ],
+    exit: "3 the validator or page is unavailable. 1 the read is disabled or the answer failed a check.",
+    files: &[FILES_API],
+    examples: &[("validator chain evidence-blocks --from-height 1 --limit 8 --json", "Read the first eight blocks.")],
+    see_also: "validator chain finalized-record, validator run",
+};
+
+/// The genesis and schedule of the installed release.
+pub const EVIDENCE_GENESIS: Spec = Spec {
+    name: "chain evidence-genesis",
+    valued: &[],
+    switches: &["--json"],
+    positional: (0, 0),
+    lane: "cli",
+    about: "read the release's public chain genesis and rule schedule",
+    synopsis: &["chain evidence-genesis [--json]"],
+    description: "Verify the genesis files built into this release and show their anchor. With --json, include the \
+        original roster and schedule files, the complete first list, anchor fields and each scheduled activation \
+        with its prefix root. A scheduled change need not be active yet. No validator process or wallet is needed.",
+    options: &[JSON],
+    exit: "1 the release has no usable genesis or schedule.",
+    files: &[],
+    examples: &[],
+    see_also: "validator chain evidence-state, validator chain evidence-blocks",
+};
+
+/// Open a selected local block by height and root.
+pub const EVIDENCE_STATE: Spec = Spec {
+    name: "chain evidence-state",
+    valued: &["--data-dir", "--height", "--root", "--day", "--proof-key..."],
+    switches: &["--json"],
+    positional: (0, 0),
+    lane: "cli",
+    about: "open a selected block, results and state by height and root",
+    synopsis: &["chain evidence-state --height N --root HASH [--day D] [--proof-key HEX]... [--data-dir DIR] [--json]"],
+    description: "Start the validator with VALIDATOR_FINALIZED_RECORD=1 on loopback. Use the same release. \
+        A block above the finalized height can change. Check its ancestry and finality independently. \
+        With --json, save the signed block bytes, ordered results, state words, history frontier, active \
+        schedule prefix and requested proofs. Save them before pruning. Missing data cannot show that a key \
+        was absent.",
+    options: &[
+        ("--height N", "Select a block height above zero."),
+        ("--root HASH", "The expected block root, 0x and 64 lowercase hex digits."),
+        ("--day D", "Include the complete roster for UTC day D since 1970. Its proof counts toward the limit."),
+        ("--proof-key HEX", "A 0x hex state key of 2 to 128 bytes. Request up to four distinct keys in total."),
+        DATA_DIR,
+        JSON,
+    ],
+    exit: "3 the validator or state is unavailable. 1 the reader is disabled, history was pruned or a check failed.",
+    files: &[FILES_API],
+    examples: &[],
+    see_also: "validator chain evidence-genesis, validator chain history-proof",
+};
+
+/// Offline ancestry and optional transaction inclusion under a trusted checkpoint.
+pub const HISTORY_PROOF: Spec = Spec {
+    name: "chain history-proof",
+    valued: &[
+        "--record",
+        "--end-root",
+        "--end-epoch",
+        "--height",
+        "--root",
+        "--blocks",
+        "--state",
+        "--start-record",
+        "--tx-index",
+        "--tx-id",
+        "--devnet",
+        "--genesis-dir",
+        "--network-id",
+        "--activation-id",
+    ],
+    switches: &["--json"],
+    positional: (0, 0),
+    lane: "cli",
+    about: "prove a block or transaction belongs to a trusted checkpoint's history",
+    synopsis: &[
+        "chain history-proof --record FILE --end-root HASH --end-epoch E --height A --root HASH",
+        "    [--blocks FILE] [--state FILE [--start-record FILE]] [--tx-index I --tx-id HASH]",
+        "    [--devnet NAME --genesis-dir DIR --network-id ID --activation-id ID] [--json]",
+    ],
+    description: "Obtain the final checkpoint's root and epoch independently from a source you trust. This offline \
+        command checks block encoding, body commitments, linked parents and the history proof against that \
+        checkpoint. It does not authenticate the proposer, replay execution or establish finality. \
+        An included transaction may have failed.\n\n\
+        Use the release's built-in genesis and schedule, or give all four devnet options for an isolated \
+        test chain. Each hash or ID takes 0x and 64 lowercase hexadecimal digits and must be nonzero.\n\n\
+        For an earlier height, supply consecutive pages covering blocks 1 through the checkpoint height \
+        exactly. For the checkpoint itself omit --blocks, except for transaction inclusion, which needs \
+        one page containing just that block. With --state at the checkpoint, omit --blocks even for a transaction. \
+        With --start-record at an earlier height A, supply only blocks A + 1 through the checkpoint. \
+        No running validator, API or wallet is needed.",
+    options: &[
+        ("--record FILE", "The output of chain finalized-record --json without state proofs. At most 4 KiB."),
+        ("--end-root HASH", "The independently trusted final block root."),
+        ("--end-epoch E", "The independently trusted checkpoint epoch, above zero."),
+        ("--height A", "The block height to prove. Use 0 for the genesis anchor."),
+        ("--root HASH", "The expected block root at that height."),
+        (
+            "--blocks FILE",
+            "Concatenate chain evidence-blocks --json objects in order, separated by whitespace. Each page \
+             holds 1 to 16 blocks and takes at most 2,101,248 bytes including leading whitespace.",
+        ),
+        ("--state FILE", "Check chain evidence-state --json at A. Pair a requested transaction with its result."),
+        ("--start-record FILE", "With --state, resume from the finalized record at A and its saved frontier."),
+        ("--tx-index I", "Also prove the transaction at zero-based index I in the block at height A."),
+        ("--tx-id HASH", "Expected transaction ID. Required with --tx-index."),
+        ("--devnet NAME", "The name of the test network that produced the exports."),
+        ("--genesis-dir DIR", "That devnet's public chain genesis files and release schedule."),
+        ("--network-id ID", "The expected devnet chain network ID."),
+        ("--activation-id ID", "The expected chain activation ID derived from the network and anchor."),
+        JSON,
+    ],
+    exit: "1 the files are unavailable or a proof, schedule or expected value failed a check.",
+    files: &[("FILE", "Checkpoint, block pages or state export. All are read only.")],
+    examples: &[(
+        "validator chain history-proof --record end.json --end-root END --end-epoch 5 --height 16 --root ROOT --blocks pages.json --json",
+        "Build and verify the opening for height 16 against a separately trusted checkpoint.",
+    )],
+    see_also: "validator chain finalized-record, validator chain evidence-blocks",
+};
+
 /// `validator pause` (UI-SPEC A14).
 pub const PAUSE: Spec = Spec {
     name: "pause",
@@ -1123,7 +1291,9 @@ pub const UPDATE_AUTO: Spec = Spec {
          and checks it as Update now does. The updater, a separate program the installer sets up, checks it again \
          and installs it after the day's vote. If the new release doesn't run properly, it goes back to the one \
          before. Nothing installs while the check of 6529.io is off. A development build, an archive unpacked by \
-         hand, the AppImage and a Mac set up in Terminal update by hand.",
+         hand, a shared AppImage and a Mac set up in Terminal update by hand. A personal Linux AppImage replaces \
+         its file while you keep signing. Stop the validator when it is safe and reopen the file to run the new \
+         version. An AppImage cannot switch back by itself.",
     options: &[("on|off", "Turn automatic updates on or off."), DATA_DIR, JSON],
     exit: "1 the setting couldn't be read or saved.",
     files: &[FILES_CONFIG, FILES_API],
@@ -1476,7 +1646,7 @@ pub const VECTORS: Spec = Spec {
     about: "run the TDH test cases through both programs",
     synopsis: &["vectors [DIR] [--impl both|core|b] [--no-vector DIR] [--verbose] [--json]"],
     description: "Runs the 108 TDH v1.4 test cases (the specification's conformance vectors) through the two TDH \
-         programs built into this binary: the main program (Rust, ported from 6529.io's) and the second program, \
+         programs built into this binary: the main program and the second program, \
          written separately. Each program's results are checked against each case's expected values, and the \
          two programs' outputs are compared value by value: every account and wallet record, every NFT, every \
          rate, edition, cluster and total.\n\n\
@@ -1515,7 +1685,6 @@ pub const DEVNET_INIT: Spec = Spec {
         "--clone-key...",
         "--faults...",
         "--late...",
-        "--compare...",
         "--home...",
         "--wallet...",
         "--switch-day",
@@ -1532,7 +1701,7 @@ pub const DEVNET_INIT: Spec = Spec {
     synopsis: &[
         "devnet init --dir DIR [--nodes N] (--bundles DIR | --synthetic SEED) [--first-day N] [--last-day N]",
         "     [--cycle-seconds S] [--base-port P] [--name NAME] [--identities K] [--start-in SECS]",
-        "     [--clone-key FROM:TO]... [--faults NODE:KIND:DAY]... [--late NODE]... [--compare NODE]...",
+        "     [--clone-key FROM:TO]... [--faults NODE:KIND:DAY]... [--late NODE]...",
         "     [--home NODE]... [--wallet 0xADDRESS]... [--switch-day N] [--force]",
         "     [--chain [--chain-slot-seconds S] [--rule-day V=+D]...] [--import-file FILE]",
         "     [--waves-file FILE] [--eth-input FILE]",
@@ -1568,7 +1737,6 @@ pub const DEVNET_INIT: Spec = Spec {
             "A late joiner: the node holds no history at start and takes it from the network's agreement \
              over sync/history, as a mainnet node in the default history mode does.",
         ),
-        ("--compare NODE", "Compare the node's cycles with 6529.io's uploads (live Arweave; recorded cycles)."),
         (
             "--home NODE",
             "Run the node at home with Tor on (live Tor): outbound only, every connection through Tor. node-0 then \
@@ -2397,12 +2565,32 @@ pub const GROUPS: &[(&str, &[Spec])] = &[
     ("Other validators", &[PEERS_LIST, PEERS_ADD, PEERS_REMOVE, ID, BOOTSTRAP]),
     ("Check a certificate", &[VERIFY_CERT, CERT_EXPORT]),
     ("Your identity on the 6529 chain", &IDENTITY),
-    ("For developers", &[VECTORS, DEVNET_INIT, DEVNET_RUN, DEVNET_SIGN, DEVNET_CHAIN, DEVNET_LOGIN]),
+    (
+        "For developers",
+        &[
+            FINALIZED_RECORD,
+            EVIDENCE_BLOCKS,
+            EVIDENCE_GENESIS,
+            EVIDENCE_STATE,
+            HISTORY_PROOF,
+            VECTORS,
+            DEVNET_INIT,
+            DEVNET_RUN,
+            DEVNET_SIGN,
+            DEVNET_CHAIN,
+            DEVNET_LOGIN,
+        ],
+    ),
 ];
 
 /// Every subcommand, for the tests of the pages.
 #[cfg(test)]
 pub const ALL: &[Spec] = &[
+    FINALIZED_RECORD,
+    EVIDENCE_BLOCKS,
+    EVIDENCE_GENESIS,
+    EVIDENCE_STATE,
+    HISTORY_PROOF,
     INIT,
     KEYGEN,
     GRANT_DRAFT,

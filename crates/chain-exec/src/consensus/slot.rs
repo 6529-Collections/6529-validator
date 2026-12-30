@@ -778,6 +778,7 @@ pub fn advance_imported(
                             roster::fix_with(s, fcx, tdh, at, groups, &mut p.reads)?
                         }
                     };
+                    super::handover::after_fix(s, cx.sched, x, &fixed)?;
                     p.ran.fixes.push(fixed);
                     p.last_slot = Some(x);
                 }

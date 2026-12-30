@@ -33,7 +33,7 @@ test("a key's days on Keys are a row of data; a sentence in its place is read", 
 test("Network: the columns' meaning on demand, the reports' source said once, shorter lines", () => {
   const net = src("network.js");
   // rc.26: what "Not known here" and "On or before" mean, said there too
-  assert.match(net, /howBox\(mem\.chain \? COLUMNS_HOW_CHAIN : COLUMNS_HOW, "certificate", "weight", "What the columns mean"\)/);
+  assert.match(net, /howBox\(mem\.chain \? COLUMNS_HOW_CHAIN : COLUMNS_HOW, "certificate", "weight", tr\("What the columns mean"\)\)/);
   // rc.26: from the chain's roster a row can be a validator with no record here
   assert.match(net, /export const COLUMNS_HOW_CHAIN = "Weight is each validator's part of the counted TDH\. Not yet: off or joining\. Not known here: this computer has no record of that day or validator\. On or before: it may have signed earlier\.";/);
   assert.match(net, /export const COLUMNS_HOW = "Weight is each validator's part of the counted TDH\. Not yet: off or joining\. Not known here: this computer has no final certificate of the day\. On or before: it may have signed earlier\.";/);
@@ -41,10 +41,10 @@ test("Network: the columns' meaning on demand, the reports' source said once, sh
   // (rc.18: the countries named are a chart of their own, tested as the page
   // draws them: network96.test.mjs)
   assert.match(net, /"Validators with an identity prove which keys they run\. The others don't say\. "/);
-  assert.match(net, /h\("p\.cap\.mt16", h\("a", \{ href: "\/settings#peers", "data-nav": "" \}, "Add another validator's address"\), " only if Today asks for one\."\)/);
+  assert.match(net, /h\("p\.cap\.mt16", h\("a", \{ href: "\/settings#peers", "data-nav": "" \}, tr\("Add another validator's address"\)\), tr\(" only if Today asks for one\."\)\)/);
   assert.match(net, /"Validators and Ethereum servers can't see where it is\."/);
   // getting ready, on Network and Keys: Today says the rest
-  assert.match(net, /h\("p\.cap\.mt8", "The rest happens by itself\."\)/);
+  assert.match(net, /h\("p\.cap\.mt8", tr\("The rest happens by itself\."\)\)/);
   assert.doesNotMatch(net, /carries on when it's on again/);
 });
 
@@ -65,7 +65,7 @@ test("answers within 40 words: what a line under it already says, said once", ()
   // wallet in another browser is the other way, after it
   const grant = src("grant.js");
   assert.match(grant, /h\("div\.mt24\.mb16\.browsersign", h\("div", \{ "data-answer": "" \}, h\("div\.btns", browserButton/);
-  assert.match(grant, /signInRow\(S, A, entryPath\(variant, plan\), false, "Wallet in another browser\?"\)/);
+  assert.match(grant, /signInRow\(S, A, entryPath\(variant, plan\), false, tr\("Wallet in another browser\?"\)\)/);
 });
 
 // rc.10: while this computer downloads the history, Network

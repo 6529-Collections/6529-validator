@@ -246,7 +246,15 @@ pub(super) fn execute(s: &mut dyn StateWrite, cx: &Cx<'_>, op: Payment) -> Resul
         Payment::Fund(mut id, funds, reserve, add, scope) => {
             legacy::funding(s, cx)?;
             let mut d = if id == ZERO {
-                id = chain_tx::ids::object_id(cx.tx_id, 0, 0x120b);
+                // A fresh deposit takes the kind of its escrow family.
+                // Keep prior derivations for replay and never renumber an
+                // existing deposit when the owner adds to it.
+                let kind = if crate::handlers::ai_audit::registered(cx.params) || super::request::retiring(cx.params) {
+                    DEPOSIT
+                } else {
+                    0x120b
+                };
+                id = chain_tx::ids::object_id(cx.tx_id, 0, kind);
                 if deposit(s, &asset, &id)?.is_some()
                     || money::balance(s, H::PayerDeposit, &id, &asset)? != 0
                     || money::balance(s, H::TicketReserve, &id, &asset)? != 0

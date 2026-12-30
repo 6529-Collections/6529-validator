@@ -600,6 +600,58 @@ include!("race05.rs");
 include!("same_head05.rs");
 include!("approve05.rs");
 
+include!("wallet_forms05.rs");
+
+// A local draft must survive the same unsigned/split representation
+// used by the wallet. Nothing here signs or sends a transaction.
+#[test]
+fn the_wallet_can_return_a_provider_bond_draft_at_its_own_rule() {
+    for version in [19, 20] {
+        let rules = crate::tests_tx_ops::joint_fixture(version);
+        let mut views = view(0, [9; 32], 1);
+        views.schedule = Arc::new((*views.schedule).clone().map_rule_sets(|_| rules.clone()));
+        let hub = Hub::local();
+        hub.set_views(views);
+        let input = json!({"opType":"PROVIDER_BOND_ADD","signer":h(&DIRECT),"body":{"amount":"1"}});
+        let reply = post(&hub, "/v1/draft", &input);
+        assert_eq!(reply.status, 200, "{}", reply.json()["error"]);
+        let d = &reply.json()["data"];
+        assert_eq!(d["typedData"]["primaryType"], "ProviderBondAdd");
+        let split = json!({"unsigned":d["unsigned"],"signatures":[]});
+        let split = split.as_object().unwrap();
+        let bytes = draft::signed_bytes_at(split, Some(&rules)).unwrap();
+        let tx = SignedTx::decode_admitted(&bytes, &rules).unwrap();
+        assert_eq!(tx.header.rule_version, version);
+        assert_eq!(tx.network_id, rules.network_id);
+        assert!(tx.signatures.is_empty());
+        assert_eq!(h(&tx.unsigned_bytes().unwrap()), d["unsigned"]);
+        assert_eq!(h32(&tx.tx_id().unwrap()), d["txId"]);
+        assert!(draft::precheck(&hub.views().unwrap(), &bytes).is_err());
+        assert!(draft::signed_bytes(split).is_err());
+
+        // A nonempty list changes only the signature section. A dummy
+        // entry must still fail verification in the normal submit path.
+        let entry = chain_tx::header::SigEntry {
+            role: chain_tx::header::ROLE_SIGNER,
+            key_type: 1,
+            sig: vec![0; 65],
+            proof: vec![],
+        };
+        let packet = json!({"unsigned":d["unsigned"],"signatures":[{"sig":h(&entry.sig)}]});
+        let assembled = draft::signed_bytes_at(packet.as_object().unwrap(), Some(&rules)).unwrap();
+        let expected = SignedTx { signatures: vec![entry], ..tx };
+        assert_eq!(assembled, expected.encode().unwrap());
+        assert_eq!(h32(&expected.tx_id().unwrap()), d["txId"]);
+        assert!(draft::precheck(&hub.views().unwrap(), &assembled).is_err());
+
+        let prior = crate::tests_tx_ops::joint_fixture(if version == 20 { 19 } else { 20 });
+        assert!(draft::signed_bytes_at(split, Some(&prior)).is_err());
+        let mut other = rules.clone();
+        other.network_id = [17; 32];
+        assert!(draft::signed_bytes_at(split, Some(&other)).is_err());
+    }
+}
+
 // These requests use the same funded, current-head fixture as the mixed drafts.
 // The browser gets typed fields from the exact bytes submitted for approval.
 #[test]
@@ -703,16 +755,11 @@ fn champion_wallet_requests_round_trip() {
     }
 }
 
-#[test]
-fn champion_wallet_opening_quotes_count_separately_and_checks_the_signed_plan() {
+pub(super) fn champion_opening(v: &Views, rules: &Rules) -> (SignedTx, u128, u128) {
     use chain_tx::champion_lifecycle::voted;
     use chain_tx::schema::Value::{self, Bool, Bytes, List, Struct, Uint as U};
-    let v = view(0, [9; 32], 1);
-    let rules = rules19();
-    let fr = chain_node::read::fee_rules_of(&rules).unwrap();
-    let base = chain_exec::fees::base_fees_of(&v.head.state, &fr).unwrap();
     let (plan, prepaid, liquidity) =
-        chain_exec::voted_funding_quote(&rules, OWNER, 4097, 12, 14, RATE_BYTE, RATE_WORK).unwrap();
+        chain_exec::voted_funding_quote(rules, OWNER, 4097, 12, 14, RATE_BYTE, RATE_WORK).unwrap();
     let id = |n| Bytes(vec![n; 32]);
     let time = |slot| U(u128::from(v.schedule.slot_start_ms(slot).unwrap()));
     let header = TxHeader {
@@ -796,9 +843,21 @@ fn champion_wallet_opening_quotes_count_separately_and_checks_the_signed_plan() 
         header,
         op_type: 0x1103,
         op_version: 4,
-        body: Struct(fields.clone()),
+        body: Struct(fields),
         signatures: vec![],
     };
+    (tx, prepaid, liquidity)
+}
+
+#[test]
+fn champion_wallet_opening_quotes_count_separately_and_checks_the_signed_plan() {
+    use chain_tx::schema::Value::{Bytes, Struct};
+    let v = view(0, [9; 32], 1);
+    let rules = rules19();
+    let fr = chain_node::read::fee_rules_of(&rules).unwrap();
+    let base = chain_exec::fees::base_fees_of(&v.head.state, &fr).unwrap();
+    let (tx, prepaid, liquidity) = champion_opening(&v, &rules);
+    let mut fields = tx.body.as_struct().unwrap().to_vec();
     let typed = crate::send::typed_data(&tx).unwrap();
     let body = &typed["message"]["body"];
     assert_eq!(typed["primaryType"], "ChampionAct4");
@@ -821,7 +880,7 @@ fn champion_wallet_opening_quotes_count_separately_and_checks_the_signed_plan() 
     assert!(hub.wallet_review(&v, unsigned.get("unsigned"), reviewed).is_err());
     assert!(super::draft::champion_funding(&v, &rules, &tx, 4097, Some(&base)).is_err());
     assert!(super::draft::champion_funding(&v, &rules, &tx, 2048, None).is_err());
-    fields[4] = id(44);
+    fields[4] = Bytes(vec![44; 32]);
     assert!(super::draft::champion_funding(
         &v,
         &rules,

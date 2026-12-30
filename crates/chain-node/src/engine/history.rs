@@ -4,10 +4,12 @@
 //! commits to both state roots on every step. For a fork above the finalized
 //! root we follow the requested parent, never a same-height sibling.
 
+pub(crate) mod export;
 mod numbers;
 mod recover;
 pub(super) use numbers::Cache;
 mod rosters;
+mod stores;
 use super::tree::{Held, Tree};
 use crate::store::{Known, Store, StoreError};
 use chain_block::{
@@ -37,6 +39,7 @@ use chain_tx::{
     schema::Reader,
 };
 pub use rosters::Rosters;
+pub(crate) use stores::StorePath;
 
 fn missing() -> ExecError {
     ExecError::Input("missing or inconsistent accepted Champion history")
@@ -72,6 +75,7 @@ pub(super) fn remember<S: Store>(store: &mut S, h: &Held, sched: &Schedule) -> R
     }
     rosters::remember_lists(store, h)?;
     let bytes = encode(store.finalized_state(), h.applied.prepared.diff(), &h.applied.results)?;
+    let bytes = stores::journal(store.finalized_state(), h.applied.before_store(), bytes)?;
     store.put_history(&h.record.root, &bytes)
 }
 
@@ -140,6 +144,7 @@ struct Point {
     txs: Vec<Vec<u8>>,
     results: Vec<TxResult>,
     lists: Vec<u16>,
+    store_prefix: Option<Diff>,
 }
 
 impl Point {
@@ -161,6 +166,27 @@ impl Point {
         {
             return Err(missing());
         }
+        let (roots, lists) = Self::contents(&block, results.as_deref(), sched)?;
+        let txs = block.body.sections.into_iter().filter(|s| s.id == SEC_TXS).flat_map(|s| s.items).collect();
+        Ok(Self {
+            before: std::sync::OnceLock::new(),
+            state,
+            header: block.header,
+            fields,
+            sections: roots.sections,
+            txs,
+            lists,
+            store_prefix: None,
+            results: results.unwrap_or_default(),
+        })
+    }
+
+    fn contents(
+        block: &Block,
+        results: Option<&[TxResult]>,
+        sched: &Schedule,
+    ) -> Result<(chain_block::roots::BodyRoots, Vec<u16>), ExecError> {
+        let h = &block.header;
         let rules = sched.rules_at(h.slot).ok_or_else(missing)?;
         let mut ids = Vec::new();
         let mut lists = Vec::new();
@@ -185,23 +211,13 @@ impl Point {
         {
             return Err(missing());
         }
-        if let Some(rows) = &results {
+        if let Some(rows) = results {
             if rows.len() != ids.len() || !rows.iter().map(|r| r.tx_id).eq(ids) || results_root(rows) != h.results_root
             {
                 return Err(missing());
             }
         }
-        let txs = block.body.sections.into_iter().filter(|s| s.id == SEC_TXS).flat_map(|s| s.items).collect();
-        Ok(Self {
-            before: std::sync::OnceLock::new(),
-            state,
-            header: block.header,
-            fields,
-            sections: roots.sections,
-            txs,
-            lists,
-            results: results.unwrap_or_default(),
-        })
+        Ok((roots, lists))
     }
 }
 
@@ -209,6 +225,7 @@ pub struct Bundle<'s> {
     numbers: Cache,
     schedule: &'s Schedule,
     archive: Archive<'s>,
+    stores: stores::Recovered<'s>,
     tip: Checkpoint,
     first: u64,
     points: Vec<Point>,
@@ -217,6 +234,13 @@ pub struct Bundle<'s> {
 
 impl Bundle<'_> {
     pub fn view(&self) -> Result<View<'_>, ExecError> {
+        if let Some(branch) = self.stores.get() {
+            return Ok(branch
+                .view(self.tip)
+                .map_err(|_| missing())?
+                .with_proofs(self)
+                .with_terms(self.numbers.terms()?));
+        }
         Ok(self.archive.view(self.tip).map_err(|_| missing())?.with_proofs(self).with_terms(self.numbers.terms()?))
     }
     pub fn checkpoint(&self) -> Checkpoint {
@@ -407,7 +431,20 @@ fn read_block<S: Store>(store: &S, id: &B32, height: u64) -> Result<Block, ExecE
     Ok(block)
 }
 
-fn finalized<S: Store>(tree: &Tree, store: &S, sched: &Schedule, first: u64) -> Result<Vec<Point>, ExecError> {
+pub(super) fn check_time(until: Option<std::time::Instant>) -> Result<(), ExecError> {
+    if until.is_some_and(|end| std::time::Instant::now() >= end) {
+        return Err(ExecError::Input("local storage preview timed out"));
+    }
+    Ok(())
+}
+
+fn finalized<S: Store>(
+    tree: &Tree,
+    store: &S,
+    sched: &Schedule,
+    first: u64,
+    until: Option<std::time::Instant>,
+) -> Result<Vec<Point>, ExecError> {
     let base = tree.base();
     let held = store.finalized().ok_or_else(missing)?;
     if held.root != base.root || held.height != base.height || store.finalized_state().roots() != base.state.roots() {
@@ -416,6 +453,7 @@ fn finalized<S: Store>(tree: &Tree, store: &S, sched: &Schedule, first: u64) -> 
     let (mut root, mut height, mut state) = (base.root, base.height, base.state.fork());
     let mut points = Vec::new();
     loop {
+        check_time(until)?;
         let block = read_block(store, &root, height)?;
         let slot = block.header.slot;
         let beside = store.beside(&root).map_err(|_| missing())?.ok_or_else(missing)?;
@@ -428,10 +466,12 @@ fn finalized<S: Store>(tree: &Tree, store: &S, sched: &Schedule, first: u64) -> 
             break;
         }
         let buf = store.history(&root).map_err(|_| missing())?.ok_or_else(missing)?;
-        let (rows, undo) = decode(&buf).ok_or_else(missing)?;
+        let (buf, prefix) = stores::split(&buf, sched, slot).ok_or_else(missing)?;
+        let (rows, undo) = decode(buf).ok_or_else(missing)?;
         root = block.header.parent_root;
         height = height.checked_sub(1).ok_or_else(missing)?;
         points.push(Point::verified(state.fork(), block, fields, Some(rows), sched)?);
+        points.last_mut().ok_or_else(missing)?.store_prefix = prefix;
         state.apply(&undo).map_err(|_| missing())?;
     }
     points.reverse();
@@ -458,11 +498,25 @@ pub fn capture_at<'s, S: Store>(
     _candidates: &[Admitted],
     slot: u64,
 ) -> Result<Option<Bundle<'s>>, ExecError> {
+    capture_before(tree, store, parent, sched, slot, None)
+}
+
+/// Only a local preflight can set an early deadline. Execution, replay
+/// and ordinary previews do not depend on a wall clock.
+pub(super) fn capture_before<'s, S: Store>(
+    tree: &Tree,
+    store: &S,
+    parent: &Parent<'_>,
+    sched: &'s Schedule,
+    slot: u64,
+    until: Option<std::time::Instant>,
+) -> Result<Option<Bundle<'s>>, ExecError> {
     let Some(first) = start(sched).filter(|&s| s <= slot) else {
         return Ok(None);
     };
-    let mut points = finalized(tree, store, sched, first)?;
+    let mut points = finalized(tree, store, sched, first, until)?;
     for id in tree.branch(&parent.root).map_err(|_| missing())? {
+        check_time(until)?;
         let held = tree.get(&id).ok_or_else(missing)?;
         let block = read_block(store, &id, held.record.height)?;
         let before = points.last().ok_or_else(missing)?;
@@ -492,10 +546,12 @@ pub fn capture_at<'s, S: Store>(
             Some(held.applied.results.clone()),
             sched,
         )?);
+        points.last_mut().ok_or_else(missing)?.store_prefix = held.applied.before_store().cloned();
     }
     let mut archive = Archive::new(sched).map_err(|_| missing())?;
     let mut end = None;
     for p in &points {
+        check_time(until)?;
         end = Some(archive.append(&p.header, &p.fields).map_err(|_| missing())?)
     }
     let tip = end.ok_or_else(missing)?;
@@ -513,8 +569,9 @@ pub fn capture_at<'s, S: Store>(
     if t >= first && points[through].header.block_root() != f.root {
         return Err(missing());
     }
-    let numbers = Cache::for_path(tree, store, &points)?;
-    Ok(Some(Bundle { numbers, schedule: sched, archive, tip, first, points, through }))
+    check_time(until)?;
+    let numbers = Cache::for_path(tree, store, &points, sched, until)?;
+    Ok(Some(Bundle { numbers, schedule: sched, archive, stores: Default::default(), tip, first, points, through }))
 }
 
 #[cfg(test)]

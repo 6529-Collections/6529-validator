@@ -20,5 +20,8 @@ pub fn grant_extra(r: &Rules) -> u64 {
 
 /// Admission uses max_work_classes, execution uses the stored draft count.
 pub fn decline_extra(r: &Rules, classes: u8) -> u64 {
+    if crate::actions::active(r) {
+        return 4 * r.prices().read() * u64::from(classes);
+    }
     r.prices().read() * u64::from(classes) * if r.joint_19() { 2 } else { 1 }
 }

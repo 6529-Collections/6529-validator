@@ -1,6 +1,6 @@
 [package]
 name = "node-ui"
-version = "0.31.18"
+version = "0.31.21"
 description = "The validator's built-in UI and local API server (docs/node/ARCHITECTURE.md, D120): loopback HTTP serving node-api's StatusApi as JSON and compiled-in assets, Host-header and CSRF checks, a strict Content Security Policy, the grant signing page with the browser's own wallet (EIP-1193, EIP-6963)"
 edition.workspace = true
 # eth's, through node-api.

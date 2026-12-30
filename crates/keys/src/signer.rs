@@ -150,6 +150,13 @@ fn io_err(e: std::io::Error) -> SignerError {
     SignerError::Io(e.to_string())
 }
 
+fn require_absent_record(path: &Path) -> Result<(), SignerError> {
+    if path.try_exists().map_err(io_err)? {
+        return Err(SignerError::Exists);
+    }
+    Ok(())
+}
+
 /// P53 §5.6's rule, without I/O.
 pub fn decide(record: &SignerRecord, cycle: u32, digest: &B32) -> Result<Decision, SignerError> {
     let refused = SignerError::Refused { recorded_cycle: record.cycle, requested_cycle: cycle };
@@ -340,9 +347,7 @@ impl SignerState {
     /// current cycle, so it waits for the next one (P53 §5.6).
     pub fn create_empty(&self, key_id: &B32, last_unsignable: u32) -> Result<(), SignerError> {
         let lock = self.lock(key_id)?;
-        if self.path_for(key_id).exists() {
-            return Err(SignerError::Exists);
-        }
+        require_absent_record(&self.path_for(key_id))?;
         self.write(&lock, &SignerRecord { key_id: *key_id, cycle: last_unsignable, digest: None })
     }
 
@@ -794,6 +799,30 @@ mod tests {
         assert!(two.begin_chain(&kid, &other, 20_764).is_err());
         assert!(SignerState::open_tagged(&dir, NID2, "Chain 2").is_err());
         assert!(SignerState::open_tagged(&dir, NID2, "").is_err());
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn create_empty_preserves_an_existing_record() {
+        let dir = temp_dir();
+        let state = SignerState::open(&dir, NID).unwrap();
+        let id = [3; 32];
+        state.create_empty(&id, 50).unwrap();
+        let path = state.path_for(&id);
+        let original = fs::read(&path).unwrap();
+        assert_eq!(state.create_empty(&id, 12), Err(SignerError::Exists));
+        assert_eq!(fs::read(&path).unwrap(), original);
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn create_empty_propagates_record_lookup_errors() {
+        let dir = temp_dir();
+        let file = dir.join("file");
+        fs::write(&file, b"ordinary file").unwrap();
+        // A regular file in place of a parent directory produces ENOTDIR on Unix.
+        assert!(matches!(require_absent_record(&file.join("record")), Err(SignerError::Io(_))));
         let _ = fs::remove_dir_all(&dir);
     }
 

@@ -186,7 +186,11 @@ pub(super) fn run(s: &mut dyn StateWrite, cx: &Cx<'_>, code: u16, body: &Value) 
     let heir = |id: B32| id == who || signer.merged_from.contains(&id);
     match parse_book(code, body)? {
         Action::Grant(item, mut g) => {
-            require(r.version == 19 || (r.version == 20 && r.joint_19()), chain_tx::codes::UNKNOWN_VERSION, 0)?;
+            require(
+                r.joint_version() == 19 || (r.joint_version() == 20 && r.joint_19()),
+                chain_tx::codes::UNKNOWN_VERSION,
+                0,
+            )?;
             let work = typed::get::<Work, _>(s, &keys::work(&item.work))?;
             require(work.status != 0, 0x1002, 1)?;
             let class = typed::get::<NftClass, _>(s, &keys::nft_class(&item.work, item.class))?;
@@ -208,23 +212,22 @@ pub(super) fn run(s: &mut dyn StateWrite, cx: &Cx<'_>, code: u16, body: &Value) 
             g.grantee = resolve(s, body, g.grantee)?;
             require(!heir(g.grantee), 0x3408, 8)?;
             vote::admit(current, g.right, g.mode)?;
-            require(
-                g.mode != 3 || (matches!(current, binding::FREE | binding::IDENTITY) && class.schedule_steps == 0),
-                0x348d,
-                10,
-            )?;
-            // The receipt mark still controls re-placement. It bars a right only
-            // until this numbered class's own release has taken effect.
-            let released = class.binding == binding::IDENTITY && current == binding::FREE;
+            let placing = locks::placement(cx, &class, current);
+            require(g.mode != 3 || placing.may_hold, 0x348d, 10)?;
             let mut p = load(s, item, who, Some((work, class)), false)?;
             if let Some(u) = &p.unit {
                 require(
-                    u.status == Unit::HELD && u.holder == wallet && (released || u.flags & Unit::UNPLACED == 0),
+                    u.status == Unit::HELD
+                        && u.holder == wallet
+                        && (placing.ignore_mark || u.flags & Unit::UNPLACED == 0),
                     0x341a,
                     3,
                 )?;
                 require(u.seed_state != 1, 0x345d, 3)?;
-                require(g.mode != 3 || u.flags & (Unit::LOCKS & !GRANTED) == 0, 0x341a, 3)?;
+                if g.mode == 3 {
+                    require(locks::title_flags(cx, u) & (Unit::LOCKS & !GRANTED) == 0, 0x341a, 3)?;
+                    locks::encumber(s, cx, item, &wallet, g.quantity)?;
+                }
                 require(
                     !p.book.entries.iter().any(|e| e.right == g.right && e.usage == g.usage && p.live(e, t)),
                     0x3471,
@@ -243,6 +246,11 @@ pub(super) fn run(s: &mut dyn StateWrite, cx: &Cx<'_>, code: u16, body: &Value) 
             if let Some(i) = append(&mut p, t, r.max_grants_per_unit, &g)? {
                 cx.meter.add(display_replacement_work())?;
                 remove(&mut p, cx, i)?;
+            }
+            // A HOLDS grant passed ENCUMBER. Other grants make no stop
+            // check and leave even a live stop's hints alone.
+            if let Some(u) = p.unit.as_mut().filter(|_| g.mode == 3) {
+                u.flags = locks::title_flags(cx, u);
             }
             p.book.entries.push(g);
             p.event(cx, 48, who, g.grantee, g.quantity, u128::from(g.right) * 256 + u128::from(g.mode));
@@ -276,7 +284,7 @@ pub(crate) fn burn_grants(s: &mut dyn StateWrite, cx: &Cx<'_>, u: &mut Unit, ite
             && item.serial != 0
             && u.holder == address_word(address)
             && u.status == Unit::HELD
-            && u.flags & !Unit::PRIMARY_PENDING == GRANTED
+            && locks::title_flags(cx, u) & !Unit::PRIMARY_PENDING == GRANTED
             && u.lock_ref == ZERO32
             && u.vault_hash == ZERO32,
         0x341a,
@@ -307,4 +315,21 @@ pub(crate) fn burn_grants(s: &mut dyn StateWrite, cx: &Cx<'_>, u: &mut Unit, ite
     }
     u.flags &= !GRANTED;
     save(s, &k, None)
+}
+
+pub(in crate::handlers) fn court_strip(
+    s: &mut dyn StateWrite,
+    cx: &Cx<'_>,
+    item: Item,
+    holder: &B32,
+    grantee: &B32,
+) -> Result<(), Fail> {
+    let p = load(s, item, *holder, None, false)?;
+    strip_position(s, cx, p, grantee)
+}
+
+pub(super) fn strip_position(s: &mut dyn StateWrite, cx: &Cx<'_>, mut p: Position, grantee: &B32) -> Result<(), Fail> {
+    let i = p.book.entries.iter().position(|e| e.mode == 3 && e.grantee == *grantee).ok_or(Fail::field(0x1002, 0))?;
+    remove(&mut p, cx, i)?;
+    commit(p, s)
 }

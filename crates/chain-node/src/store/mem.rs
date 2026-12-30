@@ -96,7 +96,60 @@ fn put_once<K: Ord, V: PartialEq + Clone>(
     }
 }
 
+impl super::Retained for MemStore {
+    fn block(&self, info: &BlockInfo, budget: usize) -> Result<Option<(BlockRecord, Vec<u8>)>, StoreError> {
+        Ok(self.valid.get(&info.root).filter(|(_, bytes)| bytes.len() <= budget).cloned())
+    }
+
+    fn journal(&self, root: &B32, budget: usize) -> Result<Option<Vec<u8>>, StoreError> {
+        Ok(self.history.get(root).filter(|bytes| bytes.len() <= budget).cloned())
+    }
+
+    fn list(&self, day: u32, root: &B32) -> Result<Option<Vec<RosterEntry>>, StoreError> {
+        Ok(self.rosters.get(&(day, *root)).cloned())
+    }
+}
+
 impl Store for MemStore {
+    fn retained(
+        &self,
+        path: &[BlockInfo],
+        day: Option<u32>,
+        until: std::time::Instant,
+    ) -> Option<Box<dyn super::Retained>> {
+        // A test store has no files to reopen. Copy only the requested
+        // path and day's lists, with the same limit across competing forks.
+        let mut copy = Self::new();
+        let mut left = 32usize * 1024 * 1024;
+        for info in path {
+            if std::time::Instant::now() >= until {
+                return None;
+            }
+            let record = self.valid.get(&info.root)?;
+            left = left.checked_sub(record.1.len())?;
+            copy.valid.insert(info.root, record.clone());
+            if let Some(buf) = self.history.get(&info.root) {
+                left = left.checked_sub(buf.len())?;
+                copy.history.insert(info.root, buf.clone());
+            }
+        }
+        if let Some(day) = day {
+            let mut left = chain_tx::consensus::MAX_ROSTER_KEYS as usize;
+            for lists in [&self.rosters, &self.history_rosters] {
+                for (&k, rows) in lists.range((day, [0; 32])..=(day, [255; 32])) {
+                    if std::time::Instant::now() >= until {
+                        return None;
+                    }
+                    if let std::collections::btree_map::Entry::Vacant(slot) = copy.rosters.entry(k) {
+                        left = left.checked_sub(rows.len().max(1))?;
+                        slot.insert(rows.clone());
+                    }
+                }
+            }
+        }
+        Some(Box::new(copy))
+    }
+
     fn put_history_roster(&mut self, day: u32, root: &B32, entries: &[RosterEntry]) -> Result<(), StoreError> {
         self.history_rosters.insert((day, *root), entries.to_vec());
         Ok(())
@@ -176,6 +229,10 @@ impl Store for MemStore {
 
     fn block_bytes(&self, root: &B32) -> Result<Option<Vec<u8>>, StoreError> {
         Ok(self.valid.get(root).map(|(_, b)| b.clone()))
+    }
+
+    fn bounded_block(&self, root: &B32, budget: usize) -> Result<Option<Vec<u8>>, StoreError> {
+        Ok(self.valid.get(root).filter(|(_, b)| b.len() <= budget).map(|(_, b)| b.clone()))
     }
 
     fn roots_at(&self, slot: u64) -> Vec<B32> {

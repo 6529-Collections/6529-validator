@@ -1,3 +1,4 @@
+import { tr } from "./language.js";
 // The 6529 NFT market (rule version 14): sell NFTs this wallet holds, buy
 // a listed one, cancel a listing, and the open orders of this validator's
 // wallets with Cancel beside each. Each change is drafted by this
@@ -92,7 +93,7 @@ export const NOT_YET = "Offers to buy, marketplace fees and selling into an offe
 // can run late; its cancel unlocks it at once (P61's MARKET queue).
 export const ENDED_WORDS = "An expired listing unlocks when the chain clears it. Cancel it to unlock it now.";
 // A pooled bid's quantity is a most (P61, the clearing step).
-export const fewerWords = (most) => `You may get fewer units than you asked for, never more, and pay at most ${most} each.`;
+export const fewerWords = (most) => tr`You may get fewer units than you asked for, never more, and pay at most ${most} each.`;
 // What the node keeps of a bid's outcome (GET fills/{txId}).
 export const KEPT_WORDS = "This validator keeps a bid's result only for blocks it ran since it last started, so it can't show this one. Your current balance and NFTs do not prove the result of this bid.";
 
@@ -198,23 +199,23 @@ export function checkMarketDraft(typed, o) {
   if (d.name !== "6529 Network" || d.version !== "1") p.push("its domain isn't the 6529 Network's");
   if (!o.networkId || !same(d.salt, o.networkId)) p.push("its domain is for another network");
   if (o.mainnet && !same(o.networkId, MAINNET_NETWORK_ID)) p.push("this validator names another network than the main one");
-  if (typed.primaryType !== spec.primary) p.push(`it is a ${JSON.stringify(typed.primaryType)}, not a ${spec.primary}`);
+  if (typed.primaryType !== spec.primary) p.push(tr`it is a ${JSON.stringify(typed.primaryType)}, not a ${spec.primary}`);
   const t = typed.types || {};
   const bodyName = `${spec.primary}Body`;
   if (!sameFields(t.EIP712Domain, DOMAIN_TYPE)) p.push("its EIP712Domain type isn't the chain's");
-  if (!sameFields(t[spec.primary], [["header", "TxHeader"], ["body", bodyName]])) p.push(`its ${spec.primary} type isn't the chain's`);
+  if (!sameFields(t[spec.primary], [["header", "TxHeader"], ["body", bodyName]])) p.push(tr`its ${spec.primary} type isn't the chain's`);
   if (!sameFields(t.TxHeader, TX_HEADER)) p.push("its TxHeader type isn't the chain's");
-  if (!sameFields(t[bodyName], spec.body)) p.push(`its ${bodyName} type isn't the chain's`);
-  for (const [name, fields] of Object.entries(spec.structs)) if (!sameFields(t[name], fields)) p.push(`its ${name} type isn't the chain's`);
+  if (!sameFields(t[bodyName], spec.body)) p.push(tr`its ${bodyName} type isn't the chain's`);
+  for (const [name, fields] of Object.entries(spec.structs)) if (!sameFields(t[name], fields)) p.push(tr`its ${name} type isn't the chain's`);
   const known = ["EIP712Domain", spec.primary, "TxHeader", bodyName, ...Object.keys(spec.structs)];
   const extra = Object.keys(t).filter((k) => !known.includes(k));
-  if (extra.length) p.push(`it defines other types: ${extra.join(", ")}`);
+  if (extra.length) p.push(tr`it defines other types: ${extra.join(", ")}`);
   const m = typed.message || {}, hd = m.header || {}, b = m.body || {};
   if (strayFields(m, [["header"], ["body"]]) || strayFields(hd, TX_HEADER) || strayFields(b, spec.body)) p.push("it carries fields its types don't name");
   for (const [n, ty] of spec.body) {
     const got = canon(ty, b[n], spec.structs), want = canon(ty, (o.body || {})[n], spec.structs);
     // the field as the wallet names it, so the holder can find it there
-    if (got === null || got !== want) { p.push(ty.endsWith("[]") ? `its ${n} aren't the ones you chose` : `its ${n} isn't the one you chose`); break; }
+    if (got === null || got !== want) { p.push(ty.endsWith("[]") ? tr`its ${n} aren't the ones you chose` : tr`its ${n} isn't the one you chose`); break; }
   }
   if (!same(hd.principal, ZERO32)) p.push("it is for an identity, not this wallet");
   if (Number(hd.keyType) !== 1 || !isAddress(o.signer) || !same(hd.keyId, addressWord(o.signer))) p.push("its signer isn't the connected wallet");
@@ -337,17 +338,17 @@ function refusalOf(e) {
 // else plain words, never a code's name.
 export function marketRefusal(e, op) {
   const err = e && e.data && e.data.error && typeof e.data.error === "object" ? e.data.error : null;
-  if (err && err.code === "not_admitted") return "The chain's rules don't run the market yet, so nothing was changed.";
+  if (err && err.code === "not_admitted") return tr("The chain's rules don't run the market yet, so nothing was changed.");
   const r = refusalOf(e);
   if (r && r.name === "BAD_ENUM") {
     const why = (OPEN_REASONS[op] || {})[Math.floor(r.detail / 65536)];
-    return `${why || "The chain doesn't take that yet."} Nothing was changed.`;
+    return tr`${why || "The chain doesn't take that yet."} Nothing was changed.`;
   }
-  if (r && MARKET_WORDS[r.name]) return `${MARKET_WORDS[r.name]} Nothing was changed.`;
-  if (e && e.status === 404) return "This validator doesn't run the market. Nothing was changed.";
-  if (e && (e.status === 503 || e.status === 504)) return "This validator didn't answer in time. Nothing was changed. Try again in a minute.";
-  if (r) return "The chain refused it. Nothing was changed.";
-  return "This validator couldn't prepare it. Nothing was changed. Try again in a moment.";
+  if (r && MARKET_WORDS[r.name]) return tr`${MARKET_WORDS[r.name]} Nothing was changed.`;
+  if (e && e.status === 404) return tr("This validator doesn't run the market. Nothing was changed.");
+  if (e && (e.status === 503 || e.status === 504)) return tr("This validator didn't answer in time. Nothing was changed. Try again in a minute.");
+  if (r) return tr("The chain refused it. Nothing was changed.");
+  return tr("This validator couldn't prepare it. Nothing was changed. Try again in a moment.");
 }
 // A failed result (GET tx's result.name) in words.
 export const marketResult = (name) => MARKET_WORDS[name] || "The chain refused it.";
@@ -356,10 +357,10 @@ export const marketResult = (name) => MARKET_WORDS[name] || "The chain refused i
 // Each change's page: its headline, one line under it, its form, the fee,
 // the wallet and what to check in it, then Sign.
 const KINDS = {
-  [MARKET_PATH]: { title: () => "Your open orders.", lede: () => "Each listing stays until it sells, you cancel it, or it ends. Cancelling costs only its fee." },
-  [SELL_PATH]: { title: () => "Sell an NFT.", lede: () => "It stays in your wallet, locked, until it sells, you cancel the listing, or it ends." },
-  [BUY_PATH]: { title: () => "Buy an NFT.", lede: () => "At the end of each block, each listed NFT sells once, at one price. The highest bids win, and every winner pays the same: the highest bid that gets nothing, or the asking price if that is higher." },
-  [CANCEL_PATH]: { title: () => "Cancel a listing.", lede: () => "The NFT unlocks in your wallet once the cancel is in a block, usually within a minute." },
+  [MARKET_PATH]: { title: () => tr("Your open orders."), lede: () => tr("Each listing stays until it sells, you cancel it, or it ends. Cancelling costs only its fee.") },
+  [SELL_PATH]: { title: () => tr("Sell an NFT."), lede: () => tr("It stays in your wallet, locked, until it sells, you cancel the listing, or it ends.") },
+  [BUY_PATH]: { title: () => tr("Buy an NFT."), lede: () => tr("At the end of each block, each listed NFT sells once, at one price. The highest bids win, and every winner pays the same: the highest bid that gets nothing, or the asking price if that is higher.") },
+  [CANCEL_PATH]: { title: () => tr("Cancel a listing."), lede: () => tr("The NFT unlocks in your wallet once the cancel is in a block, usually within a minute.") },
 };
 // Whether a market page has its own screen at `p`: Transactions
 // (transactions.js) links only the screens this release has.
@@ -421,14 +422,14 @@ export function walletsOf(S) {
 // ---------------------------------------------------------------- the page
 export function marketPage(S, A) {
   const r = routeOf(S.path);
-  const wrap = (...kids) => ({ top: { on: "transactions", crumb: "Transactions" }, main: h("main#main.anim", { tabindex: "-1" }, h("div.wrap.idpage.mkpage", kids)), tab: "transactions", title: "Market" });
+  const wrap = (...kids) => ({ top: { on: "transactions", crumb: tr("Transactions") }, main: h("main#main.anim", { tabindex: "-1" }, h("div.wrap.idpage.mkpage", kids)), tab: "transactions", title: tr("Market") });
   const answer = (title, lede, extra) => h("div", { "data-answer": "" }, h("h1.h1.mb12", title), lede ? h("p.lede", lede) : null, extra || null);
-  if (!r) return wrap(answer("No such page.", "The market has no page at this address.", h("div.btns.mt20", btn("Back to Transactions", { href: "/transactions", cls: "btn-ghost" }))));
+  if (!r) return wrap(answer(tr("No such page."), tr("The market has no page at this address."), h("div.btns.mt20", btn(tr("Back to Transactions"), { href: "/transactions", cls: "btn-ghost" }))));
   const c = S.chain;
-  if (c === undefined) return wrap(h("p.loading", "Reading the 6529 chain…"));
-  if (c === null) return wrap(answer("The NFT market isn't here.", "This release of the validator doesn't run the 6529 chain."));
-  if (c.state === "off" || c.state === "stopped") return wrap(answer("The NFT market", "The 6529 chain isn't running on this computer now."));
-  if (!marketOpen(c)) return wrap(answer("The NFT market isn't open yet.", "It opens with a chain update."));
+  if (c === undefined) return wrap(h("p.loading", tr("Reading the 6529 chain…")));
+  if (c === null) return wrap(answer(tr("The NFT market isn't here."), tr("This release of the validator doesn't run the 6529 chain.")));
+  if (c.state === "off" || c.state === "stopped") return wrap(answer(tr("The NFT market"), tr("The 6529 chain isn't running on this computer now.")));
+  if (!marketOpen(c)) return wrap(answer(tr("The NFT market isn't open yet."), tr("It opens with a chain update.")));
   const F = flow(S);
   // a new page starts its form empty; the connected wallet stays
   if (F.path !== S.path) Object.assign(F, { path: S.path, form: {}, msg: null, draft: null, pre: null, signing: null, phase: "idle" });
@@ -461,28 +462,28 @@ function ordersView(S, A) {
   const ws = walletsOf(S);
   const head = h("div", { "data-answer": "" }, h("h1.h1.mb12", K.title()), h("p.lede", K.lede()));
   const read = ws.map((w) => [w, M.orders[w]]);
-  if (!ws.length) return [head, h("p.cap", "Connect a wallet on Sell to see its orders here.")];
-  if (read.every(([, v]) => v === undefined)) return [head, h("p.loading", "Reading your orders…")];
-  const groups = read.filter(([, v]) => v && v.orders && v.orders.length).map(([w, v]) => h("section.txp-group.mt20", { "aria-label": `Wallet ${w}` },
-    h("h2.label", "Wallet ", mono(w)),
+  if (!ws.length) return [head, h("p.cap", tr("Connect a wallet on Sell to see its orders here."))];
+  if (read.every(([, v]) => v === undefined)) return [head, h("p.loading", tr("Reading your orders…"))];
+  const groups = read.filter(([, v]) => v && v.orders && v.orders.length).map(([w, v]) => h("section.txp-group.mt20", { "aria-label": tr`Wallet ${w}` },
+    h("h2.label", tr("Wallet "), mono(w)),
     h("ul.card.mk-list", v.orders.map((o) => orderRow(S, A, o, cur))),
-    v.more ? h("p.cap", "This wallet has more open orders than this page lists.") : null));
+    v.more ? h("p.cap", tr("This wallet has more open orders than this page lists.")) : null));
   const none = !groups.length && read.every(([, v]) => v !== undefined);
   return [head,
-    none ? h("div.card.dashed.mt20", h("p.statehead", icon("info", "g"), h("span", "No open orders.")), h("p.small.m0", "An NFT you list shows here, with Cancel beside it.")) : null,
+    none ? h("div.card.dashed.mt20", h("p.statehead", icon("info", "g"), h("span", tr("No open orders."))), h("p.small.m0", tr("An NFT you list shows here, with Cancel beside it."))) : null,
     groups,
-    h("div.btns.mt20", btn("Sell an NFT", { href: SELL_PATH }), btn("Buy an NFT", { href: BUY_PATH, cls: "btn-ghost" }))];
+    h("div.btns.mt20", btn(tr("Sell an NFT"), { href: SELL_PATH }), btn(tr("Buy an NFT"), { href: BUY_PATH, cls: "btn-ghost" }))];
 }
 // One listing: what, at what price, until when, for whom, and Cancel.
 function orderRow(S, A, o, cur) {
-  const left = String(o.serial) === "0" ? `${o.left} of ${o.quantity} left` : null;
+  const left = String(o.serial) === "0" ? tr`${o.left} of ${o.quantity} left` : null;
   const ended = nodeNow(S) >= Number(o.expiresMs);
   const ends = ended ? `Ended ${whenHere(sec(o.expiresMs))}` : `Ends ${whenHere(sec(o.expiresMs))}`;
   return h("li.mk-row", h("div.mk-m", h("b", nameOf(S, A, o)),
     h("span.sub", [ended ? null : priceWords(o, cur), left, ends].filter(Boolean).join(" · ")),
     ended ? h("span.sub", ENDED_WORDS) : null,
-    o.taker ? h("span.sub", "Only ", mono(o.taker), " can buy it.") : null),
-  btn("Cancel", { href: cancelPath(o.order), cls: "btn-ghost btn-sm" }));
+    o.taker ? h("span.sub", tr("Only "), mono(o.taker), tr(" can buy it.")) : null),
+  btn(tr("Cancel"), { href: cancelPath(o.order), cls: "btn-ghost btn-sm" }));
 }
 
 // ---------------------------------------------------------------- a change's flow
@@ -494,7 +495,7 @@ function flowView(S, A, r) {
   const K = KINDS[r.kind], F = flow(S);
   const head = [h("h1.h1", K.title()), h("p.lede", K.lede())];
   const lay = (body, side) => layout(".idflow", head, body, side);
-  if (!mayChange(S)) return lay([h("p.cap.mt16", "This page was opened without the validator's one-time link, so it can only show things. Open it from 6529 Validator to make changes.")], []);
+  if (!mayChange(S)) return lay([h("p.cap.mt16", tr("This page was opened without the validator's one-time link, so it can only show things. Open it from 6529 Validator to make changes."))], []);
   // Buy without a listing: find one by its work
   if (r.kind === BUY_PATH && !r.order) return lay(findListing(S, A), []);
   if (appTalks(S)) return lay(appWindow(S, A), []);
@@ -539,22 +540,22 @@ function listen(S, A, w) {
 
 function chooseWallet(S, A) {
   const F = flow(S), wallets = foundWallets();
-  return [wallets.length ? h("div.card", h("span.label", "Wallets in this browser"), h("div.wallets", wallets.map((w) => h("button.wallet", { type: "button", onclick: () => connect(S, A, w) },
+  return [wallets.length ? h("div.card", h("span.label", tr("Wallets in this browser")), h("div.wallets", wallets.map((w) => h("button.wallet", { type: "button", onclick: () => connect(S, A, w) },
       w.info.icon && /^data:image\/(png|svg\+xml|webp|jpeg|gif);/i.test(w.info.icon) ? h("img", { src: w.info.icon, alt: "" }) : h("span.wl.other", (w.info.name || "?").slice(0, 1).toUpperCase()),
-      h("span", w.info.name || "Browser wallet", h("small", F.phase === "connecting" && F.wallet === w ? "Connecting…" : "found"))))))
-    : h("div.card.dashed", h("p.statehead", icon("info", "g"), "No wallet in this browser."), h("p.small.m0", "Use the browser where your wallet is, or one of the other ways.")),
+      h("span", w.info.name || tr("Browser wallet"), h("small", F.phase === "connecting" && F.wallet === w ? tr("Connecting…") : "found"))))))
+    : h("div.card.dashed", h("p.statehead", icon("info", "g"), tr("No wallet in this browser.")), h("p.small.m0", tr("Use the browser where your wallet is, or one of the other ways."))),
   F.msg ? h("p.fielderr", icon("alert", "g"), F.msg) : null,
-  h("div.btns.mt20", btn("Cancel", { href: "/transactions", cls: "btn-quiet" }))];
+  h("div.btns.mt20", btn(tr("Cancel"), { href: "/transactions", cls: "btn-quiet" }))];
 }
 function otherWays(S, A) {
-  return h("div.card", h("span.label", "Other ways to sign"), h("ul.list.tight",
-    h("li", icon("globe", "g"), h("span", h("b", "Another browser on this computer. "), "Copy a one-time link, then paste it into the address bar of the browser with your wallet.", h("br"), linkButton(S, A, false, S.path))),
-    h("li", icon("key", "g"), h("span", h("b", "A hardware wallet. "), "Connect it through MetaMask or Rabby in your browser."))));
+  return h("div.card", h("span.label", tr("Other ways to sign")), h("ul.list.tight",
+    h("li", icon("globe", "g"), h("span", h("b", tr("Another browser on this computer. ")), tr("Copy a one-time link, then paste it into the address bar of the browser with your wallet."), h("br"), linkButton(S, A, false, S.path))),
+    h("li", icon("key", "g"), h("span", h("b", tr("A hardware wallet. ")), "Connect it through MetaMask or Rabby in your browser."))));
 }
 function appWindow(S, A) {
   const url = sessionLink(S, A, S.path);
-  return [h("div.btns", h("a", { class: "btn btn-primary", href: url || "#", target: url ? "_blank" : null, rel: "noopener noreferrer", "aria-disabled": url ? null : "true", onclick: (e) => { if (!url) { e.preventDefault(); A.flash("The link is on its way. Press again in a moment."); } } }, icon("globe", ""), h("span", "Sign in your browser"))),
-    h("p.cap.mt12", "This opens the step in your default browser, signed in. Your wallet signs there.")];
+  return [h("div.btns", h("a", { class: "btn btn-primary", href: url || "#", target: url ? "_blank" : null, rel: "noopener noreferrer", "aria-disabled": url ? null : "true", onclick: (e) => { if (!url) { e.preventDefault(); A.flash(tr("The link is on its way. Press again in a moment.")); } } }, icon("globe", ""), h("span", tr("Sign in your browser")))),
+    h("p.cap.mt12", tr("This opens the step in your default browser, signed in. Your wallet signs there."))];
 }
 async function connect(S, A, w) {
   const F = flow(S);
@@ -569,7 +570,7 @@ async function connect(S, A, w) {
     Object.assign(F, { account: acct, phase: "idle" });
   } catch (e) {
     if (F.req !== req) return;
-    Object.assign(F, { wallet: null, phase: "idle", msg: e && e.code === 4001 ? `You cancelled in ${w.info.name || "your wallet"}. Nothing was connected.` : `${w.info.name || "Your wallet"} didn't answer. Try again.` });
+    Object.assign(F, { wallet: null, phase: "idle", msg: e && e.code === 4001 ? tr`You cancelled in ${w.info.name || "your wallet"}. Nothing was connected.` : tr`${w.info.name || "Your wallet"} didn't answer. Try again.` });
   }
   A.rerender();
 }
@@ -579,7 +580,7 @@ function walletCard(S, A, form) {
   const words = [who.words].flat(Infinity).map((x) => (x && typeof x === "object" && typeof x.cloneNode === "function" ? x.cloneNode(true) : x));
   return h("div.card.walletcard", h("div.wname", h("span.wl.mm.sm", (name || "?").slice(0, 1)), name), h("div.waddr", short(F.account)),
     h(who.ok ? "div.wline" : "div.wline.bad", icon(who.ok ? "checkc" : "alert", "g"), h("span", words)),
-    !who.ok ? h("div.btns.mt16", btn("Connect again", { cls: "btn-sm btn-ghost", on: () => connect(S, A, F.wallet), disabled: isBusy(F) })) : null);
+    !who.ok ? h("div.btns.mt16", btn(tr("Connect again"), { cls: "btn-sm btn-ghost", on: () => connect(S, A, F.wallet), disabled: isBusy(F) })) : null);
 }
 
 // Small reads a form needs, asked once and kept a while: the connected
@@ -637,32 +638,32 @@ function sellForm(S, A, r) {
   const held = holdingsOf(S, A, acct);
   // what to sell: from the path, else chosen from what this wallet holds
   if (!f.work) {
-    if (held === undefined) return stop(card(note(["dim", "Reading what this wallet holds…"])), anyone);
-    if (held === "?") return stop(card(note(["bad", "This validator didn't say what this wallet holds. Try again in a minute."])), anyone);
+    if (held === undefined) return stop(card(note(["dim", tr("Reading what this wallet holds…")])), anyone);
+    if (held === "?") return stop(card(note(["bad", tr("This validator didn't say what this wallet holds. Try again in a minute.")])), anyone);
     // one numbered kind chosen: which of its units
     if (f.choose) {
       const k = `${lc(f.choose.work)}/${Number(f.choose.cls)}`;
       const us = asked(S, A, `hu:${acct}:${k}`, () => answerOf(`${ID_API}/units/by-wallet/${acct}/${k}${HEAD}`).then((x) => (x.status === 200 && x.body && x.body.data ? x.body.data : "?")), 10000);
-      const back = h("button.linkbtn", { type: "button", onclick: () => { f.choose = null; A.rerender(); } }, "Choose another");
-      if (us === undefined) return stop(card(note(["dim", "Reading this wallet's NFTs of that kind…"])), anyone);
-      if (us === "?") return stop(card(note(["bad", "This validator didn't say. Try again in a minute."]), back), anyone);
+      const back = h("button.linkbtn", { type: "button", onclick: () => { f.choose = null; A.rerender(); } }, tr("Choose another"));
+      if (us === undefined) return stop(card(note(["dim", tr("Reading this wallet's NFTs of that kind…")])), anyone);
+      if (us === "?") return stop(card(note(["bad", tr("This validator didn't say. Try again in a minute.")]), back), anyone);
       const free = sellableUnits(us);
-      if (!free.length) return stop(card(note(["dim", "None of these can be listed now: they are listed already or waiting to be claimed."]), back), anyone);
-      return stop(card(h("span.label", "Which one"), h("ul.mk-list", free.map((u) => h("li.mk-row", h("div.mk-m", h("b", nameOf(S, A, u)), h("span.sub", "Held in this wallet")),
-        btn("Sell this", { cls: "btn-ghost btn-sm", on: () => { Object.assign(f, { work: u.workId, cls: u.classIndex, serial: String(u.serial), choose: null }); A.rerender(); } })))),
-      us.more ? h("p.cap", "This wallet holds more of these than this page lists.") : null, back), anyone);
+      if (!free.length) return stop(card(note(["dim", tr("None of these can be listed now: they are listed already or waiting to be claimed.")]), back), anyone);
+      return stop(card(h("span.label", tr("Which one")), h("ul.mk-list", free.map((u) => h("li.mk-row", h("div.mk-m", h("b", nameOf(S, A, u)), h("span.sub", tr("Held in this wallet"))),
+        btn(tr("Sell this"), { cls: "btn-ghost btn-sm", on: () => { Object.assign(f, { work: u.workId, cls: u.classIndex, serial: String(u.serial), choose: null }); A.rerender(); } })))),
+      us.more ? h("p.cap", tr("This wallet holds more of these than this page lists.")) : null, back), anyone);
     }
     const picks = sellable(held);
-    if (!picks.length) return stop(card(note(["dim", `${short(acct)} holds no NFTs it can list. Switch in ${name} to the wallet that holds them.`])), anyone);
-    return stop(card(h("span.label", "What to sell"), h("ul.mk-list", picks.map((x) => h("li.mk-row", h("div.mk-m", h("b", nameOf(S, A, x)), h("span.sub", x.line)),
+    if (!picks.length) return stop(card(note(["dim", tr`${short(acct)} holds no NFTs it can list. Switch in ${name} to the wallet that holds them.`])), anyone);
+    return stop(card(h("span.label", tr("What to sell")), h("ul.mk-list", picks.map((x) => h("li.mk-row", h("div.mk-m", h("b", nameOf(S, A, x)), h("span.sub", x.line)),
       x.serial == null
-        ? btn("Choose one", { cls: "btn-ghost btn-sm", on: () => { f.choose = { work: x.workId, cls: x.classIndex }; A.rerender(); } })
-        : btn("Sell this", { cls: "btn-ghost btn-sm", on: () => { Object.assign(f, { work: x.workId, cls: x.classIndex, serial: String(x.serial) }); A.rerender(); } })))),
-    held.more ? h("p.cap", "This wallet holds more than this page lists.") : null), anyone);
+        ? btn(tr("Choose one"), { cls: "btn-ghost btn-sm", on: () => { f.choose = { work: x.workId, cls: x.classIndex }; A.rerender(); } })
+        : btn(tr("Sell this"), { cls: "btn-ghost btn-sm", on: () => { Object.assign(f, { work: x.workId, cls: x.classIndex, serial: String(x.serial) }); A.rerender(); } })))),
+    held.more ? h("p.cap", tr("This wallet holds more than this page lists.")) : null), anyone);
   }
   const w = M.work[f.work];
-  if (w === undefined) return stop(card(note(["dim", "Reading the work…"])), anyone);
-  if (w === null) return stop(card(note(["bad", "No work with that ID is on the 6529 chain."])), anyone);
+  if (w === undefined) return stop(card(note(["dim", tr("Reading the work…")])), anyone);
+  if (w === null) return stop(card(note(["bad", tr("No work with that ID is on the 6529 chain.")])), anyone);
   const cls = (w.classes || []).find((c) => Number(c.classIndex) === Number(f.cls));
   const why = sellBlock(w, cls, f.serial);
   if (why) return stop(card(note(["bad", why])), anyone);
@@ -672,16 +673,16 @@ function sellForm(S, A, r) {
   let qtyMax = 1n, bind = w.bind, primary = 0n, ordinary = null, firstHeld = 0n, basis = "0", who = anyone, unitLine = null;
   if (numbered) {
     const u = M.unit[`${f.work}/${f.cls}/${f.serial}`];
-    if (u === undefined) return stop(card(note(["dim", "Reading the NFT…"])), anyone);
-    if (u === null) return stop(card(note(["bad", "That NFT isn't on the 6529 chain."])), anyone);
+    if (u === undefined) return stop(card(note(["dim", tr("Reading the NFT…")])), anyone);
+    if (u === null) return stop(card(note(["bad", tr("That NFT isn't on the 6529 chain.")])), anyone);
     const ub = unitBlock(u);
     if (ub) return stop(card(note(["bad", ub])), anyone);
-    if (!same(String(u.holder), acct)) who = { ok: false, words: ["It's in ", mono(u.holder), ". Switch in ", name, " to that wallet."] };
+    if (!same(String(u.holder), acct)) who = { ok: false, words: [tr("It's in "), mono(u.holder), ". Switch in ", name, " to that wallet."] };
     bind = u.bind;
     primary = (Number(u.flags) & 1) ? 1n : 0n;
     basis = String(u.basis || "0");
   } else {
-    if (held === undefined) return stop(card(note(["dim", "Reading what this wallet holds…"])), anyone);
+    if (held === undefined) return stop(card(note(["dim", tr("Reading what this wallet holds…")])), anyone);
     const row = held && held !== "?" ? (held.holdings || []).find((x) => same(x.workId, f.work) && Number(x.classIndex) === Number(f.cls)) : null;
     const free = row ? freeOf(row) : 0n;
     if (held !== "?" && free === 0n) who = { ok: false, words: row ? [mono(acct), " has none of these free to list: they are listed or held already."] : [mono(acct), " holds none of these. Switch in ", name, " to the wallet that holds them."] };
@@ -692,7 +693,7 @@ function sellForm(S, A, r) {
     firstHeld = row ? BigInt(row.primaryQty || "0") : 0n;
     unitLine = row ? `${row.quantity} held, ${free} free to list` : null;
   }
-  if (who.ok) who = { ok: true, words: "It holds this NFT, so it can list it." };
+  if (who.ok) who = { ok: true, words: tr("It holds this NFT, so it can list it.") };
   // the figures
   const qty = numbered ? { units: 1n } : wholeOf(f.qty, qtyMax);
   const price = amountOf(f.price);
@@ -723,21 +724,21 @@ function sellForm(S, A, r) {
   const busy = isBusy(F);
   const itemName = nameOf(S, A, { workId: f.work, classIndex: f.cls, serial: f.serial });
   const fields = card(
-    h("div.idtarget", h("span.label", "Selling"), h("div", h("b", itemName)), unitLine ? h("p.small.m0", unitLine) : null,
-      r.target ? null : h("button.linkbtn", { type: "button", disabled: busy, onclick: () => { Object.assign(f, { work: null, cls: null, serial: null }); A.rerender(); } }, "Choose another")),
-    numbered ? null : fld("How many", qtyMax > 0n ? h("span", `Up to ${qtyMax}`) : null, textInput(S, A, "qty", { mode: "numeric", placeholder: "1", label: "How many" }), qty && qty.problem ? note(["bad", qty.problem]) : null),
-    fld(numbered ? "Price" : "Price for each", null, textInput(S, A, "price", { mode: "decimal", placeholder: "0", unit: cur, bigText: true, label: "Price" }), note(priceNote)),
+    h("div.idtarget", h("span.label", tr("Selling")), h("div", h("b", itemName)), unitLine ? h("p.small.m0", unitLine) : null,
+      r.target ? null : h("button.linkbtn", { type: "button", disabled: busy, onclick: () => { Object.assign(f, { work: null, cls: null, serial: null }); A.rerender(); } }, tr("Choose another"))),
+    numbered ? null : fld(tr("How many"), qtyMax > 0n ? h("span", `Up to ${qtyMax}`) : null, textInput(S, A, "qty", { mode: "numeric", placeholder: "1", label: tr("How many") }), qty && qty.problem ? note(["bad", qty.problem]) : null),
+    fld(numbered ? tr("Price") : tr("Price for each"), null, textInput(S, A, "price", { mode: "decimal", placeholder: "0", unit: cur, bigText: true, label: tr("Price") }), note(priceNote)),
     tick(S, A, "falls", "Lower the price over time"),
-    f.falls ? fld("Price at the end", null, textInput(S, A, "end", { mode: "decimal", placeholder: "0", unit: cur, label: "Price at the end" }), note(endNote), note(["dim", "It falls in a straight line from the start to the end."])) : null,
-    h("div.fld", h("span.fl", h("span.flname", "Ends after")), chips(S, A, "days", ENDS.map((d) => [d, d === 1 ? "1 day" : `${d} days`])), note(["dim", `On ${whenHere(sec(expiresMs))}, unless it sells first.`])),
+    f.falls ? fld(tr("Price at the end"), null, textInput(S, A, "end", { mode: "decimal", placeholder: "0", unit: cur, label: tr("Price at the end") }), note(endNote), note(["dim", tr("It falls in a straight line from the start to the end.")])) : null,
+    h("div.fld", h("span.fl", h("span.flname", tr("Ends after"))), chips(S, A, "days", ENDS.map((d) => [d, d === 1 ? "1 day" : `${d} days`])), note(["dim", tr`On ${whenHere(sec(expiresMs))}, unless it sells first.`])),
     tick(S, A, "only", "Only one wallet can buy it"),
-    f.only ? fld("That wallet", null, textInput(S, A, "taker", { addr: true, mono: true, placeholder: "0x…", label: "That wallet" }), note(takerNote), lowerForm(taker) ? note(["dim", `Your wallet shows it in lowercase: ${lowerForm(taker)}`]) : null) : null,
-    split ? h("dl.costs", h("dt", f.falls ? "If it sells at the end price" : "If it sells at your price"), h("dd", `${priceText(split.total)} ${cur}`),
-      split.right > 0n ? [h("dt", "Resale share"), h("dd", `${priceText(split.right)} ${cur}, to the work's resale split`)] : null,
-      split.primaryPart > 0n ? [h("dt", "First sale share"), h("dd", `${priceText(split.primaryPart)} ${cur}, to the work's first-sale split`)] : null,
-      h("dt.tot", "You get at least"), h("dd.tot", `${priceText(split.seller)} ${cur}`)) : null,
-    h("p.cap.m0", "A bid above your price raises what it sells for. ", NOT_YET));
-  const what = ready ? ["Lists ", numbered ? inLine(itemName) : unitsOf(qty.units, itemName), ` at ${priceText(P)} ${cur}${numbered ? "" : " each"}${f.only ? ", for one wallet only" : ""}. It stays in `, mono(acct), ", locked, until it sells, you cancel, or it ends."] : null;
+    f.only ? fld(tr("That wallet"), null, textInput(S, A, "taker", { addr: true, mono: true, placeholder: "0x…", label: tr("That wallet") }), note(takerNote), lowerForm(taker) ? note(["dim", tr`Your wallet shows it in lowercase: ${lowerForm(taker)}`]) : null) : null,
+    split ? h("dl.costs", h("dt", f.falls ? tr("If it sells at the end price") : tr("If it sells at your price")), h("dd", `${priceText(split.total)} ${cur}`),
+      split.right > 0n ? [h("dt", tr("Resale share")), h("dd", tr`${priceText(split.right)} ${cur}, to the work's resale split`)] : null,
+      split.primaryPart > 0n ? [h("dt", tr("First sale share")), h("dd", tr`${priceText(split.primaryPart)} ${cur}, to the work's first-sale split`)] : null,
+      h("dt.tot", tr("You get at least")), h("dd.tot", `${priceText(split.seller)} ${cur}`)) : null,
+    h("p.cap.m0", tr("A bid above your price raises what it sells for. "), NOT_YET));
+  const what = ready ? [tr("Lists "), numbered ? inLine(itemName) : unitsOf(qty.units, itemName), ` at ${priceText(P)} ${cur}${numbered ? "" : " each"}${f.only ? ", for one wallet only" : ""}. It stays in `, mono(acct), ", locked, until it sells, you cancel, or it ends."] : null;
   return {
     fields, ready, who, what, spend: 0n,
     spec: () => (ready ? { op: "ORDER_CREATE", body } : null),
@@ -746,22 +747,22 @@ function sellForm(S, A, r) {
 }
 // Why an NFT of `w`'s kind `cls` can't be listed, else null.
 export function sellBlock(w, cls, serial) {
-  if (w.status !== "OPEN") return "That work isn't open yet, so its NFTs can't be listed.";
+  if (w.status !== "OPEN") return tr("That work isn't open yet, so its NFTs can't be listed.");
   if (w.retired) return "That work was made while the network ran on $fake6529, so its NFTs can only be burned now.";
-  if (!cls) return "That work has no such kind of unit.";
-  if (cls.binding !== "FREE") return "These NFTs stay with their holder, so they can't be sold.";
+  if (!cls) return tr("That work has no such kind of unit.");
+  if (cls.binding !== "FREE") return tr("These NFTs stay with their holder, so they can't be sold.");
   const numbered = cls.numbering !== "POOLED";
-  if (numbered && String(serial) === "0") return "Choose which one: these NFTs are numbered.";
-  if (!numbered && String(serial) !== "0") return "These NFTs aren't numbered.";
+  if (numbered && String(serial) === "0") return tr("Choose which one: these NFTs are numbered.");
+  if (!numbered && String(serial) !== "0") return tr("These NFTs aren't numbered.");
   return null;
 }
 // Why a numbered unit can't be listed, else null.
 export function unitBlock(u) {
-  if (u.status === "BURNED") return "That NFT was burned.";
-  if (u.status === "PENDING") return "That NFT is waiting to be claimed, so it can't be listed yet.";
-  if (u.status !== "HELD") return "That NFT can't be listed now.";
-  if (u.lockRef) return "It's listed already. Cancel that listing first, from Your open orders.";
-  if (Number(u.flags) & ~1) return "It's held for something else now, so it can't be listed.";
+  if (u.status === "BURNED") return tr("That NFT was burned.");
+  if (u.status === "PENDING") return tr("That NFT is waiting to be claimed, so it can't be listed yet.");
+  if (u.status !== "HELD") return tr("That NFT can't be listed now.");
+  if (u.lockRef) return tr("It's listed already. Cancel that listing first, from Your open orders.");
+  if (Number(u.flags) & ~1) return tr("It's held for something else now, so it can't be listed.");
   return null;
 }
 // Units of a pooled kind free to list: held, less listed and promised.
@@ -772,9 +773,9 @@ export function sellable(held) {
   const out = [];
   for (const x of (held && held.holdings) || []) {
     // a numbered kind: its units are chosen one by one (GET units/by-wallet)
-    if (x.numbered) { out.push({ workId: x.workId, classIndex: x.classIndex, serial: null, line: `${x.quantity} held, each numbered` }); continue; }
+    if (x.numbered) { out.push({ workId: x.workId, classIndex: x.classIndex, serial: null, line: tr`${x.quantity} held, each numbered` }); continue; }
     const free = freeOf(x);
-    if (free > 0n) out.push({ workId: x.workId, classIndex: x.classIndex, serial: "0", line: `${x.quantity} held, ${free} free to list` });
+    if (free > 0n) out.push({ workId: x.workId, classIndex: x.classIndex, serial: "0", line: tr`${x.quantity} held, ${free} free to list` });
   }
   return out;
 }
@@ -785,10 +786,10 @@ export const sellableUnits = (us) => ((us && us.units) || []).filter((u) => !uni
 function wholeOf(text, most) {
   const t = String(text == null ? "" : text).trim();
   if (t === "") return null;
-  if (!/^\d{1,19}$/.test(t)) return { problem: "A whole number." };
+  if (!/^\d{1,19}$/.test(t)) return { problem: tr("A whole number.") };
   const n = BigInt(t);
-  if (n === 0n) return { problem: "At least 1." };
-  if (most != null && n > most) return { problem: `At most ${most}.` };
+  if (n === 0n) return { problem: tr("At least 1.") };
+  if (most != null && n > most) return { problem: tr`At most ${most}.` };
   return { units: n };
 }
 
@@ -799,32 +800,32 @@ function findListing(S, A) {
   const ok = /^0x[0-9a-f]{64}$/.test(w);
   const list = ok ? asked(S, A, `bw:${w}`, () => answerOf(`${ID_API}/orders/by-work/${w}${HEAD}`).then((r) => (r.status === 200 && r.body && r.body.data ? r.body.data : "?")), 10000) : undefined;
   const rows = list && list !== "?" ? (list.orders || []) : [];
-  return [card(fld("Work ID", null, textInput(S, A, "find", { addr: true, mono: true, placeholder: "0x…", label: "Work ID" }),
-    w && !ok ? note(["bad", "A work ID is 0x and 64 letters and digits."]) : note(["dim", "A work's ID is on its page under NFTs."])),
-  ok && list === undefined ? note(["dim", "Reading its listings…"]) : null,
-  list === "?" ? note(["bad", "This validator didn't say. Try again in a minute."]) : null,
-  ok && list && list !== "?" && !rows.length ? note(["dim", "Nothing of that work is listed now."]) : null,
-  rows.length ? h("ul.mk-list", rows.map((o) => h("li.mk-row", h("div.mk-m", h("b", nameOf(S, A, o)), h("span.sub", priceWords(o, cur))), btn("Buy", { href: buyPath(o.order), cls: "btn-ghost btn-sm" })))) : null)];
+  return [card(fld(tr("Work ID"), null, textInput(S, A, "find", { addr: true, mono: true, placeholder: "0x…", label: tr("Work ID") }),
+    w && !ok ? note(["bad", tr("A work ID is 0x and 64 letters and digits.")]) : note(["dim", tr("A work's ID is on its page under NFTs.")])),
+  ok && list === undefined ? note(["dim", tr("Reading its listings…")]) : null,
+  list === "?" ? note(["bad", tr("This validator didn't say. Try again in a minute.")]) : null,
+  ok && list && list !== "?" && !rows.length ? note(["dim", tr("Nothing of that work is listed now.")]) : null,
+  rows.length ? h("ul.mk-list", rows.map((o) => h("li.mk-row", h("div.mk-m", h("b", nameOf(S, A, o)), h("span.sub", priceWords(o, cur))), btn(tr("Buy"), { href: buyPath(o.order), cls: "btn-ghost btn-sm" })))) : null)];
 }
 function buyForm(S, A, r) {
   const F = flow(S), f = F.form, M = S.mk || { order: {}, work: {} }, cur = curOf(S);
   const acct = lc(F.account), name = F.wallet.info.name || "your wallet";
   const o = M.order[r.order];
-  if (o === undefined) return stop(card(note(["dim", "Reading the listing…"])), anyone);
-  if (o === null) return stop(card(note(["bad", "This listing isn't open any more. It sold, was cancelled or ended."]), h("div.btns.mt16", btn("Find another", { href: BUY_PATH, cls: "btn-ghost" }))), anyone);
+  if (o === undefined) return stop(card(note(["dim", tr("Reading the listing…")])), anyone);
+  if (o === null) return stop(card(note(["bad", tr("This listing isn't open any more. It sold, was cancelled or ended.")]), h("div.btns.mt16", btn(tr("Find another"), { href: BUY_PATH, cls: "btn-ghost" }))), anyone);
   const w = M.work[lc(o.workId)];
-  if (w === undefined) return stop(card(note(["dim", "Reading the work…"])), anyone);
+  if (w === undefined) return stop(card(note(["dim", tr("Reading the work…")])), anyone);
   const now = nodeNow(S);
   const why = buyBlock(o, w, S.chain, now);
   if (why) return stop(card(note(["bad", why])), anyone);
   const numbered = String(o.serial) !== "0";
   const cls = w && (w.classes || []).find((c) => Number(c.classIndex) === Number(o.classIndex));
-  let who = { ok: true, words: "This wallet pays and gets the NFT." };
-  if (same(String(o.maker), acct)) who = { ok: false, words: ["This wallet made the listing. Switch in ", name, " to the wallet that buys."] };
-  else if (o.taker && !same(String(o.taker), acct)) who = { ok: false, words: ["This listing is for ", mono(o.taker), " only. Switch in ", name, " to it."] };
+  let who = { ok: true, words: tr("This wallet pays and gets the NFT.") };
+  if (same(String(o.maker), acct)) who = { ok: false, words: [tr("This wallet made the listing. Switch in "), name, " to the wallet that buys."] };
+  else if (o.taker && !same(String(o.taker), acct)) who = { ok: false, words: [tr("This listing is for "), mono(o.taker), " only. Switch in ", name, " to it."] };
   const held = numbered ? null : holdingsOf(S, A, acct);
   const mine = held && held !== "?" ? (held.holdings || []).find((x) => same(x.workId, o.workId) && Number(x.classIndex) === Number(o.classIndex)) : null;
-  if (who.ok && mine && BigInt(mine.locked || "0") > 0n) who = { ok: false, words: ["This wallet has some of these listed. Cancel that listing first, or buy with another wallet."] };
+  if (who.ok && mine && BigInt(mine.locked || "0") > 0n) who = { ok: false, words: [tr("This wallet has some of these listed. Cancel that listing first, or buy with another wallet.")] };
   const left = BigInt(o.left);
   const qty = numbered ? { units: 1n } : wholeOf(f.qty == null ? "1" : f.qty, left);
   const nowPrice = BigInt(o.priceNow);
@@ -839,19 +840,19 @@ function buyForm(S, A, r) {
   const itemName = nameOf(S, A, o);
   const mostText = most && most.units && !mostNote ? `${priceText(most.units)} ${cur}` : "the most you set";
   const fields = card(
-    h("div.idtarget", h("span.label", "Buying"), h("div", h("b", itemName)), h("p.small.m0", `Asking ${priceWords(o, cur)}. Listed by `, mono(o.maker), `. Ends ${whenHere(sec(o.expiresMs))}.`),
+    h("div.idtarget", h("span.label", tr("Buying")), h("div", h("b", itemName)), h("p.small.m0", tr`Asking ${priceWords(o, cur)}. Listed by `, mono(o.maker), `. Ends ${whenHere(sec(o.expiresMs))}.`),
       // what the buyer gets beyond the unit, and what a later sale pays
-      h("p.small.m0", `Its rights: ${rightsOf(w.rights)}`),
-      h("p.small.m0", cls && cls.resale ? [`When you sell it later, ${resaleWords(cls.resale)} goes to the work's resale split, which pays `, payees(w.resaleSplit), "."]
-        : "No share of resales: when you sell it later, the price is yours.")),
-    numbered ? null : fld("How many", h("span", `${left} left`), textInput(S, A, "qty", { mode: "numeric", placeholder: "1", label: "How many" }), qty && qty.problem ? note(["bad", qty.problem]) : null),
-    fld(numbered ? "The most you pay" : "The most you pay for each", null, textInput(S, A, "most", { mode: "decimal", placeholder: "0", unit: cur, bigText: true, label: "The most you pay" }), note(mostNote),
-      note(["dim", numbered ? "You pay the highest bid that gets nothing, or the asking price if that is higher, never more than this." : fewerWords(mostText)])),
-    note(["dim", "Bids are public before a block takes them, so another bid can come in a little under yours. Set the most you are willing to pay."]),
-    ready ? h("dl.costs", h("dt", "Held from this wallet until the block ends"), h("dd", `${priceText(limit)} ${cur}`),
-      numbered ? null : [h("dt", "If it gets fewer"), h("dd", "What you don't pay comes back at the end of the block")],
-      h("dt", "If it doesn't win"), h("dd", "All of it comes back")) : null);
-  const what = ready ? ["Bids up to ", `${priceText(limit)} ${cur}`, " for ", numbered ? inLine(itemName) : unitsOf(qty.units, itemName), ", from ", mono(acct), ". The block decides it within a minute."] : null;
+      h("p.small.m0", tr`Its rights: ${rightsOf(w.rights)}`),
+      h("p.small.m0", cls && cls.resale ? [tr`When you sell it later, ${resaleWords(cls.resale)} goes to the work's resale split, which pays `, payees(w.resaleSplit), "."]
+        : tr("No share of resales: when you sell it later, the price is yours."))),
+    numbered ? null : fld(tr("How many"), h("span", tr`${left} left`), textInput(S, A, "qty", { mode: "numeric", placeholder: "1", label: tr("How many") }), qty && qty.problem ? note(["bad", qty.problem]) : null),
+    fld(numbered ? tr("The most you pay") : tr("The most you pay for each"), null, textInput(S, A, "most", { mode: "decimal", placeholder: "0", unit: cur, bigText: true, label: tr("The most you pay") }), note(mostNote),
+      note(["dim", numbered ? tr("You pay the highest bid that gets nothing, or the asking price if that is higher, never more than this.") : fewerWords(mostText)])),
+    note(["dim", tr("Bids are public before a block takes them, so another bid can come in a little under yours. Set the most you are willing to pay.")]),
+    ready ? h("dl.costs", h("dt", tr("Held from this wallet until the block ends")), h("dd", `${priceText(limit)} ${cur}`),
+      numbered ? null : [h("dt", tr("If it gets fewer")), h("dd", tr("What you don't pay comes back at the end of the block"))],
+      h("dt", tr("If it doesn't win")), h("dd", tr("All of it comes back"))) : null);
+  const what = ready ? [tr("Bids up to "), `${priceText(limit)} ${cur}`, " for ", numbered ? inLine(itemName) : unitsOf(qty.units, itemName), ", from ", mono(acct), ". The block decides it within a minute."] : null;
   return {
     fields, ready, who, what, spend: limit || 0n,
     spec: () => (ready ? { op: "ORDER_FILL", body } : null),
@@ -860,12 +861,12 @@ function buyForm(S, A, r) {
 }
 // Why a listing can't be bought now, else null.
 export function buyBlock(o, w, chain, now) {
-  if (now >= Number(o.expiresMs)) return "This listing has ended.";
-  if (now < Number(o.startMs)) return `This listing starts ${whenHere(sec(o.startMs))}.`;
-  if (w === null) return "Its work isn't on the 6529 chain.";
-  if (w.status !== "OPEN") return "Its work isn't open yet.";
+  if (now >= Number(o.expiresMs)) return tr("This listing has ended.");
+  if (now < Number(o.startMs)) return tr`This listing starts ${whenHere(sec(o.startMs))}.`;
+  if (w === null) return tr("Its work isn't on the 6529 chain.");
+  if (w.status !== "OPEN") return tr("Its work isn't open yet.");
   if (w.retired) return "Its work was made while the network ran on $fake6529, so it can't be bought now.";
-  if (!chain || !chain.currency || !same(String(o.payAsset), String(chain.currency.asset_id))) return "This listing is priced in a currency that is no longer in use.";
+  if (!chain || !chain.currency || !same(String(o.payAsset), String(chain.currency.asset_id))) return tr("This listing is priced in a currency that is no longer in use.");
   return null;
 }
 // A kind's resale terms in words.
@@ -885,8 +886,8 @@ export function payees(shares) {
 }
 export function resaleWords(r) {
   const pct = (bps) => `${(Number(bps) / 100).toLocaleString("en-US", { maximumFractionDigits: 2 })}%`;
-  if (r.base === "PRICE") return `${pct(r.rateBps)} of the price`;
-  if (r.base === "GAIN") return Number(r.priceRateBps) ? `${pct(r.rateBps)} of the gain and ${pct(r.priceRateBps)} of the price` : `${pct(r.rateBps)} of the gain`;
+  if (r.base === "PRICE") return tr`${pct(r.rateBps)} of the price`;
+  if (r.base === "GAIN") return Number(r.priceRateBps) ? tr`${pct(r.rateBps)} of the gain and ${pct(r.priceRateBps)} of the price` : tr`${pct(r.rateBps)} of the gain`;
   return "a share";
 }
 
@@ -895,19 +896,19 @@ function cancelForm(S, A, r) {
   const F = flow(S), M = S.mk || { order: {} }, cur = curOf(S);
   const acct = lc(F.account), name = F.wallet.info.name || "your wallet";
   const o = M.order[r.order];
-  if (o === undefined) return stop(card(note(["dim", "Reading the listing…"])), anyone);
-  if (o === null) return stop(card(note(["dim", "This listing isn't open any more. It sold, was cancelled or ended."]), h("div.btns.mt16", btn("Your open orders", { href: MARKET_PATH, cls: "btn-ghost" }))), anyone);
+  if (o === undefined) return stop(card(note(["dim", tr("Reading the listing…")])), anyone);
+  if (o === null) return stop(card(note(["dim", tr("This listing isn't open any more. It sold, was cancelled or ended.")]), h("div.btns.mt16", btn(tr("Your open orders"), { href: MARKET_PATH, cls: "btn-ghost" }))), anyone);
   const mine = same(String(o.maker), acct);
-  const who = mine ? { ok: true, words: "It made this listing, so it can cancel it." } : { ok: false, words: ["Only the wallet that made it, ", mono(o.maker), ", can cancel it. Switch to it in ", name, "."] };
+  const who = mine ? { ok: true, words: tr("It made this listing, so it can cancel it.") } : { ok: false, words: [tr("Only the wallet that made it, "), mono(o.maker), ", can cancel it. Switch to it in ", name, "."] };
   const body = cancelBody([o.order]);
   const ended = nodeNow(S) >= Number(o.expiresMs);
   const itemName = nameOf(S, A, o);
-  const fields = card(h("div.idtarget", h("span.label", "Cancelling"), h("div", h("b", itemName)),
-    h("p.small.m0", ended ? `Ended ${whenHere(sec(o.expiresMs))}. ${ENDED_WORDS}` : `${priceWords(o, cur)}. Ends ${whenHere(sec(o.expiresMs))}.`)));
+  const fields = card(h("div.idtarget", h("span.label", tr("Cancelling")), h("div", h("b", itemName)),
+    h("p.small.m0", ended ? tr`Ended ${whenHere(sec(o.expiresMs))}. ${ENDED_WORDS}` : `${priceWords(o, cur)}. Ends ${whenHere(sec(o.expiresMs))}.`)));
   const pooled = String(o.serial) === "0";
   return {
     fields, ready: true, who, spend: 0n,
-    what: ["Cancels this listing. ", pooled ? (o.left === "1" ? "The 1 left unlocks" : `The ${o.left} left unlock`) : "The NFT unlocks", " in ", mono(o.maker), "."],
+    what: [tr("Cancels this listing. "), pooled ? (o.left === "1" ? tr("The 1 left unlocks") : tr`The ${o.left} left unlock`) : tr("The NFT unlocks"), " in ", mono(o.maker), "."],
     spec: () => ({ op: "ORDER_CANCEL", body }),
     lines: () => [["ref", o.order, `the listing of ${inLine(itemName)}`, true], ["form", "1", "a listing stored on the chain"]],
   };
@@ -949,20 +950,20 @@ function preDraft(S, A, req) {
 function feeLine(S, A, form) {
   const F = flow(S), cur = curOf(S);
   const pre = F.draft && F.draft.fee ? { state: "ok", maxFee: String(F.draft.fee.maxFee), worst: F.draft.fee.worst != null ? String(F.draft.fee.worst) : null, feePayer: payerFrom(F.draft) } : F.pre;
-  if (!pre || pre.state === "wait") return { node: h("p.idfee", "Fee: working it out…"), short: true };
-  if (pre.state !== "ok") return { node: h("div.fnote.bad", icon("alert", "g"), h("span", pre.why || "This validator couldn't work out the fee. Try again in a minute.")), short: true };
+  if (!pre || pre.state === "wait") return { node: h("p.idfee", tr("Fee: working it out…")), short: true };
+  if (pre.state !== "ok") return { node: h("div.fnote.bad", icon("alert", "g"), h("span", pre.why || tr("This validator couldn't work out the fee. Try again in a minute."))), short: true };
   const payer = pre.feePayer && pre.feePayer.kind === "wallet" ? pre.feePayer.account : lc(F.account);
   const own = same(payer, F.account);
   const bal = balanceOf(S, A, payer);
   const about = pre.worst || pre.maxFee;
   const who = own ? ["Paid by this wallet, ", mono(payer)] : ["Paid by the wallet ", mono(payer)];
-  const line = h("p.idfee", `Fee: about ${feeAmount(about)} ${cur}, at most ${feeAmount(pre.maxFee, true)} ${cur}. `, who, digits(bal) ? ` (${amount(bal)} ${cur} in it)` : "", ".");
-  if (bal === undefined) return { node: h("div.idfeewrap", line, h("div.fnote.dim", icon("info", "g"), h("span", "Reading what this wallet holds…"))), short: true };
-  if (!digits(bal)) return { node: h("div.idfeewrap", line, h("div.fnote.bad", icon("alert", "g"), h("span", "This validator didn't say what this wallet holds. Try again in a minute."))), short: true };
+  const line = h("p.idfee", tr`Fee: about ${feeAmount(about)} ${cur}, at most ${feeAmount(pre.maxFee, true)} ${cur}. `, who, digits(bal) ? tr` (${amount(bal)} ${cur} in it)` : "", ".");
+  if (bal === undefined) return { node: h("div.idfeewrap", line, h("div.fnote.dim", icon("info", "g"), h("span", tr("Reading what this wallet holds…")))), short: true };
+  if (!digits(bal)) return { node: h("div.idfeewrap", line, h("div.fnote.bad", icon("alert", "g"), h("span", tr("This validator didn't say what this wallet holds. Try again in a minute.")))), short: true };
   const need = (reserveOf(pre.maxFee, pre.worst) || BigInt(pre.maxFee)) + (own ? form.spend || 0n : 0n);
   if (BigInt(bal) >= need) return { node: line, short: false };
-  const why = form.spend ? `This wallet holds ${amount(bal)} ${cur}, less than the bid and the fee.` : `This wallet holds ${amount(bal)} ${cur}, less than the fee.`;
-  return { node: h("div.idfeewrap", line, h("div.fnote.bad", icon("alert", "g"), h("span", why, ` Send it some ${cur} from another wallet.`))), short: true };
+  const why = form.spend ? tr`This wallet holds ${amount(bal)} ${cur}, less than the bid and the fee.` : tr`This wallet holds ${amount(bal)} ${cur}, less than the fee.`;
+  return { node: h("div.idfeewrap", line, h("div.fnote.bad", icon("alert", "g"), h("span", why, tr` Send it some ${cur} from another wallet.`))), short: true };
 }
 // What to check in the wallet: each line the wallet shows and what it
 // means, with the fee's limit.
@@ -970,21 +971,21 @@ function checkCard(S, lines) {
   const F = flow(S), name = (F.wallet && F.wallet.info.name) || "your wallet", cur = curOf(S);
   const drafted = F.draft && F.draft.fee ? String(F.draft.fee.maxFee) : F.pre && F.pre.state === "ok" ? F.pre.maxFee : null;
   const all = [...lines, ...(drafted ? [["maxFee", drafted, `at most ${exact(drafted)} ${cur}, written with 18 decimal places`]] : [])];
-  return h("div.card.you.checkcard.idcheck", h("h3", `Check this in ${name}`),
-    h("p.small.idwallet", `${name} opens a Signature request from this page. Under Message, find these lines.`),
-    h("table.idchecktab", h("thead", h("tr", h("th", "Your wallet shows"), h("th", "Means"))),
+  return h("div.card.you.checkcard.idcheck", h("h3", tr`Check this in ${name}`),
+    h("p.small.idwallet", tr`${name} opens a Signature request from this page. Under Message, find these lines.`),
+    h("table.idchecktab", h("thead", h("tr", h("th", tr("Your wallet shows")), h("th", tr("Means")))),
       h("tbody", all.map(([k, v, meaning, ends]) => h("tr", h("td", h("span.idfield", k), " ", ends ? h("span.idends", "ends ", h("span.tail", String(v).slice(-8))) : h("span.tail", v)), h("td", meaning))))));
 }
 function actionRow(S, A, form, signable) {
   const F = flow(S), name = F.wallet.info.name || "your wallet";
   if (isBusy(F)) {
-    const words = F.phase === "signing" ? `Waiting for ${name}…` : F.phase === "drafting" ? "Getting it ready…" : F.phase === "connecting" ? "Connecting…" : "Sending…";
+    const words = F.phase === "signing" ? tr`Waiting for ${name}…` : F.phase === "drafting" ? tr("Getting it ready…") : F.phase === "connecting" ? tr("Connecting…") : tr("Sending…");
     return h("div.card.tight.row.waitcard", { role: "status" }, icon("busy", "g you"), h("div.grow", h("b", words),
-      h("p.small.dim.m0", F.phase === "signing" ? `Check the table, then sign in ${name}.` : "Nothing changes until you sign.")),
-    F.phase === "signing" ? btn("Cancel", { cls: "btn-ghost btn-sm", on: () => { F.req++; Object.assign(F, { phase: "idle", draft: null, signing: null }); A.rerender(); } }) : null);
+      h("p.small.dim.m0", F.phase === "signing" ? tr`Check the table, then sign in ${name}.` : tr("Nothing changes until you sign."))),
+    F.phase === "signing" ? btn(tr("Cancel"), { cls: "btn-ghost btn-sm", on: () => { F.req++; Object.assign(F, { phase: "idle", draft: null, signing: null }); A.rerender(); } }) : null);
   }
-  return h("div.signrow", h("div.btns", btn(`Sign with ${name}`, { on: () => start(S, A, form), disabled: !signable }), btn("Cancel", { href: MARKET_PATH, cls: "btn-quiet" })),
-    signable ? h("p.cap", "Nothing changes until you sign.") : null);
+  return h("div.signrow", h("div.btns", btn(tr`Sign with ${name}`, { on: () => start(S, A, form), disabled: !signable }), btn(tr("Cancel"), { href: MARKET_PATH, cls: "btn-quiet" })),
+    signable ? h("p.cap", tr("Nothing changes until you sign.")) : null);
 }
 
 // ---------------------------------------------------------------- signing
@@ -1017,14 +1018,14 @@ async function start(S, A, form) {
     : !d.fee || !digits(String(d.fee.maxFee)) ? ["it gives no fee limit"]
       : checkMarketDraft(d.typedData, { op: spec.op, body: spec.body, signer, networkId: S.chain.network_id, txId: d.txId, maxFee: String(d.fee.maxFee), now: nodeNow(S), mainnet: !!(S.session && S.session.network === "mainnet") });
   if (problems.length) {
-    Object.assign(F, { phase: "idle", signing: null, msg: `This validator prepared a different change from the one you asked for, so it never reached ${name}: ${problems[0]}. Nothing was changed.` });
+    Object.assign(F, { phase: "idle", signing: null, msg: tr`This validator prepared a different change from the one you asked for, so it never reached ${name}: ${problems[0]}. Nothing was changed.` });
     return A.rerender();
   }
   // fees rose since the page showed its limit: show the new one first
   const dm = big(d.fee.maxFee);
   if (shown === null || dm > big(shown)) {
     F.pre = { key: JSON.stringify(ask), state: "ok", maxFee: dm.toString(), worst: d.fee.worst != null ? String(d.fee.worst) : null, feePayer: payerFrom(d) };
-    Object.assign(F, { phase: "idle", signing: null, msg: `Fees went up while you filled this in. The fee can now be as much as ${feeAmount(dm.toString(), true)} ${curOf(S)}. Check it, then sign again.` });
+    Object.assign(F, { phase: "idle", signing: null, msg: tr`Fees went up while you filled this in. The fee can now be as much as ${feeAmount(dm.toString(), true)} ${curOf(S)}. Check it, then sign again.` });
     return A.rerender();
   }
   F.draft = d;
@@ -1035,11 +1036,11 @@ async function start(S, A, form) {
     sig = normalizeSig(await F.wallet.provider.request({ method: "eth_signTypedData_v4", params: [F.account, JSON.stringify(d.typedData)] }));
   } catch (e) {
     if (F.req !== req) return;
-    Object.assign(F, { phase: "idle", draft: null, signing: null, msg: e && e.code === 4001 ? `You cancelled in ${name}. Nothing was changed.` : `${name} didn't sign. Nothing was changed.` });
+    Object.assign(F, { phase: "idle", draft: null, signing: null, msg: e && e.code === 4001 ? tr`You cancelled in ${name}. Nothing was changed.` : tr`${name} didn't sign. Nothing was changed.` });
     return A.rerender();
   }
   if (F.req !== req) return;
-  if (!sig) { Object.assign(F, { phase: "idle", draft: null, signing: null, msg: `${name} gave a signature the chain can't use. Nothing was changed.` }); return A.rerender(); }
+  if (!sig) { Object.assign(F, { phase: "idle", draft: null, signing: null, msg: tr`${name} gave a signature the chain can't use. Nothing was changed.` }); return A.rerender(); }
   return submit(S, A, req, d, sig, { op: spec.op, signer, at: nodeNow(S), until: Number(d.typedData.message.header.expiresAt) });
 }
 async function submit(S, A, req, d, sig, rec) {
@@ -1093,41 +1094,41 @@ function txView(S, A, id) {
   const t = M.tx[id];
   const op = M.op ? M.op[id] : undefined;
   const rec = recalled(S, id) || (op && OP_OF[op.type] ? { op: OP_OF[op.type], signer: op.maker || op.buyer || null } : null);
-  const [doneWords, goingWords, failWords] = (rec && DONE[rec.op]) || ["Change made.", "Your change is on its way.", "The change failed."];
+  const [doneWords, goingWords, failWords] = (rec && DONE[rec.op]) || [tr("Change made."), tr("Your change is on its way."), tr("The change failed.")];
   // the listing a create made: its ID, and the page a buyer opens it on
   const made = op && op.type === "order_create" && op.order ? op.order : null;
   const kv = (steps) => h("div.card.txcard", steps || null, h("dl.kv",
-    made ? [h("dt", "Listing"), h("dd", h("a.mono", { href: buyPath(made), "data-nav": "" }, short(made)), h("span.sub", " The page a buyer opens it on."))] : null,
-    h("dt", "Change ID"), h("dd", h("a.mono", { href: `/chain/tx/${id}`, "data-nav": "" }, short(id)))));
+    made ? [h("dt", tr("Listing")), h("dd", h("a.mono", { href: buyPath(made), "data-nav": "" }, short(made)), h("span.sub", tr(" The page a buyer opens it on.")))] : null,
+    h("dt", tr("Change ID")), h("dd", h("a.mono", { href: `/chain/tx/${id}`, "data-nav": "" }, short(id)))));
   const col = (...kids) => h("div.idresult", kids);
-  const again = h("div.btns.mt20", btn("Your open orders", { href: MARKET_PATH, cls: "btn-ghost" }));
-  if (t === undefined) return h("p.loading", "Reading the change…");
+  const again = h("div.btns.mt20", btn(tr("Your open orders"), { href: MARKET_PATH, cls: "btn-ghost" }));
+  if (t === undefined) return h("p.loading", tr("Reading the change…"));
   if (t === null) {
     const until = rec && Number(rec.until);
-    if (until && nodeNow(S) < until + 180000) return col(h("div", { "data-answer": "" }, h("h1.h1.mb12", "Your change hasn't shown up yet."), h("p.lede", `It can still go out until ${whenHere(sec(until))}. Don't sign it again before then. This page checks every few seconds.`)), kv(null));
-    return col(h("div", { "data-answer": "" }, h("h1.h1.mb12", "No such change here."), h("p.lede", "This validator has no change with that ID.")));
+    if (until && nodeNow(S) < until + 180000) return col(h("div", { "data-answer": "" }, h("h1.h1.mb12", tr("Your change hasn't shown up yet.")), h("p.lede", tr`It can still go out until ${whenHere(sec(until))}. Don't sign it again before then. This page checks every few seconds.`)), kv(null));
+    return col(h("div", { "data-answer": "" }, h("h1.h1.mb12", tr("No such change here.")), h("p.lede", tr("This validator has no change with that ID."))));
   }
   if (t.opType === 0x1420 || t.opType === 0x1421) {
-    return col(h("div", { "data-answer": "" }, h("h1.h1.mb12", "Check the transaction"),
-      h("p.lede", "Open the change ID to see the order details and any confirmed result.")), kv(null), again);
+    return col(h("div", { "data-answer": "" }, h("h1.h1.mb12", tr("Check the transaction")),
+      h("p.lede", tr("Open the change ID to see the order details and any confirmed result."))), kv(null), again);
   }
   if (["in_block", "final"].includes(t.status) &&
       (t.txId !== id || t.result?.code !== "0x0000" || !recWord(t.block))) {
-    return col(h("div", { "data-answer": "" }, h("h1.h1.mb12", "Result unavailable."),
-      h("p.lede", "This validator cannot confirm what changed. Check the transaction before trying again.")), kv(null), again);
+    return col(h("div", { "data-answer": "" }, h("h1.h1.mb12", tr("Result unavailable.")),
+      h("p.lede", tr("This validator cannot confirm what changed. Check the transaction before trying again."))), kv(null), again);
   }
   if (t.status === "failed") {
     const name = t.result && t.result.name;
     const paid = t.result && digits(String(t.result.feePaid)) ? `${feeAmount(String(t.result.feePaid))} ${cur}` : null;
     return col(h("div", { "data-answer": "" }, h("h1.h1.mb12", failWords), h("p.lede", marketResult(name))),
-      h("div.card.bad-card.failcard", h("p.statehead.bad", icon("alert", "g"), h("span", `Only the fee was paid${paid ? `: ${paid} from this wallet` : ""}, in block ${Number(t.height).toLocaleString("en-US")}.`))), kv(null), again);
+      h("div.card.bad-card.failcard", h("p.statehead.bad", icon("alert", "g"), h("span", tr`Only the fee was paid${paid ? `: ${paid} from this wallet` : ""}, in block ${Number(t.height).toLocaleString("en-US")}.`))), kv(null), again);
   }
   const final = t.status === "final", inBlock = final || t.status === "in_block";
-  const lede = !inBlock ? "It's waiting for a block, which usually takes under a minute."
+  const lede = !inBlock ? tr("It's waiting for a block, which usually takes under a minute.")
     : rec && rec.op === "ORDER_FILL" ? fillOutcome(S, A, id, rec, final)
-      : final ? null : "It's in a block. It becomes final in about 10 minutes. You can close this page.";
+      : final ? null : tr("It's in a block. It becomes final in about 10 minutes. You can close this page.");
   return col(h("div", { "data-answer": "" }, h("h1.h1.mb12", final ? doneWords : goingWords), lede ? h("p.lede", lede) : null),
-    kv(h("div.steps.txsteps", STEP("done", "Signed", ""), STEP(inBlock ? "done" : "now", "In a block", t.height != null ? `Block ${Number(t.height).toLocaleString("en-US")}` : "Waiting"), STEP(final ? "ok-final" : inBlock ? "now" : "", "Final", ""))),
+    kv(h("div.steps.txsteps", STEP("done", tr("Signed"), ""), STEP(inBlock ? "done" : "now", tr("In a block"), t.height != null ? tr`Block ${Number(t.height).toLocaleString("en-US")}` : tr("Waiting")), STEP(final ? "ok-final" : inBlock ? "now" : "", tr("Final"), ""))),
     again);
 }
 // A bid's outcome once its block ended, as the node's clearing step
@@ -1136,10 +1137,10 @@ function txView(S, A, id) {
 export function outcomeWords(o, cur, signer) {
   if (!o) return null;
   const w = short(signer);
-  if (!o.bought) return `It didn't buy anything. All of it came back to ${w}.`;
+  if (!o.bought) return tr`It didn't buy anything. All of it came back to ${w}.`;
   const n = BigInt(o.units);
   const back = BigInt(o.back || "0") > 0n ? ` ${priceText(o.back)} ${cur} you didn't pay came back.` : "";
-  return n === 1n ? `You bought it for ${priceText(o.price)} ${cur}. It went to ${w} at settlement.${back}` : `You bought ${n} at ${priceText(o.price)} ${cur} each. They went to ${w} at settlement.${back}`;
+  return n === 1n ? tr`You bought it for ${priceText(o.price)} ${cur}. It went to ${w} at settlement.${back}` : `You bought ${n} at ${priceText(o.price)} ${cur} each. They went to ${w} at settlement.${back}`;
 }
 function fillOutcome(S, A, id, rec, final) {
   const tail = final ? "" : " It becomes final in about 10 minutes.";
@@ -1150,7 +1151,7 @@ function fillOutcome(S, A, id, rec, final) {
       (v.outcome !== null && (!same(v.outcome?.buyer, rec.signer) || typeof v.outcome.bought !== "boolean" ||
         ![v.outcome.units, v.outcome.price, v.outcome.back].every((x) => typeof x === "string" && /^\d{1,39}$/.test(x)) ||
         (BigInt(v.outcome.units) > 0n) !== v.outcome.bought))) {
-    return "No matching bid result here. Check the transaction for the current block.";
+    return tr("No matching bid result here. Check the transaction for the current block.");
   }
   const words = outcomeWords(v.outcome, curOf(S), rec.signer);
   // the node keeps a bid's result only for blocks it ran since it last started
@@ -1178,10 +1179,10 @@ export function resetMarketFlow(S) {
 // wallet of none lists, buys and cancels.
 export function txEntries(S, o = {}) {
   const start = resetMarketFlow;
-  return { key: "market", label: "Market and pools", entries: [
-    { route: SELL_PATH, glyph: "out", name: "Sell an NFT", line: "Lists an NFT your wallet holds, at your price. Your wallet signs.", op: "ORDER_CREATE", start },
-    { route: BUY_PATH, glyph: "in", name: "Buy an NFT", line: "Bids on a listing. If it doesn't win, it all comes back. Your wallet signs.", op: "ORDER_FILL", start },
-    { route: MARKET_PATH, glyph: "clock", name: "Your open orders", line: "Your listings, each with Cancel. The wallet that listed signs the cancel.", op: "ORDER_CANCEL", start },
+  return { key: "market", label: tr("Market and pools"), entries: [
+    { route: SELL_PATH, glyph: "out", name: "Sell an NFT", line: tr("Lists an NFT your wallet holds, at your price. Your wallet signs."), op: "ORDER_CREATE", start },
+    { route: BUY_PATH, glyph: "in", name: "Buy an NFT", line: tr("Bids on a listing. If it doesn't win, it all comes back. Your wallet signs."), op: "ORDER_FILL", start },
+    { route: MARKET_PATH, glyph: "clock", name: "Your open orders", line: tr("Your listings, each with Cancel. The wallet that listed signs the cancel."), op: "ORDER_CANCEL", start },
   ].filter((e) => hasScreen(e.route)) };
 }
 

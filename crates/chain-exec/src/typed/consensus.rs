@@ -381,6 +381,25 @@ record! {
     flags: u8 = "flags",
 }
 
+record! {
+    /// The incoming list committed at the preceding day's roster fix.
+    RosterHandover = fam::ROSTER_HANDOVER;
+    prior_root: B32 = "priorRoot",
+    activation_slot: u64 = "activationSlot",
+    day: u32 = "day",
+    roster_root: B32 = "rosterRoot",
+    fix_schedule: B32 = "fixSchedule",
+    rule_version: u32 = "ruleVersion",
+    suite: u16 = "suite",
+    count: u32 = "count",
+    w: u64 = "W",
+    x: u64 = "X",
+    f: u64 = "F",
+    flags: u8 = "flags",
+    members_hash: B32 = "membersHash",
+    weights_hash: B32 = "weightsHash",
+}
+
 impl Roster {
     pub const CAP_INACTIVE: u8 = 1;
     pub const KEPT: u8 = 2;

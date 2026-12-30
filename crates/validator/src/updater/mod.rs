@@ -507,14 +507,14 @@ pub trait System {
     /// # Errors
     ///
     /// Why the file isn't 6529's, in plain words.
-    fn check_file(&self, copy: &Path) -> Result<(), String>;
+    fn check_release(&self, copy: &Path, release: &str) -> Result<(), String>;
 
     /// Before `from` is replaced: keeps the way back to it.
     ///
     /// # Errors
     ///
-    /// Why there is none. The install goes on; going back would then fail
-    /// and say so.
+    /// Why there is none. The system and the release's rules decide
+    /// whether this install can go ahead without it.
     fn keep_way_back(&self, ctx: &Ctx<'_>, from: &str) -> Result<(), String>;
 
     /// Runs the installer of the checked `copy` (release `to` over `from`)
@@ -529,10 +529,10 @@ pub trait System {
     /// Why it couldn't.
     fn roll_back(&self, ctx: &Ctx<'_>, to: &str) -> Result<(), String>;
 
-    /// Whether an install must not go on without the way back kept: Linux,
-    /// whose way back is the copy kept just before. Windows' first update
-    /// may go on without one (its way back is a download), and the Mac's
-    /// swap keeps the old app itself.
+    /// Whether every install needs a way back kept here. Linux needs the
+    /// copy even when going back after a successful upgrade isn't allowed.
+    /// Windows' first update may go on without one (its way back is a
+    /// download), and the Mac's swap keeps the old app itself.
     fn needs_way_back(&self) -> bool {
         false
     }
@@ -750,6 +750,8 @@ pub struct Ctx<'a> {
     /// Asked right before each installer runs, every try, and before
     /// config.toml is put back.
     pub still: &'a dyn Fn() -> bool,
+    /// Check the release again after a wait, just before each launch.
+    pub check_launch: &'a dyn Fn(&str) -> Result<(), String>,
 }
 
 impl Ctx<'_> {
@@ -787,7 +789,7 @@ impl Ctx<'_> {
     }
 }
 
-fn listed_file(feed: &Feed, install: Install, version: &str) -> Option<UpdateFile> {
+pub(crate) fn listed_file(feed: &Feed, install: Install, version: &str) -> Option<UpdateFile> {
     let r = feed.releases.iter().find(|r| r.version == version)?;
     let files: Vec<UpdateFile> =
         r.files.iter().map(|f| UpdateFile { name: f.name.clone(), size: f.size, sha256: f.sha256.clone() }).collect();
@@ -809,11 +811,179 @@ fn build_refusal(to: &str) -> String {
 fn repair_allowed(feed: &Feed, from: &str, to: &str, day: u32) -> bool {
     first_release_repair(from, to)
         && releases::may_install(feed, to)
-        && releases::chain_floor(day).is_none_or(
-            |floor| matches!((Version::parse(to), Version::parse(floor)), (Ok(v), Ok(minimum)) if v >= minimum),
-        )
+        && releases::meets_chain_floor(to, day)
         && feed.releases.iter().any(|r| r.version == to)
         && !between(feed, to, from)
+}
+
+// The original Windows list identifies files. The latest verified list
+// can veto either installer even after the node and updater both stop.
+const RECOVERY_POLICY: &str = "recovery-policy.envelope";
+
+/// A newer verified list can arrive during an installer wait. Keep the
+/// original snapshot for file identity even when the newer list is compact.
+fn newer_policy(
+    data: &DataDir,
+    own: &Path,
+    snapshot: &Feed,
+    trust: Trust<'_>,
+    now: u64,
+    remember: bool,
+) -> Result<Option<Feed>, String> {
+    let node =
+        read_node_file(data.root(), &data.update().join(crate::update::HELD_FILE), 256 * 1024).ok().and_then(|bytes| {
+            let (json, sig) = releases::envelope::decode(&bytes).ok()?;
+            Held::verify_at(json, sig, trust, now).ok()
+        });
+    let saved = own.join(RECOVERY_POLICY);
+    let prior = if remember && saved.try_exists().map_err(|e| io_words(&e))? {
+        Some(cached_list(&saved, trust, now).ok_or("The saved recovery list could not be verified.")?)
+    } else {
+        None
+    };
+    let recorded = prior.as_ref().map(|h| h.feed.sequence);
+    let local = cached_list(&own.join(LIST_FILE), trust, now);
+    let mut newer: Option<Held> = None;
+    for list in [prior, local, node].into_iter().flatten() {
+        let current = newer.as_ref().map_or(snapshot, |h| &h.feed);
+        if list.feed.sequence == current.sequence && list.feed != *current {
+            return Err("The signed lists disagree. The installer cannot run.".into());
+        }
+        if list.feed.sequence > current.sequence {
+            newer = Some(list);
+        }
+    }
+    if let Some(list) = newer {
+        if remember && recorded != Some(list.feed.sequence) {
+            write_whole(own, RECOVERY_POLICY, &list.envelope())
+                .map_err(|e| format!("The recovery list could not be saved ({})", io_words(&e)))?;
+        }
+        return Ok(Some(list.feed));
+    }
+    Ok(None)
+}
+
+#[derive(Clone, Copy)]
+enum Launch<'a> {
+    Install,
+    GoBack(&'a str),
+    Restore,
+    FinishFirst,
+}
+
+fn check_launch(
+    data: &DataDir,
+    own: &Path,
+    snapshot: &Feed,
+    trust: Trust<'_>,
+    now: u64,
+    version: &str,
+    launch: Launch<'_>,
+) -> Result<(), String> {
+    let day = u32::try_from(now / 86_400).unwrap_or(u32::MAX);
+    if !releases::meets_chain_floor(version, day) {
+        return Err(format!(
+            "{version} no longer follows the chain. Use the current installer from 6529.io/validator."
+        ));
+    }
+    let newer = newer_policy(data, own, snapshot, trust, now, false)?;
+    let policy = newer.as_ref().unwrap_or(snapshot);
+    let fresh = releases::assess::fresh_for_install(policy, now);
+    let allowed = match launch {
+        // A changed offer needs a fresh check of its file and the holder's settings.
+        Launch::Install => {
+            fresh
+                && newer.is_none()
+                && snapshot.releases.iter().any(|r| r.version == version)
+                && trust.allows_release(version)
+                && releases::may_install(snapshot, version)
+        }
+        // A failed install can have skipped releases. Restoring the exact
+        // program that was in use is not a request to roll back one step.
+        Launch::Restore => {
+            let id = |f: &Feed| f.releases.iter().find(|r| r.version == version).and_then(|r| r.software_id());
+            fresh
+                && trust.allows_release(version)
+                && releases::may_install(snapshot, version)
+                && releases::may_install(policy, version)
+                && id(snapshot).is_some()
+                && id(snapshot) == id(policy)
+        }
+        Launch::GoBack(from) => {
+            let id = |f: &Feed| f.releases.iter().find(|r| r.version == version).and_then(|r| r.software_id());
+            let permitted = |f: &Feed| {
+                (fresh
+                    && trust.allows_release(version)
+                    && releases::may_go_back(f, version, from, day, true)
+                    && !between(f, version, from))
+                    || repair_allowed(f, from, version, day)
+            };
+            permitted(snapshot) && permitted(policy) && id(snapshot).is_some() && id(snapshot) == id(policy)
+        }
+        // Only an interrupted first dual-signature installation can reach this path.
+        Launch::FinishFirst => {
+            version == releases::assess::FIRST_ENFORCING_RELEASE
+                && trust.allows_release(version)
+                && newer.is_none()
+                && releases::may_install(snapshot, version)
+        }
+    };
+    if allowed {
+        Ok(())
+    } else {
+        Err(format!("The release list changed or no longer allows {version}. Check for updates again."))
+    }
+}
+
+fn no_launch(_: &str) -> Result<(), String> {
+    Err("The updater is checking the installer. It cannot run yet.".into())
+}
+
+/// The signed snapshot identifies both installers after a Windows
+/// uninstall. A newer list can rule out either one, never replace it.
+#[cfg(any(windows, test))]
+struct RecoveryChoices {
+    previous: bool,
+    removed: bool,
+}
+
+#[cfg(any(windows, test))]
+fn recovery_choices(ctx: &Ctx<'_>, trust: Trust<'_>, to: &str, removed: &str, now: u64) -> RecoveryChoices {
+    let day = u32::try_from(now / 86_400).unwrap_or(u32::MAX);
+    let newer = match newer_policy(ctx.data, ctx.own, ctx.feed, trust, now, true) {
+        Ok(list) => list,
+        Err(why) => {
+            ctx.log.line(&why);
+            return RecoveryChoices { previous: false, removed: false };
+        }
+    };
+    let allowed = |feed: &Feed| {
+        (trust.allows_release(to) && releases::may_go_back(feed, to, removed, day, true) && !between(feed, to, removed))
+            || repair_allowed(feed, removed, to, day)
+    };
+    let mut choices = RecoveryChoices {
+        previous: allowed(ctx.feed),
+        removed: trust.allows_release(removed)
+            && releases::meets_chain_floor(removed, day)
+            && releases::may_install(ctx.feed, removed),
+    };
+    if let Some(policy) = newer {
+        let same = |version: &str| {
+            let Some(entry) = policy.releases.iter().find(|r| r.version == version) else { return false };
+            let Some(id) = ctx.feed.releases.iter().find(|r| r.version == version).and_then(|r| r.software_id()) else {
+                return false;
+            };
+            // A compact list retains the software ID. The original
+            // installer must still pass every check against the snapshot.
+            let compact = entry.files.len() == 1 && entry.files[0].name == "SHA256SUMS";
+            entry.software_id() == Some(id)
+                && (compact
+                    || listed_file(&policy, Install::Windows, version) == ctx.listed_file(Install::Windows, version))
+        };
+        choices.previous &= allowed(&policy) && same(to);
+        choices.removed &= releases::may_install(&policy, removed) && same(removed);
+    }
+    choices
 }
 
 /// The protected updater journal from 0.31.12 names both releases and
@@ -1101,8 +1271,8 @@ pub const STALE_LIST: &str =
 /// the updater (root, or SYSTEM) must: never a link, never anything but a
 /// regular file (a FIFO or a pipe would hang the run).
 ///
-/// - Unix: `O_NOFOLLOW`, and only a file owned by its folder's owner (a
-///   hard link to a file of root's is not the node's).
+/// - Unix: open the data folder and each component below it without
+///   following links. Check ownership against the same open folder.
 /// - Windows: the path below `data` is opened with no reparse point
 ///   followed anywhere in it, a link or a junction refused
 ///   ([`windows::open_below`]; on a Windows before 10 version 1803, the
@@ -1117,23 +1287,18 @@ pub const STALE_LIST: &str =
 ///
 /// It can't be opened, or isn't such a file.
 pub fn open_node_file(data: &Path, path: &Path) -> std::io::Result<std::fs::File> {
-    let mut o = std::fs::OpenOptions::new();
-    o.read(true);
     #[cfg(unix)]
-    {
-        use std::os::unix::fs::OpenOptionsExt;
-        o.custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
-    }
+    let (f, dir) = unixfs::open_below(data, path)?;
     #[cfg(windows)]
-    {
+    let f = {
         use std::os::windows::fs::OpenOptionsExt;
         use windows_sys::Win32::Storage::FileSystem::{FILE_FLAG_OPEN_REPARSE_POINT, SECURITY_IDENTIFICATION};
-        o.custom_flags(FILE_FLAG_OPEN_REPARSE_POINT).security_qos_flags(SECURITY_IDENTIFICATION);
-    }
-    #[cfg(windows)]
-    let f = windows::open_below(data, path, &o)?;
-    #[cfg(not(windows))]
-    let f = o.open(path)?;
+        let mut o = std::fs::OpenOptions::new();
+        o.read(true).custom_flags(FILE_FLAG_OPEN_REPARSE_POINT).security_qos_flags(SECURITY_IDENTIFICATION);
+        windows::open_below(data, path, &o)?
+    };
+    #[cfg(not(any(unix, windows)))]
+    let f = std::fs::File::open(path)?;
     let m = f.metadata()?;
     if !m.is_file() {
         return Err(std::io::Error::other("not a regular file"));
@@ -1141,12 +1306,10 @@ pub fn open_node_file(data: &Path, path: &Path) -> std::io::Result<std::fs::File
     #[cfg(unix)]
     {
         use std::os::unix::fs::MetadataExt;
-        let dir = path.parent().map(std::fs::metadata).transpose()?;
-        if dir.is_some_and(|d| d.uid() != m.uid()) {
+        if dir.metadata()?.uid() != m.uid() {
             return Err(std::io::Error::other("not owned by its folder's owner"));
         }
-        // Run as root, a file of root's is never one the node wrote: a link
-        // in the path may have led to root's own folder.
+        // Run as root, a file of root's is never one the node wrote.
         // SAFETY: geteuid has no preconditions and can't fail.
         #[allow(unsafe_code)]
         let euid = unsafe { libc::geteuid() };
@@ -1156,7 +1319,7 @@ pub fn open_node_file(data: &Path, path: &Path) -> std::io::Result<std::fs::File
     }
     #[cfg(windows)]
     windows::check_node_file(data, &f)?;
-    #[cfg(not(windows))]
+    #[cfg(not(any(unix, windows)))]
     let _ = data;
     Ok(f)
 }
@@ -1186,53 +1349,19 @@ pub fn read_node_file(data: &Path, path: &Path, max: u64) -> std::io::Result<Vec
 ///
 /// Why not; a copy that doesn't match is removed.
 pub fn copy_checked(src: std::fs::File, dir: &Path, name: &str, size: u64, sha256: &str) -> Result<PathBuf, String> {
-    use sha2::Digest;
     if !install::safe_name(name) {
         return Err("the file's name isn't valid".into());
     }
     let _ = std::fs::remove_dir_all(dir);
     make_own_folder(dir)?;
     let dst = dir.join(name);
-    let copied = (|| -> std::io::Result<(u64, String)> {
-        // At most one byte past `size`: a longer file fails the check below
-        // without a copy of all of it on the system's disk.
-        let mut from = std::io::Read::take(src, size.saturating_add(1));
-        let mut to = std::fs::OpenOptions::new().write(true).create_new(true).open(&dst)?;
-        let mut h = sha2::Sha256::new();
-        let mut buf = vec![0u8; 1 << 20];
-        let mut n = 0u64;
-        loop {
-            let k = std::io::Read::read(&mut from, &mut buf)?;
-            if k == 0 {
-                break;
-            }
-            h.update(&buf[..k]);
-            to.write_all(&buf[..k])?;
-            n += k as u64;
-        }
-        to.sync_all()?;
-        Ok((n, releases::hex(&h.finalize())))
+    let copied = (|| -> std::io::Result<bool> {
+        let to = std::fs::OpenOptions::new().read(true).write(true).create_new(true).open(&dst)?;
+        updater_6529::Artifact { size, sha256 }.stage(src, &to)
     })();
-    // The hash is of the bytes written; read back, a piece at a time, so a
-    // disk that lost them is caught too.
-    let back = copied.and_then(|(n, _)| {
-        let mut f = std::fs::File::open(&dst)?;
-        let mut h = sha2::Sha256::new();
-        let mut buf = vec![0u8; 1 << 20];
-        let mut len = 0u64;
-        loop {
-            let k = std::io::Read::read(&mut f, &mut buf)?;
-            if k == 0 {
-                break;
-            }
-            h.update(&buf[..k]);
-            len += k as u64;
-        }
-        Ok((n, releases::hex(&h.finalize()), len))
-    });
-    match back {
-        Ok((n, hash, len)) if n == size && len == size && hash == sha256 => Ok(dst),
-        Ok(_) => {
+    match copied {
+        Ok(true) => Ok(dst),
+        Ok(false) => {
             let _ = std::fs::remove_file(&dst);
             Err("the download doesn't match 6529's release list".into())
         }
@@ -1583,6 +1712,7 @@ pub fn run_here(sys: &dyn System, data: &DataDir, trust: Trust<'_>, env: &dyn En
         feed: None,
         disputed: false,
         plan: None,
+        unanswered: false,
         start: (env.now(), env.mono()),
         named: false,
         told: false,
@@ -1779,6 +1909,9 @@ struct Updater<'a> {
     /// way back on this run.
     disputed: bool,
     plan: Option<Plan>,
+    /// The first check got no answer from a node the holder hadn't stopped.
+    /// Only the machine can allow this after an hour without an answer.
+    unanswered: bool,
     /// The run's start: the wall clock's and [`Env::mono`]'s.
     start: (u64, u64),
     /// This run named the installed release from 6529's list.
@@ -1923,7 +2056,8 @@ impl Updater<'_> {
 
     /// The list the node holds, verified with this program's keys, its
     /// co-signature too, at or above the floor (which then rises to it).
-    fn verified_list(&mut self) -> Result<Feed, String> {
+    /// Return the exact envelope checked here alongside the parsed list.
+    fn verified_list(&mut self) -> Result<(Feed, Vec<u8>), String> {
         let bytes = read_node_file(self.data.root(), &self.data.update().join(crate::update::HELD_FILE), 256 * 1024)
             .map_err(|e| format!("the node holds no release list ({})", io_words(&e)))?;
         let held = releases::envelope::decode(&bytes)
@@ -1958,19 +2092,35 @@ impl Updater<'_> {
         // stops verifying (the release that failed may have broken it).
         write_whole(&self.own, LIST_FILE, &bytes)
             .map_err(|e| format!("the list couldn't be kept ({})", io_words(&e)))?;
-        Ok(held.feed)
+        Ok((held.feed, bytes))
     }
 
-    /// The facts of this run.
-    fn facts(&mut self) -> Facts {
-        let now = self.env.now();
-        // Read as any file the node writes; a bad one says so without its
-        // words, which could be another file's behind a link.
-        let config = read_node_file(self.data.root(), &self.data.config(), 1 << 20)
+    fn launch(&self, snapshot: &Feed, version: &str, launch: Launch<'_>) -> Result<(), String> {
+        if matches!(launch, Launch::Install) {
+            let enabled = self.config().is_some_and(|c| c.update_auto && c.update_check);
+            if !enabled {
+                return Err("Automatic updates are off or the settings cannot be read.".into());
+            }
+        }
+        check_launch(self.data, &self.own, snapshot, self.trust, self.env.now(), version, launch)
+    }
+
+    fn config(&self) -> Option<node_api::Validated> {
+        // Read as any file the node writes. Never log the contents.
+        read_node_file(self.data.root(), &self.data.config(), 1 << 20)
             .ok()
             .and_then(|b| String::from_utf8(b).ok())
             .and_then(|t| node_api::Config::parse(&t).ok())
-            .and_then(|c| c.validate().ok());
+            .and_then(|c| c.validate().ok())
+    }
+
+    /// The facts of this run.
+    fn facts(&mut self, before_install: bool) -> Facts {
+        // A status request can wait 45 seconds. At the last check, read the
+        // settings, list and clock after that wait, while installs are locked.
+        let mut status = if before_install { self.env.status(self.data) } else { None };
+        let now = self.env.now();
+        let config = self.config();
         // Read as a switch only: nothing else of it is the updater's to
         // take (the network isn't: the floors apply everywhere).
         let unread = config.is_none();
@@ -2022,7 +2172,7 @@ impl Updater<'_> {
                     installed = a.listed.then_some(a.current);
                 }
             }
-            Ok(feed) => {
+            Ok((feed, envelope)) => {
                 let ready = read_node_file(
                     self.data.root(),
                     &install::dir(self.data.root()).join(install::READY_FILE),
@@ -2039,7 +2189,9 @@ impl Updater<'_> {
                 }
                 if a.listed {
                     installed = Some(a.current.clone());
-                    let _ = std::fs::copy(self.own.join(LIST_FILE), self.own.join(NAMED_LIST_FILE));
+                    if let Err(e) = node::store::write_durably(&self.own, NAMED_LIST_FILE, &envelope) {
+                        self.log.line(&format!("the named list couldn't be kept ({})", io_words(&e)));
+                    }
                 } else if let Some(kept) = named_list(&self.own, self.trust, now) {
                     // The node's list no longer names it (dropped since):
                     // the one kept may.
@@ -2086,11 +2238,9 @@ impl Updater<'_> {
             auto = true;
             candidate = None;
         }
-        let mut status = if candidate.is_some() || !matches!(self.kept.machine.phase, sm::Phase::Idle) {
-            self.env.status(self.data)
-        } else {
-            None
-        };
+        if !before_install && (candidate.is_some() || !matches!(self.kept.machine.phase, sm::Phase::Idle)) {
+            status = self.env.status(self.data);
+        }
         // On probation one silent run counts: looked at three times over
         // about two minutes first, so a slow answer isn't silence.
         if matches!(self.kept.machine.phase, sm::Phase::Probation { .. }) {
@@ -2104,8 +2254,22 @@ impl Updater<'_> {
                 status = self.env.status(self.data);
             }
         }
-        let stopped = stopped_on_file(self.data) == Some(true)
+        let mut stopped = stopped_on_file(self.data) == Some(true)
             || (matches!(self.kept.machine.phase, sm::Phase::Probation { .. }) && self.sys.stopped_by_holder());
+        let mut gap = gap_of(status.as_ref());
+        // The page can stop answering while the node is still signing.
+        // Stop is an intent, too. Only count either exception when the
+        // node's exclusive lock is free. Open it as any node file, read
+        // only, and never create it as the updater. Drop the shared lock
+        // at once so the installer can start the node again.
+        if candidate.is_some()
+            && (before_install || matches!(self.kept.machine.phase, sm::Phase::Idle))
+            && (stopped || gap == Gap::Unanswered)
+            && !open_node_file(self.data.root(), &self.data.lock()).is_ok_and(|f| f.try_lock_shared().is_ok())
+        {
+            stopped = false;
+            gap = Gap::Wait("The updater waits for a safe time to restart or for the validator to stop.".into());
+        }
         self.named = installed.is_some();
         // On probation, the record of the vote it judges.
         let day = self.kept.machine.vote_day();
@@ -2129,7 +2293,7 @@ impl Updater<'_> {
             installed: installed.unwrap_or_else(|| node_api::RELEASE.to_string()),
             installed_file: program_file_of(&self.sys.installed_program()),
             candidate,
-            gap: gap_of(status.as_ref()),
+            gap,
             answering: status.map(|s| s.release),
             stopped,
             blocked: self.sys.blocked().or(no_page).or(stale).or(full),
@@ -2139,6 +2303,17 @@ impl Updater<'_> {
             vote,
             node_now,
             urgent,
+        }
+    }
+
+    /// A newer signed list can arrive while we watch the new release
+    /// or wait for another install. The page may be down, so keep the
+    /// verified local copy as the fallback, with the same sequence and
+    /// disagreement checks as at the start of the run.
+    fn refresh_recovery_policy(&mut self) {
+        match self.verified_list() {
+            Ok((feed, _)) => self.feed = Some(feed),
+            Err(why) => self.log.line(&why),
         }
     }
 
@@ -2218,6 +2393,12 @@ impl Updater<'_> {
         if !first_release_repair(new, old) || !self.trust.allows_release(new) {
             return Err(format!("this build cannot finish the interrupted install of {new}"));
         }
+        let day = u32::try_from(self.env.now() / 86_400).unwrap_or(u32::MAX);
+        if !releases::meets_chain_floor(new, day) {
+            return Err(format!(
+                "{new} no longer follows the chain. Verify and run a current installer from 6529.io/validator."
+            ));
+        }
         let copy = |src| copy_checked(src, &self.own.join("repair"), &file.name, file.size, digest);
         let checked = std::fs::File::open(self.own.join("work").join(&file.name))
             .map_err(|_| "no saved installer".to_string())
@@ -2227,19 +2408,10 @@ impl Updater<'_> {
                     .map_err(|_| format!("{new}'s download is missing"))
                     .and_then(copy)
             })?;
-        let result = self.sys.check_file(&checked).map(|()| {
-            // Only finish the recorded job. As on Windows after an uninstall,
-            // restoring a whole release comes before taking a newer one.
-            if ctx.feed.unsafe_versions.iter().any(|v| v.version == new) {
-                self.log.line(&format!(
-                    "{new} is marked unsafe. Finishing the interrupted install. Install the next safe release now."
-                ));
-            } else if !releases::may_install(ctx.feed, new) {
-                self.log.line(&format!(
-                    "{new} is below the supported minimum. Finishing the interrupted install. Update it now."
-                ));
-            }
-            self.sys.install_file(ctx, &checked, old, new)
+        let result = self.sys.check_release(&checked, new).and_then(|()| {
+            (ctx.check_launch)(new)
+                .map_err(|why| format!("{why} Run the current verified installer from 6529.io/validator."))?;
+            Ok(self.sys.install_file(ctx, &checked, old, new))
         });
         let _ = std::fs::remove_file(checked);
         result
@@ -2251,21 +2423,31 @@ impl Updater<'_> {
     fn repair_partial(&mut self, old: &str, new: &str, digest: &str) {
         // A partial program cannot fetch a fresh list. Both possible
         // installers are bound to the original job, even after 30 days.
-        let Some(feed) = self.verified_recovery_list() else {
-            self.log.line("Repair needs a verified list. Use the verified repair installer.");
-            return;
-        };
         if let Err(why) = self.sys.lock_installs(&self.log, true) {
             self.log.line(&format!("repair waits for the other install to finish ({why})"));
             return;
         }
+        self.refresh_recovery_policy();
+        let Some(feed) = self.verified_recovery_list() else {
+            self.sys.unlock_installs();
+            self.log.line("Repair needs a verified list. Use the verified repair installer.");
+            return;
+        };
         let day = u32::try_from(self.env.now() / 86_400).unwrap_or(u32::MAX);
         let (sys, expect) = (self.sys, [old, new]);
         let still = || !installed_other(sys, &feed, &expect);
         if still() && !self.installed_is(&feed, old) && !self.installed_is(&feed, new) {
             if self.take_repair(&feed, old, new, day) {
                 self.log.line(&format!("the install of {new} was cut short. Putting the saved {old} back once."));
-                let ctx = Ctx { data: self.data, own: &self.own, feed: &feed, log: &self.log, still: &still };
+                let check = |v: &str| self.launch(&feed, v, Launch::GoBack(new));
+                let ctx = Ctx {
+                    data: self.data,
+                    own: &self.own,
+                    feed: &feed,
+                    log: &self.log,
+                    still: &still,
+                    check_launch: &check,
+                };
                 if let Err(e) = self.sys.roll_back(&ctx, old) {
                     if e == sm::RESTART_TO_GO_BACK {
                         self.sys.unlock_installs();
@@ -2284,7 +2466,15 @@ impl Updater<'_> {
                 }
             }
             if still() && !self.installed_is(&feed, old) && !self.installed_is(&feed, new) {
-                let ctx = Ctx { data: self.data, own: &self.own, feed: &feed, log: &self.log, still: &still };
+                let check = |v: &str| self.launch(&feed, v, Launch::FinishFirst);
+                let ctx = Ctx {
+                    data: self.data,
+                    own: &self.own,
+                    feed: &feed,
+                    log: &self.log,
+                    still: &still,
+                    check_launch: &check,
+                };
                 let outcome = self.finish_first_install(&ctx, old, new, digest);
                 self.log.line(&format!("finishing the install of {new} after the interruption: {outcome:?}"));
                 if matches!(outcome, Ok(Installed::Restart)) {
@@ -2312,16 +2502,28 @@ impl Updater<'_> {
     }
 
     /// The way back from `leaving` to `to`, with every check a way back
-    /// has, in order: this run's list (fetched from the updater's own copy
-    /// when the run read none) allows it (adjacent, not unsafe, not below a
-    /// floor: [`crate::update::may_go_back`]) with no release between the
-    /// two; no other release installed by hand, before and after the lock
-    /// on installs; config.toml put back as the release gone back to left
+    /// has: no other release installed by hand, before or after the lock
+    /// on installs. The latest verified list and the current day's floor
+    /// must still allow it ([`crate::update::may_go_back`]), with no release
+    /// between the two. Then config.toml goes back as the older release left
     /// it; then the system's way back ([`System::roll_back_config`]). The
     /// machine's [`sm::Effect::RollBack`] and the holder's Go back asked
     /// through the app go back only through here. The result, and whether
     /// config.toml went back.
     fn go_back_guarded(&mut self, to: &str, leaving: &str) -> (Result<(), String>, bool) {
+        if self.recovery_list().is_some_and(|f| self.installed_other(&f, &[leaving, to])) {
+            return (Err(sm::BY_HAND.into()), false);
+        }
+        if let Err(why) = self.sys.lock_installs(&self.log, true) {
+            self.log.line(&format!("going back without the lock on installs: {why}"));
+        }
+        self.refresh_recovery_policy();
+        let outcome = self.go_back_after_wait(to, leaving);
+        self.sys.unlock_installs();
+        outcome
+    }
+
+    fn go_back_after_wait(&mut self, to: &str, leaving: &str) -> (Result<(), String>, bool) {
         let day = u32::try_from(self.env.now() / 86_400).unwrap_or(u32::MAX);
         let recovery = self.recovery_list();
         // Installed meanwhile by hand: neither the release being
@@ -2347,54 +2549,64 @@ impl Updater<'_> {
                 Err(sm::BETWEEN.into())
             }
             Some(feed) => {
-                // The lock, waited for while another install runs
-                // (gone on without after a while, as the validator
-                // must run); then what is installed again, so an
-                // install by hand that ends while it waits is seen.
-                if let Err(why) = self.sys.lock_installs(&self.log, true) {
-                    self.log.line(&format!("going back without the lock on installs: {why}"));
-                }
-                let r = if other(self, feed) {
-                    Err(sm::BY_HAND.into())
-                } else {
-                    // The settings as the release gone back to left
-                    // them, before it starts or reads them.
-                    match self.config_back(to, feed) {
-                        Err(e) if e == CANT_PUT_BACK => Err(sm::SETTINGS_CHANGED.into()),
-                        Err(e) => Err(format!("config.toml couldn't be put back ({e})")),
-                        Ok(plan) => {
-                            settings_back = plan.is_some();
-                            let expect = [leaving, to];
-                            let still = || !installed_other(self.sys, feed, &expect);
-                            let ctx = Ctx { data: self.data, own: &self.own, feed, log: &self.log, still: &still };
-                            let config = plan.as_ref().map(|p| (p.kept.as_slice(), p.owner));
-                            let r = self.sys.roll_back_config(&ctx, to, config);
-                            // Not gone back, and the kept settings
-                            // still in place: back as they were, for
-                            // the newer release or one the holder
-                            // installed meanwhile. Never over the
-                            // older one.
-                            if let (Err(e), Some(b)) = (&r, &plan) {
-                                let now = read_node_file(self.data.root(), &self.data.config(), CONFIG_MAX).ok();
-                                if e != sm::RESTART_TO_GO_BACK
-                                    && !self.installed_is(feed, to)
-                                    && now.as_deref() == Some(b.kept.as_slice())
-                                {
-                                    if let Some(bytes) = &b.now {
-                                        let undone = self.sys.put_config(self.data.root(), bytes, b.owner);
-                                        self.log.line(&format!(
-                                            "the way back failed; config.toml as it was before it: {}",
-                                            if undone.is_ok() { "written back" } else { "couldn't be written back" }
-                                        ));
-                                    }
+                // The settings as the release gone back to left
+                // them, before it starts or reads them.
+                match self.config_back(to, feed) {
+                    Err(e) if e == CANT_PUT_BACK => Err(sm::SETTINGS_CHANGED.into()),
+                    Err(e) => Err(format!("config.toml couldn't be put back ({e})")),
+                    Ok(plan) => {
+                        settings_back = plan.is_some();
+                        let expect = [leaving, to];
+                        let still = || !installed_other(self.sys, feed, &expect);
+                        let check = |v: &str| {
+                            let action = if v == leaving { Launch::Restore } else { Launch::GoBack(leaving) };
+                            self.launch(feed, v, action)
+                        };
+                        let ctx = Ctx {
+                            data: self.data,
+                            own: &self.own,
+                            feed,
+                            log: &self.log,
+                            still: &still,
+                            check_launch: &check,
+                        };
+                        let config = plan.as_ref().map(|p| (p.kept.as_slice(), p.owner));
+                        let r = self.sys.roll_back_config(&ctx, to, config);
+                        // Not gone back, and the kept settings
+                        // still in place: back as they were, for
+                        // the newer release or one the holder
+                        // installed meanwhile. Never over the
+                        // older one.
+                        if let (Err(e), Some(b)) = (&r, &plan) {
+                            let now = read_node_file(self.data.root(), &self.data.config(), CONFIG_MAX).ok();
+                            if e != sm::RESTART_TO_GO_BACK
+                                && !self.installed_is(feed, to)
+                                && now.as_deref() == Some(b.kept.as_slice())
+                            {
+                                if let Some(bytes) = &b.now {
+                                    let undone = self.sys.put_config(self.data.root(), bytes, b.owner);
+                                    self.log.line(&format!(
+                                        "the way back failed; config.toml as it was before it: {}",
+                                        if undone.is_ok() { "written back" } else { "couldn't be written back" }
+                                    ));
                                 }
                             }
-                            r
                         }
+                        if let Err(e) = &r {
+                            if self.sys.install() == Install::Windows
+                                && e != sm::RESTART_TO_GO_BACK
+                                && e != sm::BY_HAND
+                                && e != sm::FILE_LEFT
+                                && e != sm::NO_INSTALLER_KEPT
+                                && !self.installed_is(feed, leaving)
+                            {
+                                self.log.line(&format!("Going back to {to} failed ({e}). {}", sm::REPAIR_NOW));
+                                return (Err(sm::REPAIR_NOW.into()), settings_back);
+                            }
+                        }
+                        r
                     }
-                };
-                self.sys.unlock_installs();
-                r
+                }
             }
             None => Err("no recent release list at the last verified number or above".into()),
         };
@@ -2519,6 +2731,7 @@ impl Updater<'_> {
             Err(e) if e == sm::NO_INSTALLER_KEPT => (sm::Outcome::Failed, asked_back_cant_line(&to, &leaving)),
             Err(e) if e == sm::BY_HAND => (sm::Outcome::Failed, asked_back_refused_line(&to, e)),
             Err(e) if e == sm::FILE_LEFT => (sm::Outcome::Failed, sm::file_left_line(&to, &leaving)),
+            Err(e) if e == sm::REPAIR_NOW => (sm::Outcome::Failed, sm::REPAIR_NOW.into()),
             Err(e) => (sm::Outcome::Failed, asked_back_failed_line(&to, &leaving, e)),
         };
         self.asked_result(o, &to, &leaving, line);
@@ -2741,7 +2954,14 @@ impl Updater<'_> {
     /// no such way back.
     fn back_offer(&mut self) -> (Option<String>, Option<install::BackWaits>) {
         let (Some(feed), Some(installed)) = (self.feed.clone(), self.installed.clone()) else { return (None, None) };
-        let ctx = Ctx { data: self.data, own: &self.own, feed: &feed, log: &self.log, still: &|| true };
+        let ctx = Ctx {
+            data: self.data,
+            own: &self.own,
+            feed: &feed,
+            log: &self.log,
+            still: &|| true,
+            check_launch: &no_launch,
+        };
         let Some(to) = self.sys.back_ready(&ctx, &installed) else { return (None, None) };
         let now = self.env.now();
         // A permanent refusal takes precedence over a temporary wait.
@@ -2767,7 +2987,7 @@ impl Updater<'_> {
         if !self.remember_repair() {
             return None;
         }
-        let mut f = self.facts();
+        let mut f = self.facts(false);
         // A release before the updater, put back by hand (Go back to it):
         // its installer leaves the updater's schedule in place, and nothing
         // it downloads is the updater's to install. The updater takes
@@ -2789,9 +3009,10 @@ impl Updater<'_> {
         // machine reads the program again, and sees the release before
         // installed, as after any Go back by hand, and refuses the one left.
         if self.named && self.asked_back(&f.installed) {
-            f = self.facts();
+            f = self.facts(false);
         }
         self.installed = self.named.then(|| f.installed.clone());
+        self.unanswered = f.gap == Gap::Unanswered && !f.stopped;
         if self.named || matches!(self.kept.machine.phase, sm::Phase::Idle) {
             self.kept.unnamed_runs = 0;
             return Some(Event::Tick(f));
@@ -2829,21 +3050,34 @@ impl Updater<'_> {
                 self.kept.unnamed_runs = 0;
             } else if boundary {
                 self.repair_partial(&from, &to, &sha256);
-            } else if let Some(feed) = self.recovery_list().filter(|feed| {
-                let day = u32::try_from(self.env.now() / 86_400).unwrap_or(u32::MAX);
-                self.trust.allows_release(&from)
-                    && crate::update::may_go_back(feed, &from, &to, day, true)
-                    && !between(feed, &from, &to)
-            }) {
-                self.log.line(&format!("an install was cut short: {from} goes back in place"));
+            } else {
                 if let Err(why) = self.sys.lock_installs(&self.log, true) {
                     self.log.line(&format!("going back without the lock on installs: {why}"));
                 }
-                let (sys, expect) = (self.sys, [from.as_str(), to.as_str()]);
-                let still = || !installed_other(sys, &feed, &expect);
-                let ctx = Ctx { data: self.data, own: &self.own, feed: &feed, log: &self.log, still: &still };
-                if let Err(e) = self.sys.roll_back(&ctx, &from) {
-                    self.log.line(&format!("{from} couldn't be put back: {e}"));
+                self.refresh_recovery_policy();
+                if let Some(feed) = self.recovery_list().filter(|feed| {
+                    let day = u32::try_from(self.env.now() / 86_400).unwrap_or(u32::MAX);
+                    self.trust.allows_release(&from)
+                        && crate::update::may_go_back(feed, &from, &to, day, true)
+                        && !between(feed, &from, &to)
+                }) {
+                    self.log.line(&format!("an install was cut short: {from} goes back in place"));
+                    let (sys, expect) = (self.sys, [from.as_str(), to.as_str()]);
+                    let still = || !installed_other(sys, &feed, &expect);
+                    let check = |v: &str| self.launch(&feed, v, Launch::GoBack(&to));
+                    let ctx = Ctx {
+                        data: self.data,
+                        own: &self.own,
+                        feed: &feed,
+                        log: &self.log,
+                        still: &still,
+                        check_launch: &check,
+                    };
+                    if let Err(e) = self.sys.roll_back(&ctx, &from) {
+                        self.log.line(&format!("{from} couldn't be put back: {e}"));
+                    }
+                } else {
+                    self.log.line(&format!("The incomplete install can't go back to {from}. Run the current verified installer from 6529.io/validator."));
                 }
                 self.sys.unlock_installs();
             }
@@ -3007,13 +3241,59 @@ impl Updater<'_> {
         }
     }
 
+    /// Copying the installer and keeping the way back can take long enough
+    /// for the holder to switch updates off, a vote to start or the list to
+    /// change. Let a later run decide from scratch if the offer changed.
+    fn install_if_current(&mut self, copy: &Path, from: &str, plan: &Plan) -> Installed {
+        let Some(original) = self.feed.take() else {
+            return Installed::Later("the release list couldn't be read again".into());
+        };
+        let now = self.facts(true);
+        if !now.auto
+            || now.blocked.is_some()
+            || !self.named
+            || now.installed != from
+            || self.plan.as_ref() != Some(plan)
+            || self.feed.as_ref() != Some(&original)
+        {
+            // Preserve the holder's manual override even if the program
+            // changed while the way back was being kept.
+            if self.installed_other(&original, &[from]) {
+                return Installed::Later(sm::BY_HAND.into());
+            }
+            return Installed::Later("the settings, release list or download changed during the install checks".into());
+        }
+        if !now.stopped {
+            match now.gap {
+                Gap::Safe => {}
+                Gap::Wait(why) => return Installed::Later(why),
+                Gap::Unanswered if self.unanswered => {}
+                Gap::Unanswered => {
+                    return Installed::Later("the validator stopped answering during the install checks".into())
+                }
+            }
+        }
+        let still = || !self.installed_other(&original, &[from]);
+        let check = |v: &str| self.launch(&original, v, if v == from { Launch::Restore } else { Launch::Install });
+        let ctx = Ctx {
+            data: self.data,
+            own: &self.own,
+            feed: &original,
+            log: &self.log,
+            still: &still,
+            check_launch: &check,
+        };
+        self.sys.install_file(&ctx, copy, from, &plan.version)
+    }
+
     /// The install effect: the copy, its checks, the way back, the
     /// installer.
     fn install(&mut self, to: &str) -> Event {
         // A note of an earlier way back whose result never came is of no
         // use to this install's.
         let _ = self.sys.take_back_note();
-        let stopped = || stopped_on_file(self.data) == Some(true) || self.sys.left_stopped();
+        let (data, system) = (self.data, self.sys);
+        let stopped = || stopped_on_file(data) == Some(true) || system.left_stopped();
         let (Some(plan), Some(feed)) = (self.plan.clone().filter(|p| p.version == to), self.feed.as_ref()) else {
             let result = Installed::Retry("the release to install wasn't found again".into());
             return Event::Installed { now: self.now(), result, stopped: stopped(), installed: None };
@@ -3024,7 +3304,8 @@ impl Updater<'_> {
         };
         let (sys, expect) = (self.sys, [from.as_str()]);
         let still = || !installed_other(sys, feed, &expect);
-        let ctx = Ctx { data: self.data, own: &self.own, feed, log: &self.log, still: &still };
+        let ctx =
+            Ctx { data: self.data, own: &self.own, feed, log: &self.log, still: &still, check_launch: &no_launch };
         let f = &plan.file;
         self.log.line(&format!("installing {to} over {from}: {} ({} bytes, SHA-256 {})", f.name, f.size, f.sha256));
         let copied = open_node_file(self.data.root(), &plan.src)
@@ -3039,7 +3320,7 @@ impl Updater<'_> {
             Err(why) if full(&why) => Installed::Later(DISK_FULL.into()),
             // The node downloads it again; the next run takes that one.
             Err(why) => Installed::Retry(why),
-            Ok(copy) => match self.sys.check_file(&copy) {
+            Ok(copy) => match self.sys.check_release(&copy, to) {
                 Err(why) => Installed::Failed(why),
                 // No other install between the way back kept and this one.
                 Ok(()) => match self.sys.lock_installs(&self.log, false) {
@@ -3054,10 +3335,25 @@ impl Updater<'_> {
                     Ok(()) => {
                         self.kept.settings_back = None;
                         self.keep_config(&from);
+                        // Windows' first automatic update may have no earlier
+                        // Setup. Once the updater has installed a release, keep
+                        // a checked Setup for every return the list permits.
+                        let needs_setup = self.sys.install() == Install::Windows
+                            && self.kept.machine.installed_last.is_some()
+                            && plan.back == sm::Back::Yes;
                         let r = match self.sys.keep_way_back(&ctx, &from) {
-                            Err(why) if self.sys.needs_way_back() && full(&why) => {
+                            Err(why) if (self.sys.needs_way_back() || needs_setup) && full(&why) => {
                                 self.log.line(&format!("no way back to {from} ({why}): the disk is full"));
                                 Installed::Later(DISK_FULL.into())
+                            }
+                            Err(why) if needs_setup => {
+                                self.log.line(&format!("no way back to {from}: {why}"));
+                                self.skipped = Some(format!(
+                                    "The updater can't keep a checked installer of {from} to go back to. \
+                                     Install {to} by hand from 6529.io/validator or wait for the next check."
+                                ));
+                                self.skipped_for = Some(to.into());
+                                Installed::Later("the previous installer isn't available".into())
                             }
                             Err(why) if self.sys.needs_way_back() => {
                                 self.log.line(&format!("no way back to {from} ({why}): it installs at a later run"));
@@ -3065,9 +3361,9 @@ impl Updater<'_> {
                             }
                             Err(why) => {
                                 self.log.line(&format!("no way back to {from}: {why}"));
-                                self.sys.install_file(&ctx, &copy, &from, to)
+                                self.install_if_current(&copy, &from, &plan)
                             }
-                            Ok(()) => self.sys.install_file(&ctx, &copy, &from, to),
+                            Ok(()) => self.install_if_current(&copy, &from, &plan),
                         };
                         self.sys.unlock_installs();
                         r
@@ -3089,3 +3385,5 @@ impl Updater<'_> {
 
 #[cfg(test)]
 mod tests;
+#[cfg(all(test, windows))]
+mod windows_durability;

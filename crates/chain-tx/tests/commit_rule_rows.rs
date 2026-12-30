@@ -117,8 +117,8 @@ fn only_the_chain_accepts_the_joint_entry() {
     let mut es = entries();
     let daily = Schedule::new(es.clone(), NET);
     assert!(daily.check().iter().any(|e| e.contains("entry 18: invalid rights and allowances")));
-    let last = es.pop().unwrap();
-    assert_eq!(last.rule_version, 19);
+    let joint = es.split_off(18);
+    assert_eq!(joint[0].rule_version, 19);
     let prior = Schedule::new(es, NET);
     assert_eq!(prior.check(), Vec::<String>::new());
     let chain = rows();
@@ -164,6 +164,28 @@ fn payments_fit_the_same_budget_in_both_blocks() {
         let old = commit_joint::block_parts(&rows[17], block, false);
         let new = commit_joint::block_parts(&rows[18], block, false);
         assert_eq!(new, commit_joint::JointParts { free: old.free + 26, shared: old.shared + 5, ..old });
+    }
+}
+
+#[test]
+fn both_freeze_clocks_share_one_first_notice() {
+    use commit_joint::Block;
+    let rows = rows();
+    let (old, current) = (&rows[18], &rows[19]);
+    assert!(!chain_tx::actions::active(old));
+    assert!(chain_tx::actions::active(current));
+    for block in [Block::Settle, Block::Deletion] {
+        let mut expected = commit_joint::kinds(old, block);
+        // ETH_PROOF_END already covers three records for 8,700 RU.
+        assert!(expected.pool.iter().any(|i| (i.price, i.records) == (8_700, 3)));
+        expected.pool.push(ptdh::Item { price: 26_100, records: 2 });
+        assert_eq!(commit_joint::kinds(current, block), expected);
+        for opening in [false, true] {
+            let mut steps = commit_joint::block_steps(old, block, opening);
+            steps.free.push(("championNotice", 2));
+            steps.shared.push(("championNoticeHeadsAndBuckets", 4));
+            assert_eq!(commit_joint::block_steps(current, block, opening), steps);
+        }
     }
 }
 
@@ -216,7 +238,7 @@ fn each_rows_count_is_the_references_part_by_part() {
     let rows = rows();
     let summed: Vec<&Rules> = rows.iter().filter(|r| r.version < JOINT_FROM).collect();
     assert_eq!(summed.len(), REFERENCE.len(), "a row with no reference figure here");
-    assert_eq!(rows.len(), REFERENCE.len() + 7, "rows 13 to 19 the joint rows");
+    assert_eq!(rows.len(), REFERENCE.len() + 8, "rows 13 to 20 the joint rows");
     let r13 = &rows[12];
     assert_eq!((r13.version, r13.import_records_per_block, r13.award_walk_days_max), (13, 6_293, 1));
     let (total13, c13) = r13.system_commit_records();
@@ -258,6 +280,13 @@ fn each_rows_count_is_the_references_part_by_part() {
         assert_eq!(commit_joint::joint_commit_records(r19, opening), (8_055, expected));
     }
     assert!(r19.commit_rule_holds());
+    let r20 = &rows[19];
+    assert_eq!((r20.version, r20.system_commit_records().0), (20, 8_061));
+    let notices = commit_joint::JointParts { free: expected.free + 2, shared: expected.shared + 4, ..expected };
+    for opening in [false, true] {
+        assert_eq!(commit_joint::joint_commit_records(r20, opening), (8_061, notices));
+    }
+    assert!(r20.commit_rule_holds());
     for (r, want) in summed.into_iter().zip(REFERENCE) {
         let v = r.version;
         let (total, c) = r.system_commit_records();
@@ -268,7 +297,11 @@ fn each_rows_count_is_the_references_part_by_part() {
     }
     let margins: Vec<u64> = rows.iter().map(|r| ALLOWED - r.system_commit_records().0).collect();
     assert_eq!(margins[..12], [9_971, 9_971, 9_915, 9_915, 9_915, 436, 505, 505, 505, 185, 180, 100]);
-    assert_eq!(margins[12..], [15_761, 15_754, 15_754, 15_754, 15_752, 15_752, 15_721], "rows 13 to 19, jointly");
+    assert_eq!(
+        margins[12..],
+        [15_761, 15_754, 15_754, 15_754, 15_752, 15_752, 15_721, 15_715],
+        "rows 13 to 20, jointly"
+    );
     assert_eq!(rows[9].version, QUEUE_OWN_RULE_VERSION);
 }
 

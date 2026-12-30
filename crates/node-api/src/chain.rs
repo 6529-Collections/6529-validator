@@ -16,6 +16,7 @@
 //! | `GET /api/v1/address/{address}` | [`AddressView`] |
 //! | `POST /api/v1/transfers/draft` | [`TransferDraftRequest`] in, [`TransferDraft`] out |
 //! | `POST /api/v1/transfers` | [`SignedDraft`] in, [`Submitted`] out, or 409 with [`Refusal`] |
+//! | `POST /api/v1/chain/storage-offer` | [`StorageOffer`] in, [`StorageQueued`] out, local and opt-in only |
 //! | `GET /api/v1/chain/me` | [`ChainMe`] |
 //! | `GET /api/v1/chain/authorization?wallet=A` | [`AuthorizationView`] |
 //! | `POST /api/v1/chain/authorization/draft` | [`AuthorizationDraftRequest`] in, [`AuthorizationDraft`] out |
@@ -63,9 +64,11 @@ use serde::{Deserialize, Serialize, Serializer};
 pub mod approval_prove;
 pub mod days;
 pub mod eth_prove;
+pub mod evidence;
 pub mod explorer;
 pub use days::*;
 pub use eth_prove::*;
+pub use evidence::*;
 pub use explorer::*;
 
 /// An amount of the chain's currency in base units, as a decimal string.
@@ -1342,6 +1345,33 @@ pub struct Submitted {
     pub id: String,
 }
 
+/// One local storage offer for this computer's next primary proposal.
+/// On a loopback listener, start the node with `VALIDATOR_STORAGE_OFFERS=1`.
+/// Use the ordinary write authorization. Send the pair after the current
+/// slot's vote deadline and before the next slot's two-second lead time.
+/// A queue answer promises neither a block nor a charge.
+/// The fee is the signed upper bound in base units, as a decimal string.
+/// The four byte strings are 0x-prefixed lower-case hex.
+#[derive(Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct StorageOffer {
+    pub slot: u64,
+    pub parent_root: String,
+    pub tx_id: String,
+    pub max_fee: String,
+    pub signed_tx: String,
+    pub attachment: String,
+}
+
+/// A queued pair is not a receipt. It expires with this slot, even if
+/// the proposing key is elsewhere or another transaction takes priority.
+#[derive(Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StorageQueued {
+    pub slot: u64,
+    pub queued_tx_id: String,
+}
+
 /// `GET /api/v1/chain/authorization`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AuthorizationView {
@@ -2211,14 +2241,124 @@ pub struct ChainRosterKey {
     pub first: bool,
 }
 
+/// One to four distinct native state keys, in the caller's order.
+/// The local client and server use the same bounds before asking the engine.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct FinalizedKeys(Vec<String>);
+
+impl FinalizedKeys {
+    pub const MAX: usize = 4;
+
+    /// A state key has 2 to 128 bytes. Normalize hex digits before checking
+    /// for duplicates or sending a key in a query.
+    pub fn parse<'a>(keys: impl IntoIterator<Item = &'a str>) -> Option<Self> {
+        let mut out = Vec::new();
+        for key in keys {
+            let digits = key.strip_prefix("0x")?;
+            if out.len() == Self::MAX
+                || !(4..=256).contains(&digits.len())
+                || !digits.len().is_multiple_of(2)
+                || !digits.bytes().all(|b| b.is_ascii_hexdigit())
+            {
+                return None;
+            }
+            let key = key.to_ascii_lowercase();
+            if out.contains(&key) {
+                return None;
+            }
+            out.push(key);
+        }
+        (!out.is_empty()).then_some(Self(out))
+    }
+
+    pub fn keys(&self) -> &[String] {
+        &self.0
+    }
+}
+
+/// A StateProof v1 for exactly this key. A proof of absence has
+/// `member = false`. A missing proof makes the entire read unavailable.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct FinalizedProof {
+    pub key: String,
+    pub member: bool,
+    pub state_proof: String,
+}
+
+/// The same checkpoint bytes as the record-only read, with all requested
+/// proofs at its block root and in request order.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FinalizedBundle {
+    pub record: String,
+    pub proofs: Vec<FinalizedProof>,
+}
+
+/// One ascending page of CE blocks. Heights above the record are tentative.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct EvidenceBlocks {
+    pub record: String,
+    pub tip_height: u64,
+    pub tip_root: String,
+    pub blocks: Vec<String>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EvidenceRange {
+    from: u64,
+    limit: u64,
+}
+
+impl EvidenceRange {
+    pub fn parse(from: &str, limit: &str) -> Option<Self> {
+        let number = |s: &str| {
+            if s.len() > 20 || !s.bytes().all(|b| b.is_ascii_digit()) {
+                return None;
+            }
+            s.parse::<u64>().ok()
+        };
+        let (from, limit) = (number(from)?, number(limit)?);
+        if from == 0 || !(1..=16).contains(&limit) {
+            return None;
+        }
+        from.checked_add(limit - 1)?;
+        Some(Self { from, limit })
+    }
+
+    pub fn bounds(self) -> (u64, u64) {
+        (self.from, self.limit)
+    }
+}
+
 /// What the local API's chain routes call. The chain engine implements it
-/// over the snapshot it rebuilds after each pass, so reads never wait on
-/// the engine; the fake node implements it for the page's own tests.
-/// Writes go to the engine's command queue and answer within 2 s, or
+/// over the snapshot it rebuilds after each pass. The fake node implements
+/// it for the page's own tests. Writes and reads that need the engine's
+/// store go to its command queue and answer within 2 s, or
 /// give [`ChainApiError::Unavailable`].
 pub trait ChainApi: Send + Sync {
     /// `GET /api/v1/chain`.
     fn chain(&self) -> ChainView;
+    /// `GET /api/v1/chain/finalized-record`: a local checkpoint as
+    /// 0x-prefixed hex. Available only on an opted-in loopback listener
+    /// with the same authorization as a private document read.
+    fn finalized_record(&self) -> Result<String, ChainApiError> {
+        Err(ChainApiError::NotFound)
+    }
+    /// Selected signed blocks on the same opt-in loopback reader.
+    fn evidence_blocks(&self, _range: EvidenceRange) -> Result<EvidenceBlocks, ChainApiError> {
+        Err(ChainApiError::NotFound)
+    }
+    /// Open one selected block by height and root. The same private
+    /// loopback reader serves both this and the signed block pages.
+    fn evidence_state(&self, _at: &EvidenceAt) -> Result<EvidenceState, EvidenceError> {
+        Err(EvidenceError::Disabled)
+    }
+    /// The same opt-in local read with one `key` parameter per state key.
+    fn finalized_proofs(&self, _keys: &FinalizedKeys) -> Result<FinalizedBundle, ChainApiError> {
+        Err(ChainApiError::NotFound)
+    }
     /// `GET /api/v1/awards`.
     fn awards(&self) -> Result<AwardsView, ChainApiError>;
     /// `GET /api/v1/awards/days?from&to`: at most 64 days, newest first.
@@ -2261,6 +2401,10 @@ pub trait ChainApi: Send + Sync {
     fn draft_transfer(&self, request: TransferDraftRequest) -> Result<TransferDraft, ChainApiError>;
     /// `POST /api/v1/transfers`.
     fn submit_transfer(&self, signed: SignedDraft) -> Result<Submitted, ChainApiError>;
+    /// `POST /api/v1/chain/storage-offer` on an opted-in local node only.
+    fn offer_storage(&self, _offer: StorageOffer) -> Result<StorageQueued, ChainApiError> {
+        Err(ChainApiError::NotFound)
+    }
     /// `GET /api/v1/chain/me`.
     fn me(&self) -> Result<ChainMe, ChainApiError>;
     /// `GET /api/v1/chain/authorization?wallet`.
@@ -2367,6 +2511,19 @@ pub trait ChainApi: Send + Sync {
     /// the Network page reads as its own list only, said as such.
     fn roster(&self) -> Result<ChainRoster, ChainApiError> {
         Err(ChainApiError::NotFound)
+    }
+}
+
+#[test]
+fn finalized_keys_are_bounded_distinct_and_ordered() {
+    let max = format!("0x{}", "ab".repeat(128));
+    let keys = FinalizedKeys::parse(["0xFFFF", "0x0000", &max, "0xabCD"]).unwrap();
+    assert_eq!(keys.keys(), &["0xffff", "0x0000", &max, "0xabcd"]);
+    assert!(FinalizedKeys::parse([]).is_none());
+    assert!(FinalizedKeys::parse(["0xeeee", "0xeeEE"]).is_none());
+    assert!(FinalizedKeys::parse(["0x0102", "0x0103", "0x0104", "0x0105", "0x0106"]).is_none());
+    for bad in ["", "0x", "0x00", "0x0f123", "0x01xz", "aabb", "0x00&1", &format!("{max}ab")] {
+        assert!(FinalizedKeys::parse([bad]).is_none());
     }
 }
 

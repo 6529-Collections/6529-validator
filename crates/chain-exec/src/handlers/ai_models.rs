@@ -2,8 +2,8 @@
 //! list, its part A (docs/chain-transactions-a.md). The wallet
 //! of an address account signs each, principal zero; the signer is that
 //! account, its address word the header's `keyId`. Step 6 has checked the
-//! bodies (chain-tx `ai_models`), and step 6 refused every AuditRef: rule
-//! version 12 takes none (check 15).
+//! bodies (chain-tx `ai_models`). Rule version 12 refuses every AuditRef
+//! at step 6 (check 15).
 //!
 //! | Operation | # | Check, in order | On failure |
 //! | --- | ---: | --- | --- |
@@ -16,6 +16,8 @@
 //!
 //! Part D's check of an AuditRef's proof kinds (0x3005) and the ProofKind
 //! records it reads come with 6529 AI's proved-class row.
+//! A schedule may authorize the existing integer panel for field 16.
+//! Listing its reference creates no verifier or deposit.
 //!
 //! **Effects.** MODEL_REGISTER: `ModelEntry[modelId]` = (the signer's
 //! address word, REGISTERED, the body's sixteen fields, the block's time,
@@ -61,6 +63,12 @@ pub fn register(s: &mut dyn StateWrite, cx: &Cx<'_>, o: &ModelRegister) -> Resul
         }
         if typed::get::<ModelEntry, _>(&*s, &bk)?.status != status::REGISTERED {
             return Err(Fail::field(codes::TARGET_INACTIVE, 14));
+        }
+    }
+    if !o.audit_ref.is_empty() {
+        use chain_tx::actions::model_panel;
+        if cx.header.rule_version != cx.params.rules.version || !model_panel::accepts(o, &cx.params.rules) {
+            return Err(Fail::field(model_panel::PROOF_KIND, 16));
         }
     }
     let w = cx.header.key_id;
@@ -146,6 +154,50 @@ mod tests {
 
     fn fail(code: u16, field: u32, item: u32) -> Result<(), Fail> {
         Err(Fail::Rule(Reject::field(code, field, item)))
+    }
+
+    #[test]
+    fn only_the_registered_panel_can_list_an_audit_reference() {
+        use chain_tx::actions::{self, model_panel};
+        let mut s = State::new();
+        let mut o = body(1);
+        o.audit_ref.push(am::AuditRef {
+            int_files_root: [1; 32],
+            int_spec_sha256: [2; 32],
+            intref_build: [3; 32],
+            commit_scheme: 1,
+            prover_config_root: [4; 32],
+            max_context: 256,
+            decode_modes: 1,
+            proof_kinds: vec![1],
+        });
+        let panel = Params::lone(model_panel::calendar().rules_at(u64::MAX).unwrap().clone());
+        let h = TxHeader {
+            rule_version: panel.rules.version,
+            key_type: 1,
+            key_id: address_word(&[1; 20]),
+            fee_mode: 3,
+            ..Default::default()
+        };
+        let signer = Signer::PreIdentity { address: [1; 20] };
+        let refused = fail(model_panel::PROOF_KIND, 16, 0);
+        let before = s.roots();
+        let mut unlisted = Params::lone(actions::rules(&actions::clock_genesis()));
+        for limit in [0, 1] {
+            unlisted.rules.audit_ref_max = limit;
+            assert_eq!(register(&mut s, &cx(&h, &signer, &unlisted), &o), refused);
+            assert_eq!(s.roots(), before);
+        }
+        let old = TxHeader { rule_version: h.rule_version - 1, ..h.clone() };
+        assert_eq!(register(&mut s, &cx(&old, &signer, &panel), &o), refused);
+        assert_eq!(s.roots(), before);
+        let context = cx(&h, &signer, &panel);
+        o.audit_ref[0].proof_kinds = vec![2];
+        assert_eq!(register(&mut s, &context, &o), refused);
+        assert_eq!(s.roots(), before);
+        o.audit_ref[0].proof_kinds = vec![1];
+        register(&mut s, &context, &o).unwrap();
+        assert_eq!(entry(&s, &o).body(), o);
     }
 
     /// A first registration writes the entry and its number; another account

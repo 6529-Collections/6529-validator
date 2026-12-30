@@ -1,3 +1,4 @@
+import { tr } from "./language.js";
 // The identity page's first section, who this is: its banner and picture,
 // its name and level, its classification, a few words and its details,
 // since when it is on the chain, the ways to change them, and the level
@@ -95,7 +96,7 @@ export function tdhChange(lv, a) {
 // knows it, with SUBLINE_DOT between them.
 export const SUBLINE_DOT = "•";
 export const chainSince = (ms) => `On the chain since ${dateWords(ms)}`;
-export const validatorSinceWords = (day) => `Validator on record since ${dateWords(Number(day) * DAY_MS)}`;
+export const validatorSinceWords = (day) => tr`Validator on record since ${dateWords(Number(day) * DAY_MS)}`;
 // The picture carries no validator mark, as 6529.io's picture carries
 // none; the ring keeps its dots and "This validator".
 export const PFP_MARK = false;
@@ -268,14 +269,14 @@ function detailsList(ctx, rows) {
   const item = (r) => {
     const name = rowName(r);
     return h("li", h("span.idp-dname", name),
-      r.shown.state === "reading" ? h("span.cap", "Checking…") : h("span.idp-dval", detailValue(r)),
+      r.shown.state === "reading" ? h("span.cap", tr("Checking…")) : h("span.idp-dval", detailValue(r)),
       // the document's own rows change with the document, which has no screen yet
       edit && !r.fromDoc ? h("span.idp-dacts",
-        r.t && !r.walletOnly ? h("button.idwact.quiet", { type: "button", "aria-label": `Change ${name}`, onclick: () => go(DETAIL_PATH, r) }, "Change") : null,
-        h("button.idwact.quiet", { type: "button", "aria-label": `Remove ${name}`, onclick: () => go(DETAIL_REMOVE_PATH, r) }, "Remove")) : null);
+        r.t && !r.walletOnly ? h("button.idwact.quiet", { type: "button", "aria-label": tr`Change ${name}`, onclick: () => go(DETAIL_PATH, r) }, tr("Change")) : null,
+        h("button.idwact.quiet", { type: "button", "aria-label": tr`Remove ${name}`, onclick: () => go(DETAIL_REMOVE_PATH, r) }, tr("Remove"))) : null);
   };
   // grouped as 6529.io groups them, Other last
-  const groups = [...D.GROUPS, { key: null, label: "Other" }].map((g) => ({ g, list: list.filter((r) => r.group === g.key) })).filter((x) => x.list.length);
+  const groups = [...D.GROUPS, { key: null, label: tr("Other") }].map((g) => ({ g, list: list.filter((r) => r.group === g.key) })).filter((x) => x.list.length);
   // a group's heading only where it gathers two or more ("About" over one
   // About says nothing)
   return groups.map(({ g, list: l }) => [l.length > 1 ? h("h3.idgrouph.idp-group", g.label) : null, h("ul.idp-details", l.map(item))]);
@@ -303,11 +304,11 @@ function walletSummary(id, me, lvl, runs) {
       active ? h("span.idp-orbit", Array.from({ length: Math.min(runs.count, 8) }, () => h("i"))) : null);
   });
   const count = runsWords(runs);
-  const roles = [wallets.some((w) => same(w, id.primary)) ? h("span.prim", "Primary") : null,
-    wallets.some((w) => same(w, me)) ? h("span.mine", "This validator") : null];
+  const roles = [wallets.some((w) => same(w, id.primary)) ? h("span.prim", tr("Primary")) : null,
+    wallets.some((w) => same(w, me)) ? h("span.mine", tr("This validator")) : null];
   return h("details.idp-walletmap", { "data-key": "idp-walletmap" },
     h("summary",
-      h("span.idp-walletline", h("span.idp-hub", h("span.vh", "Level "), lvl == null ? "–" : String(lvl)),
+      h("span.idp-walletline", h("span.idp-hub", h("span.vh", tr("Level ")), lvl == null ? "–" : String(lvl)),
         h(`span.idp-beads${wallets.length > 6 ? ".dense" : ""}`, { "aria-hidden": "true" }, beads),
         h("span.idp-tally", plural(wallets.length, "wallet"), count ? [" · ", count] : null)),
       roles.some(Boolean) ? h("span.idp-roles", roles) : null),
@@ -317,14 +318,14 @@ function walletSummary(id, me, lvl, runs) {
 function walletTree(id, me, lvl, runs) {
   const rows = (id.wallets || []).map((w) => {
     const prim = same(w, id.primary), mine = same(w, me);
-    const tags = [prim ? h("span.idt-tag", "Primary") : null, mine ? h("span.idt-tag.mine", "This validator") : null].filter(Boolean);
+    const tags = [prim ? h("span.idt-tag", tr("Primary")) : null, mine ? h("span.idt-tag.mine", tr("This validator")) : null].filter(Boolean);
     const runsHere = runs && runs.count > 0 && same(w, runs.wallet);
     const sats = runsHere ? h("span.idt-sats", { "aria-hidden": "true" }, Array.from({ length: Math.min(runs.count, 8) }, () => h("i"))) : null;
     return h(`li${runsHere ? ".runs" : ""}`, h("i", { class: `idt-node${prim ? " prim" : ""}${mine ? " mine" : ""}` }),
       h("span.idt-main", h("span.idt-addr", h("span.mono", shortAddr(w)), runsHere ? validatorMark("vmark-row") : null, sats), tags.length ? h("span.idt-tags", tags) : null));
   });
-  return h("div.idtree", h("div.idt-top", h("div.idt-hubcol", h("div.idt-hub", { "aria-label": `level ${lvl == null ? "not known yet" : lvl}` }, h("b", lvl == null ? "–" : String(lvl)), h("span", "Level")), rows.length ? h("span.idt-stem") : null)),
-    rows.length ? h("div.idt-branch", h("ul", { "aria-label": "Wallets" }, rows)) : null);
+  return h("div.idtree", h("div.idt-top", h("div.idt-hubcol", h("div.idt-hub", { "aria-label": `level ${lvl == null ? "not known yet" : lvl}` }, h("b", lvl == null ? "–" : String(lvl)), h("span", tr("Level"))), rows.length ? h("span.idt-stem") : null)),
+    rows.length ? h("div.idt-branch", h("ul", { "aria-label": tr("Wallets") }, rows)) : null);
 }
 
 // What needs you, beside the name: each item in a few words and its one
@@ -450,19 +451,19 @@ export function render(ctx, data) {
   let handleAct = null;
   if (ctx.mine && ctx.can) {
     const why = claimWhy(claimOf(ctx.S, ctx.A, id));
-    handleAct = why ? (id.handle ? null : h("span.cap", LATER_HANDLE)) : h("a", { href: "/identity/handle", "data-nav": "" }, id.handle ? "Change your handle" : "Claim a handle");
+    handleAct = why ? (id.handle ? null : h("span.cap", LATER_HANDLE)) : h("a", { href: "/identity/handle", "data-nav": "" }, id.handle ? tr("Change your handle") : tr("Claim a handle"));
   }
   // Keep giving up a handle inside its owner's controls.
   const release = ctx.mine && ctx.can && id.handle && opsOpen(ctx.S, EXTRAS_OP);
   const manage = release ? h("details.idp-manage", { "data-key": "idp-manage" },
-    h("summary", "Manage handle"), handleAct,
-    h("a.idp-quiet", { href: RELEASE_PATH, "data-nav": "" }, "Release your handle")) : handleAct;
-  const acts = h("div.idp-acts", manage, h("a", { href: accountPath(id.principalId), "data-nav": "" }, "Its page on Chain"));
+    h("summary", tr("Manage handle")), handleAct,
+    h("a.idp-quiet", { href: RELEASE_PATH, "data-nav": "" }, tr("Release your handle"))) : handleAct;
+  const acts = h("div.idp-acts", manage, h("a", { href: accountPath(id.principalId), "data-nav": "" }, tr("Its page on Chain")));
   const mini = needsMini(ctx);
   // on a phone the card that holds them is under the ring: one line here
   // says how many things need you and goes to it (shown under 760 px)
   const needN = Array.isArray(ctx.needs) ? ctx.needs.length : 0;
-  const jump = mini && needN ? h("p.idp-needsjump", h("a", { href: "#idp-needs" }, `${needN} ${needN === 1 ? "thing needs" : "things need"} you`)) : null;
+  const jump = mini && needN ? h("p.idp-needsjump", h("a", { href: "#idp-needs" }, tr`${needN} ${needN === 1 ? "thing needs" : "things need"} you`)) : null;
   // the figures, as 6529.io's header has them: one row under the name, TDH
   // with the day's change, NIC and REP with their raters (REP's counted as
   // people, idstanding.js; no line while its pages are read)
@@ -508,10 +509,10 @@ export function render(ctx, data) {
     // the picture (PFP_MARK: no validator mark on it)
     h("div.idp-pfpbox", h("div.idp-pfp", look.picture.src ? h("img.idp-pfpimg", { src: look.picture.src, alt: "", width: "128", height: "128", decoding: "async" }) : twoColours("idp-pfpsvg", id.principalId, look.picture.colours, 100, 100)), runs && PFP_MARK ? validatorMark("vmark-pfp") : null),
     h("div.idp-name",
-      id.status && id.status !== "active" ? h("span.tag.idp-status", STATUS[id.status] || "Not active") : null,
+      id.status && id.status !== "active" ? h("span.tag.idp-status", STATUS[id.status] || tr("Not active")) : null,
       // the marks beside the name, outside the heading, so its name is the
       // handle and the level alone
-      h("div.idp-nameline", h("h1.h1.idp-h1", { "data-answer": "" }, h("span.idp-handle", name), h(`span.idp-level.idp-levelc${band}`, { title: `Level ${lvl == null ? "not known yet" : lvl}`, "aria-label": `Level ${lvl == null ? "not known yet" : lvl}` }, h("span.idp-lw.vh", "Level "), lvl == null ? "–" : String(lvl)),
+      h("div.idp-nameline", h("h1.h1.idp-h1", { "data-answer": "" }, h("span.idp-handle", name), h(`span.idp-level.idp-levelc${band}`, { title: tr`Level ${lvl == null ? "not known yet" : lvl}`, "aria-label": tr`Level ${lvl == null ? "not known yet" : lvl}` }, h("span.idp-lw.vh", tr("Level ")), lvl == null ? "–" : String(lvl)),
         ), h("span.idp-marks", nicMark(id), isAi(f) ? robotMark() : null)),
       subline,
       stats,
@@ -527,40 +528,40 @@ export function render(ctx, data) {
   // another identity's website is in its header alone; on your own page it
   // is here too, with its Change
   const webText = websiteText(signed);
-  const web = webText && !hasWeb && ctx.mine ? h("p.idp-web", h("span.idp-dname", "Website"), h("span.idsttext", webText),
-    webEdit ? h("span.idp-dacts", h("a.idwact.quiet", { href: DETAIL_PATH, "data-nav": "" }, "Change")) : null) : null;
+  const web = webText && !hasWeb && ctx.mine ? h("p.idp-web", h("span.idp-dname", tr("Website")), h("span.idsttext", webText),
+    webEdit ? h("span.idp-dacts", h("a.idwact.quiet", { href: DETAIL_PATH, "data-nav": "" }, tr("Change"))) : null) : null;
   // the details: the chain's, then the document's statements it doesn't say
   // already, each as the document has it (a Website statement too)
   const extra = docExtra(rows, f);
   const list = rows || extra.length ? detailsList(ctx, [...(rows || []), ...extra]) : null;
   // all 64 places taken: no Add, and the line that says so
   const full = ctx.mine && rows && D.freeSlot(rows, pendingSlots(ctx.S, id.principalId, ctx.now)) === null;
-  const edit = ctx.mine && ctx.can && open && !full ? btn(rows && rows.length ? "Edit your details" : "Add a detail", { href: DETAIL_PATH, cls: "btn-sm btn-ghost" }) : null;
+  const edit = ctx.mine && ctx.can && open && !full ? btn(rows && rows.length ? tr("Edit your details") : tr("Add a detail"), { href: DETAIL_PATH, cls: "btn-sm btn-ghost" }) : null;
   // your own page: the chain's list as it is read, none yet, or full; the
   // note on where the words are kept. Another identity's: its details where
   // this computer holds their words, else coming
   const state = ctx.mine && open ? (rows === null ? h("p.cap.m0", DETAILS_READING) : !rows.length && !web ? h("p.cap.m0", DETAILS_NONE) : null) : null;
   // another identity's, where this computer holds none of the words: the
   // same reason as your own page gives, said once, and the sharing as coming
-  const body = list || web || state ? [web, list, state] : !ctx.mine && (rows && rows.length || (id.profile && id.profile.docCid)) ? null : coming("Statements and links");
+  const body = list || web || state ? [web, list, state] : !ctx.mine && (rows && rows.length || (id.profile && id.profile.docCid)) ? null : coming(tr("Statements and links"));
   // the details shown: all of yours; of another identity, those whose words this computer holds
   const count = (rows ? (ctx.mine ? rows.length : rows.filter((r) => r.shown && r.shown.state === "ok").length) : 0) + extra.length + (web ? 1 : 0);
   const names = [...(web ? ["Website"] : []), ...[...(rows || []), ...extra].filter((r) => ctx.mine || (r.shown && r.shown.state === "ok")).map(rowName)];
   const phone = typeof window !== "undefined" && window.matchMedia ? window.matchMedia("(max-width: 760px)").matches : false;
   const words = h("div.idp-words",
     // what this computer doesn't hold yet shows as coming, never left out
-    f ? null : ctx.mine ? coming("Classification") : null,
+    f ? null : ctx.mine ? coming(tr("Classification")) : null,
     // on a phone the details fold behind one row, so what follows comes up;
     // with nothing to show (another identity's, none held here) no row, only
     // its Coming soon entry
     !(list || web || state || edit) ? body
       : h("details.idp-dfold.card.idp-card", { "data-key": "idp-details", open: phone ? null : "" },
         // closed, it reads as the list it holds: the details' own names
-        h("summary", h("span", names.length ? names.join(", ") : "Details"), h("span.idp-chev", { "aria-hidden": "true" }, "▸")),
+        h("summary", h("span", names.length ? names.join(", ") : tr("Details")), h("span.idp-chev", { "aria-hidden": "true" }, "▸")),
         body,
         full ? h("p.cap.m0", DETAILS_FULL) : null,
         ctx.mine && rows && rows.length ? h("p.cap.idp-dnote", DETAILS_NOTE) : null,
-        webEdit && web ? coming("Remove a website link") : null,
+        webEdit && web ? coming(tr("Remove a website link")) : null,
         edit ? h("div.btns.idp-edit", edit) : null),
     ctx.mine ? coming(COMING_PICTURE) : null);
   // the ring in its narrower drawing (as a change's page draws it), beside
@@ -580,10 +581,10 @@ export function render(ctx, data) {
   // wallets: left out
   const moneyFailed = data.account !== undefined && isFailed(data.account);
   const facts = h("dl.idfacts.idp-facts",
-    moneyFailed ? null : h("div.idp-balance", h("dt", "Wallets"), h("dd.idp-count", held === null ? walletsCount : `${amount(held.toString())} ${ctx.cur} across ${walletsCount}`)),
-    cap != null && n > cap ? h("div", h("dt", "Wallet limit"), h("dd", overLimit(n, cap))) : null,
+    moneyFailed ? null : h("div.idp-balance", h("dt", tr("Wallets")), h("dd.idp-count", held === null ? walletsCount : tr`${amount(held.toString())} ${ctx.cur} across ${walletsCount}`)),
+    cap != null && n > cap ? h("div", h("dt", tr("Wallet limit")), h("dd", overLimit(n, cap))) : null,
     // before rule version 7 an identity pays its fees from its own balance
-    ctx.mine && ctx.chain && !rulesV7(ctx.chain) && ctx.idv && ctx.idv.balance ? h("div.idbal", h("dt", "Balance for fees"), h("dd", amount(ctx.idv.balance.available), h("small", ` ${ctx.cur}`))) : null);
+    ctx.mine && ctx.chain && !rulesV7(ctx.chain) && ctx.idv && ctx.idv.balance ? h("div.idbal", h("dt", tr("Balance for fees")), h("dd", amount(ctx.idv.balance.available), h("small", ` ${ctx.cur}`))) : null);
   // the ring in the header's right column, drawn to that column's width; the
   // wallet that stands for the identity carries the validator mark
   const fig = ringFigure(id, ctx.me, lvl, { handle: null, W: RING_W, runs: runs ? { ...runs, mark: markGlyph, name: MARK_NAME } : null });
@@ -602,7 +603,7 @@ export const RING_W = 520;
 // measured, and More goes where the words fit.
 function bioFold(bio) {
   const text = h("span.idp-biotext", bio);
-  const el = h("details.idp-bio.idp-biofold", { "data-key": "idp-bio" }, h("summary", text, h("span.idp-biomore", { "aria-hidden": "true" }, "More")));
+  const el = h("details.idp-bio.idp-biofold", { "data-key": "idp-bio" }, h("summary", text, h("span.idp-biomore", { "aria-hidden": "true" }, tr("More"))));
   watchBio(text, () => { if (!el.open && text.clientWidth > 0) el.classList.toggle("fits", text.scrollWidth <= text.clientWidth); });
   return el;
 }

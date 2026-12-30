@@ -1,3 +1,4 @@
+import { tr } from "./language.js";
 // The 6529 chain on the validator's page (rc.16): amounts, the vesting
 // rule, and the checks every draft passes before a wallet sees it.
 // Awards, Send and the chain authorization build on this module. Nothing
@@ -59,18 +60,18 @@ export function feeAmount(s, most = false) {
 // Returns { units } or { problem } with the words the field shows.
 export function parseAmount(text) {
   const raw = String(text == null ? "" : text).trim();
-  if (raw === "") return { problem: "Enter an amount." };
+  if (raw === "") return { problem: tr("Enter an amount.") };
   const [whole, ...rest] = raw.split(".");
-  if (rest.some((x) => x.includes(","))) return { problem: "An amount is digits, with a point for decimals." };
+  if (rest.some((x) => x.includes(","))) return { problem: tr("An amount is digits, with a point for decimals.") };
   // thousands commas, in the whole part only, each before three digits
-  if (whole.includes(",") && !/^\d{1,3}(,\d{3})+$/.test(whole)) return { problem: "An amount is digits, with a point for decimals." };
+  if (whole.includes(",") && !/^\d{1,3}(,\d{3})+$/.test(whole)) return { problem: tr("An amount is digits, with a point for decimals.") };
   const t = [whole.replace(/,/g, ""), ...rest].join(".");
   const m = /^(\d*)(?:\.(\d*))?$/.exec(t);
-  if (!m || (m[1] === "" && (m[2] === undefined || m[2] === ""))) return { problem: "An amount is digits, with a point for decimals." };
+  if (!m || (m[1] === "" && (m[2] === undefined || m[2] === ""))) return { problem: tr("An amount is digits, with a point for decimals.") };
   const frac = m[2] || "";
   if (frac.length > 18) return { problem: "At most 18 decimal places." };
   const v = BigInt(m[1] || "0") * BASE + BigInt((frac + "0".repeat(18)).slice(0, 18) || "0");
-  if (v === 0n) return { problem: "Enter more than 0." };
+  if (v === 0n) return { problem: tr("Enter more than 0.") };
   return { units: v };
 }
 
@@ -465,7 +466,7 @@ export const TX_TYPES = {
   DECISION_ARCHIVE: { op: 0x0611, primary: "DecisionArchive", body: [["decisionId", "bytes32"], ["expectedConfigVersion", "uint32"], ["disposition", "uint8"]] },
   // the decision export (rule version 18, P61 1.28): where a decision's
   // results go on Ethereum. A bound wallet of the wave's controller signs
-  // it (chain-spec.md line 12120). No page here builds
+  // it. No page here builds
   // it yet, and Sign a request doesn't take it (cosign.js REQUEST_OPS).
   DECISION_EXPORT_SET: {
     op: 0x060b, primary: "DecisionExportSet",
@@ -508,8 +509,7 @@ export const TX_TYPES = {
   ESCROW_CANCEL: { op: 0x0b05, primary: "EscrowCancel", body: [["escrowId", "bytes32"]] },
   // the decision export and the delivery jobs (rule version 18, P61 1.31):
   // a decision's result queued for Ethereum, and the rewards for carrying
-  // an item there. A wallet signs each (chain-spec.md lines 12121-12124 at
-  // the reference). No page here builds them yet, and Sign a request
+  // an item there. A wallet signs each. No page here builds them yet, and Sign a request
   // doesn't take them (cosign.js REQUEST_OPS).
   DECISION_EXPORT: { op: 0x0d09, primary: "DecisionExport", body: [["decisionId", "bytes32"], ["D", "uint64"]] },
   DELIVERY_JOB_FUND: { op: 0x0d0a, primary: "DeliveryJobFund", body: [["index", "uint64"], ["startAmount", "uint128"], ["maxAmount", "uint128"], ["riseSec", "uint32"]] },
@@ -685,16 +685,16 @@ function mandateReview(h, b) {
       "Version " + num(174, 4) + ", protected version " + num(178, 4) + ", charter " + hex(182) + ".",
     );
   }
-  lines.push(hire ? "This replaces the prior mandate without sending money now." : "Future authority ends. Past records remain.");
-  return { title: hire ? "Grant or renew a limited payment mandate" : "Dismiss this Champion’s payment mandate", lines };
+  lines.push(hire ? tr("This replaces the prior mandate without sending money now.") : tr("Future authority ends. Past records remain."));
+  return { title: hire ? tr("Grant or renew a limited payment mandate") : tr("Dismiss this Champion’s payment mandate"), lines };
 }
 
 function findingReview(b) {
   const action = Number(b.action), source = Number(b.source), bytes = b.evidence.toLowerCase();
   const n = (bytes.length - 2) / 2;
   const hex = (start, end) => "0x" + bytes.slice(2 + 2 * start, 2 + 2 * end);
-  const titles = ["", "Volunteer to review payments", "Stop volunteering", "Request one optional review",
-    "Pay for one more reviewer page", "Cancel this review request", "File a review result"];
+  const titles = ["", tr("Volunteer to review payments"), tr("Stop volunteering"), tr("Request one optional review"),
+    tr("Pay for one more reviewer page"), tr("Cancel this review request"), tr("File a review result")];
   if (!titles[action] || !champNonzero(b.championId)) return null;
   const lines = ["Champion " + b.championId + ". Each action needs a separate signature and normal fee. No automatic charges, rewards, penalties or reversals."];
   if (action < 3) {
@@ -715,8 +715,8 @@ function findingReview(b) {
     lines.push("Recipient " + hex(46, 78) + ". Amount " + BigInt(hex(78, 94)) + " smallest units of " + hex(0, 32) + ".",
       "Sample " + b.sampleBps + " in 10,000. Total limit " + b.maxCost + " smallest units. Expires at Unix millisecond " + b.expiresAt + ".");
   } else if ([b.sampleBps, b.quantity, b.maxCost, b.expiresAt].some((x) => BigInt(x) !== 0n)) return null;
-  if (action === 4) lines.push("The same requester pays for up to eight more people on this page only.");
-  if (action === 5) lines.push("The original requester cancels, even if the limit is exhausted.");
+  if (action === 4) lines.push(tr("The same requester pays for up to eight more people on this page only."));
+  if (action === 5) lines.push(tr("The original requester cancels, even if the limit is exhausted."));
   if ((action === 4 || action === 5) && n) return null;
   if (action === 6) {
     if (n !== (source === 2 ? 161 : 97)) return null;
@@ -725,7 +725,7 @@ function findingReview(b) {
         || (source === 2 && (!BigInt(hex(97, 161)) || hex(33, 97) === hex(97, 161)))) return null;
     lines.push(result + ". Reasons " + hex(1, 33) + ". A separate filer pays their own fee.");
   }
-  if ([3, 4, 6].includes(action)) lines.push("The fee limits for requesting, paging and filing your own result count against the review limit.");
+  if ([3, 4, 6].includes(action)) lines.push(tr("The fee limits for requesting, paging and filing your own result count against the review limit."));
   return { title: titles[action], lines };
 }
 
@@ -790,7 +790,7 @@ export function championReview(typed, spec, funding, committee, txId) {
   const h = typed.message?.header, b = typed.message?.body;
   const types = { body: spec.body, header: TX_HEADER, ...spec.structs };
   if (!checkValue("body", b, types) || !checkValue("header", h, types)
-      || ![19, 20].includes(Number(h.ruleVersion)) || !champNonzero(h.principal)
+      || !(Number(h.ruleVersion) >= 19) || !champNonzero(h.principal)
       || !/^0x0{24}/i.test(h.keyId) || !champNonzero(h.keyId)
       || !(spec.op === 0x110d ? [1, 5, 6] : [1]).includes(Number(h.keyType))
       || champNonzero(h.authRef) || Number(h.feeMode) !== 3 || champNonzero(h.sponsorRef)
@@ -804,7 +804,7 @@ export function championReview(typed, spec, funding, committee, txId) {
       return { title: "Vote for choice " + b.choice, lines: ["Vote " + b.actDigest + ". Only recorded choices count. The ballot must arrive before closing. This does not send a payment."] };
     }
     if (!champNonzero(b.cut) || !champNonzero(b.prior)) return null;
-    return { title: "Pay for one step of the vote count", lines: ["Vote " + b.actDigest + ". Position " + b.index + ", cutoff " + b.cut + ", prior count " + b.prior + ". This is neither a ballot nor permission to pay."] };
+    return { title: tr("Pay for one step of the vote count"), lines: ["Vote " + b.actDigest + ". Position " + b.index + ", cutoff " + b.cut + ", prior count " + b.prior + ". This is neither a ballot nor permission to pay."] };
   }
   const seats = committeeSeats(b, spec.op === 0x1112, committee, txId);
   if (!seats) return null;
@@ -813,7 +813,7 @@ export function championReview(typed, spec, funding, committee, txId) {
     const len = (b.approval.length - 2) / 2;
     if (![b.championId, b.keyId, b.commitmentsRoot, b.source].every(champNonzero) || !Number(b.revision)
         || !b.approval.startsWith("0x03") || len < 911 + count * 97 || len > 911 + count * 100) return null;
-    return { title: renewal ? "Relay a committee key renewal" : "Relay committee key setup",
+    return { title: renewal ? tr("Relay a committee key renewal") : tr("Relay committee key setup"),
       lines: ["Champion " + b.championId + ". Term " + b.term + ", revision " + b.revision + ", roster day " + b.rosterDay + ".",
         "Key " + b.keyId + ". Commitments " + b.commitmentsRoot + ". Source " + b.source + ".", seats] };
   }
@@ -847,7 +847,7 @@ export function championReview(typed, spec, funding, committee, txId) {
     "Approval. Yes must outweigh no and reach quorum.",
     "Weighted choices. Turnout must reach quorum. Ties favor the earlier choice.",
   ][Number(b.mode)];
-  return { title: "Open and fund a Champion payment vote", lines: [
+  return { title: tr("Open and fund a Champion payment vote"), lines: [
     mode,
     "In addition to this fee, set aside " + q.prepaid + " smallest units to count votes. Keep another " + q.liquidity + " available for the first step. Unspent count funds return at completion.",
     "Plan " + b.plan + ". Asset " + t.asset + ". Opening does not pay a recipient or request an audit.",
@@ -1092,11 +1092,11 @@ export function checkTransferDraft(typed, o) {
   if (typed.primaryType !== ty.primary) p.push(`its primaryType is ${JSON.stringify(typed.primaryType)}, not ${ty.primary}`);
   const t = typed.types || {};
   if (!sameFields(t.EIP712Domain, DOMAIN_TYPE)) p.push("its EIP712Domain type isn't the chain's");
-  if (!sameFields(t[ty.primary], [["header", "TxHeader"], ["body", bodyName]])) p.push(`its ${ty.primary} type isn't the chain's`);
+  if (!sameFields(t[ty.primary], [["header", "TxHeader"], ["body", bodyName]])) p.push(tr`its ${ty.primary} type isn't the chain's`);
   if (!sameFields(t.TxHeader, TX_HEADER)) p.push("its TxHeader type isn't the chain's");
-  if (!sameFields(t[bodyName], ty.body)) p.push(`its ${bodyName} type isn't the chain's`);
+  if (!sameFields(t[bodyName], ty.body)) p.push(tr`its ${bodyName} type isn't the chain's`);
   const extra = Object.keys(t).filter((k) => !["EIP712Domain", ty.primary, "TxHeader", bodyName].includes(k));
-  if (extra.length) p.push(`it defines other types: ${extra.join(", ")}`);
+  if (extra.length) p.push(tr`it defines other types: ${extra.join(", ")}`);
   const m = typed.message || {}, h = m.header || {}, b = m.body || {};
   // nothing in the message that its types don't name
   if (strayFields(m, [["header"], ["body"]]) || strayFields(h, TX_HEADER) || strayFields(b, ty.body)) p.push("it carries fields its types don't name");
@@ -1240,7 +1240,7 @@ export function checkAuthDraft(typed, o) {
   if (!sameFields(t.CapabilityGrantBody, GRANT_BODY) || !sameFields(t.BudgetLimit, BUDGET_LIMIT) || !sameFields(t.Scope, SCOPE)) p.push("its grant types aren't the chain's");
   const allowed = ["EIP712Domain", "ValidatorAuthorization", "ValidatorKey", "CapabilityGrantBody", "BudgetLimit", "Scope"];
   const extra = Object.keys(t).filter((k) => !allowed.includes(k));
-  if (extra.length) p.push(`it defines other types: ${extra.join(", ")}`);
+  if (extra.length) p.push(tr`it defines other types: ${extra.join(", ")}`);
   const m = typed.message || {};
   if (strayFields(m, AUTH_TYPE) || (Array.isArray(m.keys) && m.keys.some((k) => strayFields(k, KEY_TYPE)))) p.push("it carries fields its types don't name");
   if (m.purpose !== AUTH_PURPOSE) p.push("its purpose isn't the chain's sentence, word for word");
@@ -1279,10 +1279,10 @@ export function checkAuthDraft(typed, o) {
     const isIt = (n, k) => (n.pubkey ? full(n.pubkey) === full(k.pubkey) : full(n.code) === code(k));
     for (const n of named) {
       const k = m.keys.find((x) => isIt(n, x));
-      if (!k) p.push(`it drops key ${n.code}, which the chain names for this wallet`);
-      else if (Number(k.share) !== Number(n.share)) p.push(`it changes key ${n.code}'s share`);
+      if (!k) p.push(tr`it drops key ${n.code}, which the chain names for this wallet`);
+      else if (Number(k.share) !== Number(n.share)) p.push(tr`it changes key ${n.code}'s share`);
     }
-    for (const k of m.keys) if (!mineKeys.has(full(k.pubkey)) && !named.some((n) => isIt(n, k))) p.push(`it adds key ${code(k)}, which isn't this computer's or the chain's`);
+    for (const k of m.keys) if (!mineKeys.has(full(k.pubkey)) && !named.some((n) => isIt(n, k))) p.push(tr`it adds key ${code(k)}, which isn't this computer's or the chain's`);
   }
   return p;
 }

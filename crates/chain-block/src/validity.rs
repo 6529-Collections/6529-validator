@@ -300,8 +300,8 @@ impl Items {
 
 /// 2.4's container rules (2.8 step 3), in order:
 /// - section ids strictly ascending;
-/// - each section open in the rule version (`maxItems` above zero, ids 13
-///   and up closed), not empty, within its `maxItems` and `maxBytes`;
+/// - each section open in the rule version (`maxItems` above zero),
+///   not empty, within its `maxItems` and `maxBytes`;
 /// - exactly one BlockContext;
 /// - each item decodes to exactly its length as its section's type: a
 ///   BlockContext; for SYSTEM, AUTH and FAULTS a variant, `uint16 kind ||
@@ -361,6 +361,8 @@ pub fn check_body(body: &BlockBody, rules: &Rules) -> Result<Items, Invalid> {
         for (i, bytes) in s.items.iter().enumerate() {
             match s.id {
                 SEC_CONTEXT | SEC_TXS => {}
+                id if id == chain_tx::actions::store_section(rules)
+                    && crate::store_sidecar::matches(body, rules, bytes) => {}
                 SEC_VOTES => items.votes.push(VoteItem::decode(bytes).map_err(item(i))?),
                 SEC_AUTH => items.auth.push(decode_auth_item_under(bytes, rules).map_err(item(i))?),
                 SEC_FAULTS => items.faults.push(decode_fault_item(bytes).map_err(item(i))?),

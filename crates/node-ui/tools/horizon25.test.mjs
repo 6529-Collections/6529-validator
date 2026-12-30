@@ -61,9 +61,9 @@ const NO_DATE = /15 Jan|signs until|Signs until|stops reading|stopped reading|ca
 test("the page's horizon is the node's: Fri 15 Jan 2027, and its two fixed lines", () => {
   assert.equal(V.FORK_HORIZON, 20_833 * 86_400);
   assert.equal(V.FORK_DAY, 20_833);
-  assert.match(rust("eth", "src", "scan.rs"), /pub const MAINNET_HORIZON: u64 = 20_833 \* DAY;/);
-  assert.equal(said(false, "0.1.1", "Fri 15 Jan 2027"), "Update to 0.1.1: this release stops reading Ethereum on Fri 15 Jan 2027. From then it makes no daily signatures and stops following the chain.");
-  assert.equal(said(true, "0.1.1", "Fri 15 Jan 2027"), "Update to 0.1.1: this release stopped reading Ethereum on Fri 15 Jan 2027. It makes no daily signatures and has stopped following the chain.");
+  assert.match(rust("eth", "src", "scan.rs"), /pub const MAINNET_HORIZON: u64 = lightclient::config::MAINNET_NEXT_FORK_EARLIEST_TIME;/);
+  assert.equal(said(false, "0.1.1", "Fri 15 Jan 2027"), "Update to 0.1.1: this validator stops reading Ethereum on Fri 15 Jan 2027. From then it makes no daily signatures and stops following the chain.");
+  assert.equal(said(true, "0.1.1", "Fri 15 Jan 2027"), "Update to 0.1.1: this validator stopped reading Ethereum on Fri 15 Jan 2027. It makes no daily signatures and has stopped following the chain.");
   assert.match(rust("node-api", "src", "updates.rs"), /pub const HORIZON_WARN_SECS: u64 = 48 \* 3_600;/);
   // node-ui's fake node raises the node's own alerts, so it says the same
   assert.match(rust("node-ui", "src", "fake.rs"), /node_api::updates::desired\(v, horizon, self\.s\(\)\.now\(\)\)/);
@@ -76,7 +76,7 @@ test("the page's horizon is the node's: Fri 15 Jan 2027, and its two fixed lines
 // The two TDH programs and program A's light client stop at one time:
 // program B (ethverify-b) is no dependency of eth, so its source is read.
 test("program A's scan, its light client and program B share one horizon", () => {
-  assert.match(rust("eth", "src", "scan.rs"), /pub const MAINNET_HORIZON: u64 = 20_833 \* DAY;/);
+  assert.match(rust("eth", "src", "scan.rs"), /pub const MAINNET_HORIZON: u64 = lightclient::config::MAINNET_NEXT_FORK_EARLIEST_TIME;/);
   const b = /pub const MAINNET_HORIZON: u64 = ([\d_]+);/.exec(rust("ethverify-b", "src", "fork.rs"));
   const lc = /pub const MAINNET_NEXT_FORK_EARLIEST_TIME: u64 = ([\d_]+);/.exec(rust("lightclient", "src", "config.rs"));
   assert.ok(b && lc, "both constants are where they were");
@@ -84,6 +84,27 @@ test("program A's scan, its light client and program B share one horizon", () =>
   assert.equal(n(b[1]), 20_833 * 86_400);
   assert.equal(n(lc[1]), 20_833 * 86_400);
   assert.equal(n(b[1]), V.FORK_HORIZON);
+});
+
+// Past the horizon in force, the node, validator status and the page say
+// in one plain line what stopped, and the one step that fixes it: the same
+// words, read from the node's own source (node-api chain_off.rs).
+test("past the horizon, the node, the status and the page say one line and one step", () => {
+  const off = rust("node-api", "src", "chain_off.rs");
+  const word = (name) => {
+    const m = new RegExp(`pub const ${name}: &str = "([^"]*)";`).exec(off);
+    assert.ok(m, `${name} is in chain_off.rs`);
+    return m[1];
+  };
+  assert.equal(V.PAST_HORIZON, word("PAST_HORIZON_DAY"));
+  assert.equal(V.NO_DAILY, word("NO_DAILY"));
+  const step = word("NEXT_RELEASE");
+  assert.equal(V.horizonStep(at(H + HOUR, { newer: false })), step);
+  assert.equal(V.horizonStep(at(H + HOUR)), "Update to 0.1.1.");
+  const status = rust("validator", "src", "status.rs");
+  assert.match(status, /const PAST_HORIZON: &str = node_api::chain_off::PAST_HORIZON_DAY;/);
+  assert.match(status, /unwrap_or_else\(\|\| node_api::chain_off::NEXT_RELEASE\.into\(\)\)/);
+  for (const w of [V.PAST_HORIZON, V.NO_DAILY, step]) assert.ok(w.split(". ").length === 1 && w.length < 80, w);
 });
 
 // Review, rc.25: the Update page never says "when it suits you" while the

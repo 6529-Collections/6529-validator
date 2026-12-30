@@ -1,6 +1,24 @@
 //! A seeded class fixes its facts before its first unit is issued.
 use super::*;
 use Ty::{BytesN, Set, Uint};
+
+/// NF3 needs both operations and an authenticated beacon. The first chain
+/// has no such service yet. Only the isolated clocks have fixture outputs.
+pub fn available(rules: &Rules) -> bool {
+    if !rules.runs(SEED_TERMS_SET, 1) || !rules.runs(SEED_FINALIZE, 1) {
+        return false;
+    }
+    #[cfg(any(test, feature = "test-clock"))]
+    {
+        rules.network_id != crate::ids::NETWORK_ID_CHAIN_1
+            && (!crate::actions::candidate(rules.version) || crate::actions::active(rules))
+    }
+    #[cfg(not(any(test, feature = "test-clock")))]
+    {
+        false
+    }
+}
+
 pub fn fields(code: u16) -> Fields {
     if code == SEED_TERMS_SET {
         vec![

@@ -19,6 +19,17 @@ struct Ready {
     snapshot: Snapshot,
 }
 
+#[cfg(feature = "test-clock")]
+pub(super) fn preview_count(
+    s: &dyn StateWrite,
+    cx: &Cx<'_>,
+    id: &B32,
+    archive: &Recovery<'_>,
+) -> Result<Progress, Fail> {
+    let ready = archive.open(s, cx, id, false)?;
+    checkpoint(s, &ready.domain, &ready.snapshot.cut())
+}
+
 fn opening_key(id: &B32) -> Vec<u8> {
     subkey(id, 24)
 }

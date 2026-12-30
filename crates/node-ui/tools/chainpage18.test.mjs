@@ -435,7 +435,7 @@ test("Show more blocks: two more windows, read at once", () => {
 
 test("network awards: the day's blocks are one line to Chain", () => {
   const src = readFileSync(new URL("../assets/netawards.js", import.meta.url), "utf8");
-  assert.match(src, /h\("p\.na-blocklink", h\("a", \{ href: `\/chain\/day\/\$\{v\.day\}#blocks`, "data-nav": "" \}, "This day's blocks", icon\("arrow", "gi"\)\)\)/);
+  assert.match(src, /h\("p\.na-blocklink", h\("a", \{ href: `\/chain\/day\/\$\{v\.day\}#blocks`, "data-nav": "" \}, tr\("This day's blocks"\), icon\("arrow", "gi"\)\)\)/);
   assert.doesNotMatch(src, /netBlocks|moreBlocks|function blockRow/, "no second list of blocks");
   assert.equal(typeof NA.moreBlocks, "undefined");
 });

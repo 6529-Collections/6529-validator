@@ -156,7 +156,7 @@ pub fn assemble_as<V: Verifier>(
     contents: &Contents,
     inputs: &Inputs<'_, V>,
 ) -> Result<Result<Unsigned, Invalid>, ExecError> {
-    assemble_with(parent, step, maker, reveal, contents, inputs, None)
+    assemble_with(parent, step, maker, reveal, contents, inputs, None, None)
 }
 
 type Ordered<'a, 'b, 'c> = (
@@ -179,9 +179,48 @@ pub fn assemble_ordered_as<V: Verifier>(
     opening: chain_exec::ordered::Opening<'_>,
     archive: Option<&chain_exec::count_service::Recovery<'_>>,
 ) -> Result<Result<Unsigned, Invalid>, ExecError> {
-    assemble_with(parent, step, maker, reveal, contents, inputs, Some((history, opening, archive)))
+    assemble_with(parent, step, maker, reveal, contents, inputs, Some((history, opening, archive)), None)
 }
 
+/// Include one storage attachment in an ordered block. The body root
+/// commits to the attachment and the transaction pays the fee.
+#[allow(clippy::too_many_arguments)]
+pub fn assemble_with_store_as<V: Verifier>(
+    parent: &Parent<'_>,
+    step: StepAhead,
+    maker: &B32,
+    reveal: [u8; 96],
+    contents: &Contents,
+    inputs: &Inputs<'_, V>,
+    history: &chain_exec::fees::Timeline<'_>,
+    opening: chain_exec::ordered::Opening<'_>,
+    archive: Option<&chain_exec::count_service::Recovery<'_>>,
+    attachment: &[u8],
+) -> Result<Result<Unsigned, Invalid>, ExecError> {
+    assemble_with(parent, step, maker, reveal, contents, inputs, Some((history, opening, archive)), Some(attachment))
+}
+
+/// An ordinary 1020 does not select an ordered execution lease. Its
+/// notice still occupies a bounded section covered by the block root.
+pub fn assemble_with_post_as<V: Verifier>(
+    parent: &Parent<'_>,
+    step: StepAhead,
+    maker: &B32,
+    reveal: [u8; 96],
+    contents: &Contents,
+    inputs: &Inputs<'_, V>,
+    attachment: &[u8],
+) -> Result<Result<Unsigned, Invalid>, ExecError> {
+    use crate::store_sidecar::{decode, Notice};
+    if !matches!(decode(attachment), Some(Notice::Post(..))) {
+        let rules = inputs.sched.rules_at(step.slot()).ok_or(ExecError::Invariant("a slot past the rule schedule"))?;
+        let id = chain_tx::actions::store_section(rules);
+        return Ok(Err(Invalid::Block(crate::validity::Invalid::ItemType { id })));
+    }
+    assemble_with(parent, step, maker, reveal, contents, inputs, None, Some(attachment))
+}
+
+#[allow(clippy::too_many_arguments)]
 fn assemble_with<V: Verifier>(
     parent: &Parent<'_>,
     step: StepAhead,
@@ -190,6 +229,7 @@ fn assemble_with<V: Verifier>(
     contents: &Contents,
     inputs: &Inputs<'_, V>,
     ordered: Option<Ordered<'_, '_, '_>>,
+    attachment: Option<&[u8]>,
 ) -> Result<Result<Unsigned, Invalid>, ExecError> {
     let slot = step.slot();
     let rules = inputs.sched.rules_at(slot).ok_or(ExecError::Invariant("a slot past the rule schedule"))?;
@@ -218,7 +258,24 @@ fn assemble_with<V: Verifier>(
             sections.push(Section { id, items: items.clone() });
         }
     }
+    if let Some(bytes) = attachment {
+        let id = chain_tx::actions::store_section(rules);
+        if !chain_tx::actions::store_profile(rules) {
+            return Ok(Err(Invalid::Block(crate::validity::Invalid::SectionClosed { id })));
+        }
+        if bytes.len() > chain_tx::actions::STORE_CAP.max_bytes as usize {
+            return Ok(Err(Invalid::Block(crate::validity::Invalid::SectionBytes { id })));
+        }
+        sections.push(Section { id, items: vec![bytes.to_vec()] });
+    }
     let body = BlockBody { sections };
+    if let Some(bytes) = attachment {
+        if !crate::store_sidecar::matches(&body, rules, bytes) {
+            return Ok(Err(Invalid::Block(crate::validity::Invalid::ItemType {
+                id: chain_tx::actions::store_section(rules),
+            })));
+        }
+    }
     let roots = match body_roots(&body, |i, item| tx_leaf(i, item, rules)) {
         Ok(r) => r,
         Err(why) => return Ok(Err(why)),

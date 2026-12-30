@@ -166,7 +166,7 @@ fn rule_version_5_after_rc24s_schedule() {
     // 8 (the handle limits), 9 (1.9, 1.29), the pTDH row (P65) and rule
     // versions 11's to 18's rows follow rule version 5's entry, and the
     // switch after the dormant row, at 20, which no release builds yet.
-    assert_eq!(FIRST_CHAIN_SWITCH_RULE_VERSION, 20);
+    assert_eq!(FIRST_CHAIN_SWITCH_RULE_VERSION, 21);
     let e6 = rule_entry(&s, 6, Some(RV5_DAY + 1)).unwrap();
     let s6 = Schedule::new([with.clone(), vec![e6]].concat(), nid);
     let e7 = rule_entry(&s6, 7, Some(RV5_DAY + 2)).unwrap();
@@ -222,6 +222,12 @@ fn rule_version_5_after_rc24s_schedule() {
     assert_eq!(e19.params, chain_tx::versions::entry_params(19).unwrap());
     assert_ne!(e19.params, Rules::draft_entry());
     let s19 = Schedule::new([s18.entries().to_vec(), vec![e19]].concat(), nid);
-    assert!(rule_entry(&s19, 20, Some(RV5_DAY + 15)).unwrap_err().contains("no entry for rule version 20"));
+    let mut es = s19.entries().to_vec();
+    let switch = chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
+    for v in 20..switch {
+        es.push(rule_entry(&Schedule::new(es.clone(), nid), v, Some(RV5_DAY + v - 5)).unwrap());
+    }
+    let why = rule_entry(&Schedule::new(es, nid), switch, Some(RV5_DAY + switch - 5)).unwrap_err();
+    assert!(why.contains(&format!("no entry for rule version {switch}")), "{why}");
     assert!(rule_entry(&before, 6, Some(RV5_DAY)).unwrap_err().contains("not the next"));
 }

@@ -506,7 +506,7 @@ fn a_lower_max_amount_closes_a_proposal_until_a_later_definition_raises_it() {
     assert!(lowered.proposals() && 2 * ONE <= raised.max_amount);
     assert_eq!((r.version, lowered.version, raised.version), (10, 11, 11));
     let switch = chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
-    assert_eq!(r.version + 10, switch, "rows 11 to 19 next, then the switch");
+    assert_eq!(r.version + 11, switch, "rows 11 to 20 next, then the switch");
     assert!(chain_tx::params::is_known_version(switch));
     assert!(!chain_tx::params::is_known_version(switch + 1), "no row after the switch yet");
     let digest = shared::approve_digest(&NETWORK, &id, &terms);

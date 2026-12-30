@@ -46,12 +46,13 @@ fn fixture(op_type: u16, rule_version: u32) -> SignedTx {
 
 #[test]
 fn the_switch_and_later_headers_cannot_add_a_schema() {
-    assert_eq!(FIRST_CHAIN_SWITCH_RULE_VERSION, 20);
-    assert_eq!(versions::definition(20), versions::definition(19));
-    assert!(versions::definition(21).is_none());
+    assert_eq!(FIRST_CHAIN_SWITCH_RULE_VERSION, 21);
+    assert_ne!(versions::definition(20), versions::definition(19));
+    let past = FIRST_CHAIN_SWITCH_RULE_VERSION + 1;
+    assert!(versions::definition(past).is_none());
     assert!(versions::definition(u32::MAX).is_none());
     let mut rules = Rules::v1([7; 32]);
-    for version in 1..=20 {
+    for version in 1..=chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION {
         rules.version = version;
         rules.define(versions::definition(version).unwrap());
         for op in ABSENT {
@@ -60,8 +61,18 @@ fn the_switch_and_later_headers_cannot_add_a_schema() {
             let new_primary = matches!(op, 0x0126 | 0x0127 | 0x0509 | 0x0906..=0x0908 |
                 0x0b06..=0x0b08 | 0x0b10..=0x0b18 | 0x1006..=0x1008 | 0x1011 | 0x1014 | 0x1016 | 0x1018..=0x101b | 0x1020 | 0x1404 | 0x1412 | 0x1414 | 0x1416 | 0x1417 |
                 0x1106 | 0x1108 | 0x110a..=0x110c | 0x1110 | 0x1113 | 0x1114 | 0x144b..=0x144e | 0x1427 | 0x1420 | 0x1421 | 0x1431..=0x1434 | 0x1437..=0x143e | 0x1440..=0x1443 | 0x1464..=0x1466 | 0x1501..=0x1504);
-            assert_eq!(rules.runs(op, 1), version >= 19 && new_primary, "{version}/{op:04x}");
-            for header in [version, 19, 20, 21, u32::MAX] {
+            let added = matches!(
+                op,
+                0x1030..=0x1032 | 0x1035..=0x1038 | 0x1422..=0x1426 | 0x1428..=0x142f
+                    | 0x1435 | 0x1436 | 0x1447..=0x144a | 0x1450..=0x1457
+                    | 0x1460 | 0x1461 | 0x1467 | 0x1468
+            );
+            assert_eq!(
+                rules.runs(op, 1),
+                (version >= 19 && new_primary) || (version >= 20 && added),
+                "{version}/{op:04x}"
+            );
+            for header in [version, 19, FIRST_CHAIN_SWITCH_RULE_VERSION, past, u32::MAX] {
                 let bytes = prefix(&fixture(op, header));
                 let reject = Reject::new(codes::UNKNOWN_OP);
                 assert_eq!(SignedTx::decode_admitted(&bytes, &rules), Err(reject));
@@ -138,15 +149,15 @@ fn variant_and_known_primaries_keep_their_original_errors() {
     // non-Chain-1 test clock. Neither can acquire NETWORK actions by header.
     let mut canonical = Rules::v1(chain_tx::ids::NETWORK_ID_CHAIN_1);
     let mut lineage = Vec::new();
-    for v in 1..=20 {
+    for v in 1..=chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION {
         canonical.version = v;
         canonical.define(versions::definition(v).unwrap());
         if v > 1 && v < 20 {
             canonical.apply_params(&versions::entry_params(v).unwrap()).unwrap();
         }
-        if v == 20 {
+        if v == chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION {
             canonical.currency_asset = chain_tx::ids::asset_6529();
-            canonical.min_tx_rule_version = 20;
+            canonical.min_tx_rule_version = chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
         }
         if v >= 18 {
             assert_eq!(canonical.joint_19(), v >= 19);
@@ -237,12 +248,14 @@ fn every_known_primary_and_unknown_version() {
 fn hashlocks_keep_their_v1_schema_and_only_delivery_adds_a_version() {
     let prior = versions::definition(18).unwrap();
     assert_eq!(prior.ops.len(), 123);
-    for version in [19, 20] {
+    for version in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
         let next = versions::definition(version).unwrap();
-        // Preserve the original 123 entries and account separately for
-        // all 90 additions, including later forms of existing operations.
-        assert_eq!(next.ops.len(), 213);
-        assert_eq!(next.ops[prior.ops.len()..].len(), 90);
+        // Keep the original 123 pairs and each subsequent addition in order.
+        let first = versions::definition(19).unwrap();
+        assert_eq!(first.ops.len(), 213);
+        assert_eq!(first.ops[prior.ops.len()..].len(), 90);
+        assert!(next.ops.starts_with(&first.ops));
+        assert_eq!(next.ops.len(), if version == 19 { 213 } else { 308 });
         assert_eq!(next.ops.iter().collect::<std::collections::BTreeSet<_>>().len(), next.ops.len());
         assert!(next.wallet_only_ops.contains(&0x1434));
         assert!(!next.principal_zero_ops.contains(&0x1434));
@@ -260,7 +273,7 @@ fn hashlocks_keep_their_v1_schema_and_only_delivery_adds_a_version() {
                 let count = next.ops.iter().filter(|&&pair| pair == (op, wire)).count();
                 assert_eq!(count, usize::from(wire == 1 || (op == 0x0b08 && wire == 2)));
                 assert!(!prior.ops.contains(&(op, wire)));
-                for header in [18, 19, 20, 21] {
+                for header in [18, 19, FIRST_CHAIN_SWITCH_RULE_VERSION, FIRST_CHAIN_SWITCH_RULE_VERSION + 1] {
                     let mut tx = fixture(op, header);
                     tx.op_version = wire;
                     let raw = prefix(&tx);
