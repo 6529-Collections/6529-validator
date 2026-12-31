@@ -69,7 +69,7 @@ fn installation(tx: &SignedTx) -> Result<Op, Reject> {
 /// list is already too much input. Account for one prospective wallet
 /// signature when enforcing the transaction size budget.
 pub fn inspect_wallet_draft(raw_unsigned: &[u8], rules: &Rules) -> Result<WalletDraft, Reject> {
-    if !matches!(rules.version, 19 | 20)
+    if !matches!(rules.joint_version(), 19 | 20)
         || !rules.joint_19()
         || !rules.champion_keys()
         || !rules.network()

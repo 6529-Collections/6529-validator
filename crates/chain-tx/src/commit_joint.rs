@@ -185,6 +185,12 @@ const MARKET_QUEUE_SHARED: u64 = 1;
 const CHAMPION_UNIT_RECORDS: u64 = crate::work::champions::PASS_RECORDS;
 const CHAMPION_SCAN_SHARED: u64 = 1;
 
+/// Each freeze notice removes its item and at most one bucket. Each
+/// clock has one head and can bring one finished bucket from the prior
+/// block. The day head uses WorkCursor and the minute head uses Queue.
+const NOTICE_RECORDS: u64 = 2;
+const NOTICE_SHARED: u64 = 4;
+
 /// Messaging devices' two kinds, where the rule set has them (`Rules::devices`;
 /// P61 "Messaging devices and records", "The commit rule", the draft rules lines
 /// 26349-26359). A GRANT_END that deletes the grant's
@@ -513,6 +519,9 @@ fn pool_kinds(r: &Rules, block: Block, p: &Prices, w: &UnitWork) -> (Vec<Item>, 
         // Champion.
         items.push(Item { price: champion_unit(p), records: CHAMPION_UNIT_RECORDS });
     }
+    if crate::actions::active(r) {
+        items.push(Item { price: crate::work::champions::FREEZE_LAPSE, records: NOTICE_RECORDS });
+    }
     let once = vec![ptdh::end_entry().item(p), Item { price: 5 * read, records: 5 }];
     (items, once)
 }
@@ -680,6 +689,10 @@ fn free_steps(r: &Rules, block: Block, p: &Prices, w: &UnitWork) -> Vec<(&'stati
         // The champion pass's first unit, a champion's Champion.
         out.push(("championPass", CHAMPION_UNIT_RECORDS));
     }
+    if crate::actions::active(r) {
+        // Both notice clocks draw on one first item after reclaim.
+        out.push(("championNotice", NOTICE_RECORDS));
+    }
     out
 }
 
@@ -723,6 +736,9 @@ fn shared_steps(r: &Rules, block: Block) -> Vec<(&'static str, u64)> {
     if r.champions() {
         // ChampionScan, its count, day and cursor.
         out.push(("championScan", CHAMPION_SCAN_SHARED));
+    }
+    if crate::actions::active(r) {
+        out.push(("championNoticeHeadsAndBuckets", NOTICE_SHARED));
     }
     out
 }

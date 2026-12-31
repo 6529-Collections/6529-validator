@@ -19,7 +19,9 @@ use chain_tx::schema::Value;
 pub use nft::export_prefix;
 
 const NOTICE: u64 = 604_800;
-const END: u16 = 0xe180;
+const LEGACY_END: u16 = 0xe180;
+const REGISTER_END: u16 = 0x1c06;
+const HELD_REGISTERS: u16 = 0x1c07;
 const LANE: u16 = 0xe181;
 fn err(code: u16) -> Fail {
     Fail::Rule(Reject::new(code))
@@ -52,38 +54,106 @@ fn remove(s: &mut dyn StateWrite, f: u16, id: &[u8]) -> Result<(), ExecError> {
     s.delete(&key(f, id)).map_err(AccessError::State)?;
     Ok(())
 }
-pub(crate) fn ending<V: StateView + ?Sized>(s: &V, reg: u16) -> Result<Option<u64>, ExecError> {
-    load(s, END, &reg.to_be_bytes())?
-        .map(|v| v.try_into().map(u64::from_be_bytes).map_err(|_| ExecError::Invariant("register end length")))
-        .transpose()
+/// Select by the installed rules. Never fall back to a row from another profile.
+pub(crate) struct RegisterBook {
+    end: u16,
+    index: u16,
+    suffix: &'static [u8],
 }
-// Register zero is invalid. Its four bytes index the held lines so ordinary slots
-// do not have to read all 32 register keys.
-pub(crate) fn held_registers(s: &dyn StateView) -> Result<u32, ExecError> {
-    match load(s, END, &[0, 0])? {
-        None => Ok(0),
-        Some(v) => v.try_into().map(u32::from_be_bytes).map_err(|_| ExecError::Invariant("register mask")),
+impl RegisterBook {
+    // The earlier profile uses register zero for the mask.
+    const EARLIER: Self = Self { end: LEGACY_END, index: LEGACY_END, suffix: &[0, 0] };
+    pub(crate) fn new(r: &Rules) -> Self {
+        if tx::registered_ends(r) {
+            Self { end: REGISTER_END, index: HELD_REGISTERS, suffix: &[] }
+        } else {
+            Self::EARLIER
+        }
+    }
+    pub(crate) fn held(&self, s: &dyn StateView) -> Result<u32, ExecError> {
+        let Some(v) = load(s, self.index, self.suffix)? else { return Ok(0) };
+        let mask = u32::from_be_bytes(v.try_into().map_err(|_| ExecError::Invariant("register mask"))?);
+        if self.index == HELD_REGISTERS && mask == 0 {
+            return Err(ExecError::Invariant("empty register mask"));
+        }
+        Ok(mask)
+    }
+    fn due(&self, s: &dyn StateView, reg: u16) -> Result<Option<u64>, ExecError> {
+        if self.end == REGISTER_END && !(1..=32).contains(&reg) {
+            return Err(ExecError::Invariant("register index"));
+        }
+        let Some(v) = load(s, self.end, &reg.to_be_bytes())? else { return Ok(None) };
+        let due = u64::from_be_bytes(v.try_into().map_err(|_| ExecError::Invariant("register end length"))?);
+        if self.end == REGISTER_END && due == 0 {
+            return Err(ExecError::Invariant("zero register deadline"));
+        }
+        Ok(Some(due))
+    }
+    pub(crate) fn indexed(&self, s: &dyn StateView, reg: u16, mask: u32) -> Result<Option<u64>, ExecError> {
+        let due = self.due(s, reg)?;
+        if self.end == REGISTER_END && (mask & (1 << (reg - 1)) != 0) != due.is_some() {
+            return Err(ExecError::Invariant("register mask and deadline disagree"));
+        }
+        Ok(due)
+    }
+    fn checked(&self, s: &dyn StateView, reg: u16) -> Result<Option<u64>, ExecError> {
+        if self.end == REGISTER_END {
+            self.indexed(s, reg, self.held(s)?)
+        } else {
+            self.due(s, reg)
+        }
+    }
+    pub(crate) fn update(
+        &self,
+        s: &mut dyn StateWrite,
+        reg: u16,
+        mask: u32,
+        due: Option<u64>,
+    ) -> Result<(), ExecError> {
+        if !(1..=32).contains(&reg) {
+            return Err(ExecError::Invariant("register index"));
+        }
+        let bit = 1 << (reg - 1);
+        let next = if let Some(at) = due {
+            write(s, self.end, &reg.to_be_bytes(), &at.to_be_bytes())?;
+            mask | bit
+        } else {
+            remove(s, self.end, &reg.to_be_bytes())?;
+            mask & !bit
+        };
+        if next == 0 {
+            remove(s, self.index, self.suffix)
+        } else {
+            write(s, self.index, self.suffix, &next.to_be_bytes())
+        }
+    }
+    pub(crate) fn code_changed(
+        &self,
+        s: &mut dyn StateWrite,
+        reg: u16,
+        charge: &mut dyn FnMut() -> Result<(), Fail>,
+    ) -> Result<(), Fail> {
+        charge()?;
+        if self.end == REGISTER_END {
+            charge()?;
+            let mask = self.held(s)?;
+            if self.indexed(s, reg, mask)?.is_some() {
+                self.update(s, reg, mask, None)?;
+            }
+        } else if self.due(s, reg)?.is_some() {
+            charge()?;
+            let mask = self.held(s)?;
+            self.update(s, reg, mask, None)?;
+        }
+        Ok(())
     }
 }
-fn mark(s: &mut dyn StateWrite, reg: u16, held: bool) -> Result<(), ExecError> {
-    if !(1..=32).contains(&reg) {
-        return Err(ExecError::Invariant("register index"));
-    }
-    let bit = 1u32 << (reg - 1);
-    let mask = held_registers(s)?;
-    let next = if held { mask | bit } else { mask & !bit };
-    if next == 0 {
-        remove(s, END, &[0, 0])
-    } else {
-        write(s, END, &[0, 0], &next.to_be_bytes())
-    }
+// Used only by the earlier NFT fixture.
+fn ending(s: &dyn StateView, reg: u16) -> Result<Option<u64>, ExecError> {
+    RegisterBook::EARLIER.due(s, reg)
 }
-pub(crate) fn clear_held(s: &mut dyn StateWrite, reg: u16) -> Result<(), ExecError> {
-    remove(s, END, &reg.to_be_bytes())?;
-    mark(s, reg, false)
-}
-fn live(s: &dyn StateView, reg: u16) -> Result<(), Fail> {
-    guard(lines::register_live(s, reg)? && ending(s, reg)?.is_none(), 0x2d08)
+fn live(s: &dyn StateView, r: &Rules, reg: u16) -> Result<(), Fail> {
+    guard(lines::register_live(s, reg)? && RegisterBook::new(r).checked(s, reg)?.is_none(), 0x2d08)
 }
 fn in_use(s: &dyn StateView, reg: u16) -> Result<bool, Fail> {
     let count = bridge::bridge_state(s)?.lines;
@@ -113,25 +183,39 @@ fn in_use(s: &dyn StateView, reg: u16) -> Result<bool, Fail> {
 }
 fn end_register(
     s: &mut dyn StateWrite,
+    r: &Rules,
     reg: u16,
     account: [u8; 20],
     clear: bool,
     at: u64,
     now: u64,
 ) -> Result<(), Fail> {
+    guard((1..=32).contains(&reg), 0x1002)?;
     let l = lines::line(s, reg)?.ok_or_else(|| err(0x1002))?;
     guard(l.role == EthLineRole::CONSUMPTION_REGISTER && l.account == account, 0x1002)?;
     guard(l.state == state::LIVE, 0x2d08)?;
-    if clear {
-        guard(ending(s, reg)? == Some(at), 0x2d0d)?;
-        clear_held(s, reg)?;
+    let book = RegisterBook::new(r);
+    // Earlier refusals witnessed the deadline alone. Only the registered
+    // profile checks both keys before deciding whether to change them.
+    let (prior, checked) = if book.end == REGISTER_END {
+        let mask = book.held(s)?;
+        (book.indexed(s, reg, mask)?, Some(mask))
     } else {
-        guard(ending(s, reg)?.is_none(), 0x2d0a)?;
+        (book.due(s, reg)?, None)
+    };
+    let next = if clear {
+        guard(prior == Some(at), 0x2d0d)?;
+        None
+    } else {
+        guard(prior.is_none(), 0x2d0a)?;
         guard(!in_use(s, reg)?, 0x2d0b)?;
-        let due = (now / 1000).checked_add(NOTICE).ok_or_else(|| err(0x2d02))?;
-        write(s, END, &reg.to_be_bytes(), &due.to_be_bytes())?;
-        mark(s, reg, true)?;
-    }
+        Some((now / 1000).checked_add(NOTICE).ok_or_else(|| err(0x2d02))?)
+    };
+    let mask = match checked {
+        Some(mask) => mask,
+        None => book.held(s)?,
+    };
+    book.update(s, reg, mask, next)?;
     Ok(())
 }
 fn lower(
@@ -163,7 +247,7 @@ fn lower(
 }
 fn open_register(s: &dyn StateView, r: &Rules, given: u16) -> Result<(), Fail> {
     guard(given != 0 && given == r.outbox_open_register, 0x3306)?;
-    live(s, given)
+    live(s, r, given)
 }
 fn successor(
     s: &mut dyn StateWrite,
@@ -184,7 +268,7 @@ fn successor(
             && lines::eth_line_of(s, &a)?.is_some_and(|(_, e)| e.role == role && e.state == state::LIVE),
         0x3306,
     )?;
-    live(s, register)?;
+    live(s, r, register)?;
     guard(open != register, 0x3306)?;
     let idx = l.next_index;
     l.next_index = idx.checked_add(1).unwrap_or(0);
@@ -218,7 +302,7 @@ fn set_line(s: &mut dyn StateWrite, r: &Rules, now: u64, height: u64, v: Setting
             0x3306,
         )?;
         open_register(s, r, v.open)?;
-        live(s, r.outbox_value_register)?;
+        live(s, r, r.outbox_value_register)?;
         guard(v.open != r.outbox_value_register, 0x3306)?;
         let mut spec = r.clone();
         let offset = usize::from(v.index - 1);
@@ -347,7 +431,7 @@ fn move_line(
     typed::put(s, &keys::bridge_line(&id), &l)?;
     Ok(())
 }
-pub fn check_network_create(s: &dyn StateView, code: u16, body: &Value) -> Result<(), Fail> {
+pub fn check_network_create(s: &dyn StateView, r: &Rules, code: u16, body: &Value) -> Result<(), Fail> {
     if matches!(code, tx::CALL | tx::VOID) {
         return Ok(tx::network_check(code, body)?);
     }
@@ -355,7 +439,9 @@ pub fn check_network_create(s: &dyn StateView, code: u16, body: &Value) -> Resul
         Action::Move { line, successor, register, withdraw: true, .. } => {
             waiting(s, &line, &successor, register)?;
         }
-        Action::End { register, clear: true, at, .. } => guard(ending(s, register)? == Some(at), 0x2d0d)?,
+        Action::End { register, clear: true, at, .. } => {
+            guard((1..=32).contains(&register) && RegisterBook::new(r).checked(s, register)? == Some(at), 0x2d0d)?;
+        }
         _ => {}
     }
     Ok(())
@@ -369,7 +455,7 @@ pub(crate) fn run_network(
     proposal_id: &B32,
 ) -> Result<(), Fail> {
     guard(*proposal_id != ZERO32, 0x1004)?;
-    let (work, _) = tx::network_work(code).ok_or_else(|| err(0x0107))?;
+    let (work, _) = tx::network_work_in(code, &cx.params.rules).ok_or_else(|| err(0x0107))?;
     cx.meter.add(work)?;
     let now = cx.block.time_ms;
     let r = &cx.params.rules;
@@ -395,7 +481,7 @@ pub(crate) fn run_network(
         Action::Move { line, successor, register, withdraw, open } => {
             move_line(s, r, line, successor, register, withdraw, open)
         }
-        Action::End { register, account, clear, at } => end_register(s, register, account, clear, at, now),
+        Action::End { register, account, clear, at } => end_register(s, r, register, account, clear, at, now),
     }
 }
 
@@ -467,12 +553,31 @@ mod network_tests {
         let e = typed::get::<OutboxEntry, _>(&s, &keys::outbox_entry(0)).unwrap();
         assert_eq!((e.line, e.kind, e.expires_at, e.origin), ([4; 20], 6, 172801, [7; 32]));
         assert_eq!(e.issuer, network::account());
-        end_register(&mut s, 3, [3; 20], false, 0, 1000).unwrap();
-        assert_eq!(ending(&s, 3).unwrap(), Some(604801));
-        assert_eq!(end_register(&mut s, 3, [3; 20], true, 11, 2000), Err(err(0x2d0d)));
-        end_register(&mut s, 3, [3; 20], true, 604801, 2000).unwrap();
-        assert!(ending(&s, 3).unwrap().is_none());
+        end_register(&mut s, &r, 3, [3; 20], false, 0, 1000).unwrap();
+        assert_eq!(RegisterBook::new(&r).checked(&s, 3).unwrap(), Some(604801));
+        assert_eq!(end_register(&mut s, &r, 3, [3; 20], true, 11, 2000), Err(err(0x2d0d)));
+        end_register(&mut s, &r, 3, [3; 20], true, 604801, 2000).unwrap();
+        assert!(RegisterBook::new(&r).checked(&s, 3).unwrap().is_none());
     }
+    #[test]
+    fn earlier_refusals_do_not_need_a_register_mask_opening() {
+        let (mut s, r, _) = fixture();
+        end_register(&mut s, &r, 3, [3; 20], false, 0, 0).unwrap();
+        let expected = [keys::eth_line(3), key(LEGACY_END, &[0, 3])].into_iter().collect();
+        let (app, registry) = s.roots();
+        let bytes = s.witness(&expected).encode_witness();
+        for (clear, at, code) in [(false, 0, 0x2d0a), (true, NOTICE + 1, 0x2d0d)] {
+            let recorder = chain_state::state::Recorder::new(&s);
+            let mut fork = chain_state::Overlay::new(&recorder);
+            assert_eq!(end_register(&mut fork, &r, 3, [3; 20], clear, at, 0), Err(err(code)));
+            assert!(fork.into_diff().is_empty());
+            assert_eq!(recorder.keys(), expected);
+            let mut compact = State::decode_witness(&bytes, &app, &registry).unwrap();
+            assert_eq!(end_register(&mut compact, &r, 3, [3; 20], clear, at, 0), Err(err(code)));
+            assert_eq!(compact.roots(), (app, registry));
+        }
+    }
+
     #[test]
     fn decided_register_keeps_the_notice_and_full_tail() {
         let (mut s, mut r, _) = fixture();
@@ -480,8 +585,8 @@ mod network_tests {
         r.ops.push((0x010c, 2));
         typed::put(&mut s, &keys::eth_deliver(), &crate::typed::EthDeliver { done_number: 64, ..Default::default() })
             .unwrap();
-        end_register(&mut s, 3, [3; 20], false, 0, 0).unwrap();
-        assert!(live(&s, 3).is_err());
+        end_register(&mut s, &r, 3, [3; 20], false, 0, 0).unwrap();
+        assert!(live(&s, &r, 3).is_err());
         let deadline = NOTICE + 100;
         let fields = EntryFields {
             issuer_kind: ob::ISSUER_SYSTEM,
@@ -504,8 +609,8 @@ mod network_tests {
         lines::finish_registers(&mut s, &r, NOTICE * 1000, &mut out).unwrap();
         let reg = lines::line(&s, 3).unwrap().unwrap();
         assert_eq!((reg.state, reg.end_time), (state::ENDED, deadline + 86400));
-        assert_eq!(held_registers(&s).unwrap(), 0);
-        assert!(ending(&s, 3).unwrap().is_none());
+        assert_eq!(RegisterBook::new(&r).held(&s).unwrap(), 0);
+        assert!(RegisterBook::new(&r).checked(&s, 3).unwrap().is_none());
         assert_eq!(lines::deliver(&s).unwrap().unwrap().ending, 4);
         assert!(outbox::append(&mut s, &r, &request, NOTICE * 1000).is_err());
     }
@@ -518,7 +623,7 @@ mod network_tests {
         assert_eq!(move_line(&mut s, &r, id, to, 3, false, 2), Err(err(0x3306)));
         r.max_line_contracts = 2;
         move_line(&mut s, &r, id, to, 3, false, 2).unwrap();
-        assert_eq!(end_register(&mut s, 3, [3; 20], false, 0, 0), Err(err(0x2d0b)));
+        assert_eq!(end_register(&mut s, &r, 3, [3; 20], false, 0, 0), Err(err(0x2d0b)));
         assert_eq!(bridge::line(&s, &id).unwrap().unwrap().move_register, 3);
         assert_eq!(waiting(&s, &id, &to, 3).unwrap().1.index, 1);
         use chain_tx::eth_lines::{EthEvent, EventKind};
@@ -729,7 +834,7 @@ fn lock_transfer(s: &mut dyn StateWrite, cx: &Cx<'_>, op: tx::Transfer) -> Resul
                     }
                     let rec = typed::get::<Asset, _>(s, &key)?;
                     // A pre-cut template becomes nontransferable at the switch.
-                    if (rec.kind == chain_tx::asset_ops::kind::TEMPLATE && cx.params.version != 20)
+                    if (rec.kind == chain_tx::asset_ops::kind::TEMPLATE && cx.params.joint_version() != 20)
                         || super::asset::is_test_asset(s, asset, &rec)?
                     {
                         return Err(Fail::field(0x290d, 1));

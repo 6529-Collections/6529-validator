@@ -120,7 +120,7 @@ pub fn min_now(l: &BridgeLine, rules: &Rules) -> u128 {
 
 /// A scheduled minimum only matters after its notice period.
 pub(crate) fn minimum_at(l: &BridgeLine, rules: &Rules, _now: u64) -> u128 {
-    if matches!(rules.version, 19 | 20)
+    if matches!(rules.joint_version(), 19 | 20)
         && rules.runs(0x010c, 2)
         && l.next_min_from_ms != 0
         && _now >= l.next_min_from_ms

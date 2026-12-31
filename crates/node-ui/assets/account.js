@@ -1,3 +1,4 @@
+import { tr } from "./language.js";
 // Account: the holder's money (14 Nov 2026). What the validator
 // earned is the headline (awards.js); under it the balance: every transfer
 // sent and received, and the ledger that adds up to the balance, with Send
@@ -30,7 +31,7 @@ export function accountPage(S, A) {
 export function balancePart(S, A, cur) {
   const hold = holdingsShown(S);
   return h("section.section.split.awsplit",
-    h("div", h("div.awtxhead", h("span.label", "Sent and received")), transfersCard(S, cur)),
+    h("div", h("div.awtxhead", h("span.label", tr("Sent and received"))), transfersCard(S, cur)),
     h("div", hold ? yourBalance(S, cur, hold) : null, ledgerCard(S, cur, hold)));
 }
 
@@ -41,18 +42,18 @@ export function balancePart(S, A, cur) {
 // so it sits by this wallet's part, under the ledger (29 Nov).
 function yourBalance(S, cur, hold) {
   const me = String(myWallet(S) || "").toLowerCase();
-  return [h("span.label", "Your balance"), h("div.card.acbal",
+  return [h("span.label", tr("Your balance")), h("div.card.acbal",
     h("p.acbal-n", h("b", hold.total), h("span.cur", cur)),
-    h("p.cap.acbal-how", "Your identity holds what its wallets hold."),
-    h("dl.acparts", hold.wallets.map((w) => [h("dt", h("span.mono", short(w.address)), w.address === me ? h("span.acme", "This validator") : null), h("dd", w.text)]),
+    h("p.cap.acbal-how", tr("Your identity holds what its wallets hold.")),
+    h("dl.acparts", hold.wallets.map((w) => [h("dt", h("span.mono", short(w.address)), w.address === me ? h("span.acme", tr("This validator")) : null), h("dd", w.text)]),
       hold.left ? [h("dt", LEFT_NAME), h("dd", hold.left)] : null))];
 }
 
 // Send by the balance: a secondary button, never the page's call to
 // action; while sending isn't open, the line that says when it opens.
 function sendHere(cur) {
-  return sendOpen() ? h("div.btns.acsend", btn(`Send ${cur}`, { href: "/transactions/send", cls: "btn-sm btn-ghost", icon: "out" }))
-    : h("p.cap.acsend", `Sending ${cur} opens with the next update.`);
+  return sendOpen() ? h("div.btns.acsend", btn(tr`Send ${cur}`, { href: "/transactions/send", cls: "btn-sm btn-ghost", icon: "out" }))
+    : h("p.cap.acsend", tr`Sending ${cur} opens with the next update.`);
 }
 
 // `hold`: Your balance is shown above it (rule version 7), so the ledger's
@@ -80,16 +81,16 @@ function ledgerCard(S, cur, hold = null) {
   const c = S.chain, base = c.switch && !c.currency.test ? c.switch.day : c.start_day;
   const from = a.totals_from_day != null && (base == null || a.totals_from_day > base) ? a.totals_from_day : base;
   const since = from != null ? dayDate(Math.max(from, 0)) : "the start";
-  return [h("span", { class: `label${hold ? " acsince" : ""}` }, `Since ${since}`), h("div.card", h("dl", { class: `ledger${L && L.first && L.second ? "" : " nosigns"}` },
-    row("", "Earned", show("earned", tt.earned)), row("−", "Still vesting", show("vesting", a.vesting)),
-    lineOnce(() => units(tt.forfeited ?? "0") > 0n, () => true) ? row("−", "Forfeited", show("forfeited", tt.forfeited)) : null,
-    row("=", "Released", show("released", tt.released)),
-    row("+", "Fees earned", show("fees_earned", tt.fees_earned), null, true), row("+", "Received", show("received", tt.received), null, true), row("−", "Sent", show("sent", tt.sent), null, true), row("−", "Fees paid", show("fees_paid", tt.fees_paid), null, true),
-    h("span.rule2"), row("=", hold ? "In this wallet" : "Balance", show("spendable", a.spendable), "sum", true)),
+  return [h("span", { class: `label${hold ? " acsince" : ""}` }, tr`Since ${since}`), h("div.card", h("dl", { class: `ledger${L && L.first && L.second ? "" : " nosigns"}` },
+    row("", tr("Earned"), show("earned", tt.earned)), row("−", tr("Still vesting"), show("vesting", a.vesting)),
+    lineOnce(() => units(tt.forfeited ?? "0") > 0n, () => true) ? row("−", tr("Forfeited"), show("forfeited", tt.forfeited)) : null,
+    row("=", tr("Released"), show("released", tt.released)),
+    row("+", tr("Fees earned"), show("fees_earned", tt.fees_earned), null, true), row("+", tr("Received"), show("received", tt.received), null, true), row("−", tr("Sent"), show("sent", tt.sent), null, true), row("−", tr("Fees paid"), show("fees_paid", tt.fees_paid), null, true),
+    h("span.rule2"), row("=", hold ? tr("In this wallet") : tr("Balance"), show("spendable", a.spendable), "sum", true)),
   sendHere(cur),
   h("p.cap.mt8.acshort", SHORT_NOTE),
-  h("div.holder", h("div.addr", h("span", "Held by ", h("span.mono", short(a.account))), h("button.linkbtn.copy", { type: "button", onclick: () => copyText(a.account) }, icon("copy", ""), "Copy")),
-    howBox("Every transfer pays a fee. It goes, by weight, to the validators whose votes on its block reach the chain. Fees earned are your validator's part.", null, null, "Where fees earned come from"),
-    howBox("The chain counts all your identity's TDH through one of its wallets, and pays the awards to that wallet.", null, null, "Your identity's awards, in one wallet"),
-    howBox(`Wallet apps show Ethereum balances. ${cur} is on the 6529 chain, so this page shows it. Your wallet signs each send.`, null, null, "Why your wallet app doesn't show it")))];
+  h("div.holder", h("div.addr", h("span", tr("Held by "), h("span.mono", short(a.account))), h("button.linkbtn.copy", { type: "button", onclick: () => copyText(a.account) }, icon("copy", ""), tr("Copy"))),
+    howBox(tr("Every transfer pays a fee. It goes, by weight, to the validators whose votes on its block reach the chain. Fees earned are your validator's part."), null, null, tr("Where fees earned come from")),
+    howBox(tr("The chain counts all your identity's TDH through one of its wallets, and pays the awards to that wallet."), null, null, tr("Your identity's awards, in one wallet")),
+    howBox(tr`Wallet apps show Ethereum balances. ${cur} is on the 6529 chain, so this page shows it. Your wallet signs each send.`, null, null, tr("Why your wallet app doesn't show it"))))];
 }

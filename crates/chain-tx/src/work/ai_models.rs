@@ -23,6 +23,11 @@
 //!   its `maxWork`; the least `maxWork` that can't run out
 //!   (`least_max_work`) adds the handler's worst new state, 768 bytes,
 //!   173,800 RU. Clients sign at least that.
+//!
+//! An enabled panel charges one additional present read for the
+//! pinned panel kind, 3,700 RU. Like the four reads above, this estimate
+//! applies once even on paid refusal. The largest successful reference
+//! adds 141 bytes, raising the signing allowance for records to 909 bytes.
 
 use super::COLD_PRESENT_READ as PRESENT;
 use crate::header::SigEntry;
@@ -55,6 +60,10 @@ pub const NUMBER_BYTES: u64 = 151 + 151 + 111;
 /// and the number's three records, 768 bytes.
 pub const REGISTER_WORST_STATE: u64 = ENTRY_MOST_BYTES + NUMBER_BYTES;
 
+/// Four digests, scheme, context, modes, list length and one active kind.
+/// The list of references already has a length in the ordinary entry.
+pub const PANEL_REFERENCE_BYTES: u64 = 4 * 32 + 2 + 4 + 1 + 4 + 2;
+
 /// The list's opWork when its handler starts, or `None` for an operation
 /// it does not add. It is all either adds.
 pub fn op_work(op_type: u16) -> Option<u64> {
@@ -75,6 +84,9 @@ pub fn op_work(op_type: u16) -> Option<u64> {
 pub fn least_max_work(op: &Op, sigs: &[SigEntry], rules: &Rules) -> Option<u64> {
     let bound = super::admission_bound(op, sigs, rules, false)?;
     let worst = match op {
+        Op::ModelRegister(o) if crate::actions::model_panel::enabled(o, rules) => {
+            REGISTER_WORST_STATE + PANEL_REFERENCE_BYTES
+        }
         Op::ModelRegister(_) => REGISTER_WORST_STATE,
         Op::ModelWithdraw(_) => 0,
         _ => return None,

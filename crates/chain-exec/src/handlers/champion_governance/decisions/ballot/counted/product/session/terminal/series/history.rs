@@ -31,7 +31,7 @@ mod tests;
 
 // Build the signed opening preimage in an integration test. This returns
 // a descriptor and assignment only. It never installs an accepted row.
-#[cfg(test)]
+#[cfg(any(test, feature = "test-clock"))]
 pub(in super::super::super::super) fn fixture(
     c: &Committee,
     release: u64,

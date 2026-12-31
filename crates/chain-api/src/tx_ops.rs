@@ -107,6 +107,23 @@ pub const NOT_RUN: [u16; 4] = [0x0C04, 0x0D08, 0x0E01, 0x0E02];
 
 // ------------------------------------------------------------ values
 
+/// A NETWORK proposal describes a request. Its fields say nothing about
+/// delivery or execution on the destination chain.
+pub(crate) fn outbound_fields(action: &chain_tx::network::NetworkAction) -> Option<Value> {
+    use chain_tx::network::{names, Outbound, OUTBOUND};
+    if action.pair != OUTBOUND {
+        return None;
+    }
+    let a = Outbound::parse(&action.body)?;
+    Some(json!({
+        "type": names(OUTBOUND)?.kind, "opVersion": OUTBOUND.1,
+        "destination_chain_id": a.destination_chain_id.to_string(),
+        "receiver": address(&a.receiver),
+        "action_type": id(&a.action_type), "payload_hash": id(&a.payload_hash),
+        "valid_from_ms": a.valid_from_ms.to_string(), "valid_until_ms": a.valid_until_ms.to_string(),
+    }))
+}
+
 fn id(b: &B32) -> Value {
     json!(h32(b))
 }
@@ -768,6 +785,8 @@ pub const ENTRIES: &[Entry] = &[
                 "expires_at": o.expires_at,
                 "action": if o.action.pair == chain_tx::network::PAIR {
                     json!({"type":"main_stage_set","opVersion":1,"decision":opt_id(&o.action.body.as_struct()?.first()?.as_b32()?)})
+                } else if o.action.pair == chain_tx::network::OUTBOUND {
+                    outbound_fields(&o.action)?
                 } else {
                     json!({"type":chain_tx::network::names(o.action.pair)?.kind,"opVersion":o.action.pair.1})
                 },
@@ -1901,13 +1920,16 @@ pub const ENTRIES: &[Entry] = &[
         name: "external_checkpoint_submit",
         // An Ethereum block's header held by proof: `ethereum_block` and
         // `ethereum_hash`, the header's number and keccak256 (null when the
-        // bytes don't read as a header, which the operation's checks
-        // refuse); `via`, how it is reached: `child`, the next block's
+        // bytes don't read as a header of an item count some rule version
+        // takes, `AMSTERDAM_HEADER_ITEMS`, since the display has no rules;
+        // the operation's checks refuse what its rules don't take); `via`,
+        // how it is reached: `child`, the next block's
         // header (`child`) naming it as its parent, or `history`,
         // EIP-2935's slot at the held block `anchor`.
         fields: |op, _| match op {
             Op::ExternalCheckpointSubmit(o) => {
-                let f = chain_tx::eth_proof::header_fields(&o.header).ok();
+                let items = chain_tx::eth_proof::AMSTERDAM_HEADER_ITEMS;
+                let f = chain_tx::eth_proof::header_fields(&o.header, &items).ok();
                 let vias = [(etho::via::CHILD, "child"), (etho::via::HISTORY, "history")];
                 Some(json!({
                     "ethereum_block": f.as_ref().map_or(Value::Null, |f| big(f.number)),
@@ -2936,6 +2958,10 @@ pub fn entry(c: u16) -> Option<&'static Entry> {
 /// version 15), an operation with no row, and a body chain-tx has no
 /// typed form of.
 pub fn op_of(tx: &SignedTx, tx_id: &B32) -> Option<TxOp> {
+    op_of_in(tx, tx_id, None)
+}
+
+fn op_of_in(tx: &SignedTx, tx_id: &B32, active: Option<&chain_tx::rules::Rules>) -> Option<TxOp> {
     if chain_tx::champion_keys::OPS.contains(&tx.op_type)
         && !chain_tx::versions::definition(tx.header.rule_version)?.runs(tx.op_type, tx.op_version)
     {
@@ -2943,7 +2969,10 @@ pub fn op_of(tx: &SignedTx, tx_id: &B32) -> Option<TxOp> {
     }
     // The typed data checks the signed rule version and operation pair.
     if let Some(row) = chain_tx::devnet::row(tx.op_type) {
-        let data = crate::send::typed_data(tx)?;
+        let data = match active {
+            Some(rules) => crate::send::review_data(tx, rules)?,
+            None => crate::send::typed_data(tx)?,
+        };
         let fields = data["message"]["body"].as_object()?.clone();
         return Some(TxOp { kind: row.name.to_ascii_lowercase(), fields });
     }
@@ -2957,6 +2986,15 @@ pub fn op_of(tx: &SignedTx, tx_id: &B32) -> Option<TxOp> {
     }
     let e = entry(tx.op_type)?;
     let op = Op::from_value(tx.op_type, &tx.body)?;
+    if let Op::NetworkCreate(o) = &op {
+        if o.action.pair == chain_tx::network::OUTBOUND {
+            let rules = active?;
+            if tx.network_id != rules.network_id || tx.header.rule_version != rules.version {
+                return None;
+            }
+            o.check(rules).ok()?;
+        }
+    }
     match (e.fields)(&op, &Tx { header: &tx.header, tx_id })? {
         Value::Object(fields) => Some(TxOp { kind: e.name.into(), fields }),
         _ => None,
@@ -3031,6 +3069,116 @@ pub(crate) fn read_indexed(
 ) -> Option<(Option<TxOp>, Vec<TxSigner>)> {
     use chain_tx::binding_release::{self as release, Action};
 
+    // Several new revisions share their code with earlier wire forms.
+    // Admit the exact pair before exposing the bounded summary. The
+    // review view carries the full body, including any authorizations.
+    if let Some(rules) = active.filter(|r| chain_tx::actions::active(r)) {
+        let revisions = || chain_tx::beyond::VERSIONS.iter().chain(chain_tx::actions::HIGH_FILLS);
+        if chain_tx::beyond::DIRECT.contains(&code) || revisions().any(|&(c, _)| c == code) {
+            let tx = SignedTx::decode_admitted(item, rules).ok()?;
+            if chain_tx::beyond::DIRECT.contains(&code) || revisions().any(|&pair| pair == (code, tx.op_version)) {
+                let a = chain_tx::envelope::admit(item, rules).ok()?;
+                if a.tx_id != *tx_id || tx.op_type != code {
+                    return None;
+                }
+                let reg = tx.action_registry(rules)?;
+                let data = crate::send::draft_data(&tx, rules)?;
+                let mut fields = serde_json::Map::new();
+                for k in [
+                    "workId",
+                    "classIndex",
+                    "accountIndex",
+                    "serial",
+                    "quantity",
+                    "party",
+                    "role",
+                    "mode",
+                    "orderId",
+                    "minHigh",
+                    "decisionId",
+                    "actHash",
+                ] {
+                    if let Some(v) = data["message"]["body"].get(k).filter(|v| v.is_string() || v.is_number()) {
+                        fields.insert(k.into(), v.clone());
+                    }
+                }
+                fields.insert("detailsOmitted".into(), true.into());
+                let op = TxOp { kind: reg.op(code)?.name.to_ascii_lowercase(), fields };
+                return Some((Some(op), signers_of(&tx)));
+            }
+        }
+    }
+
+    // These five bodies changed at version two. Read only the checked
+    // version under the block's own rules. Do not send old
+    // authorizations, metadata or schedules in a transaction summary.
+    if matches!(code, 0x0b08 | 0x1405 | 0x1411 | 0x1440 | 0x1441) {
+        if let Some(rules) = active.filter(|r| {
+            #[cfg(feature = "test-clock")]
+            if r.network_id == chain_tx::actions::NET && r.joint_19() {
+                return true;
+            }
+            chain_tx::actions::active(r)
+        }) {
+            let tx = SignedTx::decode_admitted(item, rules).ok()?;
+            if tx.op_version == 2 {
+                if tx.op_type != code || tx.tx_id().ok()? != *tx_id {
+                    return None;
+                }
+                let reg = crate::send::registry_for(&tx, rules)?;
+                chain_tx::envelope::wallet_form_draft(rules, code, 2, &tx.body)?.check(&tx.header, rules).ok()?;
+                let data = crate::send::draft_data(&tx, rules)?;
+                let keep: &[&str] = match code {
+                    0x0b08 => &["lockId", "assetId", "phase", "quantity", "destination"],
+                    0x1405 => &["conservationTier", "delayDays", "walletPool"],
+                    0x1411 => &["workId", "role", "variation", "supplyRule", "cap"],
+                    0x1440 => &["workId", "classIndex", "serial", "quantity", "right", "mode", "endMs"],
+                    0x1441 => &["workId", "classIndex", "serial", "holder"],
+                    _ => return None,
+                };
+                let mut fields = serde_json::Map::new();
+                for &key in keep {
+                    fields.insert(key.into(), data["message"]["body"].get(key)?.clone());
+                }
+                fields.insert("detailsOmitted".into(), true.into());
+                let op = TxOp { kind: reg.op(code)?.name.to_ascii_lowercase(), fields };
+                return Some((Some(op), signers_of(&tx)));
+            }
+        }
+    }
+
+    if chain_tx::actions::DIRECT.contains(&code) {
+        if let Some(rules) = active.filter(|r| chain_tx::actions::active(r) || crate::send::prior_mirror(code, 1, r)) {
+            let a = chain_tx::envelope::admit(item, rules).ok()?;
+            if a.tx_id != *tx_id || (a.tx.op_type, a.tx.op_version) != (code, 1) {
+                return None;
+            }
+            let row = chain_tx::devnet::row(code)?;
+            let data = crate::send::draft_data(&a.tx, rules)?;
+            let mut fields = data["message"]["body"].as_object()?.clone();
+            // Keep large uploads, receipts, proof bytes and the sealed salt
+            // out of the summary. The full wallet view still signs them.
+            let omit: &[&str] = match code {
+                0x0b19 => &["signedLeaf", "inclusion"],
+                0x1015 => &["requestCid"],
+                0x1030 => &["receipt", "receiptSig"],
+                0x1031 | 0x1032 => &["items"],
+                0x1034 => &["objectA", "sigA", "objectB", "sigB"],
+                0x1037 => &["publicDirCid"],
+                0x1429 => &["salt"],
+                _ => &[],
+            };
+            for name in omit {
+                fields.remove(*name)?;
+            }
+            if !omit.is_empty() {
+                fields.insert("detailsOmitted".into(), true.into());
+            }
+            let op = TxOp { kind: row.name.to_ascii_lowercase(), fields };
+            return Some((Some(op), signers_of(&a.tx)));
+        }
+    }
+
     // Indexing checks the block's exact schema and the recorded body,
     // without treating a signature or a record as proof of execution.
     if matches!(code, 0x1020 | 0x1103 | 0x110d | 0x1112..=0x1114) {
@@ -3056,7 +3204,7 @@ pub(crate) fn read_indexed(
             TxOp { kind: "anchor_post".into(), fields: fields.as_object()?.clone() }
         } else {
             chain_tx::envelope::champion_draft(rules, code, tx.op_version, &tx.body)?.check(&tx.header, rules).ok()?;
-            let mut op = op_of(&tx, tx_id)?;
+            let mut op = op_of_in(&tx, tx_id, Some(rules))?;
             let omit: &[&str] = match (code, tx.op_version) {
                 (0x1103, 3) => &["aggregate", "decision", "serviceVerdicts"],
                 (0x1103, 4) => &["aggregate", "serviceVerdicts"],
@@ -3145,14 +3293,14 @@ pub(crate) fn read_indexed(
                     {
                         return None;
                     }
-                    return Some((op_of(&tx, tx_id), signers_of(&tx)));
+                    return Some((op_of_in(&tx, tx_id, Some(r)), signers_of(&tx)));
                 }
             }
         }
         return read(item, tx_id);
     }
-    let rules = active.filter(|r| r.joint_19())?;
     let version = if code == 0x1107 { 2 } else { 1 };
+    let rules = active.filter(|r| r.joint_19() || crate::send::ticket_payment(r, code, version))?;
     if matches!(code, 0x1106 | 0x1107 | 0x1110) && !rules.accepts_op(code, version) {
         return None;
     }
@@ -3164,7 +3312,7 @@ pub(crate) fn read_indexed(
     {
         return None;
     }
-    let mut op = op_of(&tx, tx_id)?;
+    let mut op = op_of_in(&tx, tx_id, Some(rules))?;
     // The receipt does not need claim secrets, proofs or uploaded data.
     let omit: &[&str] = match code {
         0x0b07 => &["preimage"],

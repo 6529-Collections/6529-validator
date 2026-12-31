@@ -17,7 +17,7 @@
 //! Every answer fits the 4 MiB response limit; a page that would not stops
 //! early with `more` set.
 
-use crate::B32;
+use crate::{PortError, B32};
 use keys::Address;
 
 /// Votes a page holds at most (P53 §8.3).
@@ -31,6 +31,58 @@ pub const GRANTS_MAX: usize = 256;
 pub const HISTORY_PAGE_LEAVES_MAX: u32 = 8192;
 /// The response limit of every sync protocol (the p2p crate's codec).
 pub const ANSWER_MAX_BYTES: usize = 4 * 1024 * 1024;
+/// Entry bytes left after schema, version, root, fromLeaf, length and more.
+pub const HISTORY_ENTRIES_MAX: usize = ANSWER_MAX_BYTES - (4 + 32 + 8 + 4 + 1);
+/// Maximum downloaded history, including the header and trailing hash.
+pub const HISTORY_BUNDLE_MAX_BYTES: usize = 1 << 30;
+/// Fixed fields before the first leaf in an encoded history bundle.
+pub const HISTORY_HEADER_LEN: usize = 8 + 8 + 32 + 8 + 32 + 8 + 8;
+/// Size of the trailing history bundle hash.
+pub const HISTORY_HASH_LEN: usize = 32;
+
+/// Check the agreed count before downloading pages or allocating an index.
+///
+/// # Errors
+///
+/// Even the shortest encoded logs would exceed the bundle limit.
+pub fn check_history_count(count: u64) -> Result<(), PortError> {
+    // Length prefix and a log without topics or data, as in eth's MIN_LOG_BYTES.
+    const MIN_LOG_BYTES: usize = 4 + 8 + 32 + 8 + 8 + 32 + 8 + 20 + 1 + 4;
+    const ROOM: usize = HISTORY_BUNDLE_MAX_BYTES - HISTORY_HEADER_LEN - HISTORY_HASH_LEN;
+    if count > (ROOM / MIN_LOG_BYTES) as u64 {
+        return Err(PortError::Invalid("too many leaves for a history bundle".into()));
+    }
+    Ok(())
+}
+
+fn history_size(held: usize, page: usize, trailer: usize) -> Result<usize, PortError> {
+    if page > HISTORY_ENTRIES_MAX {
+        return Err(PortError::Invalid("history page exceeds the answer limit".into()));
+    }
+    held.checked_add(page)
+        .and_then(|n| n.checked_add(trailer))
+        .filter(|&n| n <= HISTORY_BUNDLE_MAX_BYTES)
+        .ok_or_else(|| PortError::Invalid("the bundle is larger than any history".into()))
+}
+
+/// Appends a checked page while leaving room for any locally computed trailer.
+/// Clients that receive the trailer in the last page pass zero.
+///
+/// # Errors
+///
+/// The page or complete bundle exceeds its byte limit, or allocation failed.
+/// An error leaves the accumulated bytes unchanged.
+pub fn append_history_page(out: &mut Vec<u8>, entries: &[u8], trailer: usize) -> Result<(), PortError> {
+    let needed = history_size(out.len(), entries.len(), trailer)?;
+    if needed > out.capacity() {
+        // Keep amortized growth without asking Vec to double past the limit.
+        let capacity = out.capacity().saturating_mul(2).clamp(needed, HISTORY_BUNDLE_MAX_BYTES);
+        out.try_reserve_exact(capacity - out.len())
+            .map_err(|_| PortError::Unavailable("could not allocate the history bundle".into()))?;
+    }
+    out.extend_from_slice(entries);
+    Ok(())
+}
 
 /// Wire schema IDs of the sync records (P53 §7.1's range 0x5310-0x531f).
 pub mod schema {
@@ -190,6 +242,32 @@ impl SyncRequest {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn history_limits_include_the_last_page_and_any_local_hash() {
+        let max_count = ((HISTORY_BUNDLE_MAX_BYTES - 104 - 32) / 125) as u64;
+        assert!(check_history_count(max_count).is_ok());
+        assert!(check_history_count(max_count + 1).is_err());
+        for trailer in [0, 32] {
+            let held = HISTORY_BUNDLE_MAX_BYTES - HISTORY_ENTRIES_MAX - trailer;
+            assert_eq!(history_size(held, HISTORY_ENTRIES_MAX, trailer).unwrap(), HISTORY_BUNDLE_MAX_BYTES);
+            assert!(history_size(held + 1, HISTORY_ENTRIES_MAX, trailer).is_err());
+        }
+        assert!(history_size(0, HISTORY_ENTRIES_MAX + 1, 0).is_err());
+        assert!(history_size(usize::MAX, 1, 0).is_err());
+        assert!(history_size(usize::MAX - 1, 1, 32).is_err());
+    }
+
+    #[test]
+    fn history_append_reserves_the_trailer_and_keeps_the_previous_page_on_error() {
+        let mut out = Vec::new();
+        append_history_page(&mut out, &[1, 2], 32).unwrap();
+        assert!(out.capacity() >= out.len() + 32);
+        assert!(append_history_page(&mut out, &[3], HISTORY_BUNDLE_MAX_BYTES).is_err());
+        assert_eq!(out, [1, 2]);
+        append_history_page(&mut out, &[3], 0).unwrap();
+        assert_eq!(out, [1, 2, 3]);
+    }
 
     #[test]
     fn bounds() {

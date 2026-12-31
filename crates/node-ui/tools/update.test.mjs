@@ -364,7 +364,7 @@ test("urgent or unsafe: one red strip with the version and the reason, Update as
   // available, current, failed: no strip
   for (const k of ["available", "current", "failed", "off"]) assert.equal(V.updateBanner(S(k)), null, k);
   // app.js draws it on every page but Update itself
-  assert.match(APP, /if \(S\.status && S\.session\.mode === "node" && S\.path !== "\/update"\) parts\.push\(updateBanner\(S, \{ noStep: !!\(view\.top && view\.top\.updateInSlot\) \}\)\);/);
+  assert.match(APP, /if \(S\.status && S\.session\.mode === "node" && S\.path !== "\/update"\) \{\s*parts\.push\(updateBanner\(S, \{ noStep: !!\(view\.top && view\.top\.updateInSlot\) \}\), imageWarning\(S\)\);\s*\}/);
 });
 
 test("the red strip outranks the 11-day strip: Today draws one, and the pill needs you", () => {
@@ -402,7 +402,7 @@ test("a newer release: a blue dot on Settings, the words where the bar has room,
   assert.equal(V.updateAvailable(S("available")), true);
   for (const k of ["urgent", "unsafe", "current", "failed", "off"]) assert.equal(V.updateAvailable(S(k)), false, k);
   // the bar keeps its places (B60): nothing joins its right end
-  assert.match(APP, /h\("div\.topend", clock, pill, machinePill\(O, "", st \? status : null\), h\("div\.menuwrap", menuBtn, panel\)\)/);
+  assert.match(APP, /h\("div\.topend", clock, pill, machinePill\(O, "", st \? status : null\), picker, h\("div\.menuwrap", menuBtn, panel\)\)/);
   assert.match(APP, /const upd = st && updateAvailable\(S\) && S\.path !== "\/update" \? st\.update\.latest : null;/);
   // language round 4: the pill says it on Update too
   assert.match(APP, /const updPill = st && updateAvailable\(S\) \? st\.update\.latest : null;/);
@@ -410,11 +410,11 @@ test("a newer release: a blue dot on Settings, the words where the bar has room,
   assert.match(APP, /t\.key === "settings" && upd \? updDot\(upd\) : null\);/);
   assert.match(APP, /function tabbar\(on\) \{[\s\S]*?dot: upd \? \(\) => updDot\(upd\) : null/);
   // language round 4: no brackets in the phone's menu
-  assert.match(APP, /h\("span\.updot", \{ title: `\$\{v\} is available` \}, h\("span\.vh", ` · \$\{v\} is available`\)\)/);
+  assert.match(APP, /h\("span\.updot", \{ title: tr`\$\{v\} is available` \}, h\("span\.vh", " · ", tr`\$\{v\} is available`\)\)/);
   // the words, to Update: in the bar's middle and in the menu
   assert.match(APP, /T\.crumb \? h\("span\.crumb", T\.crumb\) : null, upd \? updateNotice\(upd\) : null\]/);
-  assert.match(APP, /h\("a\.updnote", \{ href: "\/update", "data-nav": "" \}, icon\("down", ""\), h\("span", `\$\{v\} is available`\)\)/);
-  assert.match(APP, /upd && !off \? h\("a\.updmenu", \{ href: "\/update", "data-nav": "" \}, icon\("down", ""\), `\$\{upd\} is available`\) : null/);
+  assert.match(APP, /h\("a\.updnote", \{ href: "\/update", "data-nav": "" \}, icon\("down", ""\), h\("span", tr`\$\{v\} is available`\)\)/);
+  assert.match(APP, /upd && !off \? h\("a\.updmenu", \{ href: "\/update", "data-nav": "" \}, icon\("down", ""\), tr`\$\{upd\} is available`\) : null/);
   // shown only where the tabs give way to the menu (the bar's measure,
   // app.js fitBar), and not on a phone
   assert.match(CSS, /\.updnote \{ display: none;/);

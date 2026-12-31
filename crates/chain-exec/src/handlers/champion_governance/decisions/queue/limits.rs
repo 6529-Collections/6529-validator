@@ -25,6 +25,60 @@ fn original(i: u32) -> Ready {
     Ready { digest: identity(i), due: START + u64::from(i), seq: u64::from(i), work: UNITS }
 }
 
+// Project only the branches visited by a close followed by a release.
+// The genuine action already occupies position 1. Behind it, left
+// descendants precede right descendants, with ties in admission order.
+// Popping a root therefore sinks the last entry all 31 levels. The first
+// hold takes the final free timer slot and rises through all 31 parents.
+impl Heap {
+    pub(in super::super) fn project_branches(self, s: &mut dyn StateWrite, later: u64, work: u64) {
+        let actions = matches!(self, Heap::Decisions);
+        assert_eq!(self.count(s).unwrap().0, u32::from(actions));
+        let size = if actions { FULL } else { FULL - 1 };
+        self.save(s, size, size.into()).unwrap();
+        let mut positions = std::collections::BTreeSet::from([1, FULL - 1, FULL]);
+        for level in 1..=31 {
+            let first = 1u32 << level;
+            positions.extend([first, first + 1, FULL >> level]);
+            if level < 31 {
+                positions.insert((FULL >> level) - 1);
+            }
+        }
+        for i in positions {
+            if (i == 1 && actions) || i > size {
+                continue;
+            }
+            let right_subtree = i > 1 && (i >> (i.ilog2() - 1)) == 3;
+            let due = later + u64::from(right_subtree);
+            self.store(s, i, Ready { due, work, ..original(i) }).unwrap();
+        }
+    }
+
+    // A renewed timer stays in the final slot. Its old priority could
+    // stop one level before the new leaf when the root is removed.
+    pub(in super::super) fn renew_last_timer(s: &mut dyn StateWrite, until: u64, work: u64) {
+        let id = identity(FULL / 2);
+        assert_eq!(locate(s, &id).unwrap().0, FULL);
+        reset(s, &id, Some((until, work))).unwrap();
+        assert_eq!(locate(s, &id).unwrap().0, FULL);
+    }
+
+    pub(in super::super) fn assert_descent(self, s: &dyn StateWrite) {
+        assert_eq!(self.count(s).unwrap().0, FULL - 1);
+        let (leaf, moved, root) = match self {
+            Heap::Decisions => (1 << 31, FULL, 2),
+            // The new timer displaced its parent path onto the right.
+            // After removal the last surviving child is the left one.
+            Heap::Timers => {
+                assert_eq!(locate(s, &identity(FULL / 2)).unwrap().0, FULL - 1);
+                (FULL - 1, FULL / 2, 1)
+            }
+        };
+        assert_eq!(self.get(s, leaf).unwrap().digest, identity(moved));
+        assert_eq!(self.get(s, 1).unwrap().digest, identity(root));
+    }
+}
+
 struct Complete {
     heap: Heap,
     size: u32,

@@ -53,6 +53,6 @@ test("the place keygen names is the page's: Keys, Add a computer, the Join code 
   assert.match(lead, /On a computer that already signs for this account, paste it in Keys › Add a computer/);
   assert.match(lead, /`validator grant draft --account 0x[0-9a-fA-F]{40} --key YOUR_KEY_ID --key-code FILE`/);
   assert.match(read("../assets/nav.js"), /\{ route: "\/keys", key: "keys", label: "Keys" \}/);
-  assert.match(read("../assets/pages.js"), /btn\("Add a computer", \{ href: "\/keys\/add"/);
-  assert.match(read("../assets/grant.js"), /h\("span", "Join code"\), ta\)/);
+  assert.match(read("../assets/pages.js"), /btn\(tr\("Add a computer"\), \{ href: "\/keys\/add"/);
+  assert.match(read("../assets/grant.js"), /h\("span", tr\("Join code"\)\), ta\)/);
 });

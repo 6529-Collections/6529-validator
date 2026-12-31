@@ -12,7 +12,7 @@ struct Appearance {
 }
 
 fn active(rules: &Rules) -> bool {
-    matches!(rules.version, 19 | 20) && rules.joint_19() && rules.accepts_op(MIXED_REQUEST, VERSION)
+    matches!(rules.joint_version(), 19 | 20) && rules.joint_19() && rules.accepts_op(MIXED_REQUEST, VERSION)
 }
 
 // A retained result must belong to this exact parent and position. Never
@@ -302,15 +302,15 @@ mod tests {
     fn only_joint_definitions_index_mixed_attempts() {
         use chain_tx::{ids::NETWORK_ID_CHAIN_1, versions};
         let mut rules = Rules::v1(NETWORK_ID_CHAIN_1);
-        for version in 1..=20 {
+        for version in 1..=chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION {
             rules.version = version;
             rules.define(versions::definition(version).unwrap());
             if let Some(values) = versions::entry_params(version) {
                 rules.apply_params(&values).unwrap();
             }
-            if version == 20 {
+            if version == chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION {
                 rules.currency_asset = chain_tx::ids::asset_6529();
-                rules.min_tx_rule_version = 20;
+                rules.min_tx_rule_version = chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
             }
             assert_eq!(active(&rules), version >= 19);
         }

@@ -45,6 +45,7 @@ mod autodl;
 mod awards;
 mod backups;
 mod chain;
+mod checkpoint;
 mod cli;
 mod common;
 mod compute;
@@ -389,7 +390,10 @@ fn main() -> ExitCode {
         }
         std::env::set_var("GOMEMLIMIT", limit);
     }
-    let args: Vec<String> = std::env::args().skip(1).collect();
+    let Ok(args) = command_args(std::env::args_os()) else {
+        eprintln!("validator: a command argument is not valid UTF-8");
+        return ExitCode::from(2);
+    };
     // `validator service` stays on the main thread, where its `run` starts
     // the service manager's dispatcher. The `validator run` that the
     // service starts is a process of its own, and comes through here as
@@ -398,6 +402,12 @@ fn main() -> ExitCode {
         return service::run(&args[1..]);
     }
     on_command_stack(args, dispatch)
+}
+
+// The AppImage runtime can truncate its temporary mount name in the middle
+// of a UTF-8 character. Skip the program path before decoding any arguments.
+fn command_args(args: impl Iterator<Item = std::ffi::OsString>) -> Result<Vec<String>, std::ffi::OsString> {
+    args.skip(1).map(std::ffi::OsString::into_string).collect()
 }
 
 /// The stack of the thread every command but `service` runs on: 8 MiB, a
@@ -456,6 +466,23 @@ fn dispatch(args: &[String]) -> ExitCode {
         }
         (Some("run"), _) => run::run(rest(1)),
         (Some("status"), _) => common::main_of(&cli::STATUS, rest(1), status::run),
+        (Some("chain"), Some("finalized-record")) => common::main_of(&cli::FINALIZED_RECORD, rest(2), checkpoint::run),
+        (Some("chain"), Some("evidence-blocks")) => {
+            common::main_of(&cli::EVIDENCE_BLOCKS, rest(2), checkpoint::evidence)
+        }
+        (Some("chain"), Some("evidence-genesis")) => {
+            common::main_of(&cli::EVIDENCE_GENESIS, rest(2), checkpoint::state::genesis)
+        }
+        (Some("chain"), Some("evidence-state")) => {
+            common::main_of(&cli::EVIDENCE_STATE, rest(2), checkpoint::state::run)
+        }
+        (Some("chain"), Some("history-proof")) => {
+            common::main_of(&cli::HISTORY_PROOF, rest(2), checkpoint::history::run)
+        }
+        (Some("chain"), _) => {
+            eprintln!("usage: validator chain finalized-record|evidence-blocks|evidence-genesis|evidence-state|history-proof [flags] (add --help to a command)");
+            ExitCode::from(cli::exit::USAGE)
+        }
         (Some("awards"), _) => common::main_of(&cli::AWARDS, rest(1), awards::run),
         (Some("diagnose"), Some("tor")) => common::main_of(&cli::DIAGNOSE_TOR, rest(2), diagnose::run_tor),
         (Some("diagnose"), _) => {
@@ -582,6 +609,15 @@ fn unknown_command(word: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(unix)]
+    #[test]
+    fn the_command_does_not_decode_the_mount_path() {
+        use std::os::unix::ffi::OsStringExt;
+        let partial = std::ffi::OsString::from_vec(vec![b'/', 0xce]);
+        assert_eq!(command_args([partial.clone(), "status".into()].into_iter()).unwrap(), ["status"]);
+        assert!(command_args(["validator".into(), partial].into_iter()).is_err());
+    }
 
     fn args(s: &str) -> Vec<String> {
         s.split_whitespace().map(str::to_string).collect()

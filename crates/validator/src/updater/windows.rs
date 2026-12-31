@@ -33,8 +33,8 @@
 //! app's Go back does, but never a lower version number (0.1.0-rc.26 over
 //! 0.27.0). Going back across such a drop uninstalls the installed release
 //! first, quietly, keeping the validator's data and the updater, then
-//! installs the older one, and installs the newer one again if the older
-//! one doesn't install ([`Windows::back_across_drop`]).
+//! tries the older one, then the newer one if needed. Each try has to
+//! pass the release rules ([`Windows::back_across_drop`]).
 //!
 //! Only the task's run, as SYSTEM, runs an installer. A run by an
 //! administrator is refused before it reads or changes anything, and says
@@ -297,6 +297,8 @@ pub struct Windows {
     service_missing: fn() -> bool,
     /// When Windows last started ([`super::boot_time`]).
     boot: fn() -> u64,
+    /// Wall clock for each recovery attempt and its retry delay.
+    clock: Box<dyn Fn() -> u64>,
     /// Whether Windows still has file operations for its next restart in a
     /// folder, or can't say ([`renames_pending_in`]).
     pending: fn(&Path) -> bool,
@@ -423,6 +425,7 @@ pub fn here() -> Option<Windows> {
         release_program: listed_program,
         service_missing: no_service,
         boot: super::boot_time,
+        clock: Box::new(unix_now),
         pending: renames_pending_in,
         installing: msi_in_progress,
         folder_refusal: installed_folder_refusal,
@@ -1821,9 +1824,7 @@ pub enum StopFolder {
 /// The command that deletes the updater's task, by its path, with
 /// Windows' own schtasks.exe.
 pub fn task_removal() -> Vec<String> {
-    let root =
-        std::env::var("SystemRoot").ok().filter(|v| !v.trim().is_empty()).unwrap_or_else(|| r"C:\Windows".into());
-    let schtasks = format!(r"{}\System32\schtasks.exe", root.trim_end_matches('\\'));
+    let schtasks = crate::service::system_program("schtasks");
     [schtasks.as_str(), "/Delete", "/TN", crate::service::UPDATER_TASK, "/F"].iter().map(|a| a.to_string()).collect()
 }
 
@@ -1928,15 +1929,16 @@ pub const LINK_IN_PATH: &str = "a link or a junction in its path";
 /// Opens `path`, a file in the validator's data folder `data`, to read it
 /// with no reparse point followed below `data`: a link or a junction
 /// anywhere in the path, made by any account, is refused, not followed.
-/// The folder is opened first, then the path below it in one open that
-/// Windows ends at the first reparse point it meets (`OBJ_DONT_REPARSE`,
-/// Windows 10 version 1803 and later; the redirection trust policy, on
-/// Windows 11 and Server 2022, only refuses the links no administrator
-/// made). The open lends a pipe SYSTEM's identity for identification only.
+/// On Windows 10 version 1803 and later, the data folder itself must be a
+/// plain directory. Windows opens the path below it relative to that same
+/// handle and stops at the first reparse point (`OBJ_DONT_REPARSE`).
+/// The redirection trust policy on Windows 11 and Server 2022 only refuses
+/// the links no administrator made. The open lends a pipe SYSTEM's identity
+/// for identification only.
 /// A Windows older than that, by the version it gives, opens with
 /// `fallback`, which opens a link itself, and the checks of the file opened
-/// stay the guard ([`check_node_file`]), as they do for `data` itself. On a
-/// newer one, any failure of the open is an error, never a fallback.
+/// stay the guard ([`check_node_file`]). On a newer one, any failure of the
+/// open is an error, never a fallback.
 ///
 /// # Errors
 ///
@@ -2141,6 +2143,29 @@ impl From<NotNow> for Installed {
 }
 
 impl Windows {
+    fn check_file(&self, copy: &Path) -> Result<(), String> {
+        // CI's upgrade scenario `drop` runs this updater, built for debug,
+        // with installers nobody signed: only in a debug build, and only
+        // when an administrator put the marker in the updater's own folder.
+        #[cfg(debug_assertions)]
+        if self.dir.as_ref().is_some_and(|d| d.join(KEPT).join(CI_UNSIGNED).is_file()) {
+            Log::new(self.dir.as_deref()).line(&format!(
+                "This is a debug build with {CI_UNSIGNED} in the updater's folder, so the Authenticode signature of \
+                 {} isn't checked.",
+                copy.display()
+            ));
+            return Ok(());
+        }
+        if releases::TEST_FEED {
+            Log::new(self.dir.as_deref()).line(&format!(
+                "This is a test-feed build, so the Authenticode signature of {} isn't checked.",
+                copy.display()
+            ));
+            return Ok(());
+        }
+        signed_by_6529((self.signer)(copy))
+    }
+
     /// Right before an installer runs: the validator's data folder
     /// (`--data-dir`) passes the .msi's own check ([`check_data_dir`]). The
     /// .msi's steps run there as SYSTEM. Each run's status already reports
@@ -2180,13 +2205,16 @@ impl Windows {
 
     /// Runs the checked installer `copy` quietly, its log named for
     /// `label`, and waits. Its exit code.
-    fn run_quiet(&self, log: &Log, own: &Path, copy: &Path, label: &str) -> Result<u32, String> {
+    fn run_quiet(&self, ctx: &Ctx<'_>, copy: &Path, label: &str, to: &str) -> Result<u32, NotNow> {
+        let (log, own) = (ctx.log, ctx.own);
         prune_setup_logs(own, KEEP_LOGS);
         let args = setup_args(&setup_log(own, label));
         let app = self.program.with_file_name(APP_EXE);
         let before = (self.apps)(&app);
+        (ctx.check_launch)(to).map_err(NotNow::Later)?;
         log.line(&format!("running \"{}\" {args}", copy.display()));
-        let code = (self.run)(copy, &args, own).map_err(|why| format!("the installer couldn't start ({why})"))?;
+        let code = (self.run)(copy, &args, own)
+            .map_err(|why| NotNow::Retry(format!("the installer couldn't start ({why})")))?;
         // Both forms when Burn gave an HRESULT: support looks up either.
         let raw = if win32_code(code) == code { String::new() } else { format!(" (0x{code:08X})") };
         log.line(&format!("the installer ended with code {}{raw}", code_words(code)));
@@ -2365,7 +2393,8 @@ impl Windows {
     /// passing failure, again a minute later, up to [`BACK_RUNS`] runs, of
     /// which [`BACK_TRIES`] ran and failed, while its waits stay within
     /// `deadline`. A full disk, which a minute won't free, isn't run again.
-    /// `end_of` reads its exit code; `what` names it in the log. A release
+    /// `destination` is the release to install after this step or by it.
+    /// `what` names it in the log. A release
     /// installed by hand meanwhile ([`Ctx::still`]) ends it before a run,
     /// with [`node_api::sm::auto::BY_HAND`]. How its last run ended.
     fn run_patiently(
@@ -2374,12 +2403,12 @@ impl Windows {
         program: &Path,
         args: &str,
         what: &str,
-        end_of: fn(u32) -> Installed,
+        destination: &str,
         deadline: Instant,
     ) -> Installed {
         let (mut runs, mut failed) = (0, 0);
         loop {
-            let end = self.run_once(ctx, program, args, what, end_of);
+            let end = self.run_once(ctx, program, args, what, destination, setup_end);
             runs += 1;
             let why = match &end {
                 Installed::Later(why) if why == node_api::sm::auto::BY_HAND => return end,
@@ -2403,17 +2432,21 @@ impl Windows {
     }
 
     /// One run of `program` ([`Windows::run_patiently`]), unless a release
-    /// was installed by hand meanwhile.
+    /// was installed by hand meanwhile or the destination is no longer allowed.
     fn run_once(
         &self,
         ctx: &Ctx<'_>,
         program: &Path,
         args: &str,
         what: &str,
+        destination: &str,
         end_of: fn(u32) -> Installed,
     ) -> Installed {
         if !ctx.still_installed(what) {
             return Installed::Later(node_api::sm::auto::BY_HAND.into());
+        }
+        if let Err(why) = (ctx.check_launch)(destination) {
+            return Installed::Failed(why);
         }
         ctx.log.line(&format!("running \"{}\" {args}", program.display()));
         match (self.run)(program, args, ctx.own) {
@@ -2449,9 +2482,9 @@ impl Windows {
 
     /// Uninstalls `now`, the release installed, quietly, as the first half
     /// of going back across a version drop: each of the validator's .msi
-    /// products by its product code, with [`GOING_BACK`], then its Setup.exe
-    /// entry by `setup`, the kept and checked Setup.exe of `now`
-    /// ([`Windows::remove_entries`]). The .msi stops and deletes the service
+    /// products by its product code, with [`GOING_BACK`]. Check `to` before
+    /// each uninstall, even when the list marks `now` unsafe.
+    /// The .msi stops and deletes the service
     /// and removes the program and its entry; the validator's data folder,
     /// the updater and the app's Start at login stay.
     ///
@@ -2468,9 +2501,8 @@ impl Windows {
     fn uninstall_for_going_back(
         &self,
         ctx: &Ctx<'_>,
+        to: &str,
         now: &str,
-        setup: &Path,
-        deadline: Instant,
         restart: &mut bool,
         passing: &mut bool,
     ) -> Result<(), String> {
@@ -2492,7 +2524,7 @@ impl Windows {
                 }
             }
             let what = format!("the uninstall of {now} (product {code})");
-            match self.run_once(ctx, &msiexec(), &uninstall_args(&code, &log), &what, uninstalled) {
+            match self.run_once(ctx, &msiexec(), &uninstall_args(&code, &log), &what, to, uninstalled) {
                 Installed::Done => ctx.log.line(&format!("{what} is done")),
                 Installed::Restart => {
                     ctx.log.line(&format!("{what} finishes when Windows restarts: a file of it was held"));
@@ -2516,14 +2548,7 @@ impl Windows {
                 plural(left, "product", "products")
             ));
         }
-        self.remove_entries(ctx, now, setup, deadline)?;
-        match (self.bundles)()?.len() {
-            0 => Ok(()),
-            b => Err(format!(
-                "after its uninstall, Windows still lists {} of it",
-                plural(b, "Setup.exe entry", "Setup.exe entries")
-            )),
-        }
+        Ok(())
     }
 
     /// Removes the Setup.exe entry of `now` in Installed apps, which an
@@ -2542,7 +2567,14 @@ impl Windows {
     ///
     /// Why it couldn't be removed; [`node_api::sm::auto::BY_HAND`] when a
     /// product was listed again before a run.
-    fn remove_entries(&self, ctx: &Ctx<'_>, now: &str, setup: &Path, deadline: Instant) -> Result<(), String> {
+    fn remove_entries(
+        &self,
+        ctx: &Ctx<'_>,
+        to: &str,
+        now: &str,
+        setup: &Path,
+        deadline: Instant,
+    ) -> Result<(), String> {
         // Never while Windows Installer lists a product of the validator, or
         // its list can't be read: an entry's program would uninstall that
         // product without GOING_BACK, and its RemoveUpdater and ForgetLogin
@@ -2567,8 +2599,13 @@ impl Windows {
         }
         let log = setup_log(ctx.own, &format!("uninstall-setup-{now}"));
         let what = format!("the removal of {now}'s Setup.exe entry");
-        match self.run_patiently(&ctx, setup, &bundle_uninstall_args(&log), &what, setup_end, deadline) {
+        match self.run_patiently(&ctx, setup, &bundle_uninstall_args(&log), &what, to, deadline) {
             Installed::Done | Installed::Restart => {
+                let left = (self.bundles)()?.len();
+                if left > 0 {
+                    let entries = if left == 1 { "entry" } else { "entries" };
+                    return Err(format!("after its uninstall, Windows still lists {left} Setup.exe {entries} of it"));
+                }
                 ctx.log.line(&format!("{what} is done"));
                 Ok(())
             }
@@ -2627,6 +2664,7 @@ impl Windows {
             && std::fs::remove_file(own.join(KEPT).join(GOING_BACK_RECORD)).is_ok()
         {
             let _ = std::fs::remove_file(own.join(KEPT).join(GOING_BACK_LIST));
+            let _ = std::fs::remove_file(own.join(super::RECOVERY_POLICY));
         }
     }
 
@@ -2683,10 +2721,45 @@ impl Windows {
         self.check_file(&copy)?;
         let _held = self.ready_to_run(ctx, &copy).map_err(NotNow::back_words)?;
         let args = setup_args(&setup_log(ctx.own, label));
-        match self.run_patiently(ctx, &copy, &args, &format!("the installer of {version}"), setup_end, deadline) {
+        match self.run_patiently(ctx, &copy, &args, &format!("the installer of {version}"), version, deadline) {
             Installed::Done => Ok(false),
             Installed::Restart => Ok(true),
             end => Err(end_words(end)),
+        }
+    }
+
+    /// The signed snapshot names the files. A later list can rule one
+    /// out, and the chain can change while Windows Installer is busy.
+    /// Keep both refusals for this attempt even if the validator's copy
+    /// of the newer list disappears before a retry or a fallback.
+    fn recovery_check<'a>(
+        &'a self,
+        ctx: &'a Ctx<'a>,
+        trust: releases::Trust<'a>,
+        to: &'a str,
+        now: &'a str,
+    ) -> impl Fn(&str) -> Result<(), String> + 'a {
+        let allowed = std::cell::Cell::new((true, true));
+        move |destination: &str| {
+            let choices = super::recovery_choices(ctx, trust, to, now, (self.clock)());
+            let (previous, removed) = allowed.get();
+            let previous = previous && choices.previous;
+            let removed = removed && choices.removed;
+            allowed.set((previous, removed));
+            if destination == to {
+                if !previous && !trust.allows_release(to) {
+                    return Err(super::build_refusal(to));
+                }
+                if !previous
+                    || ctx.listed_file(Install::Windows, to).is_none()
+                    || ctx.listed_file(Install::Windows, now).is_none()
+                {
+                    return Err(format!("6529's release list doesn't allow finishing the way back from {now} to {to}"));
+                }
+            } else if destination != now || !removed {
+                return Err(format!("the release rules don't allow {destination}"));
+            }
+            Ok(())
         }
     }
 
@@ -2709,7 +2782,7 @@ impl Windows {
             return;
         };
         let still = || !self.still_a_product();
-        let ctx = Ctx { data, own, feed: &list, log, still: &still };
+        let ctx = Ctx { data, own, feed: &list, log, still: &still, check_launch: &super::no_launch };
         let (to, now) = (r.to.clone(), r.now.clone());
         let (to, now) = (to.as_str(), now.as_str());
         if (self.installing)() {
@@ -2743,7 +2816,7 @@ impl Windows {
             ));
             return;
         }
-        let since = unix_now().saturating_sub(r.last_run);
+        let since = (self.clock)().saturating_sub(r.last_run);
         if r.failed_runs >= BACK_OFF_RUNS && since < BACK_OFF.as_secs() {
             log.line(&format!(
                 "going back from {now} to {to}: nothing is installed after {} runs, so a run tries again every {} \
@@ -2769,26 +2842,15 @@ impl Windows {
         let at_restart = |v: &str| format!("{v} is installed, and Windows finishes it when it restarts");
         // An entry of `now` left: `to`'s Setup.exe would stop at it, and
         // `now`'s own installs over it. The kept installer of `now` removes it.
+        let check_launch = self.recovery_check(&ctx, trust, to, now);
+        let ctx = Ctx { check_launch: &check_launch, ..ctx };
         let entry_gone = || -> Result<(), String> {
-            // No product remains. A refused destination also goes through
-            // the fallback to the exact installer of the release removed.
-            let day = u32::try_from(unix_now() / 86_400).unwrap_or(u32::MAX);
-            let allowed = releases::may_go_back(&list, to, now, day, true) && !super::between(&list, to, now)
-                || super::repair_allowed(&list, now, to, day);
-            if !allowed && !trust.allows_release(to) {
-                return Err(super::build_refusal(to));
-            }
-            if !allowed
-                || ctx.listed_file(Install::Windows, to).is_none()
-                || ctx.listed_file(Install::Windows, now).is_none()
-            {
-                return Err(format!("6529's release list doesn't allow finishing the way back from {now} to {to}"));
-            }
+            check_launch(to)?;
             if (self.bundles)()?.is_empty() {
                 return Ok(());
             }
             let (setup, _held) = self.installer_again(&ctx, now).map_err(Again::words)?;
-            self.remove_entries(&ctx, now, &setup, deadline)
+            self.remove_entries(&ctx, to, now, &setup, deadline)
         };
         let to_end = entry_gone().and_then(|()| self.install_kept(&ctx, to, BACK, &format!("back-{to}"), deadline));
         let outcome = match to_end {
@@ -2811,6 +2873,13 @@ impl Windows {
             }
             // A release installed by hand meanwhile: nothing more runs.
             Err(why) if why == node_api::sm::auto::BY_HAND => Some(Err(why)),
+            Err(why) if check_launch(now).is_err() => {
+                log.line(&format!(
+                    "{to} isn't installed ({why}). The release rules also rule out {now}. \
+                     Keep your data folder and run the current verified installer from 6529.io/validator."
+                ));
+                None
+            }
             Err(why) => {
                 log.line(&format!("{to} isn't installed ({why}): installing {now} again"));
                 let deadline = Instant::now() + self.back_budget;
@@ -2829,7 +2898,10 @@ impl Windows {
                         Some(Err(why))
                     }
                     Err(again) => {
-                        log.line(&format!("{again}: nothing is installed, and the next run tries again"));
+                        log.line(&format!(
+                            "{again}: nothing is installed, and the next run tries again. \
+                             To repair it now, keep your data folder and run the current verified installer from 6529.io/validator."
+                        ));
                         None
                     }
                 }
@@ -2837,7 +2909,7 @@ impl Windows {
         };
         if outcome.is_none() {
             r.failed_runs = r.failed_runs.saturating_add(1);
-            r.last_run = unix_now();
+            r.last_run = (self.clock)();
             if let Err(e) = self.write_going_back(&ctx, &r) {
                 log.line(&e);
             }
@@ -2886,9 +2958,9 @@ impl Windows {
     /// 5. `to` is installed, run again after a passing cause as every way
     ///    back is ([`Windows::run_patiently`]), and its validator.exe must be
     ///    the one its release.json lists.
-    /// 6. When `to` didn't install, `now` is installed again from that copy,
-    ///    so the computer isn't left without the validator, and the way back
-    ///    fails with `to`'s reason.
+    /// 6. When `to` didn't install, try `now` from that copy if it still
+    ///    meets the release rules. If neither can run, keep the record
+    ///    and tell the holder how to repair the install.
     ///
     /// The app, which the uninstall closes, opens again where it ran. A
     /// release installed by hand meanwhile ([`Ctx::still`]) ends it: nothing
@@ -2970,9 +3042,19 @@ impl Windows {
             failed_runs: 0,
             last_run: 0,
         };
+        let check_launch = self.recovery_check(ctx, self.release_trust, to, now);
+        let recovery = Ctx { check_launch: &check_launch, ..*ctx };
+        // Before removing the product, the destination needs both the
+        // ordinary rollback checks and the exact installer saved for it.
+        // A newer list can keep its software ID but change the Windows file.
+        let check_uninstall = |v: &str| {
+            (ctx.check_launch)(v)?;
+            check_launch(v)
+        };
+        let uninstall = Ctx { check_launch: &check_uninstall, ..*ctx };
         let mut runs = 0;
         let (uninstalled, restart) = loop {
-            self.ready_to_uninstall(ctx, to, now, deadline)?;
+            self.ready_to_uninstall(&uninstall, to, now, deadline)?;
             runs += 1;
             keep_going_back_list(ctx, self.release_trust)
                 .and_then(|hash| {
@@ -2981,7 +3063,9 @@ impl Windows {
                 })
                 .inspect_err(|_| self.start_unless_held(ctx, now, "is started again"))?;
             let (mut restart, mut passing) = (false, false);
-            let r = self.uninstall_for_going_back(ctx, now, &again, deadline, &mut restart, &mut passing);
+            let r = self
+                .uninstall_for_going_back(&uninstall, to, now, &mut restart, &mut passing)
+                .and_then(|()| self.remove_entries(&recovery, to, now, &again, deadline));
             // Nothing uninstalled, for a passing cause: the validator runs
             // while it waits, as on every way back.
             let again = passing && self.still_a_product() && runs < BACK_RUNS && Instant::now() + self.wait <= deadline;
@@ -3029,7 +3113,7 @@ impl Windows {
             Ok(()) => {
                 log.line(&format!("{now} is uninstalled; the validator's data folder is kept"));
                 let args = setup_args(&setup_log(ctx.own, &format!("back-{to}")));
-                let end = self.run_patiently(ctx, copy, &args, &format!("the installer of {to}"), setup_end, deadline);
+                let end = self.run_patiently(&recovery, copy, &args, &format!("the installer of {to}"), to, deadline);
                 self.forget_going_back(ctx.own);
                 match end {
                     Installed::Done => {
@@ -3059,7 +3143,7 @@ impl Windows {
         // Its own time for waits, past the older release's tries.
         let deadline = Instant::now() + self.back_budget;
         let args = setup_args(&setup_log(ctx.own, &format!("again-{now}")));
-        let end = self.run_patiently(ctx, &again, &args, &format!("the installer of {now}"), setup_end, deadline);
+        let end = self.run_patiently(&recovery, &again, &args, &format!("the installer of {now}"), now, deadline);
         self.forget_going_back(ctx.own);
         match end {
             Installed::Done | Installed::Restart => {
@@ -3072,8 +3156,8 @@ impl Windows {
             end => {
                 let again_why = end_words(end);
                 log.line(&format!(
-                    "{now} couldn't be installed again ({again_why}), so the validator isn't installed: the next run \
-                     tries again, or run the installer of {now} or {to} as administrator"
+                    "{now} couldn't be installed again ({again_why}), so the validator isn't installed. \
+                     Keep your data folder and run the current verified installer from 6529.io/validator."
                 ));
                 Err(format!("{why}; {now} couldn't be installed again ({again_why})"))
             }
@@ -3097,6 +3181,7 @@ impl Windows {
             if !ctx.still_installed(&format!("the uninstall of {now}")) {
                 return Err(node_api::sm::auto::BY_HAND.into());
             }
+            (ctx.check_launch)(to)?;
             runs += 1;
             let step = format!("the uninstall of {now}");
             let because = "a file the validator holds would stay until Windows restarts";
@@ -3312,27 +3397,8 @@ impl System for Windows {
         put_in_data(data, "config.toml", bytes)
     }
 
-    fn check_file(&self, copy: &Path) -> Result<(), String> {
-        // CI's upgrade scenario `drop` runs this updater, built for debug,
-        // with installers nobody signed: only in a debug build, and only
-        // when an administrator put the marker in the updater's own folder.
-        #[cfg(debug_assertions)]
-        if self.dir.as_ref().is_some_and(|d| d.join(KEPT).join(CI_UNSIGNED).is_file()) {
-            Log::new(self.dir.as_deref()).line(&format!(
-                "This is a debug build with {CI_UNSIGNED} in the updater's folder, so the Authenticode signature of \
-                 {} isn't checked.",
-                copy.display()
-            ));
-            return Ok(());
-        }
-        if releases::TEST_FEED {
-            Log::new(self.dir.as_deref()).line(&format!(
-                "This is a test-feed build, so the Authenticode signature of {} isn't checked.",
-                copy.display()
-            ));
-            return Ok(());
-        }
-        signed_by_6529((self.signer)(copy))
+    fn check_release(&self, copy: &Path, _: &str) -> Result<(), String> {
+        self.check_file(copy)
     }
 
     fn keep_way_back(&self, ctx: &Ctx<'_>, from: &str) -> Result<(), String> {
@@ -3360,8 +3426,8 @@ impl System for Windows {
         if !ctx.still_installed(&format!("the installer of {to}")) {
             return Installed::Later(node_api::sm::auto::BY_HAND.into());
         }
-        let end = match self.run_quiet(ctx.log, ctx.own, copy, to) {
-            Err(why) => Installed::Retry(why),
+        let end = match self.run_quiet(ctx, copy, to, to) {
+            Err(not_now) => not_now.into(),
             Ok(code) => {
                 let end = setup_end(code);
                 if matches!(end, Installed::Retry(_) | Installed::RetryAfterRun(_) | Installed::Failed(_)) {
@@ -3453,6 +3519,7 @@ impl System for Windows {
                 ctx.log.line(&format!("{} was installed again meanwhile: {what} doesn't run", self.program.display()));
                 return by_hand();
             }
+            (ctx.check_launch)(to)?;
             // Before every run: a run's rollback, and the updater after a
             // run that didn't go back, start the service again. A service
             // that doesn't stop in time ends this run for a passing reason,
@@ -3460,9 +3527,9 @@ impl System for Windows {
             let because = "an older release's installer can fail while the validator runs";
             let (end, ran) = match self.stop_before_way_back(ctx, to, &what, because, deadline) {
                 Err(why) => (Installed::Retry(why), false),
-                Ok(()) => match self.run_quiet(ctx.log, ctx.own, &copy, &label) {
+                Ok(()) => match self.run_quiet(ctx, &copy, &label, to) {
                     Ok(code) => (setup_end(code), true),
-                    Err(why) => (Installed::Failed(why), false),
+                    Err(not_now) => (Installed::Failed(not_now.back_words()), false),
                 },
             };
             runs += 1;
@@ -3540,6 +3607,9 @@ mod sys {
         CheckTokenMembership, CreateWellKnownSid, GetAce, IsWellKnownSid, WinBuiltinAdministratorsSid,
         WinLocalSystemSid, ACCESS_ALLOWED_ACE, ACE_HEADER, ACL, DACL_SECURITY_INFORMATION, OWNER_SECURITY_INFORMATION,
         PSECURITY_DESCRIPTOR, PSID, SECURITY_ATTRIBUTES, SECURITY_MAX_SID_SIZE, WELL_KNOWN_SID_TYPE,
+    };
+    use windows_sys::Win32::System::RemoteDesktop::{
+        WTSEnumerateProcessesW, WTSFreeMemory, WTS_CURRENT_SERVER_HANDLE, WTS_PROCESS_INFOW,
     };
 
     /// The two kinds of list entry the updater's folder has (winnt.h).
@@ -3835,18 +3905,21 @@ mod sys {
         }
     }
 
+    /// Even an empty Rust slice needs a non-null pointer.
+    pub(super) fn process_list_available(ok: i32, info: *const WTS_PROCESS_INFOW) -> bool {
+        ok != 0 && !info.is_null()
+    }
+
     /// The sessions, other than the services' own, where a process runs the
     /// program at `app`: Windows' list of processes with each one's
     /// session, then the full path of those with the program's name.
     pub fn app_sessions(app: &Path) -> Vec<u32> {
-        use windows_sys::Win32::System::RemoteDesktop::{
-            WTSEnumerateProcessesW, WTSFreeMemory, WTS_CURRENT_SERVER_HANDLE, WTS_PROCESS_INFOW,
-        };
         let Some(name) = app.file_name().map(|n| n.to_string_lossy().to_lowercase()) else { return Vec::new() };
         let mut info: *mut WTS_PROCESS_INFOW = null_mut();
         let mut count = 0u32;
-        // SAFETY: Windows allocates `count` entries at `info`, freed below.
-        if unsafe { WTSEnumerateProcessesW(WTS_CURRENT_SERVER_HANDLE, 0, 1, &mut info, &mut count) } == 0 {
+        // SAFETY: both output pointers are valid. We free the returned buffer below.
+        let ok = unsafe { WTSEnumerateProcessesW(WTS_CURRENT_SERVER_HANDLE, 0, 1, &mut info, &mut count) };
+        if !process_list_available(ok, info) {
             return Vec::new();
         }
         let mut found = Vec::new();
@@ -3870,13 +3943,11 @@ mod sys {
     /// (lower case): its ID, its session and its program's full path, from
     /// Windows' list of processes. None when the list can't be read.
     pub fn processes_named(names: &[String]) -> Option<Vec<(u32, u32, std::path::PathBuf)>> {
-        use windows_sys::Win32::System::RemoteDesktop::{
-            WTSEnumerateProcessesW, WTSFreeMemory, WTS_CURRENT_SERVER_HANDLE, WTS_PROCESS_INFOW,
-        };
         let mut info: *mut WTS_PROCESS_INFOW = null_mut();
         let mut count = 0u32;
-        // SAFETY: Windows allocates `count` entries at `info`, freed below.
-        if unsafe { WTSEnumerateProcessesW(WTS_CURRENT_SERVER_HANDLE, 0, 1, &mut info, &mut count) } == 0 {
+        // SAFETY: both output pointers are valid. We free the returned buffer below.
+        let ok = unsafe { WTSEnumerateProcessesW(WTS_CURRENT_SERVER_HANDLE, 0, 1, &mut info, &mut count) };
+        if !process_list_available(ok, info) {
             return None;
         }
         let mut found = Vec::new();
@@ -4544,8 +4615,29 @@ mod sys {
         }
     }
 
-    /// `NtCreateFile` of `below`, relative to the folder `data` opened
-    /// first, with `OBJ_DONT_REPARSE`: Windows ends the open at the first
+    fn check_data_root(attributes: u32) -> Result<(), NoReparse> {
+        use windows_sys::Win32::Storage::FileSystem::{FILE_ATTRIBUTE_DIRECTORY, FILE_ATTRIBUTE_REPARSE_POINT};
+        if attributes & FILE_ATTRIBUTE_REPARSE_POINT != 0 || attributes & FILE_ATTRIBUTE_DIRECTORY == 0 {
+            return Err(NoReparse::Reparse);
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn data_root_requires_a_plain_directory() {
+        use windows_sys::Win32::Storage::FileSystem::{
+            FILE_ATTRIBUTE_DIRECTORY, FILE_ATTRIBUTE_HIDDEN, FILE_ATTRIBUTE_NORMAL, FILE_ATTRIBUTE_REPARSE_POINT,
+        };
+        let dir = FILE_ATTRIBUTE_DIRECTORY;
+        assert!(check_data_root(dir).is_ok());
+        assert!(check_data_root(dir | FILE_ATTRIBUTE_HIDDEN).is_ok());
+        for attributes in [FILE_ATTRIBUTE_NORMAL, dir | FILE_ATTRIBUTE_REPARSE_POINT] {
+            assert!(matches!(check_data_root(attributes), Err(NoReparse::Reparse)));
+        }
+    }
+
+    /// `NtCreateFile` of `below`, relative to the checked handle of
+    /// `data`. With `OBJ_DONT_REPARSE`, Windows ends the open at the first
     /// reparse point in `below`. `FILE_OPEN_REPARSE_POINT` in `options`
     /// opens a reparse point at the end as itself. `sd`, when not null, is
     /// the security descriptor of a file made. The open lends a pipe
@@ -4558,20 +4650,21 @@ mod sys {
         options: u32,
         sd: *const windows_sys::Win32::Security::SECURITY_DESCRIPTOR,
     ) -> Result<std::fs::File, NoReparse> {
-        use std::os::windows::fs::OpenOptionsExt;
+        use std::os::windows::fs::{MetadataExt, OpenOptionsExt};
         use windows_sys::Win32::Storage::FileSystem::{
-            FILE_FLAG_BACKUP_SEMANTICS, FILE_SHARE_DELETE, FILE_SHARE_READ, FILE_SHARE_WRITE, FILE_TRAVERSE,
-            SECURITY_IDENTIFICATION,
+            FILE_FLAG_BACKUP_SEMANTICS, FILE_FLAG_OPEN_REPARSE_POINT, FILE_READ_ATTRIBUTES, FILE_SHARE_DELETE,
+            FILE_SHARE_READ, FILE_SHARE_WRITE, FILE_TRAVERSE, SECURITY_IDENTIFICATION,
         };
         if !knows_dont_reparse() {
             return Err(NoReparse::Unknown);
         }
         let folder = std::fs::OpenOptions::new()
-            .access_mode(FILE_TRAVERSE)
-            .custom_flags(FILE_FLAG_BACKUP_SEMANTICS)
+            .access_mode(FILE_TRAVERSE | FILE_READ_ATTRIBUTES)
+            .custom_flags(FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT)
             .security_qos_flags(SECURITY_IDENTIFICATION)
             .open(data)
             .map_err(NoReparse::Io)?;
+        check_data_root(folder.metadata().map_err(NoReparse::Io)?.file_attributes())?;
         let share = FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE;
         nt_create_in(&folder, below, access, share, disposition, options, sd)
     }
@@ -5108,6 +5201,7 @@ mod tests {
             release_program: |_| true,
             service_missing: || false,
             boot: || 1_000,
+            clock: Box::new(unix_now),
             pending: |_| false,
             installing: || false,
             folder_refusal: |_| None,
@@ -5128,7 +5222,8 @@ mod tests {
         let (b, data_dir) = (file_of(b"installer of B"), node_api::DataDir::new(&*data));
         let list = feed(&[(B, &b)]);
         let log = Log::new(Some(&own));
-        let ctx = Ctx { data: &data_dir, own: &own, feed: &list, log: &log, still: &|| true };
+        let ctx =
+            Ctx { data: &data_dir, own: &own, feed: &list, log: &log, still: &|| true, check_launch: &|_| Ok(()) };
         make_private_dir(&own.join(WORK)).unwrap();
         let copy = own.join(WORK).join(NAME);
         std::fs::write(&copy, b"installer of B").unwrap();
@@ -5196,7 +5291,8 @@ mod tests {
         let (b, data_dir) = (file_of(b"installer of B"), node_api::DataDir::new(&*data));
         let list = feed(&[(B, &b)]);
         let log = Log::new(Some(&own));
-        let ctx = Ctx { data: &data_dir, own: &own, feed: &list, log: &log, still: &|| true };
+        let ctx =
+            Ctx { data: &data_dir, own: &own, feed: &list, log: &log, still: &|| true, check_launch: &|_| Ok(()) };
         make_private_dir(&own.join(WORK)).unwrap();
         let copy = own.join(WORK).join(NAME);
         std::fs::write(&copy, b"installer of B").unwrap();
@@ -5500,7 +5596,8 @@ mod tests {
         let (a, b) = (file_of(b"installer of A"), file_of(b"installer of B"));
         let list = feed(&[(B, &b), (A, &a)]);
         let (data_dir, log) = (node_api::DataDir::new(&*data), Log::new(None));
-        let ctx = Ctx { data: &data_dir, own: &own, feed: &list, log: &log, still: &|| true };
+        let ctx =
+            Ctx { data: &data_dir, own: &own, feed: &list, log: &log, still: &|| true, check_launch: &|_| Ok(()) };
         // The updater's copy, in work\ as the shell makes it.
         make_private_dir(&own.join(WORK)).unwrap();
         let copy = own.join(WORK).join(NAME);
@@ -5560,7 +5657,8 @@ mod tests {
         let (a, b) = (file_of(b"installer of A"), file_of(b"installer of B"));
         let list = feed(&[(B, &b), (A, &a)]);
         let (data_dir, log) = (node_api::DataDir::new(&*data), Log::new(None));
-        let ctx = Ctx { data: &data_dir, own: &own, feed: &list, log: &log, still: &|| true };
+        let ctx =
+            Ctx { data: &data_dir, own: &own, feed: &list, log: &log, still: &|| true, check_launch: &|_| Ok(()) };
         put(&own.join(KEPT).join(BACK), A, b"installer of A");
         std::fs::write(work.join(NAME), b"installer of B").unwrap();
         keep_installed(&own, &work.join(NAME), B, &b).unwrap();
@@ -5702,6 +5800,39 @@ mod tests {
         (w, seen)
     }
 
+    #[test]
+    fn a_release_must_still_be_allowed_when_setup_starts() {
+        let (own, data, _work, a, b) = way_back_setup("last-look");
+        let list = feed(&[(B, &b), (A, &a)]);
+        let (data, log) = (node_api::DataDir::new(&*data), Log::new(None));
+        let ctx = Ctx {
+            data: &data,
+            own: &own,
+            feed: &list,
+            log: &log,
+            still: &|| true,
+            check_launch: &|v| Err(format!("{v} was withdrawn")),
+        };
+        let (w, seen) = with_setup(vec![]);
+        let copy = own.join(KEPT).join(INSTALLED).join(NAME);
+        assert_eq!(w.install_file(&ctx, &copy, A, B), Installed::Later(format!("{B} was withdrawn")));
+        assert!(seen.borrow().is_empty());
+
+        // While the service stops for the second attempt, the list changes.
+        let (w, seen) = recorded(vec![Ok(1618)], vec![], None);
+        let check = |v: &str| {
+            assert_eq!(v, A);
+            if seen.borrow().iter().filter(|s| **s == "ended").count() == 2 {
+                Err(format!("{v} was withdrawn"))
+            } else {
+                Ok(())
+            }
+        };
+        let ctx = Ctx { check_launch: &check, ..ctx };
+        assert_eq!(w.roll_back(&ctx, A), Err(format!("{A} was withdrawn")));
+        assert_eq!(*seen.borrow(), ["stop", "ended", "setup", "start", "stop", "ended", "start"]);
+    }
+
     /// The finding on a test box: the way back to 0.1.0-rc.14 failed at
     /// every run with 1601 while 0.1.0-rc.15's service ran. That release's
     /// .msi has Restart Manager on, which couldn't close the validator's
@@ -5715,7 +5846,8 @@ mod tests {
         let (own, data, _work, a, b) = way_back_setup("back-stop");
         let list = feed(&[(B, &b), (A, &a)]);
         let (data_dir, log) = (node_api::DataDir::new(&*data), Log::new(Some(&own)));
-        let ctx = Ctx { data: &data_dir, own: &own, feed: &list, log: &log, still: &|| true };
+        let ctx =
+            Ctx { data: &data_dir, own: &own, feed: &list, log: &log, still: &|| true, check_launch: &|_| Ok(()) };
         let (w, seen) = recorded(vec![Ok(1601), Ok(0)], vec![false, true], None);
         assert_eq!(w.roll_back(&ctx, A), Ok(()));
         assert_eq!(
@@ -5777,7 +5909,8 @@ mod tests {
         let (own, data, _work, a, b) = way_back_setup("back-svc");
         let list = feed(&[(B, &b), (A, &a)]);
         let (data_dir, log) = (node_api::DataDir::new(&*data), Log::new(Some(&own)));
-        let ctx = Ctx { data: &data_dir, own: &own, feed: &list, log: &log, still: &|| true };
+        let ctx =
+            Ctx { data: &data_dir, own: &own, feed: &list, log: &log, still: &|| true, check_launch: &|_| Ok(()) };
         let back = |ends: Vec<Result<u32, String>>| {
             let (w, seen) = recorded(ends, vec![], None);
             let end = w.roll_back(&ctx, A);
@@ -5815,7 +5948,8 @@ mod tests {
         let (own, data, _work, a, b) = way_back_setup("back-slow");
         let list = feed(&[(B, &b), (A, &a)]);
         let (data_dir, log) = (node_api::DataDir::new(&*data), Log::new(Some(&own)));
-        let ctx = Ctx { data: &data_dir, own: &own, feed: &list, log: &log, still: &|| true };
+        let ctx =
+            Ctx { data: &data_dir, own: &own, feed: &list, log: &log, still: &|| true, check_launch: &|_| Ok(()) };
         // Never ends: no installer at any of the 10 runs, the service
         // started again after each.
         let (w, seen) = recorded(vec![], vec![false; 100_000], None);
@@ -5913,7 +6047,8 @@ mod tests {
         let (own, data, _work, a, b) = way_back_setup("back-pending");
         let list = feed(&[(B, &b), (A, &a)]);
         let (data_dir, log) = (node_api::DataDir::new(&*data), Log::new(Some(&own)));
-        let ctx = Ctx { data: &data_dir, own: &own, feed: &list, log: &log, still: &|| true };
+        let ctx =
+            Ctx { data: &data_dir, own: &own, feed: &list, log: &log, still: &|| true, check_launch: &|_| Ok(()) };
         let (mut w, _) = recorded(vec![Ok(1638)], vec![], None);
         w.start_service = Box::new(|| Err("it was still stopping after 30 seconds".into()));
         let _ = w.roll_back(&ctx, A);
@@ -5935,7 +6070,8 @@ mod tests {
         let (own, data, _work, a, b) = way_back_setup("back-held");
         let list = feed(&[(B, &b), (A, &a)]);
         let (data_dir, log) = (node_api::DataDir::new(&*data), Log::new(Some(&own)));
-        let ctx = Ctx { data: &data_dir, own: &own, feed: &list, log: &log, still: &|| true };
+        let ctx =
+            Ctx { data: &data_dir, own: &own, feed: &list, log: &log, still: &|| true, check_launch: &|_| Ok(()) };
         std::fs::write(data.join(node_api::sm::intent::STOPPED_FILE), b"").unwrap();
         let (w, seen) = recorded(vec![Ok(1603), Ok(0)], vec![], None);
         assert_eq!(w.roll_back(&ctx, A), Ok(()));
@@ -6008,7 +6144,8 @@ mod tests {
         let (a, b) = (file_of(b"installer of A"), file_of(b"installer of B"));
         let list = feed(&[(B, &b), (A, &a)]);
         let (data_dir, log) = (node_api::DataDir::new(&*data), Log::new(Some(&own)));
-        let ctx = Ctx { data: &data_dir, own: &own, feed: &list, log: &log, still: &|| true };
+        let ctx =
+            Ctx { data: &data_dir, own: &own, feed: &list, log: &log, still: &|| true, check_launch: &|_| Ok(()) };
         put(&own.join(KEPT).join(BACK), A, b"installer of A");
         std::fs::write(work.join(NAME), b"installer of B").unwrap();
         keep_installed(&own, &work.join(NAME), B, &b).unwrap();
@@ -6075,7 +6212,8 @@ mod tests {
         let (a, b) = (file_of(b"installer of A"), file_of(b"installer of B"));
         let list = feed(&[(B, &b), (A, &a)]);
         let (data_dir, log) = (node_api::DataDir::new(&*data), Log::new(Some(&own)));
-        let ctx = Ctx { data: &data_dir, own: &own, feed: &list, log: &log, still: &|| true };
+        let ctx =
+            Ctx { data: &data_dir, own: &own, feed: &list, log: &log, still: &|| true, check_launch: &|_| Ok(()) };
         put(&own.join(KEPT).join(BACK), A, b"installer of A");
         std::fs::write(work.join(NAME), b"installer of B").unwrap();
         keep_installed(&own, &work.join(NAME), B, &b).unwrap();
@@ -6155,7 +6293,8 @@ mod tests {
         let (a, b) = (file_of(b"installer of A"), file_of(b"installer of B"));
         let list = feed(&[(B, &b), (A, &a)]);
         let (data_dir, log) = (node_api::DataDir::new(&*data), Log::new(None));
-        let ctx = Ctx { data: &data_dir, own: &own, feed: &list, log: &log, still: &|| true };
+        let ctx =
+            Ctx { data: &data_dir, own: &own, feed: &list, log: &log, still: &|| true, check_launch: &|_| Ok(()) };
         put(&own.join(KEPT).join(BACK), A, b"installer of A");
         make_private_dir(&own.join(WORK)).unwrap();
         let copy = own.join(WORK).join(NAME);
@@ -6215,7 +6354,8 @@ mod tests {
         let (a, b) = (file_of(b"installer of A"), file_of(b"installer of B"));
         let list = feed(&[(B, &b), (A, &a)]);
         let (data_dir, log) = (node_api::DataDir::new(&*data), Log::new(None));
-        let ctx = Ctx { data: &data_dir, own: &own, feed: &list, log: &log, still: &|| true };
+        let ctx =
+            Ctx { data: &data_dir, own: &own, feed: &list, log: &log, still: &|| true, check_launch: &|_| Ok(()) };
         put(&own.join(KEPT).join(BACK), A, b"installer of A");
         make_private_dir(&own.join(WORK)).unwrap();
         let copy = own.join(WORK).join(NAME);
@@ -6246,6 +6386,11 @@ mod tests {
         UpdateFile { name: name.into(), ..file_of(bytes) }
     }
 
+    // These historical release pairs still follow Chain 1 before rule 19.
+    fn historical_now() -> u64 {
+        20_808 * 86_400
+    }
+
     /// A way back from NEW to OLD: OLD's installer kept in `back\`, NEW's
     /// in `installed\` (the updater installed it), NEW's program and its
     /// release.json in `work`, and the list naming both.
@@ -6259,7 +6404,7 @@ mod tests {
         std::fs::write(work.join("release.json"), br#"{"format":1,"version":"0.27.0","targets":{}}"#).unwrap();
         let mut list = feed(&[(NEW, &new), (OLD, &old)]);
         list.releases[1].software_id = format!("0x{}", "2".repeat(64));
-        list.published = releases::time::format_utc(unix_now());
+        list.published = releases::time::format_utc(historical_now());
         std::fs::write(own.join(super::super::LIST_FILE), super::super::tests::envelope(&list)).unwrap();
         (own, data, work, list)
     }
@@ -6267,6 +6412,10 @@ mod tests {
     fn recovery_trust() -> releases::Trust<'static> {
         static KEYS: std::sync::OnceLock<[[u8; 65]; 1]> = std::sync::OnceLock::new();
         releases::testing::trust(KEYS.get_or_init(|| [super::super::tests::key()]))
+    }
+
+    fn historical_trust() -> releases::Trust<'static> {
+        releases::testing::historical_trust(recovery_trust().ecdsa)
     }
 
     /// The updater over NEW (its program at `program`), each step in one
@@ -6280,7 +6429,9 @@ mod tests {
     /// takes the user the .msi recorded, whose record again goes in the
     /// list. The app runs in session 1 until the first run.
     fn dropping(ends: Vec<u32>, program: &Path) -> (Windows, Rc<RefCell<Vec<String>>>) {
-        dropping_from(ends, program, true)
+        let (mut w, seen) = dropping_from(ends, program, true);
+        w.release_trust = historical_trust();
+        (w, seen)
     }
 
     /// [`dropping`], with NEW installed (`installed`) or nothing, as after
@@ -6288,6 +6439,7 @@ mod tests {
     /// Windows Installer's list.
     fn dropping_from(ends: Vec<u32>, program: &Path, installed: bool) -> (Windows, Rc<RefCell<Vec<String>>>) {
         let (mut w, _) = with_setup(vec![]);
+        w.clock = Box::new(historical_now);
         w.program = program.to_path_buf();
         let seen = Rc::new(RefCell::new(Vec::new()));
         let products = Rc::new(RefCell::new(if installed { vec![PRODUCT.to_string()] } else { Vec::new() }));
@@ -6373,7 +6525,8 @@ mod tests {
     fn the_way_back_it_holds_is_told_to_the_node() {
         let (own, data, work, list) = drop_setup("drop-ready");
         let (data_dir, log) = (node_api::DataDir::new(&*data), Log::new(Some(&own)));
-        let ctx = Ctx { data: &data_dir, own: &own, feed: &list, log: &log, still: &|| true };
+        let ctx =
+            Ctx { data: &data_dir, own: &own, feed: &list, log: &log, still: &|| true, check_launch: &|_| Ok(()) };
         let (w, _) = dropping(vec![], &work.join("validator.exe"));
         assert_eq!(w.back_ready(&ctx, NEW).as_deref(), Some(OLD));
         assert_eq!(w.back_ready(&ctx, "0.1.0-rc.27"), None, "OLD installs over it");
@@ -6419,7 +6572,8 @@ mod tests {
     fn going_back_needs_both_windows_files_and_the_exact_saved_release() {
         let (own, data, work, list) = drop_setup("exact-release");
         let (data_dir, log) = (node_api::DataDir::new(&*data), Log::new(Some(&own)));
-        let ctx = Ctx { data: &data_dir, own: &own, feed: &list, log: &log, still: &|| true };
+        let ctx =
+            Ctx { data: &data_dir, own: &own, feed: &list, log: &log, still: &|| true, check_launch: &|_| Ok(()) };
         for i in [0, 1] {
             let mut partial = list.clone();
             partial.releases[i].files.clear();
@@ -6455,7 +6609,8 @@ mod tests {
     fn going_back_across_a_version_drop_uninstalls_first() {
         let (own, data, work, list) = drop_setup("drop");
         let (data_dir, log) = (node_api::DataDir::new(&*data), Log::new(Some(&own)));
-        let ctx = Ctx { data: &data_dir, own: &own, feed: &list, log: &log, still: &|| true };
+        let ctx =
+            Ctx { data: &data_dir, own: &own, feed: &list, log: &log, still: &|| true, check_launch: &|_| Ok(()) };
         assert_eq!(installed_version_number(&work.join("validator.exe")).as_deref(), Some(NEW));
         let (w, seen) = dropping(vec![0, 0, 0], &work.join("validator.exe"));
         assert_eq!(w.roll_back(&ctx, OLD), Ok(()));
@@ -6527,7 +6682,8 @@ mod tests {
     fn going_back_across_a_version_drop_puts_the_release_back_when_the_older_one_fails() {
         let (own, data, work, list) = drop_setup("drop-fail");
         let (data_dir, log) = (node_api::DataDir::new(&*data), Log::new(Some(&own)));
-        let ctx = Ctx { data: &data_dir, own: &own, feed: &list, log: &log, still: &|| true };
+        let ctx =
+            Ctx { data: &data_dir, own: &own, feed: &list, log: &log, still: &|| true, check_launch: &|_| Ok(()) };
         let program = work.join("validator.exe");
         let back = |ends: Vec<u32>| {
             let (w, seen) = dropping(ends, &program);
@@ -6568,7 +6724,7 @@ mod tests {
         assert!(
             text.contains(
                 "0.27.0 couldn't be installed again (the installer stopped with code 1638), so the validator isn't \
-                 installed: the next run tries again, or run the installer of 0.27.0 or 0.1.0-rc.26 as administrator"
+                 installed. Keep your data folder and run the current verified installer from 6529.io/validator."
             ),
             "{text}"
         );
@@ -6598,7 +6754,8 @@ mod tests {
     fn going_back_across_a_version_drop_changes_nothing_it_couldnt_put_back() {
         let (own, data, work, list) = drop_setup("drop-none");
         let (data_dir, log) = (node_api::DataDir::new(&*data), Log::new(Some(&own)));
-        let ctx = Ctx { data: &data_dir, own: &own, feed: &list, log: &log, still: &|| true };
+        let ctx =
+            Ctx { data: &data_dir, own: &own, feed: &list, log: &log, still: &|| true, check_launch: &|_| Ok(()) };
         let program = work.join("validator.exe");
         assert_eq!(dropping(vec![], &program).0.go_back_refusal(&ctx, OLD), None, "both installers kept");
         // The uninstall fails: 0.27.0 stays, and its service starts again.
@@ -6725,7 +6882,8 @@ mod tests {
                 assert!(!steps.borrow().iter().any(|s| s.starts_with("uninstall")), "cut short");
                 true
             };
-            let ctx = Ctx { data: &data_dir, own: &own, feed: &list, log: &log, still: &cut };
+            let ctx =
+                Ctx { data: &data_dir, own: &own, feed: &list, log: &log, still: &cut, check_launch: &|_| Ok(()) };
             let end = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| w.roll_back(&ctx, OLD)));
             assert!(end.is_err(), "the run ended after the uninstall");
         };
@@ -6749,7 +6907,7 @@ mod tests {
         // The next run: nothing installed, the entry left.
         let next = |ends: Vec<u32>| {
             let (w, seen) = dropping_from(ends, &program, false);
-            w.finish_cut_short(&own, &data_dir, &log, recovery_trust());
+            w.finish_cut_short(&own, &data_dir, &log, historical_trust());
             seen
         };
         // No other list can take the place of the one the run started with.
@@ -6768,6 +6926,12 @@ mod tests {
         std::fs::write(&saved, envelope(&blocked)).unwrap();
         assert!(next(vec![]).borrow().is_empty() && record.exists());
         std::fs::write(&snapshot, &original).unwrap();
+        // The snapshot is back, but the signed lists disagree at the
+        // same sequence. Neither installer runs until the conflict clears.
+        assert!(next(vec![]).borrow().is_empty() && record.exists());
+        let text = std::fs::read_to_string(own.join("updater.log")).unwrap();
+        assert!(text.contains("The signed lists disagree"), "{text}");
+        std::fs::write(&saved, original).unwrap();
         // The app opens again where it ran, and the user the .msi recorded
         // for it is recorded again, from the record.
         assert_eq!(
@@ -6776,7 +6940,6 @@ mod tests {
         );
         assert!(!record.exists(), "a release is installed again");
         assert!(!snapshot.exists());
-        std::fs::write(&saved, original).unwrap();
         let text = std::fs::read_to_string(own.join("updater.log")).unwrap();
         assert!(text.contains(
             "going back from 0.27.0 to 0.1.0-rc.26 was cut short after 0.27.0's uninstall, and nothing is installed: \
@@ -6789,8 +6952,9 @@ mod tests {
         {
             let (w, seen) = dropping_from(vec![0, 0], &program, false);
             cut_short();
-            w.finish_cut_short(&own, &data_dir, &log, recovery_trust());
-            let ctx = Ctx { data: &data_dir, own: &own, feed: &list, log: &log, still: &|| true };
+            w.finish_cut_short(&own, &data_dir, &log, historical_trust());
+            let ctx =
+                Ctx { data: &data_dir, own: &own, feed: &list, log: &log, still: &|| true, check_launch: &|_| Ok(()) };
             let before = seen.borrow().len();
             assert_eq!(w.roll_back(&ctx, OLD), Ok(()));
             assert_eq!(seen.borrow().len(), before, "{:?}", seen.borrow());
@@ -6809,28 +6973,29 @@ mod tests {
         // back asked for again says it itself, with none.
         cut_short();
         let (w, _) = dropping_from(vec![0, 1638, 0], &program, false);
-        w.finish_cut_short(&own, &data_dir, &log, recovery_trust());
+        w.finish_cut_short(&own, &data_dir, &log, historical_trust());
         let note = "0.1.0-rc.26 didn't install when the updater finished going back (the installer stopped with code \
                     1638), so 0.27.0 is installed again.";
         assert_eq!(w.take_back_note(), Some((OLD.to_string(), note.to_string())));
         assert_eq!(w.take_back_note(), None);
         cut_short();
         let (w, _) = dropping_from(vec![0, 1638, 0], &program, false);
-        w.finish_cut_short(&own, &data_dir, &log, recovery_trust());
-        let ctx = Ctx { data: &data_dir, own: &own, feed: &list, log: &log, still: &|| true };
+        w.finish_cut_short(&own, &data_dir, &log, historical_trust());
+        let ctx =
+            Ctx { data: &data_dir, own: &own, feed: &list, log: &log, still: &|| true, check_launch: &|_| Ok(()) };
         assert_eq!(w.roll_back(&ctx, OLD), Err("the installer stopped with code 1638".into()));
         assert_eq!(w.take_back_note(), None);
         // 0.27.0's install finishes at the restart: the note says so.
         cut_short();
         let (w, _) = dropping_from(vec![0, 1638, 3010], &program, false);
-        w.finish_cut_short(&own, &data_dir, &log, recovery_trust());
+        w.finish_cut_short(&own, &data_dir, &log, historical_trust());
         let (_, note) = w.take_back_note().unwrap();
         assert!(note.ends_with("so Windows installs 0.27.0 again when it restarts."), "{note}");
         // rc.26 installed, but a file of 0.27.0 stayed: the steps.
         cut_short();
         let (mut w, _) = dropping_from(vec![0, 0], &program, false);
         w.release_program = |_| false;
-        w.finish_cut_short(&own, &data_dir, &log, recovery_trust());
+        w.finish_cut_short(&own, &data_dir, &log, historical_trust());
         let left = node_api::sm::auto::file_left_line(OLD, NEW);
         assert_eq!(w.take_back_note(), Some((OLD.to_string(), left)));
         // The entry left can't be removed: 0.27.0's own Setup.exe installs
@@ -6851,7 +7016,7 @@ mod tests {
         let r = read_going_back(&record).unwrap();
         assert_eq!(r.failed_runs, 1);
         let backed = |runs: u32, ago: u64| {
-            let r = GoingBack { failed_runs: runs, last_run: unix_now() - ago, ..r.clone() };
+            let r = GoingBack { failed_runs: runs, last_run: historical_now() - ago, ..r.clone() };
             std::fs::write(&record, serde_json::to_vec(&r).unwrap()).unwrap();
         };
         backed(4, 60);
@@ -6867,7 +7032,7 @@ mod tests {
         for installed in [false, true] {
             let (mut w, seen) = dropping_from(vec![], &program, installed);
             w.installing = || true;
-            w.finish_cut_short(&own, &data_dir, &log, recovery_trust());
+            w.finish_cut_short(&own, &data_dir, &log, historical_trust());
             assert!(seen.borrow().is_empty() && record.is_file());
         }
         // Windows Installer's list unread: nothing runs, and the record
@@ -6875,38 +7040,268 @@ mod tests {
         // its program would uninstall without GOING_BACK.
         let (mut w, seen) = dropping_from(vec![], &program, false);
         w.products = Box::new(|| Err("Windows Installer's list can't be read".into()));
-        w.finish_cut_short(&own, &data_dir, &log, recovery_trust());
+        w.finish_cut_short(&own, &data_dir, &log, historical_trust());
         assert!(seen.borrow().is_empty() && record.is_file());
         let text = std::fs::read_to_string(own.join("updater.log")).unwrap();
         assert!(text.contains("going back from 0.27.0 to 0.1.0-rc.26 waits: Windows Installer's list can't be read"));
         let (w, seen) = dropping(vec![], &program);
-        let ctx = Ctx { data: &data_dir, own: &own, feed: &list, log: &log, still: &|| true };
-        let refused = w.remove_entries(&ctx, NEW, &program, Instant::now() + Duration::from_secs(60)).unwrap_err();
+        let ctx =
+            Ctx { data: &data_dir, own: &own, feed: &list, log: &log, still: &|| true, check_launch: &|_| Ok(()) };
+        let refused = w.remove_entries(&ctx, OLD, NEW, &program, Instant::now() + Duration::from_secs(60)).unwrap_err();
         assert!(refused.contains("entry isn't removed while Windows Installer lists a product"), "{refused}");
         assert!(seen.borrow().is_empty());
         // A product listed without its service: made again, and the record
         // stays until it has one.
         let (mut w, seen) = dropping(vec![0], &program);
         w.service_missing = || true;
-        w.finish_cut_short(&own, &data_dir, &log, recovery_trust());
+        w.finish_cut_short(&own, &data_dir, &log, historical_trust());
         assert_eq!(*seen.borrow(), ["make the service: validator-setup.exe"]);
         assert!(record.is_file());
         // A release installed meanwhile: nothing runs, and the record goes.
         let (w, seen) = dropping(vec![], &program);
-        w.finish_cut_short(&own, &data_dir, &log, recovery_trust());
+        w.finish_cut_short(&own, &data_dir, &log, historical_trust());
         assert!(seen.borrow().is_empty() && !record.exists(), "{:?}", seen.borrow());
         // rc.26 itself installed meanwhile, whole: the way back to it is
         // done, and the machine's ask for it says so, running nothing.
         cut_short();
         std::fs::write(work.join("release.json"), br#"{"format":1,"version":"0.1.0","targets":{}}"#).unwrap();
         let (w, seen) = dropping(vec![], &program);
-        w.finish_cut_short(&own, &data_dir, &log, recovery_trust());
-        let ctx = Ctx { data: &data_dir, own: &own, feed: &list, log: &log, still: &|| true };
+        w.finish_cut_short(&own, &data_dir, &log, historical_trust());
+        let ctx =
+            Ctx { data: &data_dir, own: &own, feed: &list, log: &log, still: &|| true, check_launch: &|_| Ok(()) };
         assert_eq!(w.roll_back(&ctx, OLD), Ok(()));
         assert!(seen.borrow().is_empty() && !record.exists(), "{:?}", seen.borrow());
         std::fs::write(work.join("release.json"), br#"{"format":1,"version":"0.27.0","targets":{}}"#).unwrap();
         // Without a record, a run does nothing more.
         assert!(next(vec![]).borrow().is_empty());
+    }
+
+    #[test]
+    fn uninstall_checks_the_destination_and_can_remove_a_withdrawn_release() {
+        let (own, data, work, mut list) = drop_setup("withdrawn");
+        let (data, log) = (node_api::DataDir::new(&*data), Log::new(Some(&own)));
+        list.unsafe_versions
+            .push(releases::UnsafeVersion { version: NEW.into(), reason: "This release fails to start.".into() });
+        std::fs::write(own.join(super::super::LIST_FILE), super::super::tests::envelope(&list)).unwrap();
+        let (w, seen) = dropping(vec![1618], &work.join("validator.exe"));
+        let check = |v: &str| {
+            assert_eq!(v, OLD);
+            if seen.borrow().iter().filter(|s| *s == "ended").count() == 2 {
+                Err("the minimum changed".into())
+            } else {
+                Ok(())
+            }
+        };
+        let ctx = Ctx { data: &data, own: &own, feed: &list, log: &log, still: &|| true, check_launch: &check };
+        assert_eq!(w.roll_back(&ctx, OLD), Err("the minimum changed".into()));
+        assert!(w.still_a_product());
+        assert_eq!(seen.borrow().iter().filter(|s| s.starts_with("uninstall")).count(), 1);
+        assert!(seen.borrow().iter().any(|s| s == "start"));
+
+        let ctx = Ctx { check_launch: &|v| if v == OLD { Ok(()) } else { Err(v.into()) }, ..ctx };
+        let (w, seen) = dropping(vec![0, 0, 0], &work.join("validator.exe"));
+        assert_eq!(w.roll_back(&ctx, OLD), Ok(()));
+        assert_eq!(seen.borrow()[3..5], ["remove the entry", "install OLD"]);
+    }
+
+    const TO: &str = "0.31.17";
+    const NOW: &str = "0.31.18";
+
+    fn rule19_setup(name: &str) -> (Temp, Temp, Temp, releases::Feed) {
+        let (own, data, work, mut list) = drop_setup(name);
+        let kept = own.join(KEPT);
+        list.releases[0].version = NOW.into();
+        list.releases[1].version = TO.into();
+        std::fs::write(own.join(super::super::LIST_FILE), super::super::tests::envelope(&list)).unwrap();
+        std::fs::write(work.join("release.json"), serde_json::json!({"version": NOW}).to_string()).unwrap();
+        put_named(&kept.join(INSTALLED), NOW, &named(NEW_NAME, b"installer of NEW"), b"installer of NEW");
+        put_named(&kept.join(BACK), TO, &named(OLD_NAME, b"installer of OLD"), b"installer of OLD");
+        (own, data, work, list)
+    }
+
+    #[test]
+    fn a_changed_or_missing_destination_file_stops_uninstall_even_with_the_same_software_id() {
+        use super::super::{check_launch, tests::envelope, Launch};
+        for missing in [false, true] {
+            let (own, data, work, list) = rule19_setup("changed-destination");
+            let (data, log) = (node_api::DataDir::new(&*data), Log::new(Some(&own)));
+            let (mut w, seen) = dropping_from(vec![], &work.join("validator.exe"), true);
+            w.product_version = |_| Some(NOW.into());
+            w.bundles = Box::new(|| Ok(Vec::new()));
+            let mut later = list.clone();
+            later.sequence += 1;
+            later
+                .unsafe_versions
+                .push(releases::UnsafeVersion { version: NOW.into(), reason: "This release fails to start.".into() });
+            let file = &mut later.releases[1].files[0];
+            if missing {
+                file.name = "validator-linux.tar.gz".into();
+            } else {
+                file.sha256 = file_of(b"replacement installer").sha256;
+            }
+            // The validator saves the new list while its service stops.
+            std::fs::create_dir_all(data.update()).unwrap();
+            let path = data.update().join(crate::update::HELD_FILE);
+            let bytes = envelope(&later);
+            let ended = w.service_ended;
+            w.service_ended = Box::new(move || {
+                std::fs::write(&path, &bytes).unwrap();
+                ended()
+            });
+            let trust = recovery_trust();
+            let check = |v: &str| check_launch(&data, &own, &list, trust, historical_now(), v, Launch::GoBack(NOW));
+            let ctx = Ctx { data: &data, own: &own, feed: &list, log: &log, still: &|| true, check_launch: &check };
+            assert!(w.recovery_check(&ctx, trust, TO, NOW)(TO).is_ok());
+            let why = w.roll_back(&ctx, TO).unwrap_err();
+            assert!(why.contains("release list doesn't allow finishing"), "{why}");
+            assert!(check(TO).is_ok(), "the version and software ID still qualify");
+            assert_eq!(*seen.borrow(), ["stop", "ended", "start"]);
+            assert!(w.still_a_product());
+            assert!(!own.join(KEPT).join(GOING_BACK_RECORD).exists());
+        }
+    }
+
+    #[test]
+    fn a_withdrawn_fallback_stays_blocked_when_the_newer_list_disappears() {
+        use super::super::tests::envelope;
+        for resumed in [false, true] {
+            let (own, data, work, list) = rule19_setup("withdrawn-fallback");
+            let (data, log) = (node_api::DataDir::new(&*data), Log::new(Some(&own)));
+            let program = work.join("validator.exe");
+            let record = own.join(KEPT).join(GOING_BACK_RECORD);
+            let mut later = list.clone();
+            later.sequence += 1;
+            later
+                .unsafe_versions
+                .push(releases::UnsafeVersion { version: NOW.into(), reason: "This release fails to start.".into() });
+            std::fs::create_dir_all(data.update()).unwrap();
+            let path = data.update().join(crate::update::HELD_FILE);
+            std::fs::write(&path, envelope(&later)).unwrap();
+            let codes = if resumed { vec![1638] } else { vec![0, 1638] };
+            let (mut w, seen) = dropping_from(codes, &program, !resumed);
+            w.product_version = |_| Some(NOW.into());
+            w.bundles = Box::new(|| Ok(Vec::new()));
+            let run = w.run;
+            w.run = Box::new(move |p, args, dir| {
+                let code = run(p, args, dir)?;
+                if code == 1638 {
+                    std::fs::remove_file(&path).unwrap();
+                }
+                Ok(code)
+            });
+            if resumed {
+                let journal = serde_json::json!({
+                    "program": program, "data": data.root(), "no_ui": false, "to": TO, "now": NOW,
+                });
+                std::fs::write(&record, journal.to_string()).unwrap();
+                w.finish_cut_short(&own, &data, &log, recovery_trust());
+            } else {
+                let ctx =
+                    Ctx { data: &data, own: &own, feed: &list, log: &log, still: &|| true, check_launch: &|_| Ok(()) };
+                assert!(w.roll_back(&ctx, TO).is_err());
+            }
+            assert!(seen.borrow().iter().any(|s| s == "install OLD"));
+            assert!(!seen.borrow().iter().any(|s| s == "install NEW"));
+            assert!(record.is_file() && !w.still_a_product());
+            // An independent updater run still honors the newer withdrawal
+            // after the node file and all in-memory decisions are gone.
+            let (mut next, calls) = dropping_from(vec![1638], &program, false);
+            next.product_version = |_| Some(NOW.into());
+            next.bundles = Box::new(|| Ok(Vec::new()));
+            next.finish_cut_short(&own, &data, &log, recovery_trust());
+            assert!(calls.borrow().iter().any(|s| s == "install OLD"));
+            assert!(!calls.borrow().iter().any(|s| s == "install NEW"));
+            assert!(record.is_file() && !next.still_a_product());
+        }
+    }
+
+    /// Exercise both halves of a version drop with the same saved files,
+    /// once in the uninstalling run and once with its record after a restart.
+    #[test]
+    fn recovery_rechecks_the_day_and_signed_minimum_between_attempts() {
+        use super::super::tests::envelope;
+        for resumed in [false, true] {
+            for (change_after, ends, expected) in [
+                ("uninstall", vec![0], vec!["install NEW"]),
+                ("retry previous", vec![1618, 0], vec!["install OLD", "install NEW"]),
+                ("before fallback", vec![1638], vec!["install OLD"]),
+                ("retry fallback", vec![1638, 1618], vec!["install OLD", "install NEW"]),
+            ] {
+                if resumed && change_after == "uninstall" {
+                    continue;
+                }
+                let (own, data, work, list) = rule19_setup("recovery-retry");
+                let (data, log) = (node_api::DataDir::new(&*data), Log::new(Some(&own)));
+                let program = work.join("validator.exe");
+                let kept = own.join(KEPT);
+                let record = kept.join(GOING_BACK_RECORD);
+                let mut codes = ends;
+                if resumed {
+                    let snapshot = envelope(&list);
+                    std::fs::write(kept.join(GOING_BACK_LIST), &snapshot).unwrap();
+                    let journal = serde_json::json!({
+                        "program": program, "data": data.root(), "no_ui": false,
+                        "to": TO, "now": NOW, "list_sha256": list_hash(&snapshot),
+                    });
+                    std::fs::write(&record, journal.to_string()).unwrap();
+                } else {
+                    codes.insert(0, 0);
+                }
+                let (mut w, seen) = dropping_from(codes, &program, !resumed);
+                w.product_version = |_| Some(NOW.into());
+                w.bundles = Box::new(|| Ok(Vec::new()));
+                let repair = change_after.ends_with("fallback");
+                if repair {
+                    let mut later = list.clone();
+                    later.sequence += 1;
+                    later.min_supported = Some("0.31.19".into());
+                    let later = envelope(&later);
+                    let run = w.run;
+                    w.run = Box::new(move |p, args, dir| {
+                        let code = run(p, args, dir)?;
+                        if (change_after == "before fallback" && code == 1638)
+                            || (change_after == "retry fallback" && code == 1618)
+                        {
+                            std::fs::write(dir.join(super::super::LIST_FILE), &later).unwrap();
+                        }
+                        Ok(code)
+                    });
+                } else {
+                    let steps = seen.clone();
+                    let trigger = if change_after == "uninstall" { "uninstall" } else { "install OLD" };
+                    w.clock = Box::new(move || {
+                        let midnight = 20_809 * 86_400;
+                        if steps.borrow().iter().any(|s| s.starts_with(trigger)) {
+                            midnight
+                        } else {
+                            midnight - 1
+                        }
+                    });
+                }
+                if resumed {
+                    w.finish_cut_short(&own, &data, &log, recovery_trust());
+                } else {
+                    let ctx = Ctx {
+                        data: &data,
+                        own: &own,
+                        feed: &list,
+                        log: &log,
+                        still: &|| true,
+                        check_launch: &|_| Ok(()),
+                    };
+                    assert!(w.roll_back(&ctx, TO).is_err());
+                }
+                let steps = seen.borrow();
+                let installs: Vec<_> = steps.iter().filter(|s| s.starts_with("install")).map(String::as_str).collect();
+                assert_eq!(installs, expected, "{change_after}, resumed: {resumed}");
+                assert_eq!(record.exists(), repair);
+                assert_eq!(w.still_a_product(), !repair);
+                if repair {
+                    let text = std::fs::read_to_string(own.join("updater.log")).unwrap();
+                    assert!(text.contains("6529.io/validator"), "{text}");
+                }
+            }
+        }
     }
 
     /// Exercise the production version boundary with test signatures and
@@ -6927,7 +7322,7 @@ mod tests {
         put_named(&path.join(INSTALLED), now, &named(NEW_NAME, b"installer of NEW"), b"installer of NEW");
         put_named(&path.join(BACK), to, &named(OLD_NAME, b"installer of OLD"), b"installer of OLD");
         match case {
-            "old-list" => list.published = releases::time::format_utc(unix_now() - 31 * 86_400),
+            "old-list" => list.published = releases::time::format_utc(historical_now() - 31 * 86_400),
             "later-floor" => {
                 let state = super::super::Kept { floor: list.sequence + 1, ..Default::default() };
                 std::fs::write(own.join(super::super::STATE_FILE), serde_json::to_vec(&state).unwrap()).unwrap();
@@ -6936,7 +7331,7 @@ mod tests {
                 version: if case == "unsafe-now" { now } else { to }.into(),
                 reason: "This release fails to start.".into(),
             }),
-            "below-minimum" => list.min_supported = Some("0.31.15".into()),
+            "below-minimum" => list.min_supported = Some("0.31.20".into()),
             "wrong-file" => std::fs::write(path.join(BACK).join(OLD_NAME), b"installer of BAD").unwrap(),
             _ => {}
         }
@@ -6944,6 +7339,9 @@ mod tests {
         std::fs::write(&record, serde_json::to_vec(&legacy).unwrap()).unwrap();
         let (mut w, seen) = dropping_from(ends, &program, false);
         w.bundles = Box::new(|| Ok(vec![]));
+        if case.starts_with("rule19-") {
+            w.clock = Box::new(|| 20_809 * 86_400);
+        }
         if case == "old-list" {
             for bad in [
                 envelope_of(&SECRET, &list.canonical()),
@@ -6955,8 +7353,36 @@ mod tests {
             }
         }
         std::fs::write(&saved, envelope(&list)).unwrap();
+        if case.starts_with("newer-") {
+            let snapshot = envelope(&list);
+            std::fs::write(path.join(GOING_BACK_LIST), &snapshot).unwrap();
+            let mut journal = read_going_back(&record).unwrap();
+            journal.list_sha256 = Some(list_hash(&snapshot));
+            std::fs::write(&record, serde_json::to_vec(&journal).unwrap()).unwrap();
+            let mut newer = list.clone();
+            newer.sequence += 1;
+            newer.min_supported = Some(now.into());
+            match case {
+                "newer-neither" => newer.min_supported = Some("0.31.15".into()),
+                "newer-compact" => newer.releases[1].files[0].name = "SHA256SUMS".into(),
+                "newer-allowed" => newer.min_supported = Some(to.into()),
+                _ => {}
+            }
+            if case == "newer-node" {
+                std::fs::create_dir_all(data.update()).unwrap();
+                std::fs::write(data.update().join(crate::update::HELD_FILE), envelope(&newer)).unwrap();
+            } else {
+                std::fs::write(&saved, envelope(&newer)).unwrap();
+            }
+        }
         w.finish_cut_short(&own, &data, &log, trust);
         assert_eq!(seen.borrow().as_slice(), expected, "{case}");
+        if matches!(case, "newer-neither" | "rule19-neither" | "unsafe-now" | "below-minimum") {
+            assert!(record.exists() && !w.still_a_product());
+            let text = std::fs::read_to_string(own.join("updater.log")).unwrap();
+            assert!(text.contains("6529.io/validator"), "{text}");
+            return;
+        }
         assert!(w.still_a_product() && !record.exists(), "{case}");
         if case == "too-far" || case == "refused-to" {
             let text = std::fs::read_to_string(own.join("updater.log")).unwrap();
@@ -6966,18 +7392,39 @@ mod tests {
     }
 
     #[test]
+    fn recovery_policy_after_uninstall_uses_the_snapshot_for_identity_and_newer_policy_as_a_veto() {
+        for case in ["newer-minimum", "newer-compact", "newer-node"] {
+            finish_removed(case, "0.31.14", "0.31.13", vec![0], &["install NEW"]);
+        }
+        finish_removed("newer-allowed", "0.31.14", "0.31.13", vec![0], &["install OLD"]);
+    }
+
+    #[test]
+    fn recovery_policy_after_uninstall_names_manual_repair_when_neither_release_is_allowed() {
+        finish_removed("newer-neither", "0.31.14", "0.31.13", vec![0], &[]);
+    }
+
+    #[test]
+    fn update_rule19_rechecks_each_installer_after_the_uninstall_crosses_the_switch() {
+        finish_removed("rule19-neither", "0.31.17", "0.31.16", vec![0], &[]);
+        finish_removed("rule19-previous", "0.31.18", "0.31.17", vec![0], &["install NEW"]);
+        finish_removed("rule19-current", "0.31.19", "0.31.18", vec![0], &["install OLD"]);
+    }
+
+    #[test]
     fn a_list_31_days_old_still_finishes_the_uninstall() {
         finish_removed("old-list", "0.31.14", "0.31.13", vec![0], &["install OLD"]);
     }
 
     #[test]
-    fn an_unsafe_release_is_restored_when_the_previous_installer_fails_after_uninstall() {
-        finish_removed("unsafe-now", "0.31.14", "0.31.13", vec![1638, 0], &["install OLD", "install NEW"]);
+    fn recovery_never_restores_a_release_the_original_list_refuses() {
+        finish_removed("unsafe-now", "0.31.14", "0.31.13", vec![1638], &["install OLD"]);
+        finish_removed("below-minimum", "0.31.19", "0.31.18", vec![], &[]);
     }
 
     #[test]
     fn a_refused_or_damaged_destination_also_puts_the_removed_release_back() {
-        for case in ["refused-to", "below-minimum", "wrong-file"] {
+        for case in ["refused-to", "wrong-file"] {
             finish_removed(case, "0.31.14", "0.31.13", vec![0], &["install NEW"]);
         }
         finish_removed("later-floor", "0.31.14", "0.31.13", vec![0], &["install OLD"]);
@@ -6990,7 +7437,7 @@ mod tests {
         use super::super::tests::{envelope, envelope_of, SECRET};
         let (own, data, work, list) = drop_setup("changed-snapshot");
         let (data, log) = (node_api::DataDir::new(&*data), Log::new(Some(&own)));
-        let ctx = Ctx { data: &data, own: &own, feed: &list, log: &log, still: &|| true };
+        let ctx = Ctx { data: &data, own: &own, feed: &list, log: &log, still: &|| true, check_launch: &|_| Ok(()) };
         let mut later = list.clone();
         later.sequence += 1;
         for other in [envelope(&later), envelope_of(&SECRET, &list.canonical())] {
@@ -7050,7 +7497,8 @@ mod tests {
     fn going_back_across_a_version_drop_never_installs_over_files_held_until_a_restart() {
         let (own, data, work, list) = drop_setup("drop-held");
         let (data_dir, log) = (node_api::DataDir::new(&*data), Log::new(Some(&own)));
-        let ctx = Ctx { data: &data_dir, own: &own, feed: &list, log: &log, still: &|| true };
+        let ctx =
+            Ctx { data: &data_dir, own: &own, feed: &list, log: &log, still: &|| true, check_launch: &|_| Ok(()) };
         let program = work.join("validator.exe");
         let record = own.join(KEPT).join(GOING_BACK_RECORD);
         let (mut w, seen) = dropping(vec![3010, 0], &program);
@@ -7068,7 +7516,7 @@ mod tests {
         let (mut w, seen) = dropping_from(vec![], &program, false);
         w.bundles = Box::new(|| Ok(Vec::new()));
         w.pending = |_| true;
-        w.finish_cut_short(&own, &data_dir, &log, recovery_trust());
+        w.finish_cut_short(&own, &data_dir, &log, historical_trust());
         assert!(seen.borrow().is_empty() && record.is_file());
         let text = std::fs::read_to_string(own.join("updater.log")).unwrap();
         assert!(text.contains(
@@ -7078,7 +7526,7 @@ mod tests {
         // After the restart, nothing pending: rc.26 installed.
         let (mut w, seen) = dropping_from(vec![0], &program, false);
         w.bundles = Box::new(|| Ok(Vec::new()));
-        w.finish_cut_short(&own, &data_dir, &log, recovery_trust());
+        w.finish_cut_short(&own, &data_dir, &log, historical_trust());
         assert_eq!(seen.borrow()[0], "install OLD");
         assert!(!record.exists());
         // 3010 with nothing of it pending in the install folder: rc.26
@@ -7265,10 +7713,28 @@ mod tests {
         if let Some(setup) = std::env::var_os("VALIDATOR_TEST_SETUP").map(PathBuf::from) {
             assert_eq!(sys::authenticode_signer(&setup).unwrap(), SIGNER);
             let mut bytes = std::fs::read(&setup).unwrap();
+            let file = file_of(&bytes);
+            let stage = |source: &Path| {
+                super::super::copy_checked(
+                    std::fs::File::open(source).unwrap(),
+                    &d.join(WORK),
+                    &file.name,
+                    file.size,
+                    &file.sha256,
+                )
+            };
+            let staged = stage(&setup).unwrap();
+            assert_eq!(w.check_release(&staged, "0.1.0-rc.26"), Ok(()));
+            assert_eq!(std::fs::read(&staged).unwrap(), bytes);
             let at = bytes.len() / 2;
             bytes[at] ^= 1;
             let changed = d.join("changed.exe");
             std::fs::write(&changed, bytes).unwrap();
+            assert!(stage(&changed).is_err());
+            assert!(!staged.exists());
+            if !releases::TEST_FEED {
+                assert!(w.check_release(&changed, "0.1.0-rc.26").is_err());
+            }
             let e = sys::authenticode_signer(&changed).unwrap_err();
             assert!(e.starts_with("Windows doesn't trust the installer's signature (0x"), "{e}");
         }
@@ -7548,6 +8014,17 @@ mod tests {
     }
 
     #[test]
+    fn a_process_list_requires_success_and_a_buffer() {
+        use windows_sys::Win32::System::RemoteDesktop::WTS_PROCESS_INFOW;
+
+        let entry = std::mem::MaybeUninit::<WTS_PROCESS_INFOW>::uninit();
+        assert!(!sys::process_list_available(0, std::ptr::null()));
+        assert!(!sys::process_list_available(1, std::ptr::null()));
+        assert!(!sys::process_list_available(0, entry.as_ptr()));
+        assert!(sys::process_list_available(1, entry.as_ptr()));
+    }
+
+    #[test]
     fn the_app_counts_in_a_users_session_at_its_installed_path_only() {
         let app = Path::new(r"C:\Program Files\6529 Validator\validator-app.exe");
         let seen = [
@@ -7600,7 +8077,10 @@ mod tests {
                     Ok(())
                 }
             });
-            let end = w.run_quiet(&Log::new(None), &own, Path::new("Setup.exe"), B);
+            let (data, list, log) = (node_api::DataDir::new(&*own), feed(&[]), Log::new(None));
+            let ctx =
+                Ctx { data: &data, own: &own, feed: &list, log: &log, still: &|| true, check_launch: &|_| Ok(()) };
+            let end = w.run_quiet(&ctx, Path::new("Setup.exe"), B, B).map_err(NotNow::back_words);
             (end, asked.take(), opened.take())
         };
         // Open in 1, 2 and 3 before; still in 3 after: opened in 1 and 2,
@@ -7940,7 +8420,8 @@ mod tests {
         let (a, b) = (file_of(b"installer of A"), file_of(b"installer of B"));
         let list = feed(&[(B, &b), (A, &a)]);
         let (data_dir, log) = (node_api::DataDir::new(&*data), Log::new(None));
-        let ctx = Ctx { data: &data_dir, own: &own, feed: &list, log: &log, still: &|| true };
+        let ctx =
+            Ctx { data: &data_dir, own: &own, feed: &list, log: &log, still: &|| true, check_launch: &|_| Ok(()) };
         put(&own.join(KEPT).join(BACK), A, b"installer of A");
         std::fs::write(data.join("config.toml"), b"what B wrote").unwrap();
         let (mut w, _) = with_setup(vec![]);
@@ -7977,6 +8458,7 @@ mod tests {
     #[test]
     fn the_updater_takes_its_task_off_by_its_path() {
         let argv = task_removal();
+        assert_eq!(argv[0], crate::service::system_program("schtasks"));
         assert!(argv[0].to_ascii_lowercase().ends_with(r"\system32\schtasks.exe"), "{argv:?}");
         assert_eq!(argv[1..].join(" "), r"/Delete /TN \6529 Validator\Update /F");
         assert!(no_ui(r#""C:\Program Files\6529 Validator\validator.exe" run --no-ui --data-dir "C:\d""#));

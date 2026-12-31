@@ -465,11 +465,30 @@ impl core::fmt::Display for StoreError {
 
 impl std::error::Error for StoreError {}
 
+/// Read-only handles for one selected path. A local reader uses these
+/// off the driver thread, with its own deadline and a total byte budget.
+pub trait Retained: Send {
+    fn block(&self, info: &BlockInfo, budget: usize) -> Result<Option<(BlockRecord, Vec<u8>)>, StoreError>;
+    fn journal(&self, root: &B32, budget: usize) -> Result<Option<Vec<u8>>, StoreError>;
+    fn list(&self, day: u32, root: &B32) -> Result<Option<Vec<RosterEntry>>, StoreError>;
+}
+
 /// The chain's store, as the engine uses it. Every write keeps the promise
 /// in the module doc: durable on return, atomic, and durable in call order.
 /// The reads answer from what the store holds now, which after an open is
 /// what every write that returned left, less what open cut.
 pub trait Store {
+    /// Capture the locations of an accepted branch without reading its
+    /// files. Stores with no separate reader decline historical exports.
+    fn retained(
+        &self,
+        _path: &[BlockInfo],
+        _day: Option<u32>,
+        _until: std::time::Instant,
+    ) -> Option<Box<dyn Retained>> {
+        None
+    }
+
     /// A roster retired from the live set, for proof against the accepted
     /// historical record at this exact day and root.
     fn put_history_roster(&mut self, _day: u32, _root: &B32, _entries: &[RosterEntry]) -> Result<(), StoreError> {
@@ -533,6 +552,12 @@ pub trait Store {
     /// at or below finality, can be damaged after the open checked
     /// everything above it, so every caller handles it.
     fn block_bytes(&self, root: &B32) -> Result<Option<Vec<u8>>, StoreError>;
+
+    /// Like `block_bytes` but with a budget checked before reading the
+    /// payload. Stores without bounded reads decline the request.
+    fn bounded_block(&self, _root: &B32, _budget: usize) -> Result<Option<Vec<u8>>, StoreError> {
+        Ok(None)
+    }
 
     /// The Beside kept beside a valid block's post-state. The finalized
     /// block's is always answered, from a copy the store keeps apart from

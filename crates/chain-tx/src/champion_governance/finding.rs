@@ -325,7 +325,7 @@ mod tests {
         use crate::work::{ENVELOPE_STATE_BYTES, SECP256K1_SIG_WORK};
         use Value::{Bytes, Struct, Uint as U};
         let mut rules = Rules::v1(ids::NETWORK_ID_CHAIN_1);
-        for n in 1..=20 {
+        for n in 1..=crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION {
             rules.version = n;
             rules.define(versions::definition(n).unwrap());
             if let Some(p) = versions::entry_params(n) {
@@ -334,9 +334,9 @@ mod tests {
             if n < 19 {
                 continue;
             }
-            if n == 20 {
+            if n == crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION {
                 rules.currency_asset = ids::asset_6529();
-                rules.min_tx_rule_version = 20;
+                rules.min_tx_rule_version = crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
             }
             let mut evidence = vec![1; 174];
             evidence[138..150].fill(0);
@@ -368,15 +368,15 @@ mod tests {
     #[test]
     fn only_the_joint_wallet_profile_can_run_findings() {
         let mut rules = Rules::v1(ids::NETWORK_ID_CHAIN_1);
-        for version in 1..=20 {
+        for version in 1..=crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION {
             rules.version = version;
             rules.define(versions::definition(version).unwrap());
             if let Some(p) = versions::entry_params(version) {
                 rules.apply_params(&p).unwrap();
             }
-            if version == 20 {
+            if version == crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION {
                 rules.currency_asset = ids::asset_6529();
-                rules.min_tx_rule_version = 20;
+                rules.min_tx_rule_version = crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
             }
             assert_eq!(rules.accepts_op(CODE, 1), version >= 19);
             assert_eq!(base_op_work_in(CODE, &rules).is_some(), version >= 19);

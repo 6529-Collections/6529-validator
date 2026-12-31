@@ -99,7 +99,7 @@ pub fn rehearse_finding(
     reasons: &B32,
     breach: bool,
 ) -> Result<(), Fail> {
-    require(matches!(cx.params.rules.version, 19 | 20) && cx.params.network(), codes::UNKNOWN_VERSION)?;
+    require(matches!(cx.params.rules.joint_version(), 19 | 20) && cx.params.network(), codes::UNKNOWN_VERSION)?;
     let Signer::Wallet { address } = cx.signer else { return Err(Fail::field(codes::KEY_TYPE_NOT_ALLOWED, 0)) };
     require(cx.header.key_type == 1 && cx.header.key_id == address_word(address), codes::KEY_NOT_BOUND)?;
     require(*reasons != ZERO32, codes::FIELD_RULE)?;

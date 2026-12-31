@@ -1070,6 +1070,16 @@ impl Mempool {
         self.spaces.get(ns)?.nonces.get(&nonce)
     }
 
+    /// The top transaction at each held nonce in `from..below`, in nonce order.
+    pub(crate) fn top_ids(&self, ns: &Namespace, from: u64, below: u64) -> Vec<B32> {
+        // A new head can move the next nonce past a transaction still being judged.
+        if from >= below {
+            return Vec::new();
+        }
+        let Some(space) = self.spaces.get(ns) else { return Vec::new() };
+        space.nonces.range(from..below).filter_map(|(_, versions)| versions.held.first().map(|v| v.tx_id)).collect()
+    }
+
     /// Checks that the state is whole:
     /// - every held transaction is held by its nonce, and the reverse;
     /// - no nonce or namespace is empty, and each namespace keeps its

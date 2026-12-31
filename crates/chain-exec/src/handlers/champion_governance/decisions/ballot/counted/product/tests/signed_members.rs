@@ -14,9 +14,9 @@ fn funded(version: u32) -> (State, Params, Wallet) {
             r.apply_params(&values).unwrap();
         }
     }
-    if version == 20 {
+    if version == chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION {
         r.currency_asset = ids::asset_6529();
-        r.min_tx_rule_version = 20;
+        r.min_tx_rule_version = chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
         r.issuance_start_day = 20_810;
     }
     let p = Params::lone(r);
@@ -143,7 +143,7 @@ fn execute(s: &State, p: &Params, block: Block, tx: &SignedTx) -> TxOutcome {
 
 #[test]
 fn signed_members_cannot_reach_a_preview_ballot_without_an_ordered_frame() {
-    for version in [19, 20] {
+    for version in 19..=chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION {
         let (mut s, p, w) = funded(version);
         let vote = [61; 32];
         let now = 20_811 * DAY_MS;
@@ -172,6 +172,21 @@ fn signed_members_cannot_reach_a_preview_ballot_without_an_ordered_frame() {
             let page = (form == 2).then_some((CUT, 0, [63; 32]));
             let tx = member_tx(&p.rules, &w, PAYER, n, now, 1, vote, page, if form == 1 { 1 } else { 0 });
             assert_eq!(tx.body, Value::Struct(body.clone()));
+            if chain_tx::actions::active(&p.rules) {
+                // An earlier funded ballot may continue. Its members
+                // must sign the current inclusion rule for both forms.
+                let (_, prior, _) = funded(version - 1);
+                let mut stale = tx.clone();
+                stale.header.rule_version = prior.rules.version;
+                stale.signatures = vec![w.entry(&stale.tx_id().unwrap())];
+                let raw = stale.encode().unwrap();
+                assert!(tx::admit_signed_at(&s, &raw, &prior.rules, &block, &Native).is_ok());
+                assert!(tx::admit_signed_at(&s, &raw, &p.rules, &block, &Native).is_err());
+                stale.header.rule_version = version;
+                let retagged = stale.encode().unwrap();
+                assert!(chain_tx::envelope::admit(&retagged, &p.rules).is_ok());
+                assert!(tx::admit_signed_at(&s, &retagged, &p.rules, &block, &Native).is_err());
+            }
             for index in 0..body.len() {
                 let mut fields = body.clone();
                 fields[index] = match &fields[index] {

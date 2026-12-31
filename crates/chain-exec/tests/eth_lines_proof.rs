@@ -100,7 +100,7 @@ fn account() -> Account {
 /// the account, of `role`, pinned to `code`, in `st8`.
 fn world(a: &Account, added: u64, listed: u64, code: B32, role: u8, st8: u8) -> State {
     let mut s = State::new();
-    let f = ep::header_fields(&a.header).unwrap();
+    let f = ep::header_fields(&a.header, &ep::HEADER_ITEMS).unwrap();
     let h = EthHeader {
         hash: keccak256(&a.header),
         state_root: f.state_root,

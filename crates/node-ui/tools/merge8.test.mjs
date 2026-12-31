@@ -106,7 +106,7 @@ test("the certificate's commands name the day by its date, as validator cert exp
 });
 
 test("the footer: setup says where the one signature is, the CLI's sign page says it asks for it", () => {
-  assert.match(src("app.js"), /f\.grant \? "This page asks your wallet to sign one message\." : "In setup, your wallet signs one message, on the Authorize step\."/);
+  assert.match(src("app.js"), /f\.grant \? tr\("This page asks your wallet to sign one message\."\) : tr\("In setup, your wallet signs one message, on the Authorize step\."\)/);
   assert.match(src("grant.js"), /foot: own \? undefined : \{ setup: true, grant: true \}/);
 });
 

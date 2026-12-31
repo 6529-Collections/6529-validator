@@ -32,9 +32,12 @@ libp2p-gossipsub 0.50.0 (vendor/libp2p-gossipsub)
   errors, count RPC bytes and control how peers forward messages.
 
 libp2p-websocket 0.46.0 (vendor/libp2p-websocket)
-  Copyright 2017-2020 Parity Technologies (UK) Ltd. Licensed MIT.
-  This project modified src/tls.rs so callers can supply a TLS client
-  configuration when connecting to a bootstrap listener on port 443.
+  Copyright 2017-2020 Parity Technologies (UK) Ltd. Licensed MIT. Modified
+  by this project in src/tls.rs (marked "6529validator patch"): the client
+  takes a TLS configuration of the caller's, so that a validator can reach
+  a Bootstrap's port-443 listener, whose certificate is self-signed.
+  In src/framed.rs, the same frame and message limits apply to incoming
+  and outgoing connections.
 
 yamux 0.14.1 (vendor/yamux) and libp2p-yamux 0.48.0 (vendor/libp2p-yamux)
   Copyright 2018-2019 Parity Technologies (UK) Ltd. and 2023 Protocol Labs.

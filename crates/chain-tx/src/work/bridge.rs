@@ -61,6 +61,10 @@ pub const OPENING_WRITES: u64 = 1;
 /// row, 1.31). The read is the cold present read, as `CONSUMED`'s.
 pub const ESCROW_MOST: u64 = 30_000;
 pub const GATEWAY_MOST: u64 = BURNED;
+/// NF6.5 bounds delivery by the line's ceiling, including a burn that
+/// creates an arrival. The handler itself uses the lower price.
+pub const NFT_MIRROR_MOST: u64 = 16_000;
+pub const NFT_BURNED: u64 = 15_000;
 pub const REGISTER_MOST: u64 = CONSUMED + super::COLD_PRESENT_READ + 6_100 + 4 * 23_200;
 
 /// The outbox's rows: the append's reads, in its caller's opWork; the two
@@ -117,6 +121,7 @@ pub const fn handler(kind: crate::eth_lines::EventKind) -> u64 {
         K::LimitSet => LIMIT_SET,
         K::Burned => BURNED,
         K::Consumed => CONSUMED,
+        K::NftBurned => NFT_BURNED,
     }
 }
 
@@ -132,6 +137,7 @@ pub const fn event(role: u8, handled: bool) -> u64 {
             4 => ESCROW_MOST,
             5 => GATEWAY_MOST,
             6 => REGISTER_MOST,
+            crate::eth_lines::EthLineRole::NFT_MIRROR => NFT_MIRROR_MOST,
             _ => 0,
         }
 }

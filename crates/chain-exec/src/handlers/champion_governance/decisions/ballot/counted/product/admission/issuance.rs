@@ -62,7 +62,7 @@ impl Route {
         match self {
             Self::CountOnly => Ok(items),
             #[cfg(test)]
-            Self::Full if matches!(version, 19 | 20) => Ok(items.min(bytes / ITEM_MIN)),
+            Self::Full if matches!(chain_tx::rules::joint_version(version), 19 | 20) => Ok(items.min(bytes / ITEM_MIN)),
             #[cfg(test)]
             _ => Err(invariant()),
         }
@@ -136,7 +136,7 @@ impl Inventory {
 // the original issuance and clock limits across the entire interval.
 fn profile(schedule: &Schedule, r: &Rules, at: u64, end: u64) -> Result<B32, Fail> {
     require(
-        at < end && r.joint_19() && matches!(r.version, 19 | 20) && schedule.check().is_empty(),
+        at < end && r.joint_19() && matches!(r.joint_version(), 19 | 20) && schedule.check().is_empty(),
         codes::FIELD_RULE,
     )?;
     require(
@@ -281,7 +281,7 @@ mod tests {
     #[test]
     fn unknown_route_and_unrecognized_revision_never_earn_a_discount() {
         assert!(Route::Full.attempts(18, 1024, 15760).is_err());
-        assert!(Route::Full.attempts(21, 1024, 15760).is_err());
+        assert!(Route::Full.attempts(chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION + 1, 1024, 15760).is_err());
         assert!(Route::Unknown.attempts(19, 1024, 15760).is_err());
         assert!(Route::Full.attempts(19, 0, 15760).is_err());
     }

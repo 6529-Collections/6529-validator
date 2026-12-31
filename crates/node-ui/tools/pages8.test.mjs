@@ -53,7 +53,7 @@ test("in the app's window, the page asks the app for its log and its report; nev
   assert.match(APP, /const appLinks = \(\) => appTalks\(S\) \? h\("span\.applinks"/);
   const LIB = readFileSync(new URL("../assets/lib.js", import.meta.url), "utf8");
   // B137: Quit in the window's own menu; the validator service keeps running
-  assert.match(LIB, /app \? \[h\("hr\.menusep"\), h\("button\.menuitem", \{ type: "button", onclick: say\(QUIT\.app\), title: QUIT_TITLE \}, QUIT\.label\)\] : null/);
+  assert.match(LIB, /app \? \[h\("hr\.menusep"\), h\("button\.menuitem", \{ type: "button", onclick: say\(QUIT\.app\), title: tr\(QUIT_TITLE\) \}, tr\(QUIT\.label\)\)\] : null/);
 });
 
 // ---------------------------------------------------------------- a key seen elsewhere
@@ -172,7 +172,7 @@ test("B78: a member reached directly at a hosting provider is named by its regio
   const src = readFileSync(new URL("../assets/network.js", import.meta.url), "utf8");
   // rc.26: with no place, whether its report left it out or none of its
   // reports has reached this computer
-  assert.match(src, /row\("Where", said\(k\.place \? `\$\{k\.place\}, from its address as \$\{O\.this\} sees it` : placeOf\(r\) \? `\$\{placeOf\(r\)\}, as its report says` : null\)\)/);
+  assert.match(src, /row\(tr\("Where"\), said\(addressPlace\(k\) \? `\$\{k\.place\}, from its address as \$\{O\.this\} sees it` : placeOf\(r\) \? `\$\{placeOf\(r\)\}, as its report says` : null\)\)/);
   assert.match(src, /const said = \(v\) => v \|\| \(r \? "Its report doesn't say" : "Not known here"\);/);
   assert.match(src, /const place = whereOf\(k\) \|\| \(k\.report \? "Doesn't say where" : "No report here yet"\);/);
 });

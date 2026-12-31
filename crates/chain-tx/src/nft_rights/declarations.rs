@@ -9,7 +9,7 @@ pub fn writer_domain(net: &B32) -> bool {
 }
 pub fn declarations_enabled(r: &crate::rules::Rules) -> bool {
     (r.private_identity_class() || (writer_domain(&r.network_id) && r.private_full_19()))
-        && (r.version == 19 || (r.version == 20 && r.joint_19()))
+        && (r.joint_version() == 19 || (r.joint_version() == 20 && r.joint_19()))
         && r.max_work_classes == 16
         && r.runs(crate::ops::code::CLASS_ADD, 2)
 }

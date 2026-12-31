@@ -44,6 +44,12 @@ pub struct TxHeader {
 }
 
 impl TxHeader {
+    /// Header field 1 as the rules that name row 19 or the first chain's
+    /// switch by number read it (`rules::joint_version`).
+    pub fn joint_version(&self) -> u32 {
+        crate::rules::joint_version(self.rule_version)
+    }
+
     /// Whether header field 10, the Ethereum reference, is present.
     pub fn has_eth_ref(&self) -> bool {
         self.eth_ref_number != 0 || self.eth_ref_hash != ZERO32

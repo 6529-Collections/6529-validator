@@ -6,7 +6,7 @@ const DRAFT: [u16; 11] = [0x1103, 0x1106, 0x1107, 0x1108, 0x110a, 0x110b, 0x110c
 #[test]
 fn champion07_draft_and_key_boundaries() {
     let mut r = Rules::v1(crate::ids::NETWORK_ID_CHAIN_1);
-    for version in 1..=20 {
+    for version in 1..=crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION {
         let d = definition(version).expect("founder through switch rows");
         r.version = version;
         r.define(d);
@@ -16,9 +16,9 @@ fn champion07_draft_and_key_boundaries() {
         if version < 17 {
             continue;
         }
-        if version == 20 {
+        if version == crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION {
             r.currency_asset = crate::ids::asset_6529();
-            r.min_tx_rule_version = 20;
+            r.min_tx_rule_version = crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
         }
         assert_eq!(r.joint_19(), version >= 19);
         let keys = KEYS_ONLY && version >= 19;
@@ -107,7 +107,7 @@ fn proxy_grants_keep_their_existing_channels_and_do_not_open_lending_to_champion
     use crate::wallet_rules::{fixed_class_in, WalletOp};
 
     let reference = definition(18).unwrap();
-    for version in 18..=20 {
+    for version in 18..=crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION {
         let def = definition(version).unwrap();
         let mut rules = Rules::v1(crate::ids::NETWORK_ID_CHAIN_1);
         // Step 1 checks the whole ruleset. Apply each row's entry before the switch.
@@ -118,9 +118,9 @@ fn proxy_grants_keep_their_existing_channels_and_do_not_open_lending_to_champion
                 rules.apply_params(&values).unwrap();
             }
         }
-        if version == 20 {
+        if version == crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION {
             rules.currency_asset = crate::ids::asset_6529();
-            rules.min_tx_rule_version = 20;
+            rules.min_tx_rule_version = crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
             rules.issuance_start_day = 20_810;
         }
         assert_eq!(rules.joint_19(), version >= 19);

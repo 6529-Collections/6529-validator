@@ -27,6 +27,7 @@ use blst::BLST_ERROR;
 use std::cmp::Ordering;
 use std::fmt;
 use std::hash::{Hash, Hasher};
+use std::sync::Arc;
 use zeroize::Zeroizing;
 
 /// The signature DST of the PoP ciphersuite (P53 §3.2).
@@ -95,8 +96,8 @@ fn map_err(e: BLST_ERROR) -> BlsError {
     }
 }
 
-/// A validator secret key. Its scalar is zeroized on drop (by `blst`), and
-/// `Debug` never prints it.
+/// A validator secret key. Clones share one scalar. When the last handle
+/// drops, `blst` zeroizes the scalar. `Debug` never prints it.
 ///
 /// No public function of this crate returns the scalar: with it, any code
 /// could sign any digest outside the signer state (P53 §5.6). Keystores
@@ -116,7 +117,7 @@ fn map_err(e: BLST_ERROR) -> BlsError {
 /// let _ = sk.to_bytes();
 /// ```
 #[derive(Clone)]
-pub struct SecretKey(bls::SecretKey);
+pub struct SecretKey(Arc<bls::SecretKey>);
 
 impl fmt::Debug for SecretKey {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -140,7 +141,7 @@ impl SecretKey {
         if ikm.len() < MIN_IKM_LEN {
             return Err(BlsError::ShortIkm);
         }
-        bls::SecretKey::key_gen_v5(ikm, KEYGEN_SALT, &[]).map(SecretKey).map_err(|_| BlsError::ShortIkm)
+        bls::SecretKey::key_gen_v5(ikm, KEYGEN_SALT, &[]).map(|key| Self(Arc::new(key))).map_err(|_| BlsError::ShortIkm)
     }
 
     /// The 32-byte big-endian scalar, as EIP-2335 stores it. Rejects zero and
@@ -149,7 +150,7 @@ impl SecretKey {
         if bytes.len() != SECRET_LEN {
             return Err(BlsError::Length);
         }
-        bls::SecretKey::from_bytes(bytes).map(SecretKey).map_err(|_| BlsError::BadSecret)
+        bls::SecretKey::from_bytes(bytes).map(|key| Self(Arc::new(key))).map_err(|_| BlsError::BadSecret)
     }
 
     /// The scalar's bytes, zeroized when dropped. Crate-private (see the
@@ -710,6 +711,20 @@ mod tests {
 
     fn key(i: u8) -> SecretKey {
         SecretKey::from_ikm(&keccak256(&[i; 7])).unwrap()
+    }
+
+    #[test]
+    fn clones_share_the_key_until_the_last_handle_drops() {
+        let original = key(1);
+        let public = original.public_key();
+        let handle = original.clone();
+        assert!(Arc::ptr_eq(&original.0, &handle.0));
+
+        let weak = Arc::downgrade(&original.0);
+        drop(original);
+        assert_eq!(handle.public_key(), public);
+        drop(handle);
+        assert!(weak.upgrade().is_none());
     }
 
     #[test]

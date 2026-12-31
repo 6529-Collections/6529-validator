@@ -283,6 +283,25 @@ test("no chain announced: signing isn't open, nothing to sign, and no day named"
   assert.ok(!/Authorize/.test(card), "no link to sign");
 });
 
+test("German voting status agrees with the number of named keys", async () => {
+  const { useLanguage } = await import("../assets/language.js");
+  const { readFileSync } = await import("node:fs");
+  const read = (path) => JSON.parse(readFileSync(new URL(".." + path, import.meta.url), "utf8"));
+  try {
+    await useLanguage("de-DE", [], read);
+    const S = state({ chainState: "live" });
+    S.cauth.wallet = null;
+    const keys = [{ code: "9f3a2c71", pubkey: PUB, name: "Mac mini", share: 10000, status: "named" }];
+    S.chainAuth = { ...info(), state: "in_roster", auth_version: 1795300000000, keys, joins_day: D0 + 1, height: 1440 };
+    assert.match(text(S), /Dein Schlüssel stimmt auf der Chain ab\./);
+    keys[0].share = 5000;
+    keys.push({ code: "1c07e9b4", pubkey: PUB2, name: "Laptop", share: 5000, status: "named" });
+    assert.match(text(S), /Deine Schlüssel stimmen auf der Chain ab\./);
+  } finally {
+    await useLanguage("en-US", [], read);
+  }
+});
+
 test("after a reload: the node's own view, in each state, with the way on", () => {
   const view = (o) => ({ ...info(), auth_version: 1795300000000, keys: [{ code: "9f3a2c71", pubkey: PUB, name: "Mac mini", share: 10000, status: "named" }], id: "0x5e", height: null, left_day: null, ...o });
   const show = (o, chainState = "live") => { const S = state({ chainState }); S.cauth.wallet = null; S.chainAuth = view(o); return text(S); };

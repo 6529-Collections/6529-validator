@@ -1,6 +1,6 @@
 [package]
 name = "protocol"
-version = "0.31.18"
+version = "0.31.21"
 description = "Validator v1 protocol: CE messages, grant resolution, the lease, the 19.99% cap, the roster, votes, certificates, the exclusion ladder and the T proofs on the network. Deterministic, no I/O, no clock"
 edition.workspace = true
 # The same as keys, which it depends on (std::fs::File::lock, 1.89).

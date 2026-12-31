@@ -1,4 +1,4 @@
-"""Compare the public Rule 19 tables with the schedule compiled into the validator."""
+"""Compare the public Rule 19 and 20 tables with the schedule compiled into the validator."""
 
 import argparse
 import hashlib
@@ -10,14 +10,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SCHEDULE = ROOT / "crates/chain-node/release/schedule.bin"
 REGISTRY = ROOT / "crates/chain-tx/src/params.rs"
-TABLE = ROOT / "docs/rule-19-parameters.json"
-GUIDE = TABLE.with_suffix(".md")
-# These two digests also appear in the release clock and inventory tests.
-RELEASE = "fffa65545fd4f3a94d1870739c4e0df32b800f4b60ec2e8dedcc39ffed14a769"
+# These digests also appear in the release clock and inventory tests.
+RELEASE = "858949779b6252fdbfa903991c2f154e9be2dcc4ce1f51585a5ce4c35c178a0c"
+RULE_19 = "fffa65545fd4f3a94d1870739c4e0df32b800f4b60ec2e8dedcc39ffed14a769"
 PREVIOUS = "6fddc88ad07ec294dffdc5b86f63609c097d2a71dd9266330eb7e7cc6eaadb9e"
 
 # Fields follow the wire order in params.rs, bridge.rs and eth_lines.rs.
 RECORDS = {
+    "NftBridgeParam": (("mirror721Line", "uint16"), ("mirror1155Line", "uint16"), ("closing", "uint8")),
     "SectionCap": (("maxItems", "uint16"), ("maxBytes", "uint32"), ("maxRu", "uint64")),
     "IncidentLadder": tuple((name, "uint16") for name in
                             ("first", "second", "third", "lookbackDays", "marginDays")),
@@ -52,10 +52,11 @@ def registry(source):
         0x1201: ("ethStart", "EthStart"),
     }
     for base, count, name, kind in (
-        (0x0210, 12, "sectionCap", "SectionCap"),
+        (0x0210, 13, "sectionCap", "SectionCap"),
         (0x0710, 2, "feeResource", "FeeResource"),
         (0x0F60, 8, "bridgeLine", "BridgeLineKey"),
         (0x0F70, 8, "bridgeLineContracts", "BridgeContractsKey"),
+        (0x105F, 3, "nftBridge", "NftBridgeParam"),
         (0x1220, 32, "ethLine", "EthLineParam"),
     ):
         for index in range(1, count + 1):
@@ -107,14 +108,18 @@ class Reader:
             raise ValueError(f"unexpected data at byte {self.offset}")
 
 
-def parameters(data, source):
+def parameters(data, source, rule=20):
     """Apply each entry to the settings in force in the preceding slot."""
     r = Reader(data)
-    if (r.uint(2), r.uint(2), r.uint(4)) != (0x4111, 1, 19):
-        raise ValueError("expected a version 1 schedule with 19 entries")
+    if (r.uint(2), r.uint(2), r.uint(4)) != (0x4111, 1, rule):
+        raise ValueError(f"expected a version 1 schedule with {rule} entries")
     names = registry(source)
     active = {}
-    for version in range(1, 20):
+    for version in range(1, rule + 1):
+        if version == 20:
+            prior = data[:4] + (19).to_bytes(4, "big") + data[8:r.offset]
+            if prior != SCHEDULE.with_name("schedule.prev.bin").read_bytes():
+                raise ValueError("the first 19 entries differ from the previous schedule")
         if version == 19:
             prior = data[:4] + (18).to_bytes(4, "big") + data[8:r.offset]
             if hashlib.sha256(prior).hexdigest() != PREVIOUS:
@@ -141,28 +146,30 @@ def parameters(data, source):
         slot, time_ms = r.uint(8), r.uint(8)
         r.take(32)  # The program identifiers are outside the parameter list.
     r.finish()
-    if len(active) != 297 or sum(row["firstRule"] == 19 for row in active.values()) != 52:
-        raise ValueError("expected 297 parameters, 52 new in Rule 19")
+    if len(active) != {19: 297, 20: 310}[rule] or sum(row["firstRule"] == 19 for row in active.values()) != 52:
+        raise ValueError("unexpected parameter count")
     digest = hashlib.sha256(data).hexdigest()
-    if digest != RELEASE:
-        raise ValueError("the file differs from the Rule 19 release schedule")
+    if digest != {19: RULE_19, 20: RELEASE}[rule]:
+        raise ValueError(f"the file differs from the Rule {rule} release schedule")
     return {
-        "scheduleSha256": digest, "ruleVersion": 19,
+        "scheduleSha256": digest, "ruleVersion": rule,
         "activationSlot": slot, "activationTimeMs": time_ms,
         "parameters": [active[key] for key in sorted(active)],
     }
 
 
-def check_guide(guide, rows):
-    expected = [row for row in rows if row["firstRule"] == 19]
+def check_guide(guide, rows, rule):
+    column = "firstRule" if rule == 19 else "lastSetByRule"
+    expected = [row for row in rows if row[column] == rule]
     lines = [line.strip() for line in guide.splitlines() if line.lstrip().startswith("|")]
     found = [line for line in lines if not line.startswith(("| Key |", "| --- |"))]
     if len(found) != len(expected):
         raise ValueError(f"expected {len(expected)} Markdown rows, found {len(found)}")
     for line, row in zip(found, expected, strict=True):
         key, name = row["key"], row["name"]
-        width, value = row["bytes"], int(row["value"])
-        prefix = f"| `{key}` | `{name}` | {width} | {value:,} | "
+        width, value = row["bytes"], row["value"]
+        shown = ", ".join(f"{int(n):,}" for n in value.values()) if isinstance(value, dict) else f"{int(value):,}"
+        prefix = f"| `{key}` | `{name}` | {width} | {shown} | "
         if not line.startswith(prefix) or not line.endswith("|") or not line[len(prefix):-1].strip():
             raise ValueError(f"expected Markdown row for {key} to begin with {prefix!r}")
 
@@ -174,15 +181,18 @@ def main():
     modes.add_argument("--write", action="store_true", help="replace the JSON from the schedule")
     options = parser.parse_args()
     try:
-        data = parameters(SCHEDULE.read_bytes(), REGISTRY.read_text(encoding="utf-8"))
-        rendered = json.dumps(data, indent=2) + "\n"
-        if options.write:
-            TABLE.write_text(rendered, encoding="utf-8", newline="\n")
-        else:
-            if TABLE.read_text(encoding="utf-8") != rendered:
-                raise ValueError("the JSON differs from the schedule or registry")
-            check_guide(GUIDE.read_text(encoding="utf-8"), data["parameters"])
-            print("Rule 19 matches 297 JSON parameters and 52 Markdown rows.")
+        registry_source = REGISTRY.read_text(encoding="utf-8")
+        for rule, path in [(19, SCHEDULE.with_name("schedule.prev.bin")), (20, SCHEDULE)]:
+            table = ROOT / f"docs/rule-{rule}-parameters.json"
+            data = parameters(path.read_bytes(), registry_source, rule)
+            rendered = json.dumps(data, indent=2) + "\n"
+            if options.write:
+                table.write_text(rendered, encoding="utf-8", newline="\n")
+            else:
+                if table.read_text(encoding="utf-8") != rendered:
+                    raise ValueError(f"Rule {rule} JSON differs from the schedule or registry")
+                check_guide(table.with_suffix(".md").read_text(encoding="utf-8"), data["parameters"], rule)
+                print(f"Rule {rule} matches {len(data['parameters'])} parameters and the table of changes.")
     except (OSError, ValueError) as error:
         print(error, file=sys.stderr)
         return 1

@@ -495,6 +495,22 @@ pub struct AnswerSender {
     ceiling: bool,
 }
 
+/// Forget an idle turn even when the send is cancelled. The map lock
+/// keeps a new sender from taking a reference during the check.
+struct TurnCleanup<'a> {
+    sender: &'a AnswerSender,
+    peer: PeerId,
+}
+
+impl Drop for TurnCleanup<'_> {
+    fn drop(&mut self) {
+        let mut turns = self.sender.turns.lock().unwrap_or_else(|e| e.into_inner());
+        if turns.get(&self.peer).is_some_and(|t| Arc::strong_count(t) == 1) {
+            turns.remove(&self.peer);
+        }
+    }
+}
+
 impl AnswerSender {
     /// A host's sender, drawing on `budget`, held behind `votes`.
     pub fn new(budget: Arc<dyn SendBudget>, votes: VoteClock) -> Self {
@@ -614,14 +630,10 @@ impl AnswerSender {
     /// held [`HELD_AT_MOST`].
     pub async fn send(&self, peer: PeerId, bytes: Vec<u8>, reply: impl Reply) -> Sent {
         let deadline = Instant::now() + self.held_at_most;
+        // Declare this first so the inner future releases its turn before cleanup.
+        let _cleanup = TurnCleanup { sender: self, peer };
         let turn = self.turns.lock().unwrap_or_else(|e| e.into_inner()).entry(peer).or_default().clone();
-        let sent = self.send_in_turn(turn, peer, bytes, reply, deadline).await;
-        // The peer's turn is forgotten once nobody waits for it.
-        let mut turns = self.turns.lock().unwrap_or_else(|e| e.into_inner());
-        if turns.get(&peer).is_some_and(|t| Arc::strong_count(t) == 1) {
-            turns.remove(&peer);
-        }
-        sent
+        self.send_in_turn(turn, peer, bytes, reply, deadline).await
     }
 
     async fn send_in_turn(
@@ -1294,6 +1306,59 @@ mod tests {
         assert_eq!(start(2), Duration::from_secs(1), "p's second after its first");
         assert_eq!(start(4), Duration::from_secs(1), "r waited for a slot");
         assert_eq!(s.turns_kept(), 0, "no turn kept once sent");
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn cancelling_a_writer_releases_its_turn_and_slot() {
+        let s = AnswerSender::new(fixed(Duration::ZERO), VoteClock::default());
+        let fake = Fake::new(Duration::from_secs(1));
+        let mut writer = Box::pin(s.send(PeerId::random(), vec![0; 300], fake.clone()));
+        assert!(futures::poll!(&mut writer).is_pending());
+        assert_eq!(s.turns_kept(), 1);
+        assert_eq!(s.writing.available_permits(), ANSWERS_WRITING - 1);
+        drop(writer);
+        assert_eq!(s.turns_kept(), 0);
+        assert_eq!(s.writing.available_permits(), ANSWERS_WRITING);
+        assert!(fake.sent().is_empty());
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn cancelling_the_last_waiter_forgets_the_turn_before_it_resumes() {
+        let s = AnswerSender::new(fixed(Duration::ZERO), VoteClock::default());
+        let fake = Fake::new(Duration::from_secs(1));
+        let peer = PeerId::random();
+        let mut writer = Box::pin(s.send(peer, vec![0; 300], fake.clone()));
+        let mut waiting = Box::pin(s.send(peer, vec![0; 300], fake));
+        assert!(futures::poll!(&mut writer).is_pending());
+        assert!(futures::poll!(&mut waiting).is_pending());
+        drop(writer);
+        assert_eq!(s.turns_kept(), 1);
+        drop(waiting);
+        assert_eq!(s.turns_kept(), 0);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn cancelling_a_waiter_keeps_the_peers_writes_in_order() {
+        let s = AnswerSender::new(fixed(Duration::ZERO), VoteClock::default());
+        let fake = Fake::new(Duration::from_secs(1));
+        let peer = PeerId::random();
+        let mut first = Box::pin(s.send(peer, vec![0; 300], fake.tagged(1)));
+        let mut waiting = Box::pin(s.send(peer, vec![0; 300], fake.tagged(2)));
+        assert!(futures::poll!(&mut first).is_pending());
+        assert!(futures::poll!(&mut waiting).is_pending());
+        drop(waiting);
+        assert_eq!(s.turns_kept(), 1);
+        let mut next = Box::pin(s.send(peer, vec![0; 300], fake.tagged(3)));
+        assert!(futures::poll!(&mut next).is_pending());
+        assert_eq!(s.writing.available_permits(), ANSWERS_WRITING - 1);
+        assert_eq!(first.await, Sent::Written);
+        assert_eq!(s.turns_kept(), 1);
+        assert_eq!(next.await, Sent::Written);
+        let sent = fake.sent();
+        assert_eq!(sent.len(), 2);
+        assert_eq!((sent[0].0, sent[1].0), (1, 3));
+        assert!(sent[0].2 <= sent[1].1);
+        assert_eq!(s.turns_kept(), 0);
     }
 
     /// An answer held past the longest hold is dropped, the asker getting

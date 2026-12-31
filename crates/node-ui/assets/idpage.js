@@ -1,3 +1,4 @@
+import { tr } from "./language.js";
 // The identity page (Sat 5 Dec 2026): one page for an identity and its
 // wallets, in eight sections, top to bottom: who this is, anything that
 // needs you, standing, wallets and money, validators, collection and
@@ -77,7 +78,7 @@ const identityUrl = (v) => (v.kind === "principal" ? `${ID_API}/identities/${v.i
 // What every section uses: an item the chain doesn't carry yet, a read that
 // failed, an answer's data, a short address.
 export function coming(label) {
-  return h("div.idp-coming", null, h("span", label), h("span.idp-tag", "Coming"));
+  return h("div.idp-coming", null, h("span", label), h("span.idp-tag", tr("Coming")));
 }
 export function failedLine(words) {
   return h("p.cap.idp-failed", { role: "status" }, words || READ_FAILED);
@@ -104,7 +105,7 @@ const mayChange = (S) => !(S.session && S.session.admin === false);
 // ---------------------------------------------------------------- reads
 const P = (S) => S.idp || (S.idp = { answers: {}, ownAt: {}, seq: 0, visit: null, since: 0 });
 // The words a failed read keeps.
-const failWords = (e) => (e && e.status === 404 ? "Not on this validator." : READ_FAILED);
+const failWords = (e) => (e && e.status === 404 ? tr("Not on this validator.") : READ_FAILED);
 
 // The page's context for every section; null until the identity is known.
 export function contextOf(S, A) {
@@ -187,25 +188,25 @@ export function idpageReads(S, get, changed) {
 // ---------------------------------------------------------------- the page
 export function idPage(S, A, atWallets = false) {
   const v = viewedOf(S.path);
-  const top = { on: "identity", crumb: "Identity" };
+  const top = { on: "identity", crumb: tr("Identity") };
   const wrap = (kids, title = "Identity") => ({ top, main: h("main#main.anim", { tabindex: "-1" }, h("div.wrap.idpage.idp", kids)), tab: "identity", title });
   if (v.kind === "mine") {
     const sc = screenOf(S);
     // no identity yet, the chain off or importing: Identity's own screens,
     // and at /wallet the wallet's, as before
-    if (sc === "loading") return wrap(h("p.loading", "Reading the 6529 chain…"));
+    if (sc === "loading") return wrap(h("p.loading", tr("Reading the 6529 chain…")));
     if (sc !== "identity") return S.path === WALLETS_PATH ? walletPage(S, A) : identityPage(S, A);
   } else {
     const a = P(S).answers[identityUrl(v)];
-    if (a === undefined) return wrap(h("p.loading", "Reading the 6529 chain…"));
+    if (a === undefined) return wrap(h("p.loading", tr("Reading the 6529 chain…")));
     if (isFailed(a)) {
       return wrap(h("div.idanswer", { "data-answer": "" },
-        h("h1.h1.mb12", a.status === 404 ? (v.kind === "wallet" ? "This wallet isn't in an identity." : "No identity has this ID.") : "This identity can't be shown now."),
-        h("p.lede", a.status === 404 ? "This validator's copy of the 6529 chain has no identity for it." : READ_FAILED)));
+        h("h1.h1.mb12", a.status === 404 ? (v.kind === "wallet" ? tr("This wallet isn't in an identity.") : tr("No identity has this ID.")) : tr("This identity can't be shown now.")),
+        h("p.lede", a.status === 404 ? tr("This validator's copy of the 6529 chain has no identity for it.") : READ_FAILED)));
     }
   }
   const ctx = contextOf(S, A);
-  if (!ctx) return wrap(h("p.loading", "Reading the 6529 chain…"));
+  if (!ctx) return wrap(h("p.loading", tr("Reading the 6529 chain…")));
   // what needs you, for the short list beside the name (idwho.js)
   ctx.needs = [];
   try { const nm = MODS.needs; if (nm && typeof nm.needsOf === "function") ctx.needs = nm.needsOf(ctx, sectionData(S, nm, ctx).data) || []; } catch (_) { ctx.needs = []; }
@@ -301,7 +302,7 @@ export function tabsOf(drawn, ctx, details = true) {
   // the row scrolls sideways on a phone; while tabs are past its right
   // edge, a fade and an arrow say so (markTab sets .more)
   return h("div.idp-tabsbox",
-    h("nav.idp-tabs", { "aria-label": "Sections" },
+    h("nav.idp-tabs", { "aria-label": tr("Sections") },
       h("ul", list.map(([anchor, label]) => h("li", h("a", { href: `#${target(anchor)}`, "data-tab": anchor }, label))))),
     h("span.idp-tabsmore", { "aria-hidden": "true" }, "›"));
 }
@@ -313,7 +314,7 @@ function identityPart(who) {
   const words = who && who.el && typeof who.el.querySelectorAll === "function" ? who.el.querySelectorAll(".idp-words")[0] : null;
   if (words) words.remove();
   if (!words || !words.children || !words.children.length) return null;
-  return h("section#idp-identity.idp-sec.idp-identity", { "aria-labelledby": "idp-identity-h" }, h("h2#idp-identity-h.idp-h.vh", "Identity"), words);
+  return h("section#idp-identity.idp-sec.idp-identity", { "aria-labelledby": "idp-identity-h" }, h("h2#idp-identity-h.idp-h.vh", tr("Identity")), words);
 }
 
 // The tab for the part in view, marked as the page scrolls: the last whose

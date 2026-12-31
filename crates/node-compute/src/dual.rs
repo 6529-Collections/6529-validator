@@ -32,7 +32,7 @@ use eth::{CanonicalInput, IngestedLog};
 use node_api::types::DualRunReport;
 use node_api::B32;
 use protocol::messages::implementations::{PROGRAM_B, RUST_CORE};
-use protocol::messages::DualRun;
+use protocol::messages::{DualRun, NotSignedReason};
 use std::collections::BTreeMap;
 use std::time::Instant;
 use tdh_core::consolidation::Source;
@@ -336,8 +336,8 @@ pub type PythonReference = (String, std::path::PathBuf, std::time::Duration);
 ///
 /// # Errors
 ///
-/// [`NoResult`] when the Rust core finds no result. Program B finding none
-/// while the core found one is a mismatch, not an error.
+/// [`NoResult`] when the Rust core finds no result. A result from just one
+/// implementation is a mismatch. Only the core can supply a [`DualOutcome`].
 pub fn dual_run<H: History>(
     input: &CanonicalInput<H>,
     day: u32,
@@ -377,8 +377,34 @@ pub fn dual_run_as<H: History>(
     python: Option<&PythonReference>,
     together: Together,
 ) -> Result<DualOutcome, NoResult> {
+    classified_run(input, day, network_id, sinks, source, perturb, python, together).map_err(|(_, error)| error)
+}
+
+// Without a core result there is no header to pass to the gate. Keep the
+// reason for the node even when there is no DualOutcome to carry a report.
+fn require_core<C, B>(core: Result<C, NoResult>, b: &Result<B, NoResult>) -> Result<C, (NotSignedReason, NoResult)> {
+    match (core, b) {
+        (Ok(core), _) => Ok(core),
+        (Err(error), Ok(_)) => Err((NotSignedReason::DualRunMismatch, error)),
+        (Err(error), Err(_)) => Err((NotSignedReason::InputInvalid, error)),
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn classified_run<H: History>(
+    input: &CanonicalInput<H>,
+    day: u32,
+    network_id: &B32,
+    sinks: Sinks,
+    source: &Source,
+    perturb: Perturb,
+    python: Option<&PythonReference>,
+    together: Together,
+) -> Result<DualOutcome, (NotSignedReason, NoResult)> {
     let perturbed = match perturb {
-        Perturb::DropLastTransfer => Some(crate::faults::drop_last_transfer(input)?),
+        Perturb::DropLastTransfer => {
+            Some(crate::faults::drop_last_transfer(input).map_err(|error| (NotSignedReason::InputInvalid, error))?)
+        }
         _ => None,
     };
     let logs: &[IngestedLog] = perturbed.as_deref().unwrap_or(input.raw_logs());
@@ -398,7 +424,7 @@ pub fn dual_run_as<H: History>(
             (core, b)
         }
     };
-    let core = core?;
+    let core = require_core(core, &b)?;
     let reg = input.registry();
     let (outcome, differences, count, b_millis) = match b {
         Ok(mut b) => {
@@ -447,4 +473,25 @@ pub fn dual_run_as<H: History>(
         }
     }
     Ok(DualOutcome { core, report, difference_count: count })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_missing_core_result_depends_on_program_b() {
+        let error = NoResult("core rejected the synthetic input".into());
+        let core: Result<(), NoResult> = Err(error.clone());
+        let b: Result<(), NoResult> = Err(NoResult("program B rejected the synthetic input".into()));
+        assert_eq!(require_core(core.clone(), &Ok(())), Err((NotSignedReason::DualRunMismatch, error.clone())));
+        assert_eq!(require_core(core, &b), Err((NotSignedReason::InputInvalid, error)));
+    }
+
+    #[test]
+    fn a_core_result_reaches_the_comparison_for_either_program_b_outcome() {
+        let b: Result<(), NoResult> = Err(NoResult("program B rejected the synthetic input".into()));
+        assert_eq!(require_core(Ok(7), &b), Ok(7));
+        assert_eq!(require_core(Ok(7), &Ok(())), Ok(7));
+    }
 }

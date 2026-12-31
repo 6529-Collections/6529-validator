@@ -1,3 +1,4 @@
+import { tr } from "./language.js";
 // A transaction's progress in the words every screen uses. It is done as
 // soon as a block on the chain holds it with a result that went through,
 // with a small note until that block is final, the way sites show a
@@ -32,7 +33,7 @@ export const NOT_KEPT_GONE = "The block it was in wasn't kept, so nothing change
 // The note beside Done until its block is final: the time where the page
 // has an estimate (already written in the page's time, "14:32"), else a
 // few minutes.
-export const finalNote = (at) => (at ? `Final at about ${at}` : FINAL_SOON);
+export const finalNote = (at) => (at ? tr`Final at about ${at}` : FINAL_SOON);
 
 const num = (x) => (x == null || x === "" || !Number.isFinite(Number(x)) ? null : Number(x));
 
@@ -49,7 +50,7 @@ const ended = (until, now) => {
 export function waitNote(until, now, at) {
   const u = num(until);
   if (ended(u, now)) return NOT_KEPT_CHECK;
-  return u != null && u > 0 && at ? `${NOT_KEPT} It can still go into a later block until ${at(u)}.` : `${NOT_KEPT} It can still go into a later block.`;
+  return u != null && u > 0 && at ? tr`${NOT_KEPT} It can still go into a later block until ${at(u)}.` : tr`${NOT_KEPT} It can still go into a later block.`;
 }
 
 // The states an answer has once a block on the chain holds it: GET

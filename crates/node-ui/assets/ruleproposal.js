@@ -1,3 +1,4 @@
+import { tr } from "./language.js";
 // New signing rules by proposal (rule version 15; P61 "Shared account rule
 // changes by proposal, and member approvals"). A member of a shared wallet
 // proposes new rules: PROPOSAL_CREATE at opVersion 2 with the POLICY_SET
@@ -75,7 +76,7 @@ export function policyBytes(b) {
 export function limitFault(b) {
   if (!b || Number(b.version) !== 1 || !Array.isArray(b.members) || !Array.isArray(b.nodes)) return "they aren't written as a shared wallet's rules";
   const n = b.members.length;
-  if (n < 1 || n > LIMITS.members) return `a shared wallet has 1 to ${LIMITS.members} members`;
+  if (n < 1 || n > LIMITS.members) return tr`a shared wallet has 1 to ${LIMITS.members} members`;
   const ids = b.members.map((m) => lc(m && m.id));
   if (b.members.some((m, i) => Number(m.kind) !== 1 || !ADDRESS_WORD.test(ids[i]) || /^0x0+$/.test(ids[i]))) return "each member has to be a wallet address";
   if (ids.some((x, i) => ids.indexOf(x) !== i)) return "a wallet appears twice";
@@ -101,7 +102,7 @@ export function limitFault(b) {
 // LIMITS.depth deep, no member twice, at most one wait and only in the
 // spending rule, and never met with no approval at all.
 function ruleFault(steps, cls, n) {
-  if (steps.length > LIMITS.steps) return `a rule has more than ${LIMITS.steps} steps`;
+  if (steps.length > LIMITS.steps) return tr`a rule has more than ${LIMITS.steps} steps`;
   const depth = [], holds = [];
   const named = new Set();
   let waits = 0;
@@ -116,7 +117,7 @@ function ruleFault(steps, cls, n) {
     if (op === MEMBER && (v >= n || named.has(v))) return v >= n ? "a rule names a member the rules don't have" : "a rule names a member twice";
     if (op === MEMBER) named.add(v);
     if (op === AT_LEAST && (v < 1 || v > ins.length)) return "a rule asks for more approvals than it has members";
-    if (op === DELAY && (++waits > 1 || v > LIMITS.waitHours)) return waits > 1 ? "a rule has more than one wait" : `a wait is longer than ${LIMITS.waitHours / 24} days`;
+    if (op === DELAY && (++waits > 1 || v > LIMITS.waitHours)) return waits > 1 ? "a rule has more than one wait" : tr`a wait is longer than ${LIMITS.waitHours / 24} days`;
     depth[i] = 1 + Math.max(0, ...ins.map((j) => depth[j]));
     // with no approval: a member never, a wait always (its time passes)
     const kids = ins.map((j) => holds[j]);
@@ -136,7 +137,7 @@ function ruleFault(steps, cls, n) {
   if (holds[root]) return "a rule needs no approval at all";
   return null;
 }
-export const limitWords = (fault) => `The chain doesn't take these rules: ${fault}.`;
+export const limitWords = (fault) => tr`The chain doesn't take these rules: ${fault}.`;
 
 // ---------------------------------------------------------------- one transaction
 // The most bytes the proposal and a member's approval of it take: the
@@ -153,8 +154,8 @@ export const approveBytes = (b) => FRAME + 32 + 32 + 2 + 2 + policyBytes(b) + 8 
 // when both fit.
 export function sizeWords(b, node) {
   const most = figures(node).maxTxBytes;
-  if (createBytes(b) > most) return "These rules are too large to propose in one transaction.";
-  if (approveBytes(b) > most) return "These rules are too large for a member to approve in one transaction.";
+  if (createBytes(b) > most) return tr("These rules are too large to propose in one transaction.");
+  if (approveBytes(b) > most) return tr("These rules are too large for a member to approve in one transaction.");
   return null;
 }
 
@@ -193,9 +194,9 @@ export const OWN_OPEN = "This wallet already has an open proposal for this share
 // they approve a proposal one at a time.
 export function howField(C, f) {
   const chip = (on, words, v) => h("button", { type: "button", class: `idchip${on ? " on" : ""}`, "aria-pressed": on ? "true" : "false", disabled: C.busy, onclick: () => { f.byProposal = v; C.A.rerender(); } }, words);
-  return h("div.fld", h("span.fl", h("span.flname", "How the members approve it")),
-    h("div.idchips", chip(!f.byProposal, "All sign together", false), chip(!!f.byProposal, "One at a time, over days", true)),
-    f.byProposal ? h("p.cap.m0", "The members approve your proposal one by one, when they can. Once enough have approved under the rule for changing the rules, any of them can send the change.") : null);
+  return h("div.fld", h("span.fl", h("span.flname", tr("How the members approve it"))),
+    h("div.idchips", chip(!f.byProposal, tr("All sign together"), false), chip(!!f.byProposal, tr("One at a time, over days"), true)),
+    f.byProposal ? h("p.cap.m0", tr("The members approve your proposal one by one, when they can. Once enough have approved under the rule for changing the rules, any of them can send the change.")) : null);
 }
 
 // How long approvals stay open: the choices within the chain's longest
@@ -256,9 +257,9 @@ export function proposalForm(C, o) {
   const exp = days ? f.t0 + days * DAY_MS : null;
   const fault = o.body ? limitFault(o.body) : null;
   const size = o.body && !fault ? sizeWords(o.body, opsOf(S).fit) : null;
-  const open = h("div.fld", h("span.fl", h("span.flname", "Approvals stay open for")),
-    h("div.idchips", choices.map((d) => h("button", { type: "button", class: `idchip${d === days ? " on" : ""}`, "aria-pressed": d === days ? "true" : "false", disabled: C.busy, onclick: () => { f.days = d; C.A.rerender(); } }, d === 1 ? "1 day" : `${d} days`))),
-    exp ? h("p.cap.m0", `Until ${whenHere(sec(exp))}. If the rule for changing the rules isn't met by then, the proposal ends and nothing changes.`) : null);
+  const open = h("div.fld", h("span.fl", h("span.flname", tr("Approvals stay open for"))),
+    h("div.idchips", choices.map((d) => h("button", { type: "button", class: `idchip${d === days ? " on" : ""}`, "aria-pressed": d === days ? "true" : "false", disabled: C.busy, onclick: () => { f.days = d; C.A.rerender(); } }, d === 1 ? tr("1 day") : tr`${d} days`))),
+    exp ? h("p.cap.m0", tr`Until ${whenHere(sec(exp))}. If the rule for changing the rules isn't met by then, the proposal ends and nothing changes.`) : null);
   // who proposes: a member of the shared wallet's rules (the chain's
   // check), with no other rule change, recovery or stop of it open; as the
   // active identity its wallet is in, as a payment's proposal is, else as
@@ -268,13 +269,13 @@ export function proposalForm(C, o) {
   const ident = o.ident;
   const inIdentity = !!ident && typeof ident === "object" && ident.status === "active" && HEX32.test(String(ident.principalId || ""));
   const principal = inIdentity ? lc(ident.principalId) : null;
-  const who = !member ? { ok: false, words: `Only a member of this shared wallet can propose new rules. Switch in ${C.name} to a member.` }
-    : ident === undefined ? { ok: false, words: "Checking which identity this wallet is in…" }
-      : ident === "?" ? { ok: false, words: "This validator didn't say which identity this wallet is in. It asks again in a moment." }
-        : mine === undefined ? { ok: false, words: "Checking this wallet's open proposals…" }
+  const who = !member ? { ok: false, words: tr`Only a member of this shared wallet can propose new rules. Switch in ${C.name} to a member.` }
+    : ident === undefined ? { ok: false, words: tr("Checking which identity this wallet is in…") }
+      : ident === "?" ? { ok: false, words: tr("This validator didn't say which identity this wallet is in. It asks again in a moment.") }
+        : mine === undefined ? { ok: false, words: tr("Checking this wallet's open proposals…") }
           : mine === true ? { ok: false, words: OWN_OPEN }
-            : inIdentity ? { ok: true, words: `A member of this shared wallet, so it can propose new rules. It proposes as your identity${ident.handle ? ` @${ident.handle}` : ""}.` }
-              : { ok: true, words: "A member of this shared wallet, so it can propose new rules. It pays the fee from its own balance." };
+            : inIdentity ? { ok: true, words: tr`A member of this shared wallet, so it can propose new rules. It proposes as your identity${ident.handle ? ` @${ident.handle}` : ""}.` }
+              : { ok: true, words: tr("A member of this shared wallet, so it can propose new rules. It pays the fee from its own balance.") };
   const body = o.body && exp ? createBody(id, exp, o.body) : null;
   // why the node's reading stops it before any wallet signs; the
   // connected wallet's, or the one signFirst checks
@@ -306,14 +307,14 @@ export function checkLines(m) {
   const a = b.action || {};
   const tail = (x) => `…${String(x || "").slice(-4).toLowerCase()}`;
   const lines = [
-    ["account", tail(b.account), `the shared wallet whose rules change: ${lc(b.account)}`],
+    [tr("account"), tail(b.account), tr`the shared wallet whose rules change: ${lc(b.account)}`],
     ["opType", String(b.opType), "what it proposes: new signing rules"],
     ["opVersion", String(b.opVersion), "the version of that change"],
   ];
-  (Array.isArray(a.members) ? a.members : []).forEach((x, i) => lines.push([`action.members[${i}].id`, tail(x.id), `Member ${i + 1}: 0x${String(x.id).slice(-40).toLowerCase()}`]));
-  if (Array.isArray(a.nodes)) lines.push(["action.nodes", `${a.nodes.length} entries`, "the new rules above, step by step"]);
-  lines.push(["expiresAt", String(b.expiresAt), `approvals close ${whenHere(sec(b.expiresAt))}`]);
-  if (Array.isArray(b.creatorIndices)) lines.push(["creatorIndices", b.creatorIndices.length ? `${b.creatorIndices.length} entries` : "empty", "empty for a shared wallet's proposal"]);
+  (Array.isArray(a.members) ? a.members : []).forEach((x, i) => lines.push([`action.members[${i}].id`, tail(x.id), tr`Member ${i + 1}: 0x${String(x.id).slice(-40).toLowerCase()}`]));
+  if (Array.isArray(a.nodes)) lines.push(["action.nodes", tr`${a.nodes.length} entries`, "the new rules above, step by step"]);
+  lines.push(["expiresAt", String(b.expiresAt), tr`approvals close ${whenHere(sec(b.expiresAt))}`]);
+  if (Array.isArray(b.creatorIndices)) lines.push(["creatorIndices", b.creatorIndices.length ? tr`${b.creatorIndices.length} entries` : "empty", "empty for a shared wallet's proposal"]);
   return lines;
 }
 
@@ -322,7 +323,7 @@ export function checkLines(m) {
 // its list): its title, its line, what a member approves, and its row (the
 // list's words for its kind, and the member who proposed it).
 export const CHANGE_TITLE = "Proposed new rules";
-export const changeLede = (p) => `New signing rules for shared wallet ${short(p.account)}, as the proposal signs them. Once the members approve and someone sends the change, these rules replace the ones it has now.`;
+export const changeLede = (p) => tr`New signing rules for shared wallet ${short(p.account)}, as the proposal signs them. Once the members approve and someone sends the change, these rules replace the ones it has now.`;
 export const changeWhat = (p) => `the new signing rules above for shared wallet ${short(p.account)}`;
 export function changeRow(p, words, names = () => null) {
   const a = p && p.creator && p.creator.address;
@@ -343,7 +344,7 @@ export function newRulesSection(p, P, label) {
   return h("section.section.idsec", h("div.idsechead", h("h2.sechead", N.head)),
     h("div.card.idcard",
       alone ? h("div.fnote.warn", icon("alert", "g"), h("span", alone)) : null,
-      h("ul.cosmembers", N.members.map((m) => h("li", h("span.cap", `Member ${m.n}`), h("span.mono.cosaddr", m.address), m.tags.length ? h("span.costags", m.tags.map((t) => h("span.tag", t))) : null))),
-      h("dl.kv.words.rulekv", N.rules.map(([k, v]) => [h("dt", k), h("dd", `${v.charAt(0).toUpperCase()}${v.slice(1)}.`)]), N.recovery ? [h("dt", "Recovery"), h("dd", N.recovery)] : null),
-      N.out.length ? h("p.small.m0", `${N.out.length === 1 ? "This member leaves" : "These members leave"}: ${listWords(N.out.map(short))}.`) : null));
+      h("ul.cosmembers", N.members.map((m) => h("li", h("span.cap", tr`Member ${m.n}`), h("span.mono.cosaddr", m.address), m.tags.length ? h("span.costags", m.tags.map((t) => h("span.tag", t))) : null))),
+      h("dl.kv.words.rulekv", N.rules.map(([k, v]) => [h("dt", k), h("dd", `${v.charAt(0).toUpperCase()}${v.slice(1)}.`)]), N.recovery ? [h("dt", tr("Recovery")), h("dd", N.recovery)] : null),
+      N.out.length ? h("p.small.m0", `${N.out.length === 1 ? tr("This member leaves") : tr("These members leave")}: ${listWords(N.out.map(short))}.`) : null));
 }

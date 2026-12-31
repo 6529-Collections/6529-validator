@@ -1,7 +1,6 @@
-//! The comparison with 6529.io and the keys it waits for: a key its holder
-//! retired never shuts the gate, and a gate found shut is tried again, not
-//! recorded. A tester's Mac with a retired key saw a SKIPPED day that
-//! stayed.
+//! Historical comparisons and keys. A retired key cannot block a
+//! comparison. A transient refusal must allow another attempt, while a
+//! recorded comparison prevents any later signature on that day.
 
 mod common;
 
@@ -147,6 +146,15 @@ fn a_key_that_came_after_the_comparison_never_signs_that_day() {
 /// wrote no latch, and the upgrade day is every node's).
 #[test]
 fn a_day_compared_before_the_upgrade_is_latched_on_restart() {
+    restart_after_comparison(true);
+}
+
+#[test]
+fn retiring_the_comparator_keeps_the_existing_day_closed_to_new_keys() {
+    restart_after_comparison(false);
+}
+
+fn restart_after_comparison(keep_comparator: bool) {
     use node_api::Store;
     let (mut specs, ids, keys) = equal(3, 1_000);
     specs[0].keys.push(bls("never authorized"));
@@ -154,10 +162,14 @@ fn a_day_compared_before_the_upgrade_is_latched_on_restart() {
     for (s, c) in specs.iter_mut().zip(&cmp) {
         s.compare = Some(c.clone());
     }
-    let mut sim = Sim::new("compare-upgrade", specs, ids.clone(), grants_for(&devnet(), &ids, &keys));
+    let name = if keep_comparator { "compare-upgrade" } else { "retire-comparison" };
+    let mut sim = Sim::new(name, specs, ids.clone(), grants_for(&devnet(), &ids, &keys));
     sim.run_until(protocol::messages::boundary(D0) + 2 * 3600, 600);
     assert_eq!(sim.record(0, D0).compare.as_ref().expect("compared").status, "COMPARED");
     sim.kill(0);
+    if !keep_comparator {
+        sim.specs[0].compare = None;
+    }
     {
         // As an earlier release saved it: no latch, no keys left out.
         let store = node::FileStore::open_existing(&sim.dirs[0].store()).unwrap();

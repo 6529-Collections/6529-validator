@@ -217,7 +217,7 @@ impl<'a> Timeline<'a> {
             return None;
         }
         let finalized = final_point(view, parent, state, first_slot)?;
-        if matches!(parent.rule_version, 19 | 20)
+        if matches!(chain_tx::rules::joint_version(parent.rule_version), 19 | 20)
             && !schedule.entries().iter().any(|e| e.rule_version == 19 && e.activation_slot == first_slot)
         {
             return None;
@@ -384,7 +384,7 @@ impl<'a> Timeline<'a> {
                 return None;
             }
             if let Op::ChampionList(list) = a.op {
-                if matches!(h.rule_version, 19 | 20) {
+                if matches!(chain_tx::rules::joint_version(h.rule_version), 19 | 20) {
                     let fact = row.list?;
                     if !fact.matches(&block, transaction, &a.tx_id, row.code) || a.tx.op_version != 1 {
                         return None;
@@ -534,7 +534,7 @@ impl<'a> Timeline<'a> {
     }
 
     pub fn needs_candidate(item: &Admitted) -> bool {
-        matches!(item.tx.header.rule_version, 19 | 20)
+        matches!(item.tx.header.joint_version(), 19 | 20)
             && matches!(
                 (item.tx.op_type, item.tx.op_version),
                 (chain_tx::champion_governance::RESHARE, 3) | (ACT, 3 | 4) | (0x1136, 1)
@@ -594,7 +594,7 @@ impl<'a> Timeline<'a> {
     /// admitted transaction or treating the proposal as a verified list.
     pub fn for_draft_checked(&self, rosters: &dyn RosterStore, draft: &envelope::MemberDraft) -> Result<Self, Fail> {
         let tx = draft.signed_tx();
-        if !matches!(tx.header.rule_version, 19 | 20)
+        if !matches!(tx.header.joint_version(), 19 | 20)
             || !matches!((tx.op_type, tx.op_version), (chain_tx::champion_governance::RESHARE, 3) | (ACT, 3 | 4))
         {
             return Err(invalid());
@@ -610,7 +610,7 @@ impl<'a> Timeline<'a> {
     /// a wallet authorization nor an admitted transaction is issued here.
     pub fn for_wallet_checked(&self, rosters: &dyn RosterStore, draft: &envelope::WalletDraft) -> Result<Self, Fail> {
         let tx = draft.signed_tx();
-        if !matches!(tx.header.rule_version, 19 | 20)
+        if !matches!(tx.header.joint_version(), 19 | 20)
             || !matches!((tx.op_type, tx.op_version), (chain_tx::champion_governance::RESHARE, 3) | (ACT, 4))
             || !tx.signatures.is_empty()
         {

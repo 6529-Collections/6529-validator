@@ -284,7 +284,7 @@ pub fn run_item(s: &mut dyn StateWrite, it: &Item, env: &Env<'_>) -> Result<(), 
     // A queued permission in the retired currency expires without
     // conversion and without touching either balance.
     let retired =
-        env.params.direct_allowances2() && env.params.version == 20 && asset == chain_tx::ids::asset_fake6529();
+        env.params.direct_allowances2() && env.params.joint_version() == 20 && asset == chain_tx::ids::asset_fake6529();
     if env.params.direct_allowances() && asset != env.params.currency_asset && !retired {
         return Err(bad);
     }
@@ -799,7 +799,7 @@ mod tests {
         let mut s = world();
         allow(&mut s, &p, 50, BLOCK.time_ms + 100).unwrap();
         let next = Params::new(Rules {
-            version: 20,
+            version: chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION,
             currency_asset: chain_tx::ids::asset_6529(),
             ..Rules::rule19_preview([0; 32])
         });

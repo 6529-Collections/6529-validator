@@ -1,4 +1,4 @@
-//! A separately versioned count. There is no dispatch for these records.
+//! The funding, vote book and cursor for an ordinary paid count.
 use super::funding::Portion;
 use super::tally::Tally;
 use super::*;
@@ -662,6 +662,10 @@ pub use executor::with_batch;
 pub(crate) use executor::{vote_at, voted};
 pub use ordinary::price::voted_funding_quote;
 mod admission;
+#[cfg(feature = "test-clock")]
+pub mod clock;
+#[cfg(all(test, feature = "test-clock"))]
+mod rehearsal;
 mod session;
 pub(crate) use session::validate_session;
 #[cfg(test)]

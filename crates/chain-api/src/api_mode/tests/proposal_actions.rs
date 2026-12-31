@@ -1788,6 +1788,11 @@ fn network_body(op: u16) -> J {
         0x0D05 => json!({"line": h(&[4; 20]), "limit": 2, "value": 102}),
         0x0D07 => json!({"registerLine": 3, "register": h(&[3; 20]), "clear": 0, "endAtSec": 0}),
         0x0D08 => json!({"decisionId": word}),
+        0x0D20 => json!({
+            "destinationChainId": "31337", "receiver": h(&[7; 20]),
+            "actionType": word, "payloadHash": h32(&[5; 32]),
+            "validFromMs": (T0 + 100_001).to_string(), "validUntilMs": (T0 + 200_003).to_string()
+        }),
         0x110E | 0x110F => json!({"championId": word}),
         0x1305 => json!({
             "setting": {
@@ -1817,6 +1822,8 @@ fn network_forms(rules: &Rules, expected: &[u16]) {
     v.network_id = rules.network_id;
     v.schedule = Arc::new(schedule().map_rule_sets(|_| rules.clone()));
     let listed = ops_json(&v).unwrap();
+    assert_eq!(listed["ruleVersion"], rules.version);
+    assert_eq!(listed["currencyAsset"], h32(&rules.currency_asset));
     let rows = listed["ops"].as_array().unwrap();
     for (op, ver) in [(code::PROPOSAL_CREATE, 2), (code::PROPOSAL_APPROVE, 3)] {
         let forms: Vec<_> = rows.iter().filter(|r| r["opType"] == op && r["opVersion"] == ver).collect();
@@ -1832,7 +1839,8 @@ fn network_forms(rules: &Rules, expected: &[u16]) {
             }
         }
     }
-    for action in NETWORK_CODES {
+    assert!(!rows.iter().any(|row| row["opType"] == 0x0D07 || row["opType"] == 0x0D20));
+    for action in NETWORK_CODES.into_iter().chain([0x0D20]) {
         let cases: Vec<_> = rows
             .iter()
             .flat_map(|r| r["variant"]["cases"].as_array().into_iter().flatten())
@@ -1869,35 +1877,41 @@ fn network_forms(rules: &Rules, expected: &[u16]) {
 
 #[test]
 fn network_discovery_matches_explicit_drafts_and_types() {
-    for version in [17, 18, 19, 20] {
+    for version in [17, 18] {
         let mut rules = Rules::rule19_preview(NID);
         rules.version = version;
         rules.define(chain_tx::versions::definition(version).unwrap());
-        if version >= 19 {
-            rules = crate::tests_tx_ops::joint_fixture(version);
-            // Main Stage, five bridge proposals, pause and lift. The
-            // register-end form remains exclusive to the rehearsal.
-            network_forms(&rules, &[0x0D03, 0x0D04, 0x0D05, 0x0D08, 0x110E, 0x110F, 0x1305, 0x1306]);
-            // All nine draft actions still round-trip in the isolated rehearsal only.
-            let mut preview = Rules::rule19_preview(NID);
-            if version == 20 {
-                preview.version = 20;
-                preview.currency_asset = chain_tx::ids::asset_6529();
-            }
-            assert!(preview.private_base_19());
-            network_forms(&preview, &NETWORK_CODES);
-        } else {
-            network_forms(&rules, &[]);
-        }
+        network_forms(&rules, &[]);
     }
-    network_forms(&Rules::rule19_preview(NID), &NETWORK_CODES);
+    for version in crate::tests_tx_ops::JOINT_VERSIONS {
+        let rules = crate::tests_tx_ops::joint_fixture(version);
+        let mut expected = vec![0x0D03, 0x0D04, 0x0D05, 0x0D08, 0x110E, 0x110F, 0x1305, 0x1306];
+        if version == 20 {
+            expected.extend([0x0D07, 0x0D20]);
+        }
+        network_forms(&rules, &expected);
+    }
+    // The rehearsal keeps register-end and never lists the outbound action.
+    // The Ethereum date change leaves its currency alone.
+    let mut preview = Rules::rule19_preview(NID);
+    network_forms(&preview, &NETWORK_CODES);
+    preview.version = 20;
+    assert!(preview.private_base_19());
+    network_forms(&preview, &NETWORK_CODES);
+    preview.currency_asset = chain_tx::ids::asset_6529();
+    assert!(!preview.private_base_19());
+    assert!(!chain_tx::network::listed(&preview, chain_tx::network::OUTBOUND));
+    preview.version = chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
+    assert!(preview.private_base_19());
+    network_forms(&preview, &NETWORK_CODES);
 }
 
 #[test]
 fn network_discovery_requires_every_carrier() {
     for missing in chain_tx::network::OPS {
-        let mut rules = Rules::rule19_preview(NID);
-        rules.ops.retain(|pair| *pair != missing);
-        network_forms(&rules, &[]);
+        for mut rules in [Rules::rule19_preview(NID), crate::tests_tx_ops::joint_fixture(20)] {
+            rules.ops.retain(|pair| *pair != missing);
+            network_forms(&rules, &[]);
+        }
     }
 }

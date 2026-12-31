@@ -5,20 +5,36 @@ use crate::{
     typed::{Collection, Covenant, Resale},
 };
 use chain_tx::nft_ops as no;
-const APPROVAL: u16 = 0xe12b;
-const SLOT: u16 = 0xe12c;
-const DAY: u64 = 86400000;
-fn slot_key(id: &B32, c: u8) -> Vec<u8> {
-    let mut k = key(SLOT, id);
-    k.extend([1, c]);
-    k
+#[derive(Clone, Copy)]
+struct Families {
+    approval: u16,
+    slot: u16,
 }
-fn slot_id(s: &dyn StateView, id: &B32, c: u8) -> Result<Option<B32>, Fail> {
-    let Some(b) = get(s, &slot_key(id, c))? else { return Ok(None) };
-    let mut r = read(&b, SLOT).map_err(|_| corrupt())?;
-    let id = r.b32().map_err(|_| corrupt())?;
-    r.finish().map_err(|_| corrupt())?;
-    Ok(Some(id))
+
+const EARLIER: Families = Families { approval: 0xe12b, slot: 0xe12c };
+const CURRENT: Families = Families { approval: 0x1754, slot: 0x1755 };
+const DAY: u64 = 86400000;
+
+impl Families {
+    fn for_block(cx: &Cx<'_>) -> Self {
+        if chain_tx::actions::active(cx.params) {
+            CURRENT
+        } else {
+            EARLIER
+        }
+    }
+    fn slot_key(self, id: &B32, c: u8) -> Vec<u8> {
+        let mut k = key(self.slot, id);
+        k.extend([1, c]);
+        k
+    }
+    fn slot_id(self, s: &dyn StateView, id: &B32, c: u8) -> Result<Option<B32>, Fail> {
+        let Some(b) = get(s, &self.slot_key(id, c))? else { return Ok(None) };
+        let mut r = read(&b, self.slot).map_err(|_| corrupt())?;
+        let id = r.b32().map_err(|_| corrupt())?;
+        r.finish().map_err(|_| corrupt())?;
+        Ok(Some(id))
+    }
 }
 fn terms(x: &Resale) -> Vec<u8> {
     let mut b = vec![x.base];
@@ -58,8 +74,8 @@ struct Approval {
     lower: u64,
 }
 impl Approval {
-    fn encode(&self) -> Vec<u8> {
-        let mut b = header(APPROVAL);
+    fn encode(&self, f: Families) -> Vec<u8> {
+        let mut b = header(f.approval);
         b.extend(self.work);
         b.extend([1, self.class]);
         b.extend(self.opener);
@@ -76,8 +92,8 @@ impl Approval {
         b.extend(self.lower.to_be_bytes());
         b
     }
-    fn decode(b: &[u8]) -> Result<Self, u16> {
-        let mut r = read(b, APPROVAL)?;
+    fn decode(b: &[u8], f: Families) -> Result<Self, u16> {
+        let mut r = read(b, f.approval)?;
         let work = r.b32()?;
         if r.u8()? != 1 {
             return Err(1);
@@ -106,13 +122,13 @@ impl Approval {
         r.finish()?;
         Ok(Self { work, class, opener, opened, expires, signed, hash, new, wallets, lower })
     }
-    fn load(s: &dyn StateView, id: &B32) -> Result<Self, Fail> {
-        let b = get(s, &key(APPROVAL, id))?.ok_or(Fail::field(0x1002, 1))?;
-        Ok(Self::decode(&b).map_err(|_| corrupt())?)
+    fn load(s: &dyn StateView, id: &B32, f: Families) -> Result<Self, Fail> {
+        let b = get(s, &key(f.approval, id))?.ok_or(Fail::field(0x1002, 1))?;
+        Ok(Self::decode(&b, f).map_err(|_| corrupt())?)
     }
-    fn remove(&self, s: &mut dyn StateWrite, id: &B32) -> Result<(), Fail> {
-        save(s, &key(APPROVAL, id), None)?;
-        save(s, &slot_key(&self.work, self.class), None)
+    fn remove(&self, s: &mut dyn StateWrite, id: &B32, f: Families) -> Result<(), Fail> {
+        save(s, &key(f.approval, id), None)?;
+        save(s, &f.slot_key(&self.work, self.class), None)
     }
 }
 fn royalty(s: &dyn StateView, cx: &Cx<'_>, id: &B32, w: &Work, who: B32) -> Result<u64, Fail> {
@@ -177,30 +193,34 @@ pub(super) fn open(s: &mut dyn StateWrite, cx: &Cx<'_>, work: B32, class: u8, r:
     require(crate::handlers::market::extended::lower_or_equal(&c.resale, &new), 0x343a, 4)?;
     require(c.resale != new, 0x100c, 4)?;
     let id = ids::object_id(cx.tx_id, 0, 0x1754);
-    require(get(s, &key(APPROVAL, &id))?.is_none(), 0x1003, 1)?;
-    let expires = t.checked_add(30 * DAY).ok_or(Fail::field(0x1006, 1))?;
-    if let Some(old) = slot_id(s, &work, class)? {
-        let a = Approval::load(s, &old)?;
+    let f = Families::for_block(cx);
+    require(get(s, &key(f.approval, &id))?.is_none(), 0x1003, 1)?;
+    let rules = &cx.params.rules;
+    let life = if rules.nft_agreement_settings() { rules.approval_life_ms } else { 30 * DAY };
+    let expires = t.checked_add(life).ok_or(Fail::field(0x1006, 1))?;
+    if let Some(old) = f.slot_id(s, &work, class)? {
+        let a = Approval::load(s, &old, f)?;
         let spent = if a.lower != 0 {
             t >= a.lower
         } else {
             t >= a.expires || !heirs::acts_for(s, cx.params, &opener, &a.opener)?
         };
         require(spent, 0x349c, 3)?;
-        save(s, &key(APPROVAL, &old), None)?;
+        save(s, &key(f.approval, &old), None)?;
     }
     let wallets = (0..w.creators.len()).map(|i| if signed >> i & 1 == 1 { cx.header.key_id } else { ZERO32 }).collect();
     let hash = digest(&work, class, &new, &c.resale);
     let a = Approval { work, class, opener, opened: t, expires, signed, hash, new, wallets, lower: 0 };
-    let mut slot = header(SLOT);
+    let mut slot = header(f.slot);
     slot.extend(id);
     event(&mut w, cx, 72, &hash, class.into(), expires);
     typed::put(s, &keys::work(&work), &w)?;
-    save(s, &slot_key(&work, class), Some(slot))?;
-    save(s, &key(APPROVAL, &id), Some(a.encode()))
+    save(s, &f.slot_key(&work, class), Some(slot))?;
+    save(s, &key(f.approval, &id), Some(a.encode(f)))
 }
 pub(super) fn sign(s: &mut dyn StateWrite, cx: &Cx<'_>, id: B32, mode: u8, bits: u64, hash: B32) -> Result<(), Fail> {
-    let mut a = Approval::load(s, &id)?;
+    let f = Families::for_block(cx);
+    let mut a = Approval::load(s, &id, f)?;
     let t = cx.block.time_ms;
     let who = cx.header.principal;
     let wk = keys::work(&a.work);
@@ -212,7 +232,7 @@ pub(super) fn sign(s: &mut dyn StateWrite, cx: &Cx<'_>, id: B32, mode: u8, bits:
             event(&mut w, cx, 73, &a.hash, 3, 0);
             typed::put(s, &wk, &w)?
         }
-        return a.remove(s, &id);
+        return a.remove(s, &id, f);
     }
     require(hash == a.hash, 0x1001, 4)?;
     require(bits & !mask(s, cx, &w)? == 0, 0x1004, 3)?;
@@ -243,15 +263,16 @@ pub(super) fn sign(s: &mut dyn StateWrite, cx: &Cx<'_>, id: B32, mode: u8, bits:
         typed::put(s, &keys::nft_class(&a.work, a.class), &c)?;
         typed::put(s, &wk, &w)?;
     }
-    save(s, &key(APPROVAL, &id), Some(a.encode()))
+    save(s, &key(f.approval, &id), Some(a.encode(f)))
 }
 /// POWER_CANCEL slot 4, after the market validates the pending act.
 pub fn cancel_approval(s: &mut dyn StateWrite, cx: &Cx<'_>, work: B32, class: u8) -> Result<bool, Fail> {
     if !enabled(&cx.params.rules) {
         return Ok(false);
     }
-    let Some(id) = slot_id(s, &work, class)? else { return Ok(false) };
-    let a = Approval::load(s, &id)?;
+    let f = Families::for_block(cx);
+    let Some(id) = f.slot_id(s, &work, class)? else { return Ok(false) };
+    let a = Approval::load(s, &id, f)?;
     if a.lower == 0 || cx.block.time_ms >= a.lower {
         return Ok(false);
     }
@@ -264,7 +285,7 @@ pub fn cancel_approval(s: &mut dyn StateWrite, cx: &Cx<'_>, work: B32, class: u8
         chain_tx::codes::CANCEL_SAME_WALLET,
         0,
     )?;
-    a.remove(s, &id)?;
+    a.remove(s, &id, f)?;
     Ok(true)
 }
 
@@ -310,6 +331,11 @@ mod tests {
         assert_eq!(t::code_of(run(&mut s, &cx, APPROVAL_OPEN, &body(1200))), 0x343a);
         run(&mut s, &cx, APPROVAL_OPEN, &body(500)).unwrap();
         let id = ids::object_id(&t::TX_ID, 0, 0x1754);
+        assert_eq!(EARLIER.slot_id(&s, &w, 1).unwrap(), Some(id));
+        assert_eq!(CURRENT.slot_id(&s, &w, 1).unwrap(), None);
+        let raw = get(&s, &key(EARLIER.approval, &id)).unwrap().unwrap();
+        assert_eq!(&raw[..4], [0xe1, 0x2b, 0, 1]);
+        assert!(Approval::decode(&raw, CURRENT).is_err());
         let op = |mode, bits, h| v(vec![b(&id), n(mode), n(bits), b(&h)]);
         assert_eq!(t::code_of(run(&mut s, &cx, APPROVAL_SIGN, &op(1, 2, hash))), 0x1004);
         let h2 = TxHeader { principal: second, key_id: address_word(&other), ..h.clone() };
@@ -325,6 +351,6 @@ mod tests {
         let alternate = TxHeader { key_id: address_word(&[7; 20]), ..h.clone() };
         let alt = Signer::Wallet { address: [7; 20] };
         assert!(cancel_approval(&mut s, &t::cx(&alternate, &alt, &params), w, 1).unwrap());
-        assert_eq!(slot_id(&s, &w, 1).unwrap(), None);
+        assert_eq!(EARLIER.slot_id(&s, &w, 1).unwrap(), None);
     }
 }

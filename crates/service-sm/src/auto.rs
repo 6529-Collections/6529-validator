@@ -26,8 +26,9 @@
 //!
 //! - **Not while the validator has a duty to do.** The node answers "is now
 //!   a safe gap?" ([`Gap`]). In 0.1.0-rc.14 its only duty is the day's
-//!   vote. A node that hasn't answered for [`UNANSWERED_SECS`], or one the
-//!   holder stopped, has no duty left to protect.
+//!   vote. The shell checks that the node's lock is free before reporting
+//!   [`Gap::Unanswered`] or a Stop for an install. A node that has stayed
+//!   down for [`UNANSWERED_SECS`], or one the holder stopped, has no duty.
 //! - **Never the same failure twice.** A release that failed or went back
 //!   here is refused ([`Refused`]) until the list offers another file.
 //! - **Healthy, or back.** [`HEALTHY_SECS`] of answers from the new release
@@ -561,7 +562,7 @@ pub enum Gap {
     /// A duty is near: wait. Why, as one plain sentence ("It installs once
     /// the day's vote is sent.").
     Wait(String),
-    /// The node doesn't answer.
+    /// The node doesn't answer and the shell found its lock free.
     Unanswered,
 }
 
@@ -975,6 +976,10 @@ pub fn back_failed_line(from: &str, to: &str, why: &str) -> String {
 /// What the shell's [`Event::RolledBack`] says when 6529's list no longer
 /// allows going back.
 pub const NOT_ALLOWED: &str = "not allowed by 6529's release list";
+
+/// Windows could not confirm a working installation after a failed rollback.
+pub const REPAIR_NOW: &str =
+    "Windows could not confirm the installation. Keep your data folder and run the current verified installer from 6529.io/validator.";
 
 /// What the shell's [`Event::RolledBack`] says when releases came out
 /// between the two since the release was installed.
@@ -1597,6 +1602,7 @@ pub fn step(s: &State, e: Event) -> (State, Vec<Effect>) {
                     );
                 }
                 Err(e) if e == NOT_ALLOWED => not_allowed_line(from, to),
+                Err(e) if e == REPAIR_NOW => REPAIR_NOW.into(),
                 Err(e) if e == SETTINGS_CHANGED => settings_line(from, to),
                 Err(e) if e == NO_INSTALLER_KEPT => back_by_hand_line(from, to),
                 Err(e) if e == FILE_LEFT => file_left_line(from, to),
@@ -3409,7 +3415,9 @@ mod tests {
             assert!(line.chars().count() < 150, "{} characters: {line}", line.chars().count());
             assert!(!line.contains('\u{2026}') && !line.contains("6529.io") && !line.contains(".md"), "{line}");
         }
-        for (why, line) in [(NO_INSTALLER_KEPT, &by_hand), (FILE_LEFT, &left)] {
+        let repair = REPAIR_NOW.to_string();
+        assert!(repair.chars().count() < 150 && repair.contains("verified installer from 6529.io/validator"));
+        for (why, line) in [(NO_INSTALLER_KEPT, &by_hand), (FILE_LEFT, &left), (REPAIR_NOW, &repair)] {
             let s = State {
                 phase: Phase::RollingBack {
                     from: from.into(),

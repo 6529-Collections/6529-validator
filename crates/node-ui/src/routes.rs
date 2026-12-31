@@ -6,7 +6,10 @@ use crate::auth::{Auth, Redeem};
 use crate::http::{Request, Response};
 use crate::peers::{PeerChange, PeersDesk};
 use node_api::ports::ControlError;
-use node_api::status::{ControlCommand, NetworkView, SetupView, StatusSnapshot};
+use node_api::status::{
+    ControlCommand, GrantView, KeyView, KeysView, NetworkView, SetupView, StatusSnapshot, TorReport,
+};
+use node_api::types::Alert;
 use node_api::StatusApi;
 use serde::Serialize;
 use std::net::SocketAddr;
@@ -525,12 +528,13 @@ struct SessionInfo<'a> {
     /// the device), so the app's window and every browser start in it
     /// (B147).
     theme: Option<String>,
-    /// Keys' names for the keys, by code, to a caller that may read the
-    /// page (rc.20: kept in the app window's storage, they were gone when
-    /// it closed). None on the grant page.
+    /// Only a signed-in node page can read the app's language.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    language: Option<String>,
+    /// The holder's names for the keys, by code, on a signed-in node page.
     key_names: Option<std::collections::BTreeMap<String, String>>,
     /// What the 6529 wallet's pages remember of the holder's wallets
-    /// (rule version 9), to a caller that may read the page; null until a
+    /// (rule version 9), to a signed-in caller; null until a
     /// page sends one, and on the grant page. With two or more identities
     /// here, the first's; `identity_wallets` holds each other's.
     wallets: Option<serde_json::Value>,
@@ -542,7 +546,7 @@ struct SessionInfo<'a> {
     #[serde(skip_serializing_if = "Option::is_none")]
     identity_wallets: Option<std::collections::BTreeMap<String, serde_json::Value>>,
     /// 0.31.7, the family pack: the names of the accounts on this computer,
-    /// by address in lower case, to a caller that may read the page; none
+    /// by address in lower case, to a signed-in caller; none
     /// while none is named.
     #[serde(skip_serializing_if = "Option::is_none")]
     account_names: Option<std::collections::BTreeMap<String, String>>,
@@ -737,7 +741,10 @@ fn api_route(ctx: &Ctx, req: &Request, host: &str, caller: &Caller, api: &str, n
             let data_dir = session_data_dir(ctx, caller.known(), &status.network.kind);
             // The wallets' records go by their owners: the first identity's
             // in `wallets`, whichever identity is first now.
-            let mem = if reads && ctx.mode == Mode::Node {
+            // Reading the local dashboard does not open the holder's records
+            // or cause a change in their ownership.
+            let private = caller.known() && ctx.mode == Mode::Node;
+            let mem = if private {
                 ctx.memory.own_wallets(&identities_here(&status)).unwrap_or_else(|_| ctx.memory.get())
             } else {
                 ctx.memory.get()
@@ -764,15 +771,14 @@ fn api_route(ctx: &Ctx, req: &Request, host: &str, caller: &Caller, api: &str, n
                     demo: ctx.demo,
                     network: status.network.kind,
                     chain_id: status.network.chain_id,
-                    moment_seen: ctx.memory.get().moment_seen,
-                    theme: ctx.memory.get().theme,
-                    key_names: (reads && ctx.mode == Mode::Node).then(|| ctx.memory.get().key_names),
-                    wallets: (reads && ctx.mode == Mode::Node).then(|| mem.wallets.clone()).flatten(),
-                    wallets_owner: (reads && ctx.mode == Mode::Node).then(|| mem.wallets_owner.clone()).flatten(),
-                    identity_wallets: Some(mem.identity_wallets.clone())
-                        .filter(|w| reads && ctx.mode == Mode::Node && !w.is_empty()),
-                    account_names: Some(ctx.memory.get().account_names)
-                        .filter(|n| reads && ctx.mode == Mode::Node && !n.is_empty()),
+                    moment_seen: mem.moment_seen,
+                    theme: mem.theme,
+                    language: mem.language.filter(|_| private),
+                    key_names: private.then_some(mem.key_names),
+                    wallets: mem.wallets.filter(|_| private),
+                    wallets_owner: mem.wallets_owner.filter(|_| private),
+                    identity_wallets: Some(mem.identity_wallets).filter(|w| private && !w.is_empty()),
+                    account_names: Some(mem.account_names).filter(|n| private && !n.is_empty()),
                     page_build: crate::assets::page_build(),
                     account: (ctx.mode == Mode::SignPage).then(|| status.account.map(|a| a.address)).flatten(),
                     data_dir,
@@ -995,7 +1001,8 @@ fn control(ctx: &Ctx, req: &Request, host: &str, caller: &Caller) -> Response {
 }
 
 /// `POST /api/v1/ui`: `{"moment_seen": day}`, `{"theme": "light" |
-/// "dark" | "device"}` (B147) or `{"key_name": {"code": "9f3a2c71",
+/// "dark" | "device"}`, `{"language": "auto" | "de-DE" | ...}` or
+/// `{"key_name": {"code": "9f3a2c71",
 /// "name": "Office PC"}}` (a null or blank name forgets it; rc.20) or
 /// `{"wallets": {"wallets": [...]}}` (the 6529 wallet's record, rule
 /// version 9; null forgets it), what the page asks the node to remember,
@@ -1014,6 +1021,8 @@ fn ui_memory(ctx: &Ctx, req: &Request, host: &str, caller: &Caller) -> Response 
         moment_seen: Option<u32>,
         #[serde(default)]
         theme: Option<String>,
+        #[serde(default)]
+        language: Option<String>,
         #[serde(default)]
         key_name: Option<KeyName>,
         /// Present (`Some`), the record or null; absent, `None`.
@@ -1091,6 +1100,20 @@ fn ui_memory(ctx: &Ctx, req: &Request, host: &str, caller: &Caller) -> Response 
         if let Some(a) = c.account_name {
             return named(ctx.memory.set_account_name(&a.address, a.name.as_deref()));
         }
+    }
+    if let Some(tag) = c.language.as_deref() {
+        if ctx.mode != Mode::Node {
+            return Response::error(404, "the grant page keeps no preferences");
+        }
+        let language = match tag {
+            "auto" => None,
+            t if assets::get(&format!("languages/{t}.json")).is_some() => Some(t),
+            _ => return Response::error(400, "choose a supported language"),
+        };
+        return match ctx.memory.set_language(language) {
+            Ok(_) => Response::json(200, &serde_json::json!({ "language": language })),
+            Err(_) => Response::error(500, "could not save your language"),
+        };
     }
     if let Some(t) = c.theme.as_deref() {
         let theme = match t {
@@ -1215,9 +1238,15 @@ fn read(ctx: &Ctx, req: &Request, api: &str, private: bool) -> Response {
             }
             Response::json(200, &api_.cycles(from, to))
         }
-        "keys" => Response::json(200, &api_.keys()),
+        "keys" => Response::json(200, &redacted_keys(api_.keys(), private)),
         "network" => Response::json(200, &redacted_network(api_.network(), private)),
-        "alerts" => Response::json(200, &api_.alerts()),
+        "alerts" => {
+            let mut alerts = api_.alerts();
+            if !private {
+                redact_alerts(&mut alerts);
+            }
+            Response::json(200, &alerts)
+        }
         "progress" => progress(ctx.progress_file.as_deref()),
         // The Tor speed test (rc.13, node_api::torspeed): timings and the
         // kind of way into Tor only, read as the status is; starting and
@@ -1226,7 +1255,12 @@ fn read(ctx: &Ctx, req: &Request, api: &str, private: bool) -> Response {
         // The Tor report (node_api::diagnose), made now: cleaned of every
         // address and bridge line, for the holder to copy.
         "diagnose/tor" => match api_.diagnose_tor() {
-            Some(r) => Response::json(200, &r),
+            Some(mut r) => {
+                if !private {
+                    redact_report(&mut r, &api_.status().tor.state);
+                }
+                Response::json(200, &r)
+            }
             None => Response::error(404, "this node makes no Tor report"),
         },
         // The releases offered to this build, with their full notes, each
@@ -1248,7 +1282,12 @@ fn read(ctx: &Ctx, req: &Request, api: &str, private: bool) -> Response {
                 // when nothing is known, so a wallet the node can't place
                 // is no console error on release night (judge round 1).
                 return match api_.account(&address.to_ascii_lowercase()) {
-                    Some(v) => Response::json(200, &v),
+                    Some(mut v) => {
+                        if !private {
+                            redact_account_grants(&mut v);
+                        }
+                        Response::json(200, &v)
+                    }
                     None if req.query("missing") == Some("null") => Response::json(200, &serde_json::Value::Null),
                     None => Response::error(404, "nothing known of that address yet"),
                 };
@@ -1352,8 +1391,76 @@ fn redacted_network(mut v: NetworkView, private: bool) -> NetworkView {
     v
 }
 
+// Keep public key standing and published votes. Local labels, import times
+// and the peer that contacted this machine belong to the holder.
+fn redact_key(k: &mut KeyView) {
+    k.key.label = None;
+    k.key.created_unix = 0;
+    k.key.account = None;
+    if let Some(other) = &mut k.elsewhere {
+        other.peer_id = None;
+    }
+}
+
+// Keep signed authorizations without the local publication history.
+fn public_grant(g: &mut GrantView) -> bool {
+    g.seen_by = None;
+    g.received_unix = None;
+    g.keys_when_held = None;
+    g.accounts_when_held = None;
+    g.state != "DRAFT" && g.grant_hash.is_some()
+}
+
+fn redact_account_grants(a: &mut node_api::status::AccountView) {
+    for grant in [&mut a.latest_grant, &mut a.account_grant] {
+        if grant.as_mut().is_some_and(|g| !public_grant(g)) {
+            *grant = None;
+        }
+    }
+}
+
+fn redacted_keys(mut v: KeysView, private: bool) -> KeysView {
+    if !private {
+        v.keys.iter_mut().for_each(redact_key);
+        v.grants.retain_mut(public_grant);
+        for k in &mut v.account_keys {
+            k.link_place = None;
+        }
+    }
+    v
+}
+
+// The page can still show the alert by code, severity and day. Its free
+// text and list of subjects can include the holder's details.
+fn redact_alerts(alerts: &mut [Alert]) {
+    for a in alerts {
+        a.keys.clear();
+        a.message.clear();
+    }
+}
+
+// A local reader may copy the overall Tor state without the full machine
+// diagnostics. Use the same summary for automatic and requested reports.
+fn redact_report(report: &mut TorReport, state: &str) {
+    report.text = match state {
+        "OFF" => "Tor is off.",
+        "BOOTSTRAPPING" => "Tor is connecting.",
+        "READY" => "Tor is connected.",
+        "BLOCKED" => "Tor could not connect.",
+        _ => "Tor status unavailable.",
+    }
+    .into();
+}
+
 fn redacted_status(mut s: StatusSnapshot, private: bool) -> StatusSnapshot {
     if !private {
+        s.name = None;
+        s.keys.iter_mut().for_each(redact_key);
+        s.account.iter_mut().chain(&mut s.accounts).for_each(redact_account_grants);
+        redact_alerts(&mut s.alerts);
+        if let Some(report) = &mut s.tor.report {
+            redact_report(report, &s.tor.state);
+        }
         // A path can carry a user name, and a page that can only look has
         // no command to type (as SessionInfo::data_dir).
         s.cli_data_dir = None;
@@ -1608,6 +1715,90 @@ mod tests {
         }
         assert!(!is_page(&format!("/escrow/{id}/pay")));
         assert!(!is_page(&format!("/sponsor/{id}/fund")));
+    }
+
+    #[test]
+    fn local_views_keep_the_same_public_status() {
+        let fake = crate::fake::FakeNode::new(crate::fake::Scenario::Final);
+        let mut keys = fake.keys();
+        let mut draft = keys.grants[0].clone();
+        draft.state = "DRAFT".into();
+        draft.grant_hash = None;
+        keys.grants.push(draft.clone());
+        keys.account_keys
+            .push(node_api::status::AccountKeyView { link_place: Some("Example site".into()), ..Default::default() });
+        assert_eq!(redacted_keys(keys.clone(), true), keys);
+        let view = redacted_keys(keys.clone(), false);
+        assert_eq!(view.keys[0].standing, keys.keys[0].standing);
+        assert_eq!(view.keys[0].key.key_id, keys.keys[0].key.key_id);
+        assert_eq!(view.keys[0].key.label, None);
+        assert_eq!(view.keys[0].key.created_unix, 0);
+        assert_eq!(view.keys[0].key.account, None);
+        assert_eq!(view.grants.len(), 1);
+        assert_eq!(view.grants[0].grant_hash, keys.grants[0].grant_hash);
+        assert_eq!((view.grants[0].received_unix, view.grants[0].seen_by), (None, None));
+        assert_eq!(view.account_keys.last().unwrap().link_place, None);
+
+        let mut s = fake.status();
+        let account = s.account.as_mut().unwrap();
+        account.latest_grant = Some(draft);
+        account.account_grant = Some(keys.grants[0].clone());
+        s.alerts = crate::fake::FakeNode::new(crate::fake::Scenario::Alerts).alerts();
+        s.alerts[0].keys.push(node_api::types::AlertKey { key_id: "sample".into(), wallet: "example".into() });
+        s.tor.state = "BLOCKED".into();
+        s.tor.report = Some(TorReport { made_unix: 1, automatic: true, text: "Machine details".into() });
+        assert_eq!(redacted_status(s.clone(), true), s);
+        let out = redacted_status(s.clone(), false);
+        assert_eq!(out.keys, view.keys);
+        let a = out.account.unwrap();
+        assert_eq!(a.latest_grant, None);
+        assert_eq!(a.account_grant.as_ref(), view.grants.first());
+        assert_eq!(out.alerts[0].code, s.alerts[0].code);
+        assert!(out.alerts[0].message.is_empty() && out.alerts[0].keys.is_empty());
+        assert_eq!(out.tor.report.unwrap().text, "Tor could not connect.");
+    }
+
+    #[test]
+    fn a_local_dashboard_keeps_holder_data_private() {
+        let ctx = crate::context(
+            "127.0.0.1:41234".parse().unwrap(),
+            Arc::new(crate::fake::FakeNode::new(crate::fake::Scenario::Alerts)),
+            Mode::Node,
+            false,
+            crate::memory::UiMemory::open(None),
+            None,
+        );
+        let here = ("127.0.0.1:41234", "127.0.0.1:50000");
+        let first = crate::fake::ACCOUNT;
+        let other = "0x00000000000000000000000000000000000000e2";
+        let wallets = serde_json::json!({ "wallets": [{ "address": first }] });
+        ctx.memory.set_key_name("9f3a2c71", Some("Example key")).unwrap();
+        ctx.memory.set_account_name(first, Some("Example name")).unwrap();
+        ctx.memory.set_wallets_of(first, Some(wallets.clone())).unwrap();
+        let before = ctx.memory.set_identity_wallets(other, Some(wallets)).unwrap();
+        let session = json(&ask(&ctx, "/api/v1/session", here, &[], ""));
+        assert_eq!(session["reads"], true);
+        for field in ["key_names", "wallets", "wallets_owner", "identity_wallets", "account_names"] {
+            assert!(session[field].is_null(), "{field}");
+        }
+        assert_eq!(ctx.memory.get(), before);
+        let bearer = [("authorization", format!("Bearer {}", ctx.auth.admin_token()))];
+        let held = json(&ask(&ctx, "/api/v1/session", here, &bearer, ""));
+        assert_eq!(held["key_names"]["9f3a2c71"], "Example key");
+        assert_eq!(held["account_names"][first], "Example name");
+        let public = json(&ask(&ctx, "/api/v1/keys", here, &[], ""));
+        let private = json(&ask(&ctx, "/api/v1/keys", here, &bearer, ""));
+        assert!(public["keys"][0]["key"]["label"].is_null());
+        assert!(private["keys"][0]["key"]["label"].is_string());
+        let alerts = json(&ask(&ctx, "/api/v1/alerts", here, &[], ""));
+        let full = json(&ask(&ctx, "/api/v1/alerts", here, &bearer, ""));
+        assert_eq!(alerts[0]["code"], full[0]["code"]);
+        assert_eq!(alerts[0]["message"], "");
+        assert!(!full[0]["message"].as_str().unwrap().is_empty());
+        let summary = json(&ask(&ctx, "/api/v1/diagnose/tor", here, &[], ""));
+        let report = json(&ask(&ctx, "/api/v1/diagnose/tor", here, &bearer, ""));
+        assert_ne!(summary["text"], report["text"]);
+        assert!(summary["text"].as_str().unwrap().starts_with("Tor "));
     }
 
     /// rc.13: where the proxy for Tor is stays with the holder; that one

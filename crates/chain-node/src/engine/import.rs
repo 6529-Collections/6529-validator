@@ -3,7 +3,7 @@
 //! node's TDH day, and the judgment of each copy.
 
 use std::collections::{BTreeMap, VecDeque};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, MutexGuard};
 
 use chain_block::copy::{match_bytes, BadCopy, Matched};
 use chain_block::frame::{
@@ -427,16 +427,26 @@ pub const PROPOSALS_PER_SLOT: usize = 4;
 /// At most this many slot steps are kept.
 pub const STEPS_MAX: usize = 16;
 
+type StepKey = (B32, u64);
+
 /// One slot step per (parent root, slot), reused for every copy of that
-/// slot on that parent (ENGINE.md 10): a copy whose signature fails takes
-/// a copy of the kept step, and never runs slot processing again. At most
-/// [`STEPS_MAX`]; the lowest slot goes first. The work that computes a
-/// step ahead of its block puts it here ([`Steps::put`]).
-#[derive(Clone, Debug, Default)]
+/// slot on that parent while kept (ENGINE.md 10). Reads and writes both
+/// refresh a step. At most [`STEPS_MAX`] are kept, with the least recently
+/// used step evicted first, regardless of slot.
+#[derive(Debug, Default)]
 pub struct Steps {
-    kept: BTreeMap<(B32, u64), StepAhead>,
+    kept: BTreeMap<StepKey, StepAhead>,
+    /// Oldest use first. Shared lookups update only this small queue,
+    /// leaving the steps available by reference without holding a lock.
+    order: Mutex<VecDeque<StepKey>>,
     /// How many steps a copy's judgment has computed, none kept for it.
     computed: u64,
+}
+
+impl Clone for Steps {
+    fn clone(&self) -> Self {
+        Self { kept: self.kept.clone(), order: Mutex::new(self.order().clone()), computed: self.computed }
+    }
 }
 
 impl Steps {
@@ -458,25 +468,43 @@ impl Steps {
         self.computed
     }
 
+    fn order(&self) -> MutexGuard<'_, VecDeque<StepKey>> {
+        self.order.lock().unwrap_or_else(|p| p.into_inner())
+    }
+
+    fn touch(&self, key: StepKey) {
+        let mut order = self.order();
+        if order.back() != Some(&key) {
+            order.retain(|k| *k != key);
+            order.push_back(key);
+        }
+    }
+
     pub fn get(&self, parent: &B32, slot: u64) -> Option<&StepAhead> {
-        self.kept.get(&(*parent, slot))
+        let key = (*parent, slot);
+        let step = self.kept.get(&key)?;
+        self.touch(key);
+        Some(step)
     }
 
     /// Keeps `step`, the step of its slot on block `parent`.
     pub fn put(&mut self, parent: B32, step: StepAhead) {
-        let slot = step.slot();
-        self.kept.insert((parent, slot), step);
-        while self.kept.len() > STEPS_MAX {
-            let lowest = self.kept.keys().min_by_key(|(r, s)| (*s, *r)).copied();
-            if let Some(k) = lowest {
-                self.kept.remove(&k);
+        let key = (parent, step.slot());
+        self.kept.insert(key, step);
+        if self.kept.len() > STEPS_MAX {
+            // Only previously kept steps are eligible for eviction.
+            let oldest = self.order().pop_front();
+            if let Some(oldest) = oldest {
+                self.kept.remove(&oldest);
             }
         }
+        self.touch(key);
     }
 
     /// Keeps only the steps on parents `keep` says.
     pub fn retain(&mut self, keep: impl Fn(&B32) -> bool) {
         self.kept.retain(|(r, _), _| keep(r));
+        self.order().retain(|key| self.kept.contains_key(key));
     }
 }
 

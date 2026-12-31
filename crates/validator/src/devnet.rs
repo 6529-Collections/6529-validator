@@ -10,7 +10,7 @@
 //!   `/ip4/127.0.0.1/tcp/<base-port + i>`, UI `127.0.0.1:<base-port - 1000 +
 //!   i>`, the peer ID of each node's stable identity; `node-0` bootstraps);
 //! - `DIR/node-<i>/`, one data directory per node: `config.toml` (devnet,
-//!   rack, Tor and the comparison off, `[devnet] genesis = "../devnet.toml"`,
+//!   rack, Tor off, `[devnet] genesis = "../devnet.toml"`,
 //!   its index and faults), the keystore password, the peer identity, one
 //!   validator key per test identity it holds, the test wallets' secrets in
 //!   `devnet/` (test wallets only: they hold nothing anywhere else), and the
@@ -73,8 +73,6 @@ pub struct Plan {
     /// Nodes that take the history from the network's agreement (D130)
     /// instead of the replay: late joiners.
     pub late: Vec<usize>,
-    /// Nodes that compare each cycle with 6529.io's upload (live Arweave).
-    pub compare: Vec<usize>,
     /// Nodes at home through Tor (live Tor): outbound only, reaching node-0
     /// at an onion service it then runs.
     pub home: Vec<usize>,
@@ -293,7 +291,6 @@ pub fn plan(p: &Parsed) -> Res<Plan> {
     if late.contains(&0) {
         return Err(Fail::usage("--late node-0: the bootstrap node starts with the devnet"));
     }
-    let compare = nodes_of("--compare")?;
     let home = nodes_of("--home")?;
     if home.contains(&0) {
         return Err(Fail::usage("--home node-0: node-0 is the rack whose onion service the home nodes reach"));
@@ -331,7 +328,6 @@ pub fn plan(p: &Parsed) -> Res<Plan> {
         clone_keys,
         faults,
         late,
-        compare,
         home,
         wallets,
         switch_day,
@@ -505,7 +501,6 @@ fn node_config(plan: &Plan, i: usize, ui_bind: &str) -> Res<Config> {
         c.tor.fetches = Some(false);
         c.p2p.onion = onion;
     }
-    c.compare.enabled = plan.compare.contains(&i);
     c.ui.bind = Some(ui_bind.to_string());
     c.ui.open_browser = false;
     c.validate().map_err(|e| Fail::failed(format!("node-{i}'s configuration does not validate:\n{e}")))?;
@@ -1228,12 +1223,10 @@ the node: invalid: /ip4/127.0.0.1/tcp/47001: in use
         assert_eq!(p.clone_keys, vec![(0, 2)]);
         assert!(p.faults[0].ignore_key_elsewhere && p.faults[2].ignore_key_elsewhere);
         assert!(!p.faults[1].ignore_key_elsewhere);
-        assert!(p.late.is_empty() && p.compare.is_empty());
-        let p = plan(&parsed(
-            "--dir x --nodes 3 --synthetic 1 --late node-2 --late 2 --compare 0 --faults 1:source-outage:20746",
-        ))
-        .unwrap();
-        assert_eq!((p.late, p.compare), (vec![2], vec![0]));
+        assert!(p.late.is_empty());
+        let p = plan(&parsed("--dir x --nodes 3 --synthetic 1 --late node-2 --late 2 --faults 1:source-outage:20746"))
+            .unwrap();
+        assert_eq!(p.late, vec![2]);
         assert_eq!(p.faults[1].source_outage_days, vec![20_746]);
         let p = plan(&parsed("--dir x --nodes 4 --synthetic 1 --home node-3 --home 2")).unwrap();
         assert_eq!(p.home, vec![3, 2]);
@@ -1245,11 +1238,14 @@ the node: invalid: /ip4/127.0.0.1/tcp/47001: in use
         assert_eq!((rack.mode, rack.tor.enabled, rack.p2p.onion), (Mode::Rack, Some(false), false));
         assert_eq!((onion.mode, onion.tor.enabled, onion.p2p.onion), (Mode::Rack, Some(true), true));
         assert_eq!((home.mode, home.tor.enabled, home.tor.ethereum), (Mode::Home, Some(true), Some(false)));
+        for node in ["0", "node-1", "x"] {
+            let args = ["--dir", "x", "--synthetic", "1", "--compare", node].map(str::to_string);
+            assert!(cli::parse(&cli::DEVNET_INIT, &args).is_err());
+        }
         for bad in [
             "--dir x --synthetic 1 --home node-0",
             "--dir x --synthetic 1 --late node-0",
             "--dir x --synthetic 1 --late node-9",
-            "--dir x --synthetic 1 --compare x",
             "--nodes 3 --synthetic 1",
             "--dir x --synthetic 1 --bundles y",
             "--dir x",
@@ -1410,7 +1406,7 @@ the node: invalid: /ip4/127.0.0.1/tcp/47001: in use
         let _ = std::fs::remove_dir_all(&dir);
         let p = plan(&parsed(&format!(
             "--dir {} --nodes 2 --identities 3 --synthetic 7 --first-day 20745 --last-day 20746 \
-             --cycle-seconds 120 --clone-key 0:1 --late node-1 --compare node-1 \
+             --cycle-seconds 120 --clone-key 0:1 --late node-1 \
              --wallet 0x1111111111111111111111111111111111111111 --wallet 0x1111111111111111111111111111111111111111",
             dir.display()
         )))
@@ -1447,10 +1443,10 @@ the node: invalid: /ip4/127.0.0.1/tcp/47001: in use
             let (signer, _) = crate::keygen::open_signer(&l).unwrap();
             // node-0 holds identities 0 and 2; node-1 holds identity 1 and node-0's clones.
             assert_eq!(signer.keys().unwrap().len(), if i == 0 { 2 } else { 3 }, "{}", n.name);
-            // node-1 is a late joiner that compares; node-0 neither.
+            // Only node 1 joins late.
             let d = l.config.config.devnet.as_ref().unwrap();
             assert_eq!(d.history_from_network, i == 1, "{}", n.name);
-            assert_eq!(l.config.config.compare.enabled, i == 1, "{}", n.name);
+            assert!(!l.config.config.compare.enabled, "{}", n.name);
         }
         // `devnet sign`: node-0's test wallet of identity 2 signs a digest
         // that recovers to it; another node's wallet is not there.

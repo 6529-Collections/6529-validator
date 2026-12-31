@@ -66,6 +66,17 @@ pub fn submission_create(s: &mut dyn StateWrite, cx: &Cx<'_>, o: &wo::Submission
     submission::create(s, height, tau, cx.tx_id, &p, o, max, &mut Reads::new(cx)).map(|_| ())
 }
 
+pub(super) fn submission_create2(
+    s: &mut dyn StateWrite,
+    cx: &Cx<'_>,
+    o: &wo::SubmissionCreate,
+    act: B32,
+) -> Result<(), Fail> {
+    let max = u32::from(cx.params.max_active_entries);
+    let (height, tau, p) = (cx.block.height, cx.block.time_ms, cx.header.principal);
+    submission::create_record(s, height, tau, cx.tx_id, &p, o, max, &mut Reads::new(cx), Some(act)).map(|_| ())
+}
+
 /// SUBMISSION_EDIT (0x060C, rule version 17, P61 "Submission edits: rule
 /// version 17"): `decisions::submission::edit`, signed by a wallet of the
 /// author, with SUBMISSION_CREATE's reads of the wave and the submit group.

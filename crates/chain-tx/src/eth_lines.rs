@@ -142,11 +142,18 @@ impl EthLineParam {
     /// 3.2's rule (1) on a set line: a non-zero account and codeHash, a
     /// role of 4, 5 or 6, a rank from 1 to 9 and a share of at least 1.
     pub fn valid(&self) -> bool {
-        self.account != [0; 20]
-            && self.code_hash != ZERO32
-            && EthLineRole::opened(self.role)
-            && (1..=9).contains(&self.rank)
-            && self.share >= 1
+        self.valid_for(false)
+    }
+
+    /// NF6.5 adds the two mirror lines only where the schedule allows them.
+    pub(crate) fn valid_for(&self, mirrors: bool) -> bool {
+        if self.account == [0; 20] || self.code_hash == ZERO32 {
+            return false;
+        }
+        if self.role == EthLineRole::NFT_MIRROR {
+            return mirrors && self.rank == 3 && self.share == 1;
+        }
+        EthLineRole::opened(self.role) && (1..=9).contains(&self.rank) && self.share >= 1
     }
 }
 
@@ -167,23 +174,24 @@ impl EthLineRole {
     pub const W6529_GATEWAY: u8 = 5;
     pub const CONSUMPTION_REGISTER: u8 = 6;
     pub const CHECKPOINT_MARK: u8 = 7;
+    pub const NFT_MIRROR: u8 = 8;
 
     /// The roles rule version 18 opens: 4, 5 and 6.
     pub const fn opened(r: u8) -> bool {
         matches!(r, Self::ASSET_ESCROW | Self::W6529_GATEWAY | Self::CONSUMPTION_REGISTER)
     }
 
-    /// The role's `maxData`: 160 for 4 and 5, 128 for 6.
+    /// The role's `maxData`: 160 for 4, 5 and 8, 128 for 6.
     pub const fn max_data(r: u8) -> Option<usize> {
         match r {
-            Self::ASSET_ESCROW | Self::W6529_GATEWAY => Some(160),
+            Self::ASSET_ESCROW | Self::W6529_GATEWAY | Self::NFT_MIRROR => Some(160),
             Self::CONSUMPTION_REGISTER => Some(128),
             _ => None,
         }
     }
 }
 
-/// The events of rule version 18's roles.
+/// Events from the listed contracts, including burns on an NFT mirror.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum EventKind {
     Deposited,
@@ -191,11 +199,18 @@ pub enum EventKind {
     LimitSet,
     Burned,
     Consumed,
+    NftBurned,
 }
 
 impl EventKind {
-    pub const ALL: [EventKind; 5] =
-        [EventKind::Deposited, EventKind::DepositRefunded, EventKind::LimitSet, EventKind::Burned, EventKind::Consumed];
+    pub const ALL: [EventKind; 6] = [
+        EventKind::Deposited,
+        EventKind::DepositRefunded,
+        EventKind::LimitSet,
+        EventKind::Burned,
+        EventKind::Consumed,
+        EventKind::NftBurned,
+    ];
 
     /// The event's signature text.
     pub const fn signature(self) -> &'static str {
@@ -205,6 +220,7 @@ impl EventKind {
             EventKind::LimitSet => "LimitSet(uint8,uint128)",
             EventKind::Burned => "Burned(uint64,uint8,uint128,uint8,bytes32,address)",
             EventKind::Consumed => "Consumed(address,uint64,bytes32,address)",
+            EventKind::NftBurned => "NftBurned(uint64,bytes32,uint64,uint8,bytes32,address)",
         }
     }
 
@@ -221,10 +237,10 @@ impl EventKind {
         }
     }
 
-    /// Its data bytes, fixed for every event of rule version 18.
+    /// Its fixed data length in bytes.
     pub const fn data_bytes(self) -> usize {
         match self {
-            EventKind::Deposited | EventKind::Burned => 160,
+            EventKind::Deposited | EventKind::Burned | EventKind::NftBurned => 160,
             EventKind::DepositRefunded => 0,
             EventKind::LimitSet => 32,
             EventKind::Consumed => 128,
@@ -238,6 +254,7 @@ impl EventKind {
             (EventKind::Deposited | EventKind::DepositRefunded | EventKind::LimitSet, EthLineRole::ASSET_ESCROW)
                 | (EventKind::Burned | EventKind::LimitSet, EthLineRole::W6529_GATEWAY)
                 | (EventKind::Consumed, EthLineRole::CONSUMPTION_REGISTER)
+                | (EventKind::NftBurned, EthLineRole::NFT_MIRROR)
         )
     }
 }
@@ -489,14 +506,12 @@ pub struct Log {
     pub data: Vec<u8>,
 }
 
-/// A mirror is available only to the test clock, via a seeded role-8 listing.
+/// A mirror burn has a signature topic and an indexed sequence number.
 pub fn is_nft_burn(topics: &[B32]) -> bool {
-    topics.len() == 2 && topics[0] == keccak256(b"NftBurned(uint64,bytes32,uint64,uint8,bytes32,address)")
+    role_test(EthLineRole::NFT_MIRROR, topics).is_some()
 }
+
 fn log_limit(role: u8, topics: &[B32]) -> Option<usize> {
-    if role == 8 && is_nft_burn(topics) {
-        return Some(160);
-    }
     role_test(role, topics)?;
     EthLineRole::max_data(role)
 }
@@ -718,10 +733,10 @@ mod tests {
 
     #[test]
     fn sizes_and_codec() {
-        // The section's sizes: 250 for a Deposited or a Burned, 186 for a
+        // The section's sizes: 250 for a deposit or either burn, 186 for a
         // Consumed, 122 for a LimitSet, 90 for a DepositRefunded.
         let sizes: Vec<usize> = EventKind::ALL.iter().map(|k| event(1, 1, 0, *k).len()).collect();
-        assert_eq!(sizes, [250, 90, 122, 250, 186]);
+        assert_eq!(sizes, [250, 90, 122, 250, 186, 250]);
         let it = EthEvents {
             number: 64,
             first: 0,

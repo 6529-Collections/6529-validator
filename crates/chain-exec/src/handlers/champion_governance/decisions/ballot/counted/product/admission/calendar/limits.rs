@@ -282,6 +282,11 @@ fn declared(params: &ExecutionParams, kind: C) -> Result<u64, Fail> {
             let unit = units::rating_items(p).into_iter().map(|x| x.price).max().ok_or_else(limit)?;
             Ok(check.max(unit).max(scan.rating_reduced()))
         }
+        // SystemRun combines the daily pass with queue 3. Each has
+        // its own first unit when both are due in one block.
+        C::Champions if chain_tx::actions::active(r) => {
+            add(tx_work::champions::PASS_UNIT, tx_work::champions::FREEZE_LAPSE)
+        }
         C::Champions => Ok(tx_work::champions::PASS_UNIT),
         C::GrantScan => grant(r, false),
         C::VoteScan => votes(r),
@@ -736,7 +741,7 @@ mod tests {
             Scope { principal: [12; 32], ..t },
             Scope { receipt: [7; 32], ..t },
             Scope { profile: [8; 32], ..t },
-            Scope { rules: 20, ..t },
+            Scope { rules: chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION, ..t },
         ] {
             assert!(authenticated(&p, changed, Some(&c), Some(&pin)).is_err());
         }
@@ -752,6 +757,19 @@ mod tests {
         swap.lines[C::Roster as usize].as_mut().unwrap().normal = 0;
         assert_eq!(swap.quote(&p, t).unwrap().envelope.normal, split.normal);
         assert!(authenticated(&p, t, Some(&swap), Some(&split.calendar)).is_err());
+    }
+
+    #[test]
+    fn champion_allowance_includes_the_first_notice_only_after_activation() {
+        let (prior, _, _) = setup();
+        let line = Line { component: C::Champions, normal: 0, first: First::Due };
+        assert_eq!(line.allowance(&prior).unwrap(), 13_100);
+        let mut rules = prior.rules;
+        rules.version = 20;
+        rules.define(chain_tx::versions::definition(20).unwrap());
+        rules.apply_params(&chain_tx::versions::entry_params(20).unwrap()).unwrap();
+        let current = ExecutionParams::lone(rules);
+        assert_eq!(line.allowance(&current).unwrap(), 39_200);
     }
 
     #[test]
@@ -850,7 +868,7 @@ mod tests {
         p.rules.system_work_bps = 10_001;
         assert!(stock(&p.rules).is_err());
         p.rules.system_work_bps = orig;
-        p.rules.version = 20;
+        p.rules.version = chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
         assert!(stock(&p.rules).is_err());
     }
 

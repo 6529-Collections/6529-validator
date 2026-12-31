@@ -15,9 +15,9 @@ pub(super) fn terms(rules: &chain_tx::rules::Rules, p: &Plan, t: &Reservation) -
         && c.opening_ru > 0
         && c.opening_limit > 0
         && p.required() == Some(c.opening_limit)
-        && matches!((c.rules, rules.version), (19, 19 | 20) | (20, 20))
+        && matches!((chain_tx::rules::joint_version(c.rules), rules.joint_version()), (19, 19 | 20) | (20, 20))
         && p.asset == rules.currency_asset
-        && (c.rules != 19 || p.asset == chain_tx::ids::asset_fake6529())
+        && (chain_tx::rules::joint_version(c.rules) != 19 || p.asset == chain_tx::ids::asset_fake6529())
 }
 
 pub(super) fn authorize(

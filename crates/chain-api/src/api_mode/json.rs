@@ -47,13 +47,9 @@ pub fn fields_json(reg: &Registry, fields: &[(&'static str, Ty)], values: &[Valu
 
 /// A state record, key and value, as JSON: its family's ID and name, its
 /// key fields and its value fields (`null` once deleted), and both as hex.
-/// A value at a later schemaVersion (`records::LATER_SCHEMAS`: an address
-/// account's AccountPolicy, a rule version 15 Proposal, and a rule version
-/// 17 champion's Principal and its wallet's Receivable, each with its
-/// `flags`) decodes by that version's fields and names it in
-/// `schemaVersion`; every version 1 record shows as before, with no
-/// `schemaVersion`. A key of a family the table lacks (a later rule
-/// version's, before this release knows it) keeps only the hex.
+/// A decoded value names its `schemaVersion` above version 1, even when
+/// the family starts at version 2. A key of a family the table lacks
+/// keeps only the hex.
 pub fn record_json(key: &[u8], value: Option<&[u8]>) -> J {
     let fam = chain_state::keys::family_of(key);
     let mut out = Map::new();
@@ -65,19 +61,18 @@ pub fn record_json(key: &[u8], value: Option<&[u8]>) -> J {
         out.insert("name".into(), json!(def.name));
         let k = records::decode_key(key).ok().and_then(|(_, f)| fields_json(reg, def.key_fields(), &f));
         out.insert("keyFields".into(), k.map_or(J::Null, J::Object));
-        let mut later = None;
         let v = value.and_then(|v| match records::decode_value(def.id, v) {
             Ok(_) if def.is_presence() => Some(Map::new()),
             Ok(f) => fields_json(reg, def.value_fields(), &f),
             Err(_) => {
                 let (version, f) = records::decode_value_in(def.id, v).ok()?;
                 let (_, _, name) = records::LATER_SCHEMAS.iter().find(|(id, n, _)| (*id, *n) == (def.id, version))?;
-                later = Some(version);
                 fields_json(reg, reg.fields(name)?, &f)
             }
         });
+        let schema = v.as_ref().and(value).and_then(records::schema_version_of);
         out.insert("valueFields".into(), v.map_or(J::Null, J::Object));
-        if let Some(version) = later {
+        if let Some(version) = schema.filter(|n| *n > records::SCHEMA_VERSION) {
             out.insert("schemaVersion".into(), json!(version));
         }
     }
@@ -234,4 +229,34 @@ pub fn word(s: &str) -> Option<[u8; 32]> {
         return None;
     }
     chain_tx::hash::unhex32(s)
+}
+
+#[test]
+fn a_roster_handover_names_its_initial_schema() {
+    use chain_exec::typed::{Record, RosterHandover};
+    use chain_state::keys;
+
+    let plan = RosterHandover {
+        day: 20_747,
+        activation_slot: 2880,
+        members_hash: [5; 32],
+        weights_hash: [6; 32],
+        ..RosterHandover::default()
+    };
+    let key = keys::roster_handover(plan.day);
+    let mut bytes = records::encode_value(RosterHandover::FAMILY, plan.to_fields()).unwrap();
+    let row = record_json(&key, Some(&bytes));
+    assert_eq!(row["family"], "0x0c29");
+    assert_eq!(row["schemaVersion"], 2);
+    assert_eq!(row["keyFields"]["day"], plan.day);
+    assert_eq!(row["valueFields"]["activationSlot"], "2880");
+    assert_eq!(row["valueFields"]["membersHash"], h(&plan.members_hash));
+    assert_eq!(row["valueFields"]["weightsHash"], h(&plan.weights_hash));
+
+    bytes[3] = 1;
+    for raw in [None, Some(bytes.as_slice())] {
+        let row = record_json(&key, raw);
+        assert!(row["valueFields"].is_null());
+        assert!(row.get("schemaVersion").is_none());
+    }
 }

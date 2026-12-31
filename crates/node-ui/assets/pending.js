@@ -1,3 +1,4 @@
+import { tr } from "./language.js";
 // The numbers this browser's changes hold (CHAIN-SPEC 1.7). The node drafts
 // a change with the next nonce of its namespace as the head holds it:
 // (principal, entry 0's keyId, line), or (account, 0, line) for a shared
@@ -367,7 +368,7 @@ export function staleWhy(S, hd, shared = false) {
 // is none. Either way the change below must be used first: the very next
 // change from this wallet takes its number once it is free.
 export const GAP_WORDS = "This change waits for an earlier one that won't go out. Your next change from this wallet takes its place, and this one goes through.";
-export const mayArriveWords = (until) => `This change waits for an earlier one that may still arrive. If it doesn't by ${at(until)}, your next change from this wallet takes its place and this one goes through.`;
+export const mayArriveWords = (until) => tr`This change waits for an earlier one that may still arrive. If it doesn't by ${at(until)}, your next change from this wallet takes its place and this one goes through.`;
 export function gapWords(S, txId) {
   const now = nowOf(S);
   const live = pendingSent(S, now);
@@ -483,9 +484,9 @@ export const TAB_RACE = "Another tab is drafting a change. Try again in a moment
 // The changes that guard an identity: another of its wallets can sign
 // them, in a namespace of its own.
 const SAFETY_OPS = ["POLICY_CANCEL", "RECOVERY_START", "IDENTITY_REMOVE"];
-const keptWait = (r, spec = {}) => `${r.what ? `A signing request in this browser hasn't gone through yet: ${String(r.what).replace(/\.?$/, ".")}` : "A signing request in this browser hasn't gone through yet."} A second change now wouldn't go through. Sign this one once that request is in a block, or after ${whenHere(sec(r.until))} if it never is${spec.principal && !spec.shared && SAFETY_OPS.includes(spec.op) ? ", or sign it with another wallet of this identity" : ""}.`;
-const heldWait = (h) => `Finish or cancel your waiting ${h.what === "merge" ? "merge" : "wallet join"} first; a second change now wouldn't go through. If you do neither, it lapses after ${at(h.until)}.`;
-const linkWait = (e) => `Your request${e.what ? ` to ${e.what}` : ""} is still waiting. Cancel it, or wait until it lapses after ${at(e.until)}.`;
+const keptWait = (r, spec = {}) => tr`${r.what ? `A signing request in this browser hasn't gone through yet: ${String(r.what).replace(/\.?$/, ".")}` : "A signing request in this browser hasn't gone through yet."} A second change now wouldn't go through. Sign this one once that request is in a block, or after ${whenHere(sec(r.until))} if it never is${spec.principal && !spec.shared && SAFETY_OPS.includes(spec.op) ? ", or sign it with another wallet of this identity" : ""}.`;
+const heldWait = (h) => tr`Finish or cancel your waiting ${h.what === "merge" ? "merge" : "wallet join"} first; a second change now wouldn't go through. If you do neither, it lapses after ${at(h.until)}.`;
+const linkWait = (e) => tr`Your request${e.what ? ` to ${e.what}` : ""} is still waiting. Cancel it, or wait until it lapses after ${at(e.until)}.`;
 export const waitFor = (e, spec) => (e.kind === "kept" ? keptWait(e, spec) : e.kind === "held" ? heldWait(e) : e.kind === "linked" ? linkWait(e) : e.kind === "flow" ? (e.press ? FLOW_TAB : FLOW_WAIT) : IN_THE_WAY);
 // A wait as the policy answers it: its words, and the request this browser
 // keeps that it waits for, when that is the cause (so the screen can offer
@@ -697,7 +698,7 @@ export function sameStepWait(S, { op, principal = null, signer = null, lane = 0,
   const mine = pendingSent(S, now).filter(([, r]) => r.space === space && r.op === op);
   for (const [id] of mine) askAbout(S, id, now, changed);
   const sent = mine.sort((a, b) => Number(b[1].until) - Number(a[1].until))[0];
-  return sent ? `Your last change from this wallet is still waiting for a block. Sign this one once it's in, or after ${at(Number(sent[1].until))} if it doesn't land.` : null;
+  return sent ? tr`Your last change from this wallet is still waiting for a block. Sign this one once it's in, or after ${at(Number(sent[1].until))} if it doesn't land.` : null;
 }
 
 // ---------------------------------------------------------------- one at a time (screens not on the whole draft check)
@@ -712,7 +713,7 @@ export function pendingRefusal(S, { principal = null, signer = null, lane = 0, s
   const mine = pendingSent(S, now).filter(([, r]) => r.space === space);
   for (const [id] of mine) askAbout(S, id, now, changed);
   const sent = mine.sort((a, b) => Number(b[1].until) - Number(a[1].until))[0];
-  if (sent) return `Your last change from this wallet is still waiting for a block. Sign this one once it's in, or after ${at(Number(sent[1].until))} if it doesn't land.`;
+  if (sent) return tr`Your last change from this wallet is still waiting for a block. Sign this one once it's in, or after ${at(Number(sent[1].until))} if it doesn't land.`;
   return null;
 }
 // The gate for a screen's spec (the proposals' steps): the line its change

@@ -11,6 +11,7 @@ import { DAY, cert, rec, grant, status, state, actions } from "./fixtures.mjs";
 
 const { store } = installDom();
 const V = await import("../assets/views.js");
+const { dayOf } = await import("./nodeview.mjs");
 const LIB = await import("../assets/lib.js");
 const P = await import("../assets/pages.js");
 const U = await import("../assets/setup.js");
@@ -71,7 +72,7 @@ test("a grant that counts tomorrow, no history, the network unknown: tomorrow, w
   // B92: when and why that day in one line; "or later" only once the time passed without the history
   assert.match(t, /This computer signs tomorrow, Mon 2 Nov, at about 00:15 UTC\. Why that day An authorization counts from the first day whose snapshot, at 00:00 UTC, comes after the Ethereum block it names\. The block is about 15 minutes old, so one signed at 00:05 UTC counts that day\. What does my wallet sign\? Go to Today Nothing to do\./);
   assert.doesNotMatch(t, /or later/);
-  assert.match(t, /Nothing to do\. If this computer is off, it carries on when it's on again\. 2 of 8 steps done This computer is looking for other validators\./);
+  assert.match(t, /Nothing to do\. If this computer is off, it carries on when it's on again\. 2 of 7 steps done This computer is looking for other validators\./);
   // no second date: the rule's How? says "counts from the first day whose
   // snapshot", B100's words, with no date in it
   assert.doesNotMatch(t, /[Cc]ounts from (Sun|Mon|Tue|Wed|Thu|Fri|Sat|tomorrow|today)/);
@@ -105,21 +106,21 @@ test("fresh: Tor connecting, no validator, no Ethereum block yet", () => {
   store.clear();
   const S = joiner({ stage: "PEERS", tor: "BOOTSTRAPPING", anchor: null });
   const R = V.readiness(S);
-  assert.deepEqual(R.steps.map((x) => x.id), ["peers", "eth", "found", "download", "rebuild", "io", "auth", "ready"]);
+  assert.deepEqual(R.steps.map((x) => x.id), ["peers", "eth", "found", "download", "rebuild", "auth", "ready"]);
   assert.equal(step(R, "peers").state, "now");
   assert.match(step(R, "peers").detail, /Connecting privately through Tor/);
   assert.equal(step(R, "peers").link, null, "no peer to add while Tor warms up");
   assert.equal(step(R, "eth").state, "now");
   assert.match(step(R, "eth").detail, /finding the newest final block/);
   // Ticked once the wallet signed it, as the counter counts it (language
-  // round 3: a ring and "tomorrow" under "3 of 8 steps done").
+  // round 3: a ring and "tomorrow" under "3 of 7 steps done").
   assert.equal(step(R, "auth").state, "done");
-  // B37's eight steps, counted by one rule: the authorization
+  // The seven steps, counted by one rule: the authorization
   // is done once the wallet signed it (language round 2).
   assert.equal(R.done, 1);
-  assert.equal(R.total, 8);
+  assert.equal(R.total, 7);
   const v = V.readyCard(S);
-  assert.match(textOf(v), /Getting ready to sign 1 of 8 steps done/);
+  assert.match(textOf(v), /Getting ready to sign 1 of 7 steps done/);
   assert.equal(all(v, "svg.working").length, 2, "a moving bar for the steps at work with no measure");
   assert.doesNotMatch(textOf(v), /\d+%/, "no percentage the node doesn't measure");
 });
@@ -223,6 +224,37 @@ test("a history that didn't rebuild to the network's result is said in its step"
   assert.match(step(R, "rebuild").detail, /didn't give the agreed result here, so this computer didn't use it\. It's asking other validators\. You don't need to do anything\./);
 });
 
+test("the first day needs both local programs and checked history, regardless of an old comparison", () => {
+  const firstDay = (change = () => {}) => {
+    const today = rec(T, "CERTIFIED", { computed: true, history_kind: "NETWORK_AGREED", cert: cert(T) });
+    const st = status({ today: T, history: "NETWORK_AGREED", peers: 8, cycles: [today] });
+    change(today, st);
+    st.keys[0].standing = "AUTHORIZED_LATER";
+    return dayOf(state(st, { grants: [grant({ from: T + 1 })] })).state;
+  };
+  assert.equal(firstDay(), "READY");
+  const later = { outcome: "NOT_SIGNED", reason: "BEFORE_GRANT" };
+  const mixed = (other) => firstDay((r) => { r.keys = [later, other]; });
+  assert.equal(firstDay((r) => { r.keys = [later]; }), "READY");
+  assert.notEqual(mixed({ outcome: "PENDING" }), "READY");
+  assert.equal(mixed({ outcome: "SIGNED", in_certificate: true }), "FINAL");
+  assert.notEqual(mixed({ outcome: "NOT_SIGNED", reason: "SIGNER_STATE" }), "READY");
+  assert.notEqual(firstDay((_, s) => { s.keys[0].first_signed_day = T - 100; }), "READY");
+  assert.notEqual(firstDay((_, s) => { s.cycles.push(rec(T - 1, "SIGNED", { keys: [{ outcome: "SIGNED" }] })); }), "READY");
+  assert.equal(firstDay((r) => { r.dual_run.implementations = 7; }), "READY");
+  for (const bits of [0, 1, 2, 5, 6, "3", 3.25, -1, 259, null]) {
+    assert.notEqual(firstDay((r) => { r.dual_run.implementations = bits; }), "READY");
+  }
+  for (const root of ["", 1, true, null]) {
+    assert.notEqual(firstDay((r) => { r.cycle_root = root; }), "READY");
+  }
+  assert.notEqual(firstDay((r) => { r.compare = { status: "COMPARED" }; r.dual_run = null; }), "READY");
+  assert.notEqual(firstDay((r) => { r.dual_run.outcome = "MISMATCH"; }), "READY");
+  assert.notEqual(firstDay((r) => { r.history_kind = "UNCHECKED"; }), "READY");
+  assert.notEqual(firstDay((r) => { r.day = T - 1; }), "READY");
+  assert.notEqual(firstDay((r) => { r.cycle_root = null; }), "READY");
+});
+
 test("ready: every step done; tomorrow's window, or today's result", () => {
   store.clear();
   const S = joiner({ history: "NETWORK_AGREED", peers: 8 });
@@ -230,7 +262,8 @@ test("ready: every step done; tomorrow's window, or today's result", () => {
   assert.equal(R.ready, true);
   assert.equal(R.signDay, T + 1);
   assert.match(step(R, "ready").detail, /^It signs tomorrow at about /);
-  assert.equal(step(R, "io").optional, true, "6529.io never holds the first signature back");
+  assert.equal(step(R, "io"), undefined);
+  assert.doesNotMatch(textOf(V.readyCard(S)), /Check against 6529\.io/);
   // authorized from today with the window open: today's result
   const today = V.readiness(joiner({ history: "NETWORK_AGREED", peers: 8, from: T, now: T * DAY + 10 * 3600 }));
   assert.equal(today.ready, true);
@@ -241,16 +274,16 @@ test("ready: every step done; tomorrow's window, or today's result", () => {
 test("the view shows on Today, after authorizing and on Keys until the first signature", () => {
   store.clear();
   const S = joiner({ stage: "DOWNLOADING", peers: 8, progress: 380, note: "taking the agreed history from peers: 17500 of 43750 leaves" });
-  assert.match(words(V.today(S, actions())), /Getting ready to sign\. .* 4 of 8 steps done/);
-  // the peak: the one step it is on, no count (language round 5: "3 of 8"
+  assert.match(words(V.today(S, actions())), /Getting ready to sign\. .* 4 of 7 steps done/);
+  // the peak: the one step it is on, no count (language round 5: "3 of 7"
   // over one step shown)
   // over one step shown); language round 6: as a sentence, never "Now:"
   // rc.6: the steps counted in words, one bar, the step's own
-  assert.match(words(U.peak(S, actions())), /again\. 4 of 8 steps done This computer has downloaded 40% of the history\./);
+  assert.match(words(U.peak(S, actions())), /again\. 4 of 7 steps done This computer has downloaded 40% of the history\./);
   assert.doesNotMatch(words(U.peak(S, actions())), /Now: |Next: /);
   assert.equal(all(U.peak(S, actions()).main, "svg.readybar").length, 0, "no bar for the whole");
   // rc.6: Keys shows the step and its own bar, the steps counted in words
-  assert.match(words(P.keys(S, actions(), "")), /Getting ready to sign \d of 8 steps done/);
+  assert.match(words(P.keys(S, actions(), "")), /Getting ready to sign \d of 7 steps done/);
   // after the first signature, Keys has no such view
   const st = status({ today: T, lastSigned: T - 1, grantedFor: "0x7a3f00000000000000000000000000000000c91e" });
   st.keys[0].first_signed_day = T - 1;

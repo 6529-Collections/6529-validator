@@ -1,14 +1,46 @@
-//! Seed commitments for fixed issues. P63 has no provider on the preview's
-//! base revision. E109 is read-only input from a test fixture, never a body.
-//! The fixture supplies the schedule (1), finalizedAtMs (2), beacon source
-//! (3) and the service's NFT_SEED output for this exact unit (4). Only the
-//! consumer count (5) is writable here. No local entropy or deadline fallback.
+//! Seed commitments require the beacon schedule, the finalization time
+//! and a verified output for this unit. A missing provider cannot be
+//! replaced with local entropy or a time limit.
 use super::*;
 use chain_tx::nft_works::seed::Terms;
 
-const TERMS: u16 = 0xe103;
-const SEED: u16 = 0xe104;
-const SERVICE: u16 = 0xe109;
+const TERMS: u16 = 0x1733;
+const SEED: u16 = 0x1734;
+const REF_COUNT: u16 = 0x1c04;
+const EARLIER_TERMS: u16 = 0xe103;
+const EARLIER_SEED: u16 = 0xe104;
+
+fn terms_key(id: &B32, index: u8, active: bool) -> Vec<u8> {
+    key(if active { TERMS } else { EARLIER_TERMS }, &[id, &[index]])
+}
+
+fn seed_key(id: &B32, index: u8, serial: u64, active: bool) -> Vec<u8> {
+    key(if active { SEED } else { EARLIER_SEED }, &[id, &[index], &serial.to_be_bytes()])
+}
+
+pub(super) fn discard(s: &mut dyn StateWrite, id: &B32, classes: u8, active: bool) -> Result<(), Fail> {
+    // Terms precede CLASS_ADD. A draft can also have terms for its next class.
+    for i in 1..=classes.saturating_add(1) {
+        let k = terms_key(id, i, active);
+        if records::exists(&*s, &k)? {
+            s.delete(&k).map_err(records::AccessError::from)?;
+        }
+    }
+    Ok(())
+}
+
+// E109 is a fixture, never an authority for an ordinary validator.
+// A network with no registered beacon refuses new commitments.
+fn service_key(_parts: &[&[u8]]) -> Result<Vec<u8>, Fail> {
+    #[cfg(any(test, feature = "test-clock"))]
+    {
+        Ok(key(0xe109, _parts))
+    }
+    #[cfg(not(any(test, feature = "test-clock")))]
+    {
+        Err(Fail::field(0x345b, 4))
+    }
+}
 
 fn bad() -> ExecError {
     ExecError::Invariant("invalid NFT seed service record")
@@ -25,7 +57,7 @@ struct Schedule {
 }
 fn schedule(s: &dyn StateView, network: &B32, new: bool) -> Result<Schedule, Fail> {
     let absent = Fail::field(0x345b, 4);
-    let data = load(s, &key(SERVICE, &[&[1], network]))?.ok_or(absent)?;
+    let data = load(s, &service_key(&[&[1], network])?)?.ok_or(absent)?;
     if data.len() != 33 || data[0] > 1 {
         return Err(bad().into());
     }
@@ -54,8 +86,12 @@ impl Schedule {
     }
 }
 
-fn refs(s: &mut dyn StateWrite, network: &B32, round: u64, add: u64) -> Result<(), Fail> {
-    let k = key(SERVICE, &[&[5], network, &round.to_be_bytes()]);
+fn refs(s: &mut dyn StateWrite, network: &B32, round: u64, add: u64, active: bool) -> Result<(), Fail> {
+    let k = if active {
+        key(REF_COUNT, &[network, &round.to_be_bytes()])
+    } else {
+        service_key(&[&[5], network, &round.to_be_bytes()])?
+    };
     let prev = counter_value(&*s, &k)?;
     let next = if add == 0 { prev.checked_sub(1) } else { prev.checked_add(add) }.ok_or_else(bad)?;
     if next == 0 {
@@ -113,14 +149,25 @@ pub(super) fn set(s: &mut dyn StateWrite, cx: &Cx<'_>, x: &Terms) -> Result<(), 
     out.extend([0u8; 66]);
     out.extend(p);
     out.extend(tau.to_be_bytes());
-    store(s, &key(TERMS, &[&x.id, &[x.index]]), &out)
+    store(s, &terms_key(&x.id, x.index, chain_tx::actions::active(cx.params)), &out)
 }
 
-pub(in crate::handlers::nft) fn open(s: &dyn StateView, w: &Work, id: &B32, index: u8) -> Result<Terms, Fail> {
+// Declared roles are only available with the registered seed records.
+pub(crate) fn open(s: &dyn StateView, w: &Work, id: &B32, index: u8) -> Result<Terms, Fail> {
+    open_for(s, w, id, index, true)
+}
+
+pub(in crate::handlers::nft) fn open_for(
+    s: &dyn StateView,
+    w: &Work,
+    id: &B32,
+    index: u8,
+    active: bool,
+) -> Result<Terms, Fail> {
     if w.script_ref == ZERO32 {
         return Err(Reject::new(0x345a).into());
     }
-    let data = load(s, &key(TERMS, &[id, &[index]]))?.ok_or(Reject::new(0x345b))?;
+    let data = load(s, &terms_key(id, index, active))?.ok_or(Reject::new(0x345b))?;
     if data.len() != 205 || data[0] != 1 {
         return Err(bad().into());
     }
@@ -182,7 +229,7 @@ fn facts(s: &dyn StateView, cx: &Cx<'_>, x: &Terms) -> Result<Vec<u8>, Fail> {
     Ok(out)
 }
 
-pub(in crate::handlers::nft) fn commit(
+pub(crate) fn commit(
     s: &mut dyn StateWrite,
     cx: &Cx<'_>,
     o: &NftMint,
@@ -209,9 +256,10 @@ pub(in crate::handlers::nft) fn commit(
     row.extend(cx.block.height.to_be_bytes());
     row.extend(facts(&*s, cx, x)?);
     row.extend(0u64.to_be_bytes());
-    refs(s, &x.network, round, n)?;
+    let active = chain_tx::actions::active(cx.params);
+    refs(s, &x.network, round, n, active)?;
     for serial in first..first + n {
-        let k = key(SEED, &[&x.id, &[x.index], &serial.to_be_bytes()]);
+        let k = seed_key(&x.id, x.index, serial, active);
         if records::exists(&*s, &k)? {
             return Err(bad().into());
         }
@@ -222,10 +270,11 @@ pub(in crate::handlers::nft) fn commit(
 
 pub(super) fn finalize(s: &mut dyn StateWrite, cx: &Cx<'_>, id: B32, index: u8, serials: &[u64]) -> Result<(), Fail> {
     let w = existing_work(&*s, &id, 1)?;
+    let active = chain_tx::actions::active(cx.params);
     let mut pending = false;
     let mut changed = false;
     for &serial in serials {
-        let k = key(SEED, &[&id, &[index], &serial.to_be_bytes()]);
+        let k = seed_key(&id, index, serial, active);
         let Some(mut row) = load(&*s, &k)? else { continue };
         if row.len() != 186 || !matches!(row[0], 1..=3) {
             return Err(bad().into());
@@ -236,7 +285,7 @@ pub(super) fn finalize(s: &mut dyn StateWrite, cx: &Cx<'_>, id: B32, index: u8, 
         pending = true;
         let network = bytes::<32>(&row, 1)?;
         let round = u64::from_be_bytes(bytes(&row, 33)?);
-        let f = counter_value(&*s, &key(SERVICE, &[&[2], &row[41..49]]))?;
+        let f = counter_value(&*s, &service_key(&[&[2], &row[41..49]])?)?;
         if f == 0 {
             continue;
         }
@@ -252,18 +301,18 @@ pub(super) fn finalize(s: &mut dyn StateWrite, cx: &Cx<'_>, id: B32, index: u8, 
             if new <= round {
                 return Err(bad().into());
             }
-            refs(s, &network, new, 1)?;
+            refs(s, &network, new, 1, active)?;
             row[33..41].copy_from_slice(&new.to_be_bytes());
             row[41..49].copy_from_slice(&cx.block.height.to_be_bytes());
             row[49..57].copy_from_slice(&cx.block.time_ms.to_be_bytes());
         } else {
-            let Some(source) = load(&*s, &key(SERVICE, &[&[3], &network, &round.to_be_bytes()]))? else { continue };
+            let Some(source) = load(&*s, &service_key(&[&[3], &network, &round.to_be_bytes()])?)? else { continue };
             if !matches!(source.as_slice(), [2] | [3]) {
                 return Err(bad().into());
             }
             let class = ids::derived_id(&id, index.into(), 0x1710);
             let unit = ids::derived_id(&class, serial, 0x1711);
-            let rand_key = key(SERVICE, &[&[4], &network, &round.to_be_bytes(), b"NFT_SEED", &unit]);
+            let rand_key = service_key(&[&[4], &network, &round.to_be_bytes(), b"NFT_SEED", &unit])?;
             let Some(output) = load(&*s, &rand_key)? else { continue };
             let random = output.try_into().map_err(|_| bad())?;
             let uk = keys::unit(&id, index, serial);
@@ -288,7 +337,7 @@ pub(super) fn finalize(s: &mut dyn StateWrite, cx: &Cx<'_>, id: B32, index: u8, 
             row[0] = source[0];
             row[178..186].copy_from_slice(&cx.block.height.to_be_bytes());
         }
-        refs(s, &network, round, 0)?;
+        refs(s, &network, round, 0, active)?;
         store(s, &k, &row)?;
         changed = true;
     }

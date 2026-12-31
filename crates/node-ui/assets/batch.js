@@ -1,3 +1,4 @@
+import { tr } from "./language.js";
 // Pay several people at once (rule version 18, P61 "Batch payments"): one
 // wallet pays up to 32 addresses in one transaction, all or nothing. Each
 // payment lands as a transfer from that wallet would: at once to an
@@ -162,20 +163,20 @@ export function holdsOf(outputs, facts, sender, now, cur) {
   const each = outputs.map((x) => {
     if (!x) return null;
     const R = facts(x.to);
-    if (R === undefined || F === undefined) { asking = true; return { state: "asking", kind: "dim", words: "Checking whether this address has used the 6529 chain…" }; }
-    if (!R || typeof R !== "object") { unknown += 1; return { state: "unknown", kind: "dim", words: "This validator didn't say whether this address has used the 6529 chain. If it never has, this payment waits for its claim." }; }
-    if (!R.holdsNow) return { state: "off", kind: "ok", words: "Arrives at once." };
-    if (R.usedChain) return { state: "at_once", kind: "ok", words: "Arrives at once." };
-    if (R.minPending && x.amount < BigInt(R.minPending)) return { state: "at_once", kind: "ok", words: `Arrives at once: under ${amount(R.minPending, { dp: 0 })} ${cur} never waits.` };
-    if (R.counts.asRecipient >= R.counts.recipientLimit) return { state: "full", kind: "bad", words: `${short(x.to)} already has ${R.counts.recipientLimit} payments waiting to be claimed. Leave it out until some are claimed or come back.` };
+    if (R === undefined || F === undefined) { asking = true; return { state: "asking", kind: "dim", words: tr("Checking whether this address has used the 6529 chain…") }; }
+    if (!R || typeof R !== "object") { unknown += 1; return { state: "unknown", kind: "dim", words: tr("This validator didn't say whether this address has used the 6529 chain. If it never has, this payment waits for its claim.") }; }
+    if (!R.holdsNow) return { state: "off", kind: "ok", words: tr("Arrives at once.") };
+    if (R.usedChain) return { state: "at_once", kind: "ok", words: tr("Arrives at once.") };
+    if (R.minPending && x.amount < BigInt(R.minPending)) return { state: "at_once", kind: "ok", words: tr`Arrives at once: under ${amount(R.minPending, { dp: 0 })} ${cur} never waits.` };
+    if (R.counts.asRecipient >= R.counts.recipientLimit) return { state: "full", kind: "bad", words: tr`${short(x.to)} already has ${R.counts.recipientLimit} payments waiting to be claimed. Leave it out until some are claimed or come back.` };
     waiting += 1;
     const until = now + (R.expiryMs || EXPIRY_MS);
-    return { state: "waits", until, kind: "warn", words: `Waits for them to claim it until ${dateOf(until)}. If they don't, it comes back to you.` };
+    return { state: "waits", until, kind: "warn", words: tr`Waits for them to claim it until ${dateOf(until)}. If they don't, it comes back to you.` };
   });
   let why = null;
   const may = waiting + unknown;
-  if (each.some((x) => x && x.state === "full")) why = "One of the addresses can't take another waiting payment.";
-  else if (may > 0 && F !== undefined && (!F || typeof F !== "object")) why = "This validator didn't say how many payments this wallet already has waiting to be claimed, so it can't tell whether this batch fits. Try again in a minute.";
+  if (each.some((x) => x && x.state === "full")) why = tr("One of the addresses can't take another waiting payment.");
+  else if (may > 0 && F !== undefined && (!F || typeof F !== "object")) why = tr("This validator didn't say how many payments this wallet already has waiting to be claimed, so it can't tell whether this batch fits. Try again in a minute.");
   else if (F && typeof F === "object" && F.counts.asSender + may > F.counts.limit) {
     const room = Math.max(0, F.counts.limit - F.counts.asSender);
     why = `This wallet can have ${F.counts.limit} payments waiting to be claimed, and has ${F.counts.asSender}. This batch ${unknown ? "could" : "would"} add ${may}; ${room === 0 ? "none fits" : `only ${room} ${room === 1 ? "fits" : "fit"}`}. Pay fewer new addresses, or wait until some are claimed or come back.`;
@@ -187,13 +188,13 @@ export function holdsOf(outputs, facts, sender, now, cur) {
 const HEAD = [h("h1.h1", "Pay several people at once."), h("p.lede", "Up to 32 payments from this wallet in one transaction, with one fee. Either every payment goes through or none does. Your wallet signs, and it can't be undone.")];
 export function batchPage(S, A) {
   enterScreen(S);
-  const main = (kids) => ({ top: { on: "transactions" }, main: h("main#main.anim", { tabindex: "-1" }, h("div.wrap", kids)), tab: "transactions", title: "Pay several people" });
-  const back = h("div.btns.mt16", btn("Back to Transactions", { href: "/transactions", cls: "btn-ghost" }));
+  const main = (kids) => ({ top: { on: "transactions" }, main: h("main#main.anim", { tabindex: "-1" }, h("div.wrap", kids)), tab: "transactions", title: tr("Pay several people") });
+  const back = h("div.btns.mt16", btn(tr("Back to Transactions"), { href: "/transactions", cls: "btn-ghost" }));
   const ops = opsOf(S, A);
-  if (ops === undefined) return main(layout(".idflow", HEAD, [h("p.cap", "Reading the 6529 chain…")], []));
+  if (ops === undefined) return main(layout(".idflow", HEAD, [h("p.cap", tr("Reading the 6529 chain…"))], []));
   if (ops === null || ops === "?" || !batchOpen(ops)) {
-    const send = ops === "?" ? back : h("div.btns.mt16", btn("Send", { href: SEND }), btn("Back to Transactions", { href: "/transactions", cls: "btn-ghost" }));
-    return main(layout(".idflow", HEAD, [h("p.cap", ops === "?" ? "This validator didn't answer. Try again in a minute." : "The chain doesn't take payments to several people at once yet. Send to one at a time from Send."), send], []));
+    const send = ops === "?" ? back : h("div.btns.mt16", btn(tr("Send"), { href: SEND }), btn(tr("Back to Transactions"), { href: "/transactions", cls: "btn-ghost" }));
+    return main(layout(".idflow", HEAD, [h("p.cap", ops === "?" ? tr("This validator didn't answer. Try again in a minute.") : tr("The chain doesn't take payments to several people at once yet. Send to one at a time from Send.")), send], []));
   }
   return main(signScreen(S, A, HEAD, () => batchForm(S, A, ops)));
 }
@@ -210,12 +211,12 @@ export function paidBefore(outputs, facts, info, sender, own) {
   const waitingTo = new Set(F && typeof F === "object" ? F.yourWaitingSends.map((x) => x.recipient) : []);
   return outputs.map((x) => {
     if (!x) return null;
-    if (waitingTo.has(x.to)) return { before: true, note: ["ok", "A payment from this wallet already waits for this address."] };
+    if (waitingTo.has(x.to)) return { before: true, note: ["ok", tr("A payment from this wallet already waits for this address.")] };
     if (!own) return { before: F === undefined ? undefined : false, note: null };
     const v = info(x.to);
     if (v === undefined) return { before: undefined, note: null };
-    if (v && typeof v === "object" && Number(v.last_sent) > 0) return { before: true, note: ["ok", `You sent to this address on ${dayDate(Math.floor(Number(v.last_sent) / 86_400_000))}.`] };
-    return { before: false, note: v && typeof v === "object" ? ["dim", "You haven't sent to this address before."] : null };
+    if (v && typeof v === "object" && Number(v.last_sent) > 0) return { before: true, note: ["ok", tr`You sent to this address on ${dayDate(Math.floor(Number(v.last_sent) / 86_400_000))}.`] };
+    return { before: false, note: v && typeof v === "object" ? ["dim", tr("You haven't sent to this address before.")] : null };
   });
 }
 
@@ -233,10 +234,10 @@ const addressLook = (S, A) => (a) => askOnce(S, A, `ba:${lc(a)}`, () => readJson
 // the form.
 function newAddressCard(list, own, name, yes, no) {
   return h("div.card.replacecard", { role: "group", "data-addrcheck": "" },
-    h("p.statehead", icon("alert", "g you"), h("b", list.length === 1 ? "Is this the right address?" : "Are these the right addresses?")),
-    h("p.small", own ? `This wallet hasn't sent to ${list.length === 1 ? "it" : "them"} before. Check every character against where you got ${list.length === 1 ? "it" : "them"}.` : `This page can't see whether this wallet has sent to ${list.length === 1 ? "it" : "them"} before. Check every character against where you got ${list.length === 1 ? "it" : "them"}.`),
-    list.map((x) => [h("p.small.mt12", { "data-pay": "" }, `Payment ${x.at} · ${x.words}`), h("p.mono", { "data-full": "" }, fullAddress(x.to))]),
-    h("div.btns.mt16", btn(`Yes, sign in ${name}`, { on: yes }), btn(list.length === 1 ? "Change it" : "Change them", { cls: "btn-ghost", on: no })));
+    h("p.statehead", icon("alert", "g you"), h("b", list.length === 1 ? tr("Is this the right address?") : tr("Are these the right addresses?"))),
+    h("p.small", own ? tr`This wallet hasn't sent to ${list.length === 1 ? "it" : "them"} before. Check every character against where you got ${list.length === 1 ? "it" : "them"}.` : tr`This page can't see whether this wallet has sent to ${list.length === 1 ? "it" : "them"} before. Check every character against where you got ${list.length === 1 ? "it" : "them"}.`),
+    list.map((x) => [h("p.small.mt12", { "data-pay": "" }, tr`Payment ${x.at} · ${x.words}`), h("p.mono", { "data-full": "" }, fullAddress(x.to))]),
+    h("div.btns.mt16", btn(tr`Yes, sign in ${name}`, { on: yes }), btn(list.length === 1 ? tr("Change it") : tr("Change them"), { cls: "btn-ghost", on: no })));
 }
 
 function batchForm(S, A, ops) {
@@ -261,8 +262,8 @@ function batchForm(S, A, ops) {
   };
   const link = (words, on) => h("button.linkbtn", { type: "button", disabled: busy, onclick: busy ? null : on }, words);
   const rows = f.rows.map((r, i) => h("div.idrow", { "data-row": String(i + 1) },
-    field(`Payment ${i + 1}`, null, textIn(S, A, r, "to", { addr: true, placeholder: "0x… or a handle", label: `Payment ${i + 1}: address or handle` }), noteOf("bad", r.to ? P[`to${i}`] : null)),
-    field("Amount", h("span", cur), textIn(S, A, r, "amount", { numeric: true, placeholder: "0.00", label: `Payment ${i + 1}: amount` }), noteOf("bad", r.amount ? P[`amount${i}`] : null)),
+    field(tr`Payment ${i + 1}`, null, textIn(S, A, r, "to", { addr: true, placeholder: tr("0x… or a handle"), label: tr`Payment ${i + 1}: address or handle` }), noteOf("bad", r.to ? P[`to${i}`] : null)),
+    field(tr("Amount"), h("span", cur), textIn(S, A, r, "amount", { numeric: true, placeholder: "0.00", label: tr`Payment ${i + 1}: amount` }), noteOf("bad", r.amount ? P[`amount${i}`] : null)),
     rowNote(c.outputs[i], i),
     f.rows.length > 1 ? link("Remove", () => { f.rows.splice(i, 1); A.rerender(); }) : null));
   const add = f.rows.length < MAX_OUTPUTS ? link("Add a payment", () => { f.rows.push({ to: "", amount: "" }); A.rerender(); }) : null;
@@ -274,11 +275,11 @@ function batchForm(S, A, ops) {
     A.rerender();
   };
   const paste = f.pasting
-    ? h("div.fld", h("span.fl", h("span.flname", "Paste a list"), h("span", "one payment a line: address or handle, then amount")),
-      h("span.inp", h("textarea.v.mono", { rows: "6", autocomplete: "off", autocapitalize: "off", spellcheck: "false", readonly: busy, placeholder: "0x1234…abcd, 25\n@handle, 120.50", "aria-label": "Paste a list", oninput: (ev) => { f.paste = ev.target.value; } }, f.paste || "")),
+    ? h("div.fld", h("span.fl", h("span.flname", tr("Paste a list")), h("span", tr("one payment a line: address or handle, then amount"))),
+      h("span.inp", h("textarea.v.mono", { rows: "6", autocomplete: "off", autocapitalize: "off", spellcheck: "false", readonly: busy, placeholder: "0x1234…abcd, 25\n@handle, 120.50", "aria-label": tr("Paste a list"), oninput: (ev) => { f.paste = ev.target.value; } }, f.paste || "")),
       f.pasted && f.pasted.length ? h("div.fnote.bad", { "data-pasted": "" }, icon("alert", "g"), h("span", [...f.pasted.map((x) => (x.line ? `Line ${x.line}: ${x.why}` : x.why)), "Nothing was changed."].join(" "))) : null,
-      h("div.btns", btn("Use this list", { cls: "btn-ghost btn-sm", disabled: busy, on: use }),
-        btn("Close", { cls: "btn-quiet btn-sm", disabled: busy, on: () => { f.pasting = false; f.pasted = null; A.rerender(); } })))
+      h("div.btns", btn(tr("Use this list"), { cls: "btn-ghost btn-sm", disabled: busy, on: use }),
+        btn(tr("Close"), { cls: "btn-quiet btn-sm", disabled: busy, on: () => { f.pasting = false; f.pasted = null; A.rerender(); } })))
     : link("Paste a list", () => { f.pasting = true; A.rerender(); });
   const n = c.sorted.length;
   const sum = n ? h("p.idfee", { "data-total": "" }, `${payments(n)}, ${amount(c.total)} ${cur} in all.`) : null;
@@ -300,7 +301,7 @@ function batchForm(S, A, ops) {
     waits.length ? ` ${waits.length} ${waits.length === 1 ? "waits" : "wait"} to be claimed until ${dateOf(last)}, and ${waits.length === 1 ? "comes" : "come"} back to you if not.` : null,
     unknown ? ` ${unknown} may wait to be claimed: this validator didn't say whether ${unknown === 1 ? "that address has" : "those addresses have"} used the 6529 chain.` : null,
   ].filter(Boolean);
-  const what = c.ok ? [`You pay ${people(n)} ${amount(c.total)} ${cur} in all, in one transaction.`, ...lands, " If one can't be paid, none is, and the fee is still charged."] : null;
+  const what = c.ok ? [tr`You pay ${people(n)} ${amount(c.total)} ${cur} in all, in one transaction.`, ...lands, tr(" If one can't be paid, none is, and the fee is still charged.")] : null;
   const tail = (a) => a.slice(-4);
   // the table the wallet's request is read against: while the wallet is
   // open, from the draft it was sent; each payment named as the page has it
@@ -325,5 +326,5 @@ function batchForm(S, A, ops) {
 // Listed only once the node's /ops says the chain runs BATCH_TRANSFER, so
 // the page never offers a screen that can't sign.
 export function batchEntries(has = hasBatchScreen, ops = null) {
-  return has(BATCH_PATH) && batchOpen(ops) ? [{ route: BATCH_PATH, glyph: "out", name: "Pay several people at once", line: "Up to 32 payments from your wallet in one transaction, with one fee. Your wallet signs.", open: true }] : [];
+  return has(BATCH_PATH) && batchOpen(ops) ? [{ route: BATCH_PATH, glyph: "out", name: "Pay several people at once", line: tr("Up to 32 payments from your wallet in one transaction, with one fee. Your wallet signs."), open: true }] : [];
 }

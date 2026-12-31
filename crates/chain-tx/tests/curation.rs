@@ -131,9 +131,9 @@ fn row(network: B32, v: u32) -> Rules {
             assert!(r.apply_params(&p).is_ok(), "rule version {at}'s entry applies");
         }
     }
-    if v == 20 {
+    if v == chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION {
         r.currency_asset = chain_tx::ids::asset_6529();
-        r.min_tx_rule_version = 20;
+        r.min_tx_rule_version = chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
     }
     r
 }
@@ -373,11 +373,11 @@ fn public_post_references() {
     curation::sort_mixed(&mut mixed);
     assert_eq!(mixed, items(&vectors["ordered"]));
     let code = code::CURATION_POST_SET;
-    assert_eq!(versions::FIRST_CHAIN.len(), 19);
+    assert_eq!(versions::FIRST_CHAIN.len(), 20);
     assert!(!versions::dormant(19));
     assert_ne!(versions::definition(18), versions::definition(19));
-    assert_eq!(versions::definition(19), versions::definition(20));
-    assert!(versions::definition(21).is_none());
+    assert_ne!(versions::definition(19), versions::definition(20));
+    assert!(versions::definition(chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION + 1).is_none());
     for version in 1..=18 {
         let row = versions::definition(version).unwrap();
         assert!(!row.runs(code, 1));
@@ -387,7 +387,7 @@ fn public_post_references() {
         assert!(!row.principal_zero_only_ops.contains(&code));
     }
     // The switch inherits the joint declaration. Its test view does not schedule it.
-    for version in [19, 20] {
+    for version in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
         let declared = versions::definition(version).unwrap();
         assert!(declared.runs(code, 1));
         assert!(!declared.runs(code, 2));

@@ -1,6 +1,6 @@
 [package]
 name = "p2p"
-version = "0.31.18"
+version = "0.31.21"
 description = "Validator v1's libp2p host: gossipsub topics, sync protocols, peer scoring, and the built-in Tor client"
 edition.workspace = true
 # arti-client 0.49 needs Rust 1.92 and libp2p 0.57 needs 1.88, above the
@@ -30,6 +30,8 @@ libp2p = { version = "=0.57.0", default-features = false, features = ["tokio", "
 # The port-443 listener's self-signed certificate (src/wss.rs): rcgen at
 # the pin libp2p's QUIC (libp2p-tls) already uses.
 rcgen = { version = "=0.13.2", default-features = false, features = ["crypto", "ring"] }
+# Onion v3 uses SHA3-256 even on clearnet-only builds. Reuse chain-tx's pin.
+tiny-keccak = { version = "=2.0.2", features = ["sha3"] }
 tokio = { version = "=1.54.1", features = ["rt", "macros", "time", "sync"] }
 tracing = "=0.1.44"
 

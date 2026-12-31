@@ -42,9 +42,9 @@ fn profile(version: u32) -> Params {
             r.apply_params(&entry).unwrap()
         }
     }
-    if version == 20 {
+    if version == chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION {
         r.currency_asset = ids::asset_6529();
-        r.min_tx_rule_version = 20;
+        r.min_tx_rule_version = chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
         r.issuance_start_day = 20_810
     }
     assert_eq!(r.joint_19(), version >= 19);
@@ -176,6 +176,7 @@ fn fixture_with_committee(version: u32, n: u8, rotation: bool) -> (Params, State
 fn fixture_path(version: u32, n: u8, rotation: bool, depth: u32) -> (Params, State, B32, Vec<u8>) {
     assert!(depth <= wire::MAX_PATH);
     let p = profile(version);
+    assert!(p.rules.accepts_op(wire::CODE, 1), "missing reviewer operation under rule {version}");
     let mut s = State::new();
     for who in [ID, FOUNDER, RECIPIENT, PAYER, FILER, RUNNER] {
         actor(&mut s, who)
@@ -304,7 +305,7 @@ fn now(p: &Params) -> u64 {
 
 #[test]
 fn sampled_breach_is_scoped_and_does_not_reverse_the_payment() {
-    for version in [19, 20] {
+    for version in 19..=chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION {
         let (p, mut s, d, q) = fixture(version, 11);
         let a = open(&mut s, &p, d, &q, wire::WAKE, [30; 32]);
         assert_eq!((a.eligible, a.scan, a.balance), (11, 11, 2 * MAX));
@@ -471,7 +472,7 @@ fn charged(s: &mut State, p: &Params, t: u64, tx: &SignedTx, expected: u16) -> B
 
 #[test]
 fn signed_request_and_file_use_only_the_explicit_wallet_fees() {
-    for v in [19, 20] {
+    for v in 19..=chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION {
         let (p, mut s, d, q) = fixture(v, 11);
         let (_, mut replay, _, _) = fixture(v, 11);
         for who in [PAYER, FILER] {
@@ -664,7 +665,7 @@ fn charge_from(s: &mut State, p: &Params, who: B32, body: Value, t: u64, expecte
 
 #[test]
 fn signed_roster_and_revoke_and_exhaustion_preserve_ordinary_fees() {
-    for v in [19, 20] {
+    for v in 19..=chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION {
         let (p, mut s, d, q) = fixture(v, 9);
         let volunteer = [20; 32];
         for who in [PAYER, FILER, volunteer] {
@@ -698,13 +699,15 @@ fn signed_roster_and_revoke_and_exhaustion_preserve_ordinary_fees() {
 
 #[test]
 fn signed_three_sources_verify_target_and_roll_back_bad_reviewer_signatures() {
-    for v in [19, 20] {
+    for v in 19..=chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION {
         let (p, mut s, d, q) = fixture(v, 8);
         for who in [PAYER, FILER] {
             seed_fee(&mut s, &p, &who)
         }
         let mut t = NOW;
         let mut prior = ZERO32;
+        let watch = KeyBuilder::new(WATCH).b32(&ID).build();
+        let mut expiry = None;
         for (source, verdict) in
             [(wire::WAKE, wire::APPROVE), (wire::RECHECK, wire::REJECT), (wire::PLANT, wire::APPROVE)]
         {
@@ -728,10 +731,21 @@ fn signed_three_sources_verify_target_and_roll_back_bad_reviewer_signatures() {
                     assert!(!pool_bar(&s, &ID, &m.who))
                 }
             }
+            // A refused filing must not start or extend the period.
+            assert_eq!(read(&s, &watch).unwrap(), expiry);
             charge_from(&mut s, &p, FILER, proof.clone(), t, codes::OK);
+            if source != wire::WAKE && v >= 20 {
+                let end = t + 30 * DAY;
+                expiry = Some(end.to_be_bytes().to_vec());
+                assert_eq!(audit_limits(&s, &ID, end - 1, 100, 51).unwrap(), (200, 25));
+                assert_eq!(audit_limits(&s, &ID, end, 100, 51).unwrap(), (100, 51));
+            }
+            assert_eq!(read(&s, &watch).unwrap(), expiry);
+            assert_eq!(read(&s, &KeyBuilder::new(WATCH).b32(&[9; 32]).build()).unwrap(), None);
             assert_eq!(Consent::load(&s, &f).unwrap().status, DONE);
             assert_eq!(read(&s, &outcome(&f, source)).unwrap().unwrap()[0], verdict);
-            charge_from(&mut s, &p, FILER, proof, t, codes::ALREADY_EXISTS);
+            charge_from(&mut s, &p, FILER, proof, t + 1, codes::ALREADY_EXISTS);
+            assert_eq!(read(&s, &watch).unwrap(), expiry);
             assert!(!pool_bar(&s, &ID, &RUNNER));
             match source {
                 wire::WAKE => {
@@ -937,7 +951,7 @@ fn prior_approval_wallet_remains_related_after_a_change_of_owner() {
 #[test]
 fn each_review_type_accepts_a_full_inclusion_path_and_only_its_own_paid_pages() {
     const BUYER: B32 = [99; 32];
-    for version in [19, 20] {
+    for version in 19..=chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION {
         let (p, mut s, d, q) = fixture_path(version, 17, true, wire::MAX_PATH);
         assert_eq!(q.len(), 174 + 32 * wire::MAX_PATH as usize);
         actor(&mut s, BUYER);
@@ -990,7 +1004,7 @@ fn maximum_path_is_admissible_at_the_quoted_work_but_not_one_unit_lower() {
         codes::Reject,
         work::{admission_bound_for_header, Stored},
     };
-    for version in [19, 20] {
+    for version in 19..=chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION {
         let (p, mut s, d, q) = fixture_path(version, 16, true, wire::MAX_PATH);
         for who in [PAYER, FILER] {
             seed_fee(&mut s, &p, &who)

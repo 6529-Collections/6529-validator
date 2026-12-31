@@ -415,6 +415,81 @@ test("History's alert rows: a newer release and an unsafe one, with automatic up
   assert.match(P.alertText(unsafe, S({ on: false, state: "OFF" }, { newer: true, u })), /Nothing installs by itself\.$/);
 });
 
+test("An AppImage needs a restart even after the validator has replaced the file", () => {
+  const file = { ...FILE, name: "6529-Validator-0.1.0-rc.15-x86_64.AppImage" };
+  const u = { install: "appimage", install_file: file, files: [file], state: "URGENT", severity: "urgent" };
+  const waiting = S({ state: "WAITING" }, { setup: { ...SETUP, os: "linux", device: "Laptop" }, newer: true, u });
+  const row = textOf(all(P.settings(waiting, actions(), "").main, "#update-auto")[0]);
+  assert.match(row, /replaces the AppImage/);
+  assert.doesNotMatch(row, /goes back/);
+  assert.match(textOf(E.topic(waiting, actions(), "privacy").main), /stop the validator between votes and reopen the file/);
+  assert.equal(V.urgentUpdate(waiting), true);
+  assert.equal(V.autoHandles(waiting), false);
+  const A = actions();
+  const before = P.update(waiting, A);
+  assert.match(words(before), /stop the validator between votes and reopen the AppImage/);
+  assert.doesNotMatch(words(before), /install it at once|sudo apt/);
+  all(before.main, "button").find((b) => textOf(b) === "Download now").click();
+  assert.deepEqual(A.calls[0], ["control", { command: "download_update" }]);
+  const download = { ...file, state: "DOWNLOADING", version: "0.1.0-rc.15", done_bytes: file.size / 2 };
+  const during = P.update(S({ state: "DOWNLOADING" }, { newer: true, u: { ...u, download } }), actions());
+  const progress = all(during.main, "div").find((el) => el.getAttribute("role") === "progressbar");
+  assert.equal(progress.getAttribute("aria-valuenow"), "50");
+  assert.equal(progress.getAttribute("aria-valuetext"), "28 MB of 55 MB");
+  const waiting_for = "0.1.0-rc.15 is ready. Stop the validator when it is safe, then reopen this AppImage.";
+  for (const on of [true, false]) {
+    const changed = S({ state: "READY", on, waiting_for }, { newer: true, u: { ...u, check: on, install_file: null } });
+    assert.equal(V.updateStep(changed), waiting_for);
+    const after = words(P.update(changed, actions()));
+    assert.ok(after.includes(waiting_for));
+    assert.doesNotMatch(after, /Remove the download|Download now|Restart this computer/);
+  }
+  const off = S({ state: "OFF", on: false }, { newer: true, u });
+  const manual = words(P.update(off, actions()));
+  assert.match(manual, /Get it on 6529\.io/);
+  assert.doesNotMatch(manual, /Download now|Update now|install it at once/);
+  const warning = "Do not reopen this AppImage until 0.1.0-rc.15 has been replaced.";
+  const blocked = "Check for updates and get the current release from the download page.";
+  const withdrawn = S({ state: "BLOCKED", on: false, blocked }, { u: { install: "appimage", check: false, warning } });
+  assert.equal(V.imageWarning(withdrawn).getAttribute("role"), "alert");
+  assert.ok(textOf(V.imageWarning(withdrawn)).includes(warning));
+  assert.equal(V.imageWarning(waiting), null);
+  const stopped = words(P.update(withdrawn, actions()));
+  assert.ok(stopped.includes(blocked));
+  assert.ok(stopped.includes(warning));
+  const replacement = S({ state: "WAITING" }, { newer: true, u: { ...u, latest: "0.1.0-rc.16", warning } });
+  const next = words(P.update(replacement, actions()));
+  assert.ok(next.includes(warning));
+  assert.match(next, /Download now/);
+  assert.doesNotMatch(next, /0\.1\.0-rc\.15 is ready/);
+});
+
+test("An AppImage warning stays visible but only alerts when it appears or changes", (t) => {
+  const root = L.h("div");
+  t.mock.method(document, "getElementById", (id) => root.querySelector(`#${id}`));
+  const warning = "Do not reopen this AppImage until 0.1.0-rc.15 has been replaced.";
+  // As in draw(), build the next page before replacing the current one.
+  const draw = (message, onUpdate = false) => {
+    const s = S({ state: "BLOCKED", on: false }, { u: { install: "appimage", check: false, warning: message } });
+    const banner = onUpdate ? P.update(s, actions()).banner : V.imageWarning(s);
+    L.clear(root);
+    if (banner) root.appendChild(banner);
+    return banner;
+  };
+  assert.equal(draw(warning).getAttribute("role"), "alert");
+  for (const onUpdate of [false, true, true, false]) {
+    const banner = draw(warning, onUpdate);
+    assert.ok(textOf(banner).includes(warning));
+    assert.equal(banner.getAttribute("role"), null);
+    assert.equal(all(banner, "a").length, onUpdate ? 0 : 1);
+  }
+  const changed = warning.replace("rc.15", "rc.16");
+  assert.equal(draw(changed, true).getAttribute("role"), "alert");
+  assert.equal(draw(changed).getAttribute("role"), null);
+  assert.equal(draw(null), null);
+  assert.equal(draw(changed).getAttribute("role"), "alert");
+});
+
 test("Installing: nothing to press beside the updater; ready: the manual install says now", () => {
   const ready = { state: "READY", name: FILE.name, size: FILE.size, sha256: FILE.sha256, version: "0.1.0-rc.15", path: `/x/${FILE.name}`, started_unix: NOW - 60, finished_unix: NOW - 30, error: null, superseded: false };
   const inst = P.update(S({ state: "INSTALLING" }, { newer: true, u: { download: ready } }), actions());
@@ -424,6 +499,10 @@ test("Installing: nothing to press beside the updater; ready: the manual install
   assert.match(browser, /It installs once the day's vote is sent\. .*Open the 6529 Validator app on this computer to install it now\./);
   const deb = words(P.update(S({ state: "READY" }, { newer: true, u: { download: ready, install: "deb" } }), actions()));
   assert.match(deb, /To install it now, run this in a terminal:/);
+  const image = (on) => words(P.update(S({ on, state: on ? "READY" : "OFF" }, { newer: true, u: { download: ready, install: "appimage" } }), actions()));
+  assert.match(image(true), /Keep the validator running until it replaces the AppImage/);
+  assert.match(image(false), /Turn on both update settings/);
+  assert.doesNotMatch(image(true), /sudo apt|Open the 6529 Validator app/);
   // Off: as before.
   assert.match(words(P.update(S({ on: false, state: "OFF" }, { newer: true, u: { download: ready } }), actions())), /Open the 6529 Validator app on this computer to install it\./);
   // An unsafe release whose fix installs by itself: its headline, the

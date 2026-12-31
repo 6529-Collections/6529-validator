@@ -1,3 +1,4 @@
+import { tr } from "./language.js";
 // The identity page's Wallets and money section (Sat 5 Dec 2026): the
 // total across the identity's wallets, then each wallet with its balance,
 // what it holds and its roles; on your own identity also which wallets
@@ -97,12 +98,12 @@ export const W = {
   comingAdd: "Add $fake6529 to a wallet yourself, without asking someone to send it",
   home: "Open this wallet",
   claim: (amt, cur, a) => `Claim ${amt} ${cur} into ${a}`,
-  claimHow: (amt, cur, a) => `${amt} ${cur} waits for ${a}. To claim it, use it on this computer first.`,
+  claimHow: (amt, cur, a) => tr`${amt} ${cur} waits for ${a}. To claim it, use it on this computer first.`,
   use: "Use it on this computer",
   dailyLimit: "Change the daily limit",
   add: "Add a wallet",
   addApp: "A wallet app in my browser",
-  comingNew: (name) => `Make a new wallet on this computer and add it to ${name} in one step`,
+  comingNew: (name) => tr`Make a new wallet on this computer and add it to ${name} in one step`,
   noPhone: "A wallet on your phone can't connect here.",
   comingRemove: "Remove a wallet",
   chooseSeat: "Choose which wallet stands for your identity",
@@ -111,7 +112,7 @@ export const W = {
   comingRemoveOther: "Remove another wallet from your identity",
   lost: "Recover a wallet",
   lostFind: "I made a wallet on this computer before",
-  lostFindWhy: (pf) => (pf === "other" ? "finds it on this computer" : `finds it with ${helloName(pf)}`),
+  lostFindWhy: (pf) => (pf === "other" ? "finds it on this computer" : tr`finds it with ${helloName(pf)}`),
   lostBroken: "My computer is lost or broken",
   lostBrokenWhy: "use your recovery code",
   lostHelp: "Someone asked me to help them back in",
@@ -124,7 +125,7 @@ export const W = {
   useAsk: "Which wallet app has it?",
   useNone: "A wallet on your phone can't connect to this page. Use a wallet app in your browser.",
   useNotHere: "Not in any wallet app here?",
-  useOk: (app) => `${app} has it. This computer can use it now.`,
+  useOk: (app) => tr`${app} has it. This computer can use it now.`,
   useOther: (app, got, want) => `${app} is on ${got}, which isn't this wallet. Switch ${app} to ${want}.`,
   useNo: (app) => `${app} didn't connect. Nothing changed.`,
   close: "Close",
@@ -309,33 +310,33 @@ function championPanel(ctx, data) {
   if (id?.champion !== true && id?.championFounder !== true) return null;
   const { p, at, after } = championView(ctx);
   const cur = curOf(ctx);
-  const problem = (wait) => h("p.small.m0", { role: "status" }, wait ? "Reading Champion records..." : "Champion records unavailable. Check again before sending.");
+  const problem = (wait) => h("p.small.m0", { role: "status" }, wait ? tr("Reading Champion records...") : tr("Champion records unavailable. Check again before sending."));
   if (!principal(p) || !same(p, id.principalId)) return problem(false);
   const move = (label, target, cursor = null) => btn(label, { cls: "btn-ghost btn-sm", on: () => {
     championViews.set(ctx.S, { p, at: target, after: cursor });
     ctx.rerender();
   } });
   const valid = (a) => sameChampionView(ctx, data, a);
-  const block = (a) => h("p.cap.m0", `${at === "head" ? "Latest" : "Finalized"} block ${a.read.height}`);
+  const block = (a) => h("p.cap.m0", tr`${at === "head" ? "Latest" : "Finalized"} block ${a.read.height}`);
   const status = (s) => !s ? problem(false) : h("div",
-    h("p.small.m0", [s.paused && "Paused", s.frozen && "Frozen", !s.paused && !s.frozen && "Neither paused nor frozen"].filter(Boolean).join(" Â· ")),
-    h("p.small.m0", `${exactMoney(s.capLeftToday)} of ${exactMoney(s.dailyOutCap)} ${cur} left under the daily limit, fees included. The day starts at midnight UTC.`));
+    h("p.small.m0", [s.paused && tr("Paused"), s.frozen && tr("Frozen"), !s.paused && !s.frozen && tr("Neither paused nor frozen")].filter(Boolean).join(" · ")),
+    h("p.small.m0", tr`${exactMoney(s.capLeftToday)} of ${exactMoney(s.dailyOutCap)} ${cur} left under the daily limit, fees included. The day starts at midnight UTC.`));
   const children = [];
   if (id.champion === true) {
     const a = data.championLevel;
-    children.push(h("h3.m0", "Champion wallet"));
+    children.push(h("h3.m0", tr("Champion wallet")));
     if (oneWallet(id)) {
       const w = lc(id.wallets[0]);
       children.push(h("a.mono", { href: accountPath(w), "data-nav": "" }, w),
-        h("p.small.m0", "Only this wallet can record a knowledge store for this Champion. The record identifies the contents. It does not install a key."));
+        h("p.small.m0", tr("Only this wallet can record a knowledge store for this Champion. The record identifies the contents. It does not install a key.")));
       if (valid(a)) children.push(block(a), status(championStatus(a.data, p)));
       else children.push(problem(a === undefined));
     } else children.push(problem(false));
   }
   if (id.championFounder === true) {
     const a = data[`championList:${p}:${at}:${after ?? "first"}`];
-    children.push(h("h3.m0", "Champions founded by this identity"),
-      h("p.small.m0", "A wallet linked to the founder signs to create a Champion with its consent, change its charter or daily limit, pause it or resume it. A grant cannot authorize these changes."));
+    children.push(h("h3.m0", tr("Champions founded by this identity")),
+      h("p.small.m0", tr("A wallet linked to the founder signs to create a Champion with its consent, change its charter or daily limit, pause it or resume it. A grant cannot authorize these changes.")));
     if (valid(a) && Array.isArray(a.data)) {
       children.push(block(a));
       for (const row of a.data) {
@@ -351,12 +352,12 @@ function championPanel(ctx, data) {
         const w = lc(who.wallets[0]);
         children.push(h("div.idw-row",
           h("a", { href: `/identity/${lc(target)}`, "data-nav": "" }, who.handle || target),
-          h("p.small.m0", "Wallet ", h("a.mono", { href: accountPath(w), "data-nav": "" }, w)),
-          h("p.cap.m0", `Charter fingerprint ${row.charterHash}`),
+          h("p.small.m0", tr("Wallet "), h("a.mono", { href: accountPath(w), "data-nav": "" }, w)),
+          h("p.cap.m0", tr`Charter fingerprint ${row.charterHash}`),
           s && s.paused === row.paused && s.dailyOutCap === row.dailyOutCap ? status(s)
-            : h("p.small.m0", `${row.paused ? "Paused" : "Pause off"}. Daily limit ${exactMoney(row.dailyOutCap)} ${cur}. Freeze and remaining limit unavailable.`)));
+            : h("p.small.m0", `${row.paused ? "Paused" : tr("Pause off")}. Daily limit ${exactMoney(row.dailyOutCap)} ${cur}. Freeze and remaining limit unavailable.`)));
       }
-      if (!a.data.length) children.push(h("p.small.m0", "No Champions on this page."));
+      if (!a.data.length) children.push(h("p.small.m0", tr("No Champions on this page.")));
       if (a.next != null) {
         const next = a.next;
         const ok = typeof next === "string" && /^(0|[1-9]\d{0,9})$/.test(next) && Number(next) <= 4294967295 && (after === null || Number(next) > Number(after));
@@ -365,8 +366,8 @@ function championPanel(ctx, data) {
     } else children.push(problem(a === undefined));
     if (after !== null) children.push(move("First page", at));
   }
-  return h("section.idw-guard.idw-champions", { "aria-label": "Champion records" }, children,
-    h("p.cap.m0", "Limits are not balances. Latest blocks can change. A pending request is not a confirmed change. Send opens a separate review. These records do not authorize a payment. This page cannot sign Champion changes, release keys or send key lists."),
+  return h("section.idw-guard.idw-champions", { "aria-label": tr("Champion records") }, children,
+    h("p.cap.m0", tr("Limits are not balances. Latest blocks can change. A pending request is not a confirmed change. Send opens a separate review. These records do not authorize a payment. This page cannot sign Champion changes, release keys or send key lists.")),
     move(at === "head" ? "Show finalized records" : "Show latest records", at === "head" ? "finalized" : "head"));
 }
 
@@ -587,7 +588,7 @@ export function render(ctx, data = {}) {
   const foot = own ? h("div.idw-foot",
     !full && id.champion !== true ? h("details.idw-add", h("summary.btn.btn-ghost.btn-sm", icon("plus", ""), h("span", W.add)),
       h("div.idw-choices", btn(W.addApp, { href: addHref(ctx.S), cls: "btn-ghost btn-sm" }), h("p.cap.m0", W.noPhone), coming(W.comingNew(id.handle || W.noName.toLowerCase())))) : null,
-    id.champion === true ? h("p.cap.m0", "A Champion keeps a single wallet.") : coming(W.comingAdd),
+    id.champion === true ? h("p.cap.m0", tr("A Champion keeps a single wallet.")) : coming(W.comingAdd),
     ws.length < 2 ? h("p.cap.m0", W.lastWallet)
       : ctx.S && rulesInForce(ctx.S) ? h("p.cap.m0", `${W.rulesRemove} `, h("a", { href: "/identity/rules/remove", "data-nav": "" }, W.comingRemove))
         : coming(W.comingRemoveOther),
@@ -601,7 +602,7 @@ export function render(ctx, data = {}) {
     h("div.idw-head", headLine),
     capLine, leftLine, winLine,
     championPanel(ctx, data),
-    h("ul.idw-list", { "aria-label": "Wallets" }, rows),
+    h("ul.idw-list", { "aria-label": tr("Wallets") }, rows),
     coming(W.comingMemes), coming(W.comingNames),
     // the wallet that stands for your identity, chosen with signing rules (rule
     // version 12, in force or scheduled); the page that signs it isn't built yet
@@ -611,5 +612,5 @@ export function render(ctx, data = {}) {
 
 // An item the chain doesn't carry yet (the page's shared row).
 function coming(label) {
-  return h("div.idp-coming", h("span", label), h("span.idp-tag", "Coming"));
+  return h("div.idp-coming", h("span", label), h("span.idp-tag", tr("Coming")));
 }

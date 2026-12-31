@@ -25,10 +25,10 @@ fn profile(version: u32) -> Params {
             rules.apply_params(&values).unwrap();
         }
     }
-    if version == 20 {
+    if version == chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION {
         rules.currency_asset = ids::asset_6529();
         rules.issuance_start_day = 20_810;
-        rules.min_tx_rule_version = 20;
+        rules.min_tx_rule_version = chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
     }
     Params::new(rules)
 }
@@ -126,7 +126,7 @@ fn refuse<T>(result: Result<T, Fail>, code: u16) {
 
 #[test]
 fn joint_registrations_activate_together_on_the_day_boundary() {
-    for version in [19, 20] {
+    for version in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
         let p = profile(version);
         let s = setup(&p, ch::RUNNER);
         assert!(!enrolled(&s, &ID, &FIRST, ch::RUNNER, DAY - 1).unwrap());
@@ -215,7 +215,7 @@ fn bond_status_minimum_and_suspension_rechecked_at_delivery() {
 
 #[test]
 fn key_replacement_cannot_inherit_a_previous_verdict() {
-    let p = profile(20);
+    let p = profile(chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION);
     let mut s = setup(&p, ch::RUNNER);
     let env = at(&p, NOW);
     let pair = inspect(&s, &env, &ID, &payment(), 0, 0).unwrap();
@@ -226,7 +226,7 @@ fn key_replacement_cannot_inherit_a_previous_verdict() {
 
 #[test]
 fn grant_index_and_key_lifetime_must_still_match_at_delivery() {
-    let p = profile(20);
+    let p = profile(chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION);
     let s = setup(&p, ch::RUNNER);
     let env = at(&p, NOW);
     let pair = inspect(&s, &env, &ID, &payment(), 0, 0).unwrap();
@@ -311,7 +311,7 @@ fn no_signature_or_different_action_never_completes_a_review() {
 fn trusted_runner_has_no_reviewer_reads_or_writes_and_keeps_all_permissions() {
     use chain_state::{state::Recorder, Overlay};
     use chain_tx::testing::SessionKey;
-    for version in [19, 20] {
+    for version in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
         let p = profile(version);
         let mut state = setup(&p, ch::RUNNER);
         let key = SessionKey::from_seed(b"synthetic runner");
@@ -405,7 +405,7 @@ fn a_prior_finding_never_enables_the_legacy_auditor_or_a_mandatory_retest() {
         Overlay,
     };
     use chain_tx::testing::SessionKey;
-    for version in [19, 20] {
+    for version in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
         let p = profile(version);
         let mut s = setup(&p, ch::RUNNER);
         let sk = SessionKey::from_seed(b"ordinary trusted runner");
@@ -456,7 +456,7 @@ fn a_signed_trial_commitment_cannot_open_an_audit_on_either_live_profile() {
     use chain_state::state::Recorder;
     use chain_tx::{ai_audit, envelope::SignedTx, sig::Native, testing::Wallet};
     let signer = Wallet::from_seed(b"preview commitment");
-    for version in [19, 20] {
+    for version in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
         let p = profile(version);
         let mut cid = vec![1, 0x55, 0x12, 32];
         cid.extend([9; 32]);

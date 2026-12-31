@@ -401,6 +401,77 @@ impl<'a> Reading<'a> {
 /// A query the local API runs on the driver thread.
 pub type Query = Box<dyn FnOnce(&Reading<'_>) + Send>;
 
+/// A local checkpoint read. A missing record or a store error leaves the
+/// caller with no bytes. Never substitute a record from an earlier pass.
+pub type FinalizedReply = Box<dyn FnOnce(Option<Vec<u8>>) + Send>;
+
+pub type EvidenceReply = Box<dyn FnOnce(Option<super::evidence::Page>) + Send>;
+
+pub type SnapshotReply = Box<dyn FnOnce(Result<super::evidence::Snapshot, super::evidence::SnapshotError>) + Send>;
+
+/// Capture one ancestry in a pass. The local API holds its admission
+/// permit through the reply, including after a caller disconnects.
+pub fn snapshot_command<S: Store + Send + 'static>(
+    read: Arc<ChainRead>,
+    request: super::evidence::SnapshotRequest,
+    reply: SnapshotReply,
+) -> Command<Engine<S, Peer>> {
+    use super::evidence::SnapshotError::Unavailable;
+    use crate::engine::history::export::Plan;
+    let expires = std::time::Instant::now() + std::time::Duration::from_secs(2);
+    Box::new(move |cx: &mut Cx<'_, Engine<S, Peer>>| {
+        if std::panic::catch_unwind(AssertUnwindSafe(|| {
+            let plan = match Plan::capture(cx.chain, &read, request, expires) {
+                Ok(plan) => plan,
+                Err(e) => return reply(Err(e)),
+            };
+            // No join on the driver. Failure to start drops the reply
+            // channel. A stale or incomplete read never returns bytes.
+            let _ = std::thread::Builder::new().name("chain-history-read".into()).spawn(move || {
+                let result = std::panic::catch_unwind(AssertUnwindSafe(|| plan.finish())).unwrap_or(Err(Unavailable));
+                reply(result);
+            });
+        }))
+        .is_err()
+        {
+            QUERY_PANICS.fetch_add(1, Ordering::Relaxed);
+        }
+    })
+}
+
+/// Read the checkpoint and selected ancestry within a single pass.
+pub fn evidence_command<S: Store + Send + 'static>(
+    read: Arc<ChainRead>,
+    from: u64,
+    limit: u64,
+    reply: EvidenceReply,
+) -> Command<Engine<S, Peer>> {
+    let expires = std::time::Instant::now() + std::time::Duration::from_secs(2);
+    Box::new(move |cx: &mut Cx<'_, Engine<S, Peer>>| {
+        if std::panic::catch_unwind(AssertUnwindSafe(|| {
+            reply(super::evidence::page(cx.chain, &read, from, limit, expires));
+        }))
+        .is_err()
+        {
+            QUERY_PANICS.fetch_add(1, Ordering::Relaxed);
+        }
+    })
+}
+
+/// Read at most one block in the API step of a driver pass. As with
+/// [`command`], a failed reader cannot stop the driver.
+pub fn finalized_record_command<S: Store + Send + 'static>(reply: FinalizedReply) -> Command<Engine<S, Peer>> {
+    Box::new(move |cx: &mut Cx<'_, Engine<S, Peer>>| {
+        if std::panic::catch_unwind(AssertUnwindSafe(|| {
+            reply(cx.chain.finalized_record().ok().flatten().map(|r| r.encode()));
+        }))
+        .is_err()
+        {
+            QUERY_PANICS.fetch_add(1, Ordering::Relaxed);
+        }
+    })
+}
+
 /// Where an own transaction's verdict goes: the pool's, or `None` with no
 /// pool wired.
 pub type OwnReply = Box<dyn FnOnce(Option<Result<Added, Refused>>) + Send>;

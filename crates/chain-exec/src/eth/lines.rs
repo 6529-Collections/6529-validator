@@ -19,6 +19,7 @@ use chain_state::state::{StateView, StateWrite};
 use chain_tx::codes::{self, Reject};
 use chain_tx::eth_input::no_events;
 use chain_tx::eth_lines::{self as el, state, EthLineParam, EthLineRole};
+use chain_tx::r19_bridge::registered_mirrors;
 use chain_tx::rules::Rules;
 use chain_tx::schedule::Schedule;
 
@@ -166,7 +167,7 @@ pub fn opens_at(sched: &Schedule, x: u64) -> Result<bool, ExecError> {
 pub struct Listed {
     /// Each line an entry set, with what became of it.
     pub lines: Vec<(u16, &'static str)>,
-    /// The work, outside the budget: 7,400 a line.
+    /// The work outside the budget, including outstanding register and mirror ends.
     pub work: u64,
 }
 
@@ -179,6 +180,7 @@ pub struct Listed {
 /// address to one line, so a listing never meets another line's account.
 pub fn activate_at(s: &mut dyn StateWrite, sched: &Schedule, x: u64, now_ms: u64) -> Result<Listed, ExecError> {
     let mut out = Listed::default();
+    let actual = sched.slot_start_ms(x) == Some(now_ms);
     for (i, e) in sched.entries().iter().enumerate().skip(1) {
         if e.activation_slot != x {
             continue;
@@ -192,16 +194,17 @@ pub fn activate_at(s: &mut dyn StateWrite, sched: &Schedule, x: u64, now_ms: u64
                 continue;
             };
             let p = rules.eth_line_params[usize::from(n - 1)];
-            let what = set_line(s, rules, n, &p, now_ms)?;
+            let what = set_line_with_work(s, rules, n, &p, now_ms, actual, &mut out.work)?;
             if what != "unset" {
                 out.work = out.work.saturating_add(chain_tx::work::bridge::LISTING_READS * rules.prices().read());
                 out.lines.push((n, what));
             }
         }
     }
-    if sched.slot_start_ms(x) == Some(now_ms) {
+    if actual {
         if let Some(r) = sched.rules_at(x) {
             finish_registers(s, r, now_ms, &mut out)?;
+            finish_mirrors(s, r, &mut out)?;
         }
     }
     Ok(out)
@@ -213,16 +216,18 @@ pub(crate) fn finish_registers(
     now_ms: u64,
     out: &mut Listed,
 ) -> Result<(), ExecError> {
-    use crate::handlers::r19_bridge::{clear_held, ending, held_registers};
-    if !matches!(r.version, 19 | 20) || !r.runs(0x010c, 2) {
+    use crate::handlers::r19_bridge::RegisterBook;
+    if !matches!(r.joint_version(), 19 | 20) || !r.runs(0x010c, 2) {
         return Ok(());
     }
     let now = now_ms / 1000;
     let read = r.prices().read();
     out.work = out.work.saturating_add(read);
-    for i in ending_lines(held_registers(s)?) {
+    let book = RegisterBook::new(r);
+    let held = book.held(s)?;
+    for i in ending_lines(held) {
         out.work = out.work.saturating_add(read);
-        if ending(s, i)?.is_none_or(|due| now < due) {
+        if book.indexed(s, i, held)?.is_none_or(|due| now < due) {
             continue;
         }
         let mut l = line(s, i)?.ok_or(invariant("held register is absent"))?;
@@ -234,7 +239,8 @@ pub(crate) fn finish_registers(
         l.end_time = now.max(last).saturating_add(el::REGISTER_END_LAG_SEC);
         typed::put(s, &keys::eth_line(i), &l)?;
         set_ending(s, i, true)?;
-        clear_held(s, i)?;
+        let current = book.held(s)?;
+        book.update(s, i, current, None)?;
         out.work = out.work.saturating_add(4 * read);
         out.lines.push((i, "register ended"));
     }
@@ -248,6 +254,18 @@ pub fn set_line(
     i: u16,
     p: &EthLineParam,
     now_ms: u64,
+) -> Result<&'static str, ExecError> {
+    set_line_with_work(s, rules, i, p, now_ms, true, &mut 0)
+}
+
+fn set_line_with_work(
+    s: &mut dyn StateWrite,
+    rules: &Rules,
+    i: u16,
+    p: &EthLineParam,
+    now_ms: u64,
+    actual: bool,
+    work: &mut u64,
 ) -> Result<&'static str, ExecError> {
     let k = keys::eth_line(i);
     if !records::exists(&*s, &k)? {
@@ -271,7 +289,7 @@ pub fn set_line(
         typed::put(s, &k, &l)?;
         typed::put(s, &of, &EthLineOf { line: i })?;
         if p.last_block != 0 {
-            return end_by_entry(s, rules, i, p.last_block);
+            return end_line(s, rules, i, p.last_block, l, work);
         }
         return Ok("listed");
     }
@@ -280,7 +298,12 @@ pub fn set_line(
     l.share = p.share;
     typed::put(s, &k, &l)?;
     if p.last_block != 0 {
-        return end_by_entry(s, rules, i, p.last_block);
+        // A skipped entry and the block that crosses it share one
+        // custody check. The block still sees the immutable lastBlock.
+        if !actual && l.state == state::LIVE && l.role == EthLineRole::NFT_MIRROR && registered_mirrors(rules) {
+            return Ok("mirror end at the next block");
+        }
+        return end_line(s, rules, i, p.last_block, l, work);
     }
     Ok("rank and share")
 }
@@ -288,12 +311,24 @@ pub fn set_line(
 /// An end by entry at `lastBlock` E (the section's "Ends by entry"): a
 /// LISTED line drains at once (`doneNumber` and `doneTimestamp` 0); a LIVE
 /// register, or a LIVE line of role 4 or 5 whose account a bridge line not
-/// RETIRED relies on, stays; any other LIVE line ends at
+/// RETIRED relies on, stays. A LIVE mirror also stays while copies on
+/// that mirror need it. Any other LIVE line ends at
 /// `min(max(E, T), T + 2,628,000) + 1`, its `ending` bit set; an ENDED or
 /// DRAINED line keeps its end.
 pub fn end_by_entry(s: &mut dyn StateWrite, rules: &Rules, i: u16, e: u64) -> Result<&'static str, ExecError> {
+    let l = typed::get_present::<EthLine, _>(&*s, &keys::eth_line(i), "an end of a line with no record")?;
+    end_line(s, rules, i, e, l, &mut 0)
+}
+
+fn end_line(
+    s: &mut dyn StateWrite,
+    rules: &Rules,
+    i: u16,
+    e: u64,
+    mut l: EthLine,
+    work: &mut u64,
+) -> Result<&'static str, ExecError> {
     let k = keys::eth_line(i);
-    let mut l = typed::get_present::<EthLine, _>(&*s, &k, "an end of a line with no record")?;
     match l.state {
         state::LISTED => {
             l.state = state::DRAINED;
@@ -306,7 +341,14 @@ pub fn end_by_entry(s: &mut dyn StateWrite, rules: &Rules, i: u16, e: u64) -> Re
     if l.role == EthLineRole::CONSUMPTION_REGISTER {
         return Ok("nothing: a live register");
     }
-    if crate::bridge::bridge_in_use(&*s, &l.account)? {
+    if l.role == EthLineRole::NFT_MIRROR && registered_mirrors(rules) {
+        *work = work.saturating_add(2 * rules.prices().read());
+        if crate::handlers::r19_bridge::nft::in_force(s, &l.account)? {
+            return Ok("held: copies on this mirror");
+        }
+        // Ending reads the current top and the delivery's ending mask.
+        *work = work.saturating_add(2 * rules.prices().read());
+    } else if crate::bridge::bridge_in_use(&*s, &l.account)? {
         return Ok("nothing: a bridge line's contract");
     }
     let t = top(&*s, rules)?;
@@ -315,6 +357,35 @@ pub fn end_by_entry(s: &mut dyn StateWrite, rules: &Rules, i: u16, e: u64) -> Re
     typed::put(s, &k, &l)?;
     set_ending(s, i, true)?;
     Ok("ended")
+}
+
+/// A line keeps its address, role, code hash and first nonzero lastBlock
+/// through every later entry. A LIVE mirror with that setting therefore
+/// has an outstanding end. Re-read just those lines on actual blocks.
+fn finish_mirrors(s: &mut dyn StateWrite, r: &Rules, out: &mut Listed) -> Result<(), ExecError> {
+    if !registered_mirrors(r) {
+        return Ok(());
+    }
+    let read = r.prices().read();
+    for (offset, p) in r.eth_line_params.iter().enumerate() {
+        if p.role != EthLineRole::NFT_MIRROR || p.last_block == 0 {
+            continue;
+        }
+        let i = (offset + 1) as u16;
+        if out.lines.iter().any(|&(n, _)| n == i) {
+            continue;
+        }
+        out.work = out.work.saturating_add(read);
+        let l = line(s, i)?.ok_or(invariant("missing mirror line"))?;
+        if (l.role, l.account, l.code_hash) != (p.role, p.account, p.code_hash) {
+            return Err(invariant("mirror line disagrees with its entry"));
+        }
+        if l.state == state::LIVE {
+            let what = end_line(s, r, i, p.last_block, l, &mut out.work)?;
+            out.lines.push((i, what));
+        }
+    }
+    Ok(())
 }
 
 /// Sets or clears line `i`'s `ending` bit.
@@ -403,12 +474,24 @@ pub fn prove_effects(
     charge: &mut dyn FnMut() -> Result<(), Fail>,
 ) -> Result<Proved, Fail> {
     let k = keys::eth_line(i);
-    charge()?;
-    let t = top(&*s, rules)?;
+    // A live register ends by time. The registered notice needs its
+    // index as well as its deadline. Omit the unused top in this case so
+    // prove_check and prove_effects stay within the five admitted reads.
+    let next = if l.state == state::LIVE
+        && l.role == EthLineRole::CONSUMPTION_REGISTER
+        && l.code_changed == 0
+        && code != Some(&l.code_hash)
+        && chain_tx::r19_bridge::registered_ends(rules)
+    {
+        None
+    } else {
+        charge()?;
+        Some(top(&*s, rules)?.saturating_add(1))
+    };
     if l.state == state::LISTED {
         l.state = state::LIVE;
         l.proven_at = number;
-        l.from_block = t.saturating_add(1);
+        l.from_block = next.ok_or(invariant("missing first block"))?;
         typed::put(s, &k, &l)?;
         return Ok(Proved::Live);
     }
@@ -420,17 +503,13 @@ pub fn prove_effects(
         l.state = state::ENDED;
         if l.role == EthLineRole::CONSUMPTION_REGISTER {
             charge()?;
-            if matches!(rules.version, 19 | 20) && rules.runs(0x010c, 2) {
-                charge()?;
-                if crate::handlers::r19_bridge::ending(s, i)?.is_some() {
-                    charge()?;
-                    crate::handlers::r19_bridge::clear_held(s, i)?;
-                }
+            if matches!(rules.joint_version(), 19 | 20) && rules.runs(0x010c, 2) {
+                crate::handlers::r19_bridge::RegisterBook::new(rules).code_changed(s, i, charge)?;
             }
             let last = crate::outbox::last_deadline(&*s, i)?;
             l.end_time = (now_ms / 1_000).max(last).saturating_add(el::REGISTER_END_LAG_SEC);
         } else {
-            l.end_block = t.saturating_add(1);
+            l.end_block = next.ok_or(invariant("missing end block"))?;
         }
         typed::put(s, &k, &l)?;
         charge()?;
@@ -548,6 +627,110 @@ mod tests {
         let d = deliver(&s).unwrap().unwrap();
         assert_eq!((d.expect, d.delivered, d.done_number, d.done_timestamp, d.ending), (no_events(), 0, 64, 1_000, 0));
         assert_eq!(top(&s, &rules()).unwrap(), 96);
+    }
+
+    #[test]
+    fn changed_mirror_ends_even_without_a_custody_witness() {
+        use chain_tx::hash::address_word;
+        let mut r = Rules::v1(chain_tx::ids::NETWORK_ID_CHAIN_1);
+        for v in 1..=20 {
+            r.version = v;
+            r.define(chain_tx::versions::definition(v).unwrap());
+            if let Some(params) = chain_tx::versions::entry_params(v) {
+                r.apply_params(&params).unwrap();
+            }
+        }
+        assert!(r.nft_bridge_settings());
+        let mut s = opened();
+        let mirror = param(7, EthLineRole::NFT_MIRROR);
+        set_line(&mut s, &r, 1, &mirror, 5_000).unwrap();
+        let listed = line(&s, 1).unwrap().unwrap();
+        prove_effects(&mut s, &r, 1, listed, 64, Some(&mirror.code_hash), 6_000, &mut || Ok(())).unwrap();
+        let live = line(&s, 1).unwrap().unwrap();
+        assert_eq!(live.state, state::LIVE);
+        r.eth_line_params[0] = EthLineParam { last_block: 2_000, ..mirror };
+        let top = top(&s, &r).unwrap();
+        let required = [keys::eth_input(), keys::eth_line(1), keys::eth_deliver()].into_iter().collect();
+        // Commit a positive contract lookup first. An empty tree can
+        // prove absence even when no contract key was requested.
+        let mut held = s.fork();
+        let contract = [&[0x17, 0x61][..], &address_word(&live.account)].concat();
+        held.set(&contract, vec![0x17, 0x61, 0, 1, 1, 1]).unwrap();
+        let two = 2u32.to_be_bytes();
+        let one = 1u64.to_be_bytes();
+        let bridge = [
+            &[0x17, 0x60, 0, 1][..],
+            &r.currency_asset,
+            &3u16.to_be_bytes(),
+            &two,
+            &[0, 1, 0, 2],
+            &two,
+            &address_word(&live.account),
+            &address_word(&[8; 20]),
+            &two,
+            &one,
+            &[0; 8],
+            &two,
+            &one,
+            &[0; 8],
+            &one,
+            &one,
+            &one,
+            &[0; 28],
+        ]
+        .concat();
+        held.set(&[0x17, 0x60, 1], bridge).unwrap();
+        let mut out = Listed::default();
+        finish_mirrors(&mut held, &r, &mut out).unwrap();
+        assert_eq!(out.lines, [(1, "held: copies on this mirror")]);
+        assert_eq!(out.work, 3 * r.prices().read());
+        let mut next = r.clone();
+        next.version = chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
+        next.define(chain_tx::versions::definition(next.version).unwrap());
+        next.currency_asset = chain_tx::ids::asset_6529();
+        next.min_tx_rule_version = next.version;
+        next.issuance_start_day = 20_810;
+        assert!(next.joint_19());
+        assert!(!next.nft_bridge_settings());
+        assert!(!next.accepts_op(chain_tx::r19_bridge::OPEN, 1));
+        assert!(!next.accepts_op(chain_tx::r19_bridge::EXPORT, 1));
+        assert!(registered_mirrors(&next));
+        let mut pending = Listed::default();
+        finish_mirrors(&mut held.fork(), &next, &mut pending).unwrap();
+        assert_eq!(pending, out);
+        let mut released = Listed::default();
+        finish_mirrors(&mut s.fork(), &next, &mut released).unwrap();
+        assert_eq!(released.lines, [(1, "ended")]);
+        let mut partial = held.witness(&required);
+        assert!(partial.get(&contract).is_err());
+        let mut work = 0;
+        let entry = set_line_with_work(&mut partial, &r, 1, &r.eth_line_params[0], 6_999, false, &mut work);
+        assert_eq!(entry.unwrap(), "mirror end at the next block");
+        assert_eq!(work, 0);
+        assert_eq!(line(&partial, 1).unwrap().as_ref(), Some(&live));
+        // An ordinary end still requires the contract read.
+        assert!(finish_mirrors(&mut partial, &r, &mut Listed::default()).is_err());
+        let mut reads = 0;
+        let change = prove_effects(&mut partial, &r, 1, live, 65, None, 7_000, &mut || {
+            reads += 1;
+            Ok(())
+        });
+        assert_eq!(change.unwrap(), Proved::Changed);
+        assert_eq!(reads, 2);
+        let stopped = line(&partial, 1).unwrap().unwrap();
+        assert_eq!((stopped.state, stopped.code_changed, stopped.end_block), (state::ENDED, 1, top + 1));
+        let mut out = Listed::default();
+        finish_mirrors(&mut partial, &r, &mut out).unwrap();
+        assert!(out.lines.is_empty());
+        assert_eq!(out.work, r.prices().read());
+        assert_eq!(line(&partial, 1).unwrap(), Some(stopped));
+        // The complete state with no outstanding copies uses the release end.
+        let mut out = Listed::default();
+        finish_mirrors(&mut s, &r, &mut out).unwrap();
+        assert_eq!(out.work, 5 * r.prices().read());
+        assert_eq!(out.lines, [(1, "ended")]);
+        assert_eq!(line(&s, 1).unwrap().unwrap().end_block, 2_001);
+        assert_eq!(deliver(&s).unwrap().unwrap().ending, 1);
     }
 
     #[test]

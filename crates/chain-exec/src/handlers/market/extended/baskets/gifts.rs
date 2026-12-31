@@ -79,7 +79,7 @@ impl Leg {
                 return Err(err(codes::UNIT_STATE));
             }
             if self.serial == 0 {
-                if w.mutability != no::mutability::FROZEN {
+                if !accepts_any(s, cx, &self.work, &w)? {
                     return Err(err(0x3448));
                 }
             } else {
@@ -118,12 +118,12 @@ impl Leg {
         id: &B32,
         b: &Block,
         cause: &B32,
-        take: bool,
+        take: Option<&Params>,
     ) -> Result<(), Fail> {
         if self.serial == 0 {
             let key = keys::holding(&self.work, self.ci, who);
             let mut h = typed::get::<Holding, _>(&*s, &key)?;
-            if take {
+            if take.is_some() {
                 if h.quantity.saturating_sub(h.granted).saturating_sub(h.locked) < self.qty {
                     return Err(Fail::field(codes::INSUFFICIENT_HOLDING, 8));
                 }
@@ -135,11 +135,11 @@ impl Leg {
         } else {
             let key = keys::unit(&self.work, self.ci, self.serial);
             let mut u = typed::get::<Unit, _>(&*s, &key)?;
-            if take {
-                if u.holder != *who || u.status != Unit::HELD || u.flags & !Unit::PRIMARY_PENDING != 0 {
+            if let Some(p) = take {
+                if u.holder != *who || u.status != Unit::HELD || lock_flags(p, u.flags) & !Unit::PRIMARY_PENDING != 0 {
                     return Err(Fail::field(codes::UNIT_STATE, 8));
                 }
-                u.flags |= LOCKED;
+                u.flags = lock_flags(p, u.flags) | LOCKED;
                 u.lock_ref = *id;
             } else {
                 if u.lock_ref != *id || u.flags & LOCKED == 0 {
@@ -150,7 +150,7 @@ impl Leg {
             }
             u.history_root = event_root(
                 &u.history_root,
-                if take { event::LISTED } else { event::UNLISTED },
+                if take.is_some() { event::LISTED } else { event::UNLISTED },
                 b.time_ms,
                 cause,
                 who,
@@ -196,6 +196,9 @@ impl Leg {
         let wk = keys::work(&self.work);
         let mut work = typed::get::<Work, _>(&*s, &wk)?;
         let class = typed::get::<NftClass, _>(&*s, &keys::nft_class(&self.work, self.ci))?;
+        if chain_tx::actions::active(cx.params) && class.binding != no::binding::FREE {
+            return Err(Fail::field(0x3418, 1));
+        }
         let mut giver = Holder::read(&*s, &self.work, self.ci, &work, from)?;
         let mut receiver = Holder::read(&*s, &self.work, self.ci, &work, to)?;
         let uk = keys::unit(&self.work, self.ci, self.serial);
@@ -215,11 +218,12 @@ impl Leg {
             let mut u = typed::get::<Unit, _>(&*s, &uk)?;
             if u.status != Unit::HELD
                 || u.holder != *from
-                || u.flags & !Unit::PRIMARY_PENDING != if locked { LOCKED } else { 0 }
+                || lock_flags(cx.params, u.flags) & !Unit::PRIMARY_PENDING != if locked { LOCKED } else { 0 }
                 || locked && u.lock_ref != *id
             {
                 return Err(Fail::field(codes::UNIT_STATE, 1));
             }
+            u.flags = lock_flags(cx.params, u.flags);
             if locked {
                 u.lock_ref = ZERO32;
                 u.flags &= !LOCKED;
@@ -232,6 +236,11 @@ impl Leg {
         }
         if primary > 0 && !creator_side(&*s, to, &work, cx.params.heirs)?.0 {
             return Err(Fail::field(0x3440, 1));
+        }
+        if self.serial == 0 && high::active(cx.params, &class, now) {
+            use crate::handlers::nft::lots;
+            let given = lots::take(&mut giver.holding, self.qty, true)?;
+            lots::acquire(&mut receiver.holding, given, self.qty, basis)?;
         }
         giver.dispose(self.qty, now)?;
         receiver.acquire(self.qty, now, basis)?;

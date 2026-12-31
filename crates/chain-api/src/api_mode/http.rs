@@ -402,6 +402,17 @@ fn find_head_end(buf: &[u8]) -> Option<usize> {
     buf.windows(4).position(|w| w == b"\r\n\r\n").map(|i| i + 4)
 }
 
+fn content_length(headers: &[(String, String)]) -> Result<usize, ReadError> {
+    let mut lengths = headers.iter().filter(|(name, _)| name.eq_ignore_ascii_case("content-length"));
+    let Some((_, value)) = lengths.next() else {
+        return Ok(0);
+    };
+    if lengths.next().is_some() {
+        return Err(ReadError::Bad("duplicate Content-Length"));
+    }
+    value.parse().map_err(|_| ReadError::Bad("a Content-Length that isn't a number"))
+}
+
 /// Reads one request: a head of at most [`MAX_HEAD`], a body of at most
 /// `max_body` by `Content-Length` (no chunked bodies).
 pub fn read_request(r: &mut impl Read, until: Instant, max_body: usize) -> Result<Request, ReadError> {
@@ -451,10 +462,7 @@ pub fn read_request(r: &mut impl Read, until: Instant, max_body: usize) -> Resul
     if headers.iter().any(|(k, v)| k == "transfer-encoding" && !v.eq_ignore_ascii_case("identity")) {
         return Err(ReadError::Bad("chunked bodies are refused; send Content-Length"));
     }
-    let len = match headers.iter().find(|(k, _)| k == "content-length") {
-        Some((_, v)) => v.parse::<usize>().map_err(|_| ReadError::Bad("a Content-Length that isn't a number"))?,
-        None => 0,
-    };
+    let len = content_length(&headers)?;
     if len > max_body {
         return Err(ReadError::BodyTooLarge);
     }
@@ -507,4 +515,30 @@ pub fn percent_decode(s: &str) -> Option<String> {
         }
     }
     String::from_utf8(out).ok()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{content_length, ReadError};
+
+    #[test]
+    fn content_length_accepts_missing_or_single_field() {
+        assert_eq!(content_length(&[]), Ok(0));
+        assert_eq!(content_length(&[("content-length".into(), "0".into())]), Ok(0));
+        assert_eq!(content_length(&[("content-length".into(), "12".into())]), Ok(12));
+        let invalid = [("content-length".into(), "invalid".into())];
+        assert!(matches!(content_length(&invalid), Err(ReadError::Bad(_))));
+    }
+
+    #[test]
+    fn content_length_rejects_repeated_fields() {
+        for second in ["0", "12"] {
+            let fields = [
+                ("content-length".into(), "0".into()),
+                ("accept".into(), "text/plain".into()),
+                ("Content-Length".into(), second.into()),
+            ];
+            assert_eq!(content_length(&fields), Err(ReadError::Bad("duplicate Content-Length")));
+        }
+    }
 }

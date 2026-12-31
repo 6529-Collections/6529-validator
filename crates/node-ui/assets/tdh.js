@@ -45,10 +45,14 @@ window.addEventListener("DOMContentLoaded", function () {
       if (top <= 120 && top > bestTop) { bestTop = top; best = marks[i]; }
     }
     if (best === current) return;
-    if (current) current.a.classList.remove("here");
+    if (current) {
+      current.a.classList.remove("here");
+      current.a.removeAttribute("aria-current");
+    }
     current = best;
     if (!current) return;
     current.a.classList.add("here");
+    current.a.setAttribute("aria-current", "location");
     // only the part being read keeps its entries open
     var part = current.a.closest("li.tpart");
     Array.prototype.forEach.call(toc.querySelectorAll("li.tpart"), function (li) { li.classList.toggle("open", li === part); });

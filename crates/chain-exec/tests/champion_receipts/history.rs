@@ -71,7 +71,7 @@ fn wide_quotes_do_not_wrap_and_no_revision_can_be_charged_twice() {
 fn only_an_exact_selection_and_threshold_can_take_effect() {
     let mut s = book();
     let mut d = first();
-    for rules in [0, 18, 21] {
+    for rules in [0, 18, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION + 1] {
         refused(&mut s, &d, &Context { rules, ..context(&d, FIRST) }, Refusal::Rules);
     }
     for n in 0..=65 {
@@ -81,7 +81,7 @@ fn only_an_exact_selection_and_threshold_can_take_effect() {
             d.threshold = threshold;
             if (3..=64).contains(&n) && threshold == majority {
                 let mut trial = s.clone();
-                let cx = Context { rules: 20, ..context(&d, FIRST) };
+                let cx = Context { rules: chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION, ..context(&d, FIRST) };
                 assert_eq!(trial.settle(&d, &cx), Ok(Outcome::Applied { fee: 17 }));
             } else {
                 refused(&mut s, &d, &context(&d, FIRST), Refusal::Roster);

@@ -148,7 +148,7 @@ test("the explainer page shows the eight questions and the way back", () => {
   const v = P.keysHow(state(status({ today: T })), actions());
   assert.deepEqual(all(v.main, "h2").map(textOf), P.KEY_FAQ.map(([q]) => q));
   assert.equal(v.title, "How keys work");
-  assert.match(words(v), /Use any of the wallets in the identity that holds your TDH\./);
+  assert.match(words(v), /Without signing rules, you can use any wallet in the identity that holds your TDH\. With signing rules, use the wallet they name for your validator\. A wallet in no identity counts on its own\. A vault such as a Safe can't sign this authorization\. Your wallet signs one message listing your validator keys and each key's share\. Signing this authorization costs no gas and moves nothing\. It usually counts from the next day's result and replaces the previous authorization\. Until it counts, your computer is a Watcher\. It follows the network and checks each day's result without signing\. From then on it's a Signer\./);
   const setupNow = P.keysHow(state(status({ today: T, pending: ["GRANT"] })), actions());
   assert.ok(all(setupNow.main, "a").some((a) => a.getAttribute("href") === "/setup/authorize"), "back to the step it came from");
   const routes = readFileSync(join(HERE, "..", "src", "routes.rs"), "utf8");
@@ -170,7 +170,7 @@ test("the made key's card says what the key does, how it is kept, and what to do
   // person at this computer can and can't do (language round 6: the open
   // card read as a password on a sticky note, and "by accident" calmed no
   // one)
-  assert.match(t, /It can't move NFTs or funds, and it isn't your wallet\. Who can use it Its password sits in a file beside it, so the validator starts by itself\. Anyone who uses this computer could copy the key\. Only a copy of the key signing somewhere else can do harm\./);
+  assert.match(t, /It can't move NFTs or funds, and it isn't your wallet\. Who can use it Its password sits in a file beside it, so the validator starts by itself\. Anyone who uses this computer could copy the key\. Keep access to it private\./);
   assert.match(t, /It signs your identity's daily TDH result\./);
   assert.doesNotMatch(t, /thief|misuse it by accident/);
   // language round 3: never "in one place"
@@ -186,7 +186,7 @@ test("the made key's card says what the key does, how it is kept, and what to do
   // language round 3: who can cause it first, then the cost; language round
   // 6: "a year or more", the keys by what they are before anything is
   // authorized, and the transfer tool in Keys › How keys work
-  assert.match(t, /A key signs two different results for one day only if two computers run it\. That happens when the validator's folder is copied to another computer, or when someone who can use this computer copies the key\. A restore from File History or OneDrive can't cause that if the validator on the old computer is off and stays off\. If it happens, the network ignores your identity's signatures for 30 days, or a year or more if it has happened before in the past two years\. This key, and any key authorized with it, can't sign for your identity again\. You make a new key on each computer, and one wallet signature adds them\. Your NFTs, TDH and identity aren't affected\./);
+  assert.match(t, /Running the same key on two computers can make it sign two different results for one day\. This can happen if you copy the validator's folder to another computer or someone who can use this computer copies the key\. If you restore from File History or OneDrive, keep the validator on the old computer off\. If it happens, the network ignores your identity's signatures for 30 days, or a year or more if it has happened before in the past two years\. This key, and any key authorized with it, can't sign for your identity again\. You make a new key on each computer, and one wallet signature adds them\. Your NFTs, TDH and identity aren't affected\./);
   assert.doesNotMatch(t, /transfer tool|Settings › Apps|that authorization/);
   assert.doesNotMatch(t, /at least 30 days/);
   assert.match(t, /This computer has its validator key\. It's separate from your wallet and its seed phrase\./);
@@ -214,10 +214,10 @@ test("before the key is made, one key, one computer is about copies, and a secon
   // "Who can use it"
   assert.match(t, /What this key can do It can't move NFTs or funds, and it isn't your wallet\. Who can use it Its password sits in a file beside it, so the validator starts by itself\./);
   assert.match(t, /It signs your identity's daily TDH result, once your wallet authorizes it\./);
-  // the most someone with the key can do, folded under who it is about
+  // Keep the warning and the way back together.
   // (language round 5: the card ended on a threat)
   // 14 Nov: in the same fold, one fold a card
-  assert.match(t, /Only a copy of the key signing somewhere else can do harm\. ?The most a copy can do is sign two results for one day\. The network then ignores your identity's signatures for 30 days, or a year or more if it has happened before in the past two years, and you make a new key\. Your NFTs, TDH and identity aren't affected\./);
+  assert.match(t, /Its password sits in a file beside it, so the validator starts by itself\. Anyone who uses this computer could copy the key\. Keep access to it private\. ?A copy of your key could sign a different TDH result for the same day\. The network would then ignore your identity's signatures for 30 days, or a year or more if it has happened before in the past two years\. You'll need fresh keys\. Your NFTs and TDH stay the same\./);
   assert.equal((t.match(/can't move NFTs or funds/g) || []).length, 1, "said once on the page");
   assert.match(t, /Make my key Back It takes about a second, and you type nothing\./);
   // B76: rc.5 has no typed-password form
@@ -262,10 +262,10 @@ test("a wallet outside the account is told B28's sentence; a Safe and a delegate
   assert.equal((t.match(/Use any of the wallets in the identity that holds your TDH|Any of the wallets in the identity that holds your TDH/g) || []).length, 1);
   // language round 4: a vault and a delegated hot wallet, in a collector's words
   // language round 6: one line each, the rest behind its How?
-  assert.match(t, /A vault such as a Safe can't sign in this version\. How\? Sign with the ordinary wallet you use on 6529\.io, if it's consolidated with the vault\./);
+  assert.match(t, /A vault such as a Safe can't sign in this version\. How\? Use an ordinary wallet in the same identity as the vault\./);
   // language round 5: no "hot wallet"
   // language round 6: which wallet, for a holder who mints with a delegate
-  assert.match(t, /A wallet you only delegated to can't sign\. How\? A wallet you only delegated to on 6529\.io, for example to mint, can't sign\. Sign with the wallet you delegated from\./);
+  assert.match(t, /A wallet you only delegated to can't sign\. How\? Permission to mint does not authorize a validator\. Use the wallet you delegated from if it belongs to this identity\./);
   assert.match(t, /Any of the wallets in the identity that holds your TDH\. A wallet in no identity counts on its own: use the one with the most TDH\./);
   assert.doesNotMatch(t, /hot wallet/);
   assert.doesNotMatch(t, WRONG);

@@ -145,7 +145,7 @@ impl Here {
     /// Install's checks of what the validator wrote, with the test key.
     fn install(&self, kind: &str, status: &Value) -> Result<(update::Ready, update::File), String> {
         let (data, app, keys) = (self.data(), self.app(), [key()]);
-        self.checks(&data, &app, kind, &keys).download(Some(status)).map(|(ready, file, _)| (ready, file))
+        self.checks(&data, &app, kind, &keys).download(Some(status), DAY).map(|(ready, file, _)| (ready, file))
     }
 
     /// Go back's checks of the release kept, with the test key.
@@ -439,6 +439,36 @@ fn go_back_only_to_a_release_the_list_names() {
     }
 }
 
+#[test]
+fn recovery_policy_go_back_uses_the_new_minimum_and_the_chain_day_even_with_a_kept_copy() {
+    for kind in ["windows", "mac"] {
+        let h = Here::new(&format!("back-min-{kind}"));
+        let k = kept(OLDER, kind);
+        h.ran_before(OLDER, &listed(OLDER, "windows"));
+        let mut list = feed(5, &[NEWEST, CURRENT, OLDER]);
+        h.holds(&envelope_by(&SECRET, &list));
+        let cutoff = releases::assess::TDH_DAYS_FROM_DAY;
+        assert!(h.go_back(kind, &k, cutoff - 1).is_ok(), "{kind}");
+        assert!(h.go_back(kind, &k, cutoff).is_err(), "{kind}");
+        list.sequence += 1;
+        list.min_supported = Some(CURRENT.into());
+        h.holds(&envelope_by(&SECRET, &list));
+        assert!(h.go_back(kind, &k, DAY).is_err(), "{kind}");
+
+        // A compact list still identifies the Mac app, but no longer
+        // supplies the file hash Windows needs to open the installer.
+        list.sequence += 1;
+        list.releases[2].files.truncate(1);
+        list.releases[2].files[0].name = "SHA256SUMS".into();
+        h.holds(&envelope_by(&SECRET, &list));
+        assert!(h.go_back(kind, &k, DAY).is_err(), "{kind}");
+        list.sequence += 1;
+        list.min_supported = Some(OLDER.into());
+        h.holds(&envelope_by(&SECRET, &list));
+        assert_eq!(h.go_back(kind, &k, DAY).is_ok(), kind == "mac", "{kind}");
+    }
+}
+
 /// On Windows the kept installer is checked against the list's size and
 /// SHA-256 for that release, whatever the validator's record says.
 #[test]
@@ -550,5 +580,27 @@ fn two_lists_kept_at_once_leave_the_newer() {
         });
         let kept = validator_app::list::kept(&app, trust(&keys)).map(|f| f.sequence);
         assert_eq!(kept, Some(5), "round {round}");
+    }
+}
+
+#[test]
+fn update_rule19_checks_both_native_installers_and_retained_files_at_launch() {
+    let day = 20_809;
+    for kind in ["windows", "mac"] {
+        let h = Here::new(&format!("rule19-{kind}"));
+        let (data, app, keys) = (h.data(), h.app(), [key()]);
+        let mut checks = h.checks(&data, &app, kind, &keys);
+        h.holds(&envelope_by(&SECRET, &feed(5, &["0.31.17", CURRENT])));
+        let (name, bytes) = file_of("0.31.17", kind);
+        let status = h.downloaded(kind, "0.31.17", &name, &bytes);
+        assert!(checks.download(Some(&status), day - 1).is_ok());
+        let result = checks.download(Some(&status), day);
+        assert!(result.is_err_and(|why| why.contains("no longer follows the chain")));
+        h.holds(&envelope_by(&SECRET, &feed(6, &["0.31.18", "0.31.17"])));
+        checks.current = "0.31.18";
+        h.ran_before("0.31.17", &listed("0.31.17", kind));
+        let prior = kept("0.31.17", kind);
+        assert!(checks.way_back(&prior, day - 1).is_ok());
+        assert!(checks.way_back(&prior, day).is_err());
     }
 }

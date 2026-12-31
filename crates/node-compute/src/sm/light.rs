@@ -1,7 +1,8 @@
 //! The light client's life in this run, as a machine: before the first
 //! round, rounds over the beacon servers with a growing pause between them,
 //! following finality, and the way back to a new start when the light
-//! client's store expires or a panic loses it.
+//! client's store expires, a panic loses it, or the fork horizon in force
+//! moves.
 //!
 //! [`crate::source::EthSource`] is the shell. It feeds [`Event`]s from
 //! `start`, `poll`, each beacon request and the end of each round, and
@@ -32,6 +33,8 @@
 //! | 17 | NotStarted | Poll, Lost, RoundEnded, SyncFailed | | same | Illegal |
 //! | 18 | Due, Paused, Following | RoundEnded | | same | Illegal |
 //! | 19 | Due, Round, Paused | SyncFailed | | same | Illegal |
+//! | 20 | Following | Restart | | Due | DropLight |
+//! | 21 | any other | Restart | | same | Illegal |
 //!
 //! A renewing round that ends on the first server's own root is illegal
 //! too: after an expiry the light client never starts from a root a server
@@ -252,6 +255,12 @@ pub enum Event {
         /// Protocol time.
         unix: u64,
     },
+    /// The fork horizon in force moved: the light client, which keeps the
+    /// fork schedule it started on, starts again on the forks in force.
+    Restart {
+        /// Protocol time.
+        unix: u64,
+    },
 }
 
 impl Event {
@@ -264,6 +273,7 @@ impl Event {
             Event::RoundEnded { .. } => "RoundEnded",
             Event::SyncFailed { .. } => "SyncFailed",
             Event::Lost { .. } => "Lost",
+            Event::Restart { .. } => "Restart",
         }
     }
 }
@@ -375,7 +385,12 @@ pub fn step(cfg: &Cfg, s: Light, e: Event, now: u64) -> (Light, Vec<Effect>) {
             (paused(cfg, since, rounds, renew, unix, now, last), vec![Effect::DropLight])
         }
         (s @ (Due { .. } | Paused { .. }), Event::Lost { .. }) => (s, vec![Effect::DropLight]),
-        // 17-19: no row.
+        // 20: a new start on the forks in force at the next poll, as at a
+        // node's restart: from the saved state, else the checkpoint.
+        (Following { .. }, Event::Restart { unix }) => {
+            (Due { since: unix, rounds: 0, renew: false, last: None }, vec![Effect::DropLight])
+        }
+        // 17-19 and 21: no row.
         (s, e) => illegal(s, &e),
     }
 }
@@ -479,6 +494,23 @@ mod tests {
 
     fn ended(why: Why, tried: u32) -> Ended {
         Ended { why, tried, words: "w".into() }
+    }
+
+    /// Row 20: a moved fork horizon drops the light client the machine
+    /// follows with, and the next poll runs a round at once, not renewing,
+    /// as at a node's restart. Row 21: no other state takes it.
+    #[test]
+    fn a_moved_horizon_starts_a_round_at_the_next_poll() {
+        let c = Cfg::new(3);
+        let (s, fx) = step(&c, Light::Following { root: Root::Release, since: 1 }, Event::Restart { unix: 50 }, 0);
+        assert_eq!(s, Light::Due { since: 50, rounds: 0, renew: false, last: None });
+        assert_eq!(fx, vec![Effect::DropLight]);
+        let (s, fx) = step(&c, s, Event::Poll { unix: 51 }, 1);
+        assert!(matches!(s, Light::Round { renew: false, .. }));
+        assert_eq!(fx, vec![Effect::RunRound { renew: false }]);
+        let (s, fx) = step(&c, s, Event::Restart { unix: 52 }, 2);
+        assert!(matches!(s, Light::Round { .. }));
+        assert_eq!(fx, illegal_fx("Round", "Restart"));
     }
 
     fn illegal_fx(from: &str, event: &str) -> Vec<Effect> {

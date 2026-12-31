@@ -352,7 +352,7 @@ test("the History tab links All your transactions, beside the validator's own hi
   const PAGES = src("../assets/pages.js");
   const at = PAGES.indexOf("export function history(S, A)");
   const body = PAGES.slice(at, PAGES.indexOf("\n}\n", at));
-  assert.ok(body.includes('h("p.cap.mt8", "What your wallets and your identity sent and signed on the 6529 chain is in ", h("a", { href: "/transactions/history", "data-nav": "" }, "All your transactions"), ".")'));
+  assert.ok(body.includes('h("p.cap.mt8", tr("What your wallets and your identity sent and signed on the 6529 chain is in "), h("a", { href: "/transactions/history", "data-nav": "" }, tr("All your transactions")), ".")'));
   assert.equal("/transactions/history", H.HISTORY_PATH);
   // in the page's head, under its headline
   assert.ok(body.indexOf("All your transactions") < body.indexOf('h("section.split"'));

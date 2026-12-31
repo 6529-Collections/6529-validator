@@ -40,7 +40,8 @@ impl ClosePolicy {
 
     // Only resolve classes proven by the frozen record and the action's
     // explicit close policy. Admission to cast is a separate question.
-    pub(super) fn class_excluded(&self, who: &B32, p: &Principal) -> Result<bool, Fail> {
+    pub(super) fn class_excluded(&self, who: &B32, p: &Principal, storage: bool) -> Result<bool, Fail> {
+        use crate::handlers::champion_governance::storage_key::DAEMON;
         use chain_tx::champions::{PRINCIPAL_CHAMPION, PRINCIPAL_FOUNDER};
         let active_unmerged = p.status == Principal::ACTIVE && p.merged_into == ZERO32 && p.merged_from.is_empty();
         match (p.kind, p.flags) {
@@ -55,7 +56,12 @@ impl ClosePolicy {
                 }
                 _ => Err(invariant()),
             },
-            (Principal::PERSON, PRINCIPAL_CHAMPION) if self.exclude_champions && active_unmerged && p.wallets == 1 => {
+            (kind, PRINCIPAL_CHAMPION)
+                if (kind == Principal::PERSON || (storage && kind == DAEMON))
+                    && self.exclude_champions
+                    && active_unmerged
+                    && p.wallets == 1 =>
+            {
                 Ok(true)
             }
             (Principal::SHARED, 0) if self.exclude_shared && active_unmerged => Ok(true),
@@ -148,7 +154,7 @@ impl Proof {
             || self.policy.commitment() != domain.policy
             || self.vote != digest(domain)?
             || self.profile == ZERO32
-            || !matches!(self.rules, 19 | 20)
+            || !matches!(chain_tx::rules::joint_version(self.rules), 19 | 20)
             || self.read_ru == 0
             || self.parent == ZERO32
             || self.parent_height.checked_add(1) != Some(self.crossing_height)
@@ -202,6 +208,7 @@ pub(super) struct Membership<'a> {
     lists: &'a HeldLists,
     conflicts: &'a State,
     frozen: Option<&'a roles::accepted::Frozen>,
+    storage: bool,
     context: B32,
     cut: B32,
     group: GroupRef,
@@ -222,7 +229,7 @@ impl<'a> Membership<'a> {
         conflicts: &'a State,
         meter: &'a Meter,
     ) -> Result<Self, Fail> {
-        Self::with_roles(domain, trusted_cut, proof, state, lists, (conflicts, None), meter)
+        Self::with_roles(domain, trusted_cut, proof, state, lists, (conflicts, None, false), meter)
     }
 
     fn with_roles(
@@ -231,7 +238,7 @@ impl<'a> Membership<'a> {
         proof: Proof,
         state: &'a State,
         lists: &'a HeldLists,
-        (conflicts, frozen): (&'a State, Option<&'a roles::accepted::Frozen>),
+        (conflicts, frozen, storage): (&'a State, Option<&'a roles::accepted::Frozen>, bool),
         meter: &'a Meter,
     ) -> Result<Self, Fail> {
         // Group, definition, Meta, TDH day, number counter, binding and vote counter.
@@ -253,6 +260,7 @@ impl<'a> Membership<'a> {
             lists,
             conflicts,
             frozen,
+            storage,
             context: proof.context(),
             cut: *trusted_cut,
             group: GroupRef { group_id: proof.group, version: proof.version },
@@ -307,7 +315,7 @@ impl<'a> Membership<'a> {
         if u64::from(p.wallets) > crate::work::MAX_WALLETS_CEILING {
             return Err(invariant());
         }
-        let class_excluded = self.policy.class_excluded(who, &p)?;
+        let class_excluded = self.policy.class_excluded(who, &p, self.storage)?;
         let excluded = match self.frozen {
             Some(f) => f.subjects().excludes(view, who, &p, self.read_ru, self.meter)?,
             None => self.excluded(who)?,
@@ -590,6 +598,38 @@ mod tests {
     }
 
     #[test]
+    fn a_storage_champion_still_needs_the_exclusion_and_all_close_evidence() {
+        use chain_tx::champions::PRINCIPAL_CHAMPION;
+        let mut f = Fixture::with_policy(CLASSES);
+        classify(&mut f, A, 5, Principal::ACTIVE, PRINCIPAL_CHAMPION);
+        // An old profile cannot interpret the new principal kind.
+        assert!(matches!(f.weight(&A), Err(Fail::Stop(_))));
+        let weight = |f: &Fixture| {
+            let cut = f.proof.commitment();
+            let view = Membership::with_roles(
+                &f.domain,
+                &cut,
+                f.proof,
+                &f.state,
+                &f.lists,
+                (&f.conflicts, None, true),
+                &f.meter,
+            )?;
+            view.weight(view.ledger(), &cut, &A)
+        };
+        assert_eq!(weight(&f), Ok(None));
+        classify(&mut f, A, 5, Principal::ACTIVE, 0);
+        assert!(weight(&f).is_err());
+        classify(&mut f, A, 5, Principal::ACTIVE, PRINCIPAL_CHAMPION);
+        f.state.delete(&keys::address_binding(&[11; 20])).unwrap();
+        f.seal();
+        assert!(weight(&f).is_err());
+        let mut no = Fixture::with_policy(ClosePolicy { exclude_champions: false, ..CLASSES });
+        classify(&mut no, A, 5, Principal::ACTIVE, PRINCIPAL_CHAMPION);
+        assert!(weight(&no).is_err());
+    }
+
+    #[test]
     fn each_exclusion_needs_the_matching_policy_at_open_and_at_close() {
         use chain_tx::champions::PRINCIPAL_CHAMPION;
         for (kind, flags, other_only) in [
@@ -723,7 +763,7 @@ mod tests {
         for changed in [
             Proof { direction: Direction::BeforeTransactions, ..p },
             Proof { profile: [81; 32], ..p },
-            Proof { rules: 20, ..p },
+            Proof { rules: chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION, ..p },
             Proof { network: [82; 32], ..p },
             Proof { parent: [83; 32], ..p },
             Proof { crossing_ms: 20, ..p },

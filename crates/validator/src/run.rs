@@ -13,8 +13,7 @@
 //! 4. One tokio runtime for the process, and in it Tor (when on):
 //!    `p2p::tor::Tor` over `<data>/tor/`, bootstrapping in the background,
 //!    shared by the p2p host and the outbound HTTP.
-//! 5. node-outbound: the `RoutePolicy`, `TorHttp`, `OutboundTransport`;
-//!    `OutboundFetcher` and `ArweaveComparator` when `compare.enabled`.
+//! 5. node-outbound: `RoutePolicy`, `TorHttp`, `OutboundTransport` and `OutboundFetcher`.
 //! 6. node-compute: `EthSource` (mainnet) or `ReplaySource` (devnet), and
 //!    `DualCompute`.
 //! 7. node: `FileStore`, `KeystoreSigner`; node-net: `P2pNetwork`.
@@ -35,13 +34,11 @@ use crate::cli::{self, Parsed};
 use crate::common::{self, Fail, Loaded, Res};
 use node::{FileStore, KeystoreSigner, Node, NodeParams, Ports};
 use node_api::config::{LogFormat, Validated};
-use node_api::ports::{Comparator, Compute, DataSource};
+use node_api::ports::{Compute, DataSource};
 use node_api::{Clock, PortError};
 use node_compute::{CycleData, DualCompute, EthParams, EthSource, ReplaySource};
 use node_net::{NetParams, P2pNetwork};
-use node_outbound::{
-    ArweaveComparator, OutboundFetcher, OutboundTransport, RoutePolicy, TorHttp, TorHttpSettings, WithoutTor,
-};
+use node_outbound::{OutboundFetcher, OutboundTransport, RoutePolicy, TorHttp, TorHttpSettings, WithoutTor};
 use std::io::Write;
 use std::path::Path;
 use std::process::ExitCode;
@@ -478,7 +475,7 @@ pub fn bridge_plan(l: &Loaded) -> Option<node_net::bridges::Plan> {
     // carries UDP: the connect machine leaves its row out while one is set.
     plan.proxy = t.proxy.clone();
     // The bridge service is told the country only when the holder set it.
-    plan.country = l.config.config.location.country.clone();
+    plan.country = l.config.config.location.country.clone().filter(|c| c != "SPACE" && c != "XS");
     Some(plan)
 }
 
@@ -508,38 +505,6 @@ pub fn route_policy(v: &Validated) -> RoutePolicy {
     RoutePolicy { tor_ethereum: v.tor_ethereum, tor_fetches: v.tor_fetches, direct: v.config.tor.direct.clone() }
 }
 
-/// The comparison with 6529.io (P53 §12): fetches through the process's one
-/// Tor client when `tor.fetches` routes them there (without it every
-/// fetch would fail closed: conformance C2.8, C8.5, C12.2), the configured
-/// gateways, protocol time.
-///
-/// # Errors
-///
-/// A gateway that is not an `https://` URL.
-pub fn comparator(
-    policy: RoutePolicy,
-    tor: Option<TorHttp>,
-    without_tor: WithoutTor,
-    v: &Validated,
-    clock: Arc<dyn Clock>,
-) -> Res<ArweaveComparator> {
-    let mut fetcher = OutboundFetcher::new(policy).with_without_tor(without_tor);
-    if let Some(t) = tor {
-        fetcher = fetcher.with_tor(t);
-    }
-    let c = ArweaveComparator::new(fetcher)
-        .with_config(&v.config.compare)
-        .map_err(|e| Fail::usage(format!("[compare]: {e}")))?
-        .with_clock(clock);
-    if c.api_opt_in() {
-        // P53 §12 item 2: only opted-in nodes read 6529.io's API, which
-        // then sees a daily request from this node (through Tor when
-        // tor.fetches is on), with the project's User-Agent.
-        tracing::info!("compare.api_opt_in: the comparison also reads 6529.io's API (totals, rules, live values)");
-    }
-    Ok(c)
-}
-
 /// The fetcher of identities' documents and pictures from IPFS gateways
 /// (`[content]`): the node's route policy, so through Tor when
 /// `tor.fetches` is on, and at most [`node_api::content::GATEWAY_TIMEOUT`]
@@ -555,7 +520,7 @@ fn content_fetcher(policy: RoutePolicy, tor: Option<TorHttp>, without_tor: Witho
 /// [`content_fetcher`] as node-api's content takes it: a GET's body, at most
 /// so many bytes, or why not in words.
 fn content_fetch(f: &Arc<OutboundFetcher>) -> node_api::content::Fetch {
-    use compare::fetch::{Fetcher, Method, Request, GENERIC_USER_AGENT};
+    use compare::transport::{Fetcher, Method, Request, GENERIC_USER_AGENT};
     let f = Arc::clone(f);
     Box::new(move |url: &str, max_bytes: u64| {
         let r = Request { method: Method::Get, url: url.into(), user_agent: GENERIC_USER_AGENT.into(), max_bytes };
@@ -599,7 +564,18 @@ fn update_checker(
     });
     // "Update now" (node_api::install): a release build installed by the
     // .msi, the Mac app or the .deb downloads its next release on the
-    // holder's press. Every other build updates by hand.
+    // holder's press. An AppImage can replace its outer file for next time.
+    #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+    if release && node_api::install::UPDATE_NOW {
+        if let Some(app) = crate::update::appimage::path() {
+            return checker.with_appimage(
+                app,
+                l.data.clone(),
+                l.config_path.clone(),
+                Box::new(fetcher_with(crate::download::ATTEMPT_TIMEOUT)),
+            );
+        }
+    }
     let exe = std::env::current_exe().ok();
     // node_api::install::UPDATE_NOW false: no Update now at all, so the
     // status and the Update page are rc.9's.
@@ -625,7 +601,6 @@ struct Common {
     flags: RunFlags,
     clock: Arc<dyn Clock>,
     tor: Option<p2p::tor::Tor>,
-    comparator: Option<Arc<dyn Comparator>>,
     updates: Arc<crate::update::UpdateChecker>,
     /// "Connect without Tor on this network" (B119), at home with Tor on.
     without_tor: Option<Arc<node_net::WithoutTorHere>>,
@@ -639,6 +614,10 @@ struct Common {
     /// source when it is made and set once the 6529 chain's genesis is read
     /// (`run_with`): until then a day waits.
     consolidations: Arc<node_compute::LateConsolidations>,
+    /// The Ethereum fork horizon in force, given to the data source when it
+    /// is made and set once the 6529 chain's genesis is read (`run_with`):
+    /// until then this release's date.
+    eth_horizon: node_api::EthHorizon,
     /// The 6529 chain's Ethereum reading when it is not the node's data
     /// source: a devnet's own Ethereum ([`devnet_eth_reading`]).
     eth_reading: Option<Arc<dyn chain_node::driver::eth_attest::EthReading>>,
@@ -768,6 +747,29 @@ fn stop_on_signals(rt: &tokio::runtime::Runtime, stop: Arc<AtomicBool>) {
     let _ = stop;
 }
 
+/// The data source of a node on Ethereum mainnet, over `params`: it reads
+/// by the Ethereum fork horizon in `horizon`, the cell [`wire_eth_horizon`]
+/// sets once the 6529 chain's genesis is read.
+fn mainnet_source(params: EthParams, horizon: &node_api::EthHorizon) -> EthSource {
+    EthSource::new(params).with_eth_horizon(horizon.clone())
+}
+
+/// Gives the Ethereum fork horizon in force on the 6529 chain to the
+/// node's two readers of it: the data source, through `source` (the cell a
+/// mainnet one reads by, [`mainnet_source`]), and the node's alerts, status
+/// and page. `at` is the chain's (`ChainRun::eth_horizon`, from its
+/// genesis's schedule); with no genesis both keep this release's date.
+fn wire_eth_horizon<D, C>(at: Option<node_api::HorizonAt>, source: &node_api::EthHorizon, node: &Node<D, C>)
+where
+    D: DataSource<Input = CycleData> + 'static,
+    C: Compute<Input = CycleData> + 'static,
+{
+    if let Some(at) = at {
+        source.set(at.clone());
+        node.set_eth_horizon(at);
+    }
+}
+
 fn run_with<D, C>(c: Common, data_source: D, compute: C, stop: Arc<AtomicBool>) -> Res<Ended>
 where
     D: DataSource<Input = CycleData> + 'static,
@@ -862,7 +864,7 @@ where
         data: data_source,
         compute,
         network: net,
-        comparator: c.comparator.clone(),
+        comparator: None,
         chain_days: chain.run.feed.clone().map(|f| f as Arc<dyn node_api::ports::ChainDays>),
     };
     let node = Node::new(
@@ -876,6 +878,10 @@ where
     )
     .map_err(|e| port_fail(e, "the node"))?;
     node.set_history_peers(history);
+    // The Ethereum fork horizon in force: the chain's rule set's
+    // ethKnownUntil, read by the light client and the scan (the data
+    // source) and by the node's alerts and status.
+    wire_eth_horizon(chain.run.eth_horizon(), &c.eth_horizon, &node);
     if let Some(resume) = chain.run.resume() {
         node.set_chain_resume(resume);
     }
@@ -1121,7 +1127,7 @@ where
     // engine open, on the chain's own thread (the node review's H1).
     chain.begin();
     submit_pending_grants(node.status_api(), l.data.clone(), stop.clone());
-    c.updates.spawn(stop.clone());
+    c.updates.spawn(stop.clone(), node.status_api());
     // The peers of the chain before, dialed at once (D168).
     if !c.carry.is_empty() {
         net_for_switch.carry(c.carry.clone());
@@ -1549,6 +1555,9 @@ fn run_frozen(p: &Parsed) -> Res<()> {
     }
     let api = l.config.config.chain.api.clone().unwrap_or_default();
     let listen = api.listen_addr().map_err(Fail::usage)?;
+    if let Some(warning) = node_api::config::ChainApiSection::listen_warning(listen) {
+        eprintln!("validator: warning: {warning}");
+    }
     // Ctrl-C and SIGTERM from here on, registered before the copy: a copy
     // under way stops and its folder goes.
     let (rt, stop) = frozen_stop()?;
@@ -1991,25 +2000,18 @@ fn run_started(l: Loaded, flags: RunFlags, carry: Vec<p2p::Multiaddr>) -> Res<En
     let transport =
         crate::progress::watch_transport(transport, l.config.beacon.iter().map(|s| s.url.clone()).collect());
     let updates = Arc::new(update_checker(&l, policy.clone(), tor_http.clone(), switch.clone(), clock.clone()));
-    let content_fetch = Arc::new(content_fetcher(policy.clone(), tor_http.clone(), switch.clone()));
-    let comparator: Option<Arc<dyn Comparator>> = if l.config.config.compare.enabled {
-        let c = comparator(policy, tor_http, switch, &l.config, clock.clone())?;
-        // A devnet's day lasts minutes: a second's pace between requests.
-        Some(Arc::new(if l.genesis.is_some() { c.for_devnet() } else { c }))
-    } else {
-        None
-    };
+    let content_fetch = Arc::new(content_fetcher(policy, tor_http, switch));
     let mut common = Common {
         l: l.clone(),
         flags,
         clock: clock.clone(),
         tor,
-        comparator,
         updates,
         without_tor,
         connect,
         carry,
         consolidations: Arc::default(),
+        eth_horizon: node_api::EthHorizon::default(),
         eth_reading: None,
         eth_proofs: None,
         content_fetch,
@@ -2062,7 +2064,8 @@ fn run_started(l: Loaded, flags: RunFlags, carry: Vec<p2p::Multiaddr>) -> Res<En
             // B8: a light client with no state of its own may start from the
             // signed list's checkpoint, when it is newer than the release's.
             let held = common.updates.clone();
-            let src = EthSource::new(EthParams { config: l.config.clone(), data: l.data.clone(), clock, transport })
+            let params = EthParams { config: l.config.clone(), data: l.data.clone(), clock, transport };
+            let src = mainnet_source(params, &common.eth_horizon)
                 .with_list_checkpoint(Arc::new(move || held.beacon_checkpoint()))
                 .with_consolidations(common.consolidations.clone());
             run_with(common, src, DualCompute, stop)
@@ -2470,8 +2473,9 @@ mod tests {
 
     /// The skeleton's parts fit together as `validator run` wires them on
     /// a devnet; the node answers "not yet" until node-core builds it.
-    #[test]
-    fn the_ports_fit_together() {
+    /// A devnet node wired as `run_with` wires one, over a data folder of
+    /// its own named by `name`.
+    fn wiring_node(name: &str) -> Node<ReplaySource, DualCompute> {
         let genesis = node_api::DevnetGenesis::parse(
             r#"
 format = 1
@@ -2503,7 +2507,7 @@ bootstrap = true
         .unwrap()
         .validate()
         .unwrap();
-        let data = DataDir::new(std::env::temp_dir().join(format!("validator-wiring-test-{}", std::process::id())));
+        let data = DataDir::new(std::env::temp_dir().join(format!("validator-{name}-test-{}", std::process::id())));
         let clock: Arc<dyn Clock> = Arc::new(ManualClock::at(20_740 * 86_400));
         let net = P2pNetwork::new(NetParams {
             network: network.clone(),
@@ -2523,12 +2527,55 @@ bootstrap = true
             comparator: None,
             chain_days: None,
         };
-        let node = Node::new(NodeParams { network, config, data, devnet: Some(genesis) }, ports).unwrap();
+        Node::new(NodeParams { network, config, data, devnet: Some(genesis) }, ports).unwrap()
+    }
+
+    #[test]
+    fn the_ports_fit_together() {
+        let node = wiring_node("wiring");
         if let Err(e) = node.tick() {
             assert!(matches!(e, PortError::NotYet(_)) || e.is_transient(), "{e}");
         }
         assert_ne!(node.params().network.network_id, NetworkParams::mainnet().network_id);
         assert_eq!(node.status_api().status().network.chain_id, "6529-validator-devnet-wiring");
+    }
+
+    /// A transport that reaches no server: the source below never starts.
+    struct NoServer;
+
+    impl eth::Transport for NoServer {
+        fn post_json(&self, _: &str, _: &[u8], _: Duration, _: u64) -> Result<eth::HttpReply, String> {
+            Err("no server".into())
+        }
+        fn get_json(&self, _: &str, _: Duration, _: u64) -> Result<eth::HttpReply, String> {
+            Err("no server".into())
+        }
+    }
+
+    /// The Ethereum fork horizon in force on the 6529 chain reaches both of
+    /// the node's readers: a mainnet data source, through the cell it was
+    /// made with, and the node's alerts, status and page. With no genesis
+    /// both keep this release's date. Must fail: the source made without
+    /// the cell, or either reader not given the chain's horizon.
+    #[test]
+    fn the_chains_horizon_reaches_the_data_source_and_the_node() {
+        let node = wiring_node("horizon");
+        let cell = node_api::EthHorizon::default();
+        let params = EthParams {
+            config: Config::parse("").unwrap().validate().unwrap(),
+            data: DataDir::new(std::env::temp_dir().join("validator-horizon-source-unopened")),
+            clock: Arc::new(ManualClock::at(20_740 * 86_400)),
+            transport: Arc::new(NoServer),
+        };
+        let src = mainnet_source(params, &cell);
+        let date = node_api::UPDATE_BY_UNIX;
+        wire_eth_horizon(None, &cell, &node);
+        assert_eq!((src.horizon(), node.eth_horizon_in_force(0)), (date, date), "no genesis: this release's date");
+        let h = date - 10 * 86_400;
+        let at: node_api::HorizonAt = Arc::new(move |_| h);
+        wire_eth_horizon(Some(at), &cell, &node);
+        assert_eq!(src.horizon(), h, "the data source");
+        assert_eq!(node.eth_horizon_in_force(0), h, "the node's alerts, status and page");
     }
 
     fn parsed(s: &str) -> Parsed {
@@ -2731,16 +2778,15 @@ bootstrap = true
     }
 
     #[test]
-    fn the_comparator_takes_the_configured_gateways() {
-        let clock: Arc<dyn Clock> = Arc::new(ManualClock::at(0));
-        let v = Config::parse("").unwrap().validate().unwrap();
-        assert!(comparator(route_policy(&v), None, WithoutTor::default(), &v, clock.clone()).is_ok());
-        let mut bad = v.clone();
-        bad.config.compare.gateways = vec!["http://gateway.example".into()];
-        assert!(
-            comparator(route_policy(&bad), None, WithoutTor::default(), &bad, clock).is_err(),
-            "a gateway must be https://"
-        );
+    fn upgrading_an_opted_in_node_cannot_reactivate_external_comparisons() {
+        let v =
+            Config::parse("[compare]\nenabled = true\napi_opt_in = true\ngateways = [\"https://gateway.example\"]\n")
+                .unwrap()
+                .validate()
+                .unwrap();
+        assert!(!v.config.compare.enabled);
+        assert!(!v.config.compare.api_opt_in);
+        assert!(v.config.compare.gateways.is_empty());
     }
 
     /// Round 5: a devnet node with p2p.onion and Tor off stopped with "needs

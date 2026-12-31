@@ -28,15 +28,15 @@ const NEW: &[(u16, u16)] = &[
 
 fn each(mut test: impl FnMut(&Rules)) {
     let mut r = Rules::v1(ids::NETWORK_ID_CHAIN_1);
-    for version in 1..=20 {
+    for version in 1..=chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION {
         r.version = version;
         r.define(versions::definition(version).unwrap());
         if let Some(params) = versions::entry_params(version) {
             r.apply_params(&params).unwrap();
         }
-        if version == 20 {
+        if version == chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION {
             r.currency_asset = ids::asset_6529();
-            r.min_tx_rule_version = 20;
+            r.min_tx_rule_version = chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
         }
         test(&r);
     }

@@ -6,6 +6,7 @@
 
 use libp2p::multiaddr::{Onion3Addr, Protocol};
 use libp2p::Multiaddr;
+use tiny_keccak::{Hasher, Sha3};
 
 const ALPHABET: &[u8; 32] = b"abcdefghijklmnopqrstuvwxyz234567";
 
@@ -54,14 +55,24 @@ pub fn onion3_host(addr: &Onion3Addr<'_>) -> String {
     format!("{}.onion", base32_encode(addr.hash()))
 }
 
-/// `/onion3/<addr>:<port>` from Arti's text form `<56 chars>.onion`. Only
-/// version-3 addresses are accepted; Arti checks the checksum when it
-/// connects.
+/// The first two bytes of SHA3-256 over the v3 address inputs (rend-spec-v3, section 6).
+fn onion3_checksum(bytes: &[u8; 35]) -> [u8; 2] {
+    let mut hash = Sha3::v256();
+    hash.update(b".onion checksum");
+    hash.update(&bytes[..32]);
+    hash.update(&bytes[34..]);
+    let mut checksum = [0; 2];
+    hash.finalize(&mut checksum);
+    checksum
+}
+
+/// `/onion3/<addr>:<port>` from Arti's text form `<56 chars>.onion`.
+/// Require a nonzero port and a version-3 address with a valid checksum.
 pub fn onion3_multiaddr(host: &str, port: u16) -> Option<Multiaddr> {
     let lower = host.to_ascii_lowercase();
     let b32 = lower.strip_suffix(".onion")?;
     let bytes = base32_decode(b32)?;
-    if bytes[34] != 3 || port == 0 {
+    if bytes[34] != 3 || port == 0 || bytes[32..34] != onion3_checksum(&bytes) {
         return None;
     }
     Some(Multiaddr::empty().with(Protocol::Onion3(Onion3Addr::from((bytes, port)))))
@@ -107,6 +118,24 @@ mod tests {
         let mut b = base32_decode(TPO.trim_end_matches(".onion")).unwrap();
         b[34] = 2;
         assert!(onion3_multiaddr(&format!("{}.onion", base32_encode(&b)), 80).is_none());
+    }
+
+    #[test]
+    fn checksum_agrees_with_arti_and_both_bytes_are_required() {
+        let mut bytes = [0x42; 35];
+        bytes[34] = 3;
+        let checksum = onion3_checksum(&bytes);
+        bytes[32..34].copy_from_slice(&checksum);
+        let host = format!("{}.onion", base32_encode(&bytes));
+        assert!(host.parse::<tor_hscrypto::pk::HsId>().is_ok());
+        assert!(onion3_multiaddr(&host, 443).is_some());
+
+        for index in [32, 33] {
+            let mut changed = bytes;
+            changed[index] ^= 1;
+            let host = format!("{}.onion", base32_encode(&changed));
+            assert!(onion3_multiaddr(&host, 443).is_none());
+        }
     }
 
     #[test]

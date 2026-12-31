@@ -1,3 +1,4 @@
+import { tr } from "./language.js";
 // Held transfers (rule version 11, P61 "Held transfers from addresses").
 // From that rule version, a wallet's transfer to an address that has never
 // used the 6529 chain waits for that address to claim it. If it isn't
@@ -120,31 +121,31 @@ export function holdOf(S, m, known) {
   const cur = curOf(S);
   const R = seenHeld(S, m.to), F = seenHeld(S, m.from);
   const what = `${amount(m.amt.toString())} ${cur}`;
-  if (R === undefined || F === undefined) return { state: "asking", block: true, note: ["dim", "Checking whether this address has used the 6529 chain…"] };
+  if (R === undefined || F === undefined) return { state: "asking", block: true, note: ["dim", tr("Checking whether this address has used the 6529 chain…")] };
   const sentBefore = !!known || (F && typeof F === "object" && F.yourWaitingSends.some((x) => x.recipient === lc(m.to)));
   const check = !sentBefore;
   // A transfer that could wait is checked against both limits of 64
   // before Sign: with either read unknown it can't be, and one over a
   // limit fails on chain with its fee charged, so Sign waits.
   if (!R || typeof R !== "object") {
-    return { state: "unknown", block: true, check, note: ["dim", `This validator didn't say whether this address has used the 6529 chain, so it can't tell whether the ${what} would wait for it. Try again in a minute.`] };
+    return { state: "unknown", block: true, check, note: ["dim", tr`This validator didn't say whether this address has used the 6529 chain, so it can't tell whether the ${what} would wait for it. Try again in a minute.`] };
   }
   if (!R.holdsNow) return { state: "off" };
-  if (R.usedChain) return { state: "at_once", check, note: ["ok", `${what} arrives at once.`] };
-  if (R.minPending && m.amt < BigInt(R.minPending)) return { state: "small", check, note: ["ok", `This is under ${plain(R.minPending)} ${cur}, so it arrives at once.`] };
-  if (R.counts.asRecipient >= R.counts.recipientLimit) return { state: "full", block: true, check, note: ["bad", `${short(lc(m.to))} already has ${R.counts.recipientLimit} transfers waiting to be claimed. Try again after some are claimed or come back.`] };
+  if (R.usedChain) return { state: "at_once", check, note: ["ok", tr`${what} arrives at once.`] };
+  if (R.minPending && m.amt < BigInt(R.minPending)) return { state: "small", check, note: ["ok", tr`This is under ${plain(R.minPending)} ${cur}, so it arrives at once.`] };
+  if (R.counts.asRecipient >= R.counts.recipientLimit) return { state: "full", block: true, check, note: ["bad", tr`${short(lc(m.to))} already has ${R.counts.recipientLimit} transfers waiting to be claimed. Try again after some are claimed or come back.`] };
   if (!F || typeof F !== "object") {
-    return { state: "unknown", block: true, check, note: ["dim", `This address has never used the 6529 chain, so the ${what} would wait for it, and this validator didn't say how many of this wallet's sends already wait. Try again in a minute.`] };
+    return { state: "unknown", block: true, check, note: ["dim", tr`This address has never used the 6529 chain, so the ${what} would wait for it, and this validator didn't say how many of this wallet's sends already wait. Try again in a minute.`] };
   }
-  if (F.counts.asSender >= F.counts.limit) return { state: "full", block: true, check, note: ["bad", `This wallet already has ${F.counts.limit} sends waiting to be claimed. Try again after some are claimed or come back.`] };
+  if (F.counts.asSender >= F.counts.limit) return { state: "full", block: true, check, note: ["bad", tr`This wallet already has ${F.counts.limit} sends waiting to be claimed. Try again after some are claimed or come back.`] };
   const until = nodeNow(S) + R.expiryMs;
-  return { state: "waits", until, check, note: ["warn", `This address has never used the 6529 chain, so the ${what} waits for it to claim it. If it isn't claimed by ${dateOf(until)}, it comes back to your wallet.`] };
+  return { state: "waits", until, check, note: ["warn", tr`This address has never used the 6529 chain, so the ${what} waits for it to claim it. If it isn't claimed by ${dateOf(until)}, it comes back to your wallet.`] };
 }
 // The hold's note under Send's "what will happen" line.
 export function holdNote(hold) {
   if (!hold || !hold.note) return null;
   const [kind, words] = hold.note;
-  if (kind === "warn") return h("div.card.idwarn.mt16", { "data-hold": hold.state }, h("p.statehead", icon("info", "g"), h("span", "It waits to be claimed.")), h("p.small", words));
+  if (kind === "warn") return h("div.card.idwarn.mt16", { "data-hold": hold.state }, h("p.statehead", icon("info", "g"), h("span", tr("It waits to be claimed."))), h("p.small", words));
   return h("div", { class: `fnote ${kind}`, "data-hold": hold.state }, icon(kind === "ok" ? "checkc" : kind === "bad" ? "alert" : "info", "g"), h("span", words));
 }
 // The second look at a first-time address: which transfer it is for.
@@ -156,10 +157,10 @@ export const checkingAddress = (G, m) => !!G.confirming && G.confirming === addr
 export const fullAddress = (a) => { const x = lc(a); return `0x ${x.slice(2).replace(/(.{4})(?=.)/g, "$1 ")}`; };
 export function addressCheck(m, name, yes, no) {
   return h("div.card.replacecard", { role: "group", "data-addrcheck": "" },
-    h("p.statehead", icon("alert", "g you"), h("b", "Is this the right address?")),
-    h("p.small", "This wallet hasn't sent to it before. Check every character against where you got it."),
+    h("p.statehead", icon("alert", "g you"), h("b", tr("Is this the right address?"))),
+    h("p.small", tr("This wallet hasn't sent to it before. Check every character against where you got it.")),
     h("p.mono.mt12", { "data-full": "" }, fullAddress(m.to)),
-    h("div.btns.mt16", btn(`Yes, sign in ${name}`, { on: yes }), btn("Change it", { cls: "btn-ghost", on: no })));
+    h("div.btns.mt16", btn(tr`Yes, sign in ${name}`, { on: yes }), btn(tr("Change it"), { cls: "btn-ghost", on: no })));
 }
 
 // ---------------------------------------------------------------- signed again in the same place
@@ -224,12 +225,12 @@ export function soonestFirst(list) {
 // A claim of `chosen` at a fee of at most `most`: what arrives, or why it
 // can't be claimed.
 export function claimCheck(chosen, most, max = MAX_CLAIM) {
-  if (!chosen.length) return { ok: false, why: "Tick at least one transfer to claim." };
-  if (chosen.length > max) return { ok: false, why: `A claim takes up to ${max} transfers. Untick some, then claim the rest after.` };
+  if (!chosen.length) return { ok: false, why: tr("Tick at least one transfer to claim.") };
+  if (chosen.length > max) return { ok: false, why: tr`A claim takes up to ${max} transfers. Untick some, then claim the rest after.` };
   const total = chosen.reduce((s, x) => s + BigInt(x.amount), 0n);
   if (most != null && total <= BigInt(most)) {
     const soon = soonestFirst(chosen)[0];
-    return { ok: false, total, why: chosen.length === 1 ? `Too small to claim. It goes back to the sender on ${dateOf(soon.expiresAt)}.` : "Together these come to less than the most the fee can be. Tick more, or they go back to their senders by their dates." };
+    return { ok: false, total, why: chosen.length === 1 ? tr`Too small to claim. It goes back to the sender on ${dateOf(soon.expiresAt)}.` : tr("Together these come to less than the most the fee can be. Tick more, or they go back to their senders by their dates.") };
   }
   return { ok: true, total };
 }
@@ -243,7 +244,7 @@ const WORDS = {
 export function heldRefusal(e) {
   const err = e && e.data && e.data.error && typeof e.data.error === "object" ? e.data.error : null;
   const m = /^0x[0-9a-fA-F]{4} ([A-Z0-9_]+)/.exec(err ? String(err.message || "") : "");
-  if (m && WORDS[m[1]]) return `${WORDS[m[1]]} Nothing was claimed.`;
+  if (m && WORDS[m[1]]) return tr`${WORDS[m[1]]} Nothing was claimed.`;
   return refusalWords(e);
 }
 
@@ -253,12 +254,12 @@ export function heldRefusal(e) {
 // form doesn't (its fee taken from what it claims, a refused claim's
 // place).
 export function claimPage(S, A) {
-  const main = (kids) => ({ top: { on: "transactions" }, main: h("main#main.anim", { tabindex: "-1" }, h("div.wrap", kids)), tab: "transactions", title: "Claim" });
-  const head = [h("h1.h1", "Claim transfers."), h("p.lede", LEDE)];
-  const back = h("div.btns.mt16", btn("Back to Transactions", { href: "/transactions", cls: "btn-ghost" }));
+  const main = (kids) => ({ top: { on: "transactions" }, main: h("main#main.anim", { tabindex: "-1" }, h("div.wrap", kids)), tab: "transactions", title: tr("Claim") });
+  const head = [h("h1.h1", tr("Claim transfers.")), h("p.lede", LEDE)];
+  const back = h("div.btns.mt16", btn(tr("Back to Transactions"), { href: "/transactions", cls: "btn-ghost" }));
   const c = S.chain;
-  if (c === undefined) return main(layout(".idflow", head, [h("p.cap", "Reading the 6529 chain…")], []));
-  if (!heldRule(c)) return main(layout(".idflow", head, [h("p.cap", "The chain doesn't hold transfers yet, so nothing waits to be claimed."), back], []));
+  if (c === undefined) return main(layout(".idflow", head, [h("p.cap", tr("Reading the 6529 chain…"))], []));
+  if (!heldRule(c)) return main(layout(".idflow", head, [h("p.cap", tr("The chain doesn't hold transfers yet, so nothing waits to be claimed.")), back], []));
   enterScreen(S);
   return main(signScreen(S, A, head, () => claimForm(S, A)));
 }
@@ -268,17 +269,17 @@ function claimForm(S, A) {
   const W = S.esc, G = flow(S), cur = curOf(S);
   const acct = lc(W.account);
   const busy = escBusy(W);
-  const back = h("div.btns.mt16", btn("Back to Transactions", { href: "/transactions", cls: "btn-ghost" }));
-  const lines = ["This wallet signs its own claim.", "Only this wallet can claim what waits for it."];
+  const back = h("div.btns.mt16", btn(tr("Back to Transactions"), { href: "/transactions", cls: "btn-ghost" }));
+  const lines = [tr("This wallet signs its own claim."), tr("Only this wallet can claim what waits for it.")];
   const none = (kids) => ({ ok: false, fields: kids, walletLine: lines, spec: () => null, check: () => [] });
   const r = heldOf(S, A, acct);
-  if (r === undefined) return none(h("p.cap", "Reading what waits for this wallet…"));
-  if (r === null || r === "?") return none([h("div.card.bad-card", h("p.statehead.bad", icon("alert", "g"), h("span", "This validator didn't answer. Try again in a minute."))), back]);
+  if (r === undefined) return none(h("p.cap", tr("Reading what waits for this wallet…")));
+  if (r === null || r === "?") return none([h("div.card.bad-card", h("p.statehead.bad", icon("alert", "g"), h("span", tr("This validator didn't answer. Try again in a minute.")))), back]);
   // a transfer burned at the currency's switch holds 0: nothing to claim
   const list = soonestFirst(claimable(r.waitingForYou));
   if (!list.length) {
-    return none([h("div.card", h("p.statehead", icon("checkc", "g"), h("span", `Nothing is waiting for ${short(acct)}.`)),
-      h("p.small.m0", r.usedChain ? "This wallet has used the 6529 chain, so transfers to it arrive at once." : "Transfers sent to it before it signs anything on the 6529 chain wait here for it to claim them.")), back]);
+    return none([h("div.card", h("p.statehead", icon("checkc", "g"), h("span", tr`Nothing is waiting for ${short(acct)}.`)),
+      h("p.small.m0", r.usedChain ? tr("This wallet has used the 6529 chain, so transfers to it arrive at once.") : tr("Transfers sent to it before it signs anything on the 6529 chain wait here for it to claim them."))), back]);
   }
   // first the soonest to go back, up to a claim's most; each can be unticked
   if (G.pickFor !== acct || !G.pick) { G.pick = new Set(list.slice(0, r.claimMax).map((x) => x.pendingId)); G.pickFor = acct; }
@@ -289,15 +290,15 @@ function claimForm(S, A) {
     const on = G.pick.has(x.pendingId);
     const nm = nameOf(S, A, x.sender);
     return h("label.idrow.claimrow", { "data-pending": x.pendingId },
-      h("input", { type: "checkbox", checked: on, disabled: busy || (!on && G.pick.size >= r.claimMax), "aria-label": `Claim ${amount(x.amount)} ${cur}`, onchange: () => { if (G.pick.has(x.pendingId)) G.pick.delete(x.pendingId); else G.pick.add(x.pendingId); W.msg = null; A.rerender(); } }),
+      h("input", { type: "checkbox", checked: on, disabled: busy || (!on && G.pick.size >= r.claimMax), "aria-label": tr`Claim ${amount(x.amount)} ${cur}`, onchange: () => { if (G.pick.has(x.pendingId)) G.pick.delete(x.pendingId); else G.pick.add(x.pendingId); W.msg = null; A.rerender(); } }),
       h("span.grow", h("b", `${amount(x.amount)} ${cur}`), " from ", typeof nm === "string" ? `@${nm}` : h("span.mono", short(x.sender)), x.sentAt ? `, sent ${dateOf(x.sentAt)}` : "",
-        h("br"), h("small.dim", `Claim by ${dateOf(x.expiresAt)} or it goes back to the sender.`)));
+        h("br"), h("small.dim", tr`Claim by ${dateOf(x.expiresAt)} or it goes back to the sender.`)));
   });
-  const more = list.length > r.claimMax ? h("p.small.dim", `${list.length} transfers are waiting. A claim takes up to ${r.claimMax}, soonest to go back first. Claim these, then the rest.`) : null;
+  const more = list.length > r.claimMax ? h("p.small.dim", tr`${list.length} transfers are waiting. A claim takes up to ${r.claimMax}, soonest to go back first. Claim these, then the rest.`) : null;
   const ids = claimBody(chosen.map((x) => x.pendingId)).pendingIds;
   const first = claimCheck(chosen, null, r.claimMax);
   const why = first.ok ? null : h("div.fnote.dim", icon("info", "g"), h("span", first.why));
-  const fields = h("div.card.sendcard", rows, more, why, h("p.small.dim.mt12", "The money goes to this wallet. If it's one of an identity's wallets, the identity's balance includes it."));
+  const fields = h("div.card.sendcard", rows, more, why, h("p.small.dim.mt12", tr("The money goes to this wallet. If it's one of an identity's wallets, the identity's balance includes it.")));
   // a claim signed again after a refusal takes the refused one's place
   const place = G.claimPlace && G.claimPlace.acct === acct ? G.claimPlace : null;
   const pre = W.pre && W.pre.state === "ok" ? W.pre : null;
@@ -328,5 +329,5 @@ function claimForm(S, A) {
 // (`held`, heldRule) or /ops listing PENDING_CLAIM (`ops`).
 export function heldEntries(has = hasHeldScreen, ops = null, held = false) {
   const runs = !!held || !!(ops && Array.isArray(ops.ops) && ops.ops.some((o) => o && o.name === "PENDING_CLAIM"));
-  return runs && has(CLAIM_PATH) ? [{ route: CLAIM_PATH, glyph: "in", name: "Claim transfers", line: "Transfers sent to your wallet before it used the 6529 chain wait for you to claim them. Your wallet signs.", open: true }] : [];
+  return runs && has(CLAIM_PATH) ? [{ route: CLAIM_PATH, glyph: "in", name: "Claim transfers", line: tr("Transfers sent to your wallet before it used the 6529 chain wait for you to claim them. Your wallet signs."), open: true }] : [];
 }

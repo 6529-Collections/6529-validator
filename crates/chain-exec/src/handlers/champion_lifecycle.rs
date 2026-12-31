@@ -91,7 +91,7 @@ impl Life {
         Ok(Self { version, resigned, dissolved, charter: rules.commitment(), constitution: rules.constitution, rules })
     }
 }
-pub fn current(s: &dyn StateWrite, id: &B32) -> Result<Life, Fail> {
+pub fn current(s: &dyn chain_state::state::StateView, id: &B32) -> Result<Life, Fail> {
     read(s, &key(LIFE, id, &[]))?.map_or_else(|| Ok(Life::default()), |v| Life::decode(&v))
 }
 pub fn legacy_update(s: &dyn StateWrite, id: &B32) -> Result<(), Fail> {
@@ -434,7 +434,7 @@ pub fn admission<V: chain_state::state::StateView + ?Sized>(
     rules: &chain_tx::rules::Rules,
     now: u64,
 ) -> Result<(), Fail> {
-    if !matches!(rules.version, 19 | 20)
+    if !matches!(rules.joint_version(), 19 | 20)
         || h.rule_version != rules.version
         || !rules.champion_keys()
         || !rules.network()
@@ -497,7 +497,7 @@ pub fn grant_check(
     let p = typed::get::<Principal, _>(s, &keys::principal(id))?;
     let life = current(s, id)?;
     if !rules.champion_keys()
-        || !matches!(rules.version, 19 | 20)
+        || !matches!(rules.joint_version(), 19 | 20)
         || !rules.network()
         || !p.is_champion()
         || p.status != Principal::ACTIVE
@@ -1042,9 +1042,9 @@ mod tests {
                                 r.apply_params(&e).unwrap();
                             }
                         }
-                        if target == 20 {
+                        if target == chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION {
                             r.currency_asset = chain_tx::ids::asset_6529();
-                            r.min_tx_rule_version = 20;
+                            r.min_tx_rule_version = chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
                             r.issuance_start_day = 20810;
                         }
                         assert!(r.joint_19() && ch::registration(&r));
@@ -1114,7 +1114,7 @@ mod tests {
 
                     #[test]
                     fn the_bound_founder_can_reveal_and_raise_only_the_post_limit() {
-                        for version in [19, 20] {
+                        for version in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
                             let p = profile(version);
                             let mut s = world();
                             let reveal = input(&p, F, ch::CHARTER, charter(0));
@@ -1154,7 +1154,7 @@ mod tests {
                         use crate::handlers::testkit::NO_TDH;
                         let t = BLOCK.time_ms;
                         let who = Whose { champion: ID, wallet: [1; 20], via_wallet: false };
-                        for version in [19, 20] {
+                        for version in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
                             let p = profile(version);
                             for paused in [0, 1] {
                                 let mut s = world();
@@ -1194,7 +1194,7 @@ mod tests {
 
                     #[test]
                     fn historical_founder_id_alone_never_authorizes_a_change() {
-                        for version in [19, 20] {
+                        for version in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
                             let p = profile(version);
                             let mut s = world();
                             let pair = &[SECOND];
@@ -1276,7 +1276,7 @@ mod tests {
                         }
                         #[test]
                         fn text_at_last_u32_and_wallet_fallback_are_exact() {
-                            for version in [19, 20] {
+                            for version in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
                                 let p = profile(version);
                                 let (mut s, body) = fixture(&p, true, true);
                                 let a = envelope(&p, F, body.clone());
@@ -1366,7 +1366,7 @@ mod tests {
                         #[test]
                         fn selected_text_round_trip_consumes_the_revision_even_when_the_words_return() {
                             use chain_tx::envelope::SignedTx;
-                            for version in [19, 20] {
+                            for version in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
                                 let p = profile(version);
                                 let (mut s, body) = fixture(&p, true, true);
                                 let pair = &[SECOND];
@@ -1454,7 +1454,7 @@ mod tests {
                             use crate::handlers::testkit::NO_TDH;
                             let t = BLOCK.time_ms;
                             let who = Whose { champion: ID, wallet: [1; 20], via_wallet: false };
-                            for version in [19, 20] {
+                            for version in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
                                 let p = profile(version);
                                 let (mut s, body) = fixture(&p, true, true);
                                 let pair = &[SECOND];
@@ -1518,7 +1518,7 @@ mod tests {
                         fn voted_document_committed_at_birth_survives_only_limit_amendments() {
                             use crate::handlers::champion_lifecycle::vote_terms::Terms;
                             use amendments::{direct_none, payment_terms};
-                            for version in [19, 20] {
+                            for version in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
                                 let p = profile(version);
                                 let (network, asset, payee) = (p.network_id, p.currency_asset, [5; 32]);
                                 for mode in 1..=3 {
@@ -1558,7 +1558,7 @@ mod tests {
                             use amendments::{direct_none, Reads};
                             let (network, asset, payee) = ([8; 32], [9; 32], [5; 32]);
                             let hash = direct_document(&network, &F, &asset, &payee, 10, 20).unwrap();
-                            for v in [19, 20] {
+                            for v in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
                                 let p = profile(v);
                                 let (s, reveal) = direct_reveal(&p, 1, hash);
                                 let roots = s.roots();
@@ -1625,7 +1625,7 @@ mod tests {
 
                         #[test]
                         fn payment_view_requires_original_receipt() {
-                            for version in [19, 20] {
+                            for version in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
                                 let (mut s, _) = fixture(&profile(version), true, true);
                                 let roots = s.roots();
                                 let reads = amendments::Reads(&s, Default::default());
@@ -1652,7 +1652,7 @@ mod tests {
 
                         #[test]
                         fn only_editable_text_moves_and_a_saved_approval_cannot_be_replayed() {
-                            for version in [19, 20] {
+                            for version in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
                                 let p = profile(version);
                                 let (mut s, body) = fixture(&p, true, true);
                                 let before = assert_record(&s, 1);
@@ -1687,7 +1687,7 @@ mod tests {
                         }
                         #[test]
                         fn consent_does_not_allow_locked_terms_or_a_frozen_constitution_to_move() {
-                            for version in [19, 20] {
+                            for version in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
                                 let p = profile(version);
                                 let pair = &[SECOND];
                                 let (mut s, body) = fixture(&p, true, true);
@@ -1788,7 +1788,7 @@ mod tests {
                     }
                     #[test]
                     fn operational_edits_keep_the_original_protected_revision() {
-                        for version in [19, 20] {
+                        for version in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
                             let mut s = world();
                             let at_creation = typed::get::<Champion, _>(&s, &keys::champion(&ID)).unwrap();
                             amendments::capture(&mut s, &ID, &at_creation).unwrap();
@@ -1833,7 +1833,7 @@ mod tests {
                     }
                     #[test]
                     fn no_other_term_can_ride_with_a_post_limit_change() {
-                        for version in [19, 20] {
+                        for version in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
                             let mut s = world();
                             let at_creation = typed::get::<Champion, _>(&s, &keys::champion(&ID)).unwrap();
                             amendments::capture(&mut s, &ID, &at_creation).unwrap();
@@ -1880,7 +1880,7 @@ mod tests {
 
                     #[test]
                     fn restoring_the_same_charter_does_not_revive_an_older_grant() {
-                        for version in [19, 20] {
+                        for version in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
                             let p = profile(version);
                             let mut s = world();
                             let pair = &[SECOND];
@@ -1919,7 +1919,7 @@ mod tests {
 
                     #[test]
                     fn absent_decision_sources_cannot_be_replaced_by_founder_signatures() {
-                        for version in [19, 20] {
+                        for version in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
                             let p = profile(version);
                             let mut s = world();
                             let pair = &[SECOND];
@@ -2555,7 +2555,7 @@ mod tests {
             #[test]
             fn a_temporary_stop_neither_rewrites_the_charter_nor_unlocks_it_on_lift() {
                 let mut r = Rules::v1(chain_tx::ids::NETWORK_ID_CHAIN_1);
-                for v in 19..=20 {
+                for v in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
                     r.version = v;
                     r.define(chain_tx::versions::definition(v).unwrap());
                     for op in [ch::MANDATE, FREEZE_APPLY.0, FREEZE_LIFT.0] {
@@ -2593,7 +2593,7 @@ mod tests {
         #[test]
         fn parser_success_does_not_open_a_network_operation() {
             use chain_tx::versions;
-            for version in 18..=20 {
+            for version in 18..=chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION {
                 let mut active = Rules::v1(chain_tx::ids::NETWORK_ID_CHAIN_1);
                 for v in 1..=version {
                     active.version = v;
@@ -2602,9 +2602,9 @@ mod tests {
                         active.apply_params(&e).unwrap();
                     }
                 }
-                if version == 20 {
+                if version == chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION {
                     active.currency_asset = chain_tx::ids::asset_6529();
-                    active.min_tx_rule_version = 20;
+                    active.min_tx_rule_version = chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
                     active.issuance_start_day = 20810;
                 }
                 assert_eq!(active.joint_19(), version >= 19);
@@ -3152,8 +3152,8 @@ mod tests {
         revoked.status = typed::SessionKey::ACTIVE;
         typed::put(&mut s, &keys::session_key(&ID, &key), &revoked).unwrap();
         let mut next = p.rules.clone();
-        next.version = 20;
-        let newer = TxHeader { rule_version: 20, ..h.clone() };
+        next.version = chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
+        let newer = TxHeader { rule_version: chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION, ..h.clone() };
         assert!(ch::check(ch::ACT, &value, &newer, &next).is_ok());
         assert!(admission(&s, &newer, &next, now).is_ok());
         assert!(admission(&s, &newer, &p.rules, now).is_err());

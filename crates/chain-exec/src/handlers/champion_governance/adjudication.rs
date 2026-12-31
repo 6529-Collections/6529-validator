@@ -9,7 +9,7 @@ use std::collections::BTreeSet;
 #[test]
 fn unresolved_operations_have_no_dispatch() {
     for mut r in [Rules::rule19_preview([8; 32]), Rules::rule19_devnet([8; 32])] {
-        for version in [19, 20] {
+        for version in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
             r.version = version;
             // Only the separate finding has a definition. This network
             // cannot activate its joint-only handler.

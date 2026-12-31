@@ -1,6 +1,6 @@
 [package]
 name = "commit"
-version = "0.31.18"
+version = "0.31.21"
 description = "Commitments used by validator v1 (P53): ABI hashing, LT, LT-sum, TDH export and token trees, the cycle root"
 edition.workspace = true
 rust-version.workspace = true

@@ -178,6 +178,21 @@ pub fn state_bytes(op_type: u16, first_job: bool) -> u64 {
     }
 }
 
+/// Step 9 prices the lookup and first-job prepayment from the state
+/// immediately before this transaction. Keep the ordinary signer and
+/// envelope accounting, including wallets with a policy.
+pub fn admission_bound(
+    op: &crate::ops::Op,
+    sigs: &[crate::header::SigEntry],
+    rules: &Rules,
+    has_policy: bool,
+    export_head: u32,
+    first_job: bool,
+) -> Option<u64> {
+    let work = admission(op.code(), rules, export_head, first_job)?;
+    super::admission_envelope(op, sigs, rules, has_policy, work, state_bytes(op.code(), first_job))
+}
+
 /// The least maxWork with one secp256k1 signature: admission, the
 /// signature, and the envelope's and the handler's state.
 pub fn least_max_work(op_type: u16, rules: &Rules, export_head: u32, first_job: bool) -> Option<u64> {

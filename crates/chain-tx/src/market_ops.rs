@@ -337,6 +337,26 @@ pub fn check_fill(o: &OrderFill, rules: &Rules) -> Result<(), Reject> {
     check_fill_open(o, rules, Open::of(rules))
 }
 
+pub fn check_fill2(o: &OrderFill, min: u128, rules: &Rules) -> Result<(), Reject> {
+    if !crate::actions::active(rules) || !rules.accepts_op(crate::ops::code::ORDER_FILL, 2) {
+        return Err(Reject::new(codes::UNKNOWN_VERSION));
+    }
+    // A positive guard with a serial contradicts the signed body itself.
+    // Leave every other serial and signed-order restriction in force.
+    if let Err(e) = check_fill(o, rules) {
+        if min == 0 || e != bad_enum(3, 0) {
+            return Err(e);
+        }
+    }
+    if min > rules.max_amount {
+        return Err(bound(8, 0));
+    }
+    if min != 0 && o.serial != 0 {
+        return Err(rule_fail(8, 0));
+    }
+    Ok(())
+}
+
 pub fn check_fill_open(o: &OrderFill, rules: &Rules, open: &Open) -> Result<(), Reject> {
     if o.order_ref == ZERO32 {
         return Err(rule_fail(1, 0));

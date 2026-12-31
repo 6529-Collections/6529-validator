@@ -120,6 +120,14 @@ impl Logged {
 }
 
 impl Store for Logged {
+    fn retained(
+        &self,
+        path: &[BlockInfo],
+        day: Option<u32>,
+        until: std::time::Instant,
+    ) -> Option<Box<dyn chain_node::store::Retained>> {
+        self.inner.retained(path, day, until)
+    }
     fn opened(&self) -> &OpenReport {
         self.inner.opened()
     }
@@ -146,6 +154,9 @@ impl Store for Logged {
     }
     fn block_bytes(&self, root: &B32) -> Result<Option<Vec<u8>>, StoreError> {
         self.inner.block_bytes(root)
+    }
+    fn bounded_block(&self, root: &B32, budget: usize) -> Result<Option<Vec<u8>>, StoreError> {
+        self.inner.bounded_block(root, budget)
     }
     fn roots_at(&self, slot: u64) -> Vec<B32> {
         self.inner.roots_at(slot)

@@ -45,7 +45,7 @@ fn ordinary_verdict_path_refuses_absent_and_unsigned_evidence_before_charging() 
 #[test]
 fn delayed_settlement_requires_the_same_keys_and_active_bond_on_resume() {
     use crate::handlers::ai_payments::{put_bond, Bond};
-    for version in [19, 20] {
+    for version in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
         let p = pending_capacity_fixture(version);
         let (mut s, list) = setup(5, &p);
         context(&p, &list, |cx| {
@@ -116,7 +116,7 @@ fn a_missing_or_damaged_reference_rolls_back_the_queue_pop() {
 
 #[test]
 fn full_weighted_ballot_retains_one_reference_per_alternative_and_charges_once() {
-    for version in [19, 20] {
+    for version in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
         let p = pending_capacity_fixture(version);
         let (mut s, list) = setup(64, &p);
         context(&p, &list, |cx| {

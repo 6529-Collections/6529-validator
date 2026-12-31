@@ -33,6 +33,7 @@ pub mod count;
 pub mod credit;
 pub mod entry;
 pub mod export;
+pub mod main_stage;
 pub mod pauses;
 pub mod polls;
 pub mod read;

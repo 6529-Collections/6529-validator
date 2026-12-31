@@ -112,6 +112,11 @@ impl Tally {
         (self.totals.scanned, self.totals.observed)
     }
 
+    #[cfg(feature = "test-clock")]
+    pub(super) fn clock_weights(&self) -> (u128, u128, u128) {
+        (self.totals.weight, self.totals.scores[0], self.totals.scores[1])
+    }
+
     // Only label a terminal result empty after successful finish.
     pub(super) fn empty(&self) -> bool {
         self.totals.eligible == 0

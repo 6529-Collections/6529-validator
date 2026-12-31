@@ -260,10 +260,15 @@ fn channel_topup_rotates_keys_rejects_stale_settles_and_refunds_once() {
     let mut switched = s.copy_full();
     let mut r = params().rules;
     let old = r.currency_asset;
-    r.version = 20;
+    r.version = chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
     r.currency_asset = chain_tx::ids::asset_6529();
     let next = Params::new(r);
-    let h = TxHeader { key_type: 1, key_id: id(1), rule_version: 20, ..TxHeader::default() };
+    let h = TxHeader {
+        key_type: 1,
+        key_id: id(1),
+        rule_version: chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION,
+        ..TxHeader::default()
+    };
     let signer = Signer::PreIdentity { address: [1; 20] };
     assert_eq!(code_of(handler::claim(&mut switched, &cx(&h, &signer, &next), &claim)), codes::CHANNEL_STATE);
     typed::put(
@@ -390,17 +395,17 @@ fn payment_headers_and_new_funds_follow_the_tagged_currency_switch() {
     let topup = |asset: B32| S(vec![Value::b32(&id(2)), Value::b32(&asset), N(1), N(0), L(vec![]), L(vec![])]);
     let old = topup(r.currency_asset);
     wire::check(0x1018, &old, &h, &r).unwrap();
-    r.version = 20;
+    r.version = chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
     r.currency_asset = chain_tx::ids::asset_6529();
     let new = topup(r.currency_asset);
     assert_eq!(wire::check(0x1018, &new, &h, &r).unwrap_err().code, codes::RULE_VERSION_NOT_ACCEPTED);
-    h.rule_version = 20;
+    h.rule_version = chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
     assert_eq!(wire::check(0x1018, &old, &h, &r).unwrap_err().code, codes::FIELD_RULE);
     wire::check(0x1018, &new, &h, &r).unwrap();
-    r.version = 21;
+    r.version = chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION + 1;
     assert!(!wire::preview(&r));
     let mut ordinary = Rules::v1([0; 32]);
-    ordinary.version = 20;
+    ordinary.version = chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
     assert!(!wire::preview(&ordinary));
 }
 
@@ -412,12 +417,17 @@ fn retired_bonds_and_refunds_do_not_move_new_money() {
     call(&mut s, 1, 0x1008, vec![N(20)]).unwrap();
     let old = params().currency_asset;
     let mut r = params().rules;
-    r.version = 20;
+    r.version = chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
     r.currency_asset = chain_tx::ids::asset_6529();
     let new = r.currency_asset;
     let p = Params::new(r);
     money::credit(&mut s, H::Address, &id(1), &new, 100).unwrap();
-    let h = TxHeader { key_type: 1, key_id: id(1), rule_version: 20, ..TxHeader::default() };
+    let h = TxHeader {
+        key_type: 1,
+        key_id: id(1),
+        rule_version: chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION,
+        ..TxHeader::default()
+    };
     let signer = Signer::PreIdentity { address: [1; 20] };
     run(&mut s, &cx(&h, &signer, &p), 0x1006, &S(vec![N(30)])).unwrap();
     run(&mut s, &cx(&h, &signer, &p), 0x1008, &S(vec![N(10)])).unwrap();

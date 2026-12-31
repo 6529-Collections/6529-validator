@@ -1,6 +1,6 @@
 [package]
 name = "chain-exec"
-version = "0.31.18"
+version = "0.31.21"
 description = "Execution of the 6529 chain's transactions (CHAIN-SPEC sections 5 to 7), the parts whose rules are settled: signer resolution, nonces, the handlers of every operation of rule version 1, shared accounts and proposals included, TDH_DAILY_APPLY, the binding step, the rating scan, the expiry queue's items, work metering, the fee step, and section 7's awards and daily settle. Pure functions over chain-state's state view, so the same code runs on full state and on a witness"
 edition.workspace = true
 # chain-state's: std::fs::File::try_lock in its file store.
@@ -28,9 +28,12 @@ chain-econ = { path = "../chain-econ" }
 # build without chain-fuzz (`cargo check --workspace --exclude
 # chain-fuzz`), and chain-tx's test_features_scope holds every other
 # member's normal graph to none of it.
-test-clock = ["chain-tx/test-clock"]
+test-clock = ["chain-tx/test-clock", "chain-state/test-clock"]
 
 [dev-dependencies]
+# Private ceremony replay uses real threshold transport signatures.
+champion-keys = { path = "../champion-keys" }
+rand_chacha = "=0.3.1"
 # The tests and the cost bench run rule set L's clock (`test-clock`).
 chain-exec = { path = ".", features = ["test-clock"] }
 # test-values: chain-econ's settle tables by name (`daily::work::Prices::V1`

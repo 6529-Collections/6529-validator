@@ -59,12 +59,14 @@ static PROFILES: LazyLock<[Params; 2]> = LazyLock::new(|| {
     assert!(first.check().is_empty());
     let before = first.rules_at(slot).unwrap();
     let mut after = before.clone();
-    after.min_tx_rule_version = 20;
+    after.min_tx_rule_version = chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
     after.issuance_start_day = 20810;
     after.currency_asset = ids::asset_6529();
     let delta = after.params().into_iter().filter(|x| !before.params().contains(x)).collect();
+    let earliest = chain_tx::schedule::rows_to_switch(&mut rows, DAY / width).1;
+    assert!(earliest <= 20810 * DAY);
     let cut = slot + 4 * DAY / width;
-    rows.push(Entry::new(20, delta, cut, 20810 * DAY));
+    rows.push(Entry::new(chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION, delta, cut, 20810 * DAY));
     let second = Schedule::new(rows, net);
     assert!(second.check().is_empty());
     let profiles = [Params::new(before.clone()), Params::new(second.rules_at(cut).unwrap().clone())];
@@ -160,6 +162,30 @@ fn setup(p: &Params, count: u8, binding: u8, flags: u16) -> State {
 
 fn unit(s: &State, serial: u8) -> Unit {
     typed::get(s, &keys::unit(&W, 1, serial.into())).unwrap()
+}
+
+#[cfg(feature = "test-clock")]
+#[test]
+fn a_lender_and_a_buyer_wait_for_the_binding_release() {
+    use chain_tx::actions;
+    let p = Params::lone(actions::rules(&Rules::v1(actions::NET)));
+    let check = |s: &State, time_ms, send| {
+        let meter = Meter::new(p.max_tx_work, 0, p.state_ru_per_byte.into());
+        let h = TxHeader { rule_version: p.version, ..Default::default() };
+        let signer = Signer::PreIdentity { address: [BUYER; 20] };
+        let cx = Cx { block: &Block { height: 2, time_ms }, meter: &meter, ..testkit::cx(&h, &signer, &p) };
+        let result = lien_check(s, &cx, &W, 1, &unit(s, 1), &wallet(BUYER), LIMIT, send);
+        (result, meter.op_work())
+    };
+    let bound = setup(&p, 1, no::binding::IDENTITY, 8);
+    let free = setup(&p, 1, no::binding::FREE, 8);
+    let read = p.prices().read();
+    for send in [false, true] {
+        let code = if send { 0x3418 } else { 0x348d };
+        assert_eq!(check(&bound, DUE - 1, send), (Err(Fail::field(code, 1)), 2 * read));
+        assert_eq!(check(&bound, DUE, send), (Ok(()), 2 * read));
+        assert_eq!(check(&free, DUE - 1, send), (Ok(()), read));
+    }
 }
 
 fn funds(s: &State, p: &Params, n: u8) -> u128 {

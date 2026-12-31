@@ -141,7 +141,7 @@ pub(crate) fn personal_reserve(step: &FeeStep<'_>, h: &TxHeader) -> Result<u128,
 // The two 1113 forms compete at the ordinary fee and tip. Nothing in
 // this check modifies the price, credits the payer, or advances the nonce.
 pub(crate) fn ballot_reserve(step: &FeeStep<'_>, a: &Admitted) -> Result<u128, Fail> {
-    if !crate::ordered::is_ballot(a)
+    if !crate::ordered::is_ballot_in(a, step.rules)
         || a.tx.header.key_type != 1
         || a.tx.header.auth_ref != ZERO32
         || a.op.code() != a.tx.op_type
@@ -247,6 +247,7 @@ pub struct FeeStep<'r> {
     /// reference slot (`at_slot`): `None` until the block gives it.
     ref_slots: Option<RefSlots>,
     position: Option<AcceptedPosition<'r>>,
+    pub(crate) store_creation: Option<&'r crate::handlers::standing::follow::producer::Attachment>,
     /// Fee modes 1 and 2 (P61 "Fee sponsors: rule version 11"): the
     /// sponsor step 9 resolved (`sponsor::resolve`) and fee coverage
     /// completed. `None` for fee mode 3.
@@ -298,6 +299,7 @@ impl<'r> FeeStep<'r> {
             wallet_counts: Cell::new(false),
             ref_slots: None,
             position: None,
+            store_creation: None,
             safety_stop: Cell::new(false),
             sponsor: Cell::new(None),
             sponsor_paid: Cell::new(None),
@@ -437,6 +439,27 @@ impl<'r> FeeStep<'r> {
 
     pub(crate) fn champion_position(&self) -> Option<&AcceptedPosition<'r>> {
         self.position.as_ref()
+    }
+
+    /// An opt-in second action for the first direct ACT.
+    /// The signed attachment travels with the accepted replay inputs.
+    pub fn with_store_creation(
+        mut self,
+        signed: &'r crate::handlers::standing::follow::producer::Attachment,
+    ) -> Option<Self> {
+        let at = self.position.as_ref()?;
+        if self.store_creation.is_some()
+            || !chain_tx::actions::active(self.rules)
+            || (at.op, at.op_version()) != (chain_tx::champion_lifecycle::ACT, 3)
+            || at.timeline().is_none()
+            || at.transaction != 0
+            || at.ordinal != 0
+            || self.block.ru_so_far != 0
+        {
+            return None;
+        }
+        self.store_creation = Some(signed);
+        Some(self)
     }
 
     /// `at_slot`'s, or `None` when the caller gave none.
@@ -625,9 +648,15 @@ pub(crate) fn cover_with_total<V: StateView + ?Sized>(
         return sponsor::cover(view, a, step, t_ms);
     }
     let cur = &step.rules.currency_asset;
-    let (mut payer, mut balance) = match standing_total {
-        Some(total) => (Payer::ClaimedTotal, total),
-        None => payer_of(view, a, cur)?,
+    let (mut payer, mut balance) = match (&a.op, standing_total) {
+        (_, Some(total)) => (Payer::ClaimedTotal, total),
+        (Op::DeliveryFeeClaim(o), None) if chain_tx::actions::active(step.rules) => {
+            (Payer::ClaimedTotal, crate::jobs::claimed_pay(view, &o.job_id)?)
+        }
+        (Op::DeliveryJobSettle(o), None) if chain_tx::actions::active(step.rules) => {
+            (Payer::AddressAccount, crate::jobs::settle_coverage(view, &signer_address(a)?, o, cur)?)
+        }
+        _ => payer_of(view, a, cur)?,
     };
     // `len`: the TXS item, the SignedTx bytes as carried.
     let len = u64::try_from(a.size).map_err(|_| ExecError::Invariant("a transaction past 2^64 bytes"))?;
@@ -643,7 +672,7 @@ pub(crate) fn cover_with_total<V: StateView + ?Sized>(
         && step.rules.waves()
         && !is_personal_act(a)
         && !is_voted_act(a)
-        && !crate::ordered::is_ballot(a)
+        && !crate::ordered::is_ballot_in(a, step.rules)
     {
         // The whole reservation, as when a fee is due.
         let reserve = fee_rules.fee(base_fees, terms, payer, balance, None).map_err(arithmetic)?.reserve();
@@ -1949,7 +1978,7 @@ pub(crate) mod champion_payg {
             || d.tx_id != *tx_id
             || *tx_id == ZERO32
             || h.rule_version != r.version
-            || !matches!(r.version, 19 | 20)
+            || !matches!(r.joint_version(), 19 | 20)
             || !r.joint_19()
             || h.max_work == 0
             || h.max_work > r.max_tx_work

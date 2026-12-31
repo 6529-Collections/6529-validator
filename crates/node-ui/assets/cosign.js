@@ -1,3 +1,4 @@
+import { tr } from "./language.js";
 // Signing requests (rule version 9): one transaction several wallets sign.
 // Under signing rules, a change needs more than one wallet: the members of
 // a shared account, or the wallets an identity's rules name. They are often
@@ -170,15 +171,15 @@ export function encodeRequest(unsigned, sigs = []) {
 // wallet's as { keyType, sig, proof }.
 export function decodeRequest(text) {
   const t = String(text || "").replace(/\s+/g, "");
-  if (!t) return { problem: "Paste the code first." };
+  if (!t) return { problem: tr("Paste the code first.") };
   const m = /^6529sign(\d+)\.([A-Za-z0-9_-]+)\.([0-9a-f]{8})$/.exec(t);
   if (!m) {
-    if (!/^6529sign/.test(t)) return { problem: "That isn't a signing request. A request starts with 6529sign." };
-    return { problem: "Part of the code is missing. Copy all of it again." };
+    if (!/^6529sign/.test(t)) return { problem: tr("That isn't a signing request. A request starts with 6529sign.") };
+    return { problem: tr("Part of the code is missing. Copy all of it again.") };
   }
-  const changed = { problem: "Part of the code is missing or changed. Copy all of it again." };
+  const changed = { problem: tr("Part of the code is missing or changed. Copy all of it again.") };
   const v = m[1] === "1" ? 1 : m[1] === "2" ? 2 : 0;
-  if (!v) return /^0/.test(m[1]) ? changed : { problem: "This request comes from a newer release of the app. Update this validator to sign it." };
+  if (!v) return /^0/.test(m[1]) ? changed : { problem: tr("This request comes from a newer release of the app. Update this validator to sign it.") };
   const p = unb64url(m[2]);
   if (!p || check8(p) !== m[3]) return changed;
   if (p[0] !== v || p.length < 6) return changed;
@@ -308,13 +309,13 @@ export function checkRequestTyped(typed, o) {
   if (Object.keys(d).sort().join(",") !== "name,salt,version" || d.name !== "6529 Network" || d.version !== "1") p.push("its domain isn't the 6529 Network's");
   if (!o.networkId || !same(d.salt, o.networkId)) p.push("it is for another network");
   if (o.mainnet && !same(o.networkId, MAINNET_NETWORK_ID)) p.push("this validator names another network than the main one");
-  if (typed.primaryType !== spec.primary) p.push(`it is a ${JSON.stringify(typed.primaryType)}, not a ${spec.primary}`);
+  if (typed.primaryType !== spec.primary) p.push(tr`it is a ${JSON.stringify(typed.primaryType)}, not a ${spec.primary}`);
   const t = typed.types || {};
   const bodyName = `${spec.primary}Body`;
   const want = { EIP712Domain: DOMAIN_TYPE, [spec.primary]: [["header", "TxHeader"], ["body", bodyName]], TxHeader: TX_HEADER, [bodyName]: spec.body, ...(spec.structs || {}) };
-  for (const [k, fields] of Object.entries(want)) if (!sameFields(t[k], fields)) { p.push(`its ${k} type isn't the chain's`); break; }
+  for (const [k, fields] of Object.entries(want)) if (!sameFields(t[k], fields)) { p.push(tr`its ${k} type isn't the chain's`); break; }
   const extra = Object.keys(t).filter((k) => !(k in want));
-  if (extra.length) p.push(`it defines other types: ${extra.join(", ")}`);
+  if (extra.length) p.push(tr`it defines other types: ${extra.join(", ")}`);
   const m = typed.message || {}, hd = m.header || {}, b = m.body || {};
   if (strayFields(m, [["header"], ["body"]]) || strayFields(hd, TX_HEADER) || strayFields(b, spec.body)) p.push("it carries fields its types don't name");
   // the first signer is a wallet: an Ethereum one (1), or a 6529 wallet
@@ -388,10 +389,10 @@ export function requestLimits(typed, unsigned, o = {}) {
 // and what it is in the currency: "25000000000000000000 in the smallest
 // unit is 25 $fake6529".
 const inCurrency = (v) => amount(String(v), { dp: 18 }).replace(/\.?0+$/, "");
-export const smallestWords = (v, cur) => `${String(v)} in the smallest unit is ${inCurrency(v)} ${cur}`;
+export const smallestWords = (v, cur) => tr`${String(v)} in the smallest unit is ${inCurrency(v)} ${cur}`;
 // The fee limit's line: "the most the fee can be, in the smallest unit:
 // 2400000000000000 is 0.0024 $fake6529".
-export const feeLimitWords = (v, cur) => `the most the fee can be, in the smallest unit: ${String(v)} is ${inCurrency(v)} ${cur}`;
+export const feeLimitWords = (v, cur) => tr`the most the fee can be, in the smallest unit: ${String(v)} is ${inCurrency(v)} ${cur}`;
 
 // ---------------------------------------------------------------- rules in words
 // A member's name in a rule: what the page knows of it (`names(address)`:
@@ -411,8 +412,8 @@ const flat = (t) => Array.isArray(t.of) && t.of.length > 0 && t.of.every((x) => 
 // A DELAY node's hours (1.12) as words: "2 days", "a day", "36 hours".
 export function waitWords(hours) {
   const x = Number(hours);
-  if (x > 0 && x % 24 === 0) return x === 24 ? "a day" : `${x / 24} days`;
-  return x === 1 ? "an hour" : `${x} hours`;
+  if (x > 0 && x % 24 === 0) return x === 24 ? "a day" : tr`${x / 24} days`;
+  return x === 1 ? "an hour" : tr`${x} hours`;
 }
 // Whether a tree's words take a singular verb: one member, or any one.
 const one = (t) => !!t && (t.op === "member" || t.op === "any" || (t.op === "atLeast" && Number(t.k) === 1) || ((t.op === "all" || t.op === "any") && (t.of || []).length === 1));
@@ -430,14 +431,14 @@ export function ruleWords(t, members, names) {
       const wait = (t.of || []).filter((x) => x && x.op === "delay");
       const rest = (t.of || []).filter((x) => !x || x.op !== "delay");
       if (wait.length === 1 && rest.length === 1) {
-        return `${ruleWords(rest[0], members, names)} ${one(rest[0]) ? "approves" : "approve"} a payment; after a wait of ${waitWords(wait[0].hours)}, anyone can send it before the proposal closes`;
+        return tr`${ruleWords(rest[0], members, names)} ${one(rest[0]) ? "approves" : "approve"} a payment; after a wait of ${waitWords(wait[0].hours)}, anyone can send it before the proposal closes`;
       }
       // two members: "both A and B"
       return flat(t) ? `${t.of.length === 2 ? "both" : "all of"} ${listWords(t.of.map((x) => nm(x.member)))}` : listWords(parts(t).map((x) => `(${x})`), "and");
     }
     case "any":
       if ((t.of || []).length === 1) return parts(t)[0];
-      return flat(t) ? `any one of ${listWords(t.of.map((x) => nm(x.member)), "or")}` : listWords(parts(t).map((x) => `(${x})`), "or");
+      return flat(t) ? tr`any one of ${listWords(t.of.map((x) => nm(x.member)), "or")}` : listWords(parts(t).map((x) => `(${x})`), "or");
     case "atLeast": {
       const k = Number(t.k), n = (t.of || []).length;
       if (k >= n) return ruleWords({ op: "all", of: t.of }, members, names);
@@ -445,16 +446,16 @@ export function ruleWords(t, members, names) {
       return flat(t) ? `any ${k} of ${listWords(t.of.map((x) => nm(x.member)))}` : `any ${k} of ${listWords(parts(t).map((x) => `(${x})`))}`;
     }
     case "after": return `a time condition`;
-    case "delay": return `a wait of ${waitWords(t.hours)}`;
+    case "delay": return tr`a wait of ${waitWords(t.hours)}`;
     default: return "a TDH or REP condition";
   }
 }
 // A class as the page names it, for an identity or a shared account.
 export function classWords(c, kind) {
-  if (c === "money") return kind === "identity" ? "Spending, delegations and primary address" : "Spending";
-  if (c === "policy") return kind === "identity" ? "Changing wallets and rules" : "Changing members and rules";
-  if (c === "recovery") return "Recovery";
-  return "Other changes";
+  if (c === "money") return kind === "identity" ? tr("Spending, delegations and primary address") : tr("Spending");
+  if (c === "policy") return kind === "identity" ? tr("Changing wallets and rules") : tr("Changing members and rules");
+  if (c === "recovery") return tr("Recovery");
+  return tr("Other changes");
 }
 
 // ---------------------------------------------------------------- a request in words
@@ -473,40 +474,40 @@ export function requestTitle(d, o = {}) {
     case "BALANCE_TRANSFER": {
       const to = Number(b.recipientKind) === 2 && /^0x0{24}[0-9a-f]{40}$/i.test(String(b.recipient)) ? addr("0x" + String(b.recipient).slice(26)) : `shared wallet ${addr(b.recipient)}`;
       const unit = e.currency === false ? "of another asset" : cur;
-      return `Send ${amount(String(b.amount), { dp: 18 }).replace(/(\.\d\d\d*?)0+$/, "$1")} ${unit} from ${who} to ${to}.`;
+      return tr`Send ${amount(String(b.amount), { dp: 18 }).replace(/(\.\d\d\d*?)0+$/, "$1")} ${unit} from ${who} to ${to}.`;
     }
-    case "POLICY_SET": return e.first ? `Set the first signing rules of ${who}.` : `Change the signing rules of ${who}.`;
-    case "RECOVERY_START": return `Start a recovery of ${who}.`;
-    case "POLICY_CANCEL": return Number(b.kind) === 2 ? `Cancel the waiting recovery of ${who}.` : `Cancel the waiting change to the signing rules of ${who}.`;
+    case "POLICY_SET": return e.first ? tr`Set the first signing rules of ${who}.` : tr`Change the signing rules of ${who}.`;
+    case "RECOVERY_START": return tr`Start a recovery of ${who}.`;
+    case "POLICY_CANCEL": return Number(b.kind) === 2 ? tr`Cancel the waiting recovery of ${who}.` : tr`Cancel the waiting change to the signing rules of ${who}.`;
     case "SHARED_CREATE": {
       const n = (b.members || []).length, p = hasRecoveryPerson(b);
       const k = p ? n - 1 : n;
-      return `Create a shared wallet of ${k} ${k === 1 ? "member" : "members"}${p ? " and a recovery person" : ""}.`;
+      return tr`Create a shared wallet of ${k} ${k === 1 ? "member" : "members"}${p ? " and a recovery person" : ""}.`;
     }
-    case "IDENTITY_JOIN": return `Add wallet ${addr(b.wallet)} to ${who}.`;
-    case "IDENTITY_REMOVE": return same(b.wallet, d.entry0) ? `Wallet ${addr(b.wallet)} leaves ${who}.` : `Remove wallet ${addr(b.wallet)} from ${who}.`;
+    case "IDENTITY_JOIN": return tr`Add wallet ${addr(b.wallet)} to ${who}.`;
+    case "IDENTITY_REMOVE": return same(b.wallet, d.entry0) ? tr`Wallet ${addr(b.wallet)} leaves ${who}.` : tr`Remove wallet ${addr(b.wallet)} from ${who}.`;
     case "DELEGATION_SET": {
       const a = addr(b.delegate), u = Number(b.useCase);
-      if (u === 997) return `Make ${a} the primary address of ${who}.`;
-      if (u === 3) return `Send the airdrops of ${who} to ${a}.`;
-      if (u === 17) return `Send the mints of ${who} to ${a}.`;
-      if (u === 2) return `Let ${a} mint for ${who}.`;
-      if (u === 4) return `Let ${a} vote for ${who}.`;
-      if (u === 1) return `Let ${a} act for ${who} in every use.`;
-      return `Let ${a} act for ${who}.`;
+      if (u === 997) return tr`Make ${a} the primary address of ${who}.`;
+      if (u === 3) return tr`Send the airdrops of ${who} to ${a}.`;
+      if (u === 17) return tr`Send the mints of ${who} to ${a}.`;
+      if (u === 2) return tr`Let ${a} mint for ${who}.`;
+      if (u === 4) return tr`Let ${a} vote for ${who}.`;
+      if (u === 1) return tr`Let ${a} act for ${who} in every use.`;
+      return tr`Let ${a} act for ${who}.`;
     }
     case "DELEGATION_REVOKE": {
       const a = addr(b.delegate), u = Number(b.useCase);
-      if (u === 997) return `Stop ${a} being the primary address of ${who}.`;
-      if (u === 3) return `Stop sending the airdrops of ${who} to ${a}.`;
-      if (u === 17) return `Stop sending the mints of ${who} to ${a}.`;
-      if (u === 2) return `Stop ${a} minting for ${who}.`;
-      if (u === 4) return `Stop ${a} voting for ${who}.`;
-      return `Stop ${a} acting for ${who}.`;
+      if (u === 997) return tr`Stop ${a} being the primary address of ${who}.`;
+      if (u === 3) return tr`Stop sending the airdrops of ${who} to ${a}.`;
+      if (u === 17) return tr`Stop sending the mints of ${who} to ${a}.`;
+      if (u === 2) return tr`Stop ${a} minting for ${who}.`;
+      if (u === 4) return tr`Stop ${a} voting for ${who}.`;
+      return tr`Stop ${a} acting for ${who}.`;
     }
     case "PTDH_GRANT":
     case "PTDH_END_SET": return ptdhRequestTitle(d, who, o.ptdh || {});
-    default: return "A transaction this app doesn't sign.";
+    default: return tr("A transaction this app doesn't sign.");
   }
 }
 // Whether a policy body names a recovery person: one member its recovery
@@ -636,15 +637,15 @@ export function aloneWords(policy, kind) {
   if (!idx.length) return null;
   const who = idx.map((i) => (policy.members || []).find((m) => Number(m.index) === Number(i))).filter(Boolean).map((m) => short(m.address));
   const one = who.length === 1 ? who[0] : `Any one of ${listWords(who, "or")}`;
-  return kind === "identity" ? `${one} alone can change these rules and add or remove wallets. Anyone who steals ${who.length === 1 ? "it" : "one"} can too.`
-    : `${one} alone can change the members and rules. Anyone who steals ${who.length === 1 ? "that key" : "one of those keys"} can too.`;
+  return kind === "identity" ? tr`${one} alone can change these rules and add or remove wallets. Anyone who steals ${who.length === 1 ? "it" : "one"} can too.`
+    : tr`${one} alone can change the members and rules. Anyone who steals ${who.length === 1 ? "that key" : "one of those keys"} can too.`;
 }
 // The account a request acts for, in words.
 export function accountWords(d, o = {}) {
   const p = (d && d.principal) || {};
-  if (p.kind === "shared") return `shared wallet ${short(p.id)}`;
+  if (p.kind === "shared") return tr`shared wallet ${short(p.id)}`;
   if (p.kind === "identity") return p.handle ? `identity ${p.handle}` : o.mine ? "your identity" : `identity ${short(p.id)}`;
-  return "your wallet";
+  return tr("your wallet");
 }
 // The lines under the title: what happens and when.
 export function effectLines(d, o = {}) {
@@ -658,23 +659,23 @@ export function effectLines(d, o = {}) {
       // called looser
       const nodes = (d && d.typedData && d.typedData.message && d.typedData.message.body && d.typedData.message.body.nodes) || [];
       const timedRule = nodes.some((n) => [5, 6].includes(Number(n.op)) || Number(n.op) >= 16);
-      if (e.first) out.push("These are its first rules. They apply as soon as the change is in a block.");
-      else if (e.atOnce) out.push("The new rules are stricter, so they apply as soon as the change is in a block.");
-      else if (timedRule) out.push(`Changes to a rule with a wait take ${days(e.delayMs)}: the new rules apply about ${at(e.appliesAtMs)}, unless the current rules' signers cancel them.`);
-      else out.push(`The new rules are looser, so they wait ${days(e.delayMs)}: they apply about ${at(e.appliesAtMs)}, unless the current rules' signers cancel them.`);
-      if (e.replacesWaiting) out.push("They replace the change that is waiting now.");
-      if (e.dropsWaiting) out.push("The looser change that is waiting now is dropped.");
+      if (e.first) out.push(tr("These are its first rules. They apply as soon as the change is in a block."));
+      else if (e.atOnce) out.push(tr("The new rules are stricter, so they apply as soon as the change is in a block."));
+      else if (timedRule) out.push(tr`Changes to a rule with a wait take ${days(e.delayMs)}: the new rules apply about ${at(e.appliesAtMs)}, unless the current rules' signers cancel them.`);
+      else out.push(tr`The new rules are looser, so they wait ${days(e.delayMs)}: they apply about ${at(e.appliesAtMs)}, unless the current rules' signers cancel them.`);
+      if (e.replacesWaiting) out.push(tr("They replace the change that is waiting now."));
+      if (e.dropsWaiting) out.push(tr("The looser change that is waiting now is dropped."));
       break;
     }
     case "recovery_start":
-      out.push(`The new members and rules wait ${days(e.delayMs)}: they apply about ${at(e.appliesAtMs)}, unless the current rules' signers cancel them.`);
-      if (e.replacesWaiting) out.push("This replaces the recovery that is waiting now.");
+      out.push(tr`The new members and rules wait ${days(e.delayMs)}: they apply about ${at(e.appliesAtMs)}, unless the current rules' signers cancel them.`);
+      if (e.replacesWaiting) out.push(tr("This replaces the recovery that is waiting now."));
       break;
     case "policy_cancel":
-      out.push(e.cancels === "recovery" ? "The recovery stops. The rules in force stay." : "The waiting change is dropped. The rules in force stay.");
+      out.push(e.cancels === "recovery" ? tr("The recovery stops. The rules in force stay.") : tr("The waiting change is dropped. The rules in force stay."));
       break;
     case "shared_create":
-      out.push(`Its ID will be ${short(e.account)}. It holds its own balance, and money leaves it only under its rules.`);
+      out.push(tr`Its ID will be ${short(e.account)}. It holds its own balance, and money leaves it only under its rules.`);
       break;
     // A member's removal unbinds it: the rules become ALL over the members
     // still bound, or end with none left, and a waiting change or recovery
@@ -682,9 +683,9 @@ export function effectLines(d, o = {}) {
     // bindings/mod.rs:265-322). A wallet only the waiting change names:
     // that change goes, the rules in force stay (:320-322).
     case "identity_remove":
-      if (e.rulesAfter && typeof e.rulesAfter === "object") out.push("It is a member of the signing rules. Until you set new rules, every member that stays signs each change they cover.", RULES_DROPPED);
-      else if (e.rulesAfter === "none") out.push(`No member of its rules is left, so its rules end. ${RULES_ENDED}`, RULES_DROPPED);
-      else if (e.dropsWaiting) out.push("The change that is waiting names this wallet, so it is dropped. The rules in force stay.");
+      if (e.rulesAfter && typeof e.rulesAfter === "object") out.push(tr("It is a member of the signing rules. Until you set new rules, every member that stays signs each change they cover."), RULES_DROPPED);
+      else if (e.rulesAfter === "none") out.push(tr`No member of its rules is left, so its rules end. ${RULES_ENDED}`, RULES_DROPPED);
+      else if (e.dropsWaiting) out.push(tr("The change that is waiting names this wallet, so it is dropped. The rules in force stay."));
       break;
     default: break;
   }
@@ -708,7 +709,7 @@ export function failWords(f, kind) {
   const byKind = ownKey(PROPOSAL_KIND_FAILS, kind);
   if (ownKey(byKind, f.name)) return byKind[f.name];
   if (typeof kind === "string" && kind.startsWith("proposal_") && ownKey(PROPOSAL_FAILS, f.name)) return PROPOSAL_FAILS[f.name];
-  return ownKey(FAILS, f.name) || "The chain would refuse it as it stands.";
+  return ownKey(FAILS, f.name) || tr("The chain would refuse it as it stands.");
 }
 // A send of a proposal (effect `proposal_execute3`) carries out a change
 // of the shared wallet's rules, and the node runs that change as the chain
@@ -807,40 +808,40 @@ export function progressOf(d) {
 // wallet signs one (the chain refuses the whole transaction, 0x0212).
 export function maySign(d, acct, now) {
   const a = lc(acct);
-  if (!d || !isAddress(a)) return { ok: false, words: "Connect a wallet first." };
+  if (!d || !isAddress(a)) return { ok: false, words: tr("Connect a wallet first.") };
   const P = progressOf(d);
   const sigs = d.signatures || [];
-  if (sigs.some((s) => s.ok && (same(s.address, a) || same(s.wallet, a)))) return { ok: false, words: "This wallet has signed this request already." };
+  if (sigs.some((s) => s.ok && (same(s.address, a) || same(s.wallet, a)))) return { ok: false, words: tr("This wallet has signed this request already.") };
   const w = d.window || {};
-  if (w.state === "over" || Number(w.expiresAt) <= now) return { ok: false, words: `This request ran out on ${whenHere(sec(w.expiresAt))}. Start it again.` };
+  if (w.state === "over" || Number(w.expiresAt) <= now) return { ok: false, words: tr`This request ran out on ${whenHere(sec(w.expiresAt))}. Start it again.` };
   if (d.nonce && d.nonce.state === "used") return { ok: false, words: voidWords(d) };
   // a change the chain would refuse is never signed, whoever asks
   if (d.effect && d.effect.fails) return { ok: false, words: effectFailWords(d.effect) };
-  if (d.admission) return { ok: false, words: "The chain's rules would refuse this transaction as it stands. Ask for a new request." };
-  if (P.done) return { ok: false, words: "Enough wallets have signed. Another signature would be more than the rules need, and the chain would refuse it. Send it instead." };
-  if (P.dead) return { ok: false, words: "More wallets signed than the rules need, so the chain would refuse it. Start a new request." };
+  if (d.admission) return { ok: false, words: tr("The chain's rules would refuse this transaction as it stands. Ask for a new request.") };
+  if (P.done) return { ok: false, words: tr("Enough wallets have signed. Another signature would be more than the rules need, and the chain would refuse it. Send it instead.") };
+  if (P.dead) return { ok: false, words: tr("More wallets signed than the rules need, so the chain would refuse it. Start a new request.") };
   if (P.stuck) return { ok: false, words: walletRuleWords(d, null, true) };
   // the first signer must be a member of the rule (the chain refuses it
   // otherwise, 0x0205), so no member is asked to sign one that can't go
   if (d.rule && d.rule.kind === "rule" && d.rule.entry0Member === false) return { ok: false, words: `${short(d.entry0)}, which signs first, isn't a member of the rule for this change, so the chain would refuse it. Ask a member for a new request.` };
-  if (same(a, d.entry0) || (d.joiner && same(a, d.joiner))) return { ok: true, words: same(a, d.entry0) ? "The wallet this request was made for, so it signs first." : "The wallet joining, so it signs." };
+  if (same(a, d.entry0) || (d.joiner && same(a, d.joiner))) return { ok: true, words: same(a, d.entry0) ? tr("The wallet this request was made for, so it signs first.") : tr("The wallet joining, so it signs.") };
   const r = d.rule || {};
   if (r.kind === "rule") {
     const m = (r.members || []).find((x) => same(x.address, a));
-    if (!m) return { ok: false, words: "This wallet isn't a member of these rules." };
-    if (m.bound === false) return { ok: false, words: "This wallet isn't in the identity any more." };
-    if (!m.helps) return { ok: false, words: "Your signature can't count with the ones already here. The chain would refuse an extra one." };
+    if (!m) return { ok: false, words: tr("This wallet isn't a member of these rules.") };
+    if (m.bound === false) return { ok: false, words: tr("This wallet isn't in the identity any more.") };
+    if (!m.helps) return { ok: false, words: tr("Your signature can't count with the ones already here. The chain would refuse an extra one.") };
     const cos = sigs.filter((s) => s.ok && s.role === 2).length;
-    if (cos + 1 > Number(d.room)) return { ok: false, words: "This request has no room for another signature. Ask whoever started it for a new one." };
-    return { ok: true, words: "A member whose signature counts toward the rule." };
+    if (cos + 1 > Number(d.room)) return { ok: false, words: tr("This request has no room for another signature. Ask whoever started it for a new one.") };
+    return { ok: true, words: tr("A member whose signature counts toward the rule.") };
   }
   // a wallet's own rules are met by its own signers alone
-  if (r.kind === "wallet") return { ok: false, words: `Wallet ${short(d.entry0)} signs this under its own rules, so no other wallet's signature counts.` };
+  if (r.kind === "wallet") return { ok: false, words: tr`Wallet ${short(d.entry0)} signs this under its own rules, so no other wallet's signature counts.` };
   if (r.kind === "every") {
     const w2 = (r.wallets || []).find((x) => same(x.address, a));
-    return w2 ? { ok: true, words: "A wallet of the identity: every one of them signs its first rules." } : { ok: false, words: "This wallet isn't in the identity." };
+    return w2 ? { ok: true, words: tr("A wallet of the identity: every one of them signs its first rules.") } : { ok: false, words: tr("This wallet isn't in the identity.") };
   }
-  return { ok: false, words: "Only the wallet this request was made for signs it." };
+  return { ok: false, words: tr("Only the wallet this request was made for signs it.") };
 }
 // Why a 6529 wallet's own rules refuse a request, from the node's check:
 // `j`, its `entry0Alone` (as if this computer approved, before it does),
@@ -855,26 +856,26 @@ export function walletRuleWords(d, j = null, after = false) {
   // a payment from a 6529 wallet's own balance: the Wallet page takes both
   const p = (d && d.principal) || {};
   const pay = d && d.opName === "BALANCE_TRANSFER" && (k === 5 || k === 6) && p.kind !== "identity" && p.kind !== "shared" ? " Send it from the Wallet page instead, where both approve together." : "";
-  if (needsNewSigners(d)) return `This change adds signers to the wallet, and each new one approves it too, ${tail} Make it from the Wallet page.`;
-  if (!j && r.principalAlone && r.principalAlone.ok === false) return `Your identity's rules need more than this wallet for this change, ${tail}`;
+  if (needsNewSigners(d)) return tr`This change adds signers to the wallet, and each new one approves it too, ${tail} Make it from the Wallet page.`;
+  if (!j && r.principalAlone && r.principalAlone.ok === false) return tr`Your identity's rules need more than this wallet for this change, ${tail}`;
   const v = j || r.verdict || {};
-  if (v.problem === "not_member" || v.name === "KEY_NOT_BOUND") return `${k === 5 ? "That recovery code" : k === 6 ? "This computer's passkey" : "This wallet's own key"} isn't one of this wallet's signers now, ${tail}`;
+  if (v.problem === "not_member" || v.name === "KEY_NOT_BOUND") return tr`${k === 5 ? "That recovery code" : k === 6 ? "This computer's passkey" : "This wallet's own key"} isn't one of this wallet's signers now, ${tail}`;
   const code = lc(v.code);
-  if (code === "0x0212") return `This change needs a second approval from this wallet, such as ${k === 5 ? "the computer you approve with" : "its recovery code"}. ${one}${pay}`;
+  if (code === "0x0212") return tr`This change needs a second approval from this wallet, such as ${k === 5 ? "the computer you approve with" : "its recovery code"}. ${one}${pay}`;
   // 0x0217 here is a payment's amount: over what's left of the daily limit,
   // or more than the wallet can spend above its reserve (one code for both)
-  if (code === "0x0217") return `That's more than this wallet can send with one approval right now, so it needs a second approval too. ${one}${pay}`;
+  if (code === "0x0217") return tr`That's more than this wallet can send with one approval right now, so it needs a second approval too. ${one}${pay}`;
   // past what the wallet's limit lets it send now (rule version 17): the
   // payment's approvals already meet its spending rule, so no line about
   // a second approval or the Wallet page, where it is refused the same
   if (code === "0x042f") return OVER_WINDOW_WORDS;
-  if (code === "0x0216") return `This wallet is locked, so it needs a second approval too. ${one}${pay}`;
-  return `This wallet's own rules don't allow this change as it stands, ${tail}`;
+  if (code === "0x0216") return tr`This wallet is locked, so it needs a second approval too. ${one}${pay}`;
+  return tr`This wallet's own rules don't allow this change as it stands, ${tail}`;
 }
 export function voidWords(d) {
   const p = (d && d.principal) || {};
-  return p.kind === "shared" ? "Another transaction from this shared wallet used its number first, so this request is void. Start it again."
-    : `${short(d && d.entry0)} sent another change for this account first, so this request is void. Start it again.`;
+  return p.kind === "shared" ? tr("Another transaction from this shared wallet used its number first, so this request is void. Start it again.")
+    : tr`${short(d && d.entry0)} sent another change for this account first, so this request is void. Start it again.`;
 }
 
 // ---------------------------------------------------------------- the node's reading, asked
@@ -901,12 +902,12 @@ function readOf(S, A, unsigned, sigs, entry0Key = null) {
 // A reading's refusal in words.
 export function readError(e) {
   const err = e && e.data && e.data.error && typeof e.data.error === "object" ? e.data.error : null;
-  if (err && err.code === "other_network") return "This request is for another network than this validator's.";
-  if (e && e.status === 404) return "This validator doesn't read signing requests. They come with an update.";
-  if (e && e.status === 401) return "This page was opened without the validator's one-time link, so it can't read requests. Open it from 6529 Validator.";
-  if (err && /^0x[0-9a-fA-F]{4} /.test(String(err.message || ""))) return "The chain can't read these bytes as a transaction. Ask for a new request.";
-  if (e && e.status === 400) return "These bytes aren't one transaction. Ask for a new request.";
-  return "This validator couldn't read the request. Try again in a moment.";
+  if (err && err.code === "other_network") return tr("This request is for another network than this validator's.");
+  if (e && e.status === 404) return tr("This validator doesn't read signing requests. They come with an update.");
+  if (e && e.status === 401) return tr("This page was opened without the validator's one-time link, so it can't read requests. Open it from 6529 Validator.");
+  if (err && /^0x[0-9a-fA-F]{4} /.test(String(err.message || ""))) return tr("The chain can't read these bytes as a transaction. Ask for a new request.");
+  if (e && e.status === 400) return tr("These bytes aren't one transaction. Ask for a new request.");
+  return tr("This validator couldn't read the request. Try again in a moment.");
 }
 
 // ---------------------------------------------------------------- the flow
@@ -972,12 +973,12 @@ export const labelOf = (names) => (a) => { const t = names ? names(a) : null; re
 export function signPage(S, A) {
   const C = cos(S);
   const m = /^\/transactions\/sign\/(0x[0-9a-fA-F]{64})$/.exec(S.path);
-  const top = { on: "transactions", crumb: "Transactions" };
-  const wrap = (...kids) => ({ top, main: h("main#main.anim", { tabindex: "-1" }, h("div.wrap.idpage.cospage", kids)), tab: "transactions", title: "Sign a request" });
+  const top = { on: "transactions", crumb: tr("Transactions") };
+  const wrap = (...kids) => ({ top, main: h("main#main.anim", { tabindex: "-1" }, h("div.wrap.idpage.cospage", kids)), tab: "transactions", title: tr("Sign a request") });
   const c = S.chain;
-  if (c === undefined) return wrap(h("p.loading", "Reading the 6529 chain…"));
-  if (c === null) return wrap(answer("Signing requests aren't here yet.", "This release of the validator doesn't run the 6529 chain."));
-  if (c.state === "off" || c.state === "stopped") return wrap(answer("Sign a request", "The 6529 chain isn't running on this computer, so it can't read requests now."));
+  if (c === undefined) return wrap(h("p.loading", tr("Reading the 6529 chain…")));
+  if (c === null) return wrap(answer(tr("Signing requests aren't here yet."), tr("This release of the validator doesn't run the 6529 chain.")));
+  if (c.state === "off" || c.state === "stopped") return wrap(answer(tr("Sign a request"), tr("The 6529 chain isn't running on this computer, so it can't read requests now.")));
   if (m) return wrap(requestView(S, A, lc(m[1])));
   return wrap(pasteView(S, A));
 }
@@ -998,7 +999,7 @@ function pasteView(S, A) {
     C.msg = null;
     postJson(DESCRIBE, { unsigned: r.unsigned, signatures: r.sigs.map(wireItem) }).then((x) => {
       const d = x && x.data;
-      if (!d || !/^0x[0-9a-f]{64}$/i.test(String(d.txId))) { C.msg = "This validator couldn't read the request. Try again in a moment."; return A.rerender(); }
+      if (!d || !/^0x[0-9a-f]{64}$/i.test(String(d.txId))) { C.msg = tr("This validator couldn't read the request. Try again in a moment."); return A.rerender(); }
       // only the signatures the node takes are kept; the request's page
       // says how many it left out, and why
       const rows = Array.isArray(d.signatures) ? d.signatures : [];
@@ -1011,16 +1012,16 @@ function pasteView(S, A) {
     }, (e) => { C.msg = readError(e); A.rerender(); });
     A.rerender();
   };
-  const head = [h("h1.h1", "Sign a request"), h("p.lede", "Paste the code another member sent you. This validator reads the request itself before any wallet signs.")];
+  const head = [h("h1.h1", tr("Sign a request")), h("p.lede", tr("Paste the code another member sent you. This validator reads the request itself before any wallet signs."))];
   const field = h("div.card.sendcard",
-    h("label.fld", h("span.fl", h("span.flname", "Request code")),
-      h("textarea.input.sigin", { rows: "4", autocomplete: "off", autocapitalize: "off", spellcheck: "false", placeholder: "6529sign1.…", value: C.code || "", "aria-label": "Request code", oninput: (e) => { C.code = e.target.value; C.msg = null; } })),
+    h("label.fld", h("span.fl", h("span.flname", tr("Request code"))),
+      h("textarea.input.sigin", { rows: "4", autocomplete: "off", autocapitalize: "off", spellcheck: "false", placeholder: "6529sign1.…", value: C.code || "", "aria-label": tr("Request code"), oninput: (e) => { C.code = e.target.value; C.msg = null; } })),
     C.msg ? h("p.fielderr", icon("alert", "g"), C.msg) : null,
-    h("div.btns.mt16", btn("Read the request", { on: read }), btn("Cancel", { href: "/transactions", cls: "btn-quiet" })));
+    h("div.btns.mt16", btn(tr("Read the request"), { on: read }), btn(tr("Cancel"), { href: "/transactions", cls: "btn-quiet" })));
   const list = kept.length ? h("section.section.idsec",
-    h("div.idsechead", h("h2.sechead", "Requests in this browser")),
+    h("div.idsechead", h("h2.sechead", tr("Requests in this browser"))),
     h("ul.card.txp-list", kept.map((r) => h("li", h("a.txp-row", { href: `${SIGN_PATH}/${r.txId}`, "data-nav": "" },
-      h("span.txp-m", h("b", r.what || "A signing request"), h("span.sub", `${r.sigs.length} ${r.sigs.length === 1 ? "signature" : "signatures"}.${timeMs(r.until) === null ? "" : ` Runs out ${whenHere(sec(r.until))}.`}`)),
+      h("span.txp-m", h("b", r.what || tr("A signing request")), h("span.sub", `${r.sigs.length} ${r.sigs.length === 1 ? "signature" : "signatures"}.${timeMs(r.until) === null ? "" : tr` Runs out ${whenHere(sec(r.until))}.`}`)),
       icon("arrow", "g chev")))))) : null;
   return [layout(".idflow", head, [field], []), list];
 }
@@ -1037,12 +1038,12 @@ function requestView(S, A, txId) {
   // leaves the page as it was.
   const m = memo(S), fin = S.chain && S.chain.finalized ? S.chain.finalized.time : null;
   const after = afterWords(m, afterBlock(m, txId, sent, { finalTime: fin, until: kept && kept.until, redraw: A && A.rerender ? () => A.rerender() : null }), txId, { now, at: (ms) => whenHere(sec(ms)) });
-  if (after && sent === null) return answer(after.label ? `${after.label}.` : "It hasn't shown up yet.", `${kept && kept.what ? `${String(kept.what).replace(/\.?$/, ".")} ` : ""}${after.note}`, h("div.btns", btn("See it on Chain", { href: `/chain/tx/${txId}`, cls: "btn-ghost" })));
+  if (after && sent === null) return answer(after.label ? `${after.label}.` : tr("It hasn't shown up yet."), `${kept && kept.what ? `${String(kept.what).replace(/\.?$/, ".")} ` : ""}${after.note}`, h("div.btns", btn(tr("See it on Chain"), { href: `/chain/tx/${txId}`, cls: "btn-ghost" })));
   // on the chain already: where it is
   if (sent && sent.status) return chainState(S, A, txId, sent, kept, after);
   if (!kept) {
-    if (sent === undefined) return h("p.loading", "Looking for the request…");
-    return answer("This browser has no such request.", "Paste its code on Sign a request.", h("div.btns", btn("Sign a request", { href: SIGN_PATH })));
+    if (sent === undefined) return h("p.loading", tr("Looking for the request…"));
+    return answer(tr("This browser has no such request."), tr("Paste its code on Sign a request."), h("div.btns", btn(tr("Sign a request"), { href: SIGN_PATH })));
   }
   // a 6529 wallet with rules of its own that this computer holds signs
   // first: the node is asked with the key it would approve with, so the
@@ -1056,8 +1057,8 @@ function requestView(S, A, txId) {
   const eth0 = d && d.walletPolicy && Number(d.entry0KeyType) === 1 && !entry0Signed(d) && same(C.account, d.entry0);
   const want = k0 && k0.kept ? lc(k0.kept.keyAddress) : eth0 ? lc(C.account) : null;
   if (d && want !== hint) { hints[txId] = want; readOf(S, A, kept.unsigned, kept.sigs, want); }
-  if (!d) return rd.error ? answer("This request can't be read.", readError(rd.error), h("div.btns", btn("Back", { href: SIGN_PATH, cls: "btn-ghost" }))) : h("p.loading", "Reading the request…");
-  if (!same(d.txId, txId)) return answer("This request can't be read.", "The validator read different bytes than this page holds. Paste the code again.");
+  if (!d) return rd.error ? answer(tr("This request can't be read."), readError(rd.error), h("div.btns", btn(tr("Back"), { href: SIGN_PATH, cls: "btn-ghost" }))) : h("p.loading", tr("Reading the request…"));
+  if (!same(d.txId, txId)) return answer(tr("This request can't be read."), tr("The validator read different bytes than this page holds. Paste the code again."));
   const names = namesOf(S, C);
   const ptdh = PTDH_REQUEST_OPS.includes(d.opName) ? ptdhNames(C, d) : null;
   // the page writes every address out whole; the list of requests keeps
@@ -1067,7 +1068,7 @@ function requestView(S, A, txId) {
   const acctId = d.principal && d.principal.id ? lc(d.principal.id) : null;
   if (kept.what !== what || kept.principal !== acctId) keepRequest(txId, { ...kept, what, principal: acctId });
   const P = progressOf(d);
-  const head = [h("h1.h1", P.done ? "Ready to send" : "Sign a request"), h("p.lede.cosfull", title)];
+  const head = [h("h1.h1", P.done ? tr("Ready to send") : tr("Sign a request")), h("p.lede.cosfull", title)];
   const proposalStep = SIGN_FIRST_ONLY.includes(d.opName);
   const champion = reviewChampion(d);
   const supported = !!champion || (!!REQUEST_OPS[d.opName] && !proposalStep && Number(d.opVersion == null ? 1 : d.opVersion) === 1);
@@ -1093,11 +1094,11 @@ function requestView(S, A, txId) {
       rulesView(d, names),
       whoSigns(S, d, P, names),
       feeAndTime(S, d, cur),
-      e0 ? h("div.fnote.warn.mt12", icon("alert", "g"), h("span", h("span.mono.cosaddr", lc(d.entry0)), " signs first and hasn't signed it yet. Nothing is sent until it does. Sign only if you expected this request from it.")) : null,
+      e0 ? h("div.fnote.warn.mt12", icon("alert", "g"), h("span", h("span.mono.cosaddr", lc(d.entry0)), tr(" signs first and hasn't signed it yet. Nothing is sent until it does. Sign only if you expected this request from it."))) : null,
       dropped.length ? h("div.fnote.mt12", icon("info", "g"), h("span", droppedWords(dropped))) : null,
       fail ? h("div.fnote.bad.mt12", icon("alert", "g"), h("span", fail)) : null,
-      dead ? h("div.fnote.bad.mt12", icon("alert", "g"), h("span", `${DEAD_WORDS} Ask for a new request.`)) : null,
-      !supported ? h("div.fnote.bad.mt12", icon("alert", "g"), h("span", proposalStep ? "A proposal's step is signed on the proposal's own page, which shows what it pays. Open the proposal from its shared wallet's page." : "This app doesn't sign this kind of transaction, so no wallet here signs it.")) : null),
+      dead ? h("div.fnote.bad.mt12", icon("alert", "g"), h("span", tr`${DEAD_WORDS} Ask for a new request.`)) : null,
+      !supported ? h("div.fnote.bad.mt12", icon("alert", "g"), h("span", proposalStep ? tr("A proposal's step is signed on the proposal's own page, which shows what it pays. Open the proposal from its shared wallet's page.") : tr("This app doesn't sign this kind of transaction, so no wallet here signs it."))) : null),
     codeCard(S, A, txId, kept, d, P),
     C.msg ? h("div.card.bad-card.mt16", h("p.statehead.bad", icon("alert", "g"), h("span", C.msg)), C.why && C.whyOf === C.msg ? whyFold(C.why) : null) : null,
     supported && !dead ? actions(S, A, txId, kept, d, P, now) : null,
@@ -1118,8 +1119,8 @@ function categoryChecks(S, A, txId, d) {
     const k = `${txId}:${id}`;
     const name = String(typed[k] || "").trim();
     const verdict = !name ? null : same(categoryId(name), id) ? ["ok", `Yes: ${name} is the category with ID ${id}.`] : ["bad", `No: ${name} isn't the category with ID ${id}.`];
-    return h("label.fld.mt8", h("span.fl", h("span.flname", "Type the category's name to check it")),
-      h("span.inp", h("input.v", { type: "text", autocomplete: "off", spellcheck: "false", value: typed[k] || "", "aria-label": `The name of the category with ID ${id}`, oninput: (e) => { typed[k] = e.target.value; A.rerender(); } })),
+    return h("label.fld.mt8", h("span.fl", h("span.flname", tr("Type the category's name to check it"))),
+      h("span.inp", h("input.v", { type: "text", autocomplete: "off", spellcheck: "false", value: typed[k] || "", "aria-label": tr`The name of the category with ID ${id}`, oninput: (e) => { typed[k] = e.target.value; A.rerender(); } })),
       verdict ? h(`p.small.m0.${verdict[0]}`, verdict[1]) : null);
   }));
 }
@@ -1133,7 +1134,7 @@ function discardRow(S, A, txId) {
   const C = cos(S);
   if (busy(C) || !mayChange(S)) return null;
   return h("div.mt16", h("p.cap.m0", DISCARD_WORDS),
-    h("div.btns.mt8", btn("Discard it", { cls: "btn-sm btn-quiet", on: () => { dropRequest(txId); C.msg = null; A.go(SIGN_PATH); } })));
+    h("div.btns.mt8", btn(tr("Discard it"), { cls: "btn-sm btn-quiet", on: () => { dropRequest(txId); C.msg = null; A.go(SIGN_PATH); } })));
 }
 
 // The rules the request sets, or leaves once a wallet goes (newRules).
@@ -1148,15 +1149,15 @@ function rulesView(d, names) {
   return h("div.cosrules",
     alone ? h("div.fnote.warn", icon("alert", "g"), h("span", alone)) : null,
     h("p.small.m0", h("b", `${R.head}:`)),
-    h("ul.cosmembers", R.members.map((m) => h("li", h("span.cap", `Member ${m.n}`), h("span.mono.cosaddr", m.address), m.tags.length ? h("span.costags", m.tags.map((t) => h("span.tag", t))) : null))),
-    h("dl.kv.words.rulekv", R.rules.map(([k, v]) => [h("dt", k), h("dd", `${v.charAt(0).toUpperCase()}${v.slice(1)}.`)]), R.recovery ? [h("dt", "Recovery"), h("dd", R.recovery)] : null),
-    R.out.length ? h("div.fnote.warn", icon("alert", "g"), h("span", `After this, ${R.out.length === 1 ? "this wallet is" : "these wallets are"} no longer in the rules: `, h("span.mono.cosaddr", listWords(R.out)), ".")) : null);
+    h("ul.cosmembers", R.members.map((m) => h("li", h("span.cap", tr`Member ${m.n}`), h("span.mono.cosaddr", m.address), m.tags.length ? h("span.costags", m.tags.map((t) => h("span.tag", t))) : null))),
+    h("dl.kv.words.rulekv", R.rules.map(([k, v]) => [h("dt", k), h("dd", `${v.charAt(0).toUpperCase()}${v.slice(1)}.`)]), R.recovery ? [h("dt", tr("Recovery")), h("dd", R.recovery)] : null),
+    R.out.length ? h("div.fnote.warn", icon("alert", "g"), h("span", tr`After this, ${R.out.length === 1 ? "this wallet is" : "these wallets are"} no longer in the rules: `, h("span.mono.cosaddr", listWords(R.out)), ".")) : null);
 }
 // The signatures a pasted code held that the node didn't take, in words.
 const DROPPED = { key_type: "a kind of approval the chain doesn't take yet", twice: "the same wallet twice", not_member: "a wallet that isn't a member", not_bound: "a wallet no longer in the identity", not_needed: "a wallet this change doesn't need", noncanonical: "a signature written the wrong way", not_delegate: "a signature from a key that isn't the wallet's delegate", other_role: "a delegate's signature made for another part of this change", bad: "a signature that doesn't read" };
 export function droppedWords(list) {
   const why = [...new Set(list.map((p) => DROPPED[p] || DROPPED.bad))];
-  return `${list.length === 1 ? "1 signature" : `${list.length} signatures`} in the code didn't count, so ${list.length === 1 ? "it was" : "they were"} left out: ${listWords(why)}.`;
+  return tr`${list.length === 1 ? "1 signature" : `${list.length} signatures`} in the code didn't count, so ${list.length === 1 ? "it was" : "they were"} left out: ${listWords(why)}.`;
 }
 
 // Who has signed, who still must, and the rule.
@@ -1164,24 +1165,24 @@ function whoSigns(S, d, P, names) {
   const r = d.rule || {};
   const kind = (d.principal && d.principal.kind) || "identity";
   const tags = (a, extra) => [names(a), extra].filter(Boolean).map((t) => h("span.tag", t));
-  const tick = (a, on, extra) => h(on ? "li.cosdone" : "li", icon(on ? "checkc" : "dot", "g"), h("span.mono.cosaddr", lc(a)), h("span.costags", tags(a, extra)), h("span.cap", on ? "Signed" : ""));
+  const tick = (a, on, extra) => h(on ? "li.cosdone" : "li", icon(on ? "checkc" : "dot", "g"), h("span.mono.cosaddr", lc(a)), h("span.costags", tags(a, extra)), h("span.cap", on ? tr("Signed") : ""));
   const signedSet = new Set(P.signed);
   let ruleLine, rows;
   if (r.kind === "rule") {
     ruleLine = `${classWords(r.class, kind)}: needs ${ruleWords(r.tree, r.members, labelOf(names))}.`;
-    rows = (r.members || []).map((m) => tick(m.address, signedSet.has(lc(m.address)), same(m.address, d.entry0) ? "Signs first" : null));
-    if (d.joiner) rows.push(tick(d.joiner, signedSet.has(lc(d.joiner)), "Joining"));
+    rows = (r.members || []).map((m) => tick(m.address, signedSet.has(lc(m.address)), same(m.address, d.entry0) ? tr("Signs first") : null));
+    if (d.joiner) rows.push(tick(d.joiner, signedSet.has(lc(d.joiner)), tr("Joining")));
   } else if (r.kind === "wallet") {
     ruleLine = `Wallet ${short(d.entry0)} has rules of its own, so it approves this itself.`;
-    rows = [tick(d.entry0, signedSet.has(lc(d.entry0)), "Signs first")];
-    if (d.joiner) rows.push(tick(d.joiner, signedSet.has(lc(d.joiner)), "Joining"));
+    rows = [tick(d.entry0, signedSet.has(lc(d.entry0)), tr("Signs first"))];
+    if (d.joiner) rows.push(tick(d.joiner, signedSet.has(lc(d.joiner)), tr("Joining")));
   } else if (r.kind === "every") {
     ruleLine = "Its first signing rules: every wallet of the identity signs, so one stolen wallet can't set rules alone.";
-    rows = (r.wallets || []).map((w) => tick(w.address, !!w.signed, same(w.address, d.entry0) ? "Signs first" : null));
+    rows = (r.wallets || []).map((w) => tick(w.address, !!w.signed, same(w.address, d.entry0) ? tr("Signs first") : null));
   } else if (r.kind === "one") {
     ruleLine = d.joiner ? `Only ${short(d.entry0)} and the joining wallet sign this.` : `Only ${short(d.entry0)} signs this.`;
     rows = [tick(d.entry0, signedSet.has(lc(d.entry0)))];
-    if (d.joiner) rows.push(tick(d.joiner, signedSet.has(lc(d.joiner)), "Joining"));
+    if (d.joiner) rows.push(tick(d.joiner, signedSet.has(lc(d.joiner)), tr("Joining")));
   } else {
     ruleLine = "No wallet can sign this now: the account has no rule for it.";
     rows = [];
@@ -1189,7 +1190,7 @@ function whoSigns(S, d, P, names) {
   const more = P.done ? "Enough wallets have signed." : P.dead ? "More wallets signed than the rule needs." : P.stuck ? walletRuleWords(d, null, true) : P.more == null ? null
     : P.more === 1 ? `1 more signature: ${listWords(P.from.map(short), "or")}.` : P.from.length > P.more ? `${P.more} more signatures, from any of ${listWords(P.from.map(short), "or")}.` : `${P.more} more signatures, from ${listWords(P.from.map(short))}.`;
   const out = (r.leftOut || []).map(short);
-  const left = out.length ? `More members signed than the rule needs, so ${listWords(out)} ${out.length === 1 ? "is" : "are"} left out when it is sent.` : null;
+  const left = out.length ? tr`More members signed than the rule needs, so ${listWords(out)} ${out.length === 1 ? "is" : "are"} left out when it is sent.` : null;
   return h("div.cossigners", h("p.small.m0", h("b", ruleLine)), rows.length ? h("ul.coslist", rows) : null, more ? h("p.small.m0", more) : null, left ? h("p.small.m0", left) : null);
 }
 
@@ -1201,8 +1202,8 @@ function feeAndTime(S, d, cur) {
   const until = w.expiresAt ? `It runs out on ${whenHere(sec(w.expiresAt))}. ${d.principal && d.principal.kind === "shared" ? "It is void sooner if another transaction from this shared wallet goes first." : `It is void sooner if ${short(d.entry0)} sends another change for this account first.`}` : null;
   return h("div.cosmeta", fee ? h("p.idfee", fee) : null, until ? h("p.cap.m0", until) : null,
     d.nonce && d.nonce.state === "used" ? h("div.fnote.bad", icon("alert", "g"), h("span", voidWords(d))) : null,
-    d.nonce && d.nonce.state === "later" ? h("div.fnote", icon("info", "g"), h("span", "An earlier transaction from this account must go first.")) : null,
-    w.state === "over" ? h("div.fnote.bad", icon("alert", "g"), h("span", "This request ran out. Start it again.")) : null);
+    d.nonce && d.nonce.state === "later" ? h("div.fnote", icon("info", "g"), h("span", tr("An earlier transaction from this account must go first."))) : null,
+    w.state === "over" ? h("div.fnote.bad", icon("alert", "g"), h("span", tr("This request ran out. Start it again."))) : null);
 }
 
 // The code to pass on, with Copy.
@@ -1211,9 +1212,9 @@ function codeCard(S, A, txId, kept, d, P) {
   try { code = encodeRequest(kept.unsigned, kept.sigs); } catch (_) { code = null; }
   if (!code || P.done || P.stuck) return null;
   return h("div.card.coscode.mt16",
-    h("p.small.m0", h("b", "Pass this code on"), ` to ${P.from.length ? listWords(P.from.map(short), "or") : "the next member"}. They paste it into Sign a request in their own app.`),
-    h("div.codebox", { "aria-label": "Request code" }, code),
-    h("div.btns.mt12", btn("Copy the code", { cls: "btn-sm btn-ghost", icon: "copy", on: () => copyText(code).then((ok) => A.flash(ok ? "Copied." : "Couldn't copy here.", !ok)) })));
+    h("p.small.m0", h("b", tr("Pass this code on")), tr` to ${P.from.length ? listWords(P.from.map(short), "or") : "the next member"}. They paste it into Sign a request in their own app.`),
+    h("div.codebox", { "aria-label": tr("Request code") }, code),
+    h("div.btns.mt12", btn(tr("Copy the code"), { cls: "btn-sm btn-ghost", icon: "copy", on: () => copyText(code).then((ok) => A.flash(ok ? tr("Copied.") : tr("Couldn't copy here."), !ok)) })));
 }
 
 // Sign with the connected wallet, or send once the rule is met.
@@ -1221,18 +1222,18 @@ function actions(S, A, txId, kept, d, P, now) {
   const C = cos(S);
   // a proxy's request the chain would refuse, or not checked yet: nothing to sign or send
   if (loanStop(S, d)) return null;
-  if (!mayChange(S)) return h("p.cap.mt16", "This page was opened without the validator's one-time link, so it can only show the request. Open it from 6529 Validator to sign or send.");
+  if (!mayChange(S)) return h("p.cap.mt16", tr("This page was opened without the validator's one-time link, so it can only show the request. Open it from 6529 Validator to sign or send."));
   if (busy(C)) {
     const signing = C.phase === "signing";
-    const words = signing ? (C.with === "passkey" ? "Waiting for this computer's approval…" : C.with === "code" ? "Signing with your recovery code…" : C.with === "checking" ? "Checking the request…" : `Waiting for ${(C.wallet && C.wallet.info.name) || "your wallet"}…`) : C.phase === "connecting" ? "Connecting…" : "Sending…";
-    const sub = signing && C.with === "passkey" ? "Approve in the prompt that opens. It shows 'localhost', not this request." : signing && C.with === "checking" ? "Nothing is signed yet." : signing && C.with === "code" ? "Nothing changes on the chain until the request is sent." : signing && !C.with ? "Check the table, then sign in your wallet." : "Nothing changes until it reaches a block.";
+    const words = signing ? (C.with === "passkey" ? tr("Waiting for this computer's approval…") : C.with === "code" ? tr("Signing with your recovery code…") : C.with === "checking" ? tr("Checking the request…") : tr`Waiting for ${(C.wallet && C.wallet.info.name) || "your wallet"}…`) : C.phase === "connecting" ? tr("Connecting…") : tr("Sending…");
+    const sub = signing && C.with === "passkey" ? tr("Approve in the prompt that opens. It shows 'localhost', not this request.") : signing && C.with === "checking" ? tr("Nothing is signed yet.") : signing && C.with === "code" ? tr("Nothing changes on the chain until the request is sent.") : signing && !C.with ? tr("Check the table, then sign in your wallet.") : tr("Nothing changes until it reaches a block.");
     return h("div.card.tight.row.waitcard.mt16", { role: "status" }, icon("busy", "g you"), h("div.grow", h("b", words), h("p.small.dim.m0", sub)),
-      signing ? btn("Cancel", { cls: "btn-ghost btn-sm", on: () => { C.req++; Object.assign(C, { phase: "idle", with: null }); A.rerender(); } }) : null);
+      signing ? btn(tr("Cancel"), { cls: "btn-ghost btn-sm", on: () => { C.req++; Object.assign(C, { phase: "idle", with: null }); A.rerender(); } }) : null);
   }
   if (P.done) {
     const ok = sendable(d);
-    return h("div.signrow.mt16", h("div.btns", btn("Send it to the chain", { on: () => send(S, A, txId, kept, d), disabled: !ok })),
-      h("p.cap", ok ? "Every signature it needs is here. Anyone holding it can send it; it is sent once." : d.effect && d.effect.fails ? effectFailWords(d.effect) : d.window && d.window.state !== "open" ? "Its time window isn't open." : "The chain can't take it as it stands."));
+    return h("div.signrow.mt16", h("div.btns", btn(tr("Send it to the chain"), { on: () => send(S, A, txId, kept, d), disabled: !ok })),
+      h("p.cap", ok ? tr("Every signature it needs is here. Anyone holding it can send it; it is sent once.") : d.effect && d.effect.fails ? effectFailWords(d.effect) : d.window && d.window.state !== "open" ? tr("Its time window isn't open.") : tr("The chain can't take it as it stands.")));
   }
   return h("div.phone-only.idcards.mt16", walletSide(S, A, d, now));
 }
@@ -1252,12 +1253,12 @@ function walletSide(S, A, d, now) {
     const P = progressOf(d);
     const k = Number(d.entry0KeyType);
     const next = P.from.filter((a) => !(same(a, d.entry0) && (k === 5 || k === 6)));
-    if (P.stuck || !next.length) return [h("div.card.dashed", h("p.small.m0", P.stuck ? walletRuleWords(d, null, true) : `Only wallet ${short(d.entry0)} approves this. Open it on the computer you approve with.`))];
+    if (P.stuck || !next.length) return [h("div.card.dashed", h("p.small.m0", P.stuck ? walletRuleWords(d, null, true) : tr`Only wallet ${short(d.entry0)} approves this. Open it on the computer you approve with.`))];
   }
   if (appTalks(S)) {
     const url = sessionLink(S, A, S.path);
-    return [h("div.btns", h("a", { class: "btn btn-primary", href: url || "#", target: url ? "_blank" : null, rel: "noopener noreferrer" }, icon("globe", ""), h("span", "Sign in your browser"))),
-      h("p.cap.mt12", "This opens the request in your default browser, signed in. Your wallet signs there.")];
+    return [h("div.btns", h("a", { class: "btn btn-primary", href: url || "#", target: url ? "_blank" : null, rel: "noopener noreferrer" }, icon("globe", ""), h("span", tr("Sign in your browser")))),
+      h("p.cap.mt12", tr("This opens the request in your default browser, signed in. Your wallet signs there."))];
   }
   discover(() => A.rerender());
   if (!C.wallet) return chooseWallet(S, A, C);
@@ -1271,12 +1272,12 @@ function walletSide(S, A, d, now) {
   const next = done && P.from.length ? ` To sign with ${listWords(P.from.map(short), "or")}, switch to it in ${name}.` : "";
   const card = h("div.card.walletcard", h("div.wname", h("span.wl.mm.sm", name.slice(0, 1)), name), h("div.waddr", short(C.account)),
     h(can.ok ? "div.wline" : done ? "div.wline.next" : "div.wline.bad", icon(can.ok ? "checkc" : done ? "info" : "alert", "g"), h("span", can.words + next)),
-    !can.ok ? h("div.btns.mt16", btn("Connect again", { cls: "btn-sm btn-ghost", on: () => connectWallet(S, A, C, C.wallet) })) : null);
+    !can.ok ? h("div.btns.mt16", btn(tr("Connect again"), { cls: "btn-sm btn-ghost", on: () => connectWallet(S, A, C, C.wallet) })) : null);
   const others = foundWallets().filter((w) => w !== C.wallet);
   return [card, can.ok ? checkTable(S, d, name) : null,
-    h("div.btns.mt16", btn(`Sign with ${name}`, { on: () => signWith(S, A, d), disabled: !can.ok }),
-      others.map((w) => btn(`Use ${w.info.name || "another wallet"}`, { cls: "btn-ghost", on: () => connectWallet(S, A, C, w) }))),
-    h("p.cap", "Signing adds your signature to the request. Nothing changes on the chain until it is sent.")];
+    h("div.btns.mt16", btn(tr`Sign with ${name}`, { on: () => signWith(S, A, d), disabled: !can.ok }),
+      others.map((w) => btn(tr`Use ${w.info.name || "another wallet"}`, { cls: "btn-ghost", on: () => connectWallet(S, A, C, w) }))),
+    h("p.cap", tr("Signing adds your signature to the request. Nothing changes on the chain until it is sent."))];
 }
 
 // maySign for a browser wallet (MetaMask): it signs first only for an
@@ -1286,13 +1287,13 @@ function mayBrowserWallet(d, acct, now, name) {
   if (!can.ok) return can;
   const k = Number(d && d.entry0KeyType);
   const first = same(acct, d && d.entry0) && !entry0Signed(d);
-  if ((k === 5 || k === 6) && first) return { ok: false, words: `${short(d.entry0)} signs first with ${k === 6 ? "its passkey" : "its recovery code"} on the computer you approve with, not with ${name}.` };
+  if ((k === 5 || k === 6) && first) return { ok: false, words: tr`${short(d.entry0)} signs first with ${k === 6 ? "its passkey" : "its recovery code"} on the computer you approve with, not with ${name}.` };
   // an Ethereum wallet with rules of its own: the node judges its key
   // first (the page asks with it), so no signature its rules refuse is made
   if (first && d.rule && d.rule.kind === "wallet") {
     if (needsNewSigners(d)) return { ok: false, words: walletRuleWords(d) };
     const j = d.rule.entry0Alone;
-    if (!j || !same(j.key, acct)) return { ok: false, words: "Checking this wallet's own rules…" };
+    if (!j || !same(j.key, acct)) return { ok: false, words: tr("Checking this wallet's own rules…") };
     if (j.ok === false) return { ok: false, words: walletRuleWords(d, j) };
   }
   return can;
@@ -1311,7 +1312,7 @@ export function checkLines(d, cur, ptdh = null) {
     const person = kind === "shared" ? recoveryPersonOf(signed) : null;
     b.members.forEach((m, i) => {
       const a = "0x" + String(m.id || "").slice(-40).toLowerCase();
-      lines.push([`members[${i}].id`, tail(m.id), `Member ${i + 1}: ${a}${person && same(a, person) ? " (the recovery person)" : ""}`]);
+      lines.push([`members[${i}].id`, tail(m.id), tr`Member ${i + 1}: ${a}${person && same(a, person) ? " (the recovery person)" : ""}`]);
     });
   }
   // one line a rule's step, as the wallet lists the nodes, in words
@@ -1322,35 +1323,35 @@ export function checkLines(d, cur, ptdh = null) {
       const ins = (n.inputs || []).map((j) => `step ${Number(j) + 1}`);
       const op = Number(n.op), first = argBytes(n.arg)[0];
       const what = op === 1 ? `member ${Number(first) + 1}${signed && signed.members[first] ? `, ${short(signed.members[first].address)}` : ""}`
-        : op === 2 ? `all of ${listWords(ins)}` : op === 3 ? `any one of ${listWords(ins, "or")}` : op === 4 ? `any ${first} of ${listWords(ins)}`
-          : op === 5 ? "a time condition" : op === 6 ? `a wait of ${waitWords(argBytes(n.arg).reduce((a, x) => a * 256 + x, 0))}` : "a TDH or REP condition";
+        : op === 2 ? tr`all of ${listWords(ins)}` : op === 3 ? tr`any one of ${listWords(ins, "or")}` : op === 4 ? `any ${first} of ${listWords(ins)}`
+          : op === 5 ? "a time condition" : op === 6 ? tr`a wait of ${waitWords(argBytes(n.arg).reduce((a, x) => a * 256 + x, 0))}` : "a TDH or REP condition";
       lines.push([`nodes[${i}]`, `${c} · ${op} · [${(n.inputs || []).join(",")}] · ${lc(n.arg)}`, `${classWords(CLASS_NAMES[c] || "other", kind)}, step ${k}: ${what}`]);
     });
   }
   if (PTDH_REQUEST_OPS.includes(d.opName)) lines.push(...ptdhRequestCheck(d, ptdh || {}));
   if (b.wallet) lines.push(["wallet", tail(b.wallet), `${d.opName === "IDENTITY_JOIN" ? "the wallet joining" : "the wallet removed"}: ${lc(b.wallet)}`]);
-  if (b.delegate) lines.push(["delegate", tail(b.delegate), `the delegate: ${lc(b.delegate)}`]);
+  if (b.delegate) lines.push(["delegate", tail(b.delegate), tr`the delegate: ${lc(b.delegate)}`]);
   if (b.amount != null) lines.push(["amount", String(b.amount), smallestWords(b.amount, cur)]);
-  if (b.recipient) lines.push(["recipient", tail(b.recipient), Number(b.recipientKind) === 2 ? `who receives it: 0x${String(b.recipient).slice(-40).toLowerCase()}` : `who receives it: shared wallet ${lc(b.recipient)}`]);
+  if (b.recipient) lines.push(["recipient", tail(b.recipient), Number(b.recipientKind) === 2 ? tr`who receives it: 0x${String(b.recipient).slice(-40).toLowerCase()}` : tr`who receives it: shared wallet ${lc(b.recipient)}`]);
   if (b.kind != null && !Array.isArray(b.members)) lines.push(["kind", String(b.kind), Number(b.kind) === 2 ? "a waiting recovery" : "a waiting change of the rules"]);
   if (hd.maxFee != null) lines.push(["maxFee", String(hd.maxFee), feeLimitWords(hd.maxFee, cur)]);
   return lines;
 }
 function checkTable(S, d, name) {
-  return h("div.card.you.checkcard.idcheck.mt16", h("h3", `Check this in ${name}`),
-    h("table.idchecktab", h("thead", h("tr", h("th", "Your wallet shows"), h("th", "Means"))),
+  return h("div.card.you.checkcard.idcheck.mt16", h("h3", tr`Check this in ${name}`),
+    h("table.idchecktab", h("thead", h("tr", h("th", tr("Your wallet shows")), h("th", tr("Means")))),
       h("tbody", checkLines(d, curOf(S), ptdhNames(cos(S), d)).map(([k, v, meaning]) => h("tr", h("td", h("span.idfield", k), v ? [" ", h("span.tail", v)] : null), h("td", meaning || "–"))))));
 }
 
 // ---------------------------------------------------------------- wallets
 export function chooseWallet(S, A, F, back = "/transactions") {
   const wallets = foundWallets();
-  return [wallets.length ? h("div.card", h("span.label", "Wallets in this browser"), h("div.wallets", wallets.map((w) => h("button.wallet", { type: "button", onclick: () => connectWallet(S, A, F, w) },
+  return [wallets.length ? h("div.card", h("span.label", tr("Wallets in this browser")), h("div.wallets", wallets.map((w) => h("button.wallet", { type: "button", onclick: () => connectWallet(S, A, F, w) },
       w.info.icon && /^data:image\/(png|svg\+xml|webp|jpeg|gif);/i.test(w.info.icon) ? h("img", { src: w.info.icon, alt: "" }) : h("span.wl.other", (w.info.name || "?").slice(0, 1).toUpperCase()),
-      h("span", w.info.name || "Browser wallet", h("small", F.phase === "connecting" && F.wallet === w ? "Connecting…" : "found"))))))
-    : h("div.card.dashed", h("p.statehead", icon("info", "g"), "No wallet in this browser."), h("p.small.m0", "Use the browser where your wallet is."), h("div.btns.mt12", linkButton(S, A, false, S.path))),
+      h("span", w.info.name || tr("Browser wallet"), h("small", F.phase === "connecting" && F.wallet === w ? tr("Connecting…") : "found"))))))
+    : h("div.card.dashed", h("p.statehead", icon("info", "g"), tr("No wallet in this browser.")), h("p.small.m0", tr("Use the browser where your wallet is.")), h("div.btns.mt12", linkButton(S, A, false, S.path))),
   F.msg && !F.wallet ? h("p.fielderr", icon("alert", "g"), F.msg) : null,
-  back ? h("div.btns.mt20", btn("Cancel", { href: back, cls: "btn-quiet" })) : null];
+  back ? h("div.btns.mt20", btn(tr("Cancel"), { href: back, cls: "btn-quiet" })) : null];
 }
 export async function connectWallet(S, A, F, w) {
   const req = ++F.req;
@@ -1364,7 +1365,7 @@ export async function connectWallet(S, A, F, w) {
     Object.assign(F, { account: lc(acct), phase: "idle" });
   } catch (e) {
     if (F.req !== req) return;
-    Object.assign(F, { wallet: null, phase: "idle", msg: e && e.code === 4001 ? `You cancelled in ${w.info.name || "your wallet"}. Nothing was connected.` : `${w.info.name || "Your wallet"} didn't answer. Try again.` });
+    Object.assign(F, { wallet: null, phase: "idle", msg: e && e.code === 4001 ? tr`You cancelled in ${w.info.name || "your wallet"}. Nothing was connected.` : tr`${w.info.name || "Your wallet"} didn't answer. Try again.` });
   }
   A.rerender();
 }
@@ -1431,7 +1432,7 @@ function sixSide(S, A, d, e, now) {
   if (!stop && e.keyType === 6 && !e.kept) stop = "This computer has no passkey for this wallet that can approve this. Open it on the computer you approve with.";
   if (!stop && needsNewSigners(d)) stop = walletRuleWords(d);
   if (!stop && j && j.ok === false) stop = walletRuleWords(d, j);
-  const card = h("div.card.walletcard", h("div.wname", h("span.wl.other.sm", "6"), "6529 wallet"), h("div.waddr", short(e.address)),
+  const card = h("div.card.walletcard", h("div.wname", h("span.wl.other.sm", "6"), tr("6529 wallet")), h("div.waddr", short(e.address)),
     h(stop ? "div.wline.bad" : "div.wline", icon(stop ? "alert" : "checkc", "g"), h("span", stop || can.words)));
   if (stop) return [card];
   if (e.keyType === 6) {
@@ -1442,14 +1443,14 @@ function sixSide(S, A, d, e, now) {
     const name = e.kept.userName || (e.mem.handle ? passkeyName(e.mem.handle) : null);
     return [card,
       approveLine(platformOf(), e.mem.handle || null, "this request", name),
-      h("div.btns.mt16", btn("Approve on this computer", { icon: "key", on: () => signEntry0(S, A, d, {}), disabled: busy(C) })),
-      h("p.cap", "Approving adds this wallet's signature to the request. Nothing changes on the chain until it is sent.")];
+      h("div.btns.mt16", btn(tr("Approve on this computer"), { icon: "key", on: () => signEntry0(S, A, d, {}), disabled: busy(C) })),
+      h("p.cap", tr("Approving adds this wallet's signature to the request. Nothing changes on the chain until it is sent."))];
   }
-  const inp = h("input.input.wlcodein", { type: "text", autocomplete: "off", spellcheck: "false", "aria-label": "Your recovery code" });
-  return [card, h("p.small.mt12", "Type your recovery code. It's used for this request only and isn't kept."), h("p.cap.m0", NEVER_ASKS), inp,
+  const inp = h("input.input.wlcodein", { type: "text", autocomplete: "off", spellcheck: "false", "aria-label": tr("Your recovery code") });
+  return [card, h("p.small.mt12", tr("Type your recovery code. It's used for this request only and isn't kept.")), h("p.cap.m0", NEVER_ASKS), inp,
     // the typed code is read once and the box cleared: it isn't kept
-    h("div.btns.mt12", btn("Approve with your recovery code", { icon: "check", on: () => { const codeText = inp.value; inp.value = ""; signEntry0(S, A, d, { codeText }); }, disabled: busy(C) })),
-    h("p.cap", "Approving adds this wallet's signature to the request. Nothing changes on the chain until it is sent.")];
+    h("div.btns.mt12", btn(tr("Approve with your recovery code"), { icon: "check", on: () => { const codeText = inp.value; inp.value = ""; signEntry0(S, A, d, { codeText }); }, disabled: busy(C) })),
+    h("p.cap", tr("Approving adds this wallet's signature to the request. Nothing changes on the chain until it is sent."))];
 }
 
 // The 6529 wallet's approval, added to the request: the node judges the
@@ -1463,7 +1464,7 @@ async function signEntry0(S, A, d, o = {}) {
   const typedFor = (x, unsigned) => checkRequestTyped(x.typedData, { opName: x.opName, opType: x.opType, opVersion: x.opVersion, championFunding: x.championFunding, committee: x.committee, txId: x.txId, networkId: S.chain && S.chain.network_id, mainnet: !!(S.session && S.session.network === "mainnet"), firstSigners: [e.keyType] })
     .concat(requestLimits(x.typedData, unsigned, { opName: x.opName, opType: x.opType, opVersion: x.opVersion, championFunding: x.championFunding, committee: x.committee, chain: S.chain, now: nodeNow(S) }))
     .concat(Number(x.entry0KeyType) === e.keyType ? [] : ["it names another kind of first signer"]);
-  const mismatch = (p) => `This validator's reading of the request doesn't match what this computer would approve, so nothing was asked: ${p}.`;
+  const mismatch = (p) => tr`This validator's reading of the request doesn't match what this computer would approve, so nothing was asked: ${p}.`;
   const can = maySign(d, e.address, nodeNow(S));
   if (!can.ok) { C.msg = can.words; return A.rerender(); }
   // a proxy's request the page has stopped (ptdh.js ptdhRequestStop) is never approved
@@ -1473,9 +1474,9 @@ async function signEntry0(S, A, d, o = {}) {
   if (problems.length) { C.msg = mismatch(problems[0]); return A.rerender(); }
   let signer;
   if (e.keyType === 6) {
-    if (!e.kept) { C.msg = "This computer has no passkey for this wallet."; return A.rerender(); }
+    if (!e.kept) { C.msg = tr("This computer has no passkey for this wallet."); return A.rerender(); }
     try { signer = passkeySigner(e.kept); } catch (_) { signer = null; }
-    if (!signer) { C.msg = "This computer's record of its passkey for this wallet can't be read. Open it on the computer you approve with."; return A.rerender(); }
+    if (!signer) { C.msg = tr("This computer's record of its passkey for this wallet can't be read. Open it on the computer you approve with."); return A.rerender(); }
   } else {
     try { signer = codeSigner(parseRecoveryCode(o.codeText || "")); } catch (_) { C.msg = SIGNUP.typedWrong; return A.rerender(); }
   }
@@ -1487,7 +1488,7 @@ async function signEntry0(S, A, d, o = {}) {
 async function approveFirst(S, A, e, txId, signer, forget, typedFor, mismatch) {
   const C = cos(S);
   const kept = keptRequest(txId);
-  if (!kept) { forget(); C.msg = "This request is no longer in this browser. Paste its code again on Sign a request."; return A.rerender(); }
+  if (!kept) { forget(); C.msg = tr("This request is no longer in this browser. Paste its code again on Sign a request."); return A.rerender(); }
   const req = ++C.req;
   Object.assign(C, { phase: "signing", with: "checking", msg: null });
   A.rerender();
@@ -1502,7 +1503,7 @@ async function approveFirst(S, A, e, txId, signer, forget, typedFor, mismatch) {
   let before;
   try { before = (await postJson(DESCRIBE, describeBody(kept.unsigned, kept.sigs, signer.keyAddress))).data; } catch (err) { return stop(readError(err)); }
   if (C.req !== req) return forget();
-  if (!before || !same(before.txId, txId) || !same(before.entry0, e.address)) return stop("The validator read different bytes than this page holds. Paste the code again.");
+  if (!before || !same(before.txId, txId) || !same(before.entry0, e.address)) return stop(tr("The validator read different bytes than this page holds. Paste the code again."));
   // the page draws from this reading too: under the key it was asked
   // with, and as the plain reading where that key changes nothing (a
   // wallet without rules of its own has no entry0Alone)
@@ -1515,7 +1516,7 @@ async function approveFirst(S, A, e, txId, signer, forget, typedFor, mismatch) {
     const r = before.rule || {};
     if (r.kind !== "wallet" || !(r.members || []).some((m) => !m.helper && same(m.address, signer.keyAddress))) return stop(wrongKey);
     if (needsNewSigners(before) || (r.principalAlone && r.principalAlone.ok === false)) return stop(walletRuleWords(before));
-    if (!r.entry0Alone) return stop("This validator couldn't say whether this approval is enough. Try again in a moment.");
+    if (!r.entry0Alone) return stop(tr("This validator couldn't say whether this approval is enough. Try again in a moment."));
     if (!r.entry0Alone.ok) return stop(walletRuleWords(before, r.entry0Alone));
   } else if (!same(signer.keyAddress, e.address)) return stop(wrongKey);
   // one prompt for a passkey; the code signs on this page
@@ -1534,7 +1535,7 @@ async function approveFirst(S, A, e, txId, signer, forget, typedFor, mismatch) {
   let entry;
   try { [[entry]] = await approveDrafts([ck], [{ signer }]); } catch (err) {
     if (C.req !== req) return forget();
-    return stop(err && err.kind === "cancelled" ? "Not approved. Nothing was signed." : err && err.kind === "unsupported" ? BROWSER_WORDS : err && err.words ? err.words : "This computer didn't approve. Nothing was signed.");
+    return stop(err && err.kind === "cancelled" ? tr("Not approved. Nothing was signed.") : err && err.kind === "unsupported" ? BROWSER_WORDS : err && err.words ? err.words : tr("This computer didn't approve. Nothing was signed."));
   }
   forget();
   if (C.req !== req) return;
@@ -1546,20 +1547,20 @@ async function approveFirst(S, A, e, txId, signer, forget, typedFor, mismatch) {
     const at = fromHex(txId), sig = fromHex(item.sig), proof = fromHex(item.proof);
     got = item.keyType === 6 ? verify6(at, sig, proof).keyAddress : verify5(at, sig, proof);
   } catch (_) { got = null; }
-  if (!got || item.keyType !== e.keyType) return stop(e.keyType === 6 ? BROWSER_WORDS : "Your recovery code's signature can't be used, so it wasn't added.");
-  if (!same(got, signer.keyAddress)) return stop("That approval came from another passkey than the one this computer keeps for this wallet, so it wasn't added. Nothing was sent.");
+  if (!got || item.keyType !== e.keyType) return stop(e.keyType === 6 ? BROWSER_WORDS : tr("Your recovery code's signature can't be used, so it wasn't added."));
+  if (!same(got, signer.keyAddress)) return stop(tr("That approval came from another passkey than the one this computer keeps for this wallet, so it wasn't added. Nothing was sent."));
   // the node reads the new set: the approval counts, as the wallet's
   const sigs = [...kept.sigs, item];
   let after;
   try { after = (await postJson(DESCRIBE, describeBody(kept.unsigned, sigs))).data; } catch (err) { return stop(readError(err)); }
   if (C.req !== req) return;
   const row = ((after && after.signatures) || [])[sigs.length - 1] || {};
-  if (!row.ok || !same(row.address, signer.keyAddress) || !(same(row.wallet, e.address) || same(row.address, e.address))) return stop("That approval doesn't count for this request, so it wasn't added.");
+  if (!row.ok || !same(row.address, signer.keyAddress) || !(same(row.wallet, e.address) || same(row.address, e.address))) return stop(tr("That approval doesn't count for this request, so it wasn't added."));
   // a proxy's request a read stopped while this computer approved (the
   // proxy ended, its end day came): the approval isn't kept and nothing is
   // sent, so no refused send spends its fee
   const late = loanStop(S, before);
-  if (late) return stop(`${late.words} The approval wasn't kept.`);
+  if (late) return stop(tr`${late.words} The approval wasn't kept.`);
   addSignatures(txId, kept.unsigned, [item], Number(after.window && after.window.expiresAt), Date.now());
   C.reads[readKey(kept.unsigned, sigs)] = { at: Date.now(), value: after, error: null };
   Object.assign(C, { phase: "idle", with: null, msg: null });
@@ -1609,7 +1610,7 @@ async function currentCommittee(S, C, A, req, kept, d, sending) {
       && JSON.stringify(next.submit) === JSON.stringify(d.submit)) return true;
   delete C.reads[readKey(kept.unsigned, kept.sigs)];
   if (hint) delete C.reads[readKey(kept.unsigned, kept.sigs, hint)];
-  Object.assign(C, { phase: "idle", msg: "Check the committee and costs again before continuing." });
+  Object.assign(C, { phase: "idle", msg: tr("Check the committee and costs again before continuing.") });
   A.rerender();
   return false;
 }
@@ -1623,7 +1624,7 @@ async function signWith(S, A, d) {
   const name = (C.wallet && C.wallet.info.name) || "your wallet";
   // the request's own bytes, which the signature joins
   const held = keptRequest(txId);
-  if (!held) { C.msg = "This request is no longer in this browser. Paste its code again on Sign a request."; return A.rerender(); }
+  if (!held) { C.msg = tr("This request is no longer in this browser. Paste its code again on Sign a request."); return A.rerender(); }
   // what this page signs and shows first: the kinds it takes, the rules it
   // shows; then the one whole check of a request the page didn't ask for
   // (wallet-api.js checkDescribed): the chain's types, network and rule
@@ -1654,13 +1655,13 @@ async function signWith(S, A, d) {
     sig = normalizeSig(await signChecked(C.wallet, C.account, ck));
   } catch (e) {
     if (C.req !== req) return;
-    Object.assign(C, { phase: "idle", msg: e && e.code === 4001 ? `You cancelled in ${name}. Nothing was signed.` : `${name} didn't sign.` });
+    Object.assign(C, { phase: "idle", msg: e && e.code === 4001 ? tr`You cancelled in ${name}. Nothing was signed.` : tr`${name} didn't sign.` });
     return A.rerender();
   }
   if (C.req !== req) return;
-  if (!sig) { Object.assign(C, { phase: "idle", msg: `${name} gave a signature the chain can't use.` }); return A.rerender(); }
+  if (!sig) { Object.assign(C, { phase: "idle", msg: tr`${name} gave a signature the chain can't use.` }); return A.rerender(); }
   const kept = keptRequest(txId);
-  if (!kept) { Object.assign(C, { phase: "idle", msg: "This request is no longer in this browser. Paste its code again on Sign a request." }); return A.rerender(); }
+  if (!kept) { Object.assign(C, { phase: "idle", msg: tr("This request is no longer in this browser. Paste its code again on Sign a request.") }); return A.rerender(); }
   const sigs = [...kept.sigs, sig];
   // the node reads the new set: the signature must be this wallet's and count
   let after;
@@ -1672,10 +1673,10 @@ async function signWith(S, A, d) {
   // end day came, today's TDH day turned): a stopped request keeps no new
   // signature and is never sent, so no refused send spends its fee
   const late = loanStop(S, d);
-  if (late) { Object.assign(C, { phase: "idle", msg: `${late.words} The signature wasn't kept.` }); return A.rerender(); }
+  if (late) { Object.assign(C, { phase: "idle", msg: tr`${late.words} The signature wasn't kept.` }); return A.rerender(); }
   const row = (after.signatures || [])[sigs.length - 1] || {};
   if (!row.ok || !same(row.address, C.account)) {
-    Object.assign(C, { phase: "idle", msg: !same(row.address, C.account) ? `${name} signed with another account than ${short(C.account)}. That signature wasn't added.` : "That signature doesn't count toward the rule, so it wasn't added." });
+    Object.assign(C, { phase: "idle", msg: !same(row.address, C.account) ? tr`${name} signed with another account than ${short(C.account)}. That signature wasn't added.` : tr("That signature doesn't count toward the rule, so it wasn't added.") });
     return A.rerender();
   }
   addSignatures(txId, kept.unsigned, [sig], Number(after.window && after.window.expiresAt), Date.now());
@@ -1726,21 +1727,21 @@ export function submitWords(e, none = "Nothing was changed.") {
   const m = /^0x[0-9a-fA-F]{4} ([A-Z0-9_]+)/.exec(String((err && err.message) || ""));
   const tail = none ? ` ${none}` : "";
   if (m && SUBMIT_WORDS[m[1]]) return SUBMIT_WORDS[m[1]];
-  if (m) return `The chain refused it.${tail}`;
-  if (e && (e.status === 503 || e.status === 504)) return `This validator didn't answer in time.${tail} Try again in a minute.`;
-  return `This validator couldn't send it.${tail} Try again in a moment.`;
+  if (m) return tr`The chain refused it.${tail}`;
+  if (e && (e.status === 503 || e.status === 504)) return tr`This validator didn't answer in time.${tail} Try again in a minute.`;
+  return tr`This validator couldn't send it.${tail} Try again in a moment.`;
 }
 
 // ---------------------------------------------------------------- on the chain
 // `after`: seen in a block that wasn't kept, its words (txstate.js).
 function chainState(S, A, txId, t, kept, after = null) {
   const final = t.status === "final", inBlock = final || t.status === "in_block", failed = t.status === "failed";
-  const title = (kept && kept.what) || "The transaction";
+  const title = (kept && kept.what) || tr("The transaction");
   const height = t.height != null ? `Block ${Number(t.height).toLocaleString("en-US")}` : null;
   if (failed) {
     const name = t.result && t.result.name;
-    return answer("It didn't go through.", `${title} ${ownKey(FAILS, name) || "The chain refused it in its block. Only its fee was paid."}`,
-      h("div.btns", btn("See it on Chain", { href: `/chain/tx/${txId}`, cls: "btn-ghost" })));
+    return answer(tr("It didn't go through."), `${title} ${ownKey(FAILS, name) || tr("The chain refused it in its block. Only its fee was paid.")}`,
+      h("div.btns", btn(tr("See it on Chain"), { href: `/chain/tx/${txId}`, cls: "btn-ghost" })));
   }
   if (final || inBlock) dropRequest(txId);
   // done as soon as it is in a block with its result, with the note until
@@ -1748,11 +1749,11 @@ function chainState(S, A, txId, t, kept, after = null) {
   // request's own words lead where this browser kept them.
   const done = final || (inBlock && !!t.result);
   const lead = kept && kept.what ? `${String(kept.what).replace(/\.?$/, ".")} ` : "";
-  const lede = after ? `${lead}${after.note}` : final ? title : done ? `${lead}${FINAL_SOON}.` : inBlock ? `${lead}It's in a block. ${FINAL_SOON}.` : `${title} It's waiting for a block, which usually takes under a minute.`;
-  return h("div.idresult", h("div", { "data-answer": "" }, h("h1.h1.mb12", after ? `${after.label || WAITING}.` : done ? `${DONE}.` : "Sent."), h("p.lede", lede)),
+  const lede = after ? `${lead}${after.note}` : final ? title : done ? `${lead}${FINAL_SOON}.` : inBlock ? `${lead}It's in a block. ${FINAL_SOON}.` : tr`${title} It's waiting for a block, which usually takes under a minute.`;
+  return h("div.idresult", h("div", { "data-answer": "" }, h("h1.h1.mb12", after ? `${after.label || WAITING}.` : done ? `${DONE}.` : tr("Sent.")), h("p.lede", lede)),
     h("div.card.txcard", h("div.steps.txsteps",
-      h("div.step.done", h("span.dot", icon("check", "")), h("b", "Signed"), h("span", "")),
-      h(`div.step.${inBlock ? "done" : "now"}`, h("span.dot", inBlock ? icon("check", "") : null), h("b", "In a block"), h("span", height || "Waiting")),
-      h(`div.step.${final ? "ok-final" : inBlock ? "now" : ""}`, h("span.dot", final ? icon("check", "") : null), h("b", "Final"), h("span", ""))),
-    h("dl.kv", h("dt", "Transaction"), h("dd", t.height != null ? h("a.mono", { href: `/chain/tx/${txId}`, "data-nav": "" }, short(txId)) : mono(txId)))));
+      h("div.step.done", h("span.dot", icon("check", "")), h("b", tr("Signed")), h("span", "")),
+      h(`div.step.${inBlock ? "done" : "now"}`, h("span.dot", inBlock ? icon("check", "") : null), h("b", tr("In a block")), h("span", height || tr("Waiting"))),
+      h(`div.step.${final ? "ok-final" : inBlock ? "now" : ""}`, h("span.dot", final ? icon("check", "") : null), h("b", tr("Final")), h("span", ""))),
+    h("dl.kv", h("dt", tr("Transaction")), h("dd", t.height != null ? h("a.mono", { href: `/chain/tx/${txId}`, "data-nav": "" }, short(txId)) : mono(txId)))));
 }

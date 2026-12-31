@@ -111,7 +111,7 @@ pub(in super::super::super::super) fn available(
 ) -> Result<Room, Fail> {
     let x = prefix.ok_or_else(limit)?;
     let t = &a.reservation;
-    let at = super::super::super::check_clock(cx, p, t)?;
+    let at = super::super::super::check_clock(cx, p, t, None)?;
     let active = &x.env.params.rules;
     require(
         cx.fee.is_none()

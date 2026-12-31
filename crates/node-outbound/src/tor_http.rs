@@ -18,7 +18,7 @@
 //! cannot reach the server, a broken TLS handshake, a reset) is tried again
 //! on a new circuit, at most [`ATTEMPTS`] times in all, while the time the
 //! caller gave lasts. Every call this transport carries is a read (the eth
-//! crate's JSON-RPC and beacon reads, Arweave and API fetches), so sending
+//! crate's JSON-RPC and beacon reads, content and release downloads), so sending
 //! one again is safe. After any failure, and after a 403 or 429 (an exit the
 //! server refuses or throttles), the server's key moves to a new token, so
 //! the caller's own retry also gets a new circuit. Reply timeouts are not
@@ -356,9 +356,9 @@ impl Engine {
         ask: &Ask<'_>,
         from: u64,
         stall: Duration,
-        sink: &mut dyn compare::fetch::Sink,
-    ) -> Result<(), compare::fetch::FetchError> {
-        use compare::fetch::FetchError;
+        sink: &mut dyn compare::transport::Sink,
+    ) -> Result<(), compare::transport::FetchError> {
+        use compare::transport::FetchError;
         let mut opened = self.open(ask, from, stall).map_err(|e| fetch_error(e, ask.max_body))?;
         let poured = crate::pour::pour(&mut opened.reply, from, ask.max_body, stall, sink);
         match &poured {
@@ -587,8 +587,8 @@ pub(crate) fn once(
 }
 
 /// The compare crate's error for a call's.
-pub(crate) fn fetch_error(e: CallError, limit: u64) -> compare::fetch::FetchError {
-    use compare::fetch::FetchError;
+pub(crate) fn fetch_error(e: CallError, limit: u64) -> compare::transport::FetchError {
+    use compare::transport::FetchError;
     match e {
         CallError::NotHttps(u) => FetchError::NotHttps(u),
         CallError::TooLarge { .. } => FetchError::TooLarge { limit },
@@ -698,13 +698,13 @@ impl TorHttp {
     /// only, at most `redirects` redirects, each `https://`.
     pub(crate) fn fetch(
         &self,
-        request: &compare::fetch::Request,
+        request: &compare::transport::Request,
         timeout: Duration,
         redirects: u32,
     ) -> Result<Answer, CallError> {
         let method = match &request.method {
-            compare::fetch::Method::Get => Method::Get,
-            compare::fetch::Method::Post { content_type, body } => {
+            compare::transport::Method::Get => Method::Get,
+            compare::transport::Method::Post { content_type, body } => {
                 Method::Post { content_type: content_type.as_str(), body: body.as_slice() }
             }
         };
@@ -725,13 +725,13 @@ impl TorHttp {
     /// whole attempt, as [`TorHttp::fetch`]'s.
     pub(crate) fn fetch_into(
         &self,
-        request: &compare::fetch::Request,
+        request: &compare::transport::Request,
         timeout: Duration,
         redirects: u32,
         from: u64,
         stall: Duration,
-        sink: &mut dyn compare::fetch::Sink,
-    ) -> Result<(), compare::fetch::FetchError> {
+        sink: &mut dyn compare::transport::Sink,
+    ) -> Result<(), compare::transport::FetchError> {
         let ask = Ask {
             method: Method::Get,
             url: &request.url,

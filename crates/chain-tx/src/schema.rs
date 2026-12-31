@@ -200,7 +200,8 @@ pub fn devnet_registry() -> &'static Registry {
         for (name, fields) in crate::devnet::nested() {
             assert!(structs.insert(name, fields).is_none(), "duplicate type {name}");
         }
-        for row in crate::devnet::ROWS {
+        let rows = crate::devnet::ROWS.iter().chain(crate::devnet::ADDITIONS);
+        for row in rows {
             let (code, name, primary) = (row.code, row.name, row.primary);
             assert!(!ops.iter().any(|op| op.code == code || op.name == name), "duplicate operation {name}");
             let body = body_name(primary);
@@ -2996,8 +2997,26 @@ pub fn ce_hash(t: &Ty, v: &Value) -> Result<B32, EncodeError> {
     Ok(keccak256_parts(&[&e]))
 }
 
+/// The two fill revisions append the guard to the original signed fields.
+pub fn high_fill_registry() -> &'static Registry {
+    static D: OnceLock<Registry> = OnceLock::new();
+    D.get_or_init(|| {
+        let mut structs = devnet_registry().structs.clone();
+        for (previous, n, name, body) in [
+            ("OrderFillBody", 7, "OrderFill2", "OrderFill2Body"),
+            ("BasketFillBody", 6, "BasketFill2", "BasketFill2Body"),
+        ] {
+            let mut fields = structs[previous].clone();
+            assert_eq!(fields.len(), n);
+            fields.push(("minHigh", u(128)));
+            assert!(structs.insert(body, fields).is_none());
+            assert!(structs.insert(name, vec![("header", st("TxHeader")), ("body", st(body))]).is_none());
+        }
+        Registry::finish(structs, devnet_registry().ops.clone())
+    })
+}
+
 /// A distinct private catalogue. Neither registry() nor devnet_registry() enrols CLASS_ADD v2.
-#[cfg(feature = "test-clock")]
 pub fn declaration_registry() -> &'static Registry {
     static D: OnceLock<Registry> = OnceLock::new();
     D.get_or_init(|| {
@@ -3036,6 +3055,36 @@ pub fn declaration_registry() -> &'static Registry {
         assert!(structs.insert("ClassAdd2Body", class).is_none());
         let primary = vec![("header", st("TxHeader")), ("body", st("ClassAdd2Body"))];
         assert!(structs.insert("ClassAdd2", primary).is_none());
+        Registry::finish(structs, ops)
+    })
+}
+
+/// Extended declarations are available only to the signed trial profile.
+pub fn extended_work_registry() -> &'static Registry {
+    static D: OnceLock<Registry> = OnceLock::new();
+    D.get_or_init(|| {
+        let orig = declaration_registry();
+        let mut structs = orig.structs.clone();
+        for (name, fields) in crate::beyond::classes::nested().into_iter().chain(crate::beyond::machine::nested()) {
+            assert!(structs.insert(name, fields).is_none(), "duplicate work type {name}");
+        }
+        // Binding release was introduced outside the original declaration
+        // table. Reuse the earlier definition so both editions are readable.
+        let binding = binding_registry();
+        let mut ops = orig.ops.clone();
+        ops.push(binding.op(crate::binding_release::OPEN).expect("binding release").clone());
+        ops.sort_by_key(|op| op.code);
+        for name in ["BindReleaseBody", "BindRelease"] {
+            assert!(structs.insert(name, binding.structs[name].clone()).is_none());
+        }
+        for &(code, version) in crate::beyond::VERSIONS {
+            let row = crate::devnet::version_row(code, version).expect("known work revision");
+            let name = row.primary;
+            let body = body_name(name);
+            let fields = crate::beyond::version_fields(code).expect("work fields");
+            assert!(structs.insert(body, fields).is_none());
+            assert!(structs.insert(name, vec![("header", st("TxHeader")), ("body", st(body))]).is_none());
+        }
         Registry::finish(structs, ops)
     })
 }

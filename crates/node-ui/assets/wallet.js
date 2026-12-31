@@ -1,3 +1,4 @@
+import { tr } from "./language.js";
 // The 6529 wallet in the validator app (DESIGN.md Part C): sign-up with a
 // passkey and a recovery code, the wallet's home page, paying, the signers
 // and their rules, Lock, losing a computer, protecting a MetaMask wallet,
@@ -116,14 +117,9 @@ const nodeMs = (S) => Math.round((S && typeof S.now === "function" ? S.now() : D
 // checked against the request and this chain (wallet-api.js checkDraft)
 // before any passkey, code or MetaMask sees it. `o.mostFee`: the fee limit
 // the page showed for it.
-export const draftFor = (S, req, o = {}) => (chainRead(S) ? API.draft(req, { chain: S.chain, mainnet: mainnetOf(S), now: nodeMs(S), clock: clockOf(S), ...o }) : Promise.reject(saying(CHAIN_WAIT)));
-const mainnetOf = (S) => !!(S.session && S.session.network === "mainnet");
-// The node's time is checked against this computer's clock (wallet-api.js
-// CLOCK_ROOM_MS), always: what the node says of its network or its clock's
-// scale doesn't turn the check off (a test network whose node runs its
-// clock scaled can't draft here).
-// settle.js differs: off the main network, a scaled node's time is the clock.
-const clockOf = () => Date.now();
+// draftCtx always checks the node's time against this computer's clock,
+// including on a test network, and reads the chain again before signing.
+export const draftFor = (S, req, o = {}) => (chainRead(S) ? API.draft(req, API.draftCtx(S, o)) : Promise.reject(saying(CHAIN_WAIT)));
 // The chain's network and rules, read: until they are, nothing is drafted.
 const chainRead = (S) => !!(S && S.chain && S.chain.network_id && S.chain.rule_version != null);
 const CHAIN_WAIT = "This app is still reading the 6529 network. Try again in a moment.";
@@ -256,10 +252,10 @@ function adoptStateless(S, m) {
 // ---------------------------------------------------------------- the page
 export function walletPage(S, A) {
   const p = S.path;
-  const top = { on: "wallet", crumb: "Wallet" };
-  const wrap = (...kids) => ({ top, main: h("main#main.anim", { tabindex: "-1" }, h("div.wrap.wlpage", kids)), tab: "wallet", title: "Wallet" });
+  const top = { on: "wallet", crumb: tr("Wallet") };
+  const wrap = (...kids) => ({ top, main: h("main#main.anim", { tabindex: "-1" }, h("div.wrap.wlpage", kids)), tab: "wallet", title: tr("Wallet") });
   const c = S.chain;
-  if (c === undefined) return wrap(h("p.loading", "Reading your wallet…"));
+  if (c === undefined) return wrap(h("p.loading", tr("Reading your wallet…")));
   // the identity page's Open this wallet on one wallet this computer
   // remembers (/wallet/home?wallet=0x…): that wallet is the one these pages
   // show and act on, its Lock, Unlock, daily limit and records
@@ -286,7 +282,7 @@ export function walletPage(S, A) {
   // and the page's when there's no identity
   if (!w && !started && p !== "/wallet/new" && idHook) {
     const sc = idHook.screen(S);
-    if (sc === "loading") return wrap(h("p.loading", "Reading your wallet…"));
+    if (sc === "loading") return wrap(h("p.loading", tr("Reading your wallet…")));
     if (sc === "identity" && chainWallets(S).length) return idHook.page(S, A);
   }
   if (!w || started || p === "/wallet/new") return wrap(signupPage(S, A));
@@ -294,7 +290,7 @@ export function walletPage(S, A) {
   // ID, or the wallet app that approves for it: the step opens in the
   // browser, at its own page
   if (inApp(S) && IN_BROWSER[p]) {
-    const title = p === "/wallet/lock" && lockedOf(S, w.address) ? "Unlock your wallet" : IN_BROWSER[p];
+    const title = p === "/wallet/lock" && lockedOf(S, w.address) ? tr("Unlock your wallet") : IN_BROWSER[p];
     return wrap(...head(title), msgLine(S), handCard(S, A, p, W.devOf(API.walletOf(st(S).mem, w.address) || w).metamask ? "app" : "approve"));
   }
   if (p === "/wallet/pay") return wrap(payPage(S, A, w));
@@ -315,7 +311,7 @@ export function walletPage(S, A) {
 function otherSignup(S, w) {
   const p = livePending(S);
   if (!p || lc(p.address) === lc(w.address)) return null;
-  return h("p.cap.mb12", W.SIGNUP.otherStarted(W.when(p.startedMs).split(",")[0]), " ", h("a", { href: "/wallet/new", "data-nav": "" }, "Finish it"));
+  return h("p.cap.mb12", W.SIGNUP.otherStarted(W.when(p.startedMs).split(",")[0]), " ", h("a", { href: "/wallet/new", "data-nav": "" }, tr("Finish it")));
 }
 
 // The wallet a link names, first in this tab's list of the wallets this
@@ -331,11 +327,11 @@ export function openRemembered(S) {
   st(S).msg = null;
   return true;
 }
-const head = (title, lede) => [h("div.eyebrow1.mb12", h("span.label", "Wallet")), h("h1.h1.mb12", title), lede ? h("p.lede", lede) : null];
+const head = (title, lede) => [h("div.eyebrow1.mb12", h("span.label", tr("Wallet"))), h("h1.h1.mb12", title), lede ? h("p.lede", lede) : null];
 // A message: [bad, words, detail (for Details), txId (the record a change of
 // state was about, confirmed's)].
 const msgView = (m) => h("div.wlmsg", h("p.statehead" + (m[0] ? ".bad" : ""), { role: m[0] ? "alert" : "status" }, m[1]),
-  m[2] ? h("details.wlwhy", h("summary.cap", "Details"), h("p.cap.mono", m[2])) : null);
+  m[2] ? h("details.wlwhy", h("summary.cap", tr("Details")), h("p.cap.mono", m[2])) : null);
 const msgLine = (S) => (st(S).msg ? msgView(st(S).msg) : null);
 const say = (S, A, bad, words, detail = null) => { st(S).msg = words ? [bad, words, detail] : null; A.rerender(); };
 // A refusal in plain words; what the chain or the browser said goes behind
@@ -389,7 +385,7 @@ const confirmOf = (rec) => CONFIRM[rec.kind] || ["this change", "Nothing changed
 const PROTECT_ANSWER_MS = 30_000;
 const protectEnd = (rec) => (Number(rec && rec.until) > 0 ? Number(rec.until) + PROTECT_ANSWER_MS + API.CLOCK_ROOM_MS : Number((rec && (rec.sentAt || rec.at)) || now()) + API.DRAFT_VALID_MS + API.CLOCK_ROOM_MS);
 const protectOut = (rec, t0 = now()) => !!rec && rec.kind === "protect" && (rec.state === "sent" || rec.state === "gone") && t0 < protectEnd(rec);
-const protectOutWords = (rec) => `Your daily limit from the last try can still go through. Check back after ${Number(rec && rec.until) > 0 ? "" : "about "}${W.when(protectEnd(rec))}.`;
+const protectOutWords = (rec) => tr`Your daily limit from the last try can still go through. Check back after ${Number(rec && rec.until) > 0 ? "" : "about "}${W.when(protectEnd(rec))}.`;
 const EXPIRED = "Your recovery contact didn't approve in time. Your wallet's rules are unchanged. Start your recovery again.";
 const WHY_REFUSED = {
   WEAKENING_PENDING: "a change to this wallet's rules is already waiting",
@@ -420,17 +416,17 @@ function payWords(rec, t0, heard, o = {}) {
   const again = o.locked || !rec.settled ? "" : " Pay again.";
   // cancelled from another place: this app didn't send it, and can't tell
   // more than that
-  if (rec.state === "cancelled") return [false, rec.cancelledThere ? CANCELLED_THERE : "Cancelled before it was sent. Nothing was paid."];
-  if (rec.state === "failed") return [true, `The payment didn't go through: ${WHY_REFUSED[rec.why] || "the 6529 network refused it"}.${rec.settled ? " Its fee was still taken." : ""}${again}`];
-  if (rec.state === "gone" && rec.settled) return [true, `The payment didn't go through: the 6529 network no longer has it, and its time to go through is over. Nothing was paid.${again}`];
-  if (rec.state === "sent" && t0 < Number(rec.sentAt) + SENT_UNANSWERED_MS) return [false, PAY_UNSURE[rec.unsure] || "Sent. Confirming the payment with the 6529 network…"];
-  if (rec.state === "sent" && !(heard && heard.has(lc(rec.txId)))) return [false, "Checking with the 6529 network…"];
+  if (rec.state === "cancelled") return [false, rec.cancelledThere ? CANCELLED_THERE : tr("Cancelled before it was sent. Nothing was paid.")];
+  if (rec.state === "failed") return [true, tr`The payment didn't go through: ${WHY_REFUSED[rec.why] || "the 6529 network refused it"}.${rec.settled ? " Its fee was still taken." : ""}${again}`];
+  if (rec.state === "gone" && rec.settled) return [true, tr`The payment didn't go through: the 6529 network no longer has it, and its time to go through is over. Nothing was paid.${again}`];
+  if (rec.state === "sent" && t0 < Number(rec.sentAt) + SENT_UNANSWERED_MS) return [false, PAY_UNSURE[rec.unsure] || tr("Sent. Confirming the payment with the 6529 network…")];
+  if (rec.state === "sent" && !(heard && heard.has(lc(rec.txId)))) return [false, tr("Checking with the 6529 network…")];
   if (rec.state !== "sent" && rec.state !== "gone") return null;
-  if (t0 < protectEnd(rec)) return [false, `The payment can still go through: the 6529 network may still have it. Check back after ${Number(rec.until) > 0 ? "" : "about "}${W.when(protectEnd(rec))}.`];
+  if (t0 < protectEnd(rec)) return [false, tr`The payment can still go through: the 6529 network may still have it. Check back after ${Number(rec.until) > 0 ? "" : "about "}${W.when(protectEnd(rec))}.`];
   // long past its window and still not settled: the chain this validator
   // reads hasn't caught up (or its read is down)
   if (t0 >= protectEnd(rec) + PAY_STUCK_MS && heard && heard.has(lc(rec.txId))) return [false, PAY_STUCK_WORDS];
-  return [false, "Checking the payment with the 6529 network…"];
+  return [false, tr("Checking the payment with the 6529 network…")];
 }
 // Whether the wallet's rules lock it now, by the node's read.
 const lockedOf = (S, a) => { const r = readOf(S, a); return !!(r && r.policy && R.lockState(r.lock, r.pending && r.pending.kind === "recovery" ? r.pending : null, now()).locked); };
@@ -448,9 +444,9 @@ export function confirmWords(rec, t0 = now(), heard = null, o = {}) {
   const held = (rec.kind === "rules" || rec.kind === "identity") && (!!o.idOut || (rec.kind === "identity" && identityOut(rec, t0)));
   const next = held ? "" : ` ${step}`;
   if (rec.state === "asked" && t0 >= Number(rec.until)) {
-    return heard && heard.has(lc(rec.txId)) ? [true, EXPIRED] : [false, "Checking with the 6529 network…"];
+    return heard && heard.has(lc(rec.txId)) ? [true, EXPIRED] : [false, tr("Checking with the 6529 network…")];
   }
-  if (rec.state === "asked") return [false, `Waiting for ${rec.contact || "your recovery contact"} to approve your recovery.`];
+  if (rec.state === "asked") return [false, tr`Waiting for ${rec.contact || "your recovery contact"} to approve your recovery.`];
   if (rec.state === "expired") return [true, EXPIRED];
   // a protect past its window (protectEnd) with nothing heard of it, once
   // the wallet's own read has answered that it has no rules (`o.noRules`):
@@ -458,20 +454,20 @@ export function confirmWords(rec, t0 = now(), heard = null, o = {}) {
   // gone past its window, beside "Protect this wallet again". Before that
   // read answers, or while it fails, it is still being checked.
   if (rec.state === "sent" && rec.kind === "protect" && o.noRules && t0 >= protectEnd(rec) && !(heard && heard.has(lc(rec.txId)))) {
-    return [true, `${upFirst(what)} isn't in place, and its time to go through is over.${next}`];
+    return [true, tr`${upFirst(what)} isn't in place, and its time to go through is over.${next}`];
   }
   if (rec.state === "sent" && t0 >= Number(rec.sentAt) + SENT_UNANSWERED_MS) {
-    if (!(heard && heard.has(lc(rec.txId)))) return [false, "Checking with the 6529 network…"];
-    return [true, `${upFirst(what)} isn't confirmed: your validator hasn't said whether a block has it.${next}`];
+    if (!(heard && heard.has(lc(rec.txId)))) return [false, tr("Checking with the 6529 network…")];
+    return [true, tr`${upFirst(what)} isn't confirmed: your validator hasn't said whether a block has it.${next}`];
   }
-  if (rec.state === "sent") return [false, `Sent. Confirming ${what} with the 6529 network…`];
-  if (rec.state === "failed") return [true, `${upFirst(what)} didn't go through: ${whyRefused(rec.why)}.${next}`];
+  if (rec.state === "sent") return [false, tr`Sent. Confirming ${what} with the 6529 network…`];
+  if (rec.state === "failed") return [true, tr`${upFirst(what)} didn't go through: ${whyRefused(rec.why)}.${next}`];
   if (rec.state === "gone" && rec.kind === "protect" && t0 < protectEnd(rec)) return [false, protectOutWords(rec)];
   if (rec.state === "gone" && rec.kind === "identity" && identityOut(rec, t0)) return [false, outWords(rec, t0)];
   // the rules gone from this node while that try's identity can still go
   // through: the identity waits for them, so they may yet reach a block
-  if (rec.state === "gone" && held && rec.kind === "rules") return [true, `${upFirst(what)} haven't reached a block.`];
-  if (rec.state === "gone") return [true, `${upFirst(what)} didn't reach a block: the 6529 network no longer has it.${next}`];
+  if (rec.state === "gone" && held && rec.kind === "rules") return [true, tr`${upFirst(what)} haven't reached a block.`];
+  if (rec.state === "gone") return [true, tr`${upFirst(what)} didn't reach a block: the 6529 network no longer has it.${next}`];
   return null;
 }
 // The home page's lines: the records of the last day not yet in a block,
@@ -676,7 +672,7 @@ function confirmed(S, address, txId, t, asked = now()) {
   // a recovery in a block has started; a change refused says so at once; a
   // payment's words go once it is in a block
   if (state === "in" && rec.kind === "recovery") {
-    st(S).msg = [false, `Your recovery has started. This computer takes over on ${W.when(rec.at)}, unless it's stopped. ${W.RECEIVE_WHILE}`, null];
+    st(S).msg = [false, tr`Your recovery has started. This computer takes over on ${W.when(rec.at)}, unless it's stopped. ${W.RECEIVE_WHILE}`, null];
   } else if (state === "in") {
     const m = st(S).msg;
     if (m && m[3] && m[3] === lc(rec.txId)) st(S).msg = null;
@@ -694,11 +690,11 @@ const FAIL_WORDS = (e, d = null) => (e && e.kind === "cancelled" ? W.SIGNUP.canc
 // The approval line (the designer, 30 Nov): one sentence on every Approve
 // screen, and "Why?" opens what the prompt shows and doesn't.
 export const approveLine = (platform, handle, what, name = null) => h("div.wlapprove.mt8", h("p.cap.m0", W.APPROVE_LINE),
-  h("details.wlwhy", h("summary.cap", "Why?"), h("p.cap", W.promptLine(platform, handle, what, name))));
+  h("details.wlwhy", h("summary.cap", tr("Why?")), h("p.cap", W.promptLine(platform, handle, what, name))));
 // The same line for a wallet's own change: MetaMask's words when MetaMask is
 // its everyday signer.
 const approveFor = (S, w, what) => (W.devOf(API.walletOf(st(S).mem, w.address) || w).metamask
-  ? h("p.cap.mt8", `${W.devOf(API.walletOf(st(S).mem, w.address) || w).Dev} will ask you to approve ${what}. It shows a list of fields, not words: check that it names this wallet's full address.`)
+  ? h("p.cap.mt8", tr`${W.devOf(API.walletOf(st(S).mem, w.address) || w).Dev} will ask you to approve ${what}. It shows a list of fields, not words: check that it names this wallet's full address.`)
   : approveLine(pf(), w.handle || null, what, API.passkeyNameOf(API.walletOf(st(S).mem, w.address) || w)));
 // The top bar's Back already goes to /wallet from every /wallet/* page
 // (lib.js backParent), so the pages draw no second one.
@@ -969,21 +965,21 @@ function signupPage(S, A) {
     if (resume) kids.push(h("p.statehead", W.SIGNUP.resume(W.when(resume.startedMs).split(",")[0])));
     // one started in another window: said, and this window can still make its own
     else if (there) kids.push(h("p.cap", W.SIGNUP.elsewhere(W.when(there.startedMs).split(",")[0])));
-    kids.push(passkeyPlace(S, A, "/wallet/new") || h("div.btns.mt20", resume ? btn("Finish it", { icon: "key", on: () => resumeSignup(S, A, resume) }) : btn(W.SIGNUP.start(P), { icon: "key", on: () => { F.step = 3; A.rerender(); } })));
+    kids.push(passkeyPlace(S, A, "/wallet/new") || h("div.btns.mt20", resume ? btn(tr("Finish it"), { icon: "key", on: () => resumeSignup(S, A, resume) }) : btn(W.SIGNUP.start(P), { icon: "key", on: () => { F.step = 3; A.rerender(); } })));
     kids.push(h("p.cap.mt12", h("a", { href: "/wallet/protect", "data-nav": "" }, W.SIGNUP.metamask)));
-    kids.push(h("p.cap.mt8", h("a", { href: "#", onclick: (e) => { e.preventDefault(); if (inApp(S)) { F.find = true; A.rerender(); } else findWallet(S, A); } }, "I made a wallet on this computer before")));
-    kids.push(h("p.cap.mt8", h("a", { href: "/wallet/lost", "data-nav": "" }, "Lost the computer your wallet was on? Get it back here")));
-    kids.push(h("p.cap.mt8", h("a", { href: "/wallet/help", "data-nav": "" }, "Help someone get their wallet back")));
+    kids.push(h("p.cap.mt8", h("a", { href: "#", onclick: (e) => { e.preventDefault(); if (inApp(S)) { F.find = true; A.rerender(); } else findWallet(S, A); } }, tr("I made a wallet on this computer before"))));
+    kids.push(h("p.cap.mt8", h("a", { href: "/wallet/lost", "data-nav": "" }, tr("Lost the computer your wallet was on? Get it back here"))));
+    kids.push(h("p.cap.mt8", h("a", { href: "/wallet/help", "data-nav": "" }, tr("Help someone get their wallet back"))));
   } else if (F.step === 3) {
     if (!F.pkName) F.pkName = W.walletPasskeyName(now());
-    kids.push(...head("Save a passkey", W.SIGNUP.save(P, null, F.pkName)));
-    kids.push(passkeyPlace(S, A, "/wallet/new") || h("div.btns.mt20", btn(F.busy ? "Waiting for the passkey…" : W.SIGNUP.saveButton, { icon: "key", busy: F.busy, disabled: F.busy, on: () => savePasskey(S, A) })));
+    kids.push(...head(tr("Save a passkey"), W.SIGNUP.save(P, null, F.pkName)));
+    kids.push(passkeyPlace(S, A, "/wallet/new") || h("div.btns.mt20", btn(F.busy ? tr("Waiting for the passkey…") : W.SIGNUP.saveButton, { icon: "key", busy: F.busy, disabled: F.busy, on: () => savePasskey(S, A) })));
   } else if (F.step === 4) {
     if (!F.raw) F.raw = PK.newRecoveryRaw();
     const code = PK.recoveryCode(F.raw);
     kids.push(...head(W.SIGNUP.codeHeadline));
     kids.push(h("ul.wlbullets", W.SIGNUP.codeBullets.map((t) => h("li", t))));
-    kids.push(h("div.wlcode", { "aria-label": "Your recovery code", "data-nocopy": "" }, PK.recoveryShown(code).split(" ").map((g) => h("span.wlgroup", g))));
+    kids.push(h("div.wlcode", { "aria-label": tr("Your recovery code"), "data-nocopy": "" }, PK.recoveryShown(code).split(" ").map((g) => h("span.wlgroup", g))));
     if (F.freshCode) kids.push(h("p.small.mt16", { role: "note" }, W.FRESH_CODE));
     if (F.pk) kids.push(h("p.small.mt16", W.WRITE_ADDRESS), h("p.mono.small.mt4", W.groupedCase(F.pk.keyAddress)));
     kids.push(h("p.small.mt16", W.NEVER_ASKS));
@@ -993,7 +989,7 @@ function signupPage(S, A) {
     // rules an earlier try set are on the chain, or sent again in a gap:
     // that try's code, typed back
     const earlier = F.mode === "identity" || F.mode === "resend";
-    kids.push(...head("Type your recovery code", earlier ? W.SIGNUP.typeEarlier : W.SIGNUP.typeBack));
+    kids.push(...head(tr("Type your recovery code"), earlier ? W.SIGNUP.typeEarlier : W.SIGNUP.typeBack));
     if (F.mode === "resend") kids.push(h("p.small.mt8", W.SIGNUP.gapPaper(W.when(F.resend.until))));
     // The box is never filled in by the page, and the page keeps no copy of
     // what is typed: Next reads it, and every try clears it, so no copy of
@@ -1003,10 +999,10 @@ function signupPage(S, A) {
     inp.addEventListener("input", () => { if (F.typedBad) { F.typedBad = false; } });
     kids.push(inp, h("p.small.mt8", W.NEVER_ASKS));
     if (F.typedBad) kids.push(h("p.small.bad.mt8", { role: "alert" }, earlier ? W.CODE_NOT_THIS : W.SIGNUP.typedWrong));
-    kids.push(h("div.btns.mt20", earlier ? null : btn("Back to the code", { cls: "btn-ghost", on: () => { inp.value = ""; F.step = 4; A.rerender(); } }), btn("Next", { arrow: true, on: () => typedBack(S, A, inp) })));
+    kids.push(h("div.btns.mt20", earlier ? null : btn(tr("Back to the code"), { cls: "btn-ghost", on: () => { inp.value = ""; F.step = 4; A.rerender(); } }), btn(tr("Next"), { arrow: true, on: () => typedBack(S, A, inp) })));
   } else if (F.step === 6) {
     kids.push(graphic({ nodes: [{ name: "This computer", caption: "pays every day" }, { name: "Recovery code", caption: "at home" }, { empty: true, name: "Add a recovery contact" }], balance: F.giftAmount || null }));
-    kids.push(...(F.mode === "identity" ? head(W.SIGNUP.identityHead) : head("Approve your wallet's rules", W.SIGNUP.approve(R.DEFAULT_LIMIT))));
+    kids.push(...(F.mode === "identity" ? head(W.SIGNUP.identityHead) : head(tr("Approve your wallet's rules"), W.SIGNUP.approve(R.DEFAULT_LIMIT))));
     kids.push(giftLine(S, A, F));
     if (F.fee && F.claim) kids.push(h("p.small.mt8", W.SIGNUP.feeTaken(F.fee)));
     else if (F.fee && F.giftAmount) kids.push(h("p.small.mt8", W.SIGNUP.fee(F.fee)));
@@ -1016,8 +1012,8 @@ function signupPage(S, A) {
     const open = signupOpens(F, S);
     // a refused draft has a next step: draft again, the code still in hand
     const again = !F.drafts && !F.drafting && !F.busy && !!F.code && !!st(S).msg && st(S).msg[0];
-    kids.push(passkeyPlace(S, A, "/wallet/new") || h("div.btns.mt20", again ? btn("Try again", { cls: "btn-ghost", on: () => { say(S, A, false, null); draftSignup(S, A); } }) : null,
-      btn(F.busy ? "Approving…" : "Approve", { icon: "check", busy: F.busy, disabled: F.busy || !!F.held || (!open && !W.FLAGS.sponsoredFees), on: () => approveSignup(S, A) })));
+    kids.push(passkeyPlace(S, A, "/wallet/new") || h("div.btns.mt20", again ? btn(tr("Try again"), { cls: "btn-ghost", on: () => { say(S, A, false, null); draftSignup(S, A); } }) : null,
+      btn(F.busy ? tr("Approving…") : tr("Approve"), { icon: "check", busy: F.busy, disabled: F.busy || !!F.held || (!open && !W.FLAGS.sponsoredFees), on: () => approveSignup(S, A) })));
     if (!open && !W.FLAGS.sponsoredFees) {
       const why = F.drafting ? null : F.claim ? W.SIGNUP.tooSmall : takeOf(F).ids.length ? null : W.SIGNUP.opensOnArrival;
       if (why) kids.push(h("p.cap.mt8", why));
@@ -1249,19 +1245,19 @@ function giftLine(S, A, F) {
   if (F.pk && F.drafts && !F.drafting && !F.claim && !take.ids.length && !signupOpens(F, S) && !W.FLAGS.sponsoredFees) {
     const need = signupNeed(S, F, F.drafts);
     return h("div.card.mt16", h("p.small.m0", { role: "status" }, F.giftAmount ? W.needFirst(need) : W.WAITING_FIRST),
-      F.giftAmount ? h("p.small.mt8", `${W.num(F.giftAmount)} ${W.CUR} arrived.`) : h("p.small.mt8", W.needFirst(need)),
+      F.giftAmount ? h("p.small.mt8", tr`${W.num(F.giftAmount)} ${W.CUR} arrived.`) : h("p.small.mt8", W.needFirst(need)),
       h("p.small.mt8", W.ANYONE_SENDS), h("p.mono.small.mt8", W.groupedCase(F.pk.keyAddress)), h("p.cap.mt4", W.WRONG_NETWORK),
-      (() => { try { return qrCode(lc(F.pk.keyAddress), 3, "This wallet's address"); } catch (_) { return null; } })(),
-      h("div.btns.mt8", btn("Send from your wallet app", { cls: "btn-ghost btn-sm", href: `/transactions/send?to=${lc(F.pk.keyAddress)}` })));
+      (() => { try { return qrCode(lc(F.pk.keyAddress), 3, tr("This wallet's address")); } catch (_) { return null; } })(),
+      h("div.btns.mt8", btn(tr("Send from your wallet app"), { cls: "btn-ghost btn-sm", href: `/transactions/send?to=${lc(F.pk.keyAddress)}` })));
   }
   if (take.ids.length || F.giftAmount) {
     return h("div", take.ids.length ? h("p.small.mt12", W.SIGNUP.waiting(take.total, take.soonest)) : null,
-      F.giftAmount ? h("p.small.mt12", `${W.num(F.giftAmount)} ${W.CUR} arrived.`) : null);
+      F.giftAmount ? h("p.small.mt12", tr`${W.num(F.giftAmount)} ${W.CUR} arrived.`) : null);
   }
   if (F.pk && !W.FLAGS.sponsoredFees) {
     return h("div.card.mt16", h("p.small.m0", W.FIRST_FEE), h("p.mono.small.mt8", W.groupedCase(F.pk.keyAddress)), h("p.cap.mt4", W.WRONG_NETWORK),
-      (() => { try { return qrCode(lc(F.pk.keyAddress), 3, "This wallet's address"); } catch (_) { return null; } })(),
-      h("div.btns.mt8", btn("Send from your wallet app", { cls: "btn-ghost btn-sm", href: `/transactions/send?to=${lc(F.pk.keyAddress)}` })));
+      (() => { try { return qrCode(lc(F.pk.keyAddress), 3, tr("This wallet's address")); } catch (_) { return null; } })(),
+      h("div.btns.mt8", btn(tr("Send from your wallet app"), { cls: "btn-ghost btn-sm", href: `/transactions/send?to=${lc(F.pk.keyAddress)}` })));
   }
   return null;
 }
@@ -1389,7 +1385,7 @@ function signupAgain(S, A, F, words, detail = null) {
 // validator sees the rules before the money that pays for them.
 async function approveSignup(S, A) {
   const F = su(S);
-  if (!F.drafts || F.drafting) return say(S, A, true, "Your wallet's rules aren't ready yet. Wait a moment, then approve.");
+  if (!F.drafts || F.drafting) return say(S, A, true, tr("Your wallet's rules aren't ready yet. Wait a moment, then approve."));
   if (F.held) return;
   // no prompt before the wallet covers what the chain would hold back
   if (!signupOpens(F, S) && !W.FLAGS.sponsoredFees) return say(S, A, true, F.claim ? W.SIGNUP.tooSmall : W.needFirst(signupNeed(S, F, F.drafts)));
@@ -1521,12 +1517,12 @@ async function signupSent(S, A, F, ds, signed) {
 // The one-page recovery sheet: a block only print shows (app.css at-media
 // print), printed from this page, so the code never leaves it.
 export function recoverySheet(code, handle, address, passkey = true) {
-  return h("section.wlprint", { "aria-hidden": "true" }, h("h1", "Your 6529 recovery code"), h("p.wlprintcode", PK.recoveryShown(code)),
+  return h("section.wlprint", { "aria-hidden": "true" }, h("h1", tr("Your 6529 recovery code")), h("p.wlprintcode", PK.recoveryShown(code)),
     handle ? h("p", `For @${handle}'s 6529 wallet.`) : null,
     address ? h("div.wlprintaddr", h("p", W.SHEET_ADDRESS), h("p.wlprintcode", W.groupedCase(address)),
-      (() => { try { return qrCode(checksummed(lc(address)), 3, "This wallet's address"); } catch (_) { return null; } })(),
+      (() => { try { return qrCode(checksummed(lc(address)), 3, tr("This wallet's address")); } catch (_) { return null; } })(),
       passkey ? h("p", W.WRONG_NETWORK) : null) : null,
-    W.SIGNUP.codeBullets.map((t) => h("p", t)), h("p", "Keep this sheet at home, away from your computer and your phone."));
+    W.SIGNUP.codeBullets.map((t) => h("p", t)), h("p", tr("Keep this sheet at home, away from your computer and your phone.")));
 }
 function printSheet() { try { window.print(); } catch (_) { /* no printer here: the code is on the screen to write down */ } }
 // The page forgot its wallet (the app's window keeps no storage): one
@@ -1543,7 +1539,7 @@ async function findWallet(S, A) {
       return A.go("/wallet");
     }
   }
-  say(S, A, true, "No 6529 wallet uses that passkey yet. Make a new wallet instead.");
+  say(S, A, true, tr("No 6529 wallet uses that passkey yet. Make a new wallet instead."));
 }
 
 // ---------------------------------------------------------------- the graphic (Part C 2)
@@ -1578,7 +1574,7 @@ export function graphic({ nodes, balance, ringWords = null, locked = false }) {
 function homePage(S, A, w) {
   const r = readOf(S, w.address) || {};
   const mem = API.walletOf(st(S).mem, w.address) || w;
-  if (r.known === undefined) return [h("p.loading", "Reading your wallet…")];
+  if (r.known === undefined) return [h("p.loading", tr("Reading your wallet…"))];
   // the sign-up's rules refused or gone, and the node reads no rules: say
   // so, and finish the sign-up (Finish reads the chain before it shows a
   // new recovery code); after money was taken in, in the words for that.
@@ -1602,8 +1598,8 @@ function homePage(S, A, w) {
     const why = !gap && !out && !unfinished.taken && !rows.length && !st(S).msg ? h("p.statehead.bad", { role: "alert" }, W.SIGNUP.notInPlace) : null;
     // with money taken in, the heading says so; while that try's identity
     // is out, without the step the page doesn't offer yet
-    return [...head("Your 6529 wallet", unfinished.taken ? (out ? W.SIGNUP.unfinishedOut : W.SIGNUP.unfinished) : null), msg, ...lines, why,
-      r.balance !== undefined && r.balance !== null ? h("p.small", `Balance: ${W.num(units(String(r.balance)))} ${W.CUR}`) : null,
+    return [...head(tr("Your 6529 wallet"), unfinished.taken ? (out ? W.SIGNUP.unfinishedOut : W.SIGNUP.unfinished) : null), msg, ...lines, why,
+      r.balance !== undefined && r.balance !== null ? h("p.small", tr`Balance: ${W.num(units(String(r.balance)))} ${W.CUR}`) : null,
       out ? h("p.small.mt16", ow)
         : h("div.btns.mt16", btn(W.SIGNUP.finish, { icon: "key", on: () => (gap ? resendRules(S, A, mem, gap) : finishSignup(S, A, mem)) }))];
   }
@@ -1624,9 +1620,9 @@ function homePage(S, A, w) {
     // its sign-up open in another window of this node: finished there, not here in a minute
     const there = elsewherePending(S);
     const away = !!there && lc(there.address) === lc(mem.address);
-    return [...head("Your 6529 wallet", r.failed ? "This app didn't get an answer about your wallet. It tries again in a few seconds." : away ? W.SIGNUP.elsewhereHome : late ? "Your wallet's rules aren't in place." : "Your wallet's rules aren't in place yet. They show here in a minute."), ...(({ msg, lines }) => [msg, ...lines])(homeSaid(S, confirmRows(mem, now(), heardOf(S), null, { locked: lockedOf(S, mem.address), noRules: noRulesRead(r) }))),
+    return [...head(tr("Your 6529 wallet"), r.failed ? tr("This app didn't get an answer about your wallet. It tries again in a few seconds.") : away ? W.SIGNUP.elsewhereHome : late ? tr("Your wallet's rules aren't in place.") : tr("Your wallet's rules aren't in place yet. They show here in a minute.")), ...(({ msg, lines }) => [msg, ...lines])(homeSaid(S, confirmRows(mem, now(), heardOf(S), null, { locked: lockedOf(S, mem.address), noRules: noRulesRead(r) }))),
       again ? h("div.btns.mt12", btn(W.LIMIT.again, { href: "/wallet/protect", cls: "btn-ghost" })) : null,
-      r.balance !== undefined && r.balance !== null ? lineOnce(() => h("p.small", `Balance: ${W.num(units(String(r.balance)))} ${W.CUR}`), () => h("p.small.dim", UNREAD)) : null, waitingCard(S, A, w, r, mem), W.NOT_PUSHED ? h("p.cap.mt8", W.NOT_PUSHED) : null];
+      r.balance !== undefined && r.balance !== null ? lineOnce(() => h("p.small", tr`Balance: ${W.num(units(String(r.balance)))} ${W.CUR}`), () => h("p.small.dim", UNREAD)) : null, waitingCard(S, A, w, r, mem), W.NOT_PUSHED ? h("p.cap.mt8", W.NOT_PUSHED) : null];
   }
   if (!mem.handle && st(S).hr === undefined) { st(S).hr = "asking"; API.readHandleRules().then((v) => { st(S).hr = v === undefined ? "none" : v; A.rerender(); }); }
   const hr = st(S).hr === "asking" || st(S).hr === "none" ? undefined : st(S).hr;
@@ -1641,12 +1637,12 @@ function homePage(S, A, w) {
     graphic({ nodes, balance: r.balance === undefined ? null : String(r.balance), ringWords: m.ringWords, locked: m.locked }),
     h("h1.h1.mb12", m.headline),
     h("p.lede", m.line),
-    W.devOf(mem).metamask ? null : h("div.btns.mt16", m.canPay ? btn("Pay", { href: "/wallet/pay", cls: "btn-ghost" }) : null, btn(`Ask for ${W.CUR}`, { href: "/wallet/request", cls: "btn-ghost" })),
+    W.devOf(mem).metamask ? null : h("div.btns.mt16", m.canPay ? btn(tr("Pay"), { href: "/wallet/pay", cls: "btn-ghost" }) : null, btn(tr`Ask for ${W.CUR}`, { href: "/wallet/request", cls: "btn-ghost" })),
     waitingCard(S, A, w, r, mem),
     ...m.cards.map((cd) => card(S, A, w, cd)),
     ...helpCards(S, A),
     h("p.cap.mt16", W.NOT_PUSHED),
-    h("p.cap.mt8", h("a", { href: "/wallet/help", "data-nav": "" }, "Help someone get their wallet back")),
+    h("p.cap.mt8", h("a", { href: "/wallet/help", "data-nav": "" }, tr("Help someone get their wallet back"))),
   ];
 }
 function card(S, A, w, cd) {
@@ -1657,14 +1653,14 @@ function card(S, A, w, cd) {
   const acts = (cd.actions || (cd.action ? [cd.action] : [])).filter((a) => a !== "Later" || !st(S).flow.laterContact);
   if (cd.key === "address") {
     return h("div.card.wlcard.wl-address.mt16", h("p.small.m0", h("b", cd.title)), h("p.mono.small.mt8", cd.address),
-      (() => { try { return qrCode(cd.raw, 3, "Your wallet's address"); } catch (_) { return null; } })(),
-      h("div.btns.mt8", btn("Copy", { cls: "btn-ghost btn-sm", icon: "copy", on: async () => A.flash((await copyText(cd.raw)) ? "Copied." : "Couldn't copy here. Select the address and copy it.") })),
+      (() => { try { return qrCode(cd.raw, 3, tr("Your wallet's address")); } catch (_) { return null; } })(),
+      h("div.btns.mt8", btn(tr("Copy"), { cls: "btn-ghost btn-sm", icon: "copy", on: async () => A.flash((await copyText(cd.raw)) ? tr("Copied.") : tr("Couldn't copy here. Select the address and copy it.")) })),
       cd.wrongNetwork ? h("p.cap.mt8", cd.wrongNetwork) : null, h("p.small.mt12", cd.words),
-      h("div.btns.mt8", btn(`Ask for ${W.CUR}`, { href: "/wallet/request", cls: "btn-ghost btn-sm" })));
+      h("div.btns.mt8", btn(tr`Ask for ${W.CUR}`, { href: "/wallet/request", cls: "btn-ghost btn-sm" })));
   }
   return h(`div.card.wlcard.wl-${cd.key}.mt16`, cd.title ? h("p.small.m0", h("b", cd.title)) : null, cd.lines && cd.lines.length ? cd.lines.map((l, i) => h("p.small" + (i ? ".mt4" : ".m0"), l)) : h("p.small.m0", cd.words), cd.stop ? h("p.cap.mt8", cd.stop) : null,
-    cd.key === "pay" ? h("div.btns.mt12", btn("Open Send", { href: "/transactions/send", cls: "btn-ghost btn-sm" })) : null,
-    acts.length ? h("div.btns.mt12", acts.map((a) => (a === "Later" ? btn(a, { cls: "btn-ghost btn-sm", on: () => { st(S).flow.laterContact = true; A.rerender(); } }) : btn(a, { href: go[a] || "/wallet", cls: "btn-ghost btn-sm" })))) : null);
+    cd.key === "pay" ? h("div.btns.mt12", btn(tr("Open Send"), { href: "/transactions/send", cls: "btn-ghost btn-sm" })) : null,
+    acts.length ? h("div.btns.mt12", acts.map((a) => (a === "Later" ? btn(tr(a), { cls: "btn-ghost btn-sm", on: () => { st(S).flow.laterContact = true; A.rerender(); } }) : btn(tr(a), { href: go[a] || "/wallet", cls: "btn-ghost btn-sm" })))) : null);
 }
 
 // ---------------------------------------------------------------- pay (Part C 3)
@@ -1672,23 +1668,23 @@ function pay(S) { const F = st(S).flow; if (!F.pay) F.pay = { to: "", amt: "" };
 function payPage(S, A, w) {
   const F = pay(S), r = readOf(S, w.address) || {};
   const mem = API.walletOf(st(S).mem, w.address) || w;
-  if (!r.policy) return [...head("Pay"), h("p.loading", "Reading your wallet…"), back()];
-  if (r.pending && r.pending.kind === "recovery" && W.ownRecovery(r.pending, mem)) return [...head("Pay", W.ownRecoveryWords(r.pending, W.devOf(mem), { now: nodeMs(S) })), back()];
-  if (W.devOf(mem).metamask) return [...head("Pay", `Pay from this wallet on the Send page, with ${W.devOf(mem).dev}.`), h("div.btns.mt16", btn("Open Send", { href: "/transactions/send" }))];
+  if (!r.policy) return [...head(tr("Pay")), h("p.loading", tr("Reading your wallet…")), back()];
+  if (r.pending && r.pending.kind === "recovery" && W.ownRecovery(r.pending, mem)) return [...head(tr("Pay"), W.ownRecoveryWords(r.pending, W.devOf(mem), { now: nodeMs(S) })), back()];
+  if (W.devOf(mem).metamask) return [...head(tr("Pay"), tr`Pay from this wallet on the Send page, with ${W.devOf(mem).dev}.`), h("div.btns.mt16", btn(tr("Open Send"), { href: "/transactions/send" }))];
   const pol = r.policy, limit = BigInt(pol.dailyLimit);
   const bucket = { dailyLimit: limit, used: BigInt((r.everyday && r.everyday.used) || 0), atMs: (r.everyday && r.everyday.atMs) || 0 };
   const recips = mem.recipients || [];
   const reqCard = payRequestCard(S, A, F, mem);
-  const to = h("input.input#wlto", { type: "text", value: F.to, list: "wlrecips", autocomplete: "off", spellcheck: "false", "aria-label": "Pay to" });
+  const to = h("input.input#wlto", { type: "text", value: F.to, list: "wlrecips", autocomplete: "off", spellcheck: "false", "aria-label": tr("Pay to") });
   to.addEventListener("input", () => { F.to = to.value.trim(); F.review = null; });
-  const amt = h("input.input#wlamt", { type: "text", inputmode: "decimal", value: F.amt, autocomplete: "off", "aria-label": "Amount" });
+  const amt = h("input.input#wlamt", { type: "text", inputmode: "decimal", value: F.amt, autocomplete: "off", "aria-label": tr("Amount") });
   amt.addEventListener("input", () => { F.amt = amt.value; F.review = null; });
-  const kids = [...head("Pay"), msgLine(S), reqCard,
+  const kids = [...head(tr("Pay")), msgLine(S), reqCard,
     h("label.field.mt16", { for: "wlto" }, h("span", "To")), to,
     h("datalist#wlrecips", recips.map((x) => h("option", { value: x.name || x.address }))),
-    h("p.cap.mt4", `A saved recipient, an ${W.AT}name, or an address.`),
-    h("label.field.mt16", { for: "wlamt" }, h("span", `Amount, in ${W.CUR}`)), amt,
-    h("div.btns.mt20", btn("Review", { on: () => reviewPay(S, A, w, bucket) }))];
+    h("p.cap.mt4", tr`A saved recipient, an ${W.AT}name, or an address.`),
+    h("label.field.mt16", { for: "wlamt" }, h("span", tr`Amount, in ${W.CUR}`)), amt,
+    h("div.btns.mt20", btn(tr("Review"), { on: () => reviewPay(S, A, w, bucket) }))];
   if (F.review) kids.push(reviewBlock(S, A, w, F, bucket, pol, mem));
   kids.push(back());
   return kids;
@@ -1712,7 +1708,7 @@ async function reviewPay(S, A, w, bucket) {
     } catch (_) { return say(S, A, true, `There's no @${F.to.replace(/^@/, "")}.`); }
   } else if (isAddress(F.to) && checksumOk(F.to)) {
     to = lc(F.to); isNew = !(mem.paid || []).some((x) => lc(x) === to);
-  } else return say(S, A, true, `Pay to a saved recipient, an ${W.AT}name, or a full address.`);
+  } else return say(S, A, true, tr`Pay to a saved recipient, an ${W.AT}name, or a full address.`);
   st(S).msg = null;
   F.review = { to, name, isNew, amount: a.units, left: R.leftNow(bucket, now()), requestId: fromReq ? fromReq.id : null };
   F.fee = null;
@@ -1737,12 +1733,12 @@ function reviewBlock(S, A, w, F, bucket, pol, mem) {
   const kids = [];
   if (rv.isNew) kids.push(h("p.small.bad", W.NEW_ADDRESS), h("p.mono.small", W.grouped(rv.to)));
   if (rv.amount <= rv.left) {
-    if (F.fee === null || F.fee === undefined) { kids.push(h("p.loading", "Working out the fee…")); return h("div.card.mt16.wlreview", kids); }
+    if (F.fee === null || F.fee === undefined) { kids.push(h("p.loading", tr("Working out the fee…"))); return h("div.card.mt16.wlreview", kids); }
     kids.push(...W.payReview({ amount: rv.amount, to: who, fee: F.fee, left: rv.left }).map((t) => h("p.small", t)));
     kids.push(approveLine(P, mem.handle || null, undefined, API.passkeyNameOf(mem)));
     const big = rv.isNew && rv.amount >= 25n * R.BASE;
     if (big) kids.push(h("p.small", W.FIRST_PAY_WAIT));
-    kids.push(h("div.btns.mt12", btn(F.busy ? "Approving…" : "Approve", { icon: "check", busy: F.busy, disabled: F.busy, on: () => sendPay(S, A, w, rv, { wait: big }) })));
+    kids.push(h("div.btns.mt12", btn(F.busy ? tr("Approving…") : tr("Approve"), { icon: "check", busy: F.busy, disabled: F.busy, on: () => sendPay(S, A, w, rv, { wait: big }) })));
   } else {
     const sig = W.signersOf(pol, mem);
     const o = W.overLimit({ amount: rv.amount, bucket, now: now(), backup: sig.backup[0], contactName: sig.helper[0] ? sig.helper[0].name : "Your recovery contact" });
@@ -1754,9 +1750,9 @@ function reviewBlock(S, A, w, F, bucket, pol, mem) {
     }
     kids.push(h("p.cap.mt8", o.contact));
     if (F.withCode) {
-      const inp = h("input.input.wlcodein#wlpaycode", { type: "text", autocomplete: "off", spellcheck: "false", "aria-label": "Your recovery code" });
+      const inp = h("input.input.wlcodein#wlpaycode", { type: "text", autocomplete: "off", spellcheck: "false", "aria-label": tr("Your recovery code") });
       kids.push(h("p.small.mt12", W.CODE_FOR_PAYMENT), inp, approveLine(P, mem.handle || null, undefined, API.passkeyNameOf(mem)),
-        h("div.btns.mt12", btn("Approve", { icon: "check", on: () => sendPay(S, A, w, rv, { codeText: inp.value }) })));
+        h("div.btns.mt12", btn(tr("Approve"), { icon: "check", on: () => sendPay(S, A, w, rv, { codeText: inp.value }) })));
       if ((mem.codePays || 0) >= 2) kids.push(h("p.cap.mt8", W.CODE_NUDGE(bucket.dailyLimit)));
     }
   }
@@ -1769,13 +1765,13 @@ async function sendPay(S, A, w, rv, o = {}) {
   const F = pay(S);
   const mem = API.walletOf(st(S).mem, w.address) || w;
   const kept = (mem.signers || []).find((x) => x.keyType === 6);
-  if (!kept) return say(S, A, true, "This computer has no passkey for this wallet.");
+  if (!kept) return say(S, A, true, tr("This computer has no passkey for this wallet."));
   const P = API.passkeySigner(kept);
   let code = null;
   if (o.codeText !== undefined) {
     try { code = API.codeSigner(PK.parseRecoveryCode(o.codeText)); } catch (_) { return say(S, A, true, W.SIGNUP.typedWrong); }
     const isMember = ((readOf(S, w.address) || {}).policy || { members: [] }).members.some((m) => lc(R.wordAddress(m.id)) === lc(code.keyAddress));
-    if (!isMember) { code.code.forget(); return say(S, A, true, "That's not this wallet's recovery code. Nothing was sent."); }
+    if (!isMember) { code.code.forget(); return say(S, A, true, tr("That's not this wallet's recovery code. Nothing was sent.")); }
   }
   const nb = o.at ? Math.floor(o.at) : o.wait ? now() + 10 * 60000 : undefined;
   // the review showed this computer's fee limit: the payment signs that one
@@ -1838,20 +1834,20 @@ function requestPage(S, A, w) {
   const F = st(S).flow.req || (st(S).flow.req = { amt: "", note: "" });
   const mem = API.walletOf(st(S).mem, w.address) || w;
   if (F.link) {
-    return [...head("Your request", "Send this link, or show the QR code. Whoever pays sees your name, the amount and your note."), h("div.mt12", (() => { try { return qrCode(F.link, 3, "Your payment request"); } catch (_) { return null; } })()),
+    return [...head(tr("Your request"), tr("Send this link, or show the QR code. Whoever pays sees your name, the amount and your note.")), h("div.mt12", (() => { try { return qrCode(F.link, 3, tr("Your payment request")); } catch (_) { return null; } })()),
       W.devOf(mem).metamask ? null : h("p.cap.mt8", W.WRONG_NETWORK),
       h("input.input.linkin.mt12", { type: "text", readonly: "", value: F.link, onfocus: (e) => e.currentTarget.select() }),
-      h("div.btns.mt8", btn("Copy the link", { cls: "btn-ghost btn-sm", icon: "copy", on: async () => A.flash((await copyText(F.link)) ? "Copied." : "Couldn't copy here. Select the link and copy it.") }), btn("A new request", { cls: "btn-ghost btn-sm", on: () => { st(S).flow.req = null; A.rerender(); } })), back()];
+      h("div.btns.mt8", btn(tr("Copy the link"), { cls: "btn-ghost btn-sm", icon: "copy", on: async () => A.flash((await copyText(F.link)) ? tr("Copied.") : tr("Couldn't copy here. Select the link and copy it.")) }), btn(tr("A new request"), { cls: "btn-ghost btn-sm", on: () => { st(S).flow.req = null; A.rerender(); } })), back()];
   }
-  const amt = h("input.input#wlreqamt", { type: "text", inputmode: "decimal", value: F.amt, "aria-label": "Amount" });
+  const amt = h("input.input#wlreqamt", { type: "text", inputmode: "decimal", value: F.amt, "aria-label": tr("Amount") });
   amt.addEventListener("input", () => { F.amt = amt.value; });
-  const note = h("input.input#wlreqnote", { type: "text", value: F.note, maxlength: "80", "aria-label": "A note" });
+  const note = h("input.input#wlreqnote", { type: "text", value: F.note, maxlength: "80", "aria-label": tr("A note") });
   note.addEventListener("input", () => { F.note = note.value; });
-  return [...head("Request money", "One approval, no fee, nothing sent. Open for 24 hours."), msgLine(S),
-    h("label.field.mt16", { for: "wlreqamt" }, h("span", `Amount, in ${W.CUR}`)), amt,
-    h("label.field.mt16", { for: "wlreqnote" }, h("span", "A note for the payer")), note,
+  return [...head(tr("Request money"), tr("One approval, no fee, nothing sent. Open for 24 hours.")), msgLine(S),
+    h("label.field.mt16", { for: "wlreqamt" }, h("span", tr`Amount, in ${W.CUR}`)), amt,
+    h("label.field.mt16", { for: "wlreqnote" }, h("span", tr("A note for the payer"))), note,
     approveLine(pf(), mem.handle || null, "this request", API.passkeyNameOf(mem)),
-    h("div.btns.mt12", btn("Approve", { on: () => makeRequest(S, A, w) })), back()];
+    h("div.btns.mt12", btn(tr("Approve"), { on: () => makeRequest(S, A, w) })), back()];
 }
 async function makeRequest(S, A, w) {
   const F = st(S).flow.req;
@@ -1859,7 +1855,7 @@ async function makeRequest(S, A, w) {
   if (a.problem) return say(S, A, true, a.problem);
   const mem = API.walletOf(st(S).mem, w.address) || w;
   const kept = (mem.signers || []).find((x) => x.keyType === 6);
-  if (!kept) return say(S, A, true, "This computer has no passkey for this wallet.");
+  if (!kept) return say(S, A, true, tr("This computer has no passkey for this wallet."));
   const o = { wallet: w.address, asset: S.chain.currency.asset_id, amount: a.units.toString(), until: now() + 24 * 3_600_000, id: "0x" + Array.from(PK.randomBytes(16), (x) => x.toString(16).padStart(2, "0")).join(""), note: F.note.trim() };
   try {
     const [sig] = await PK.approve(API.passkeyOf(kept), ["0x" + Array.from(requestDigest(o), (x) => x.toString(16).padStart(2, "0")).join("")]);
@@ -1872,13 +1868,13 @@ async function makeRequest(S, A, w) {
 }
 // A request opened on the Pay page: checked, then the form filled from it.
 export async function checkRequest(ask, readWallet, nowMs) {
-  if (!ask || ask.ask !== "pay") return { ok: false, words: "This link isn't a payment request." };
-  if (Number(ask.until) <= nowMs) return { ok: false, words: "This request ended. Ask for a new one." };
+  if (!ask || ask.ask !== "pay") return { ok: false, words: tr("This link isn't a payment request.") };
+  if (Number(ask.until) <= nowMs) return { ok: false, words: tr("This request ended. Ask for a new one.") };
   let key;
-  try { key = PK.verify6(requestDigest(ask), API.fromHex(ask.sig), API.fromHex(ask.proof)).keyAddress; } catch (_) { return { ok: false, words: "This request wasn't made by the wallet it names, so it can't be paid from here." }; }
+  try { key = PK.verify6(requestDigest(ask), API.fromHex(ask.sig), API.fromHex(ask.proof)).keyAddress; } catch (_) { return { ok: false, words: tr("This request wasn't made by the wallet it names, so it can't be paid from here.") }; }
   const r = await readWallet(ask.wallet);
   const member = r && r.policy ? r.policy.members.some((m) => lc(R.wordAddress(m.id)) === lc(key)) : lc(key) === lc(ask.wallet);
-  if (!member) return { ok: false, words: "This request wasn't signed by the wallet it asks you to pay." };
+  if (!member) return { ok: false, words: tr("This request wasn't signed by the wallet it asks you to pay.") };
   return { ok: true };
 }
 
@@ -1896,7 +1892,7 @@ function payRequestCard(S, A, F, mem) {
   if (!F.request) return null;
   const by = requestPaidBy(mem, F.request.id);
   const words = by && by.kind === "paid" ? W.requestPaid(by.at) : by && by.kind === "held" ? W.requestHeld(by.at) : by ? W.REQUEST_CONFIRMING
-    : !F.reqCheck ? "Checking this request…" : F.reqCheck.ok ? W.requestWords({ owner: F.reqName, amount: F.request.amount, note: F.request.note, until: F.request.until }) : F.reqCheck.words;
+    : !F.reqCheck ? tr("Checking this request…") : F.reqCheck.ok ? W.requestWords({ owner: F.reqName, amount: F.request.amount, note: F.request.note, until: F.request.until }) : F.reqCheck.words;
   return h("div.card.mt12", h("p.small.m0", words));
 }
 // What this wallet's payments did for a request (`id`), by its marks:
@@ -2002,9 +1998,9 @@ function waitingCard(S, A, w, r, mem) {
   const F = st(S).flow.take || {};
   const mm = W.devOf(mem).metamask;
   return h("div.card.wlcard.wl-waiting.mt16", h("p.small.m0", h("b", W.TAKE.title(take.total))), h("p.small.mt8", W.TAKE.words(take.soonest)),
-    mm ? [h("p.cap.mt8", W.TAKE.metamask), h("div.btns.mt12", btn("Open Claim", { href: "/claim", cls: "btn-ghost btn-sm" }))]
+    mm ? [h("p.cap.mt8", W.TAKE.metamask), h("div.btns.mt12", btn(tr("Open Claim"), { href: "/claim", cls: "btn-ghost btn-sm" }))]
       // the approval itself is the browser's, when the step opens there
-      : [inApp(S) ? null : approveFor(S, w, W.TAKE.what), passkeyPlace(S, A, "/wallet") || h("div.btns.mt12", btn(F.busy ? "Approving…" : W.TAKE.button, { icon: "check", cls: "btn-sm", busy: F.busy, disabled: F.busy, on: () => takeIn(S, A, w, take) }))]);
+      : [inApp(S) ? null : approveFor(S, w, W.TAKE.what), passkeyPlace(S, A, "/wallet") || h("div.btns.mt12", btn(F.busy ? tr("Approving…") : W.TAKE.button, { icon: "check", cls: "btn-sm", busy: F.busy, disabled: F.busy, on: () => takeIn(S, A, w, take) }))]);
 }
 // Takes in `take` (claimPick's) with this computer's passkey: one claim,
 // its body the page's own, checked before the passkey sees it, sent only
@@ -2014,7 +2010,7 @@ async function takeIn(S, A, w, take) {
   if (F.busy) return;
   const mem = API.walletOf(st(S).mem, w.address) || w;
   const P = everydaySigner(mem);
-  if (!P || P.keyType !== 6) return say(S, A, true, "This computer has no passkey for this wallet.");
+  if (!P || P.keyType !== 6) return say(S, A, true, tr("This computer has no passkey for this wallet."));
   F.busy = true;
   say(S, A, false, null);
   try {
@@ -2046,11 +2042,11 @@ export function everydaySigner(mem) {
   if (mm) {
     return { keyType: 1, keyAddress: mm.keyAddress, ethSign: async (d) => {
       const eth = typeof window !== "undefined" ? window.ethereum : null;
-      if (!eth) throw Object.assign(new Error("no wallet app"), { words: "There's no wallet app in this browser. Open this page where your wallet app is." });
+      if (!eth) throw Object.assign(new Error("no wallet app"), { words: tr("There's no wallet app in this browser. Open this page where your wallet app is.") });
       let sig;
-      try { sig = await eth.request({ method: "eth_signTypedData_v4", params: [mm.keyAddress, JSON.stringify(d.typedData)] }); } catch (e) { throw Object.assign(new Error("cancelled"), { kind: e && e.code === 4001 ? "cancelled" : "failed", words: e && e.code === 4001 ? null : "Your wallet app didn't approve. Nothing was sent." }); }
+      try { sig = await eth.request({ method: "eth_signTypedData_v4", params: [mm.keyAddress, JSON.stringify(d.typedData)] }); } catch (e) { throw Object.assign(new Error("cancelled"), { kind: e && e.code === 4001 ? "cancelled" : "failed", words: e && e.code === 4001 ? null : tr("Your wallet app didn't approve. Nothing was sent.") }); }
       const n = normalizeSig(sig);
-      if (!n) throw Object.assign(new Error("bad signature"), { words: "Your wallet app gave an approval the 6529 network can't use. Nothing was sent." });
+      if (!n) throw Object.assign(new Error("bad signature"), { words: tr("Your wallet app gave an approval the 6529 network can't use. Nothing was sent.") });
       return n;
     } };
   }
@@ -2069,7 +2065,7 @@ export async function change(S, A, w, { op, opVersion = 1, body, codeText, lane 
     try { code = API.codeSigner(PK.parseRecoveryCode(codeText)); } catch (_) { say(S, A, true, W.SIGNUP.typedWrong); return false; }
   }
   const signer = P || code;
-  if (!signer) { say(S, A, true, "This needs this computer's passkey or your recovery code."); return false; }
+  if (!signer) { say(S, A, true, tr("This needs this computer's passkey or your recovery code.")); return false; }
   const cos = P && code ? [code] : [];
   const steps = [{ op, opVersion, body, lane }, ...extra];
   try {
@@ -2115,7 +2111,7 @@ export function nonceFor(drafted, next, wallet, principal = null) {
 }
 // The number the step after `header` takes, with that one step drafted.
 export const nonceAfter = (header, next, wallet, principal = null) => (header ? nonceFor([header], next, wallet, principal) : undefined);
-const codeBox = (id) => h("input.input.wlcodein#" + id, { type: "text", autocomplete: "off", spellcheck: "false", "aria-label": "Your recovery code" });
+const codeBox = (id) => h("input.input.wlcodein#" + id, { type: "text", autocomplete: "off", spellcheck: "false", "aria-label": tr("Your recovery code") });
 
 // ---------------------------------------------------------------- the keys this browser knows (E33)
 // A rules body this tab signs (POLICY_SET or RECOVERY_START at opVersion
@@ -2239,7 +2235,7 @@ export function withRules(rec, vals, from, before = null) {
   const cur = rec && rec.rulesRec && typeof rec.rulesRec === "object" ? { limit: rec.rulesRec.limit, days: rec.rulesRec.days, solo: rec.rulesRec.solo, kind: rec.rulesRec.kind } : before;
   return { ...rec, rulesHere: Date.now(), rulesRec: { limit: String(vals.limit), days: vals.days, solo: vals.solo, kind: vals.kind === undefined ? null : vals.kind, from, prev: from > Date.now() && cur ? cur : null } };
 }
-export const missingWords = (x) => `Your validator doesn't list ${signerName(x)}, which this computer added, so nothing was signed. If you changed your wallet on another computer, make this change on that computer. If you didn't, don't change your rules on this computer until your validator lists ${signerName(x)} again.`;
+export const missingWords = (x) => tr`Your validator doesn't list ${signerName(x)}, which this computer added, so nothing was signed. If you changed your wallet on another computer, make this change on that computer. If you didn't, don't change your rules on this computer until your validator lists ${signerName(x)} again.`;
 // The first signer this browser remembers for the wallet that the read
 // leaves out, or null: but one not in force yet (`from`), one a change
 // replaced (`until`), and those the change itself replaces (`except`, all
@@ -2385,32 +2381,32 @@ function lockPage(S, A, w) {
   if (ls.locked) {
     const box = codeBox("wlunlock");
     const d = W.devOf(API.walletOf(st(S).mem, w.address) || w);
-    return [...head("Unlock your wallet", W.lockedWords(ls, d)), msgLine(S), h("p.small.mt12", `Type your recovery code to unlock with ${d.dev}.`), box,
+    return [...head(tr("Unlock your wallet"), W.lockedWords(ls, d)), msgLine(S), h("p.small.mt12", tr`Type your recovery code to unlock with ${d.dev}.`), box,
       approveFor(S, w, "this unlock"),
-      h("div.btns.mt12", btn("Unlock", { icon: "lock", on: async () => { if (await change(S, A, w, { op: API.OP.WALLET_LOCK, body: { action: 2 }, codeText: box.value, lane: API.LANE.SAFETY, record: { kind: "unlock", by: `${d.dev} and your recovery code` } })) A.go("/wallet"); } })), back()];
+      h("div.btns.mt12", btn(tr("Unlock"), { icon: "lock", on: async () => { if (await change(S, A, w, { op: API.OP.WALLET_LOCK, body: { action: 2 }, codeText: box.value, lane: API.LANE.SAFETY, record: { kind: "unlock", by: `${d.dev} and your recovery code` } })) A.go("/wallet"); } })), back()];
   }
   const d = W.devOf(API.walletOf(st(S).mem, w.address) || w);
-  return [...head("Lock your wallet", W.lockAsk(now() + R.LOCK_MS, d)), msgLine(S), approveFor(S, w, "this lock"),
-    h("div.btns.mt12", btn("Lock", { icon: "lock", on: async () => { if (await change(S, A, w, { op: API.OP.WALLET_LOCK, body: { action: 1 }, lane: API.LANE.SAFETY, record: { kind: "lock", by: d.dev, lapseAtMs: now() + R.LOCK_MS } })) A.go("/wallet"); } })), back()];
+  return [...head(tr("Lock your wallet"), W.lockAsk(now() + R.LOCK_MS, d)), msgLine(S), approveFor(S, w, "this lock"),
+    h("div.btns.mt12", btn(tr("Lock"), { icon: "lock", on: async () => { if (await change(S, A, w, { op: API.OP.WALLET_LOCK, body: { action: 1 }, lane: API.LANE.SAFETY, record: { kind: "lock", by: d.dev, lapseAtMs: now() + R.LOCK_MS } })) A.go("/wallet"); } })), back()];
 }
 
 // ---------------------------------------------------------------- stop a waiting change (Part C 4.6)
 function stopPage(S, A, w) {
   const r = readOf(S, w.address) || {};
-  if (!r.pending) return [...head("Nothing is waiting"), h("p.lede", "No change to your wallet is waiting."), back()];
+  if (!r.pending) return [...head(tr("Nothing is waiting")), h("p.lede", tr("No change to your wallet is waiting.")), back()];
   const hasContact = r.policy && R.rolesOf(r.policy).helper.length > 0;
   const box = codeBox("wlstop");
   const wm = API.walletOf(st(S).mem, w.address) || w;
   const d = W.devOf(wm);
-  if (r.pending.kind === "recovery" && W.ownRecovery(r.pending, wm)) return [...head("Your recovery", W.ownRecoveryWords(r.pending, d, { now: nodeMs(S) })), back()];
+  if (r.pending.kind === "recovery" && W.ownRecovery(r.pending, wm)) return [...head(tr("Your recovery"), W.ownRecoveryWords(r.pending, d, { now: nodeMs(S) })), back()];
   const solo = W.soloStopOf(r, wm, now());
   const soloBlock = !solo ? null : solo.can
     ? h("div.card.mt16", h("p.small.m0", W.soloStopWords(solo.stopAt, solo.earliestNext, {}, d)),
-      h("div.btns.mt8", btn(`Stop it with ${d.dev} alone`, { cls: "btn-ghost", on: () => soloStop(S, A, w, r, solo) })))
+      h("div.btns.mt8", btn(tr`Stop it with ${d.dev} alone`, { cls: "btn-ghost", on: () => soloStop(S, A, w, r, solo) })))
     : h("p.cap.mt12", W.soloUsed(d));
-  return [...head("Stop this change", W.waitingWords(r.pending, null, { now: nodeMs(S) }, r.policy, wm)), msgLine(S), soloBlock, h("p.small", W.stopWords(hasContact, undefined, d)),
-    h("p.small.mt12", "Type your recovery code."), box, approveFor(S, w, "this stop"),
-    h("div.btns.mt12", btn("Stop this change", { icon: "stop", on: async () => {
+  return [...head(tr("Stop this change"), W.waitingWords(r.pending, null, { now: nodeMs(S) }, r.policy, wm)), msgLine(S), soloBlock, h("p.small", W.stopWords(hasContact, undefined, d)),
+    h("p.small.mt12", tr("Type your recovery code.")), box, approveFor(S, w, "this stop"),
+    h("div.btns.mt12", btn(tr("Stop this change"), { icon: "stop", on: async () => {
       // the backup alone meets STOP once a contact is added; before that, this computer and the code (B4)
       if (await change(S, A, w, { op: API.OP.POLICY_CANCEL, body: { kind: r.pending.kind === "recovery" ? 2 : 1, proposalId: r.pending.id || ZERO32 }, codeText: box.value, usePasskey: !hasContact, lane: API.LANE.SAFETY, record: { kind: "stopped", by: hasContact ? "your recovery code" : `${d.dev} and your recovery code` } })) {
         if (r.pending.kind !== "recovery") await rulesStopped(S, w.address);
@@ -2451,7 +2447,7 @@ const freshHoldFlags = (r) => (r.cancelled ? { byNode: false, noRoute: true } : 
 async function soloStop(S, A, w, r, solo) {
   const mem = API.walletOf(st(S).mem, w.address) || w;
   const P = everydaySigner(mem);
-  if (!P) return say(S, A, true, "This computer has no passkey for this wallet.");
+  if (!P) return say(S, A, true, tr("This computer has no passkey for this wallet."));
   try {
     const d = await freshHeldDraft(S, w.address, API.draftRequest({ op: API.OP.POLICY_CANCEL, wallet: w.address, signer: P, lane: API.LANE.SOLO_STOP, notBefore: solo.stopAt, expiresAt: solo.until,
       body: { kind: 2, proposalId: r.pending.id || ZERO32 } }), (q) => draftFor(S, q));
@@ -2474,18 +2470,18 @@ async function soloStop(S, A, w, r, solo) {
 // ---------------------------------------------------------------- the daily limit (Part C 4.4)
 function limitPage(S, A, w) {
   const r = readOf(S, w.address) || {};
-  if (!r.policy) return [h("p.loading", "Reading your wallet…")];
+  if (!r.policy) return [h("p.loading", tr("Reading your wallet…"))];
   const F = st(S).flow.limit || (st(S).flow.limit = { amt: "" });
   const cur = BigInt(r.policy.dailyLimit);
-  const inp = h("input.input#wllimit", { type: "text", inputmode: "decimal", value: F.amt, "aria-label": "New daily limit" });
+  const inp = h("input.input#wllimit", { type: "text", inputmode: "decimal", value: F.amt, "aria-label": tr("New daily limit") });
   inp.addEventListener("input", () => { F.amt = inp.value; });
   const box = codeBox("wllimitcode");
   const typed = parseAmount(F.amt);
-  return [...head("Your daily limit", `${W.num(cur)} a day now. Lower it: happens at once. Raise it: happens in 2 days, unless it's stopped.`), msgLine(S),
-    h("label.field.mt16", { for: "wllimit" }, h("span", `New limit, in ${W.CUR} a day`)), inp, h("p.small.mt12", "Type your recovery code."), box,
+  return [...head(tr("Your daily limit"), tr`${W.num(cur)} a day now. Lower it: happens at once. Raise it: happens in 2 days, unless it's stopped.`), msgLine(S),
+    h("label.field.mt16", { for: "wllimit" }, h("span", tr`New limit, in ${W.CUR} a day`)), inp, h("p.small.mt12", tr("Type your recovery code.")), box,
     afterBlock(afterLines(API.walletOf(API.ownMemory(), w.address), r.policy, { dailyLimit: typed.problem ? null : typed.units })),
     approveFor(S, w, "this change"),
-    h("div.btns.mt12", btn("Approve", { on: async () => {
+    h("div.btns.mt12", btn(tr("Approve"), { on: async () => {
       const a = parseAmount(F.amt);
       if (a.problem) return say(S, A, true, a.problem);
       const codeAddr = codeAddressOf(box.value);
@@ -2523,15 +2519,15 @@ function contactPage(S, A, w) {
   const linkOf = () => { const fr = !w.handle && API.nameOk(F.from || "") ? F.from : null; return `${location.origin}/wallet/join#${encodeAsk({ v: 1, ask: "contact", wallet: lc(w.address), handle: w.handle, name: F.name || null, kt: P0 ? P0.keyType : 6, ka: P0 ? lc(P0.keyAddress) : null, ...(fr ? { from: fr } : {}) })}`; };
   const link = linkOf();
   if (!F.answer && location.hash) { const a = decodeAsk(location.hash); if (a && a.ask === "contact-yes") F.answer = location.hash.slice(1); }
-  const kids = [...head("Add a recovery contact", W.contactAsk(F.name || null, W.devOf(API.walletOf(st(S).mem, w.address) || w))), msgLine(S)];
-  const nm = h("input.input#wlcname", { type: "text", value: F.name, "aria-label": "Their name" });
+  const kids = [...head(tr("Add a recovery contact"), W.contactAsk(F.name || null, W.devOf(API.walletOf(st(S).mem, w.address) || w))), msgLine(S)];
+  const nm = h("input.input#wlcname", { type: "text", value: F.name, "aria-label": tr("Their name") });
   nm.addEventListener("input", () => { F.name = nm.value.trim(); });
-  kids.push(h("label.field.mt16", { for: "wlcname" }, h("span", "Their name, as you call them")), nm);
+  kids.push(h("label.field.mt16", { for: "wlcname" }, h("span", tr("Their name, as you call them"))), nm);
   // no at-name: the link says who it's from, in her own words (E2), and
   // there's no link until that's typed (M3)
   const ready = () => !!w.handle || API.nameOk(F.from || "");
   const linkBox = h("input.input.linkin", { type: "text", readonly: "", value: ready() ? link : "", onfocus: (e) => e.currentTarget.select() });
-  const copy = btn("Copy the link", { cls: "btn-ghost btn-sm", icon: "copy", disabled: !ready(), on: async () => { if (!ready()) return; A.flash((await copyText(linkOf())) ? "Copied." : "Couldn't copy here. Select the link and copy it."); } });
+  const copy = btn(tr("Copy the link"), { cls: "btn-ghost btn-sm", icon: "copy", disabled: !ready(), on: async () => { if (!ready()) return; A.flash((await copyText(linkOf())) ? tr("Copied.") : tr("Couldn't copy here. Select the link and copy it.")); } });
   const first = h("p.cap.mt4.wlnamefirst", ready() ? "" : W.nameFirst(F.name || null));
   const fill = () => {
     const ok = ready();
@@ -2547,21 +2543,21 @@ function contactPage(S, A, w) {
     me.addEventListener("input", () => { F.from = me.value.trim(); fill(); });
     kids.push(h("label.field.mt16", { for: "wlcfrom" }, h("span", W.myNameAsk(F.name || null))), me);
   }
-  kids.push(h("p.small.mt16", "Send them this link. They open it in their 6529 app, approve, and send you back a reply link."), linkBox,
+  kids.push(h("p.small.mt16", tr("Send them this link. They open it in their 6529 app, approve, and send you back a reply link.")), linkBox,
     h("div.btns.mt8", copy), w.handle ? null : first);
-  const ans = h("textarea.input#wlanswer", { rows: "3", "aria-label": "Their reply link" });
+  const ans = h("textarea.input#wlanswer", { rows: "3", "aria-label": tr("Their reply link") });
   ans.value = F.answer;
   ans.addEventListener("input", () => { F.answer = ans.value; });
   const box = codeBox("wlccode");
-  kids.push(h("label.field.mt16", { for: "wlanswer" }, h("span", "Their reply link")), ans, h("p.small.mt12", W.addSignerReview(F.name || null, now() + R.POLICY_DELAY_MS)), h("p.small.mt12", "Type your recovery code."), box,
+  kids.push(h("label.field.mt16", { for: "wlanswer" }, h("span", tr("Their reply link"))), ans, h("p.small.mt12", W.addSignerReview(F.name || null, now() + R.POLICY_DELAY_MS)), h("p.small.mt12", tr("Type your recovery code.")), box,
     afterBlock(afterLines(API.walletOf(API.ownMemory(), w.address), r.policy, { contact: { name: F.name || null } })),
     approveFor(S, w, "this change"),
-    h("div.btns.mt12", btn("Approve", { on: () => finishContact(S, A, w, r, F, box.value) })), back());
+    h("div.btns.mt12", btn(tr("Approve"), { on: () => finishContact(S, A, w, r, F, box.value) })), back());
   return kids;
 }
 async function finishContact(S, A, w, r, F, codeText) {
   const ans = decodeAsk(F.answer);
-  if (!ans || ans.ask !== "contact-yes" || lc(ans.req && ans.req.signer) !== lc(w.address)) return say(S, A, true, "That isn't a reply to this wallet's request. Ask them to open your link again.");
+  if (!ans || ans.ask !== "contact-yes" || lc(ans.req && ans.req.signer) !== lc(w.address)) return say(S, A, true, tr("That isn't a reply to this wallet's request. Ask them to open your link again."));
   // The change must be exactly: today's rules, as this tab writes them over
   // keys this browser knows (E33), with them added as a contact.
   const codeAddr = codeAddressOf(codeText);
@@ -2570,13 +2566,13 @@ async function finishContact(S, A, w, r, F, codeText) {
   if (got.words) return say(S, A, true, got.words);
   const t = got.t;
   const want = R.defaultPolicy(t.everyday, t.backup, ans.contact.keyAddress, { dailyLimit: t.limit, days: t.days });
-  if (JSON.stringify(ans.req.body) !== JSON.stringify(want)) return say(S, A, true, "Their reply link asks for a different change from adding them. Nothing was sent.");
+  if (JSON.stringify(ans.req.body) !== JSON.stringify(want)) return say(S, A, true, tr("Their reply link asks for a different change from adding them. Nothing was sent."));
   const mem = API.walletOf(st(S).mem, w.address) || w;
   // this wallet's everyday signer: this computer's passkey, or MetaMask
   const P = everydaySigner(mem);
-  if (!P) return say(S, A, true, "This computer has no passkey for this wallet. Add the contact from the computer this wallet pays from.");
-  if (!replyFits(ans.req, P)) return say(S, A, true, "Their reply link was made for another signer of this wallet. Send them your link again. Nothing was sent.");
-  if (!replyAsks(ans.req, w.address, t.backup, ans.contact.keyAddress)) return say(S, A, true, "Their reply link asks for a different change from adding them. Nothing was sent.");
+  if (!P) return say(S, A, true, tr("This computer has no passkey for this wallet. Add the contact from the computer this wallet pays from."));
+  if (!replyFits(ans.req, P)) return say(S, A, true, tr("Their reply link was made for another signer of this wallet. Send them your link again. Nothing was sent."));
+  if (!replyAsks(ans.req, w.address, t.backup, ans.contact.keyAddress)) return say(S, A, true, tr("Their reply link asks for a different change from adding them. Nothing was sent."));
   let code;
   try { code = API.codeSigner(PK.parseRecoveryCode(codeText)); } catch (_) { return say(S, A, true, W.SIGNUP.typedWrong); }
   try {
@@ -2632,15 +2628,15 @@ export function contactRequest(ask, policy, me, t) {
 function joinPage(S, A) {
   const ask = decodeAsk(location.hash);
   if (ask && ask.ask === "cosign") return cosignPage(S, A, ask);
-  if (!ask || ask.ask !== "contact") return [...head("This link isn't a 6529 request"), h("p.lede", "Ask the person who sent it for a new one.")];
+  if (!ask || ask.ask !== "contact") return [...head(tr("This link isn't a 6529 request")), h("p.lede", tr("Ask the person who sent it for a new one."))];
   const from = !ask.handle && API.nameOk(ask.from || "") ? ask.from : null;
   const owner = ask.handle ? `@${ask.handle}` : from || "Someone";
   const F = st(S).flow.join || (st(S).flow.join = {});
-  const kids = [...head(`${ask.handle || !from ? owner : `'${from}'`} asks for your help`, W.contactInvite(owner)), from ? h("p.small.bad", W.contactClaim(from)) : null,
-    /^0x[0-9a-fA-F]{40}$/.test(String(ask.wallet || "")) ? h("p.small.mt8", h("span", "Their wallet: "), h("span.mono", W.groupedCase(ask.wallet))) : null, msgLine(S)];
+  const kids = [...head(tr`${ask.handle || !from ? owner : `'${from}'`} asks for your help`, W.contactInvite(owner)), from ? h("p.small.bad", W.contactClaim(from)) : null,
+    /^0x[0-9a-fA-F]{40}$/.test(String(ask.wallet || "")) ? h("p.small.mt8", h("span", tr("Their wallet: ")), h("span.mono", W.groupedCase(ask.wallet))) : null, msgLine(S)];
   if (F.answer) {
-    kids.push(h("p.small", `Send this reply link back to ${owner}. Your approval counts once ${owner} approves too.`), h("textarea.input", { rows: "4", readonly: "" }, F.answer),
-      h("div.btns.mt8", btn("Copy the reply link", { cls: "btn-ghost btn-sm", icon: "copy", on: async () => A.flash((await copyText(F.answer)) ? "Copied." : "Couldn't copy here. Select the reply link and copy it.") })));
+    kids.push(h("p.small", tr`Send this reply link back to ${owner}. Your approval counts once ${owner} approves too.`), h("textarea.input", { rows: "4", readonly: "" }, F.answer),
+      h("div.btns.mt8", btn(tr("Copy the reply link"), { cls: "btn-ghost btn-sm", icon: "copy", on: async () => A.flash((await copyText(F.answer)) ? tr("Copied.") : tr("Couldn't copy here. Select the reply link and copy it.")) })));
     return kids;
   }
   if (!ask.handle) {
@@ -2649,7 +2645,7 @@ function joinPage(S, A) {
     who.addEventListener("change", () => A.rerender());
     kids.push(h("label.field.mt16", { for: "wljoinwho" }, h("span", W.WHO_IS_THIS)), who, h("p.cap.mt4", W.WHO_IS_THIS_HINT));
   }
-  kids.push(passkeyPlace(S, A, "/wallet/join" + location.hash) || h("div.btns.mt20", btn("Decline", { cls: "btn-ghost", href: "/" }), btn(F.busy ? "Approving…" : "Approve", { busy: F.busy, disabled: F.busy, on: () => answerContact(S, A, ask, owner) })));
+  kids.push(passkeyPlace(S, A, "/wallet/join" + location.hash) || h("div.btns.mt20", btn(tr("Decline"), { cls: "btn-ghost", href: "/" }), btn(F.busy ? tr("Approving…") : tr("Approve"), { busy: F.busy, disabled: F.busy, on: () => answerContact(S, A, ask, owner) })));
   const mine = current(S);
   const own = mine && (mine.signers || []).find((x) => x.keyType === 6);
   kids.push(approveLine(pf(), own ? mine.handle : null, `${owner}'s change`, own ? null : W.contactPasskeyName(ask.handle ? owner : null)));
@@ -2657,7 +2653,7 @@ function joinPage(S, A) {
 }
 async function answerContact(S, A, ask, owner) {
   const F = st(S).flow.join;
-  if (!ask.handle && !API.nameOk(F.who || "")) return say(S, A, true, "Type your own name for them first.");
+  if (!ask.handle && !API.nameOk(F.who || "")) return say(S, A, true, tr("Type your own name for them first."));
   F.busy = true; say(S, A, false, null);
   try {
     // His own passkey: this computer's wallet passkey if he has one, else a new one for this.
@@ -2697,16 +2693,16 @@ function cosignPage(S, A, ask) {
   const wallet = lc(ask.req && ask.req.signer);
   // this computer's own name for them, never the link's text (E2)
   const owner = W.helpedName((st(S).mem.helps || []).find((x) => lc(x.wallet) === wallet)) || null;
-  if (F.done) return [...head("Sent", F.done)];
+  if (F.done) return [...head(tr("Sent"), F.done)];
   if (F.cur === undefined && wallet) { F.cur = null; API.readWallet(wallet).then((r) => { F.cur = r.policy || false; A.rerender(); }); }
-  const title = owner ? `${owner} asks for your approval` : "A request for your approval";
-  if (!F.cur) return [...head(title), h("p.loading", F.cur === false ? "This app can't read their wallet yet, so it can't say what the request does." : "Reading their wallet…")];
+  const title = owner ? tr`${owner} asks for your approval` : tr("A request for your approval");
+  if (!F.cur) return [...head(title), h("p.loading", F.cur === false ? tr("This app can't read their wallet yet, so it can't say what the request does.") : tr("Reading their wallet…"))];
   const notHere = cosignNotHere(S, ask);
   if (notHere) return [...head(title), h("p.lede", notHere)];
   const words = W.cosignWords({ owner, cur: F.cur, req: ask.req });
   const clear = !/can't put it in words/.test(words) && cosignAsks(ask.req);
   return [...head(title, words), msgLine(S),
-    clear ? passkeyPlace(S, A, "/wallet/join" + location.hash) || h("div.btns.mt20", btn("Don't approve", { cls: "btn-ghost", href: "/" }), btn(F.busy ? "Approving…" : "Approve", { busy: F.busy, disabled: F.busy, on: () => cosign(S, A, ask) })) : null,
+    clear ? passkeyPlace(S, A, "/wallet/join" + location.hash) || h("div.btns.mt20", btn(tr("Don't approve"), { cls: "btn-ghost", href: "/" }), btn(F.busy ? tr("Approving…") : tr("Approve"), { busy: F.busy, disabled: F.busy, on: () => cosign(S, A, ask) })) : null,
     approveLine(pf(), null, owner ? `${owner}'s change` : "this change", cosignPasskeyName(S, ask))];
 }
 // The name of the passkey a request for this computer's approval will use:
@@ -2748,9 +2744,9 @@ async function cosign(S, A, ask) {
   const F = st(S).flow.cosign;
   const notHere = cosignNotHere(S, ask);
   if (notHere) return say(S, A, true, notHere);
-  if (!cosignAsks(ask.req)) return say(S, A, true, "This link asks for a change this app doesn't approve. Nothing was approved.");
+  if (!cosignAsks(ask.req)) return say(S, A, true, tr("This link asks for a change this app doesn't approve. Nothing was approved."));
   const mine = [...((current(S) || {}).signers || []), ...(st(S).mem.helps || []).map((x) => x.passkey).filter(Boolean)].find((x) => x.keyType === 6 && lc(x.keyAddress) === lc(ask.need.keyAddress));
-  if (!mine) return say(S, A, true, "This request is for another computer's passkey. Open it on the computer you approve with.");
+  if (!mine) return say(S, A, true, tr("This request is for another computer's passkey. Open it on the computer you approve with."));
   F.busy = true; say(S, A, false, null);
   try {
     const d = await draftFor(S, ask.req);
@@ -2781,53 +2777,53 @@ async function cosign(S, A, ask) {
 function lostPage(S, A, w) {
   // Its last step saves this computer's new passkey: in the app's window
   // the whole step opens in the browser, from its start
-  if (inApp(S)) return [...head("Get your wallet back"), msgLine(S), passkeyPlace(S, A, "/wallet/lost", "lost"), back()];
+  if (inApp(S)) return [...head(tr("Get your wallet back")), msgLine(S), passkeyPlace(S, A, "/wallet/lost", "lost"), back()];
   const F = st(S).flow.lost || (st(S).flow.lost = {});
   if (!F.wallet && w) F.wallet = lc(w.address);
   if (!F.wallet) {
-    const inp = h("input.input#wllostname", { type: "text", value: F.who || "", autocomplete: "off", spellcheck: "false", "aria-label": `Your ${W.AT}name or wallet address` });
+    const inp = h("input.input#wllostname", { type: "text", value: F.who || "", autocomplete: "off", spellcheck: "false", "aria-label": tr`Your ${W.AT}name or wallet address` });
     inp.addEventListener("input", () => { F.who = inp.value; });
-    return [...head("Get your wallet back", `Type your ${W.AT}name, or your wallet's address from your recovery sheet. Spaces are fine.`), msgLine(S), inp,
-      h("div.btns.mt12", btn("Next", { arrow: true, on: () => findLost(S, A) })), back("/wallet", "Back")];
+    return [...head(tr("Get your wallet back"), tr`Type your ${W.AT}name, or your wallet's address from your recovery sheet. Spaces are fine.`), msgLine(S), inp,
+      h("div.btns.mt12", btn(tr("Next"), { arrow: true, on: () => findLost(S, A) })), back("/wallet", "Back")];
   }
   const r = readOf(S, F.wallet) || {};
-  if (!r.policy) return [...head("Get your wallet back"), h("p.loading", r.known === false ? "This wallet has no signers to replace, so there's nothing to recover. If a wallet app holds it, use that wallet app." : "Reading your wallet…"), back()];
+  if (!r.policy) return [...head(tr("Get your wallet back")), h("p.loading", r.known === false ? tr("This wallet has no signers to replace, so there's nothing to recover. If a wallet app holds it, use that wallet app.") : tr("Reading your wallet…")), back()];
   const roles = R.rolesOf(r.policy);
   const contact = roles.helper[0];
   const known = contact ? ((API.walletOf(st(S).mem, F.wallet) || {}).signers || []).find((x) => lc(x.keyAddress) === lc(contact.address)) : null;
   const cname = (known && known.label) || "your recovery contact";
   if (!F.handle) F.handle = (API.walletOf(st(S).mem, F.wallet) || {}).handle || (w && w.handle) || "";
   if (F.stolen === undefined) {
-    return [...head("Lost your computer?", W.LOST_ASK), msgLine(S),
-      h("div.btns.mt20", btn("No", { cls: "btn-ghost", on: () => { F.stolen = false; A.rerender(); } }), btn("Yes, someone could", { on: () => { F.stolen = true; A.rerender(); } })), back()];
+    return [...head(tr("Lost your computer?"), W.LOST_ASK), msgLine(S),
+      h("div.btns.mt20", btn(tr("No"), { cls: "btn-ghost", on: () => { F.stolen = false; A.rerender(); } }), btn(tr("Yes, someone could"), { on: () => { F.stolen = true; A.rerender(); } })), back()];
   }
   if (F.stolen === false && pf() === "mac" && !F.notMac) {
-    return [...head("Lost your computer?", W.MAC_COMES_BACK), msgLine(S),
-      h("div.btns.mt20", btn("Find my wallet", { on: () => findWallet(S, A) }), btn("It was a Windows computer", { cls: "btn-ghost", on: () => { F.notMac = true; A.rerender(); } })), back()];
+    return [...head(tr("Lost your computer?"), W.MAC_COMES_BACK), msgLine(S),
+      h("div.btns.mt20", btn(tr("Find my wallet"), { on: () => findWallet(S, A) }), btn(tr("It was a Windows computer"), { cls: "btn-ghost", on: () => { F.notMac = true; A.rerender(); } })), back()];
   }
   // without the code: a new one, written down and typed back before anything is made (SHOULD 8)
   if (F.noCode) return noCodePage(S, A, F, r, contact, cname);
   if (F.link) {
-    return [...head(`Send this to ${cname}`, `${W.cap(cname)} opens it in their 6529 app and approves. Call them too, so they know it's you.`), msgLine(S),
+    return [...head(tr`Send this to ${cname}`, tr`${W.cap(cname)} opens it in their 6529 app and approves. Call them too, so they know it's you.`), msgLine(S),
       h("input.input.linkin", { type: "text", readonly: "", value: F.link, onfocus: (e) => e.currentTarget.select() }),
-      h("div.btns.mt8", btn("Copy the link", { cls: "btn-ghost btn-sm", icon: "copy", on: async () => A.flash((await copyText(F.link)) ? "Copied." : "Couldn't copy here. Select the link and copy it.") })),
-      h("p.small.mt12", `Once ${cname} approves, this computer takes over ${F.showNewCode ? 14 : 2} days later, unless it's stopped. ${W.RECEIVE_WHILE}`), autoLeftCard(S, A, F.wallet), back()];
+      h("div.btns.mt8", btn(tr("Copy the link"), { cls: "btn-ghost btn-sm", icon: "copy", on: async () => A.flash((await copyText(F.link)) ? tr("Copied.") : tr("Couldn't copy here. Select the link and copy it.")) })),
+      h("p.small.mt12", tr`Once ${cname} approves, this computer takes over ${F.showNewCode ? 14 : 2} days later, unless it's stopped. ${W.RECEIVE_WHILE}`), autoLeftCard(S, A, F.wallet), back()];
   }
   const box = codeBox("wllost");
   const lead = F.stolen ? W.STOLEN_STEP : W.LOST_COMPUTER(!!contact);
-  const kids = [...head(F.stolen ? "Your computer may be in someone's hands" : "Put this computer in its place", lead), msgLine(S),
+  const kids = [...head(F.stolen ? tr("Your computer may be in someone's hands") : tr("Put this computer in its place"), lead), msgLine(S),
     F.stolen ? h("p.small.bad", W.STOLEN_MAC) : null,
     F.stolen ? h("p.small", W.STOLEN_AUTO) : null,
-    passkeyPlace(S, A, "/wallet/lost"), h("p.small.mt12", "Type your recovery code."), box,
+    passkeyPlace(S, A, "/wallet/lost"), h("p.small.mt12", tr("Type your recovery code.")), box,
     h("p.cap", "This computer will ask to save a new passkey, then your recovery code approves. " + W.RECEIVE_WHILE),
     afterBlock(recoveryLines(API.walletOf(API.ownMemory(), F.wallet), r.policy, contact ? cname : null)),
     approveLine(pf(), F.handle || null, "this recovery")];
   // The fast path (DESIGN B4): the code and the contact together, 2 days;
   // not for a stolen device, whose lock must go out with the recovery now.
-  if (contact && !F.stolen) kids.push(h("div.btns.mt12", btn(`Use your recovery code and ask ${cname} (2 days)`, { on: () => recover(S, A, F, r, box.value, { withContact: contact, cname }) }), btn("Use your recovery code alone (7 days)", { cls: "btn-ghost", on: () => recover(S, A, F, r, box.value, {}) })));
-  if (contact && !F.stolen) kids.push(h("p.cap.mt12", h("a", { href: "#", onclick: (e) => { e.preventDefault(); F.noCode = "show"; F.newRaw = PK.newRecoveryRaw(); A.rerender(); } }, `I don't have my recovery code: ask ${cname} alone (14 days)`)));
-  else if (contact && F.stolen) kids.push(h("div.btns.mt12", btn(W.lockThenRecover(cname), { on: () => lockThenRecover(S, A, F, r, box.value, contact, cname) }), btn("Use your recovery code alone (7 days)", { cls: "btn-ghost", on: () => recover(S, A, F, r, box.value, { stolen: true }) })));
-  else kids.push(h("div.btns.mt12", btn("Use your recovery code", { on: () => recover(S, A, F, r, box.value, { stolen: F.stolen }) })));
+  if (contact && !F.stolen) kids.push(h("div.btns.mt12", btn(tr`Use your recovery code and ask ${cname} (2 days)`, { on: () => recover(S, A, F, r, box.value, { withContact: contact, cname }) }), btn(tr("Use your recovery code alone (7 days)"), { cls: "btn-ghost", on: () => recover(S, A, F, r, box.value, {}) })));
+  if (contact && !F.stolen) kids.push(h("p.cap.mt12", h("a", { href: "#", onclick: (e) => { e.preventDefault(); F.noCode = "show"; F.newRaw = PK.newRecoveryRaw(); A.rerender(); } }, tr`I don't have my recovery code: ask ${cname} alone (14 days)`)));
+  else if (contact && F.stolen) kids.push(h("div.btns.mt12", btn(W.lockThenRecover(cname), { on: () => lockThenRecover(S, A, F, r, box.value, contact, cname) }), btn(tr("Use your recovery code alone (7 days)"), { cls: "btn-ghost", on: () => recover(S, A, F, r, box.value, { stolen: true }) })));
+  else kids.push(h("div.btns.mt12", btn(tr("Use your recovery code"), { on: () => recover(S, A, F, r, box.value, { stolen: F.stolen }) })));
   kids.push(back());
   return kids;
 }
@@ -2964,14 +2960,14 @@ async function recover(S, A, F, r, codeText, o) {
 function noCodePage(S, A, F, r, contact, cname) {
   const code = PK.recoveryCode(F.newRaw);
   if (F.noCode === "show") {
-    return [...head("Your new recovery code", `${W.cap(cname)} starts the recovery; this computer and this new code take over 14 days after they approve. Write the code down and keep it at home.`), msgLine(S),
+    return [...head(tr("Your new recovery code"), tr`${W.cap(cname)} starts the recovery; this computer and this new code take over 14 days after they approve. Write the code down and keep it at home.`), msgLine(S),
       h("ul.wlbullets", W.SIGNUP.codeBullets.map((x) => h("li", x))),
       h("div.wlcode", { "data-nocopy": "" }, PK.recoveryShown(code).split(" ").map((g) => h("span.wlgroup", g))), recoverySheet(code, F.handle, F.wallet),
       h("div.btns.mt16", btn(W.SIGNUP.print, { cls: "btn-ghost", icon: "out", on: printSheet }), btn(W.SIGNUP.written, { on: () => { F.noCode = "type"; A.rerender(); } })), back()];
   }
   const box = codeBox("wlnocode");
-  return [...head("Type your new recovery code", W.SIGNUP.typeBack), msgLine(S), box, approveLine(pf(), F.handle || null, "this recovery"),
-    h("div.btns.mt12", btn("Next", { on: () => {
+  return [...head(tr("Type your new recovery code"), W.SIGNUP.typeBack), msgLine(S), box, approveLine(pf(), F.handle || null, "this recovery"),
+    h("div.btns.mt12", btn(tr("Next"), { on: () => {
       let raw;
       try { raw = PK.parseRecoveryCode(box.value); } catch (_) { return say(S, A, true, W.SIGNUP.typedWrong); }
       if (!raw.every((x, i) => x === F.newRaw[i])) return say(S, A, true, W.SIGNUP.typedWrong);
@@ -3036,7 +3032,7 @@ async function lockThenRecover(S, A, F, r, codeText, contact, cname) {
     return say(S, A, true, FAIL_WORDS(e), API.refusalDetail(e));
   }
   code.code.forget();
-  say(S, A, false, `The lock is sent; it holds once a block on the 6529 network has it.${autoSent ? ` ${W.AUTO_SENT}` : ""} Now the recovery.`);
+  say(S, A, false, tr`The lock is sent; it holds once a block on the 6529 network has it.${autoSent ? ` ${W.AUTO_SENT}` : ""} Now the recovery.`);
   return recover(S, A, F, r, codeText, { withContact: contact, cname });
 }
 
@@ -3114,8 +3110,8 @@ function autoLeftCard(S, A, wallet) {
   const L = st(S).flow.autoLeft;
   if (!L || lc(L.wallet) !== lc(wallet)) return null;
   const box = codeBox("wlautocode");
-  return h("div.card.mt12", h("p.small.m0", h("b", "Auto-approve is still on")), h("p.small.mt8", L.words), h("p.small", "Type your recovery code."), box,
-    h("div.btns.mt8", btn("Try again", { cls: "btn-sm", on: () => retryAutoApprove(S, A, box.value) })));
+  return h("div.card.mt12", h("p.small.m0", h("b", tr("Auto-approve is still on"))), h("p.small.mt8", L.words), h("p.small", tr("Type your recovery code.")), box,
+    h("div.btns.mt8", btn(tr("Try again"), { cls: "btn-sm", on: () => retryAutoApprove(S, A, box.value) })));
 }
 async function retryAutoApprove(S, A, codeText) {
   const L = st(S).flow.autoLeft;
@@ -3138,7 +3134,7 @@ async function retryAutoApprove(S, A, codeText) {
   }
   st(S).flow.autoLeft = ended.left ? { wallet: L.wallet, words: ended.left } : null;
   if (ended.left) return say(S, A, true, ended.left);
-  say(S, A, false, ended.recs.length ? "Turning off Auto-approve is sent. It's off once a block on the 6529 network has it." : "Auto-approve is already off.");
+  say(S, A, false, ended.recs.length ? tr("Turning off Auto-approve is sent. It's off once a block on the 6529 network has it.") : tr("Auto-approve is already off."));
 }
 
 // ---------------------------------------------------------------- the wallets this computer helps (Part C 4.2)
@@ -3147,22 +3143,22 @@ function helpCards(S, A) {
     const r = readOf(S, hp.wallet) || {};
     const c = W.helpCard(hp, r, now());
     return h("div.card.wlcard.wl-help.mt16", h("p.small.m0", h("b", c.title)), h("p.small.mt8", c.words),
-      c.address ? h("p.small.mt8", h("span", "Their wallet: "), h("span.mono", c.address)) : null,
-      c.canLock ? h("div.btns.mt12", btn(`Lock ${c.whose}`, { cls: "btn-ghost btn-sm", icon: "lock", on: () => helperLock(S, A, hp) })) : null);
+      c.address ? h("p.small.mt8", h("span", tr("Their wallet: ")), h("span.mono", c.address)) : null,
+      c.canLock ? h("div.btns.mt12", btn(tr`Lock ${c.whose}`, { cls: "btn-ghost btn-sm", icon: "lock", on: () => helperLock(S, A, hp) })) : null);
   });
 }
 // A helper's lock: entry 0 is this computer's passkey, a member of their
 // wallet (DESIGN B4: any one member locks; a helper's lock lapses in 7 days).
 async function helperLock(S, A, hp) {
   const kept = hp.passkey || ((current(S) || {}).signers || []).find((x) => x.keyType === 6 && lc(x.keyAddress) === lc(hp.keyAddress));
-  if (!kept) return say(S, A, true, "This computer's passkey for helping isn't here.");
+  if (!kept) return say(S, A, true, tr("This computer's passkey for helping isn't here."));
   const P = API.passkeySigner(kept);
   try {
     const d = await draftFor(S, API.draftRequest({ op: API.OP.WALLET_LOCK, wallet: hp.wallet, signer: P, lane: API.LANE.SAFETY, body: { action: 1 } }));
     const [sigs] = await API.approveDrafts([d], [{ signer: P }]);
     const [res] = await API.submitAll([d], [sigs]);
     if (!res.ok && !res.lost) throw res.error;
-    say(S, A, false, `Sent. ${W.helpedName(hp)}'s wallet is locked once a block on the 6529 network has it; their card below says when.`);
+    say(S, A, false, tr`Sent. ${W.helpedName(hp)}'s wallet is locked once a block on the 6529 network has it; their card below says when.`);
   } catch (e) {
     say(S, A, true, FAIL_WORDS(e), API.refusalDetail(e));
   }
@@ -3176,16 +3172,16 @@ async function helperLock(S, A, hp) {
 // the recovery contact, so it applies in 2 days, else 7.
 function helpPage(S, A) {
   const F = st(S).flow.help || (st(S).flow.help = {});
-  const kids = [...head("Help someone get their wallet back", "They type their recovery code on this computer. It's used once and not kept. They'll need a security key to be their new everyday signer."), msgLine(S)];
+  const kids = [...head(tr("Help someone get their wallet back"), tr("They type their recovery code on this computer. It's used once and not kept. They'll need a security key to be their new everyday signer.")), msgLine(S)];
   // its last step saves their security key's passkey: in the app's window
   // the whole step opens in the browser, from its start, as Lost's does
   if (inApp(S)) return [...kids, passkeyPlace(S, A, "/wallet/help", "approve"), back()];
   if (!F.wallet) {
-    const inp = h("input.input#wlhelpname", { type: "text", value: F.who || "", autocomplete: "off", spellcheck: "false", "aria-label": `Their ${W.AT}name or wallet address` });
+    const inp = h("input.input#wlhelpname", { type: "text", value: F.who || "", autocomplete: "off", spellcheck: "false", "aria-label": tr`Their ${W.AT}name or wallet address` });
     inp.addEventListener("input", () => { F.who = inp.value; });
-    kids.push(h("label.field.mt16", { for: "wlhelpname" }, h("span", `Their ${W.AT}name, or their wallet's address from their recovery sheet`)), inp, h("div.btns.mt12", btn("Next", { arrow: true, on: () => findHelped(S, A) })));
+    kids.push(h("label.field.mt16", { for: "wlhelpname" }, h("span", tr`Their ${W.AT}name, or their wallet's address from their recovery sheet`)), inp, h("div.btns.mt12", btn(tr("Next"), { arrow: true, on: () => findHelped(S, A) })));
     if (F.choices && F.choices.length) {
-      kids.push(h("p.small.mt16", W.HELP_WHICH), ...F.choices.map((wa) => { const hp = helpedOf(S, wa); return hp ? h("div.btns.mt8", btn(`${W.helpedName(hp) || "Their wallet"}: ${W.groupedCase(wa)}`, { cls: "btn-ghost btn-sm", on: () => pickHelped(S, A, wa) })) : null; }));
+      kids.push(h("p.small.mt16", W.HELP_WHICH), ...F.choices.map((wa) => { const hp = helpedOf(S, wa); return hp ? h("div.btns.mt8", btn(`${W.helpedName(hp) || tr("Their wallet")}: ${W.groupedCase(wa)}`, { cls: "btn-ghost btn-sm", on: () => pickHelped(S, A, wa) })) : null; }));
     }
     kids.push(back());
     return kids;
@@ -3193,27 +3189,27 @@ function helpPage(S, A) {
   const hp = helpedOf(S, F.wallet);
   if (!hp) { F.wallet = null; return [...kids, h("p.small.bad", W.HELP_ONLY_AGREED), back()]; }
   const r = readOf(S, F.wallet) || {};
-  if (!r.policy) return [...kids, h("p.loading", "Reading their wallet…"), back()];
-  if (F.done) return [...head("Done", F.done), h("p.small", "You typed your recovery code on someone else's computer. The new one replaces it.")];
+  if (!r.policy) return [...kids, h("p.loading", tr("Reading their wallet…")), back()];
+  if (F.done) return [...head(tr("Done"), F.done), h("p.small", tr("You typed your recovery code on someone else's computer. The new one replaces it."))];
   kids.push(h("p.small.mt12", W.helpAgreed(W.helpedName(hp), hp.agreedMs, F.wallet)), h("p.small.bad.mt8", W.CHECK_FIRST));
   const me = helperKeyOf(S, r);
   if (!F.raw) F.raw = PK.newRecoveryRaw();
   const code = PK.recoveryCode(F.raw);
   const box = codeBox("wlhelpold");
-  kids.push(h("p.small.mt12", me ? `You're their recovery contact, so with their code it takes 2 days.` : "Their code alone puts the new signers in place in 7 days."),
-    h("p.small.mt12", "Their recovery code, typed from their paper:"), box,
-    h("p.small.mt16", "Their new recovery code. They write it down now, or print it, and keep it at home:"),
+  kids.push(h("p.small.mt12", me ? tr(`You're their recovery contact, so with their code it takes 2 days.`) : tr("Their code alone puts the new signers in place in 7 days.")),
+    h("p.small.mt12", tr("Their recovery code, typed from their paper:")), box,
+    h("p.small.mt16", tr("Their new recovery code. They write it down now, or print it, and keep it at home:")),
     h("div.wlcode", { "data-nocopy": "" }, PK.recoveryShown(code).split(" ").map((g) => h("span.wlgroup", g))), recoverySheet(code, F.handle, F.wallet),
     h("div.btns.mt12", btn(W.SIGNUP.print, { cls: "btn-ghost", icon: "out", on: printSheet }), F.written ? null : btn(W.SIGNUP.written, { on: () => { F.written = true; A.rerender(); } })));
   if (!F.written) return [...kids, back()];
   // the new code typed back from their paper before anything is made (SHOULD 8)
   const newBox = codeBox("wlhelpnew");
-  kids.push(h("p.small.mt16", "Their new recovery code, typed from the paper they just wrote:"), newBox,
-    h("p.cap", "Next, their security key asks to save a passkey and to approve; then this computer approves for you."),
-    passkeyPlace(S, A, "/wallet/help") || h("div.btns.mt12", btn(F.busy ? "Approving…" : "Use their recovery code", { busy: F.busy, disabled: F.busy, on: () => {
+  kids.push(h("p.small.mt16", tr("Their new recovery code, typed from the paper they just wrote:")), newBox,
+    h("p.cap", tr("Next, their security key asks to save a passkey and to approve; then this computer approves for you.")),
+    passkeyPlace(S, A, "/wallet/help") || h("div.btns.mt12", btn(F.busy ? tr("Approving…") : tr("Use their recovery code"), { busy: F.busy, disabled: F.busy, on: () => {
       let raw;
-      try { raw = PK.parseRecoveryCode(newBox.value); } catch (_) { return say(S, A, true, "Their new code doesn't match. Check each group against their paper."); }
-      if (!raw.every((x, i) => x === F.raw[i])) return say(S, A, true, "Their new code doesn't match. Check each group against their paper.");
+      try { raw = PK.parseRecoveryCode(newBox.value); } catch (_) { return say(S, A, true, tr("Their new code doesn't match. Check each group against their paper.")); }
+      if (!raw.every((x, i) => x === F.raw[i])) return say(S, A, true, tr("Their new code doesn't match. Check each group against their paper."));
       helpRecover(S, A, r, box.value, me);
     } })), back());
   return kids;
@@ -3269,7 +3265,7 @@ async function helpRecover(S, A, r, typed, me) {
   try { old = API.codeSigner(PK.parseRecoveryCode(typed)); } catch (_) { return say(S, A, true, W.SIGNUP.typedWrong); }
   const roles = R.rolesOf(r.policy);
   const bi = roles.backup.find((x) => lc(x.address) === lc(old.keyAddress));
-  if (!bi) { old.code.forget(); return say(S, A, true, "That's not this wallet's recovery code."); }
+  if (!bi) { old.code.forget(); return say(S, A, true, tr("That's not this wallet's recovery code.")); }
   F.busy = true; A.rerender();
   let key;
   try { key = await PK.createPasskey({ handle: F.handle || "wallet", crossPlatform: true }); } catch (e) { old.code.forget(); F.busy = false; return say(S, A, true, e.kind === "cancelled" ? W.SIGNUP.cancelledSave : W.SIGNUP.noPasskeys); }
@@ -3303,34 +3299,34 @@ async function helpRecover(S, A, r, typed, me) {
 function replacePage(S, A, w) {
   const r = readOf(S, w.address) || {};
   const F = st(S).flow.replace || (st(S).flow.replace = {});
-  if (!r.policy) return [...head("Replace a signer"), h("p.loading", "Reading your wallet…"), back()];
+  if (!r.policy) return [...head(tr("Replace a signer")), h("p.loading", tr("Reading your wallet…")), back()];
   const roles = R.rolesOf(r.policy);
   const contact = roles.helper[0];
   const mem = API.walletOf(st(S).mem, w.address) || w;
   const known = contact ? (mem.signers || []).find((x) => lc(x.keyAddress) === lc(contact.address)) : null;
   const cname = (known && known.label) || "your recovery contact";
   if (!F.what) {
-    return [...head("Replace a signer", "Which one did you lose?"), msgLine(S),
-      h("div.btns.mt20", btn("This computer", { cls: "btn-ghost", href: "/wallet/lost" }), btn("My recovery code", { cls: "btn-ghost", on: () => { F.what = "code"; A.rerender(); } })), back()];
+    return [...head(tr("Replace a signer"), tr("Which one did you lose?")), msgLine(S),
+      h("div.btns.mt20", btn(tr("This computer"), { cls: "btn-ghost", href: "/wallet/lost" }), btn(tr("My recovery code"), { cls: "btn-ghost", on: () => { F.what = "code"; A.rerender(); } })), back()];
   }
-  if (!contact) return [...head("Replace your recovery code", `Your recovery code is the only other signer, so nothing can replace it. ${W.devOf(mem).Dev} still pays up to your daily limit each day: move your money to a new wallet.`), back()];
+  if (!contact) return [...head(tr("Replace your recovery code"), tr`Your recovery code is the only other signer, so nothing can replace it. ${W.devOf(mem).Dev} still pays up to your daily limit each day: move your money to a new wallet.`), back()];
   if (F.link) {
-    return [...head(`Send this to ${cname}`, `${W.cap(cname)} opens it in their 6529 app and approves. Your new code works 2 days after that, unless it's stopped.`), msgLine(S),
+    return [...head(tr`Send this to ${cname}`, tr`${W.cap(cname)} opens it in their 6529 app and approves. Your new code works 2 days after that, unless it's stopped.`), msgLine(S),
       h("input.input.linkin", { type: "text", readonly: "", value: F.link, onfocus: (e) => e.currentTarget.select() }),
-      h("div.btns.mt8", btn("Copy the link", { cls: "btn-ghost btn-sm", icon: "copy", on: async () => A.flash((await copyText(F.link)) ? "Copied." : "Couldn't copy here. Select the link and copy it.") })), back()];
+      h("div.btns.mt8", btn(tr("Copy the link"), { cls: "btn-ghost btn-sm", icon: "copy", on: async () => A.flash((await copyText(F.link)) ? tr("Copied.") : tr("Couldn't copy here. Select the link and copy it.")) })), back()];
   }
   if (!F.raw) F.raw = PK.newRecoveryRaw();
   const code = PK.recoveryCode(F.raw);
   if (!F.written) {
-    return [...head("Your new recovery code", `${W.devOf(mem).Dev} and ${cname} put it in your old one's place. Write it down and keep it at home.`), msgLine(S),
+    return [...head(tr("Your new recovery code"), tr`${W.devOf(mem).Dev} and ${cname} put it in your old one's place. Write it down and keep it at home.`), msgLine(S),
       h("ul.wlbullets", W.SIGNUP.codeBullets.map((t) => h("li", t))),
       h("div.wlcode", { "data-nocopy": "" }, PK.recoveryShown(code).split(" ").map((g) => h("span.wlgroup", g))), recoverySheet(code, w.handle, w.address),
       h("div.btns.mt16", btn(W.SIGNUP.print, { cls: "btn-ghost", icon: "out", on: printSheet }), btn(W.SIGNUP.written, { on: () => { F.written = true; A.rerender(); } })), back()];
   }
   const box = codeBox("wlnewcode");
-  return [...head("Type your new recovery code", W.SIGNUP.typeBack), msgLine(S), box,
+  return [...head(tr("Type your new recovery code"), W.SIGNUP.typeBack), msgLine(S), box,
     afterBlock(afterLines(API.walletOf(API.ownMemory(), w.address), r.policy, { newCode: true })), approveFor(S, w, "this change"),
-    h("div.btns.mt12", btn("Approve", { on: () => replaceCode(S, A, w, r, box.value, contact, cname) })), back()];
+    h("div.btns.mt12", btn(tr("Approve"), { on: () => replaceCode(S, A, w, r, box.value, contact, cname) })), back()];
 }
 async function replaceCode(S, A, w, r, typed, contact, cname) {
   const F = st(S).flow.replace;
@@ -3339,7 +3335,7 @@ async function replaceCode(S, A, w, r, typed, contact, cname) {
   if (!raw.every((x, i) => x === F.raw[i])) return say(S, A, true, W.SIGNUP.typedWrong);
   const mem = API.walletOf(st(S).mem, w.address) || w;
   const P = everydaySigner(mem);
-  if (!P) return say(S, A, true, "This computer has no passkey for this wallet.");
+  if (!P) return say(S, A, true, tr("This computer has no passkey for this wallet."));
   // today's rules as this tab writes them, over keys this browser knows
   // (E33); the old code is dropped, so it needn't be one
   const got = rulesFor(w.address, r, null, ["everyday", "contact"], { codes: true });
@@ -3379,29 +3375,29 @@ function devicesPage(S, A, w) {
   const r = readOf(S, w.address) || {};
   const sig = r.policy ? W.signersOf(r.policy, mem) : { everyday: [], backup: [], helper: [] };
   const F = st(S).flow.dev || (st(S).flow.dev = {});
-  const kids = [...head("Your devices"), msgLine(S)];
+  const kids = [...head(tr("Your devices")), msgLine(S)];
   for (const d of W.deviceRows(r, mem, now())) {
     const row = [h("p.small.m0", h("b", d.title)), ...d.lines.map((l) => h("p.cap.m0", l))];
     if (d.removable) {
       if (F.remove === d.address) {
         const box = codeBox("wldevcode");
-        row.push(h("p.small.mt12", W.removeAsk(d, W.devOf(mem))), h("p.small", "Type your recovery code."), box,
+        row.push(h("p.small.mt12", W.removeAsk(d, W.devOf(mem))), h("p.small", tr("Type your recovery code.")), box,
           afterBlock(afterLines(API.walletOf(API.ownMemory(), w.address), r.policy, { removing: d.address })), approveFor(S, w, "these changes"),
-          h("div.btns.mt8", btn("Cancel", { cls: "btn-ghost btn-sm", on: () => { F.remove = null; A.rerender(); } }), btn("Remove", { cls: "btn-sm", danger: true, on: () => removeDevice(S, A, w, r, d, box.value) })));
-      } else row.push(h("div.btns.mt8", btn("Remove", { cls: "btn-ghost btn-sm", on: () => { F.remove = d.address; A.rerender(); } })));
+          h("div.btns.mt8", btn(tr("Cancel"), { cls: "btn-ghost btn-sm", on: () => { F.remove = null; A.rerender(); } }), btn(tr("Remove"), { cls: "btn-sm", danger: true, on: () => removeDevice(S, A, w, r, d, box.value) })));
+      } else row.push(h("div.btns.mt8", btn(tr("Remove"), { cls: "btn-ghost btn-sm", on: () => { F.remove = d.address; A.rerender(); } })));
     }
     kids.push(h("div.card.mt12", row));
   }
   const keys = st(S).keys;
   for (const g of W.autoApproveRows(keys, now())) {
     kids.push(h("div.card.mt12", h("p.small.m0", h("b", g.title)), h("p.cap.m0", g.words),
-      h("div.btns.mt8", btn("End it", { cls: "btn-ghost btn-sm", on: async () => {
+      h("div.btns.mt8", btn(tr("End it"), { cls: "btn-ghost btn-sm", on: async () => {
         // any one signer, this computer alone (DESIGN B4: revoking is always possible)
         if (await change(S, A, w, { op: API.OP.CAPABILITY_REVOKE, principal: keys.principalId, body: { grantId: g.grantId, expectedVersion: g.version || 0, p2pSeqCutoff: null }, record: { kind: "autoapprove-ended" } })) say(S, A, false, confirmWords({ kind: "autoapprove-ended", state: "sent" })[1]);
       } }))));
   }
   const others = [...sig.backup.map((b) => (b.isCode ? "Recovery code (at home)" : b.name)), ...sig.helper.map((c) => `${c.name}, recovery contact`)];
-  if (others.length) kids.push(h("div.card.mt12", h("p.small.m0", h("b", "Signers that aren't devices")), h("p.cap.m0", others.join(" · "))));
+  if (others.length) kids.push(h("div.card.mt12", h("p.small.m0", h("b", tr("Signers that aren't devices"))), h("p.cap.m0", others.join(" · "))));
   kids.push(back());
   return kids;
 }
@@ -3442,17 +3438,17 @@ async function removeDevice(S, A, w, r, d, codeText) {
 function activityPage(S, A, w) {
   const mem = API.walletOf(st(S).mem, w.address) || w;
   const save = st(S).flow.saveRecipient;
-  const kids = [...head("Your wallet's transactions")];
+  const kids = [...head(tr("Your wallet's transactions"))];
   if (save) {
-    const nm = h("input.input#wlrname", { type: "text", "aria-label": "Their name" });
-    kids.push(h("div.card.mt12", h("p.small.m0", "Save this wallet as a recipient?"), h("p.mono.small", W.grouped(save)), nm,
-      h("div.btns.mt8", btn("Not now", { cls: "btn-ghost btn-sm", on: () => { st(S).flow.saveRecipient = null; A.rerender(); } }), btn("Save", { cls: "btn-sm", on: async () => {
+    const nm = h("input.input#wlrname", { type: "text", "aria-label": tr("Their name") });
+    kids.push(h("div.card.mt12", h("p.small.m0", tr("Save this wallet as a recipient?")), h("p.mono.small", W.grouped(save)), nm,
+      h("div.btns.mt8", btn(tr("Not now"), { cls: "btn-ghost btn-sm", on: () => { st(S).flow.saveRecipient = null; A.rerender(); } }), btn(tr("Save"), { cls: "btn-sm", on: async () => {
         const next = API.upsertWallet(st(S).mem, { ...mem, recipients: [...(mem.recipients || []), { address: save, name: nm.value.trim() || null, source: "a payment you made", savedMs: now() }] });
         st(S).mem = next; st(S).flow.saveRecipient = null; await API.saveMemory(S, next); A.rerender();
       } }))));
   }
   const list = mem.activity || [];
-  if (!list.length) kids.push(h("p.lede", "Nothing yet."));
+  if (!list.length) kids.push(h("p.lede", tr("Nothing yet.")));
   const F = st(S).flow;
   if (F.heldList === undefined) { F.heldList = null; API.listHeld().then((l) => { F.heldList = l === undefined ? null : l; A.rerender(); }); }
   if (F.heldList) noteHeldStates(S, F.heldList);
@@ -3469,7 +3465,7 @@ function activityPage(S, A, w) {
     const unconfirmed = shown.state && shown.state !== "in" ? confirmWords(shown, now(), heardOf(S), { locked: lockedOf(S, w.address), idOut: signupOut(mem), noRules: noRulesRead(readOf(S, w.address)) }) : null;
     kids.push(h("div.card.mt12", h("p.small.m0", unconfirmed ? unconfirmed[1] : hs && (!hs.sent || x.kind === "stop") ? hs.words : W.recordWords(a, { dev: W.devOf(mem) })),
       hs && (hs.cancel || hs.again) ? heldButtons(S, A, w, x, hs) : null,
-      a.txId ? h("p.cap.m0", h("a", { href: `/chain/tx/${a.txId}`, "data-nav": "" }, "Details")) : null));
+      a.txId ? h("p.cap.m0", h("a", { href: `/chain/tx/${a.txId}`, "data-nav": "" }, tr("Details"))) : null));
   }
   kids.push(back());
   return kids;
@@ -3479,15 +3475,15 @@ function activityPage(S, A, w) {
 // lets a recovery someone else started go through.
 function heldButtons(S, A, w, x, hs) {
   const F = st(S).flow;
-  if (hs.again) return h("div.btns.mt8", btn("Send now", { cls: "btn-ghost btn-sm", on: () => sendAgain(S, A, w, x) }));
-  if (x.kind !== "stop") return h("div.btns.mt8", btn("Cancel", { cls: "btn-ghost btn-sm", on: () => cancelHeldTx(S, A, w, x) }));
-  if (F.askCancel !== x.txId) return h("div.btns.mt8", btn("Cancel the stop", { cls: "btn-ghost btn-sm", on: () => { F.askCancel = x.txId; A.rerender(); } }));
+  if (hs.again) return h("div.btns.mt8", btn(tr("Send now"), { cls: "btn-ghost btn-sm", on: () => sendAgain(S, A, w, x) }));
+  if (x.kind !== "stop") return h("div.btns.mt8", btn(tr("Cancel"), { cls: "btn-ghost btn-sm", on: () => cancelHeldTx(S, A, w, x) }));
+  if (F.askCancel !== x.txId) return h("div.btns.mt8", btn(tr("Cancel the stop"), { cls: "btn-ghost btn-sm", on: () => { F.askCancel = x.txId; A.rerender(); } }));
   return h("div.wlconfirm.mt8", { role: "alertdialog" }, h("p.small.bad.m0", W.cancelStopAsk(x)),
-    h("div.btns.mt8", keepStop(S, A), btn("Cancel the stop", { cls: "btn-ghost btn-sm", on: () => { F.askCancel = null; cancelHeldTx(S, A, w, x); } })));
+    h("div.btns.mt8", keepStop(S, A), btn(tr("Cancel the stop"), { cls: "btn-ghost btn-sm", on: () => { F.askCancel = null; cancelHeldTx(S, A, w, x); } })));
 }
 // "Keep the stop", the default: first, and focused.
 function keepStop(S, A) {
-  const b = btn("Keep the stop", { cls: "btn-sm", on: () => { st(S).flow.askCancel = null; A.rerender(); } });
+  const b = btn(tr("Keep the stop"), { cls: "btn-sm", on: () => { st(S).flow.askCancel = null; A.rerender(); } });
   b.setAttribute("autofocus", "");
   setTimeout(() => { try { if (b.isConnected !== false && b.focus) b.focus(); } catch (_) { /* no focus here */ } }, 0);
   return b;
@@ -3527,7 +3523,7 @@ async function cancelHeldTx(S, A, w, x) {
     if (f && (f.byNode || API.handingActive(f))) { viaNode = true; nodeHolds = !!f.byNode; }
     else if (!f || f.attempted || f.sentByPage || x.attempted || x.sentByPage) {
       if (pay) heldSent(S, w.address, x.txId, { why: "cancel", until: W.heldEnd(x) });
-      return say(S, A, true, pay ? PAY_UNSURE.cancel : "Too late to cancel: it may have been sent already.");
+      return say(S, A, true, pay ? PAY_UNSURE.cancel : tr("Too late to cancel: it may have been sent already."));
     }
   }
   if (viaNode) {
@@ -3551,7 +3547,7 @@ async function cancelHeldTx(S, A, w, x) {
     // cancel is asked first all the same, so its copy never goes out too.
     if (pagePosted(S, w.address, x)) {
       if (pay) heldSent(S, w.address, x.txId, { why: "cancel", until: W.heldEnd(x) });
-      return say(S, A, true, pay ? PAY_UNSURE.cancel : "Too late to cancel: it may have been sent already.");
+      return say(S, A, true, pay ? PAY_UNSURE.cancel : tr("Too late to cancel: it may have been sent already."));
     }
   }
   x.cancelled = true;
@@ -3643,7 +3639,7 @@ async function sendAgain(S, A, w, x) {
   }
   x.attempted = true;
   await API.saveMemory(S, st(S).mem);
-  try { await postJson(API.SUBMIT, x.submit); x.sentByPage = true; heldSent(S, w.address, x.txId, { until: W.heldEnd(x) }); await API.saveMemory(S, st(S).mem); say(S, A, false, "Sent."); }
+  try { await postJson(API.SUBMIT, x.submit); x.sentByPage = true; heldSent(S, w.address, x.txId, { until: W.heldEnd(x) }); await API.saveMemory(S, st(S).mem); say(S, A, false, tr("Sent.")); }
   catch (e) {
     // tried: it may have gone, whatever the answer. A refusal of the same
     // signed bytes most often means the first copy went through already
@@ -3680,19 +3676,19 @@ function resendBlocked(S, address, x) {
 // ---------------------------------------------------------------- the code check (every 90 days)
 function checkPage(S, A, w) {
   const box = codeBox("wlcheck");
-  return [...head("Check your recovery code", "Type it from the paper. It's checked on this computer; nothing is sent and there's no fee."), msgLine(S), box,
-    h("div.btns.mt12", btn("Check", { on: async () => {
+  return [...head(tr("Check your recovery code"), tr("Type it from the paper. It's checked on this computer; nothing is sent and there's no fee.")), msgLine(S), box,
+    h("div.btns.mt12", btn(tr("Check"), { on: async () => {
       let raw;
       try { raw = PK.parseRecoveryCode(box.value); } catch (_) { return say(S, A, true, W.SIGNUP.typedWrong); }
       const c = PK.recoverySigner(raw);
       const r = readOf(S, w.address) || {};
       const ok = r.policy && r.policy.members.some((m) => lc(R.wordAddress(m.id)) === lc(c.keyAddress));
       c.forget();
-      if (!ok) return say(S, A, true, "That code isn't one of this wallet's signers. If you lost the paper, replace your recovery code with this computer and your recovery contact.");
+      if (!ok) return say(S, A, true, tr("That code isn't one of this wallet's signers. If you lost the paper, replace your recovery code with this computer and your recovery contact."));
       const mem = API.walletOf(st(S).mem, w.address) || w;
       const next = API.upsertWallet(st(S).mem, { ...mem, codeCheckedMs: now() });
       st(S).mem = next; await API.saveMemory(S, next);
-      say(S, A, false, "Your recovery code works. Put it back where you keep it.");
+      say(S, A, false, tr("Your recovery code works. Put it back where you keep it."));
     } })), back()];
 }
 
@@ -3952,11 +3948,11 @@ export function txEntries(S) {
   const d = W.devOf(API.walletOf(m, w.address) || w);
   if (d.metamask) return null;
   const e = (route, glyph, name, line, op) => ({ route, glyph, name, line, op });
-  return { key: "wallet", label: "Your 6529 wallet", entries: [
-    e("/wallet/pay", "out", "Pay", `From your 6529 wallet to another address. ${d.Dev} signs up to your daily limit; more needs your recovery code too.`, "BALANCE_TRANSFER"),
-    e("/wallet/lock", "lock", "Lock", `Stops ${d.dev} paying or changing anything alone for a while, if it's lost. ${d.Dev} or your recovery code can lock.`, "WALLET_LOCK"),
-    e("/wallet/limit", "coins", "Daily limit", `What ${d.dev} pays alone each day. ${d.Dev} and your recovery code sign.`, "POLICY_SET"),
-    e("/wallet/contact", "person", "Recovery contacts", `Someone who helps you get your wallet back. ${d.Dev} and your recovery code sign.`, "POLICY_SET"),
-    e("/wallet/devices", "computer", "Devices", `The computers and phones that sign for your wallet. ${d.Dev} and your recovery code sign.`, "POLICY_SET"),
+  return { key: "wallet", label: tr("Your 6529 wallet"), entries: [
+    e("/wallet/pay", "out", tr("Pay"), tr`From your 6529 wallet to another address. ${d.Dev} signs up to your daily limit; more needs your recovery code too.`, "BALANCE_TRANSFER"),
+    e("/wallet/lock", "lock", tr("Lock"), tr`Stops ${d.dev} paying or changing anything alone for a while, if it's lost. ${d.Dev} or your recovery code can lock.`, "WALLET_LOCK"),
+    e("/wallet/limit", "coins", tr("Daily limit"), tr`What ${d.dev} pays alone each day. ${d.Dev} and your recovery code sign.`, "POLICY_SET"),
+    e("/wallet/contact", "person", tr("Recovery contacts"), tr`Someone who helps you get your wallet back. ${d.Dev} and your recovery code sign.`, "POLICY_SET"),
+    e("/wallet/devices", "computer", tr("Devices"), tr`The computers and phones that sign for your wallet. ${d.Dev} and your recovery code sign.`, "POLICY_SET"),
   ] };
 }

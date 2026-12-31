@@ -358,7 +358,7 @@ mod getter05 {
         fn mixed_trial_costs_state_selected_counts_and_distinct_decisions() {
             use chain_tx::work::{admission_op_work_stored, Stored};
             let (_, _, sample_request) = sample();
-            for version in [19, 20] {
+            for version in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
                 let p = config_for(version);
                 let r = &p.rules;
                 let cap = u32::from(r.max_votes_per_voter);
@@ -741,7 +741,7 @@ mod getter05 {
         #[test]
         fn mixed_execution_profile_and_envelope_are_both_required() {
             let (s, lists, batch, _) = setup();
-            for version in [19, 20] {
+            for version in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
                 let p = config_for(version);
                 let view = head(&s, &p, &lists);
                 let tx = structured(&plan(&view, &batch, Estimate::Ordered));

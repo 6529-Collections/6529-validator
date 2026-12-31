@@ -33,7 +33,32 @@ pub struct Archive<'s> {
     creations: BTreeMap<B32, Creation>,
 }
 
+/// A checked archive between two borrows of the same schedule. It has
+/// no wire representation and cannot produce a view while detached.
+pub struct Staged {
+    schedule: Schedule,
+    points: Vec<Checkpoint>,
+    proofs: BTreeMap<u64, BTreeMap<Vec<u8>, StateProof>>,
+    creations: BTreeMap<B32, Creation>,
+}
+
+impl Staged {
+    pub fn resume(self, schedule: &Schedule) -> Option<Archive<'_>> {
+        let entries = self.schedule.entries();
+        if entries != schedule.entries()
+            || entries.iter().any(|e| self.schedule.rules_at(e.activation_slot) != schedule.rules_at(e.activation_slot))
+        {
+            return None;
+        }
+        Some(Archive { schedule, points: self.points, proofs: self.proofs, creations: self.creations })
+    }
+}
+
 impl<'s> Archive<'s> {
+    pub fn stage(self) -> Staged {
+        Staged { schedule: self.schedule.clone(), points: self.points, proofs: self.proofs, creations: self.creations }
+    }
+
     /// Use the executor's schedule. A log cannot designate its own rules.
     pub fn new(schedule: &'s Schedule) -> Check<Self> {
         if !schedule.check().is_empty() {

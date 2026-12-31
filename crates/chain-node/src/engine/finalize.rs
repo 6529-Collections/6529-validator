@@ -49,6 +49,7 @@
 
 use std::collections::BTreeSet;
 
+use chain_block::finalized;
 use chain_block::frame::{slot_step, Inputs};
 use chain_exec::consensus::points;
 use chain_exec::typed::{self, Roster};
@@ -61,7 +62,7 @@ use chain_tx::sig::Native;
 use super::lists::Rosters;
 use super::{day_of, Engine, EngineError};
 use crate::sm::forkchoice;
-use crate::store::Store;
+use crate::store::{Store, StoreError};
 
 /// What a finalization did.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -85,6 +86,37 @@ pub struct Finalization {
 }
 
 impl<S: Store, P: Clone + Ord + core::fmt::Debug> Engine<S, P> {
+    /// Read the durable checkpoint on demand. The local head must have
+    /// processed the epoch that finalized it. Fork choice can get there
+    /// first at a slot tick, so wait for a later head in that case.
+    /// The anchor and a missing block also give no record. A store read
+    /// error propagates to the caller without changing the engine.
+    pub fn finalized_record(&self) -> Result<Option<finalized::Record>, StoreError> {
+        self.read_finalized_record(None)
+    }
+
+    pub(crate) fn read_finalized_record(&self, budget: Option<usize>) -> Result<Option<finalized::Record>, StoreError> {
+        let base = self.tree.base();
+        let Some(at) = self.store.finalized() else { return Ok(None) };
+        if at.height == 0 || (at.height, at.root) != (base.height, base.root) {
+            return Ok(None);
+        }
+        let bytes = match budget {
+            Some(max) => self.store.bounded_block(&at.root, max)?,
+            None => self.store.block_bytes(&at.root)?,
+        };
+        let Some(bytes) = bytes else { return Ok(None) };
+        let Ok(block) = chain_block::codec::Block::decode(&bytes) else { return Ok(None) };
+        let state = self.store.finalized_state();
+        if (block.header.slot, block.header.height) != (base.slot, base.height) || state.roots() != base.state.roots() {
+            return Ok(None);
+        }
+        let Ok(fields) = base.beside.finalized_commitment(state, &self.sched, base.slot, base.height) else {
+            return Ok(None);
+        };
+        Ok(finalized::record(self.tree.head_state(), &self.sched, &block.header, &fields))
+    }
+
     /// Fork choice moved `finalized` to block `root`, which the tree holds:
     /// the store commits each newly finalized block's diff in order, the
     /// tree takes `root` as its base and lets go of every block that

@@ -40,10 +40,11 @@
 //!   ABSTAIN after a root. Attestations keep a record file of their own
 //!   (below).
 //!
-//! **Each request reads the file.** Nothing is kept in memory between
-//! requests, so two signers on one folder, in one process or in two, see
-//! each other's records. A write carries the part it does not change,
-//! proposal or vote, from the record it read.
+//! **Each request reads the file.** Two signers on one folder, in one
+//! process or in two, see each other's records. Live signers also remember
+//! the highest records seen in this process. A missing or older record
+//! then stops its signing duties. Memory never replaces a disk read.
+//! A write carries the part it does not change from the record it read.
 //!
 //! **A resend writes its record again**, durably, before it signs, as the
 //! daily records do. A write whose rename went through but whose flush
@@ -96,8 +97,8 @@
 //! own. The record holds the whole NETWORK_ID; a file holding another one
 //! is unreadable and refuses. The name is never a daily record's
 //! (`<keyId>.signer`, `<keyId>.<tag>.signer`), whose tag has no `.`. A key
-//! with no record file has signed nothing on this network from this
-//! folder. Another folder may have signed with it, though (a copied
+//! with no record file at startup may be new. Another folder may have
+//! signed with it, though (a copied
 //! `keys/` without `signer/`), so the node writes the key's start floor
 //! before it signs ([`ChainSigner::start_floor`]), as it does for a record
 //! older than what the chain shows the key signed (a restored backup).
@@ -171,10 +172,12 @@ use crate::digests::{
 use crate::durable::{self, ChainLock};
 use crate::signer::{SignerError, SignerState};
 use crate::{hex, keccak256, B32};
+use std::collections::BTreeMap;
 use std::fmt;
 use std::fs;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex, MutexGuard, Weak};
 
 const MAGIC: &str = "6529 validator chain signer record";
 const EXTENSION: &str = "chain.signer";
@@ -360,6 +363,8 @@ pub enum ChainSignerError {
     /// The record file is of a form this release does not know, written by
     /// a newer release. It is left as it is.
     UnknownForm { version: u64 },
+    /// A previously observed record is absent during a locked operation.
+    Missing { record: &'static str },
     /// The record file, or the key's stop file, exists but cannot be read,
     /// does not check, or is another key's or network's.
     Unreadable(String),
@@ -375,6 +380,9 @@ impl fmt::Display for ChainSignerError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             ChainSignerError::Refused(r) => write!(f, "refused: {r}"),
+            ChainSignerError::Missing { record } => {
+                write!(f, "the {record} record is missing. Signing paused. Check the signer folder")
+            }
             ChainSignerError::UnknownForm { version } => write!(
                 f,
                 "the chain signer record is of form {version}, which this release does not know: a newer \
@@ -828,6 +836,69 @@ fn attest_unreadable(e: ChainSignerError) -> ChainSignerError {
     }
 }
 
+/// Observations for one folder and key, separated by the full network ID.
+/// A signer may be opened more than once. Share the observations until the
+/// last handle closes, then startup protection applies again.
+#[derive(Debug, Default)]
+struct HighWater {
+    chain: BTreeMap<B32, ChainRecord>,
+    attest: BTreeMap<B32, AttestRecord>,
+}
+
+impl HighWater {
+    fn shared(dir: &Path, key_id: &B32) -> Result<Arc<Mutex<Self>>, ChainSignerError> {
+        static LIVE: Mutex<BTreeMap<PathBuf, Weak<Mutex<HighWater>>>> = Mutex::new(BTreeMap::new());
+        let path = durable::chain_lock_path(&dir.canonicalize().map_err(io_err)?, key_id);
+        let mut live = LIVE.lock().map_err(|_| ChainSignerError::Io("signer registry unavailable".into()))?;
+        live.retain(|_, w| w.strong_count() > 0);
+        if let Some(marks) = live.get(&path).and_then(Weak::upgrade) {
+            return Ok(marks);
+        }
+        let marks = Arc::new(Mutex::new(Self::default()));
+        live.insert(path, Arc::downgrade(&marks));
+        Ok(marks)
+    }
+
+    fn observe_chain(&mut self, rec: &ChainRecord) -> Result<(), ChainSignerError> {
+        if let Some(old) = self.chain.get(&rec.network_id) {
+            // At equal height a floor may close a digest, never reopen it.
+            let proposal_ok = old.proposal.is_none_or(|p| {
+                rec.proposal.is_some_and(|n| {
+                    n.slot > p.slot || (n.slot == p.slot && (n.digest.is_none() || n.digest == p.digest))
+                })
+            });
+            let vote_ok = old.vote.is_none_or(|v| {
+                rec.vote.is_some_and(|n| {
+                    n.source >= v.source
+                        && (n.target > v.target
+                            || (n.target == v.target && (n.digest.is_none() || n.digest == v.digest)))
+                })
+            });
+            if !proposal_ok || !vote_ok {
+                return Err(ChainSignerError::Unreadable("the chain record went backwards or changed".into()));
+            }
+        }
+        self.chain.insert(rec.network_id, *rec);
+        Ok(())
+    }
+
+    fn observe_attest(&mut self, rec: &AttestRecord) -> Result<(), ChainSignerError> {
+        if let Some(old) = self.attest.get(&rec.network_id) {
+            // A raised floor retires old entries. Above it every entry
+            // remains, except that one root may replace an abstention.
+            let retained = |a: &TdhAttestation| {
+                rec.floor.is_some_and(|f| f >= a.round)
+                    || rec.get(a.day, a.round).is_some_and(|n| n == a || (a.is_abstain() && !n.is_abstain()))
+            };
+            if rec.floor < old.floor || !old.attestations.iter().all(retained) {
+                return Err(ChainSignerError::Unreadable("the attest record went backwards or changed".into()));
+            }
+        }
+        self.attest.insert(rec.network_id, rec.clone());
+        Ok(())
+    }
+}
+
 /// One validator key's signer for one network: its proposals, votes, RANDAO
 /// reveals, rejoins and TDH attestations, each under the key's lock, with
 /// the record on disk before a proposal, vote or attestation signature
@@ -840,6 +911,7 @@ pub struct ChainSigner {
     network_id: B32,
     /// The folder's daily signer state, read only for the key's stop file.
     daily: SignerState,
+    high_water: Arc<Mutex<HighWater>>,
 }
 
 impl ChainSigner {
@@ -850,7 +922,17 @@ impl ChainSigner {
         let dir = dir.into();
         let daily = SignerState::open(&dir, network_id).map_err(|e| ChainSignerError::Io(e.to_string()))?;
         let key_id = sk.public_key().key_id();
-        Ok(ChainSigner { dir, sk, key_id, network_id, daily })
+        let high_water = HighWater::shared(&dir, &key_id)?;
+        let signer = ChainSigner { dir, sk, key_id, network_id, daily, high_water };
+        // Remember existing valid records before the first duty. A bad
+        // file still reports its error on its own path only, as before.
+        let _ = signer.load();
+        let _ = signer.load_attest();
+        Ok(signer)
+    }
+
+    fn marks(&self) -> Result<MutexGuard<'_, HighWater>, ChainSignerError> {
+        self.high_water.lock().map_err(|_| ChainSignerError::Io("signer history unavailable".into()))
     }
 
     pub fn key_id(&self) -> &B32 {
@@ -898,6 +980,7 @@ impl ChainSigner {
                 hex::encode0x(&self.network_id)
             )));
         }
+        self.marks()?.observe_chain(&rec)?;
         Ok(Some(rec))
     }
 
@@ -921,6 +1004,7 @@ impl ChainSigner {
                 hex::encode0x(&self.network_id)
             ))));
         }
+        self.marks()?.observe_attest(&rec)?;
         Ok(Some(rec))
     }
 
@@ -1136,15 +1220,13 @@ impl ChainSigner {
         let lock = self.lock()?;
         let chain = match chain {
             Some(f) => {
-                let own = self.load()?.unwrap_or_else(|| ChainRecord::empty(self.key_id, self.network_id));
+                let own = self.chain_locked(&lock)?;
                 Some(floor_from(&own, &f))
             }
             None => None,
         };
         let attest = match round {
-            Some(round) => Some(
-                self.load_attest()?.unwrap_or_else(|| AttestRecord::empty(self.key_id, self.network_id)).floored(round),
-            ),
+            Some(round) => Some(self.attest_locked(&lock)?.unwrap_or_else(|| self.empty_attest()).floored(round)),
             None => None,
         };
         // The attest record first: a failure or a crash between the two
@@ -1183,35 +1265,45 @@ impl ChainSigner {
             Err(e) => return Err(e),
         }
         // Every record is read before any is written.
-        let own = self.load()?.unwrap_or_else(|| ChainRecord::empty(self.key_id, self.network_id));
-        let mut floors = vec![(self.path(), floor(&own, slot, epoch).encode())];
+        let own = self.chain_locked(&lock)?;
+        let mut chains = vec![floor(&own, slot, epoch)];
         for path in record_paths(&self.dir, &self.key_id).map_err(io_err)? {
             if path != self.path() {
                 let other = self.load_other(&path)?;
-                floors.push((path, floor(&other, u64::MAX, u64::MAX).encode()));
+                chains.push(floor(&other, u64::MAX, u64::MAX));
             }
         }
-        let own_attest = match (self.load_attest()?, round) {
-            (rec, Some(round)) => {
-                Some(rec.unwrap_or_else(|| AttestRecord::empty(self.key_id, self.network_id)).floored(round))
-            }
+        let own_attest = match (self.attest_locked(&lock)?, round) {
+            (rec, Some(round)) => Some(rec.unwrap_or_else(|| self.empty_attest()).floored(round)),
             (Some(rec), None) => Some(match rec.highest_round() {
                 Some(highest) => rec.floored(highest),
                 None => rec,
             }),
             (None, None) => None,
         };
-        if let Some(rec) = own_attest {
-            floors.push((self.attest_path(), rec.encode()));
-        }
+        let mut attestations: Vec<_> = own_attest.into_iter().collect();
         for path in attest_paths(&self.dir, &self.key_id).map_err(io_err)? {
             if path != self.attest_path() {
                 let other = self.load_other_attest(&path)?;
-                floors.push((path, other.floored(u32::MAX).encode()));
+                attestations.push(other.floored(u32::MAX));
             }
         }
-        for (path, text) in &floors {
-            durable::write_text(&lock, &self.dir, &self.key_id, path, text).map_err(io_err)?;
+        // Directory enumeration alone cannot report a missing record on
+        // another network. Keep the stop until all known records are here.
+        {
+            let marks = self.marks()?;
+            if marks.chain.keys().any(|id| !chains.iter().any(|r| &r.network_id == id)) {
+                return Err(ChainSignerError::Missing { record: "chain" });
+            }
+            if marks.attest.keys().any(|id| !attestations.iter().any(|r| &r.network_id == id)) {
+                return Err(ChainSignerError::Missing { record: "attest" });
+            }
+        }
+        for rec in &chains {
+            self.write(&lock, rec)?;
+        }
+        for rec in &attestations {
+            self.write_attest(&lock, rec)?;
         }
         daily.resume_locked(&daily_lock, &self.key_id).map_err(|e| match e {
             SignerError::Unreadable(s) => ChainSignerError::Unreadable(s),
@@ -1230,6 +1322,7 @@ impl ChainSigner {
                 path.display()
             )));
         }
+        self.marks()?.observe_chain(&rec)?;
         Ok(rec)
     }
 
@@ -1245,6 +1338,7 @@ impl ChainSigner {
                 path.display()
             )));
         }
+        self.marks()?.observe_attest(&rec)?;
         Ok(rec)
     }
 
@@ -1263,33 +1357,56 @@ impl ChainSigner {
         }
     }
 
-    /// The record a request decides on, read from the file with the key's
-    /// lock held (an empty one when there is no file), after the key's stop
-    /// file: any error refuses the request.
+    /// Absence is valid only before the first record. A diagnostic load
+    /// can still report absence without clearing the remembered record.
+    fn chain_locked(&self, _lock: &ChainLock) -> Result<ChainRecord, ChainSignerError> {
+        match self.load()? {
+            Some(rec) => Ok(rec),
+            None if self.marks()?.chain.contains_key(&self.network_id) => {
+                Err(ChainSignerError::Missing { record: "chain" })
+            }
+            None => Ok(ChainRecord::empty(self.key_id, self.network_id)),
+        }
+    }
+
+    fn attest_locked(&self, _lock: &ChainLock) -> Result<Option<AttestRecord>, ChainSignerError> {
+        let read = self.load_attest()?;
+        if read.is_none() && self.marks()?.attest.contains_key(&self.network_id) {
+            return Err(ChainSignerError::Missing { record: "attest" });
+        }
+        Ok(read)
+    }
+
+    fn empty_attest(&self) -> AttestRecord {
+        AttestRecord::empty(self.key_id, self.network_id)
+    }
+
+    /// Read the chain record and check the stop file before signing.
     fn read_locked(&self, lock: &ChainLock) -> Result<ChainRecord, ChainSignerError> {
-        let read = self.load()?;
+        let read = self.chain_locked(lock)?;
         self.check_not_stopped(lock)?;
-        Ok(read.unwrap_or_else(|| ChainRecord::empty(self.key_id, self.network_id)))
+        Ok(read)
     }
 
     /// Durable replace of the record, with the key's chain lock held.
     fn write(&self, lock: &ChainLock, rec: &ChainRecord) -> Result<(), ChainSignerError> {
-        durable::write_text(lock, &self.dir, &self.key_id, &self.path(), &rec.encode()).map_err(io_err)
+        let path = record_path(&self.dir, &self.key_id, &rec.network_id);
+        durable::write_text(lock, &self.dir, &self.key_id, &path, &rec.encode()).map_err(io_err)?;
+        self.marks()?.observe_chain(rec)
     }
 
-    /// The attest record an attestation decides on, read as
-    /// [`ChainSigner::read_locked`] reads the chain record: from the file,
-    /// with the key's lock held (an empty one when there is no file), then
-    /// the key's stop file; any error refuses the attestation.
+    /// Read the attest record and check the stop file before signing.
     fn read_attest_locked(&self, lock: &ChainLock) -> Result<AttestRecord, ChainSignerError> {
-        let read = self.load_attest()?;
+        let read = self.attest_locked(lock)?;
         self.check_not_stopped(lock)?;
-        Ok(read.unwrap_or_else(|| AttestRecord::empty(self.key_id, self.network_id)))
+        Ok(read.unwrap_or_else(|| self.empty_attest()))
     }
 
     /// Durable replace of the attest record, with the key's chain lock held.
     fn write_attest(&self, lock: &ChainLock, rec: &AttestRecord) -> Result<(), ChainSignerError> {
-        durable::write_text(lock, &self.dir, &self.key_id, &self.attest_path(), &rec.encode()).map_err(io_err)
+        let path = attest_path(&self.dir, &self.key_id, &rec.network_id);
+        durable::write_text(lock, &self.dir, &self.key_id, &path, &rec.encode()).map_err(io_err)?;
+        self.marks()?.observe_attest(rec)
     }
 }
 
@@ -1377,6 +1494,95 @@ mod tests {
     fn attest_file(version: u64, body: &str) -> String {
         let text = format!("{ATTEST_MAGIC}\nversion {version}\n{body}");
         format!("{text}check {}\n", hex::encode0x(&keccak256(text.as_bytes())))
+    }
+
+    #[test]
+    fn initialized_records_are_required_until_restored() {
+        let dir = temp_dir();
+        let s = signer(&dir);
+        let other = signer(&dir);
+        let records = s.start_floor(Some(ChainFloor::at(9, 3)), Some(ROUND)).unwrap();
+        fs::remove_file(s.path()).unwrap();
+        let missing = ChainSignerError::Missing { record: "chain" };
+        assert_eq!(other.sign_proposal(10, &root("next")), Err(missing.clone()));
+        assert_eq!(s.sign_vote(&vote(3, 4, "next")), Err(missing.clone()));
+        assert_eq!(s.start_floor(Some(ChainFloor::at(11, 4)), None), Err(missing));
+        assert!(!s.path().exists());
+        fs::write(s.path(), records.chain.unwrap().encode()).unwrap();
+        other.sign_vote(&vote(3, 4, "next")).unwrap();
+        drop(other);
+        drop(s);
+
+        // A newly opened handle remembers the existing attest floor even
+        // if the record is unavailable at its first signing duty.
+        let s = signer(&dir);
+        fs::remove_file(s.attest_path()).unwrap();
+        let next = attest(DAY + 1, ROUND + 1, "next", 1);
+        let missing = ChainSignerError::Missing { record: "attest" };
+        assert_eq!(s.sign_attest(&next), Err(missing.clone()));
+        assert_eq!(s.start_floor(None, Some(ROUND + 1)), Err(missing));
+        assert!(!s.attest_path().exists());
+        fs::write(s.attest_path(), records.attest.unwrap().encode()).unwrap();
+        s.sign_attest(&next).unwrap();
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn chain_progress_keeps_both_parts_and_closed_digests() {
+        let mut marks = HighWater::default();
+        let initial = ChainRecord {
+            proposal: Some(ProposalRecord { slot: 10, digest: Some([1; 32]) }),
+            vote: Some(VoteRecord { source: 2, target: 5, digest: Some([2; 32]) }),
+            ..ChainRecord::empty([3; 32], NID)
+        };
+        marks.observe_chain(&initial).unwrap();
+        let closed = floor(&initial, 10, 5);
+        marks.observe_chain(&closed).unwrap();
+        let earlier_source = VoteRecord { source: 2, target: 6, digest: None };
+        for old in [
+            ChainRecord { proposal: None, ..closed },
+            ChainRecord { vote: None, ..closed },
+            ChainRecord { proposal: initial.proposal, ..closed },
+            ChainRecord { vote: Some(earlier_source), ..closed },
+            floor(&ChainRecord::empty([3; 32], NID), 9, 6),
+        ] {
+            assert!(matches!(marks.observe_chain(&old), Err(ChainSignerError::Unreadable(_))));
+            assert_eq!(marks.chain[&NID], closed);
+        }
+        marks.observe_chain(&floor(&closed, 11, 6)).unwrap();
+    }
+
+    #[test]
+    fn attest_progress_keeps_entries_until_their_round_closes() {
+        let mut marks = HighWater::default();
+        let blank = AttestRecord::empty([3; 32], NID);
+        let waiting = blank.signed(&attest(DAY, ROUND, "", 1), Decision::Advance);
+        let ready = waiting.signed(&attest(DAY, ROUND, "done", 1), Decision::Advance);
+        marks.observe_attest(&waiting).unwrap();
+        marks.observe_attest(&ready).unwrap();
+        assert!(marks.observe_attest(&waiting).is_err());
+        assert!(marks.observe_attest(&blank.floored(ROUND - 1)).is_err());
+        let closed = ready.floored(ROUND);
+        marks.observe_attest(&closed).unwrap();
+        assert!(marks.observe_attest(&ready).is_err());
+        assert_eq!(marks.attest[&NID], closed);
+    }
+
+    #[test]
+    fn resume_requires_known_records_on_other_networks() {
+        let dir = temp_dir();
+        let s = signer(&dir);
+        let other = ChainSigner::open(&dir, sk(42), NID2).unwrap();
+        let daily = SignerState::open(&dir, NID).unwrap();
+        daily.create_empty(s.key_id(), 4).unwrap();
+        other.start_floor(None, Some(ROUND)).unwrap();
+        daily.stop(s.key_id(), 6).unwrap();
+        fs::remove_file(other.attest_path()).unwrap();
+        assert_eq!(s.resume_round(&daily, 9, 3, ROUND), Err(ChainSignerError::Missing { record: "attest" }));
+        assert_eq!(daily.stopped(s.key_id()), Ok(Some(6)));
+        assert!(!s.path().exists());
+        assert!(!s.attest_path().exists());
+        let _ = fs::remove_dir_all(&dir);
     }
 
     /// P61 §8.6's two rules on a record, every branch.

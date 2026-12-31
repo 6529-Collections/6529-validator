@@ -19,11 +19,12 @@ use chain_tx::{
 };
 
 mod approval;
+pub(super) mod gate;
 pub(super) mod release;
 pub(super) use release::{binding_and_mask, effective_binding, release_enabled};
 pub mod book;
 pub mod identity;
-mod lien;
+pub(super) mod lien;
 pub(crate) mod locks;
 mod vote;
 pub use approval::cancel_approval;
@@ -53,7 +54,7 @@ pub(super) fn add_class(s: &mut dyn StateWrite, cx: &Cx<'_>, body: &Value) -> Re
     let id = d.common.work_id;
     // Preserve atomicity across NF1 and every immutable side record.
     let mut pending = Overlay::new(&*s);
-    let identity = cx.params.rules.private_identity_class() && !d.recipe;
+    let identity = cx.params.rules.private_identity_class() && !d.recipe && !d.vaultable && d.distribution.is_none();
     if identity {
         // NF1 checks the draft maker (and resets earlier acceptances), or ADD_CLASS on an open work.
         cx.meter.add(chain_tx::work::identity::class_extra(&cx.params.rules))?;
@@ -81,14 +82,29 @@ pub(super) fn add_class(s: &mut dyn StateWrite, cx: &Cx<'_>, body: &Value) -> Re
         c.sale_handler = no::sale::RECIPE;
         typed::put(&mut pending, &k, &c)?;
     }
+    if let Some(terms) = d.distribution {
+        pot::declare(&mut pending, cx, id, ci, terms)?;
+    }
     if d.vaultable {
         vault::declare_vaultable(&mut pending, cx, id, ci)?;
     }
     if d.set != ZERO32 || d.plain != ZERO32 {
         declare_world(&mut pending, cx, id, ci, d.set, d.term, d.seal_at, d.plain)?;
     }
+    super::beyond::draft::legacy(&mut pending, cx, &id)?;
     for (k, v) in pending.into_diff() {
         save(s, &k, v)?;
+    }
+    Ok(())
+}
+
+pub(super) fn discard_free_classes(s: &mut dyn StateWrite, id: &B32, count: u8) -> Result<(), Fail> {
+    for ci in 1..=count {
+        // The draft cleanup has already checked and discarded ClassTerms.
+        let k = pot::registered_key(id, ci);
+        if get(s, &k)?.is_some() {
+            save(s, &k, None)?;
+        }
     }
     Ok(())
 }
@@ -101,7 +117,7 @@ pub(super) fn discard_declarations(s: &mut dyn StateWrite, id: &B32, count: u8) 
         Ok(())
     };
     for ci in 1..=count {
-        remove(s, vault::class_key(id, ci))?;
+        remove(s, vault::legacy_class_key(id, ci))?;
         remove(s, world_key(id, ci))?;
     }
     remove(s, key(SLOTS, id))?;
@@ -252,9 +268,24 @@ struct Position {
     index: Vec<u8>,
     book: Book,
 }
+fn registered_custody(cx: &Cx<'_>) -> bool {
+    let r = &cx.params.rules;
+    chain_tx::actions::active(r) && r.network_id == ids::NETWORK_ID_CHAIN_1
+}
 impl Position {
     fn load(s: &dyn StateView, item: Item, holder: B32) -> Result<Self, Fail> {
         Self::load_book(s, item, holder, UNIT_BOOK)
+    }
+    fn custody(s: &dyn StateView, cx: &Cx<'_>, item: Item, holder: B32) -> Result<Self, Fail> {
+        if !registered_custody(cx) {
+            return Self::load(s, item, holder);
+        }
+        // Vaults and liens use the same numbered rights as GRANT and END.
+        // An ENDS grant has no flag on the unit itself.
+        let class = Self::checked_class(s, item)?;
+        require(item.serial != 0, 0x341a, 3)?;
+        let work = typed::get(s, &keys::work(&item.work))?;
+        book::load(s, item, holder, Some((work, class)), false)
     }
     fn rights(s: &dyn StateView, item: Item, holder: B32, r: &chain_tx::rules::Rules) -> Result<Self, Fail> {
         if !narrow_domain(&r.network_id) {
@@ -269,7 +300,7 @@ impl Position {
         }
         Ok(p)
     }
-    fn load_book(s: &dyn StateView, item: Item, holder: B32, f: u16) -> Result<Self, Fail> {
+    fn checked_class(s: &dyn StateView, item: Item) -> Result<NftClass, Fail> {
         let Item { work, class, serial } = item;
         let wk = keys::work(&work);
         let ck = keys::nft_class(&work, class);
@@ -278,6 +309,11 @@ impl Position {
         let c: NftClass = typed::get(s, &ck)?;
         require(matches!(c.numbering, 1 | 2), 0x341a, 3)?;
         require((c.numbering == numbering::NONE) == (serial == 0), 0x341a, 3)?;
+        Ok(c)
+    }
+    fn load_book(s: &dyn StateView, item: Item, holder: B32, f: u16) -> Result<Self, Fail> {
+        let Item { work, class, serial } = item;
+        let c = Self::checked_class(s, item)?;
         let (family, unit, owner, index) = if serial == 0 {
             let mut k = key(POOL_BOOK, &work);
             k.push(class);
@@ -299,7 +335,7 @@ impl Position {
             None => Book::default(),
             Some(b) => Book::decode(&b, family).map_err(|_| corrupt())?,
         };
-        Ok(Self { item, owner, work: typed::get(s, &wk)?, class: c, unit, balance, family, index, book })
+        Ok(Self { item, owner, work: typed::get(s, &keys::work(&work))?, class: c, unit, balance, family, index, book })
     }
     fn check(&self, cx: &Cx<'_>, actor: B32, q: u64, allowed: u16) -> Result<(), Fail> {
         require(self.work.status == Work::OPEN, 0x3410, 1)?;
@@ -526,6 +562,12 @@ fn draft(s: &dyn StateView, cx: &Cx<'_>, id: B32, who: B32) -> Result<Work, Fail
     checked_draft(s, cx, id, who, false)
 }
 fn checked_draft(s: &dyn StateView, cx: &Cx<'_>, id: B32, who: B32, declaration: bool) -> Result<Work, Fail> {
+    let w = maker_draft(s, cx, id, who, declaration)?;
+    require(w.accepted == 0 && w.creators == [w.maker], 0x348e, 1)?;
+    Ok(w)
+}
+
+fn maker_draft(s: &dyn StateView, cx: &Cx<'_>, id: B32, who: B32, declaration: bool) -> Result<Work, Fail> {
     let k = keys::work(&id);
     require(records::exists(s, &k)?, 0x1002, 1)?;
     let w: Work = typed::get(s, &k)?;
@@ -536,9 +578,26 @@ fn checked_draft(s: &dyn StateView, cx: &Cx<'_>, id: B32, who: B32, declaration:
         declaration_read(cx)?;
     }
     require(crate::heirs::acts_for(s, cx.params, &who, &w.maker)?, 0x1004, 1)?;
-    require(w.accepted == 0 && w.creators == [w.maker], 0x348e, 1)?;
     Ok(w)
 }
+
+/// Only a draft that already requires the extended creator signature
+/// may change slots or citations after a creator signed. The caller
+/// writes this revision only after all referenced works have checked.
+fn composition_draft(s: &dyn StateView, cx: &Cx<'_>, id: B32, who: B32) -> Result<Work, Fail> {
+    if composition_profile(&cx.params.rules) && chain_tx::actions::active(cx.params) {
+        let mut w = maker_draft(s, cx, id, who, false)?;
+        cx.meter.add(2_000)?;
+        if super::beyond::draft::extended(s, &id)? {
+            w.accepted = 0;
+        } else {
+            require(w.accepted == 0 && w.creators == [w.maker], 0x348e, 1)?;
+        }
+        return Ok(w);
+    }
+    draft(s, cx, id, who)
+}
+
 fn indexed(ok: bool, err: u16, i: usize) -> Result<(), Fail> {
     if !ok {
         return Err(Fail::Rule(chain_tx::codes::Reject::field(err, 2, i as u32 + 1)));
@@ -575,6 +634,9 @@ fn counterparty(s: &dyn StateView, who: B32, to: B32, f: u32) -> Result<(), Fail
     Ok(())
 }
 pub fn run(s: &mut dyn StateWrite, cx: &Cx<'_>, code: u16, body: &Value) -> Result<(), Fail> {
+    if code == chain_tx::actions::CLAIM && chain_tx::actions::active(cx.params) {
+        return lien::settlement::claim(s, cx, body);
+    }
     if cx.params.private_set() && code == chain_tx::nft_rights::SET {
         return attestor::run(s, cx, body);
     }
@@ -739,7 +801,8 @@ pub fn run(s: &mut dyn StateWrite, cx: &Cx<'_>, code: u16, body: &Value) -> Resu
             save(s, &k, Some(b))
         }
         Action::Compose(id, slots, bps) => {
-            let mut w = draft(s, cx, id, who)?;
+            let mut w = composition_draft(s, cx, id, who)?;
+            recipe::composition_allowed(s, cx, &id)?;
             let mut b = header(slots_key);
             b.extend(bps.to_be_bytes());
             b.push(composition_info(s, &id, slots_key)?.1);
@@ -767,7 +830,7 @@ pub fn run(s: &mut dyn StateWrite, cx: &Cx<'_>, code: u16, body: &Value) -> Resu
             save(s, &key(slots_key, &id), Some(b))
         }
         Action::Cite(id, cites) => {
-            let mut w = draft(s, cx, id, who)?;
+            let mut w = composition_draft(s, cx, id, who)?;
             let mut b = header(cites_key);
             b.extend((cites.len() as u32).to_be_bytes());
             for (i, (rel, parent)) in cites.into_iter().enumerate() {
@@ -864,13 +927,13 @@ pub fn run(s: &mut dyn StateWrite, cx: &Cx<'_>, code: u16, body: &Value) -> Resu
         Action::Grant(item, mut g) => {
             let rules = &cx.params.rules;
             let ordinary = narrow_domain(&rules.network_id);
-            require(!ordinary || rules.version == 19, chain_tx::codes::UNKNOWN_VERSION, 0)?;
+            require(!ordinary || rules.joint_version() == 19, chain_tx::codes::UNKNOWN_VERSION, 0)?;
             let duration = if ordinary { rules.max_grant_ms } else { 157680000000 };
             require(g.end > t && g.end - t <= duration, 0x3478, 9)?;
             counterparty(s, who, g.grantee, 8)?;
             let mut p = Position::rights(s, item, who, rules)?;
             if display_domain(&cx.params.rules.network_id) {
-                // A new trial must not appropriate older, different rights by reusing a stale slot.
+                // A grant must not appropriate older, different rights by reusing a stale slot.
                 require(t != 0 && p.unit.as_ref().is_some_and(|u| u.holder_count != 0), 0x341a, 3)?;
                 require(p.book.entries.iter().all(valid_display_record), 0x3471, 5)?;
             }
@@ -1177,6 +1240,9 @@ mod tests {
         let pool = |q| v(vec![b(W), n(1), n(1), n(3), b(W), n(2), n(0), n(q)]);
         assert_eq!(code_of(go(&mut s, ADDR, T, EQUIP, &equip(2))), 0x3482);
         go(&mut s, ADDR, T, EQUIP, &equip(3)).unwrap();
+        let legacy = keys::KeyBuilder::new(0xe128).b32(&W).u8(1).u64(1).build();
+        assert_eq!(&get(&s, &legacy).unwrap().unwrap()[..4], [0xe1, 0x28, 0, 1]);
+        assert!(get(&s, &keys::KeyBuilder::new(0x1744).b32(&W).u8(1).u64(1).build()).unwrap().is_none());
         let unit = |s: &State, i| typed::get::<Unit, _>(s, &keys::unit(&W, 1, i)).unwrap();
         let hash = unit(&s, 1).vault_hash;
         assert_ne!(hash, ZERO32);
@@ -1188,6 +1254,7 @@ mod tests {
         go(&mut s, ADDR, T + 1, WITHDRAW, &pool(3)).unwrap();
         assert_eq!(unit(&s, 1).vault_hash, hash);
         go(&mut s, ADDR, T + 1, REMOVE, &remove).unwrap();
+        assert!(get(&s, &legacy).unwrap().is_none());
         assert_eq!(unit(&s, 1).vault_hash, ZERO32);
         assert_eq!(unit(&s, 2).holder, holder);
         assert_eq!(unit(&s, 2).holder_count, 2);
@@ -1429,7 +1496,7 @@ mod tests {
         let signer = Signer::PreIdentity { address: ADDR };
         let op = chain_tx::nft_ops::NftBurn { work_id: W, class_index: 1, serial: 1, quantity: 1 };
         assert_eq!(code_of(nft::burn(&mut s, &t::cx(&h, &signer, &params), &op)), 0x3481);
-        params.rules.version = 20;
+        params.rules.version = chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
         assert!(enabled(&params.rules));
         params.rules.version = 18;
         assert!(!enabled(&params.rules));

@@ -917,8 +917,8 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 button:disabled { cursor: default; }
 /* 6529.io: a disabled button is the same button at half strength */
 .btn:disabled, .btn[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
-.skip { position: absolute; left: -9999px; top: 8px; z-index: 50; }
-.skip:focus { left: 16px; background: var(--panel); padding: 8px 12px; border-radius: 8px; }
+.skip { position: absolute; inset-inline-start: -9999px; top: 8px; z-index: 50; }
+.skip:focus { inset-inline-start: 16px; background: var(--panel); padding: 8px 12px; border-radius: 8px; }
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .input input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; color: var(--ink-1); font: inherit; font-size: 16px; caret-color: var(--you); }
 .input input::placeholder { color: var(--ink-3); opacity: 1; }
@@ -4656,3 +4656,76 @@ a.payment-source { display: inline-flex; }
 .exdl dd .baseunit { display: inline-block; white-space: nowrap; }
 .payplan > details + details { border-top: 1px solid var(--line); }
 .payplan details details > summary { padding: 8px 0; font-weight: 500; }
+
+/* A native picker remains reachable on the narrowest bar and on setup. */
+.langpick {
+  display: inline-grid;
+  place-items: center;
+  position: relative;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: var(--r-lg);
+}
+.langpick:hover { background: var(--raised); }
+.langpick:focus-within { outline: 2px solid var(--you-ink); outline-offset: 1px; }
+.langpick svg { width: 21px; height: 14px; border-radius: 2px; box-shadow: 0 0 0 1px var(--ink-4); }
+.langpick select { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; opacity: 0; }
+.langnote {
+  color: var(--ink-2);
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  text-align: center;
+  font-size: 14px;
+  line-height: 20px;
+}
+.langnote summary { padding: 6px var(--gut); color: var(--ink-2); cursor: pointer; }
+.langnote div { max-width: 70ch; margin: 0 auto; padding: 4px var(--gut) 12px; }
+.langnote button { min-height: 32px; }
+:root[dir="rtl"] .menu.open { left: 0; right: auto; }
+:root[dir="rtl"] .menu a.on::before { left: auto; right: 4px; }
+:root[dir="rtl"] .topbar .topend, :root[dir="rtl"] .foot .push { margin-left: 0; margin-right: auto; }
+:root[dir="rtl"] .menu button.menuitem, :root[dir="rtl"] th, :root[dir="rtl"] td { text-align: start; }
+:root[dir="rtl"] :is(code, pre, .mono, .num, .hash, .ver, .clock, .menuver, input, textarea) {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+:root[dir="rtl"] .backlink svg { transform: scaleX(-1); }
+:root[lang]:not([lang="en-US"]) .menu.open :is(a, button.menuitem, span.off) { white-space: normal; overflow-wrap: anywhere; }
+:root[lang]:not([lang="en-US"]) main .btn {
+  min-height: 44px;
+  height: auto;
+  max-width: 100%;
+  padding-block: 6px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+:root[lang]:not([lang="en-US"]) main .btn-sm { min-height: 40px; }
+:root[lang]:not([lang="en-US"]) main .btn > span { min-width: 0; }
+:root[lang]:not([lang="en-US"]) main :is(h1, h2, h3, p, li, dt, dd) { overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+  :root[lang]:not([lang="en-US"]) main :is(.nowrap, .howmore, .setrow .val, .setrow .mark,
+      .figcap.ringcap details.how > summary, .num-m) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    min-width: 0;
+    max-width: 100%;
+  }
+  :root[lang]:not([lang="en-US"]) main .setrow .val .segbtn {
+    height: auto;
+    min-height: 36px;
+    padding: 4px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  :root[lang]:not([lang="en-US"]) main dl.kv {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+@media (max-width: 480px) {
+  .topbar .topend { gap: 4px; }
+  .topbar .wrap { gap: 6px; }
+  .langpick { width: 36px; }
+  .tabbar a span { overflow-wrap: anywhere; }
+}
