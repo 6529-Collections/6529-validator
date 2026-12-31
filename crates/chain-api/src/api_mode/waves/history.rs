@@ -6,6 +6,7 @@ use super::*;
 use crate::api_mode::Views;
 use chain_state::state::{Diff, StateView};
 use chain_tx::hash::{keccak256_parts, unhex32};
+use chain_tx::rules::joint_version;
 use node_api::docs::{cid, ProfileDoc};
 use wave_events::{
     cjson::{canonical_serde, Mode},
@@ -116,7 +117,7 @@ impl<'a> Ledger<'a> {
     ) -> Result<Self, ApiError> {
         let snapshot = independent::Snapshot::bind(&views.finalized, network, trusted_root)?;
         if views.network_id != network
-            || views.finalized.binding.as_ref().is_none_or(|b| b.fields.rule_version != 19)
+            || views.finalized.binding.as_ref().is_none_or(|b| joint_version(b.fields.rule_version) != 19)
             || wave_id == ZERO32
         {
             return Err(invalid());

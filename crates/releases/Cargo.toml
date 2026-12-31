@@ -1,6 +1,6 @@
 [package]
 name = "releases"
-version = "0.31.18"
+version = "0.31.21"
 description = "The signed list of validator releases (docs/releases-feed.md): its format, the check of 6529's signature with the key built into each release, the order of versions, the envelope peers pass it in, and what a running build makes of it. Pure: no I/O"
 edition.workspace = true
 # keys' (std::fs::File::lock).

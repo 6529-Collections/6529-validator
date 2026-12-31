@@ -13,6 +13,7 @@
 //! an API command, run inside a pass on the driver thread.
 
 pub mod days;
+pub mod evidence;
 pub mod payout;
 pub mod ports;
 

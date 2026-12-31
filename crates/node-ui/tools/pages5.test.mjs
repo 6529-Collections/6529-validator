@@ -128,7 +128,7 @@ test("Keys: Stop apart from Rename and Replace; How keys work holds the new comp
   const how = words(P.keysHow(S));
   // language round 6: the choice by its label, and who can do harm
   assert.match(how, /A new computer On a new computer, install the validator fresh\. Its Authorize step asks about your old key\. Choose “Keep only this computer's key”\./);
-  assert.match(how, /Its password sits in a file beside it, so the validator starts by itself\. Anyone who uses your computer could copy the key\. Only a second copy of the key, running somewhere else, can do harm\./);
+  assert.match(how, /Its password sits in a file beside it, so the validator starts by itself\. Anyone who uses your computer could copy the key\. Keep access to the computer private\./);
   assert.match(how, /On Windows, uninstall it in Windows Settings › Apps\./);
   assert.match(how, /On a Mac, click the 6529 Validator logo in the menu bar and choose Stop the validator service\./);
   assert.doesNotMatch(how, /own randomness|So the encryption/);
@@ -141,7 +141,7 @@ test("the top bar: an Authorized pill, the badge in words, the setup footer wher
   const APP = read("node-ui", "assets", "app.js");
   assert.match(APP, /authorized: \["ok", "checkc", "Authorized"\]/);
   assert.match(APP, /held: \["calm", "ring", "Held back today", "Held back"\]/);
-  assert.match(APP, /h\("span\.count", String\(need\), h\("span\.cwords", ` \$\{need === 1 \? "needs" : "need"\} you`\)\)/);
+  assert.match(APP, /h\("span\.count", String\(need\), h\("span\.cwords", tr` \$\{need === 1 \? "needs" : "need"\} you`\)\)/);
 
   assert.match(APP, /In setup, your wallet signs one message, on the Authorize step\./);
   // language round 6: "someone tried something. Who?"
@@ -179,7 +179,7 @@ test("Network: a keyless computer's part, one list of keys, and the account's pa
   // that voted the day before" read as two totals)
   // B96: the account is marked in the list of who takes part, its share
   // of the same W as every row's
-  assert.match(NET, /a\.own \? \[" ", h\("span\.tag\.you\.mtag", "Your identity"\)\]/);
+  assert.match(NET, /a\.own \? \[" ", h\("span\.tag\.you\.mtag", tr\("Your identity"\)\)\]/);
   assert.match(NET, /weightOf\(a\.weight \/ w\)/);
   assert.match(NET, /weightOf\(k\.weight \/ w\)/);
   assert.equal(L.COUNTED_TODAY, "of the TDH counted today");

@@ -79,14 +79,6 @@ pub fn check<V: StateView + ?Sized>(v: &V, it: &EthEvents) -> Result<Result<Vec<
             return Ok(Err(form(place)));
         }
         prev = Some(e.position());
-        if l.role == 8 && crate::handlers::r19_bridge::nft::is_burn(&e.topics) {
-            let n = e.data.len();
-            if n != 160.min(e.data_length as usize) {
-                return Ok(Err(form(place)));
-            }
-            out.push(l);
-            continue;
-        }
         if el::role_test(l.role, &e.topics).is_none() {
             return Ok(Err(form(place)));
         }
@@ -128,15 +120,23 @@ pub fn apply_item(
     };
     let mut ran = EventsRan { work: w::ITEM, ..EventsRan::default() };
     for (e, l) in it.events.iter().zip(&lines_of) {
-        if l.role == 8 {
-            if !matches!(rules.version, 19 | 20) || !rules.runs(0x1461, 1) {
+        if l.role == EthLineRole::NFT_MIRROR {
+            if !handler_open(l.role, rules) {
                 return Ok(Err(form(ran.handled.len() + 1)));
             }
-            ran.work = ran.work.saturating_add(w::EVENT + 16_000);
-            let what = if l.code_changed == 0 {
-                crate::handlers::r19_bridge::nft::on_burn(&mut o, &l.account, e, block.time_ms)?
+            let changed = l.code_changed != 0;
+            let handler = if !chain_tx::r19_bridge::registered_mirrors(rules) {
+                w::NFT_MIRROR_MOST
+            } else if changed {
+                0
             } else {
+                w::NFT_BURNED
+            };
+            ran.work = ran.work.saturating_add(w::EVENT + handler);
+            let what = if changed {
                 "to nobody"
+            } else {
+                crate::handlers::r19_bridge::nft::on_burn(&mut o, rules, &l.account, e, block.time_ms)?
             };
             ran.handled.push((e.line, what));
             continue;
@@ -150,7 +150,7 @@ pub fn apply_item(
         let what = match (handled, l.role) {
             (false, _) => "to nobody",
             (true, EthLineRole::ASSET_ESCROW | EthLineRole::W6529_GATEWAY)
-                if matches!(rules.version, 19 | 20) && rules.runs(0x010c, 2) =>
+                if matches!(rules.joint_version(), 19 | 20) && rules.runs(0x010c, 2) =>
             {
                 if l.role == EthLineRole::ASSET_ESCROW {
                     crate::bridge::escrow_event(&mut o, &l.account, e, height, true)?
@@ -160,7 +160,12 @@ pub fn apply_item(
             }
             (true, EthLineRole::ASSET_ESCROW) => crate::bridge::on_escrow(&mut o, &l.account, e, height)?,
             (true, EthLineRole::W6529_GATEWAY) => crate::bridge::on_gateway(&mut o, &l.account, e, height)?,
-            (true, _) => crate::outbox::on_consumed(&mut o, e.line, e, height)?,
+            (true, _) => {
+                let delivery = crate::jobs::enabled(rules).then_some((rules, block));
+                let (what, work) = crate::outbox::consume(&mut o, e.line, e, height, delivery)?;
+                ran.work = ran.work.saturating_add(work);
+                what
+            }
         };
         ran.handled.push((e.line, what));
     }
@@ -197,6 +202,7 @@ pub fn handler_open(r: u8, rules: &Rules) -> bool {
     match r {
         EthLineRole::ASSET_ESCROW | EthLineRole::W6529_GATEWAY => rules.bridge(),
         EthLineRole::CONSUMPTION_REGISTER => true,
+        EthLineRole::NFT_MIRROR => crate::handlers::r19_bridge::nft::handles_burn(rules),
         _ => false,
     }
 }

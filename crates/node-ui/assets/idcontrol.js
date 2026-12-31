@@ -1,3 +1,4 @@
+import { tr } from "./language.js";
 // The identity page's Control and safety (section 7): who can act for the
 // identity and for what, merges, the devices that sign for each wallet
 // and how a lost one is replaced, and groups.
@@ -18,7 +19,7 @@
 // its own short words for them.
 
 import { h, icon, fmt, getJson, opsOpen, whenHere, dayDate } from "./lib.js";
-import { ID_API, useCaseName, collectionName, expiryWords, dayWords, short, delegationRows, MERGE_PATH, MERGE_STEP_PATH } from "./identity.js";
+import { ID_API, useCaseName, collectionName, expiryWords, hasNoExpiry, dayWords, short, delegationRows, MERGE_PATH, MERGE_STEP_PATH } from "./identity.js";
 import { managersOf, isManagerRecord, appointmentCounts, isWalletHolder, holderAddress, extrasSection, rulesState, MANAGER_PATH, REFUSE_PATH, EXTRAS_OP } from "./idextras.js";
 import { rulesSection, identityRules, asked, rulesNone, RULES_HOW, rulesFirst, rulesCoverWords, coverText, RULES_STOLEN, ID_RULES_UNREAD } from "./rules.js";
 import { rolesOf, waitsAt, pastItsDate } from "./wallet-rules.js";
@@ -61,10 +62,10 @@ function answerOf(v) {
   if (v === null) return "gone";
   return v && typeof v === "object" && "data" in v ? v.data : v;
 }
-const coming = (label) => h("div.idp-coming", h("span", label), h("span.idp-tag", "Coming"));
+const coming = (label) => h("div.idp-coming", h("span", label), h("span.idp-tag", tr("Coming")));
 const link = (href, words) => h("a.idm-more", { href, "data-nav": "" }, words, icon("arrow", "g"));
 const count = (n, one, many) => `${fmt(n)} ${n === 1 ? one : many}`;
-const failedLine = (what) => h("p.cap", `This validator didn't answer for ${what}. Try again in a minute.`);
+const failedLine = (what) => h("p.cap", tr`This validator didn't answer for ${what}. Try again in a minute.`);
 
 // ---------------------------------------------------------------- the reads
 // Your own identity's, and for anyone's only its proxy TDH, granted and
@@ -165,14 +166,14 @@ function groups(ctx, data) {
   // where groups remain past the pages read, the count says it is of the
   // first ones only, as the line for none does
   const among = G && G.more ? ` among the first ${fmt(GROUP_PAGE * GROUP_PAGES)} on the chain` : "";
-  const body = G === undefined ? h("p.cap", "Reading…")
-    : G === "gone" ? coming("The groups it is in")
+  const body = G === undefined ? h("p.cap", tr("Reading…"))
+    : G === "gone" ? coming(tr("The groups it is in"))
       : G === "failed" ? failedLine("its groups")
-        : !G.rows.length ? h("p.small.m0", `${you ? "Your identity is" : "This identity is"} in no group${among}.`)
+        : !G.rows.length ? h("p.small.m0", tr`${you ? tr("Your identity is") : tr("This identity is")} in no group${among}.`)
           : [h("p.idm-count", `${count(G.rows.length, "group", "groups")}${among}`),
             h("ul.idm-list.idm-groups", G.rows.slice(0, GROUPS_SHOWN).map(row)),
-            G.rows.length > GROUPS_SHOWN ? h("details.idm-gmore", { "data-key": "idm-groups" }, h("summary", `The other ${G.rows.length - GROUPS_SHOWN}`), h("ul.idm-list.idm-groups", G.rows.slice(GROUPS_SHOWN).map(row))) : null];
-  return h("div.idm-block.idm-groupsb", h("h3.idm-sub", "Groups"), body);
+            G.rows.length > GROUPS_SHOWN ? h("details.idm-gmore", { "data-key": "idm-groups" }, h("summary", tr`The other ${G.rows.length - GROUPS_SHOWN}`), h("ul.idm-list.idm-groups", G.rows.slice(GROUPS_SHOWN).map(row))) : null];
+  return h("div.idm-block.idm-groupsb", h("h3.idm-sub", tr("Groups")), body);
 }
 // A wallet's or an identity's handle, where the second round read one.
 const handleIn = (data, a) => { const v = answerOf((data || {})[`who:${lc(a)}`]); return v && typeof v === "object" && typeof v.handle === "string" && v.handle ? v.handle : null; };
@@ -230,19 +231,19 @@ export const endedRows = (rows) => rows.filter((r) => r.expired && !isManagerRec
 // collectionWords).
 const tokenText = (t) => { try { return BigInt(String(t)).toString(); } catch (_) { return short(t); } };
 export const collectionWords = (r) => `${collectionName(r.collection)}${r.allTokens === true || r.allTokens === 1 ? "" : `, token ${tokenText(r.tokenId)}`}`;
-const importedTag = () => h("span.tag.idimp", { title: IMPORTED_WORDS }, "Imported", h("span.vh", " from the old Ethereum delegation list"));
-const coversWords = (r) => (isWalletHolder(r) ? ["Only ", h("span.mono", short(holderAddress(r)))] : "Every wallet");
-const coversText = (r) => (isWalletHolder(r) ? `Only ${short(holderAddress(r))}` : "Every wallet");
+const importedTag = () => h("span.tag.idimp", { title: IMPORTED_WORDS }, tr("Imported"), h("span.vh", tr(" from the old Ethereum delegation list")));
+const coversWords = (r) => (isWalletHolder(r) ? [tr("Only "), h("span.mono", short(holderAddress(r)))] : tr("Every wallet"));
+const coversText = (r) => (isWalletHolder(r) ? tr`Only ${short(holderAddress(r))}` : tr("Every wallet"));
 // The delegate: its identity's handle where the node has one, else its short address.
 const delegateName = (data, r) => { const n = handleIn(data, r.delegate); return n ? h("span", { title: lc(r.delegate) }, n) : h("span.mono", short(r.delegate)); };
-const untilWords = (r) => (r.expired ? expiryWords(r) : expiryWords(r) === "No end" ? "No end" : `Until ${expiryWords(r)}`);
+const untilWords = (r) => (r.expired || hasNoExpiry(r) ? expiryWords(r) : tr`Until ${expiryWords(r)}`);
 
 // Identity's Delegations as they were: at full width one table (Use,
 // Collection, Delegate, Until, Covers, the Imported tag, Revoke on each),
 // the ended ones under their own heading; on a phone, stacked rows.
 function delegationsTable(ctx, data, live, ended) {
   const can = typeof (ctx && ctx.revokeDelegation) === "function";
-  const revoke = (r) => (can ? h("button.idwact.quiet.idrevoke", { type: "button", "aria-label": `Revoke ${useCaseName(r.useCase)} to ${short(r.delegate)}`, onclick: () => ctx.revokeDelegation(r) }, "Revoke") : null);
+  const revoke = (r) => (can ? h("button.idwact.quiet.idrevoke", { type: "button", "aria-label": tr`Revoke ${useCaseName(r.useCase)} to ${short(r.delegate)}`, onclick: () => ctx.revokeDelegation(r) }, tr("Revoke")) : null);
   const use = (r) => [h("b", useCaseName(r.useCase)), r.source === "imported" ? [" ", importedTag()] : null];
   const row = (r, act) => h(act ? "tr" : "tr.ended", h("td", use(r)), h("td", collectionWords(r)), h("td", delegateName(data, r)),
     h("td.nowrap", expiryWords(r)), h("td", coversWords(r)), h("td.idact", act ? revoke(r) : null));
@@ -250,10 +251,10 @@ function delegationsTable(ctx, data, live, ended) {
     h("div.iddto", delegateName(data, r)),
     h("div.iddmeta", [collectionWords(r), untilWords(r), coversText(r)].map((x, i) => [i ? " · " : "", h("span.nowrap", x)])));
   const table = h("table.table.idtable.iddeleg",
-    h("thead", h("tr", h("th", "Use"), h("th", "Collection"), h("th", "Delegate"), h("th", "Until"), h("th", "Covers"), h("th.idact", h("span.vh", "Revoke")))),
-    live.length ? h("tbody", live.map((r) => row(r, true))) : h("tbody", h("tr", h("td", { colspan: "6" }, h("span.cap", "None in force.")))),
-    ended.length ? h("tbody.idendedgroup", h("tr.idgroup", h("th", { colspan: "6", scope: "colgroup" }, "Ended")), ended.map((r) => row(r, false))) : null);
-  const list = h("div.iddlist", h("ul", live.map((r) => item(r, true))), ended.length ? [h("h3.idgrouph", "Ended"), h("ul", ended.map((r) => item(r, false)))] : null);
+    h("thead", h("tr", h("th", tr("Use")), h("th", tr("Collection")), h("th", tr("Delegate")), h("th", tr("Until")), h("th", tr("Covers")), h("th.idact", h("span.vh", tr("Revoke"))))),
+    live.length ? h("tbody", live.map((r) => row(r, true))) : h("tbody", h("tr", h("td", { colspan: "6" }, h("span.cap", tr("None in force."))))),
+    ended.length ? h("tbody.idendedgroup", h("tr.idgroup", h("th", { colspan: "6", scope: "colgroup" }, tr("Ended"))), ended.map((r) => row(r, false))) : null);
+  const list = h("div.iddlist", h("ul", live.map((r) => item(r, true))), ended.length ? [h("h3.idgrouph", tr("Ended")), h("ul", ended.map((r) => item(r, false)))] : null);
   return h("div.idm-deleg", h("div.idwideonly", table), h("div.idnarrowonly", list));
 }
 
@@ -276,13 +277,13 @@ function actFor(ctx, data) {
     ? h("div.idm-old", lentSection(old.S, old.A, old.S.idv.mine, can, helpers(old, data), chooser(old)))
     : proxyShort(ctx, data);
   return h("div#idp-proxy.idm-block.idm-act-for.idm-wide",
-    h("h3.idm-sub", "Who can act for you"),
-    h("div.idm-group", h("span.idm-label", "Delegations"),
+    h("h3.idm-sub", tr("Who can act for you")),
+    h("div.idm-group", h("span.idm-label", tr("Delegations")),
       given.failed && !given.rows.length ? failedLine("your delegations")
-        : given.reading && !given.rows.length ? h("p.loading", "Reading your delegations…")
+        : given.reading && !given.rows.length ? h("p.loading", tr("Reading your delegations…"))
           : live.length || ended.length ? delegationsTable(ctx, data, live, ended)
-            : h("p.small.m0", "No delegations."),
-      can ? link(DELEG_ADD_PATH, "Add a delegation") : null),
+            : h("p.small.m0", tr("No delegations.")),
+      can ? link(DELEG_ADD_PATH, tr("Add a delegation")) : null),
     namingYou(ctx, data, old), extras, proxy);
 }
 // The delegations that name your wallets, each with Refuse where the page
@@ -292,13 +293,13 @@ function namingYou(ctx, data, old) {
   const naming = named.rows.filter((r) => !r.expired && !isManagerRecord(r));
   const go = old && old.can !== false ? chooser(old) : null;
   const from = (r) => (isWalletHolder(r) ? short(holderAddress(r)) : "an identity");
-  return h("div.idm-group.idm-naming", h("span.idm-label", "Delegations that name you"),
+  return h("div.idm-group.idm-naming", h("span.idm-label", tr("Delegations that name you")),
     named.failed && !naming.length ? failedLine("delegations that name you")
-      : named.reading && !naming.length ? h("p.loading", "Reading delegations that name you…")
-        : naming.length ? h("ul.idm-list", naming.map((r) => h("li", `${useCaseName(r.useCase)} · ${collectionWords(r)} · from ${from(r)} · to your wallet ${short(r.delegate)}`,
-          go ? [" ", h("button.idm-act.linkbtn", { type: "button", "aria-label": `Refuse ${useCaseName(r.useCase)} from ${from(r)}`, onclick: () => go(REFUSE_PATH, { refuse: r }) }, "Refuse")] : null)))
-          : h("p.small.m0", "None."),
-    naming.length && !go ? link(REFUSE_PATH, "Refuse one") : null);
+      : named.reading && !naming.length ? h("p.loading", tr("Reading delegations that name you…"))
+        : naming.length ? h("ul.idm-list", naming.map((r) => h("li", tr`${useCaseName(r.useCase)} · ${collectionWords(r)} · from ${from(r)} · to your wallet ${short(r.delegate)}`,
+          go ? [" ", h("button.idm-act.linkbtn", { type: "button", "aria-label": tr`Refuse ${useCaseName(r.useCase)} from ${from(r)}`, onclick: () => go(REFUSE_PATH, { refuse: r }) }, tr("Refuse"))] : null)))
+          : h("p.small.m0", tr("None.")),
+    naming.length && !go ? link(REFUSE_PATH, tr("Refuse one")) : null);
 }
 // Managers and the delegations that name you, in short, where the page's
 // own part can't be drawn.
@@ -312,14 +313,14 @@ function managersShort(ctx, data, given, now) {
   const ruled = !!(pol && typeof pol === "object" && (pol.policy || pol.pending));
   const off = (m) => (m.source === "imported" ? "Brought over from the old Ethereum delegation list. It can't act until you set it again." : ruled && !isWalletHolder(m) ? "Can't act while your signing rules are on." : null);
   const managerRow = (m) => h("li.idm-mrow", h("span", `${handleIn(data, m.delegate) || short(m.delegate)} · ${collectionName(m.collection)} · ${untilWords(m)} · ${coversText(m)}`),
-    can ? [" ", h("button.idm-act.linkbtn", { type: "button", "aria-label": `Cancel the manager ${handleIn(data, m.delegate) || short(m.delegate)}`, onclick: () => ctx.revokeDelegation(m) }, "Cancel manager")] : null,
+    can ? [" ", h("button.idm-act.linkbtn", { type: "button", "aria-label": tr`Cancel the manager ${handleIn(data, m.delegate) || short(m.delegate)}`, onclick: () => ctx.revokeDelegation(m) }, tr("Cancel manager"))] : null,
     off(m) ? h("span.cap.idm-note", off(m)) : null);
   return [
-    h("div.idm-group", h("span.idm-label", "Delegation managers"),
-      managers.length ? h("ul.idm-list", managers.map(managerRow)) : h("p.small.m0", "No managers."),
-      managing.length ? h("p.small.m0", `You manage delegations for ${count(managing.length, "holder", "holders")}.`) : null,
-      h("p.cap", can && managers.length ? `${MANAGER_WORDS} Cancel manager ends it at once.` : MANAGER_WORDS),
-      link(MANAGER_PATH, "Appoint a manager")),
+    h("div.idm-group", h("span.idm-label", tr("Delegation managers")),
+      managers.length ? h("ul.idm-list", managers.map(managerRow)) : h("p.small.m0", tr("No managers.")),
+      managing.length ? h("p.small.m0", tr`You manage delegations for ${count(managing.length, "holder", "holders")}.`) : null,
+      h("p.cap", can && managers.length ? tr`${MANAGER_WORDS} Cancel manager ends it at once.` : MANAGER_WORDS),
+      link(MANAGER_PATH, tr("Appoint a manager"))),
   ];
 }
 // The proxy TDH given to the identity or to any of its wallets, each once:
@@ -348,10 +349,10 @@ function proxyShort(ctx, data) {
   const tdh = (g) => `${fmt(Number(g.amount) || 0)} TDH`;
   const until = (g) => (Number.isInteger(Number(g.endDay)) && g.endDay != null ? `, until ${dayDate(Number(g.endDay), true)}` : "");
   const line = (list, what, side) => (list === null ? null : h("li", list.length ? `${what}: ${list.map((g) => `${tdh(g)} ${side === "to" ? "to" : "from"} ${who(side === "to" ? g.grantee : g.grantor && typeof g.grantor === "object" ? g.grantor : { kind: "identity", id: g.grantor })}${until(g)}`).join("; ")}` : `${what}: none`));
-  return h("div.idm-group", h("span.idm-label", "Proxy TDH"),
+  return h("div.idm-group", h("span.idm-label", tr("Proxy TDH")),
     gave === "failed" && got === "failed" ? failedLine("proxy TDH") : h("ul.idm-list", line(a, "Proxy TDH you granted", "to"), line(b, "Proxy TDH you hold", "from")),
     h("p.cap", PROXY_NOTE),
-    link(LEND_PATH, "Grant proxy TDH"));
+    link(LEND_PATH, tr("Grant proxy TDH")));
 }
 
 // Another identity's proxy TDH, read only, in 6529.io's words: what it
@@ -370,12 +371,12 @@ export function proxyOther(ctx, data) {
   // a side the chain has none of (a 404) reads as None, like an empty list
   const row = (list, head, side, state) => h("div.idm-group", h("span.idm-label", head),
     state === "failed" ? failedLine("proxy TDH")
-      : state === undefined ? h("p.loading", "Reading proxy TDH…")
+      : state === undefined ? h("p.loading", tr("Reading proxy TDH…"))
         : list && list.length ? h("ul.idm-list", list.map((g) => h("li", `${tdh(g)} ${side === "to" ? "to" : "from"} ${who(side === "to" ? g.grantee : g.grantor && typeof g.grantor === "object" ? g.grantor : { kind: "identity", id: g.grantor })}${until(g)}`)))
-          : h("p.small.m0", "None."));
+          : h("p.small.m0", tr("None.")));
   return h("div#idp-proxy.idm-block.idm-proxy",
-    row(live(gave), `Proxy TDH ${name} granted`, "to", gave),
-    row(live(got), `Proxy TDH ${name} holds`, "from", got),
+    row(live(gave), tr`Proxy TDH ${name} granted`, "to", gave),
+    row(live(got), tr`Proxy TDH ${name} holds`, "from", got),
     h("p.cap", PROXY_NOTE));
 }
 
@@ -387,12 +388,12 @@ function merges(ctx) {
   const into = isId(I.mergedInto) ? lc(I.mergedInto) : null;
   const running = I.merge && typeof I.merge === "object";
   return h("div.idm-block.idm-merges",
-    h("h3.idm-sub", "Merged identities"),
-    into ? h("p.small.m0", "This identity was merged into another one. ", h("a", { href: accountHref(into), "data-nav": "" }, "Its page on Chain"))
-      : running ? [h("p.small.m0", "A merge into this identity has started. Some of its steps are still to run."), you ? link(MERGE_STEP_PATH, "Finish the merge") : null]
-        : h("p.small.m0", "No merge under way."),
-    you && !into && !running ? [h("p.cap", MERGE_WORDS), link(MERGE_PATH, "Merge two identities")] : null,
-    coming("Identities merged into this one"));
+    h("h3.idm-sub", tr("Merged identities")),
+    into ? h("p.small.m0", tr("This identity was merged into another one. "), h("a", { href: accountHref(into), "data-nav": "" }, tr("Its page on Chain")))
+      : running ? [h("p.small.m0", tr("A merge into this identity has started. Some of its steps are still to run.")), you ? link(MERGE_STEP_PATH, tr("Finish the merge")) : null]
+        : h("p.small.m0", tr("No merge under way.")),
+    you && !into && !running ? [h("p.cap", MERGE_WORDS), link(MERGE_PATH, tr("Merge two identities"))] : null,
+    coming(tr("Identities merged into this one")));
 }
 
 // ---------------------------------------------------------------- devices and recovery
@@ -423,17 +424,17 @@ export function walletSafety(v, now) {
 }
 function walletRow(w, s) {
   const name = h("span.mono", short(w));
-  if (s.state === "reading") return h("li.idm-wrow", name, h("span.loading", "Reading…"));
-  if (s.state === "failed") return h("li.idm-wrow", name, h("span.cap", "Not read. Try again in a minute."));
-  if (s.state === "unknown") return h("li.idm-wrow", name, h("span.small", "This release of the validator can't read its rules."));
-  if (s.state === "none") return h("li.idm-wrow", name, h("span.small", "No recovery set. If its key is lost, it can't be replaced."));
+  if (s.state === "reading") return h("li.idm-wrow", name, h("span.loading", tr("Reading…")));
+  if (s.state === "failed") return h("li.idm-wrow", name, h("span.cap", tr("Not read. Try again in a minute.")));
+  if (s.state === "unknown") return h("li.idm-wrow", name, h("span.small", tr("This release of the validator can't read its rules.")));
+  if (s.state === "none") return h("li.idm-wrow", name, h("span.small", tr("No recovery set. If its key is lost, it can't be replaced.")));
   return h("li.idm-wrow", name,
     h("span.idm-wfacts",
-      h("span", `Signs with ${count(s.devices, "device", "devices")}`),
-      h("span", s.backup ? "Recovery set" : "No recovery code"),
-      h("span", s.contacts ? count(s.contacts, "recovery contact", "recovery contacts") : "No recovery contact"),
-      s.locked ? h("span.idm-warn", "Locked") : null,
-      s.recovery ? h("span.idm-warn", s.recoveryDue ? RECOVERY_DUE : `A recovery is under way. It applies ${dayWords(s.recovery)}.`) : null));
+      h("span", tr`Signs with ${count(s.devices, "device", "devices")}`),
+      h("span", s.backup ? tr("Recovery set") : tr("No recovery code")),
+      h("span", s.contacts ? count(s.contacts, "recovery contact", "recovery contacts") : tr("No recovery contact")),
+      s.locked ? h("span.idm-warn", tr("Locked")) : null,
+      s.recovery ? h("span.idm-warn", s.recoveryDue ? RECOVERY_DUE : tr`A recovery is under way. It applies ${dayWords(s.recovery)}.`) : null));
 }
 export const RECOVERY_DUE = "A recovery is under way. It applies once the network has checked the wallets that signed it.";
 // A waiting change of the identity's own rules, in a line: with its date,
@@ -441,29 +442,29 @@ export const RECOVERY_DUE = "A recovery is under way. It applies once the networ
 export function pendingWords(w, now) {
   const recovery = w.kind === "recovery";
   if (pastItsDate(w, now)) {
-    return recovery ? "A recovery of your identity waits. It applies once the network has checked the wallets that signed it, unless a member cancels it first."
-      : "Looser rules wait. They apply once the network has checked the wallets that signed them, unless a member cancels them first.";
+    return recovery ? tr("A recovery of your identity waits. It applies once the network has checked the wallets that signed it, unless a member cancels it first.")
+      : tr("Looser rules wait. They apply once the network has checked the wallets that signed them, unless a member cancels them first.");
   }
-  return recovery ? `A recovery of your identity waits. It applies ${dayWords(Number(w.appliesAtMs))} unless a member cancels it.` : `Looser rules wait. They apply ${dayWords(Number(w.appliesAtMs))} unless a member cancels them.`;
+  return recovery ? tr`A recovery of your identity waits. It applies ${dayWords(Number(w.appliesAtMs))} unless a member cancels it.` : tr`Looser rules wait. They apply ${dayWords(Number(w.appliesAtMs))} unless a member cancels them.`;
 }
 // The identity's own signing rules in short (GET policy/{p}), where the
 // page's own part (rules.js rulesSection) can't be drawn.
 // With none, the words of the identity control rule where it runs
 // (rules.js rulesNone, rulesFirst: the chain's rule version here).
 function signingRules(v, S) {
-  const head = h("span.idm-label", "Signing rules");
-  if (v === undefined) return h("div.idm-group", head, h("p.loading", "Reading your signing rules…"));
+  const head = h("span.idm-label", tr("Signing rules"));
+  if (v === undefined) return h("div.idm-group", head, h("p.loading", tr("Reading your signing rules…")));
   if (v === "failed") return h("div.idm-group", head, h("p.cap", ID_RULES_UNREAD));
   const on = v && v !== "gone" && !!v.policy;
   const w = v && v !== "gone" ? v.pending : null;
   return h("div.idm-group", head,
-    h("p.small.m0", on ? "On. They set how many of your wallets must sign each kind of change." : rulesNone(S)),
+    h("p.small.m0", on ? tr("On. They set how many of your wallets must sign each kind of change.") : rulesNone(S)),
     on ? null : [h("p.cap", RULES_STOLEN),
       h("details.how", { "data-key": "how:rules:none" }, h("summary", RULES_HOW),
         h("p.cap", rulesFirst(S)),
         h("p.cap", coverText(rulesCoverWords(S))))],
     w ? h("p.small.m0.idm-warn", pendingWords(w, nodeNow(S))) : null,
-    link(RULES_PATH, on ? "Change signing rules" : "Set signing rules"));
+    link(RULES_PATH, on ? tr("Change signing rules") : tr("Set signing rules")));
 }
 function devices(ctx, data) {
   const now = nowMs(ctx), ws = walletsOf(ctx);
@@ -474,15 +475,15 @@ function devices(ctx, data) {
   // waiting changes, where the page's state is at hand
   const rules = old ? rulesSection(old.S, old.A, old.S.idv.mine) : signingRules(answerOf((data || {}).policy), ctx.S || { chain: ctx.chain });
   return h("div.idm-block.idm-devices",
-    h("h3.idm-sub", "Devices and recovery"),
+    h("h3.idm-sub", tr("Devices and recovery")),
     old && rules ? h("div.idm-old", rules) : rules,
-    h("div.idm-group", h("span.idm-label", "Each wallet"),
+    h("div.idm-group", h("span.idm-label", tr("Each wallet")),
       h("ul.idm-wallets", ws.map((w) => walletRow(w, walletSafety(answerOf((data || {})[`rules:${w}`]), now)))),
-      link(DEVICES_PATH, "Devices on this computer")),
-    h("div.idm-group", h("span.idm-label", "Auto-approve"),
-      keys === undefined ? h("p.loading", "Reading…") : keys === "failed" ? failedLine("Auto-approve")
-        : auto.length ? h("p.small.m0", `${count(auto.length, "browser or app", "browsers or apps")} can sign some changes without asking each time. ${AUTO_WORDS}`)
-          : h("p.small.m0", "Off.")));
+      link(DEVICES_PATH, tr("Devices on this computer"))),
+    h("div.idm-group", h("span.idm-label", tr("Auto-approve")),
+      keys === undefined ? h("p.loading", tr("Reading…")) : keys === "failed" ? failedLine("Auto-approve")
+        : auto.length ? h("p.small.m0", tr`${count(auto.length, "browser or app", "browsers or apps")} can sign some changes without asking each time. ${AUTO_WORDS}`)
+          : h("p.small.m0", tr("Off."))));
 }
 
 // ---------------------------------------------------------------- the section

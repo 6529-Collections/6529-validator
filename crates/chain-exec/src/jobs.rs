@@ -1,6 +1,4 @@
-//! The decision export and the delivery jobs, which open at rule version
-//! 18 (P61 1.31, "Decision export and delivery jobs", the draft rules, line 15292-
-//! 16002; the reference's `delivery.py`):
+//! Decision exports and delivery jobs (1.31). This module covers
 //! DECISION_EXPORT's handler and kind 8's hook, DELIVERY_JOB_FUND's,
 //! DELIVERY_FEE_CLAIM's and DELIVERY_JOB_SETTLE's, the jobs' step in
 //! `on_consumed`, the queue item DELIVERY_JOB_END, and the switch's part
@@ -23,7 +21,7 @@
 //! (`fees::Payer::ClaimedTotal`), every check is step 9's
 //! (`check_claim`), and the handler holds the reservation back before it
 //! credits the rest. DELIVERY_JOB_SETTLE pays from the signing wallet's
-//! own balance after its handler has run (`tx.rs`'s `late_reserve`), so
+//! own balance after its handler has run (`tx.rs`'s `after_return`), so
 //! the funder's own returned job can pay it; step 9 counts that return
 //! (`settle_coverage`).
 
@@ -57,6 +55,10 @@ pub const OPEN: u8 = 1;
 pub const EARNED: u8 = 2;
 /// An exported entry's `issuerKind`: 8 WAVE, principal kind 8 (9.3).
 pub const ISSUER_WAVE: u8 = 8;
+
+pub(crate) fn enabled(rules: &Rules) -> bool {
+    chain_tx::actions::active(rules)
+}
 
 fn invariant(what: &'static str) -> ExecError {
     ExecError::Invariant(what)
@@ -353,7 +355,7 @@ pub fn export(s: &mut dyn StateWrite, cx: &Cx<'_>, o: &DecisionExport) -> Result
         if x.status == EXECUTED_X {
             return Err(Fail::field(codes::RESULT_EXPORTED, 2));
         }
-        let (res, _) = outbox::settle(s, x.index, cx.block.height)?;
+        let (res, _) = outbox::settle_in(s, x.index, cx.block.height, enabled(rules))?;
         if res == settled::PENDING || records::exists(&*s, &xk)? {
             return Err(Fail::field(codes::RESULT_EXPORTED, 2));
         }
@@ -610,7 +612,7 @@ pub fn settle(s: &mut dyn StateWrite, cx: &Cx<'_>, o: &DeliveryJobSettle) -> Res
         return Err(Fail::field(codes::JOB_STATE, 1));
     }
     if records::exists(&*s, &keys::outbox_entry(j.index))? {
-        let (res, _) = outbox::settle(s, j.index, cx.block.height)?;
+        let (res, _) = outbox::settle_in(s, j.index, cx.block.height, enabled(rules))?;
         if res == settled::PENDING {
             return Err(Fail::field(codes::ENTRY_PENDING, 1));
         }

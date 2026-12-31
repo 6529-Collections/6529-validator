@@ -175,7 +175,7 @@ impl Archive<'_> {
         self.capture(input, acts, bls, |_, _| Ok(key))
     }
 
-    fn capture(
+    pub(super) fn capture(
         &mut self,
         input: Carried<'_>,
         acts: &dyn ExecutedActs,
@@ -188,7 +188,7 @@ impl Archive<'_> {
         if header.try_encode().is_err() || block.root != header.block_root() || parent.root != header.parent_root {
             return Err(Refusal::Block);
         }
-        if block.rule_version != 19 {
+        if chain_tx::rules::joint_version(block.rule_version) != 19 {
             return Err(Refusal::Unavailable(Need::RuleVersion));
         }
         let (application, registration) = before.roots();

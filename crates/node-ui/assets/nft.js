@@ -1,3 +1,4 @@
+import { tr } from "./language.js";
 // The 6529 NFT (rule version 12): collections, works and their kinds of
 // units on the 6529 chain, and what their holders do with them. Each of its
 // eight transactions gets its own screen here, as identity.js's changes
@@ -103,9 +104,9 @@ const ROLE_OF_READ = { ORIGINAL: ROLE.ORIGINAL, EDITION: ROLE.EDITION, OPEN: ROL
 export function classLabel(c) {
   if (!c) return "";
   const r = typeof c.role === "number" ? c.role : ROLE_OF_READ[c.role] || 0;
-  if (r === ROLE.ORIGINAL) return "The original";
+  if (r === ROLE.ORIGINAL) return tr("The original");
   const cap = digits(String(c.cap)) ? group(String(c.cap)) : "?";
-  if (r === ROLE.EDITION) return `Edition of ${cap}`;
+  if (r === ROLE.EDITION) return tr`Edition of ${cap}`;
   return `${ROLE_WORDS[r] || "Units"} (${cap})`;
 }
 // The rights statements this page offers, each as the body writes it:
@@ -119,11 +120,11 @@ export const RIGHTS = {
 };
 // A work's rights as the work read gives them, in words.
 export function rightsWords(r) {
-  if (!r) return "Not stated";
+  if (!r) return tr("Not stated");
   const all = Number(r.grants) === 0x55555555;
-  if (r.basis === "PUBLIC_DOMAIN" && all) return `Free for anyone to use. ${RIGHTS.cc0.words}`;
-  if (r.basis === "COPYRIGHT") return `The creators keep the copyright.${all ? " " + RIGHTS.cc0.words : " Holders own their units, not the right to copy the work."}`;
-  return BASIS_WORDS[r.basis] || "Stated";
+  if (r.basis === "PUBLIC_DOMAIN" && all) return tr`Free for anyone to use. ${RIGHTS.cc0.words}`;
+  if (r.basis === "COPYRIGHT") return tr`The creators keep the copyright.${all ? " " + RIGHTS.cc0.words : " Holders own their units, not the right to copy the work."}`;
+  return BASIS_WORDS[r.basis] || tr("Stated");
 }
 const BASIS_WORDS = { COPYRIGHT: "The creator keeps the copyright", LICENSE: "Under a license", STATUTE: "Set by law", PUBLIC_DOMAIN: "Free for anyone to use", CONTRACT: "Under a contract", UNSPECIFIED: "Not stated" };
 
@@ -213,51 +214,51 @@ export function openReason(op, field, item = 0, body = {}) {
 // { op, body, terms }. A refusal no word is kept for: the chain refused
 // it, never its code.
 const WORDS = {
-  INSUFFICIENT_BALANCE: (o) => (["COLLECTION_CREATE", "WORK_CREATE"].includes(o.op) ? "This wallet can't pay the fee and the cost of making it." : "This wallet can't pay the fee."),
+  INSUFFICIENT_BALANCE: (o) => (["COLLECTION_CREATE", "WORK_CREATE"].includes(o.op) ? tr("This wallet can't pay the fee and the cost of making it.") : tr("This wallet can't pay the fee.")),
   NOT_AUTHORIZED_FOR_OBJECT: (o) => ({
     WORK_CREATE: "Only the identity that controls the collection can make works in it, and your identity must be the work's first creator.",
     CLASS_ADD: "Only the identity that proposed this draft can add kinds of units to it.",
     CREATOR_ACCEPT: "Only the work's creators can accept it.",
     RECEIPT_ACCEPT: "Only the wallet these units wait for can claim them.",
-  })[o.op] || "Your identity can't do that with this work.",
-  POWER_NOT_HELD: () => "Your identity doesn't hold that power over this work.",
-  WORK_NOT_OPEN: (o) => (o.op === "CREATOR_ACCEPT" ? "This work is open already, so there's nothing to accept." : "This work isn't open yet. Each creator accepts it first."),
+  })[o.op] || tr("Your identity can't do that with this work."),
+  POWER_NOT_HELD: () => tr("Your identity doesn't hold that power over this work."),
+  WORK_NOT_OPEN: (o) => (o.op === "CREATOR_ACCEPT" ? tr("This work is open already, so there's nothing to accept.") : tr("This work isn't open yet. Each creator accepts it first.")),
   WORK_RETIRED: (o) => (o.op === "RECEIPT_ACCEPT" ? CLAIM_RETIRED : "This work was made while the network ran on $fake6529, so its units can only be burned now."),
-  SUPPLY_CAP: () => "That's more than this kind of unit has left to issue.",
-  LIMIT: (o) => (o.op === "CLASS_ADD" ? "This work has as many kinds of units as a work can have." : `At most ${MAX_MINT_UNITS} numbered units in one go. Issue the rest in another.`),
-  RECEIPT_LIMIT: () => "Too many sends are waiting to be claimed, by that wallet or from this one. Wait until some are claimed or come back.",
-  RECEIPT_EXPIRED: () => "The time to claim these ran out. They go back to the wallet that sent them.",
-  DRAFT_EXPIRED: () => "This draft's time to be accepted ran out. Propose the work again.",
-  SPLIT_UNSIGNED: () => "A wallet in the payment split hasn't signed on the 6529 chain. Use wallets that have.",
-  ORIGINAL_USED: () => "This file is already the original of another work.",
-  CLASS_RULE: () => "A work has one original at most.",
-  STALE_VERSION: () => "The draft changed since this page read it. Read it again, then accept.",
-  NO_CHANGE: () => "Your identity accepted this work already.",
-  TARGET_INACTIVE: () => "One of the creators isn't an active identity.",
-  NOT_FOUND: (o) => (o.op === "RECEIPT_ACCEPT" ? "Nothing waits under that claim any more: it was claimed or went back." : "That isn't on the chain."),
-  INSUFFICIENT_HOLDING: () => "This wallet doesn't hold that many.",
-  UNIT_STATE: () => "That unit isn't free to move: it may be listed for sale, waiting to be claimed, or held by another wallet.",
-  NFT_SELF_TRANSFER: () => "That's the wallet sending it. Enter another.",
-  COLLECTION_LOCKED: () => "This collection takes no more works.",
-  COVENANT_BANNED: () => "The collection bans one of the powers this work lists.",
-  FLOOR_UNMET: () => "The conservation items this tier needs aren't all declared.",
-  BAD_CID: () => "That link isn't an IPFS link the chain takes.",
-  PRICE_MISMATCH: () => "This kind of unit is free to issue and to send. Nothing is paid for it.",
-  CLASS_CLOSED: () => "This kind of unit is closed. No more can be issued.",
+  SUPPLY_CAP: () => tr("That's more than this kind of unit has left to issue."),
+  LIMIT: (o) => (o.op === "CLASS_ADD" ? tr("This work has as many kinds of units as a work can have.") : tr`At most ${MAX_MINT_UNITS} numbered units in one go. Issue the rest in another.`),
+  RECEIPT_LIMIT: () => tr("Too many sends are waiting to be claimed, by that wallet or from this one. Wait until some are claimed or come back."),
+  RECEIPT_EXPIRED: () => tr("The time to claim these ran out. They go back to the wallet that sent them."),
+  DRAFT_EXPIRED: () => tr("This draft's time to be accepted ran out. Propose the work again."),
+  SPLIT_UNSIGNED: () => tr("A wallet in the payment split hasn't signed on the 6529 chain. Use wallets that have."),
+  ORIGINAL_USED: () => tr("This file is already the original of another work."),
+  CLASS_RULE: () => tr("A work has one original at most."),
+  STALE_VERSION: () => tr("The draft changed since this page read it. Read it again, then accept."),
+  NO_CHANGE: () => tr("Your identity accepted this work already."),
+  TARGET_INACTIVE: () => tr("One of the creators isn't an active identity."),
+  NOT_FOUND: (o) => (o.op === "RECEIPT_ACCEPT" ? tr("Nothing waits under that claim any more: it was claimed or went back.") : tr("That isn't on the chain.")),
+  INSUFFICIENT_HOLDING: () => tr("This wallet doesn't hold that many."),
+  UNIT_STATE: () => tr("That unit isn't free to move: it may be listed for sale, waiting to be claimed, or held by another wallet."),
+  NFT_SELF_TRANSFER: () => tr("That's the wallet sending it. Enter another."),
+  COLLECTION_LOCKED: () => tr("This collection takes no more works."),
+  COVENANT_BANNED: () => tr("The collection bans one of the powers this work lists."),
+  FLOOR_UNMET: () => tr("The conservation items this tier needs aren't all declared."),
+  BAD_CID: () => tr("That link isn't an IPFS link the chain takes."),
+  PRICE_MISMATCH: () => tr("This kind of unit is free to issue and to send. Nothing is paid for it."),
+  CLASS_CLOSED: () => tr("This kind of unit is closed. No more can be issued."),
 };
 export function nftRefusal(e, o = {}) {
   const err = e && e.data && e.data.error && typeof e.data.error === "object" ? e.data.error : null;
-  if (err && err.code === "not_admitted") return "The chain's rules don't run this change yet, so nothing was changed.";
+  if (err && err.code === "not_admitted") return tr("The chain's rules don't run this change yet, so nothing was changed.");
   const msg = err ? String(err.message || "") : "";
   const m = /^0x([0-9a-fA-F]{4}) ([A-Z0-9_]+)(?:, detail (\d+))?/.exec(msg);
   if (m && m[2] === "BAD_ENUM" && m[3]) {
     const d = Number(m[3]);
-    return `${openReason(o.op, d >>> 16, d & 0xffff, o.body)} Nothing was changed.`;
+    return tr`${openReason(o.op, d >>> 16, d & 0xffff, o.body)} Nothing was changed.`;
   }
-  if (m && WORDS[m[2]]) return `${WORDS[m[2]](o)} Nothing was changed.`;
-  if (e && (e.status === 503 || e.status === 504)) return "This validator didn't answer in time. Nothing was changed. Try again in a minute.";
-  if (m) return "The chain refused it. Nothing was changed.";
-  return "This validator couldn't prepare the change. Nothing was changed. Try again in a moment.";
+  if (m && WORDS[m[2]]) return tr`${WORDS[m[2]](o)} Nothing was changed.`;
+  if (e && (e.status === 503 || e.status === 504)) return tr("This validator didn't answer in time. Nothing was changed. Try again in a minute.");
+  if (m) return tr("The chain refused it. Nothing was changed.");
+  return tr("This validator couldn't prepare the change. Nothing was changed. Try again in a moment.");
 }
 
 // ---------------------------------------------------------------- the bodies' types
@@ -338,22 +339,22 @@ export function checkNftDraft(typed, o) {
   if (d.name !== "6529 Network" || d.version !== "1") p.push("its domain isn't the 6529 Network's");
   if (!o.networkId || !same(d.salt, o.networkId)) p.push("its domain is for another network");
   if (o.mainnet && !same(o.networkId, MAINNET_NETWORK_ID)) p.push("this validator names another network than the main one");
-  if (typed.primaryType !== spec.primary) p.push(`it is a ${JSON.stringify(typed.primaryType)}, not a ${spec.primary}`);
+  if (typed.primaryType !== spec.primary) p.push(tr`it is a ${JSON.stringify(typed.primaryType)}, not a ${spec.primary}`);
   const t = typed.types || {};
   const bodyName = `${spec.primary}Body`;
   const used = [...structsOf(spec.body)];
   if (!sameFields(t.EIP712Domain, DOMAIN_TYPE)) p.push("its EIP712Domain type isn't the chain's");
-  if (!sameFields(t[spec.primary], [["header", "TxHeader"], ["body", bodyName]])) p.push(`its ${spec.primary} type isn't the chain's`);
+  if (!sameFields(t[spec.primary], [["header", "TxHeader"], ["body", bodyName]])) p.push(tr`its ${spec.primary} type isn't the chain's`);
   if (!sameFields(t.TxHeader, TX_HEADER)) p.push("its TxHeader type isn't the chain's");
-  if (!sameFields(t[bodyName], spec.body)) p.push(`its ${bodyName} type isn't the chain's`);
-  for (const s of used) if (!sameFields(t[s], STRUCTS[s])) p.push(`its ${s} type isn't the chain's`);
+  if (!sameFields(t[bodyName], spec.body)) p.push(tr`its ${bodyName} type isn't the chain's`);
+  for (const s of used) if (!sameFields(t[s], STRUCTS[s])) p.push(tr`its ${s} type isn't the chain's`);
   const extra = Object.keys(t).filter((k) => !["EIP712Domain", spec.primary, "TxHeader", bodyName, ...used].includes(k));
-  if (extra.length) p.push(`it defines other types: ${extra.join(", ")}`);
+  if (extra.length) p.push(tr`it defines other types: ${extra.join(", ")}`);
   const m = typed.message || {}, hd = m.header || {}, b = m.body || {};
   if (strayFields(m, [["header"], ["body"]]) || strayFields(hd, TX_HEADER) || strayFields(b, spec.body)) p.push("it carries fields its types don't name");
   const want = o.body || {};
   for (const [n, ty] of spec.body) {
-    if (!sameValue(ty, b[n], want[n])) { p.push(`its ${n} isn't the one you chose`); break; }
+    if (!sameValue(ty, b[n], want[n])) { p.push(tr`its ${n} isn't the one you chose`); break; }
   }
   if (!same(hd.principal, o.principal || ZERO32)) p.push(o.principal ? "it is for another identity" : "it is for an identity, not this wallet");
   if (Number(hd.keyType) !== 1 || !isAddress(o.signer) || !same(hd.keyId, addressWord(o.signer))) p.push("its signer isn't the connected wallet");
@@ -529,7 +530,7 @@ export function checkManifest(input, w) {
   const l = m.license && typeof m.license === "object" ? m.license : {};
   const chain = RIGHTS_OF_BASIS[(w.rights || {}).basis] || null;
   if (l.basis !== chain) differs.push(`it says ${RIGHTS_SAY[l.basis] || "other rights"}; the work on the chain says ${chain ? RIGHTS_SAY[chain] : "other rights"}`);
-  if (differs.length) return { named: true, problem: `This is the description file the work names, but it says something else than the work: ${differs.join("; ")}. Ask the maker before you accept.` };
+  if (differs.length) return { named: true, problem: tr`This is the description file the work names, but it says something else than the work: ${differs.join("; ")}. Ask the maker before you accept.` };
   const d = m.display && typeof m.display === "object" ? m.display : {};
   // the rights in the page's own words for that basis; a file in other words says so
   const std = (RIGHTS[l.basis] || {}).words || "";
@@ -575,15 +576,15 @@ const isChainCid = (b) => {
 };
 export function parseCid(raw) {
   let t = String(raw || "").trim();
-  if (!t) return { problem: "Enter its IPFS link." };
+  if (!t) return { problem: tr("Enter its IPFS link.") };
   t = t.replace(/^ipfs:\/\//i, "").replace(/^\/?ipfs\//i, "").replace(/\/.*$/, "");
   let b = null;
   if (/^Qm[1-9A-HJ-NP-Za-km-z]{44}$/.test(t)) {
     const mh = base58Bytes(t);
     b = mh && mh.length === 34 && mh[0] === 0x12 && mh[1] === 0x20 ? [0x01, 0x70, ...mh] : null;
   } else if (/^b[a-z2-7]+$/.test(t)) b = base32Bytes(t.slice(1));
-  if (!b) return { problem: "That isn't an IPFS link. It starts with bafy, bafk or Qm." };
-  if (!isChainCid(b)) return { problem: "The chain takes IPFS links made with sha2-256, as most are. This one isn't." };
+  if (!b) return { problem: tr("That isn't an IPFS link. It starts with bafy, bafk or Qm.") };
+  if (!isChainCid(b)) return { problem: tr("The chain takes IPFS links made with sha2-256, as most are. This one isn't.") };
   return { hex: "0x" + b.map((x) => x.toString(16).padStart(2, "0")).join(""), text: "b" + base32Text(b) };
 }
 // A CID the chain holds, as a link a person reads: b and base32.
@@ -599,31 +600,31 @@ function nonce32() {
 // A share typed as a percent, with at most two places, to basis points.
 export function parseShare(text) {
   const t = String(text == null ? "" : text).trim().replace(/%$/, "").trim();
-  if (!/^\d{1,3}(\.\d{1,2})?$/.test(t)) return { problem: "A percent, with at most 2 decimal places." };
+  if (!/^\d{1,3}(\.\d{1,2})?$/.test(t)) return { problem: tr("A percent, with at most 2 decimal places.") };
   const [w, f = ""] = t.split(".");
   const bps = Number(w) * 100 + Number((f + "00").slice(0, 2));
-  if (bps <= 0) return { problem: "More than 0%." };
-  if (bps > 10000) return { problem: "At most 100%." };
+  if (bps <= 0) return { problem: tr("More than 0%.") };
+  if (bps > 10000) return { problem: tr("At most 100%.") };
   return { bps };
 }
 export const percentText = (bps) => { const b = Number(bps); return `${Math.floor(b / 100)}${b % 100 ? `.${String(b % 100).padStart(2, "0").replace(/0$/, "")}` : ""}%`; };
 // A whole number of units: 1 to `most`.
 export function parseCount(text, most = MAX_QUANTITY) {
   const t = String(text == null ? "" : text).trim().replace(/,/g, "");
-  if (!t) return { problem: "Enter a number." };
-  if (!/^\d+$/.test(t)) return { problem: "Whole units only." };
+  if (!t) return { problem: tr("Enter a number.") };
+  if (!/^\d+$/.test(t)) return { problem: tr("Whole units only.") };
   const n = BigInt(t);
-  if (n < 1n) return { problem: "At least 1." };
-  if (n > most) return { problem: `At most ${group(most.toString())}.` };
+  if (n < 1n) return { problem: tr("At least 1.") };
+  if (n > most) return { problem: tr`At most ${group(most.toString())}.` };
   return { n };
 }
 // An address in a field: none, or the words for its problem.
 export function addressWords(a) {
-  if (!a) return "Enter an address.";
+  if (!a) return tr("Enter an address.");
   if (/^0x[0-9a-fA-F]{64}$/.test(a)) return OPEN_REASONS.toIdentity;
-  if (!isAddress(a)) return "An address is 0x and 40 letters or digits.";
-  if (!checksumOk(a)) return "One letter's case is wrong. Check the address where you copied it.";
-  if (/^0x0{40}$/.test(a)) return "That's the zero address. Nothing sent there can be moved again.";
+  if (!isAddress(a)) return tr("An address is 0x and 40 letters or digits.");
+  if (!checksumOk(a)) return tr("One letter's case is wrong. Check the address where you copied it.");
+  if (/^0x0{40}$/.test(a)) return tr("That's the zero address. Nothing sent there can be moved again.");
   return null;
 }
 
@@ -679,36 +680,36 @@ export function acceptedBits(w) {
 }
 // Why identity `mine` can't add a kind of unit to work `w`, or null.
 export function classWhy(w, mine, o = {}) {
-  if (!w) return "That work isn't on the chain.";
+  if (!w) return tr("That work isn't on the chain.");
   if (w.retired) return RETIRED;
-  if (!mine) return "Adding a kind of unit needs an identity, and this wallet isn't in one.";
+  if (!mine) return tr("Adding a kind of unit needs an identity, and this wallet isn't in one.");
   if (w.status === "DRAFT") {
-    if (!same(w.maker, mine)) return "Only the identity that proposed this draft can add kinds of units to it.";
-    if (draftEnded(w, o.now || 0)) return "This draft's time to be accepted ran out. Propose the work again.";
-  } else if (!same(powerHolder(w, "ADD_CLASS"), mine)) return "Only the identity that holds the power to add kinds of units can add one to this work.";
-  if (o.most != null && Number(w.classCount) >= Number(o.most)) return "This work has as many kinds of units as a work can have.";
+    if (!same(w.maker, mine)) return tr("Only the identity that proposed this draft can add kinds of units to it.");
+    if (draftEnded(w, o.now || 0)) return tr("This draft's time to be accepted ran out. Propose the work again.");
+  } else if (!same(powerHolder(w, "ADD_CLASS"), mine)) return tr("Only the identity that holds the power to add kinds of units can add one to this work.");
+  if (o.most != null && Number(w.classCount) >= Number(o.most)) return tr("This work has as many kinds of units as a work can have.");
   return null;
 }
 // Why identity `mine` can't accept (or refuse) draft `w`, or null.
 export function acceptWhy(w, mine, o = {}) {
-  if (!w) return "That work isn't on the chain.";
-  if (w.status !== "DRAFT") return "This work is open already, so there's nothing to accept.";
-  if (!mine) return "Accepting a work needs an identity, and this wallet isn't in one.";
+  if (!w) return tr("That work isn't on the chain.");
+  if (w.status !== "DRAFT") return tr("This work is open already, so there's nothing to accept.");
+  if (!mine) return tr("Accepting a work needs an identity, and this wallet isn't in one.");
   const creator = (w.creators || []).some((c) => same(c, mine));
-  if (!creator && !same(w.maker, mine)) return "Only the work's creators can accept it, and your identity isn't one of them.";
-  if (!(Number(w.classCount) >= 1)) return "This draft has no kinds of units yet. Its maker adds them before anyone accepts.";
-  if (draftEnded(w, o.now || 0)) return "This draft's time to be accepted ran out. Propose the work again.";
+  if (!creator && !same(w.maker, mine)) return tr("Only the work's creators can accept it, and your identity isn't one of them.");
+  if (!(Number(w.classCount) >= 1)) return tr("This draft has no kinds of units yet. Its maker adds them before anyone accepts.");
+  if (draftEnded(w, o.now || 0)) return tr("This draft's time to be accepted ran out. Propose the work again.");
   return null;
 }
 // Why identity `mine` can't issue units of work `w`'s class `c`, or null.
 export function mintWhy(w, c, mine) {
-  if (!w) return "That work isn't on the chain.";
+  if (!w) return tr("That work isn't on the chain.");
   if (w.retired) return RETIRED;
-  if (w.status !== "OPEN") return "This work isn't open yet. Each creator accepts it first.";
-  if (!mine) return "Issuing units needs an identity, and this wallet isn't in one.";
-  if (!same(powerHolder(w, "MINT"), mine)) return "Only the identity that holds the power to issue this work's units can issue them, and this wallet is in another.";
+  if (w.status !== "OPEN") return tr("This work isn't open yet. Each creator accepts it first.");
+  if (!mine) return tr("Issuing units needs an identity, and this wallet isn't in one.");
+  if (!same(powerHolder(w, "MINT"), mine)) return tr("Only the identity that holds the power to issue this work's units can issue them, and this wallet is in another.");
   if (!c) return NO_CLASS;
-  if (left(c) === 0n) return "All of this kind of unit is issued. No more can be.";
+  if (left(c) === 0n) return tr("All of this kind of unit is issued. No more can be.");
   return null;
 }
 const NO_CLASS = "This work has no kind of unit yet. Add one first.";
@@ -777,9 +778,9 @@ function idName(S, A, p) {
 // when, with its short ID after; a title only from a description file this
 // computer checked against the work, and marked as from that file.
 export function workLabel(S, A, w, o = {}) {
-  if (!w || typeof w !== "object") return `a work · ${short(o.id || "")}`;
+  if (!w || typeof w !== "object") return tr`a work · ${short(o.id || "")}`;
   const t = titleOf(S, w.workId);
-  if (t) return `“${t}” (from its description file) · ${short(w.workId)}`;
+  if (t) return tr`“${t}” (from its description file) · ${short(w.workId)}`;
   const by = Array.isArray(w.creators) && w.creators[0] ? idName(S, A, w.creators[0]) : null;
   const made = Number(w.bornMs) > 0 ? dayWords(Number(w.bornMs)) : null;
   return `a ${w.status === "DRAFT" ? "draft work" : "work"}${by ? ` by ${by}` : ""}${made ? `, ${w.status === "DRAFT" ? "proposed" : "made"} ${made}` : ""} · ${short(w.workId)}`;
@@ -797,10 +798,10 @@ export const LIST_FIRST = 50;
 function firstOf(S, A, key, list) {
   const F = flow(S), all = !!(F.showAll || {})[key];
   if (all || list.length <= LIST_FIRST) return { rows: list, more: null };
-  return { rows: list.slice(0, LIST_FIRST), more: btn(`Show all ${list.length}`, { cls: "btn-quiet btn-sm", on: () => { (F.showAll || (F.showAll = {}))[key] = true; A.rerender(); } }) };
+  return { rows: list.slice(0, LIST_FIRST), more: btn(tr`Show all ${list.length}`, { cls: "btn-quiet btn-sm", on: () => { (F.showAll || (F.showAll = {}))[key] = true; A.rerender(); } }) };
 }
 // A collection's name: who made it and when, with its short ID after.
-const collectionLabel = (S, A, c) => `a collection by ${idName(S, A, c.creator || c.controller)}${Number(c.bornMs) > 0 ? `, made ${dayWords(Number(c.bornMs))}` : ""} · ${short(c.collectionId)}`;
+const collectionLabel = (S, A, c) => tr`a collection by ${idName(S, A, c.creator || c.controller)}${Number(c.bornMs) > 0 ? `, made ${dayWords(Number(c.bornMs))}` : ""} · ${short(c.collectionId)}`;
 // A name at the start of a line or a sentence.
 const upFirst = (t) => (t ? t.charAt(0).toUpperCase() + t.slice(1) : t);
 // A title this computer checked in a description file this session.
@@ -808,20 +809,20 @@ const titleOf = (S, id) => { const c = (flow(S).checks || {})[lc(id)]; return c 
 
 // What happens to units sent to a wallet that has never signed on the
 // chain: the held line, before anyone signs, with the day it comes back.
-export const heldLine = (to, days, back, whenMs) => `${short(to)} hasn't signed anything on the 6529 chain yet, so this is held until they claim it. It comes back to ${back} after ${dayCount(days)}${whenMs ? `, on or soon after ${dayWords(whenMs)},` : ""} if they don't.`;
+export const heldLine = (to, days, back, whenMs) => tr`${short(to)} hasn't signed anything on the 6529 chain yet, so this is held until they claim it. It comes back to ${back} after ${dayCount(days)}${whenMs ? `, on or soon after ${dayWords(whenMs)},` : ""} if they don't.`;
 const backOn = (S, terms) => nodeNow(S) + (Number(terms.receiptExpiryMs) > 0 ? Number(terms.receiptExpiryMs) : RECEIPT_DAYS_DEFAULT * 86400000);
 
 // ---------------------------------------------------------------- the screens
 // Each screen's headline and the line under it.
 export const KINDS = {
-  [COLLECTION_NEW]: { title: () => "Make a collection.", lede: () => "A collection groups works your identity makes. Your identity controls it." },
-  [WORK_NEW]: { title: () => "Propose a work.", lede: () => "A work is one piece: a file and what it's called, who made it and its rights. It starts as a draft, and opens once each creator accepts it." },
-  [CLASS_PATH]: { title: () => "Add a kind of unit.", lede: () => "A kind of unit is one way to own the work: the original, an edition of many, or proofs. It's fixed for good once added." },
-  [ACCEPT_PATH]: { title: () => "Accept or refuse a work.", lede: () => "Each creator named on a draft accepts it as it stands. When the last one does, the work opens and its units can be issued." },
-  [MINT_PATH]: { title: () => "Issue units.", lede: () => "Issuing makes new units of a work's kind of unit and gives them to wallets, up to the number fixed when it was added." },
-  [SEND_PATH]: { title: () => "Send an NFT.", lede: () => "Sends units this wallet holds to another wallet. A send can't be undone." },
-  [BURN_PATH]: { title: () => "Burn an NFT.", lede: () => "Burning destroys units this wallet holds. Nobody can get them back, you included." },
-  [CLAIM_PATH]: { title: () => "Claim NFTs sent to you.", lede: ({ S }) => `Units sent to this wallet before it ever signed wait for it to claim them. Claiming costs a small fee in ${curOf(S)}, paid by this wallet, and from then on what is sent to it lands at once.` },
+  [COLLECTION_NEW]: { title: () => tr("Make a collection."), lede: () => tr("A collection groups works your identity makes. Your identity controls it.") },
+  [WORK_NEW]: { title: () => tr("Propose a work."), lede: () => tr("A work is one piece: a file and what it's called, who made it and its rights. It starts as a draft, and opens once each creator accepts it.") },
+  [CLASS_PATH]: { title: () => tr("Add a kind of unit."), lede: () => tr("A kind of unit is one way to own the work: the original, an edition of many, or proofs. It's fixed for good once added.") },
+  [ACCEPT_PATH]: { title: () => tr("Accept or refuse a work."), lede: () => tr("Each creator named on a draft accepts it as it stands. When the last one does, the work opens and its units can be issued.") },
+  [MINT_PATH]: { title: () => tr("Issue units."), lede: () => tr("Issuing makes new units of a work's kind of unit and gives them to wallets, up to the number fixed when it was added.") },
+  [SEND_PATH]: { title: () => tr("Send an NFT."), lede: () => tr("Sends units this wallet holds to another wallet. A send can't be undone.") },
+  [BURN_PATH]: { title: () => tr("Burn an NFT."), lede: () => tr("Burning destroys units this wallet holds. Nobody can get them back, you included.") },
+  [CLAIM_PATH]: { title: () => tr("Claim NFTs sent to you."), lede: ({ S }) => tr`Units sent to this wallet before it ever signed wait for it to claim them. Claiming costs a small fee in ${curOf(S)}, paid by this wallet, and from then on what is sent to it lands at once.` },
 };
 
 export function nftPage(S, A) {
@@ -832,7 +833,7 @@ export function nftPage(S, A) {
   const main = (kids) => ({ top: { on: "transactions" }, main: h("main#main.anim", { tabindex: "-1" }, h("div.wrap", kids)), tab: "transactions", title: "NFTs" });
   const ops = opsOf(S, A);
   if (ops === null || ops === "?" || (ops && !nftOpen(ops))) {
-    return main(layout(".idflow", [h("h1.h1", "NFTs."), h("p.lede", ops === "?" ? DIDNT : "The chain doesn't run the 6529 NFT yet, so nothing can be signed here.")], [h("div.btns", btn("Back to Transactions", { href: "/transactions", cls: "btn-ghost" }))], []));
+    return main(layout(".idflow", [h("h1.h1", "NFTs."), h("p.lede", ops === "?" ? DIDNT : tr("The chain doesn't run the 6529 NFT yet, so nothing can be signed here."))], [h("div.btns", btn(tr("Back to Transactions"), { href: "/transactions", cls: "btn-ghost" }))], []));
   }
   if (r.page === NFT_PATH) return main(homeView(S, A));
   if (r.collection) return main(collectionView(S, A, r.collection));
@@ -847,48 +848,48 @@ function homeView(S, A) {
   const F = flow(S), f = F.form;
   const id = lc(String(f.find || "").trim());
   const ok = isId(id);
-  const find = h("div.card.sendcard", h("label.fld", h("span.fl", h("span.flname", "Work ID")),
-    h("span.inp.addr", h("input.v.mono", { type: "text", autocomplete: "off", spellcheck: "false", placeholder: "0x…", value: f.find || "", "aria-label": "Work ID", oninput: (ev) => { f.find = ev.target.value.replace(/\s+/g, ""); A.rerender(); } })),
-    f.find && !ok ? noteOf("bad", "A work ID is 0x and 64 letters or digits.") : null),
-    h("div.btns.mt12", btn("Open", { href: ok ? workPath(id) : null, disabled: !ok })));
-  const head = [h("h1.h1", "NFTs."), h("p.lede", "Works made on the 6529 chain, and the units of them that wallets hold.")];
-  const make = h("div.btns.mt16", btn("Propose a work", { href: WORK_NEW, cls: "btn-ghost" }), btn("Make a collection", { href: COLLECTION_NEW, cls: "btn-ghost" }));
+  const find = h("div.card.sendcard", h("label.fld", h("span.fl", h("span.flname", tr("Work ID"))),
+    h("span.inp.addr", h("input.v.mono", { type: "text", autocomplete: "off", spellcheck: "false", placeholder: "0x…", value: f.find || "", "aria-label": tr("Work ID"), oninput: (ev) => { f.find = ev.target.value.replace(/\s+/g, ""); A.rerender(); } })),
+    f.find && !ok ? noteOf("bad", tr("A work ID is 0x and 64 letters or digits.")) : null),
+    h("div.btns.mt12", btn(tr("Open"), { href: ok ? workPath(id) : null, disabled: !ok })));
+  const head = [h("h1.h1", "NFTs."), h("p.lede", tr("Works made on the 6529 chain, and the units of them that wallets hold."))];
+  const make = h("div.btns.mt16", btn(tr("Propose a work"), { href: WORK_NEW, cls: "btn-ghost" }), btn(tr("Make a collection"), { href: COLLECTION_NEW, cls: "btn-ghost" }));
   if (appTalks(S)) return layout(".idflow", head, [find, make], []);
   discover(() => A.rerender());
-  if (!F.wallet) return layout(".idflow", head, [find, make, h("p.cap.mt16", "Connect a wallet to see what it holds and what waits for it.")], chooseWallet(S, A, NFT_PATH));
+  if (!F.wallet) return layout(".idflow", head, [find, make, h("p.cap.mt16", tr("Connect a wallet to see what it holds and what waits for it."))], chooseWallet(S, A, NFT_PATH));
   const acct = lc(F.account);
   const lists = [mineList(S, A, acct), waitingList(S, A, acct), sentList(S, A, acct), worksList(S, A, acct)];
-  return layout(".idflow", head, [...lists, find, make], [h("div.wide-only.idcards", h("div.card.walletcard", h("div.wname", F.wallet.info.name || "Your wallet"), h("div.waddr", short(acct))))]);
+  return layout(".idflow", head, [...lists, find, make], [h("div.wide-only.idcards", h("div.card.walletcard", h("div.wname", F.wallet.info.name || tr("Your wallet")), h("div.waddr", short(acct))))]);
 }
 function mineList(S, A, acct) {
   const list = holdingsOf(S, A, acct);
-  if (list === undefined) return h("div.card", noteOf("dim", "Reading what this wallet holds…"));
+  if (list === undefined) return h("div.card", noteOf("dim", tr("Reading what this wallet holds…")));
   if (!Array.isArray(list)) return h("div.card", noteOf("bad", DIDNT));
   const { rows, more } = firstOf(S, A, "held", list);
-  return h("div.card", h("span.label", "This wallet holds"), list.length
+  return h("div.card", h("span.label", tr("This wallet holds")), list.length
     ? [h("ul.list.tight", rows.map((r) => h("li", h("a", { href: workPath(r.workId), "data-nav": "" }, upFirst(workLabelOf(S, A, r.workId))), `, kind ${r.classIndex}: ${count(r.quantity, "unit", "units")}${r.numbered ? ", numbered" : ""}`))), more]
-    : h("p.small.m0", "No NFTs yet."));
+    : h("p.small.m0", tr("No NFTs yet.")));
 }
 function waitingList(S, A, acct) {
   const list = waitingFor(S, A, acct);
   if (!Array.isArray(list) || !list.length) return null;
   const { rows, more } = firstOf(S, A, "waiting", list);
-  return h("div.card", h("span.label", "Waiting for you to claim"), h("ul.list.tight", rows.map((r) => h("li",
-    receiptWords(S, A, r), " ", h("a", { href: `${CLAIM_PATH}/${lc(r.receiptId)}`, "data-nav": "" }, "Claim")))), more);
+  return h("div.card", h("span.label", tr("Waiting for you to claim")), h("ul.list.tight", rows.map((r) => h("li",
+    receiptWords(S, A, r), " ", h("a", { href: `${CLAIM_PATH}/${lc(r.receiptId)}`, "data-nav": "" }, tr("Claim"))))), more);
 }
 function sentList(S, A, acct) {
   const list = waitingFrom(S, A, acct);
   if (!Array.isArray(list) || !list.length) return null;
   const { rows, more } = firstOf(S, A, "sent", list);
-  return h("div.card", h("span.label", "Sent and waiting to be claimed"), more, h("ul.list.tight", rows.map((r) => h("li",
-    `${unitsWords(r)} of ${workLabelOf(S, A, r.workId)}, to ${short(r.recipient)}. Comes back to this wallet on ${dateOf(r.expiresMs)} if not claimed.`))));
+  return h("div.card", h("span.label", tr("Sent and waiting to be claimed")), more, h("ul.list.tight", rows.map((r) => h("li",
+    tr`${unitsWords(r)} of ${workLabelOf(S, A, r.workId)}, to ${short(r.recipient)}. Comes back to this wallet on ${dateOf(r.expiresMs)} if not claimed.`))));
 }
 function worksList(S, A, acct) {
   const mine = identityIdOf(S, A, acct);
   if (!isId(mine)) return null;
   const works = worksOf(S, A, mine);
   if (!Array.isArray(works) || !works.length) return null;
-  return h("div.card", h("span.label", "Your identity's works"), h("ul.list.tight", works.map((w) => {
+  return h("div.card", h("span.label", tr("Your identity's works")), h("ul.list.tight", works.map((w) => {
     const i = (w.creators || []).findIndex((c) => same(c, mine));
     const todo = w.status === "DRAFT" && i >= 0 && !acceptedBits(w)[i] ? " Waiting for your identity to accept it." : "";
     return h("li", h("a", { href: workPath(w.workId), "data-nav": "" }, upFirst(workLabel(S, A, w))), `: ${w.status === "DRAFT" ? "a draft" : "open"}.${todo}`);
@@ -902,19 +903,19 @@ const receiptWords = (S, A, r) => `${unitsWords(r)} of ${workLabelOf(S, A, r.wor
 function collectionView(S, A, id) {
   const c = collectionOf(S, A, id);
   const head = (t, l) => [h("h1.h1", t), h("p.lede", l)];
-  if (c === undefined) return layout(".idflow", head("Collection.", "Reading it from the chain…"), [], []);
-  if (c === null || c === "?") return layout(".idflow", head("Collection.", c === null ? "No collection with this ID is on the chain." : DIDNT), [h("div.btns", btn("Back to NFTs", { href: NFT_PATH, cls: "btn-ghost" }))], []);
+  if (c === undefined) return layout(".idflow", head(tr("Collection."), tr("Reading it from the chain…")), [], []);
+  if (c === null || c === "?") return layout(".idflow", head(tr("Collection."), c === null ? tr("No collection with this ID is on the chain.") : DIDNT), [h("div.btns", btn(tr("Back to NFTs"), { href: NFT_PATH, cls: "btn-ghost" }))], []);
   const rows = [
-    h("dt", "Controlled by"), h("dd", c.controller ? idName(S, A, c.controller) : "Nobody"),
-    h("dt", "Made by"), h("dd", idName(S, A, c.creator)),
-    h("dt", "Works"), h("dd", group(String(c.workCount))),
-    h("dt", "Conservation"), h("dd", c.conservationTier === "CONSERVATION_WAIVED" ? "Waived" : "Museum tier"),
-    c.metadataCid ? [h("dt", "Details"), h("dd", "On IPFS at ", h("span.mono", short(cidText(c.metadataCid) || "", 8, 6)))] : null,
-    c.bornMs ? [h("dt", "Made"), h("dd", dateOf(c.bornMs))] : null,
+    h("dt", tr("Controlled by")), h("dd", c.controller ? idName(S, A, c.controller) : tr("Nobody")),
+    h("dt", tr("Made by")), h("dd", idName(S, A, c.creator)),
+    h("dt", tr("Works")), h("dd", group(String(c.workCount))),
+    h("dt", tr("Conservation")), h("dd", c.conservationTier === "CONSERVATION_WAIVED" ? tr("Waived") : tr("Museum tier")),
+    c.metadataCid ? [h("dt", tr("Details")), h("dd", tr("On IPFS at "), h("span.mono", short(cidText(c.metadataCid) || "", 8, 6)))] : null,
+    c.bornMs ? [h("dt", tr("Made")), h("dd", dateOf(c.bornMs))] : null,
   ];
-  return layout(".idflow", head(`${upFirst(collectionLabel(S, A, { ...c, collectionId: id }).replace(/ · .*$/, ""))}.`, "A collection groups works its controller makes. Works join it when they're proposed."),
-    [c.retired ? h("div.card.idwarn", h("p.small", icon("alert", "g"), " This collection was made while the network ran on $fake6529. It takes no new works, and its works' units can only be burned.")) : null,
-      h("div.card", h("dl.kv", rows)), h("div.btns.mt16", btn("Propose a work", { href: WORK_NEW, cls: "btn-ghost" })), h("p.cap.mt12", "ID ", h("span.mono", id))], []);
+  return layout(".idflow", head(`${upFirst(collectionLabel(S, A, { ...c, collectionId: id }).replace(/ · .*$/, ""))}.`, tr("A collection groups works its controller makes. Works join it when they're proposed.")),
+    [c.retired ? h("div.card.idwarn", h("p.small", icon("alert", "g"), tr(" This collection was made while the network ran on $fake6529. It takes no new works, and its works' units can only be burned."))) : null,
+      h("div.card", h("dl.kv", rows)), h("div.btns.mt16", btn(tr("Propose a work"), { href: WORK_NEW, cls: "btn-ghost" })), h("p.cap.mt12", "ID ", h("span.mono", id))], []);
 }
 
 // A work's page: what it is, who made it, its kinds of units, who is paid,
@@ -922,13 +923,13 @@ function collectionView(S, A, id) {
 function workView(S, A, id) {
   const w = workOf(S, A, id);
   const head = (t, l) => [h("h1.h1", t), h("p.lede", l)];
-  if (w === undefined) return layout(".idflow", head("Work.", "Reading it from the chain…"), [], []);
-  if (w === null || w === "?") return layout(".idflow", head("Work.", w === null ? "No work with this ID is on the chain. A refused or expired draft is deleted." : DIDNT), [h("div.btns", btn("Back to NFTs", { href: NFT_PATH, cls: "btn-ghost" }))], []);
+  if (w === undefined) return layout(".idflow", head(tr("Work."), tr("Reading it from the chain…")), [], []);
+  if (w === null || w === "?") return layout(".idflow", head(tr("Work."), w === null ? tr("No work with this ID is on the chain. A refused or expired draft is deleted.") : DIDNT), [h("div.btns", btn(tr("Back to NFTs"), { href: NFT_PATH, cls: "btn-ghost" }))], []);
   const now = nodeNow(S), draft = w.status === "DRAFT";
   const acc = acceptedBits(w);
   const lede = draft
-    ? (draftEnded(w, now) ? "A draft whose time to be accepted ran out. It can't open now." : `A draft. It opens once each creator accepts it: ${acc.filter(Boolean).length} of ${acc.length} have. It must be accepted by ${dateOf(w.expiresMs)}.`)
-    : w.retired ? "Its units can only be burned now." : "An open work. Its units can be issued and sent.";
+    ? (draftEnded(w, now) ? tr("A draft whose time to be accepted ran out. It can't open now.") : tr`A draft. It opens once each creator accepts it: ${acc.filter(Boolean).length} of ${acc.length} have. It must be accepted by ${dateOf(w.expiresMs)}.`)
+    : w.retired ? tr("Its units can only be burned now.") : tr("An open work. Its units can be issued and sent.");
   const name = workLabel(S, A, w).replace(/ · .*$/, "");
   const creators = (w.creators || []).map((c, i) => h("li", `${idName(S, A, c)}${draft ? (acc[i] ? ", accepted" : ", not yet accepted") : ""}`));
   const classes = (w.classes || []).map((c) => h("li", `Kind ${c.classIndex}: ${classLabel(c)}, ${numbered(c) ? "numbered" : "counted"}. ${group(String(c.minted))} issued`
@@ -936,14 +937,14 @@ function workView(S, A, id) {
   const split = (list) => (list || []).map((s) => `${short(s.recipient)} ${percentText(s.bps)}`).join(", ");
   const rights = w.rights ? rightsWords(w.rights) : null;
   const rows = [
-    w.collectionId && w.collectionId !== ZERO32 ? [h("dt", "Collection"), h("dd", h("a", { href: collectionPath(w.collectionId), "data-nav": "" }, short(w.collectionId)))] : [h("dt", "Collection"), h("dd", "Stands alone")],
-    h("dt", "Proposed by"), h("dd", idName(S, A, w.maker)),
-    h("dt", "Fingerprint"), h("dd.mono", short(w.contentRoot)),
-    w.contentCid && w.contentCid !== "0x" ? [h("dt", "Stored at"), h("dd.mono", cidText(w.contentCid) || "")] : [h("dt", "Stored"), h("dd", "Elsewhere; only its fingerprint is on the chain")],
-    rights ? [h("dt", "Rights"), h("dd", rights)] : null,
-    h("dt", "First sale pays"), h("dd", split(w.primarySplit) || "–"),
-    h("dt", "Resale pays"), h("dd", split(w.resaleSplit) || "–"),
-    w.bornMs ? [h("dt", draft ? "Proposed" : "Made"), h("dd", dateOf(w.bornMs))] : null,
+    w.collectionId && w.collectionId !== ZERO32 ? [h("dt", tr("Collection")), h("dd", h("a", { href: collectionPath(w.collectionId), "data-nav": "" }, short(w.collectionId)))] : [h("dt", tr("Collection")), h("dd", tr("Stands alone"))],
+    h("dt", tr("Proposed by")), h("dd", idName(S, A, w.maker)),
+    h("dt", tr("Fingerprint")), h("dd.mono", short(w.contentRoot)),
+    w.contentCid && w.contentCid !== "0x" ? [h("dt", tr("Stored at")), h("dd.mono", cidText(w.contentCid) || "")] : [h("dt", tr("Stored")), h("dd", tr("Elsewhere; only its fingerprint is on the chain"))],
+    rights ? [h("dt", tr("Rights")), h("dd", rights)] : null,
+    h("dt", tr("First sale pays")), h("dd", split(w.primarySplit) || "–"),
+    h("dt", tr("Resale pays")), h("dd", split(w.resaleSplit) || "–"),
+    w.bornMs ? [h("dt", draft ? tr("Proposed") : tr("Made")), h("dd", dateOf(w.bornMs))] : null,
   ];
   // what this computer's connected wallet and its identity can do
   const F = flow(S), acct = F.account ? lc(F.account) : null;
@@ -961,12 +962,12 @@ function workView(S, A, id) {
   if (Array.isArray(held) && held.some((r) => same(r.workId, id))) can.push(...(w.retired ? [] : [["send", "Send"]]), ["burn", "Burn"]);
   const buttons = can.map(([k, label], i) => btn(label, { href: `${workPath(id)}/${k}`, cls: i ? "btn-ghost" : "btn-primary" }));
   return layout(".idflow", head(`${upFirst(name)}.`, lede),
-    [titleOf(S, id) ? h("p.cap", "Its title is from its description file, checked on this computer.") : null,
+    [titleOf(S, id) ? h("p.cap", tr("Its title is from its description file, checked on this computer.")) : null,
       w.retired ? h("div.card.idwarn", h("p.small", icon("alert", "g"), " ", RETIRED)) : null,
-      h("div.card", h("span.label", "Creators"), h("ul.list.tight", creators)),
-      h("div.card", h("span.label", "Kinds of units"), classes.length ? h("ul.list.tight", classes) : h("p.small.m0", draft ? "None yet. The draft's maker adds them before the creators accept." : "None.")),
+      h("div.card", h("span.label", tr("Creators")), h("ul.list.tight", creators)),
+      h("div.card", h("span.label", tr("Kinds of units")), classes.length ? h("ul.list.tight", classes) : h("p.small.m0", draft ? tr("None yet. The draft's maker adds them before the creators accept.") : tr("None."))),
       h("div.card", h("dl.kv", rows)),
-      buttons.length ? h("div.btns.mt16", buttons) : !F.wallet ? h("p.cap.mt16", "Connect a wallet on one of its screens to act on it.") : null,
+      buttons.length ? h("div.btns.mt16", buttons) : !F.wallet ? h("p.cap.mt16", tr("Connect a wallet on one of its screens to act on it.")) : null,
       fileChecks(S, A, w),
       h("p.cap.mt12", "ID ", h("span.mono", id))], []);
 }
@@ -980,15 +981,15 @@ function fileChecks(S, A, w) {
   const C = (F.checks || (F.checks = {}))[id] || (F.checks[id] = {});
   const man = C.manifest;
   const manNote = !man ? null : man.ok
-    ? noteOf("dim", `Matches. Title: “${man.title}”.${man.description ? ` ${man.description}` : ""}${man.rights ? ` Rights: ${man.rights}` : ""}${man.rightsDiffer ? " The file words its rights differently from this page; the words shown are this page's for the same rights." : ""}`)
+    ? noteOf("dim", tr`Matches. Title: “${man.title}”.${man.description ? ` ${man.description}` : ""}${man.rights ? ` Rights: ${man.rights}` : ""}${man.rightsDiffer ? " The file words its rights differently from this page; the words shown are this page's for the same rights." : ""}`)
     : noteOf("bad", man.problem);
   const org = C.original;
-  const orgNote = C.hashing ? noteOf("dim", `Working out its fingerprint… ${C.hashing}`)
-    : !org ? null : org.ok ? noteOf("dim", `Matches: ${org.name} is this work's original file.`) : noteOf("bad", `Doesn't match: ${org.name} isn't this work's original file.`);
+  const orgNote = C.hashing ? noteOf("dim", tr`Working out its fingerprint… ${C.hashing}`)
+    : !org ? null : org.ok ? noteOf("dim", tr`Matches: ${org.name} is this work's original file.`) : noteOf("bad", tr`Doesn't match: ${org.name} isn't this work's original file.`);
   const input = (label, onfile, off) => h("span", { class: `inp${busy ? " locked" : ""}` }, h("input.v", { type: "file", disabled: busy || !!off, "aria-label": label, onchange: (ev) => onfile(ev.target.files && ev.target.files[0]) }));
   const readManifest = (file) => {
     if (!file) return;
-    file.arrayBuffer().then((buf) => { C.manifest = checkManifest(new Uint8Array(buf), w); A.rerender(); }, () => { C.manifest = { problem: "This browser couldn't read that file." }; A.rerender(); });
+    file.arrayBuffer().then((buf) => { C.manifest = checkManifest(new Uint8Array(buf), w); A.rerender(); }, () => { C.manifest = { problem: tr("This browser couldn't read that file.") }; A.rerender(); });
   };
   const readOriginal = (file) => {
     if (!file) return;
@@ -998,12 +999,12 @@ function fileChecks(S, A, w) {
       C.hashing = null; C.original = { ok: same(root, w.contentRoot), name: file.name }; A.rerender();
     }, () => { C.hashing = null; C.original = { ok: false, name: file.name }; A.rerender(); });
   };
-  return h("div.card.sendcard", h("span.label", "Check its files"),
-    field("Its description file", null, input("Its description file", readManifest), manNote),
-    field("Its original file", null, input("Its original file", readOriginal, C.hashing), orgNote),
-    noteOf("dim", "Each is checked against what the chain holds, on this computer. Nothing is sent anywhere."));
+  return h("div.card.sendcard", h("span.label", tr("Check its files")),
+    field(tr("Its description file"), null, input("Its description file", readManifest), manNote),
+    field(tr("Its original file"), null, input("Its original file", readOriginal, C.hashing), orgNote),
+    noteOf("dim", tr("Each is checked against what the chain holds, on this computer. Nothing is sent anywhere.")));
 }
-const resaleWords = (r) => (!r ? "" : ` A resale pays ${percentText(r.rateBps)} of ${r.base === "GAIN" ? "the seller's gain" : "the price"} to the resale split.`);
+const resaleWords = (r) => (!r ? "" : tr` A resale pays ${percentText(r.rateBps)} of ${r.base === "GAIN" ? "the seller's gain" : "the price"} to the resale split.`);
 
 // A screen: its headline, its form, the fee, the wallet and what to check
 // in it, then Sign.
@@ -1012,7 +1013,7 @@ function flowView(S, A, key, on) {
   const F = flow(S);
   const head = [h("h1.h1", K.title({ S })), h("p.lede", K.lede({ S }))];
   const lay = (body, side) => layout(".idflow", head, body, side);
-  if (!mayChange(S)) return lay([h("p.cap.mt16", "This page was opened without the validator's one-time link, so it can only show things. Open it from 6529 Validator to make changes.")], []);
+  if (!mayChange(S)) return lay([h("p.cap.mt16", tr("This page was opened without the validator's one-time link, so it can only show things. Open it from 6529 Validator to make changes."))], []);
   if (appTalks(S)) return lay(appWindow(S, A, S.path), []);
   discover(() => A.rerender());
   if (!F.wallet) return lay(chooseWallet(S, A, on && on.work ? workPath(on.work) : "/transactions"), otherWays(S, A));
@@ -1062,13 +1063,13 @@ function pick(S, A, f, key, label, options, onPick) {
 function identityFirst(S, A, what) {
   const acct = lc(flow(S).account);
   const mine = identityIdOf(S, A, acct);
-  if (mine === undefined) return { form: closed(card(noteOf("dim", "Reading this wallet's identity…"))) };
+  if (mine === undefined) return { form: closed(card(noteOf("dim", tr("Reading this wallet's identity…")))) };
   if (mine === "?") return { form: closed(card(noteOf("bad", DIDNT))) };
-  if (!isId(mine)) return { form: closed(card(noteOf("bad", `${what} needs an identity, and this wallet isn't in one. Create an identity first, or connect a wallet that's in one.`), h("div.btns.mt12", btn("Create an identity", { href: "/identity/create", cls: "btn-ghost" })))) };
+  if (!isId(mine)) return { form: closed(card(noteOf("bad", tr`${what} needs an identity, and this wallet isn't in one. Create an identity first, or connect a wallet that's in one.`), h("div.btns.mt12", btn(tr("Create an identity"), { href: "/identity/create", cls: "btn-ghost" })))) };
   return { mine };
 }
 const createFee = (terms, key) => (digits(String(terms[key])) ? BigInt(terms[key]) : null);
-const costWords = (S, fee, what) => (fee !== null && fee > 0n ? `${what} also costs ${amount(fee.toString())} ${curOf(S)}, taken from this wallet and shared among the validators, as fees are.` : null);
+const costWords = (S, fee, what) => (fee !== null && fee > 0n ? tr`${what} also costs ${amount(fee.toString())} ${curOf(S)}, taken from this wallet and shared among the validators, as fees are.` : null);
 
 // Make a collection: its details link, if any.
 function collectionForm(S, A) {
@@ -1079,15 +1080,15 @@ function collectionForm(S, A) {
   const fee = createFee(terms, "collectionCreateFee");
   const cid = f.cid ? parseCid(f.cid) : null;
   const fields = card(
-    field("Details link", h("span", "Optional"), textIn(S, A, f, "cid", { addr: true, placeholder: "bafy…", label: "Details link" }), noteOf("bad", cid && cid.problem),
-      noteOf("dim", "The IPFS link of a file that names and describes the collection. The chain keeps only the link.")),
+    field(tr("Details link"), h("span", tr("Optional")), textIn(S, A, f, "cid", { addr: true, placeholder: "bafy…", label: tr("Details link") }), noteOf("bad", cid && cid.problem),
+      noteOf("dim", tr("The IPFS link of a file that names and describes the collection. The chain keeps only the link."))),
     noteOf("dim", TIER_WORDS));
   const ok = !(cid && cid.problem) && fee !== null;
   const body = ok ? collectionBody({ cid: cid ? cid.hex : null }) : null;
   return {
     ok, fields, payer: id.mine, extra: fee, op: "COLLECTION_CREATE",
-    warnings: [switchWords(S, "collections and their works"), fee === null ? "This validator doesn't say what making a collection costs yet. Update it, then try again." : null],
-    what: ok ? "A new collection is made, controlled by your identity. Works your identity proposes can go in it. You'll find its ID on the record once it's made." : null,
+    warnings: [switchWords(S, "collections and their works"), fee === null ? tr("This validator doesn't say what making a collection costs yet. Update it, then try again.") : null],
+    what: ok ? tr("A new collection is made, controlled by your identity. Works your identity proposes can go in it. You'll find its ID on the record once it's made.") : null,
     spec: () => ({ op: "COLLECTION_CREATE", principal: id.mine, signer: acct, body }),
     check: () => [["conservationTier", "3", "conservation waived"], ["delayDays", "0", "no waiting time for later changes"], ["bans", "", "no power banned"], ["metadataCid", body.metadataCid === "0x" ? "0x" : body.metadataCid.slice(-4), body.metadataCid === "0x" ? "no details link" : `the details link ${cid.text.slice(0, 10)}…`, body.metadataCid !== "0x"]],
     feeWords: costWords(S, fee, "Making a collection"),
@@ -1107,12 +1108,12 @@ function workForm(S, A) {
   if (f.stored == null) Object.assign(f, { stored: "ipfs", others: [], collection: "", nonce: nonce32(), primary: [{ to: acct, pct: "100" }], resale: [{ to: acct, pct: "100" }], sameResale: true });
   const P = {};
   const title = String(f.title || "").trim();
-  if (!title) P.title = "Enter a title.";
-  else if (title.length > 200) P.title = "At most 200 letters.";
+  if (!title) P.title = tr("Enter a title.");
+  else if (title.length > 200) P.title = tr("At most 200 letters.");
   const description = String(f.description || "").trim();
   if (description.length > 4000) P.description = "At most 4,000 letters.";
   // the original file: its fingerprint, worked out here; the file never leaves this computer
-  const fileIn = h("span", { class: `inp${busy ? " locked" : ""}` }, h("input.v", { type: "file", disabled: busy || !!f.hashing, "aria-label": "The original file", onchange: (ev) => readFile(S, A, ev.target.files && ev.target.files[0]) }));
+  const fileIn = h("span", { class: `inp${busy ? " locked" : ""}` }, h("input.v", { type: "file", disabled: busy || !!f.hashing, "aria-label": tr("The original file"), onchange: (ev) => readFile(S, A, ev.target.files && ev.target.files[0]) }));
   const file = f.file || null;
   if (!file) P.file = f.hashing ? null : "Choose the work's original file.";
   const cid = f.stored === "ipfs" ? parseCid(f.cid) : null;
@@ -1129,9 +1130,9 @@ function workForm(S, A) {
     if (!v) return;
     let p = null, why = null;
     if (/^0x[0-9a-fA-F]{64}$/.test(v)) p = lc(v);
-    else if (/^@?[a-z0-9_]{3,15}$/i.test(v)) { const r = byHandle(S, A, v.replace(/^@/, "")); p = r === undefined ? undefined : isId(r) ? r : null; if (r === null) why = "No identity has that handle."; else if (r === "?") why = DIDNT; }
+    else if (/^@?[a-z0-9_]{3,15}$/i.test(v)) { const r = byHandle(S, A, v.replace(/^@/, "")); p = r === undefined ? undefined : isId(r) ? r : null; if (r === null) why = tr("No identity has that handle."); else if (r === "?") why = DIDNT; }
     else why = "An identity's @handle, or its ID: 0x and 64 letters or digits.";
-    if (p && (same(p, mine) || others.some((o) => same(o.p, p)))) why = "That identity is on the list already.";
+    if (p && (same(p, mine) || others.some((o) => same(o.p, p)))) why = tr("That identity is on the list already.");
     others.push({ i, p, why });
   });
   if (others.some((o) => o.why || o.p === undefined)) P.others = true;
@@ -1145,7 +1146,7 @@ function workForm(S, A) {
       const dup = !why && rows.slice(0, i).some((x) => same(String(x.to || "").trim(), to));
       // the connected wallet signs this very change, so it has signed by the time it runs
       const signed = why ? null : same(to, acct) ? true : signedOf(S, A, to);
-      const problem = why || (dup ? "That wallet is on the list already." : sh.problem || (signed === false ? `${short(to)} hasn't signed on the 6529 chain, so it can't be paid from a split. Use a wallet that has.` : null));
+      const problem = why || (dup ? tr("That wallet is on the list already.") : sh.problem || (signed === false ? tr`${short(to)} hasn't signed on the 6529 chain, so it can't be paid from a split. Use a wallet that has.` : null));
       if (problem || signed === undefined) bad = true;
       else sum += sh.bps;
       out.push({ to: lc(to), bps: sh.bps, problem, i });
@@ -1166,34 +1167,34 @@ function workForm(S, A) {
   }
   const rowsIn = (k) => h("div", f[k].map((r, i) => {
     const got = (k === "primary" ? primary : resale)[i] || {};
-    return h("div.nftrow", textIn(S, A, r, "to", { addr: true, placeholder: "0x…", label: "Wallet" }), textIn(S, A, r, "pct", { numeric: true, placeholder: "100", label: "Percent" }),
-      f[k].length > 1 ? btn("Remove", { cls: "btn-quiet btn-sm", disabled: busy, on: () => { f[k].splice(i, 1); A.rerender(); } }) : null,
+    return h("div.nftrow", textIn(S, A, r, "to", { addr: true, placeholder: "0x…", label: tr("Wallet") }), textIn(S, A, r, "pct", { numeric: true, placeholder: "100", label: tr("Percent") }),
+      f[k].length > 1 ? btn(tr("Remove"), { cls: "btn-quiet btn-sm", disabled: busy, on: () => { f[k].splice(i, 1); A.rerender(); } }) : null,
       r.to || r.pct ? noteOf("bad", got.problem) : null);
-  }), f[k].length < (Number(terms.maxSplitRecipients) || 8) ? btn("Add a wallet", { cls: "btn-quiet btn-sm", disabled: busy, on: () => { f[k].push({ to: "", pct: "" }); A.rerender(); } }) : null, noteOf("bad", P[k]));
+  }), f[k].length < (Number(terms.maxSplitRecipients) || 8) ? btn(tr("Add a wallet"), { cls: "btn-quiet btn-sm", disabled: busy, on: () => { f[k].push({ to: "", pct: "" }); A.rerender(); } }) : null, noteOf("bad", P[k]));
   const days = Math.round((Number(terms.draftLifeMs) || 0) / 86400000);
   const fields = card(
-    field("Title", null, textIn(S, A, f, "title", { placeholder: "What the work is called", label: "Title", max: 200 }), noteOf("bad", f.title != null ? P.title : null)),
-    field("Description", h("span", "Optional"), textIn(S, A, f, "description", { area: true, label: "Description", max: 4000 }), noteOf("bad", P.description)),
-    field("The original file", null, fileIn, f.hashing ? noteOf("dim", `Working out its fingerprint… ${f.hashing}`) : file ? noteOf("dim", `${file.name}: fingerprint ${short(file.root)}. The file stays on this computer; only its fingerprint goes on the chain.`) : null, noteOf("bad", f.fileProblem)),
-    field("Where it's kept", null, radios(S, A, f, "stored", [["ipfs", "On IPFS"], ["elsewhere", "Elsewhere: only its fingerprint goes on the chain"]])),
-    f.stored === "ipfs" ? field("IPFS link", null, textIn(S, A, f, "cid", { addr: true, placeholder: "bafy…", label: "IPFS link" }), noteOf("bad", P.cid)) : null,
+    field(tr("Title"), null, textIn(S, A, f, "title", { placeholder: tr("What the work is called"), label: tr("Title"), max: 200 }), noteOf("bad", f.title != null ? P.title : null)),
+    field(tr("Description"), h("span", tr("Optional")), textIn(S, A, f, "description", { area: true, label: tr("Description"), max: 4000 }), noteOf("bad", P.description)),
+    field(tr("The original file"), null, fileIn, f.hashing ? noteOf("dim", tr`Working out its fingerprint… ${f.hashing}`) : file ? noteOf("dim", `${file.name}: fingerprint ${short(file.root)}. The file stays on this computer; only its fingerprint goes on the chain.`) : null, noteOf("bad", f.fileProblem)),
+    field(tr("Where it's kept"), null, radios(S, A, f, "stored", [["ipfs", "On IPFS"], ["elsewhere", tr("Elsewhere: only its fingerprint goes on the chain")]])),
+    f.stored === "ipfs" ? field(tr("IPFS link"), null, textIn(S, A, f, "cid", { addr: true, placeholder: "bafy…", label: tr("IPFS link") }), noteOf("bad", P.cid)) : null,
     own.length ? pick(S, A, f, "collection", "Collection", [["", "Stands alone"], ...own.map((c) => [lc(c.collectionId), upFirst(collectionLabel(S, A, c))])]) : null,
-    field("Creators", h("span", `Up to ${most}`), h("div", h("p.small.m0", `${idName(S, A, mine)}, your identity, first.`),
-      f.others.map((t, i) => h("div.nftrow", textIn(S, A, f.others, i, { placeholder: "@handle or 0x…", label: "Another creator" }),
-        btn("Remove", { cls: "btn-quiet btn-sm", disabled: busy, on: () => { f.others.splice(i, 1); A.rerender(); } }),
+    field(tr("Creators"), h("span", `Up to ${most}`), h("div", h("p.small.m0", `${idName(S, A, mine)}, your identity, first.`),
+      f.others.map((t, i) => h("div.nftrow", textIn(S, A, f.others, i, { placeholder: "@handle or 0x…", label: tr("Another creator") }),
+        btn(tr("Remove"), { cls: "btn-quiet btn-sm", disabled: busy, on: () => { f.others.splice(i, 1); A.rerender(); } }),
         noteOf("bad", (others.find((o) => o.i === i) || {}).why))),
-      1 + f.others.length < most ? btn("Add a creator", { cls: "btn-quiet btn-sm", disabled: busy, on: () => { f.others.push(""); A.rerender(); } }) : null),
-      noteOf("dim", "Each creator accepts the work before it opens. Your identity, as its first creator, issues its units and adds kinds of units.")),
-    field("Rights", null, radios(S, A, f, "rights", Object.entries(RIGHTS).map(([k, r]) => [k, r.label])), RIGHTS[f.rights] ? noteOf("dim", RIGHTS[f.rights].line) : null),
-    field("First sale pays", null, rowsIn("primary"), noteOf("dim", "Who is paid, and how much, when a unit is first sold. Fixed for good.")),
-    field("Resale pays", null, h("label.check", h("input", { type: "checkbox", checked: !!f.sameResale, disabled: busy, onchange: (ev) => { f.sameResale = ev.target.checked; if (!f.sameResale) f.resale = f.primary.map((r) => ({ ...r })); A.rerender(); } }), "The same wallets"), f.sameResale ? null : rowsIn("resale")),
-    noteOf("dim", f.collection ? "In a collection, the work takes its conservation." : TIER_WORDS));
+      1 + f.others.length < most ? btn(tr("Add a creator"), { cls: "btn-quiet btn-sm", disabled: busy, on: () => { f.others.push(""); A.rerender(); } }) : null),
+      noteOf("dim", tr("Each creator accepts the work before it opens. Your identity, as its first creator, issues its units and adds kinds of units."))),
+    field(tr("Rights"), null, radios(S, A, f, "rights", Object.entries(RIGHTS).map(([k, r]) => [k, r.label])), RIGHTS[f.rights] ? noteOf("dim", RIGHTS[f.rights].line) : null),
+    field(tr("First sale pays"), null, rowsIn("primary"), noteOf("dim", tr("Who is paid, and how much, when a unit is first sold. Fixed for good."))),
+    field(tr("Resale pays"), null, h("label.check", h("input", { type: "checkbox", checked: !!f.sameResale, disabled: busy, onchange: (ev) => { f.sameResale = ev.target.checked; if (!f.sameResale) f.resale = f.primary.map((r) => ({ ...r })); A.rerender(); } }), tr("The same wallets")), f.sameResale ? null : rowsIn("resale")),
+    noteOf("dim", f.collection ? tr("In a collection, the work takes its conservation.") : TIER_WORDS));
   // The description file holds the only copy of the title and the words: it is saved, or the maker says it
   // was, before Sign opens. Either holds only for the file as it is now.
   const saved = !!manifest && (f.savedOf === manifest || f.tickOf === manifest);
-  const save = manifest ? h("div.card.sendcard", h("span.label", "The description file"),
-    h("p.small", "It holds the work's title, description and rights words. The chain keeps only its fingerprint, so without this file nobody can show the title. Anyone with a copy can check it against the work."),
-    h("div.btns.mt12", btn("Save the description file", { cls: "btn-ghost btn-sm", disabled: busy, on: () => {
+  const save = manifest ? h("div.card.sendcard", h("span.label", tr("The description file")),
+    h("p.small", tr("It holds the work's title, description and rights words. The chain keeps only its fingerprint, so without this file nobody can show the title. Anyone with a copy can check it against the work.")),
+    h("div.btns.mt12", btn(tr("Save the description file"), { cls: "btn-ghost btn-sm", disabled: busy, on: () => {
       const text = manifest;
       saveFile(`work-${title.replace(/[^A-Za-z0-9]+/g, "-").slice(0, 40) || "manifest"}.json`, text).then((how) => {
         f.saveHow = how;
@@ -1201,9 +1202,9 @@ function workForm(S, A) {
         A.rerender();
       });
     } })),
-    f.saveHow === "failed" ? noteOf("bad", "This browser didn't save the file. Try again.") : f.saveHow === "cancelled" && !saved ? noteOf("dim", "You cancelled the save.") : f.saveHow === "started" && !saved ? noteOf("dim", "Your browser is saving it. Tick the box once you have the file.") : null,
-    h("label.check.mt12", h("input", { type: "checkbox", checked: f.tickOf === manifest || f.savedOf === manifest, disabled: busy, onchange: (ev) => { f.tickOf = ev.target.checked ? manifest : null; A.rerender(); } }), "I saved the description file. Without it, nobody can show this work's title."),
-    saved ? null : noteOf("bad", "Save the description file before you sign.")) : null;
+    f.saveHow === "failed" ? noteOf("bad", tr("This browser didn't save the file. Try again.")) : f.saveHow === "cancelled" && !saved ? noteOf("dim", tr("You cancelled the save.")) : f.saveHow === "started" && !saved ? noteOf("dim", tr("Your browser is saving it. Tick the box once you have the file.")) : null,
+    h("label.check.mt12", h("input", { type: "checkbox", checked: f.tickOf === manifest || f.savedOf === manifest, disabled: busy, onchange: (ev) => { f.tickOf = ev.target.checked ? manifest : null; A.rerender(); } }), tr("I saved the description file. Without it, nobody can show this work's title.")),
+    saved ? null : noteOf("bad", tr("Save the description file before you sign."))) : null;
   const n = creators.length;
   return {
     ok: !!ready && saved, draftable: !!ready, fields: [fields, save], payer: mine, extra: fee, op: "WORK_CREATE",
@@ -1261,7 +1262,7 @@ function workPick(S, A, on, mine, fits, none) {
   const F = flow(S), f = F.form;
   if (on && on.work) return { w: workOf(S, A, on.work), pick: null };
   const list = worksOf(S, A, mine);
-  if (list === undefined) return { w: undefined, pick: noteOf("dim", "Reading your identity's works…") };
+  if (list === undefined) return { w: undefined, pick: noteOf("dim", tr("Reading your identity's works…")) };
   if (!Array.isArray(list)) return { w: "?", pick: noteOf("bad", DIDNT) };
   const rows = list.filter(fits);
   if (!rows.length) return { w: null, pick: noteOf("dim", none) };
@@ -1270,8 +1271,8 @@ function workPick(S, A, on, mine, fits, none) {
   return { w, pick: pick(S, A, f, "work", "Work", rows.map((r) => [lc(r.workId), upFirst(workLabel(S, A, r))]), () => { f.classIndex = ""; }) };
 }
 // The work's facts above a form.
-const workFacts = (S, A, w) => h("dl.kv", h("dt", "Work"), h("dd", h("a", { href: workPath(w.workId), "data-nav": "" }, upFirst(workLabel(S, A, w)))),
-  h("dt", "Kinds of units"), h("dd", (w.classes || []).length ? (w.classes || []).map(classLabel).join("; ") : "None yet"));
+const workFacts = (S, A, w) => h("dl.kv", h("dt", tr("Work")), h("dd", h("a", { href: workPath(w.workId), "data-nav": "" }, upFirst(workLabel(S, A, w)))),
+  h("dt", tr("Kinds of units")), h("dd", (w.classes || []).length ? (w.classes || []).map(classLabel).join("; ") : tr("None yet")));
 
 // Add a kind of unit: what it is, how many, numbered or counted, and a
 // royalty on resales.
@@ -1281,7 +1282,7 @@ function classForm(S, A, on) {
   if (!id.mine) return id.form;
   const mine = id.mine, terms = termsOf(opsOf(S, A));
   const { w, pick: picker } = workPick(S, A, on, mine, (r) => (r.status === "DRAFT" ? same(r.maker, mine) : true), "Your identity has no work it can add a kind of unit to. Propose a work first.");
-  if (w === undefined || w === null || w === "?") return closed(card(picker, w === undefined && !picker ? noteOf("dim", "Reading the work…") : w === null && !picker ? noteOf("bad", "No work with this ID is on the chain.") : w === "?" ? noteOf("bad", DIDNT) : null));
+  if (w === undefined || w === null || w === "?") return closed(card(picker, w === undefined && !picker ? noteOf("dim", tr("Reading the work…")) : w === null && !picker ? noteOf("bad", tr("No work with this ID is on the chain.")) : w === "?" ? noteOf("bad", DIDNT) : null));
   const why = classWhy(w, mine, { now, most: terms.maxWorkClasses });
   if (why) return closed(card(picker, workFacts(S, A, w), noteOf("bad", why)));
   if (f.role == null) Object.assign(f, { role: w.hasOriginal ? String(ROLE.EDITION) : String(ROLE.ORIGINAL), numbering: String(NUMBERING.NUMBERED), resale: String(RESALE.NONE) });
@@ -1307,18 +1308,18 @@ function classForm(S, A, on) {
     r === ROLE.ORIGINAL ? "The original (one of one)" : ROLE_WORDS[r],
     r === ROLE.ORIGINAL && w.hasOriginal ? "This work has its original already." : r === ROLE.OPEN ? OPEN_REASONS.openEdition : null]);
   const fields = card(picker, workFacts(S, A, w),
-    field("Kind", null, radios(S, A, f, "role", roleOptions)), noteOf("bad", P.role),
-    original ? noteOf("dim", "One numbered unit: the original. A work has one original at most.") : field("How many", h("span", "Fixed for good"), textIn(S, A, f, "cap", { numeric: true, placeholder: "100", label: "How many" }), noteOf("bad", f.cap ? P.cap : null)),
-    original ? null : field("Numbering", null, radios(S, A, f, "numbering", [[String(NUMBERING.NUMBERED), "Each unit has its own number"], [String(NUMBERING.POOLED), "Units are alike and counted"]])),
-    field("Royalty on resales", null, radios(S, A, f, "resale", [[String(RESALE.NONE), "None"], [String(RESALE.PRICE), "A share of each resale price"], [String(RESALE.GAIN), "A share of the seller's gain"]])),
-    resaleBase !== RESALE.NONE ? field("Share", h("span", "%"), textIn(S, A, f, "rate", { numeric: true, placeholder: "5", label: "Share" }), noteOf("bad", f.rate ? P.rate : null), noteOf("dim", "Paid to the work's resale split when units are resold on the market.")) : null);
+    field(tr("Kind"), null, radios(S, A, f, "role", roleOptions)), noteOf("bad", P.role),
+    original ? noteOf("dim", tr("One numbered unit: the original. A work has one original at most.")) : field(tr("How many"), h("span", tr("Fixed for good")), textIn(S, A, f, "cap", { numeric: true, placeholder: "100", label: tr("How many") }), noteOf("bad", f.cap ? P.cap : null)),
+    original ? null : field(tr("Numbering"), null, radios(S, A, f, "numbering", [[String(NUMBERING.NUMBERED), tr("Each unit has its own number")], [String(NUMBERING.POOLED), tr("Units are alike and counted")]])),
+    field(tr("Royalty on resales"), null, radios(S, A, f, "resale", [[String(RESALE.NONE), tr("None")], [String(RESALE.PRICE), tr("A share of each resale price")], [String(RESALE.GAIN), tr("A share of the seller's gain")]])),
+    resaleBase !== RESALE.NONE ? field(tr("Share"), h("span", "%"), textIn(S, A, f, "rate", { numeric: true, placeholder: "5", label: tr("Share") }), noteOf("bad", f.rate ? P.rate : null), noteOf("dim", tr("Paid to the work's resale split when units are resold on the market."))) : null);
   const kind = original ? "the original, one numbered unit" : `${ROLE_WORDS[role].toLowerCase()} of ${group(String(cap.n))} ${num === NUMBERING.NUMBERED ? "numbered" : "counted"} units`;
   const draft = w.status === "DRAFT";
   const royalty = resaleBase === RESALE.NONE ? "" : `, with ${percentText(rateBps)} of each resale ${resaleBase === RESALE.GAIN ? "gain" : "price"} to its resale split`;
   return {
     ok, fields, payer: mine, op: "CLASS_ADD",
-    warnings: ok ? ["A kind of unit can't be changed or removed once it's added.", draft && acceptedBits(w).some(Boolean) ? "Adding one asks every creator to accept the draft again." : null] : [],
-    what: ok ? `The work gets kind ${Number(w.classCount) + 1}: ${kind}${royalty}. Nothing is issued yet.${draft ? " Each creator accepts the work with its kinds of units as they stand then." : ""}` : null,
+    warnings: ok ? [tr("A kind of unit can't be changed or removed once it's added."), draft && acceptedBits(w).some(Boolean) ? tr("Adding one asks every creator to accept the draft again.") : null] : [],
+    what: ok ? tr`The work gets kind ${Number(w.classCount) + 1}: ${kind}${royalty}. Nothing is issued yet.${draft ? " Each creator accepts the work with its kinds of units as they stand then." : ""}` : null,
     spec: () => ({ op: "CLASS_ADD", principal: mine, signer: acct, body }),
     check: () => [["workId", lc(w.workId).slice(-4), `the work ${short(w.workId)}`, true], ["role", String(role), original ? "the original" : ROLE_WORDS[role]], ["cap", String(cap.n), `${group(String(cap.n))} units at most`],
       ["numbering", String(num), num === NUMBERING.NUMBERED ? "numbered" : "counted"], ["base", String(resaleBase), resaleBase === RESALE.NONE ? "no royalty" : resaleBase === RESALE.PRICE ? "a share of the price" : "a share of the gain"],
@@ -1334,7 +1335,7 @@ function acceptForm(S, A, on) {
   const mine = id.mine;
   const waiting = (r) => { if (r.status !== "DRAFT") return false; const i = (r.creators || []).findIndex((c) => same(c, mine)); return i >= 0 && !acceptedBits(r)[i]; };
   const { w, pick: picker } = workPick(S, A, on, mine, waiting, "No draft waits for your identity to accept it.");
-  if (w === undefined || w === null || w === "?") return closed(card(picker, w === undefined && !picker ? noteOf("dim", "Reading the work…") : w === null && !picker ? noteOf("bad", "No work with this ID is on the chain. A refused or expired draft is deleted.") : w === "?" ? noteOf("bad", DIDNT) : null));
+  if (w === undefined || w === null || w === "?") return closed(card(picker, w === undefined && !picker ? noteOf("dim", tr("Reading the work…")) : w === null && !picker ? noteOf("bad", tr("No work with this ID is on the chain. A refused or expired draft is deleted.")) : w === "?" ? noteOf("bad", DIDNT) : null));
   const why = acceptWhy(w, mine, { now });
   if (why) return closed(card(picker, workFacts(S, A, w), noteOf("bad", why)));
   const acc = acceptedBits(w), i = (w.creators || []).findIndex((c) => same(c, mine));
@@ -1351,32 +1352,32 @@ function acceptForm(S, A, on) {
   const checked = !!(C.manifest && C.manifest.ok);
   // what is accepted, in full: the creators, the kinds and their royalties, who is paid, the rights, the files
   const facts = h("dl.kv",
-    h("dt", "Creators"), h("dd", (w.creators || []).map((c, k) => `${idName(S, A, c)}${acc[k] ? " (accepted)" : ""}`).join(", ")),
-    h("dt", "Kinds of units"), h("dd", h("ul.list.tight", kinds.map((t) => h("li", t)))),
-    h("dt", "Rights"), h("dd", rightsWords(w.rights)),
-    h("dt", "First sale pays"), h("dd", split(w.primarySplit)),
-    h("dt", "Resale pays"), h("dd", split(w.resaleSplit)),
-    h("dt", "The original file"), h("dd", `${kept}. Fingerprint ${short(w.contentRoot)}.`),
-    h("dt", "Accept by"), h("dd", dateOf(w.expiresMs)));
+    h("dt", tr("Creators")), h("dd", (w.creators || []).map((c, k) => `${idName(S, A, c)}${acc[k] ? " (accepted)" : ""}`).join(", ")),
+    h("dt", tr("Kinds of units")), h("dd", h("ul.list.tight", kinds.map((t) => h("li", t)))),
+    h("dt", tr("Rights")), h("dd", rightsWords(w.rights)),
+    h("dt", tr("First sale pays")), h("dd", split(w.primarySplit)),
+    h("dt", tr("Resale pays")), h("dd", split(w.resaleSplit)),
+    h("dt", tr("The original file")), h("dd", `${kept}. Fingerprint ${short(w.contentRoot)}.`),
+    h("dt", tr("Accept by")), h("dd", dateOf(w.expiresMs)));
   const standing = already
     ? `Your identity accepted this draft. ${others === 0 ? "It opens when the last creator accepts." : `It opens once ${waitingOn.join(", ")} ${others === 1 ? "accepts" : "accept"}.`} You can still refuse it, which deletes it for every creator.`
     : `${acc.filter(Boolean).length} of ${acc.length} creators have accepted.${waitingOn.length ? ` Still to accept: ${waitingOn.join(", ")}.` : ""}`;
   // the tick holds for the terms it was given for: a kind, a split or the rights changing clears it
   const terms = acceptTerms(w);
   const seen = f.seenOf === terms;
-  const fields = [card(picker, h("p.small", h("a", { href: workPath(w.workId), "data-nav": "" }, upFirst(workLabel(S, A, w))), " names your identity as a creator. Accepting signs everything below, for good."), facts,
+  const fields = [card(picker, h("p.small", h("a", { href: workPath(w.workId), "data-nav": "" }, upFirst(workLabel(S, A, w))), tr(" names your identity as a creator. Accepting signs everything below, for good.")), facts,
     h("p.small", standing)),
   fileChecks(S, A, w),
-  card(field("Your answer", null, radios(S, A, f, "accept", [["yes", "Accept it as it stands", already ? "Your identity accepted it already." : null], ["no", "Refuse and delete this draft for every creator"]])),
-    yes ? h("label.check", h("input", { type: "checkbox", checked: seen, disabled: busy, onchange: (ev) => { f.seenOf = ev.target.checked ? terms : null; A.rerender(); } }), "I've read the kinds of units, the rights and who is paid, above.") : null)];
+  card(field(tr("Your answer"), null, radios(S, A, f, "accept", [["yes", tr("Accept it as it stands"), already ? tr("Your identity accepted it already.") : null], ["no", tr("Refuse and delete this draft for every creator")]])),
+    yes ? h("label.check", h("input", { type: "checkbox", checked: seen, disabled: busy, onchange: (ev) => { f.seenOf = ev.target.checked ? terms : null; A.rerender(); } }), tr("I've read the kinds of units, the rights and who is paid, above.")) : null)];
   const body = f.accept ? acceptBody(w, yes) : null;
   const ok = no || (yes && seen);
   return {
     ok, draftable: !!f.accept, fields, payer: mine, op: "CREATOR_ACCEPT",
-    warnings: yes && C.manifest && C.manifest.named ? ["The description file and the work disagree. Accepting signs the file as it is. Ask the maker before you accept."]
-      : yes && !checked ? ["You haven't checked the description file. Accepting signs its title and words as they are."] : no ? ["Refusing deletes the draft for every creator. Its maker can propose it again."] : [],
-    what: yes ? (others === 0 ? "Your identity accepts the work, and it opens: its units can be issued from then on." : `Your identity accepts the work as it stands. It opens once ${others === 1 ? "the other creator accepts" : `the other ${others} creators accept`}.`)
-      : no ? "The draft is deleted. Nothing of it stays, and no units of it can be issued." : null,
+    warnings: yes && C.manifest && C.manifest.named ? [tr("The description file and the work disagree. Accepting signs the file as it is. Ask the maker before you accept.")]
+      : yes && !checked ? [tr("You haven't checked the description file. Accepting signs its title and words as they are.")] : no ? [tr("Refusing deletes the draft for every creator. Its maker can propose it again.")] : [],
+    what: yes ? (others === 0 ? tr("Your identity accepts the work, and it opens: its units can be issued from then on.") : tr`Your identity accepts the work as it stands. It opens once ${others === 1 ? "the other creator accepts" : `the other ${others} creators accept`}.`)
+      : no ? tr("The draft is deleted. Nothing of it stays, and no units of it can be issued.") : null,
     spec: () => ({ op: "CREATOR_ACCEPT", principal: mine, signer: acct, body }),
     check: () => [["workId", lc(w.workId).slice(-4), `the work ${short(w.workId)}`, true], ["manifestHash", lc(w.manifestHash).slice(-4), "the draft's description file, as it stands", true],
       ["classCount", String(w.classCount), `its ${w.classCount === 1 ? "one kind" : `${w.classCount} kinds`} of units`], ["accept", yes ? "1" : "0", yes ? "accept" : "refuse and delete the draft"]],
@@ -1393,13 +1394,13 @@ function mintForm(S, A, on) {
   if (!id.mine) return id.form;
   const mine = id.mine, terms = termsOf(opsOf(S, A)), days = receiptDays(terms);
   const { w, pick: picker } = workPick(S, A, on, mine, (r) => r.status === "OPEN", "Your identity has no open work. A work opens once each creator accepts it.");
-  if (w === undefined || w === null || w === "?") return closed(card(picker, w === undefined && !picker ? noteOf("dim", "Reading the work…") : w === null && !picker ? noteOf("bad", "No work with this ID is on the chain.") : w === "?" ? noteOf("bad", DIDNT) : null));
+  if (w === undefined || w === null || w === "?") return closed(card(picker, w === undefined && !picker ? noteOf("dim", tr("Reading the work…")) : w === null && !picker ? noteOf("bad", tr("No work with this ID is on the chain.")) : w === "?" ? noteOf("bad", DIDNT) : null));
   const classes = (w.classes || []).filter((c) => left(c) > 0n);
   if (!classes.some((c) => String(c.classIndex) === String(f.classIndex))) f.classIndex = classes.length ? String(classes[0].classIndex) : "";
   const c = (w.classes || []).find((x) => String(x.classIndex) === String(f.classIndex)) || null;
   // who may, then which kind: one with units left to issue
   const auth = mintWhy(w, null, mine);
-  const why = auth !== NO_CLASS ? auth : !(w.classes || []).length ? NO_CLASS : !c ? "Every kind of unit of this work is fully issued. No more can be." : null;
+  const why = auth !== NO_CLASS ? auth : !(w.classes || []).length ? NO_CLASS : !c ? tr("Every kind of unit of this work is fully issued. No more can be.") : null;
   if (why) return closed(card(picker, workFacts(S, A, w), noteOf("bad", why)));
   if (!f.to) f.to = [{ to: acct, n: "1" }];
   const most = Math.min(MAX_MINT_UNITS, Number(terms.maxMintUnits) || MAX_MINT_UNITS);
@@ -1419,17 +1420,17 @@ function mintForm(S, A, on) {
   const body = ok ? mintBody(w.workId, c.classIndex, entries) : null;
   const fields = card(picker, workFacts(S, A, w),
     pick(S, A, f, "classIndex", "Kind of unit", classes.map((x) => [String(x.classIndex), `Kind ${x.classIndex}: ${classLabel(x)}, ${group(left(x).toString())} left`])),
-    field("To", h("span", numbered(c) ? "Numbered units each" : "Units each"), h("div", f.to.map((r, i) => h("div.nftrow",
-      textIn(S, A, r, "to", { addr: true, placeholder: "0x…", label: "Wallet" }), textIn(S, A, r, "n", { numeric: true, placeholder: "1", label: "How many" }),
-      f.to.length > 1 ? btn("Remove", { cls: "btn-quiet btn-sm", disabled: busy, on: () => { f.to.splice(i, 1); A.rerender(); } }) : null,
+    field("To", h("span", numbered(c) ? tr("Numbered units each") : tr("Units each")), h("div", f.to.map((r, i) => h("div.nftrow",
+      textIn(S, A, r, "to", { addr: true, placeholder: "0x…", label: tr("Wallet") }), textIn(S, A, r, "n", { numeric: true, placeholder: "1", label: tr("How many") }),
+      f.to.length > 1 ? btn(tr("Remove"), { cls: "btn-quiet btn-sm", disabled: busy, on: () => { f.to.splice(i, 1); A.rerender(); } }) : null,
       r.to || r.n ? noteOf("bad", entries[i].problem) : null,
       entries[i].held ? noteOf("dim", heldLine(entries[i].to, days, "this wallet", backOn(S, terms))) : null)),
-    f.to.length < maxRows ? btn("Add a wallet", { cls: "btn-quiet btn-sm", disabled: busy, on: () => { f.to.push({ to: "", n: "1" }); A.rerender(); } }) : null), noteOf("bad", P.sum)));
+    f.to.length < maxRows ? btn(tr("Add a wallet"), { cls: "btn-quiet btn-sm", disabled: busy, on: () => { f.to.push({ to: "", n: "1" }); A.rerender(); } }) : null), noteOf("bad", P.sum)));
   const unitWord = numbered(c) ? "numbered unit" : "unit", unitsWord = numbered(c) ? "numbered units" : "units";
   const toWords = ok ? entries.map((e) => `${group(e.n.toString())} to ${same(e.to, acct) ? "this wallet" : short(e.to)}`).join(", ") : "";
   return {
     ok, fields, payer: mine, op: "NFT_MINT",
-    warnings: ok && entries.some((e) => e.held) ? [`Units issued to a wallet that has never signed wait for it to claim them. They come back to this wallet after ${dayCount(days)} if not claimed.`] : [],
+    warnings: ok && entries.some((e) => e.held) ? [tr`Units issued to a wallet that has never signed wait for it to claim them. They come back to this wallet after ${dayCount(days)} if not claimed.`] : [],
     what: ok ? `${count(sum, unitWord, unitsWord)} of kind ${c.classIndex}, ${classLabel(c).toLowerCase()}, ${sum === 1n ? "is" : "are"} issued: ${toWords}. ${group((left(c) - sum).toString())} ${left(c) - sum === 1n ? "is" : "are"} left to issue after this.` : null,
     spec: () => ({ op: "NFT_MINT", principal: mine, signer: acct, body }),
     check: () => [["workId", lc(w.workId).slice(-4), `the work ${short(w.workId)}`, true], ["classIndex", String(c.classIndex), `kind ${c.classIndex}: ${classLabel(c)}`],
@@ -1446,19 +1447,19 @@ function holderForm(S, A, on, verb) {
   const list = holdingsOf(S, A, acct);
   const bal = balanceOf(S, A, acct);
   const broke = digits(bal) && BigInt(bal) === 0n ? `The fee is paid in ${curOf(S)} from this wallet, and it holds none. Send it a little from another wallet first.` : null;
-  if (list === undefined) return closed(card(noteOf("dim", "Reading what this wallet holds…")));
+  if (list === undefined) return closed(card(noteOf("dim", tr("Reading what this wallet holds…"))));
   if (!Array.isArray(list)) return closed(card(noteOf("bad", DIDNT)));
   const rows = list.filter((r) => (!on || !on.work || same(r.workId, on.work)) && (big(r.quantity) || 0n) > (big(r.locked) || 0n));
-  if (!rows.length) return closed(card(noteOf("dim", on && on.work ? "This wallet holds no units of this work it can move." : "This wallet holds no NFT it can move.")));
+  if (!rows.length) return closed(card(noteOf("dim", on && on.work ? tr("This wallet holds no units of this work it can move.") : tr("This wallet holds no NFT it can move."))));
   const keyOf = (r) => `${lc(r.workId)}:${r.classIndex}`;
   if (!rows.some((r) => keyOf(r) === f.holding)) f.holding = keyOf(rows[0]);
   const hd = rows.find((r) => keyOf(r) === f.holding);
   const w = workOf(S, A, hd.workId);
   const shown = rows.slice(0, LIST_FIRST).concat(rows.slice(LIST_FIRST).filter((r) => keyOf(r) === f.holding));
-  const cut = rows.length > LIST_FIRST ? noteOf("dim", `${LIST_FIRST} of ${rows.length} shown. Open a work's page to ${verb} the others.`) : null;
+  const cut = rows.length > LIST_FIRST ? noteOf("dim", tr`${LIST_FIRST} of ${rows.length} shown. Open a work's page to ${verb} the others.`) : null;
   const picker = pick(S, A, f, "holding", "NFT", shown.map((r) => [keyOf(r), `${upFirst(workLabelOf(S, A, r.workId))}, kind ${r.classIndex}: ${count(r.quantity, "unit", "units")}`]), () => { f.serial = ""; f.quantity = ""; });
-  if (w === undefined) return closed(card(picker, noteOf("dim", "Reading the work…")));
-  if (!w || w === "?") return closed(card(picker, noteOf("bad", w === null ? "No work with this ID is on the chain." : DIDNT)));
+  if (w === undefined) return closed(card(picker, noteOf("dim", tr("Reading the work…"))));
+  if (!w || w === "?") return closed(card(picker, noteOf("bad", w === null ? tr("No work with this ID is on the chain.") : DIDNT)));
   // a retired work's units can only be burned (rule N-X)
   if (w.retired && verb === "send") return closed(card(picker, noteOf("bad", RETIRED)));
   const c = (w.classes || []).find((x) => Number(x.classIndex) === Number(hd.classIndex)) || {};
@@ -1467,10 +1468,10 @@ function holderForm(S, A, on, verb) {
   const free = (big(hd.quantity) || 0n) - (big(hd.locked) || 0n);
   if (hd.numbered) {
     const units = unitsOf(S, A, acct, hd.workId, hd.classIndex);
-    if (units === undefined) return closed(card(picker, noteOf("dim", "Reading this wallet's units…")));
+    if (units === undefined) return closed(card(picker, noteOf("dim", tr("Reading this wallet's units…"))));
     if (!Array.isArray(units)) return closed(card(picker, noteOf("bad", DIDNT)));
     const movable = units.filter((u) => u.status === "HELD" && !u.lockRef);
-    if (!movable.length) return closed(card(picker, noteOf("dim", "Each of this wallet's units of this kind is listed for sale, so none can move now.")));
+    if (!movable.length) return closed(card(picker, noteOf("dim", tr("Each of this wallet's units of this kind is listed for sale, so none can move now."))));
     if (!movable.some((u) => String(u.serial) === String(f.serial))) f.serial = String(movable[0].serial);
     unitPick = pick(S, A, f, "serial", "Unit", movable.map((u) => [String(u.serial), `#${u.serial}${digits(String(c.cap)) ? ` of ${group(String(c.cap))}` : ""}`]));
     serial = BigInt(f.serial); quantity = 1n;
@@ -1491,14 +1492,14 @@ function holderForm(S, A, on, verb) {
   const ok = !Object.keys(P).length;
   const held = verb === "send" && ok && signed === false;
   const fields = card(picker, cut, h("p.small", h("a", { href: workPath(w.workId), "data-nav": "" }, upFirst(workLabel(S, A, w))), `, kind ${hd.classIndex}: ${classLabel(c)}.`), w.retired ? noteOf("dim", RETIRED) : null, noteOf("bad", broke), unitPick,
-    hd.numbered ? null : field("How many", h("span", `Up to ${group(free.toString())}`), textIn(S, A, f, "quantity", { numeric: true, placeholder: "1", label: "How many" }), noteOf("bad", f.quantity ? P.quantity : null)),
+    hd.numbered ? null : field(tr("How many"), h("span", `Up to ${group(free.toString())}`), textIn(S, A, f, "quantity", { numeric: true, placeholder: "1", label: tr("How many") }), noteOf("bad", f.quantity ? P.quantity : null)),
     verb === "send" ? field("To", null, textIn(S, A, f, "to", { addr: true, placeholder: "0x…", label: "To" }), noteOf("bad", f.to ? P.to : null), held ? noteOf("dim", heldLine(to, days, "you", backOn(S, terms))) : null) : null);
   const what = hd.numbered ? `Unit #${serial}` : count(quantity, "unit", "units");
   const keeps = hd.numbered ? "" : ` This wallet keeps ${count(free - quantity, "unit", "units")} of this kind.`;
   return {
     ok, fields, payer: acct, op: verb === "burn" ? "NFT_BURN" : "NFT_TRANSFER",
-    warnings: ok ? [verb === "burn" ? "Nobody can get it back, you included." : held ? `Held until they claim it; it comes back to you after ${dayCount(days)}.` : "Check the address. A send can't be undone."] : [],
-    what: ok ? (verb === "burn" ? `${what} of this work ${quantity === 1n ? "is" : "are"} destroyed for good.${keeps}` : held ? `${what} of this work ${quantity === 1n ? "is" : "are"} held for ${short(to)} until they claim ${quantity === 1n ? "it" : "them"}. If they don't within ${dayCount(days)}, ${quantity === 1n ? "it comes" : "they come"} back to this wallet on or soon after ${dayWords(backOn(S, terms))}.${keeps}` : `${what} of this work ${quantity === 1n ? "goes" : "go"} to ${short(to)} at once.${keeps}`) : null,
+    warnings: ok ? [verb === "burn" ? tr("Nobody can get it back, you included.") : held ? tr`Held until they claim it; it comes back to you after ${dayCount(days)}.` : tr("Check the address. A send can't be undone.")] : [],
+    what: ok ? (verb === "burn" ? tr`${what} of this work ${quantity === 1n ? "is" : "are"} destroyed for good.${keeps}` : held ? `${what} of this work ${quantity === 1n ? "is" : "are"} held for ${short(to)} until they claim ${quantity === 1n ? "it" : "them"}. If they don't within ${dayCount(days)}, ${quantity === 1n ? "it comes" : "they come"} back to this wallet on or soon after ${dayWords(backOn(S, terms))}.${keeps}` : tr`${what} of this work ${quantity === 1n ? "goes" : "go"} to ${short(to)} at once.${keeps}`) : null,
     spec: () => ({ op: verb === "burn" ? "NFT_BURN" : "NFT_TRANSFER", principal: null, signer: acct, body: verb === "burn" ? burnBody(hd.workId, hd.classIndex, serial, quantity) : sendBody(hd.workId, hd.classIndex, serial, quantity, to) }),
     check: () => [["workId", lc(hd.workId).slice(-4), `the work ${short(hd.workId)}`, true], ["classIndex", String(hd.classIndex), `kind ${hd.classIndex}`],
       ["serial", serial.toString(), hd.numbered ? `unit #${serial}` : "counted units"], ["quantity", quantity.toString(), count(quantity, "unit", "units")],
@@ -1510,10 +1511,10 @@ function holderForm(S, A, on, verb) {
 function claimForm(S, A, on) {
   const F = flow(S), f = F.form, acct = lc(F.account), cur = curOf(S), now = nodeNow(S);
   const list = waitingFor(S, A, acct);
-  if (list === undefined) return closed(card(noteOf("dim", "Reading what waits for this wallet…")));
+  if (list === undefined) return closed(card(noteOf("dim", tr("Reading what waits for this wallet…"))));
   if (!Array.isArray(list)) return closed(card(noteOf("bad", DIDNT)));
   const rows = on && on.receipt ? list.filter((r) => same(r.receiptId, on.receipt)) : list;
-  if (!rows.length) return closed(card(noteOf("dim", on && on.receipt ? "Nothing waits for this wallet under that claim. It was claimed or went back, or it's for another wallet." : "Nothing waits for this wallet to claim.")));
+  if (!rows.length) return closed(card(noteOf("dim", on && on.receipt ? tr("Nothing waits for this wallet under that claim. It was claimed or went back, or it's for another wallet.") : tr("Nothing waits for this wallet to claim."))));
   if (!rows.some((r) => same(r.receiptId, f.receipt))) f.receipt = lc(rows[0].receiptId);
   const r = rows.find((x) => same(x.receiptId, f.receipt));
   const picker = rows.length > 1 ? pick(S, A, f, "receipt", "What to claim", rows.map((x) => [lc(x.receiptId), `${unitsWords(x)} of ${workLabelOf(S, A, x.workId)}, from ${short(x.sender)}`])) : null;
@@ -1521,13 +1522,13 @@ function claimForm(S, A, on) {
   const bal = balanceOf(S, A, acct);
   const none = digits(bal) && BigInt(bal) === 0n;
   const fields = card(picker, h("p.small", receiptWords(S, A, r)),
-    none ? noteOf("bad", `Claiming needs a little ${cur} in this wallet to pay its fee, and it holds none. Ask the sender, or anyone you know on the chain, to send it some first.`) : noteOf("dim", `Claiming needs a little ${cur} in this wallet to pay its fee.`));
-  if (ended) return closed(card(fields, noteOf("bad", `The time to claim these ran out on ${dateOf(r.expiresMs)}. They go back to ${short(r.sender)}.`)));
+    none ? noteOf("bad", tr`Claiming needs a little ${cur} in this wallet to pay its fee, and it holds none. Ask the sender, or anyone you know on the chain, to send it some first.`) : noteOf("dim", tr`Claiming needs a little ${cur} in this wallet to pay its fee.`));
+  if (ended) return closed(card(fields, noteOf("bad", tr`The time to claim these ran out on ${dateOf(r.expiresMs)}. They go back to ${short(r.sender)}.`)));
   const wr = workOf(S, A, r.workId);
   if (wr && typeof wr === "object" && wr.retired) return closed(card(fields, noteOf("bad", CLAIM_RETIRED)));
   return {
     ok: true, fields, payer: acct, op: "RECEIPT_ACCEPT", warnings: [],
-    what: `${unitsWords(r)} of ${workLabelOf(S, A, r.workId)} ${BigInt(r.quantity) === 1n ? "comes" : "come"} to this wallet. From then on it can send ${BigInt(r.quantity) === 1n ? "it" : "them"} like any other.`,
+    what: tr`${unitsWords(r)} of ${workLabelOf(S, A, r.workId)} ${BigInt(r.quantity) === 1n ? "comes" : "come"} to this wallet. From then on it can send ${BigInt(r.quantity) === 1n ? "it" : "them"} like any other.`,
     spec: () => ({ op: "RECEIPT_ACCEPT", principal: null, signer: acct, body: claimBody(r.receiptId) }),
     check: () => [["receiptId", lc(r.receiptId).slice(-4), "what waits for this wallet", true], ["fee", "0", "no fee to the sender"]],
   };
@@ -1562,8 +1563,8 @@ function preDraft(S, A, req, form) {
 function feeLine(S, A, form) {
   const F = flow(S), cur = curOf(S);
   const pre = F.pre;
-  if (!pre || pre.state === "wait") return { node: h("p.idfee", "Fee: working it out…"), short: true };
-  if (pre.state === "fail") return { node: h("div.fnote.bad", icon("alert", "g"), h("span", pre.why || "This validator couldn't work out the fee. Nothing was signed.")), short: true };
+  if (!pre || pre.state === "wait") return { node: h("p.idfee", tr("Fee: working it out…")), short: true };
+  if (pre.state === "fail") return { node: h("div.fnote.bad", icon("alert", "g"), h("span", pre.why || tr("This validator couldn't work out the fee. Nothing was signed."))), short: true };
   const about = pre.worst || pre.maxFee;
   const acct = lc(F.account);
   const fp = pre.feePayer || { kind: "wallet", account: acct };
@@ -1575,15 +1576,15 @@ function feeLine(S, A, form) {
   const reading = payerBal === undefined || walletBal === undefined;
   let short_ = false, why = null;
   if (byId) {
-    if (digits(payerBal) && BigInt(payerBal) < reserve) { short_ = true; why = `Your identity has ${amount(payerBal)} ${cur} left, less than the fee.`; }
-    if (extra > 0n && digits(walletBal) && BigInt(walletBal) < extra) { short_ = true; why = `This wallet holds ${amount(walletBal)} ${cur}, less than this costs. Send it a little ${cur} from another wallet.`; }
-  } else if (digits(payerBal) && BigInt(payerBal) < reserve + extra) { short_ = true; why = `${same(fp.account, acct) ? "This wallet" : short(fp.account)} holds ${amount(payerBal)} ${cur}, less than this needs. Send it a little ${cur} from another wallet.`; }
+    if (digits(payerBal) && BigInt(payerBal) < reserve) { short_ = true; why = tr`Your identity has ${amount(payerBal)} ${cur} left, less than the fee.`; }
+    if (extra > 0n && digits(walletBal) && BigInt(walletBal) < extra) { short_ = true; why = tr`This wallet holds ${amount(walletBal)} ${cur}, less than this costs. Send it a little ${cur} from another wallet.`; }
+  } else if (digits(payerBal) && BigInt(payerBal) < reserve + extra) { short_ = true; why = tr`${same(fp.account, acct) ? "This wallet" : short(fp.account)} holds ${amount(payerBal)} ${cur}, less than this needs. Send it a little ${cur} from another wallet.`; }
   const bal = byId ? null : payerBal;
-  const head = `Fee: about ${feeAmount(about)} ${cur}, at most ${feeAmount(pre.maxFee, true)}.`;
+  const head = tr`Fee: about ${feeAmount(about)} ${cur}, at most ${feeAmount(pre.maxFee, true)}.`;
   const held = digits(bal) ? ` (${amount(bal)} ${cur} in ${same(fp.account, acct) ? "this wallet" : "it"})` : "";
-  const line = byId ? h("p.idfee", `${head} Paid from what's left in your identity.`)
-    : same(fp.account, acct) ? h("p.idfee", `${head} Paid by this wallet${held}.`)
-    : h("p.idfee", `${head} Paid by wallet `, mono(fp.account), `${held}.`);
+  const line = byId ? h("p.idfee", tr`${head} Paid from what's left in your identity.`)
+    : same(fp.account, acct) ? h("p.idfee", tr`${head} Paid by this wallet${held}.`)
+    : h("p.idfee", tr`${head} Paid by wallet `, mono(fp.account), `${held}.`);
   const extraLine = form.feeWords ? h("p.idfee", form.feeWords) : null;
   if (!short_) return { node: h("div.idfeewrap", line, extraLine), short: reading };
   return { node: h("div.idfeewrap", line, extraLine, h("div.fnote.bad", icon("alert", "g"), h("span", why))), short: true };
@@ -1594,33 +1595,33 @@ function checkCard(S, lines) {
   const F = flow(S), name = (F.wallet && F.wallet.info.name) || "your wallet";
   const most = F.draft && F.draft.fee ? String(F.draft.fee.maxFee) : F.pre && F.pre.state === "ok" ? F.pre.maxFee : null;
   const all = [...lines, ...(most ? [["maxFee", most, "the most the fee can be, written with 18 decimal places"]] : [])];
-  return h("div.card.you.checkcard.idcheck", h("h3", `Check this in ${name}`),
-    h("p.small.idwallet", `${name} opens a Signature request from this page. Under Message, find these lines.`),
-    h("table.idchecktab", h("thead", h("tr", h("th", "Your wallet shows"), h("th", "Means"))),
+  return h("div.card.you.checkcard.idcheck", h("h3", tr`Check this in ${name}`),
+    h("p.small.idwallet", tr`${name} opens a Signature request from this page. Under Message, find these lines.`),
+    h("table.idchecktab", h("thead", h("tr", h("th", tr("Your wallet shows")), h("th", tr("Means")))),
       h("tbody", all.map(([k, v, meaning, ends]) => h("tr", h("td", h("span.idfield", k), v ? [" ", ends ? h("span.idends", "ends ", h("span.tail", v)) : h("span.tail", v)] : null), h("td", meaning || "–"))))));
 }
 function walletCard(S, form) {
   const F = flow(S), name = F.wallet.info.name || "Your wallet";
   return h("div.card.walletcard", h("div.wname", h("span.wl.mm.sm", (name || "?").slice(0, 1)), name), h("div.waddr", short(F.account)),
-    h(form.ok ? "div.wline" : "div.wline.dim", icon(form.ok ? "checkc" : "info", "g"), h("span", form.ok ? "This wallet signs." : "Fill in the form; Sign opens once it's complete.")));
+    h(form.ok ? "div.wline" : "div.wline.dim", icon(form.ok ? "checkc" : "info", "g"), h("span", form.ok ? tr("This wallet signs.") : tr("Fill in the form; Sign opens once it's complete."))));
 }
 function chooseWallet(S, A, back) {
   const F = flow(S), wallets = foundWallets();
-  return [wallets.length ? h("div.card", h("span.label", "Wallets in this browser"), h("div.wallets", wallets.map((w) => h("button.wallet", { type: "button", onclick: () => connect(S, A, w) },
-    h("span.wl.other", (w.info.name || "?").slice(0, 1).toUpperCase()), h("span", w.info.name || "Browser wallet", h("small", F.phase === "connecting" && F.wallet === w ? "Connecting…" : "found"))))))
-    : h("div.card.dashed", h("p.statehead", icon("info", "g"), "No wallet in this browser."), h("p.small.m0", "Use the browser where your wallet is, or one of the other ways.")),
+  return [wallets.length ? h("div.card", h("span.label", tr("Wallets in this browser")), h("div.wallets", wallets.map((w) => h("button.wallet", { type: "button", onclick: () => connect(S, A, w) },
+    h("span.wl.other", (w.info.name || "?").slice(0, 1).toUpperCase()), h("span", w.info.name || tr("Browser wallet"), h("small", F.phase === "connecting" && F.wallet === w ? tr("Connecting…") : "found"))))))
+    : h("div.card.dashed", h("p.statehead", icon("info", "g"), tr("No wallet in this browser.")), h("p.small.m0", tr("Use the browser where your wallet is, or one of the other ways."))),
   F.msg ? h("p.fielderr", icon("alert", "g"), F.msg) : null,
-  h("div.btns.mt20", btn("Cancel", { href: back || "/transactions", cls: "btn-quiet" }))];
+  h("div.btns.mt20", btn(tr("Cancel"), { href: back || "/transactions", cls: "btn-quiet" }))];
 }
 function otherWays(S, A) {
-  return h("div.card", h("span.label", "Other ways to sign"), h("ul.list.tight",
-    h("li", icon("globe", "g"), h("span", h("b", "Another browser on this computer. "), "Copy a one-time link, then paste it into the address bar of the browser with your wallet.", h("br"), linkButton(S, A, false, S.path))),
-    h("li", icon("key", "g"), h("span", h("b", "A hardware wallet. "), "Connect it through MetaMask or Rabby in your browser."))));
+  return h("div.card", h("span.label", tr("Other ways to sign")), h("ul.list.tight",
+    h("li", icon("globe", "g"), h("span", h("b", tr("Another browser on this computer. ")), tr("Copy a one-time link, then paste it into the address bar of the browser with your wallet."), h("br"), linkButton(S, A, false, S.path))),
+    h("li", icon("key", "g"), h("span", h("b", tr("A hardware wallet. ")), "Connect it through MetaMask or Rabby in your browser."))));
 }
 function appWindow(S, A, path) {
   const url = sessionLink(S, A, path);
-  return [h("div.btns", h("a", { class: "btn btn-primary", href: url || "#", target: url ? "_blank" : null, rel: "noopener noreferrer", "aria-disabled": url ? null : "true", onclick: (e) => { if (!url) { e.preventDefault(); A.flash("The link is on its way. Press again in a moment."); } } }, icon("globe", ""), h("span", "Sign in your browser"))),
-    h("p.cap.mt12", "This opens the step in your default browser, signed in. Your wallet signs there.")];
+  return [h("div.btns", h("a", { class: "btn btn-primary", href: url || "#", target: url ? "_blank" : null, rel: "noopener noreferrer", "aria-disabled": url ? null : "true", onclick: (e) => { if (!url) { e.preventDefault(); A.flash(tr("The link is on its way. Press again in a moment.")); } } }, icon("globe", ""), h("span", tr("Sign in your browser")))),
+    h("p.cap.mt12", tr("This opens the step in your default browser, signed in. Your wallet signs there."))];
 }
 async function connect(S, A, w) {
   const F = flow(S);
@@ -1635,7 +1636,7 @@ async function connect(S, A, w) {
     Object.assign(F, { account: acct, phase: "idle" });
   } catch (e) {
     if (F.req !== req) return;
-    Object.assign(F, { wallet: null, phase: "idle", msg: e && e.code === 4001 ? `You cancelled in ${w.info.name || "your wallet"}. Nothing was connected.` : `${w.info.name || "Your wallet"} didn't answer. Try again.` });
+    Object.assign(F, { wallet: null, phase: "idle", msg: e && e.code === 4001 ? tr`You cancelled in ${w.info.name || "your wallet"}. Nothing was connected.` : tr`${w.info.name || "Your wallet"} didn't answer. Try again.` });
   }
   A.rerender();
 }
@@ -1645,12 +1646,12 @@ function actionRow(S, A, form, fee, on) {
   const F = flow(S), name = F.wallet.info.name || "your wallet";
   const back = on && on.work ? workPath(on.work) : NFT_PATH;
   if (isBusy(F)) {
-    const words = F.phase === "signing" ? `Waiting for ${name}…` : F.phase === "drafting" ? "Getting it ready…" : F.phase === "connecting" ? "Connecting…" : "Sending…";
-    return h("div.card.tight.row.waitcard", { role: "status" }, icon("busy", "g you"), h("div.grow", h("b", words), h("p.small.dim.m0", F.phase === "signing" ? `Check the table, then sign in ${name}.` : "Nothing changes until you sign.")),
-      F.phase === "signing" ? btn("Cancel", { cls: "btn-ghost btn-sm", on: () => { F.req++; Object.assign(F, { phase: "idle", draft: null, signing: null }); A.rerender(); } }) : null);
+    const words = F.phase === "signing" ? tr`Waiting for ${name}…` : F.phase === "drafting" ? tr("Getting it ready…") : F.phase === "connecting" ? tr("Connecting…") : tr("Sending…");
+    return h("div.card.tight.row.waitcard", { role: "status" }, icon("busy", "g you"), h("div.grow", h("b", words), h("p.small.dim.m0", F.phase === "signing" ? tr`Check the table, then sign in ${name}.` : tr("Nothing changes until you sign."))),
+      F.phase === "signing" ? btn(tr("Cancel"), { cls: "btn-ghost btn-sm", on: () => { F.req++; Object.assign(F, { phase: "idle", draft: null, signing: null }); A.rerender(); } }) : null);
   }
   const ok = form.ok && !!fee && !fee.short && !!(F.pre && F.pre.state === "ok");
-  return h("div.signrow", h("div.btns", btn(`Sign with ${name}`, { on: () => start(S, A, form), disabled: !ok }), btn("Cancel", { href: back, cls: "btn-quiet" })), ok ? h("p.cap", "Nothing changes until you sign.") : null);
+  return h("div.signrow", h("div.btns", btn(tr`Sign with ${name}`, { on: () => start(S, A, form), disabled: !ok }), btn(tr("Cancel"), { href: back, cls: "btn-quiet" })), ok ? h("p.cap", tr("Nothing changes until you sign.")) : null);
 }
 // What a draft's answer reads again after a change: the work and the
 // lists it changed.
@@ -1680,12 +1681,12 @@ async function start(S, A, form) {
   const drafted = d && d.fee && digits(String(d.fee.maxFee)) ? String(d.fee.maxFee) : null;
   if (d && d.typedData && drafted && BigInt(drafted) > BigInt(shown)) {
     F.pre = { key: JSON.stringify(ask), state: "ok", maxFee: drafted, worst: d.fee.worst != null ? String(d.fee.worst) : null, feePayer: payerFrom(d) };
-    Object.assign(F, { phase: "idle", draft: null, signing: null, msg: `Fees went up while you filled this in. The fee can now be as much as ${feeAmount(drafted, true)} ${curOf(S)}. Check it, then sign again.` });
+    Object.assign(F, { phase: "idle", draft: null, signing: null, msg: tr`Fees went up while you filled this in. The fee can now be as much as ${feeAmount(drafted, true)} ${curOf(S)}. Check it, then sign again.` });
     return A.rerender();
   }
   const problems = d && d.typedData ? checkNftDraft(d.typedData, { op: spec.op, body: spec.body, principal: spec.principal, signer: lc(F.account), networkId: S.chain && S.chain.network_id, txId: d.txId, shownFee: shown, draftFee: drafted, now: nodeNow(S), mainnet: !!(S.session && S.session.network === "mainnet") }) : ["it isn't a draft"];
   if (problems.length) {
-    Object.assign(F, { phase: "idle", signing: null, msg: `This validator prepared a different change from the one you asked for, so it never reached ${name}: ${problems[0]}. Nothing was changed.` });
+    Object.assign(F, { phase: "idle", signing: null, msg: tr`This validator prepared a different change from the one you asked for, so it never reached ${name}: ${problems[0]}. Nothing was changed.` });
     return A.rerender();
   }
   F.draft = d;
@@ -1696,11 +1697,11 @@ async function start(S, A, form) {
     sig = normalizeSig(await F.wallet.provider.request({ method: "eth_signTypedData_v4", params: [F.account, JSON.stringify(d.typedData)] }));
   } catch (e) {
     if (F.req !== req) return;
-    Object.assign(F, { phase: "idle", draft: null, signing: null, msg: e && e.code === 4001 ? `You cancelled in ${name}. Nothing was changed.` : `${name} didn't sign. Nothing was changed.` });
+    Object.assign(F, { phase: "idle", draft: null, signing: null, msg: e && e.code === 4001 ? tr`You cancelled in ${name}. Nothing was changed.` : tr`${name} didn't sign. Nothing was changed.` });
     return A.rerender();
   }
   if (F.req !== req) return;
-  if (!sig) { Object.assign(F, { phase: "idle", draft: null, signing: null, msg: `${name} gave a signature the chain can't use. Nothing was changed.` }); return A.rerender(); }
+  if (!sig) { Object.assign(F, { phase: "idle", draft: null, signing: null, msg: tr`${name} gave a signature the chain can't use. Nothing was changed.` }); return A.rerender(); }
   F.phase = "sending";
   A.rerender();
   try {
@@ -1747,7 +1748,7 @@ export const HOME_ENTRY = { route: NFT_PATH, glyph: "board", name: "Your NFTs", 
 export function txEntries(S, o = {}) {
   const entries = ENTRIES.filter((e) => hasNftScreen(e.route) && !(e.needsId && o.identity === null))
     .map(({ route, glyph, name, line, op }) => ({ route, glyph, name, line, op, start: resetNftFlow }));
-  return entries.length ? { key: "assets", label: "Assets and NFTs", entries } : null;
+  return entries.length ? { key: "assets", label: tr("Assets and NFTs"), entries } : null;
 }
 
 // The wallet the Transactions page asks about: the one the NFT screens are
@@ -1776,7 +1777,7 @@ export function txWaiting(S, reads = {}) {
   const now = nodeNow(S);
   const n = list.filter((x) => x && typeof x === "object" && !(Number(x.expiresMs) > 0 && Number(x.expiresMs) <= now)).length;
   if (n === 0) return [];
-  return [{ key: "claim", count: n, words: n === 1 ? "An NFT sent to you waits for you to claim it" : "NFTs sent to you wait for you to claim them", route: CLAIM_PATH }];
+  return [{ key: "claim", count: n, words: n === 1 ? tr("An NFT sent to you waits for you to claim it") : tr("NFTs sent to you wait for you to claim them"), route: CLAIM_PATH }];
 }
 
 // The records (txRecords): the 6529 NFT's record sentences, moved from
@@ -1890,7 +1891,7 @@ const plain = (label, did, ask) => ({ label, did: () => [did], ask: () => [ask] 
 const workLink = (t) => {
   const o = opOf(t);
   const w = contentWork(o);
-  return w ? { label: "Work", href: workPath(w), words: "Open this work" } : null;
+  return w ? { label: tr("Work"), href: workPath(w), words: tr("Open this work") } : null;
 };
 export const txRecords = {
   "0x1405": plain("New collection", "made a collection", "make a collection"),

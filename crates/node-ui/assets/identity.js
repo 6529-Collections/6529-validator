@@ -1,3 +1,4 @@
+import { tr } from "./language.js";
 // Identity (rc.27): this validator's identity on the 6529 chain, its
 // wallets as one group, its handle and level, its REP and NIC, and its
 // delegations; and the changes its wallets sign in the browser, as Send's
@@ -139,14 +140,14 @@ const CASE_WRONG = "One letter's case is wrong. Check the address where you copi
 export function addressProblem(raw) {
   const a = String(raw == null ? "" : raw).trim();
   if (!a) return null;
-  if (!isAddress(a)) return "An address is 0x and 40 characters, digits and a to f.";
+  if (!isAddress(a)) return tr("An address is 0x and 40 characters, digits and a to f.");
   if (!checksumOk(a)) return CASE_WRONG;
   return null;
 }
 // An address typed with capitals, once it checks out: its lowercase form,
 // the one the chain keeps and this page compares. Null otherwise.
 export const lowerForm = (raw) => { const a = String(raw == null ? "" : raw).trim(); return isAddress(a) && checksumOk(a) && a !== a.toLowerCase() ? a.toLowerCase() : null; };
-const lowerNote = (raw) => { const l = lowerForm(raw); return l ? h("div.fnote.dim", icon("info", "g"), h("span", "Your wallet shows it in lowercase: ", h("span.mono", l))) : null; };
+const lowerNote = (raw) => { const l = lowerForm(raw); return l ? h("div.fnote.dim", icon("info", "g"), h("span", tr("Your wallet shows it in lowercase: "), h("span.mono", l))) : null; };
 const sec = (ms) => Math.floor(Number(ms) / 1000);
 // A whole number written with its thousands, sign kept: REP and NIC sums.
 export function whole(x) {
@@ -235,22 +236,22 @@ export function checkIdentityDraft(typed, o) {
   if (d.name !== "6529 Network" || d.version !== "1") p.push("its domain isn't the 6529 Network's");
   if (!o.networkId || !same(d.salt, o.networkId)) p.push("its domain is for another network");
   if (o.mainnet && !same(o.networkId, MAINNET_NETWORK_ID)) p.push("this validator names another network than the main one");
-  if (typed.primaryType !== spec.primary) p.push(`it is a ${JSON.stringify(typed.primaryType)}, not a ${spec.primary}`);
+  if (typed.primaryType !== spec.primary) p.push(tr`it is a ${JSON.stringify(typed.primaryType)}, not a ${spec.primary}`);
   const t = typed.types || {};
   const bodyName = `${spec.primary}Body`;
   if (!sameFields(t.EIP712Domain, DOMAIN_TYPE)) p.push("its EIP712Domain type isn't the chain's");
-  if (!sameFields(t[spec.primary], [["header", "TxHeader"], ["body", bodyName]])) p.push(`its ${spec.primary} type isn't the chain's`);
+  if (!sameFields(t[spec.primary], [["header", "TxHeader"], ["body", bodyName]])) p.push(tr`its ${spec.primary} type isn't the chain's`);
   if (!sameFields(t.TxHeader, TX_HEADER)) p.push("its TxHeader type isn't the chain's");
-  if (!sameFields(t[bodyName], spec.body)) p.push(`its ${bodyName} type isn't the chain's`);
+  if (!sameFields(t[bodyName], spec.body)) p.push(tr`its ${bodyName} type isn't the chain's`);
   const own = { ...(spec.types || {}), ...(spec.structs || {}) };
-  for (const [name, fields] of Object.entries(own)) if (!sameFields(t[name], fields)) p.push(`its ${name} type isn't the chain's`);
+  for (const [name, fields] of Object.entries(own)) if (!sameFields(t[name], fields)) p.push(tr`its ${name} type isn't the chain's`);
   const extra = Object.keys(t).filter((k) => !["EIP712Domain", spec.primary, "TxHeader", bodyName, ...Object.keys(own)].includes(k));
-  if (extra.length) p.push(`it defines other types: ${extra.join(", ")}`);
+  if (extra.length) p.push(tr`it defines other types: ${extra.join(", ")}`);
   const m = typed.message || {}, hd = m.header || {}, b = m.body || {};
   if (strayFields(m, [["header"], ["body"]]) || strayFields(hd, TX_HEADER) || strayFields(b, spec.body)) p.push("it carries fields its types don't name");
   for (const [n, ty] of spec.body) {
     const got = canon(ty, b[n], own), want = canon(ty, (o.body || {})[n], own);
-    if (got === null || got !== want) { p.push(`its ${n} isn't the one you chose`); break; }
+    if (got === null || got !== want) { p.push(tr`its ${n} isn't the one you chose`); break; }
   }
   if (!same(hd.principal, o.principal || ZERO32)) p.push(o.principal ? "it is for another identity" : "it is for an identity, not this wallet");
   if (Number(hd.keyType) !== 1 || !isAddress(o.signer) || !same(hd.keyId, addressWord(o.signer))) p.push("its signer isn't the connected wallet");
@@ -359,10 +360,10 @@ export const CATEGORY_RULE = "Letters, digits, spaces and & ' . - _ , ! ? ( ), u
 // thousands commas allowed. { value } (a BigInt) or { problem }.
 export function parseRating(text) {
   const t = String(text == null ? "" : text).trim().replace(/^[−–]/, "-");
-  if (!t) return { problem: "Enter a number." };
-  if (!/^[+-]?(\d+|\d{1,3}(,\d{3})+)$/.test(t)) return { problem: "A whole number. Put a minus sign in front to give less than 0." };
+  if (!t) return { problem: tr("Enter a number.") };
+  if (!/^[+-]?(\d+|\d{1,3}(,\d{3})+)$/.test(t)) return { problem: tr("A whole number. Put a minus sign in front to give less than 0.") };
   const v = BigInt(t.replace(/,/g, ""));
-  if (v > MAX_VOTE_ABS || -v > MAX_VOTE_ABS) return { problem: `At most ${whole(MAX_VOTE_ABS)}, above or below 0.` };
+  if (v > MAX_VOTE_ABS || -v > MAX_VOTE_ABS) return { problem: tr`At most ${whole(MAX_VOTE_ABS)}, above or below 0.` };
   return { value: v };
 }
 // Whom the holder names: a handle (an @ in front is fine), a wallet, or an
@@ -375,8 +376,8 @@ export function targetOf(text) {
   if (/^0x[0-9a-fA-F]{40}$/.test(raw)) return checksumOk(raw) ? { kind: "wallet", key: raw.toLowerCase(), raw } : { problem: CASE_WRONG };
   const hd = raw.replace(/^@/, "").toLowerCase();
   if (isHandle(hd)) return { kind: "handle", key: hd, raw };
-  if (/^0x/i.test(raw)) return { problem: "An address is 0x and 40 characters, digits and a to f." };
-  return { problem: "A handle is 3 to 15 letters, digits or underscores." };
+  if (/^0x/i.test(raw)) return { problem: tr("An address is 0x and 40 characters, digits and a to f.") };
+  return { problem: tr("A handle is 3 to 15 letters, digits or underscores.") };
 }
 // What a rater gives in a matter, from its ratings as the node lists them:
 // { spent (the sum of their sizes, RaterBudget's spent), count, rows }.
@@ -408,7 +409,7 @@ export function ratingSentence(o) {
   const { name, nic, cat, value, old } = o;
   const word = nic ? "NIC" : "REP";
   const forCat = nic ? "" : ` for ${cat}`;
-  if (value === 0n) return `You take back the ${word} you gave ${name}${forCat}.`;
+  if (value === 0n) return tr`You take back the ${word} you gave ${name}${forCat}.`;
   return `You give ${name} ${signedWords(value)} ${word}${forCat}${old !== null && old !== 0n ? `, in place of ${signedWords(old)}` : ""}.`;
 }
 
@@ -437,7 +438,7 @@ const WORDS = {
   // rule version 8 (codes 0x2130 to 0x2132)
   HANDLE_TOO_SHORT: "Short handles open later.",
   HANDLE_CLAIM_WAIT: "One handle change per 30 days.",
-  HANDLE_TDH_LOW: "Handles need 1,000 TDH from wallets held 30 days.",
+  HANDLE_TDH_LOW: "You need 1,000 eligible TDH for a handle. A newly linked wallet counts after 30 daily TDH updates.",
   BAD_SIGNATURE: "A signature doesn't match its wallet.",
   NONCANONICAL_SIGNATURE: "A wallet gave a signature the chain can't use.",
   KEY_NOT_BOUND: "The signing wallet isn't part of this identity.",
@@ -481,21 +482,21 @@ export const TOO_LARGE_WORDS = "This change is too large for one transaction, so
 // The node's refusal as the page says it: its code's words, else its own.
 export function refusalWords(e, ctx = {}) {
   const err = e && e.data && e.data.error && typeof e.data.error === "object" ? e.data.error : null;
-  if (err && err.code === "not_admitted") return "The chain's rules don't run this change yet, so nothing was changed.";
+  if (err && err.code === "not_admitted") return tr("The chain's rules don't run this change yet, so nothing was changed.");
   const msg = err ? String(err.message || "") : "";
   const m = /^0x[0-9a-fA-F]{4} ([A-Z0-9_]+)/.exec(msg);
   // a merge's wallet whose own rules its key alone doesn't meet (0x2212):
   // that wallet, from the refused entry of the list as sent (ctx.rows)
   if (m && m[1] === "POLICY_ON_MEMBER" && ctx.op === "IDENTITY_MERGE") { const r = refusedRow(msg, ctx.rows); return mergeRuleWords(r && r.signer); }
   // 0x0217 by the field its detail names, in the Wallet page's words
-  if (m && m[1] === "OVER_DAILY_LIMIT") return `${dailyLimitWords(msg)} Nothing was changed.`;
+  if (m && m[1] === "OVER_DAILY_LIMIT") return tr`${dailyLimitWords(msg)} Nothing was changed.`;
   if (m && WORDS[m[1]]) return WORDS[m[1]];
-  if (e && e.status === 404) return "This validator doesn't read identities, so nothing was changed.";
-  if (e && (e.status === 503 || e.status === 504)) return "This validator didn't answer in time. Nothing was changed. Try again in a minute.";
-  if (m) return `The chain refused it (${m[1].toLowerCase().replace(/_/g, " ")}). Nothing was changed.`;
+  if (e && e.status === 404) return tr("This validator doesn't read identities, so nothing was changed.");
+  if (e && (e.status === 503 || e.status === 504)) return tr("This validator didn't answer in time. Nothing was changed. Try again in a minute.");
+  if (m) return tr`The chain refused it (${m[1].toLowerCase().replace(/_/g, " ")}). Nothing was changed.`;
   // the node's draft of one whose work passes what a transaction may reserve
   if (/can't be drafted\.?$/.test(msg)) return TOO_LARGE_WORDS;
-  return "This validator couldn't prepare the change. Nothing was changed. Try again in a moment.";
+  return tr("This validator couldn't prepare the change. Nothing was changed. Try again in a moment.");
 }
 // A failed result's words (GET tx's result.name), naming the wallet when
 // the change was about one.
@@ -506,7 +507,7 @@ export function resultWords(name, wallet) {
   if (name === "OVER_DAILY_LIMIT") return overLimitWords();
   const w = WORDS[name];
   if (w && wallet && /^That wallet /.test(w)) return w.replace(/^That wallet /, `${short(wallet)} `);
-  return w || (name ? `The chain refused it (${String(name).toLowerCase().replace(/_/g, " ")}).` : "The chain refused it.");
+  return w || (name ? tr`The chain refused it (${String(name).toLowerCase().replace(/_/g, " ")}).` : tr("The chain refused it."));
 }
 
 // ---------------------------------------------------------------- what the page reads
@@ -639,13 +640,17 @@ export const dayWords = (ms) => { const d = Math.floor(Number(ms) / 86400000); r
 // 1970" beside others' "No end"), as is NEVER. Any other value is a real
 // date in seconds, even one before 2020: an imported NFTDelegation record
 // carries an Ethereum-era expiry ("Ended Fri 14 Jul 2017").
-export function expiryWords(r) {
+export function hasNoExpiry(r) {
   const e = big(r.expiry);
   // an expiry of 0 never expires (chain-exec Delegation::expired_at), as
   // an imported record may carry
-  if (e === null || e === 0n || e >= BigInt(NEVER)) return "No end";
+  return e === null || e === 0n || e >= BigInt(NEVER);
+}
+export function expiryWords(r) {
+  if (hasNoExpiry(r)) return tr("No end");
+  const e = big(r.expiry);
   const d = dayDate(Math.floor(Number(e) / 86400), true);
-  return r.expired ? `Ended ${d}` : d;
+  return r.expired ? tr`Ended ${d}` : d;
 }
 
 // REP by category, highest first, and the totals: { rep: [{ name, total,
@@ -655,7 +660,7 @@ export function expiryWords(r) {
 // All (chain-exec ratings/lists.rs add_totals), so a rater who rates in
 // three categories adds three. Screens say it as ratings, or count the
 // people themselves (idstanding.js).
-export const allRatingsNote = (n) => `All categories has ${whole(n)} ${Number(n) === 1 ? "rating" : "ratings"}. A rater who rates in several categories gives one in each.`;
+export const allRatingsNote = (n) => tr`All categories has ${whole(n)} ${Number(n) === 1 ? "rating" : "ratings"}. A rater who rates in several categories gives one in each.`;
 export function ratingTables(totals, id) {
   const rows = Array.isArray(totals) ? totals : [];
   const rep = rows.filter((r) => r.matter === "rep" && r.category && r.category.name !== "ALL")
@@ -704,7 +709,7 @@ export const LATER = "Removing another wallet comes in a later update.";
 // Under signing rules (rule version 9, rules.js), adding a wallet and
 // removing another are the rules' to approve: their own screens.
 const addHref = (S) => (rulesInForce(S) ? "/identity/rules/add" : "/identity/wallets/add");
-const underRulesLine = () => h("p.cap.m0", "Your signing rules decide who removes another wallet. ", h("a", { href: "/identity/rules/remove", "data-nav": "" }, "Remove a wallet"));
+const underRulesLine = () => h("p.cap.m0", tr("Your signing rules decide who removes another wallet. "), h("a", { href: "/identity/rules/remove", "data-nav": "" }, tr("Remove a wallet")));
 const LAST = "An identity keeps at least one wallet, so this one can't leave.";
 
 // ---------------------------------------------------------------- the join's first signature, held
@@ -762,11 +767,11 @@ export const hasScreen = (p) => Object.prototype.hasOwnProperty.call(KINDS, p);
 export function txEntries(S, o = {}) {
   if (o.identity === null || typeof o.has !== "function") return null;
   const e = (screen, glyph, name, line, op, route = screen) => (o.has(screen) ? { route, glyph, name, line, op } : null);
-  return { key: "identity", label: "Identity", entries: [
-    e(DETAIL_PATH, "plus", "Add or change a detail", "A link, an account or a few words on your identity. A wallet in the identity signs.", "PROFILE_STATEMENT_SET"),
-    e(DETAIL_REMOVE_PATH, "x", "Remove a detail", "Takes a detail off your identity. A wallet in the identity signs. Choose the detail on Identity.", "PROFILE_STATEMENT_REMOVE", "/identity"),
-    e(MERGE_PATH, "swap", "Merge two identities", "One identity takes in another. Every wallet of both signs, and it can't be undone.", "IDENTITY_MERGE"),
-    e(MERGE_STEP_PATH, "arrow", "Finish a merge", "Runs more of a merge that has started. Any wallet signs it and pays the fee. On Identity while one runs.", "IDENTITY_MERGE_STEP", "/identity"),
+  return { key: "identity", label: tr("Identity"), entries: [
+    e(DETAIL_PATH, "plus", tr("Add or change a detail"), tr("A link, an account or a few words on your identity. A wallet in the identity signs."), "PROFILE_STATEMENT_SET"),
+    e(DETAIL_REMOVE_PATH, "x", tr("Remove a detail"), tr("Takes a detail off your identity. A wallet in the identity signs. Choose the detail on Identity."), "PROFILE_STATEMENT_REMOVE", "/identity"),
+    e(MERGE_PATH, "swap", tr("Merge two identities"), tr("One identity takes in another. Every wallet of both signs, and it can't be undone."), "IDENTITY_MERGE"),
+    e(MERGE_STEP_PATH, "arrow", tr("Finish a merge"), tr("Runs more of a merge that has started. Any wallet signs it and pays the fee. On Identity while one runs."), "IDENTITY_MERGE_STEP", "/identity"),
   ].filter(Boolean) };
 }
 
@@ -779,24 +784,24 @@ export function identityPage(S, A) {
   // the top bar names the section on every page under it, as Send's do
   const crumb = "Identity";
   const top = { on: "identity", crumb };
-  const wrap = (...kids) => ({ top, main: h("main#main.anim", { tabindex: "-1" }, h("div.wrap.idpage", kids)), tab: "identity", title: "Identity" });
+  const wrap = (...kids) => ({ top, main: h("main#main.anim", { tabindex: "-1" }, h("div.wrap.idpage", kids)), tab: "identity", title: tr("Identity") });
   const tx = /^\/identity\/tx\/(0x[0-9a-fA-F]{64})$/.exec(p);
   const sc = screenOf(S);
   const w = myWallet(S);
-  if (sc === "loading") return wrap(h("p.loading", "Reading the 6529 chain…"));
-  if (sc === "no-chain") return wrap(answer("Identities aren't here yet.", "This release of the validator doesn't run the 6529 chain."));
-  if (sc === "chain-off") return wrap(answer("Your identity", "The 6529 chain isn't running on this computer, so it can't show identities now."));
-  if (sc === "chain-soon") return wrap(answer("Your identity", "Identities show here once the 6529 chain starts."));
-  if (sc === "catching-up") return wrap(answer("Your identity", "This computer is catching up with the 6529 chain. Your identity shows once it has the latest blocks."));
-  if (sc === "no-routes") return wrap(answer("Identities aren't here yet.", "This release of the validator doesn't read identities. They come with an update."));
-  if (sc === "not-open") return wrap(answer("Identities aren't open yet.", "They open with a chain update.", w ? h("div.card.idhero.idlone", h("div.idfig", ringFigure({ wallets: [w], primary: null }, w, null, { hub: "Not open yet" }), treeFigure({ wallets: [w], primary: null }, w, null, { hub: "Not open yet" }))) : null));
+  if (sc === "loading") return wrap(h("p.loading", tr("Reading the 6529 chain…")));
+  if (sc === "no-chain") return wrap(answer(tr("Identities aren't here yet."), tr("This release of the validator doesn't run the 6529 chain.")));
+  if (sc === "chain-off") return wrap(answer(tr("Your identity"), tr("The 6529 chain isn't running on this computer, so it can't show identities now.")));
+  if (sc === "chain-soon") return wrap(answer(tr("Your identity"), tr("Identities show here once the 6529 chain starts.")));
+  if (sc === "catching-up") return wrap(answer(tr("Your identity"), tr("This computer is catching up with the 6529 chain. Your identity shows once it has the latest blocks.")));
+  if (sc === "no-routes") return wrap(answer(tr("Identities aren't here yet."), tr("This release of the validator doesn't read identities. They come with an update.")));
+  if (sc === "not-open") return wrap(answer(tr("Identities aren't open yet."), tr("They open with a chain update."), w ? h("div.card.idhero.idlone", h("div.idfig", ringFigure({ wallets: [w], primary: null }, w, null, { hub: "Not open yet" }), treeFigure({ wallets: [w], primary: null }, w, null, { hub: "Not open yet" }))) : null));
   if (tx) return wrap(txView(S, A, tx[1]));
   if (sc === "importing") return wrap(importView(S, I.membership));
   // with the chain signature off (chainauth.js CHAIN_SIGNING), the daily
   // grant on Keys gives this validator its wallet
   if (sc === "no-wallet") {
-    return wrap(chainSigning() ? answer("Your identity", "It shows here once this validator is authorized for the 6529 chain.", h("div.btns", btn("Authorize for the chain", { href: "/keys/chain" })))
-      : answer("Your identity", "Authorize it for daily TDH on Keys, and it shows here.", h("div.btns", btn("Open Keys", { href: "/keys", icon: "key" }))));
+    return wrap(chainSigning() ? answer(tr("Your identity"), tr("It shows here once this validator is authorized for the 6529 chain."), h("div.btns", btn(tr("Authorize for the chain"), { href: "/keys/chain" })))
+      : answer(tr("Your identity"), tr("Authorize it for daily TDH on Keys, and it shows here."), h("div.btns", btn(tr("Open Keys"), { href: "/keys", icon: "key" }))));
   }
   if (sc === "no-identity") {
     // with no identity: create one, add this validator's wallet to one,
@@ -836,9 +841,9 @@ function importView(S, mb) {
   const w = myWallet(S);
   const o = { hub: pct == null ? "Not started" : `${pct}%`, sub: "imported", progress: share, note: started };
   return h("div.idanswer.idimport", { "data-answer": "" },
-    h("h1.h1.mb12", "Identities open when the import finishes."),
-    h("p.lede", "This validator is importing the identities that came with this release. If this wallet has one, it shows here when that's done."),
-    h("div.card.idhero.idlone.mt24", { role: "img", "aria-label": pct == null ? "The import hasn't started" : `${pct}% imported` },
+    h("h1.h1.mb12", tr("Identities open when the import finishes.")),
+    h("p.lede", tr("This validator is importing the identities that came with this release. If this wallet has one, it shows here when that's done.")),
+    h("div.card.idhero.idlone.mt24", { role: "img", "aria-label": pct == null ? tr("The import hasn't started") : `${pct}% imported` },
       h("div.idfig", ringFigure({ wallets: w ? [w] : [], primary: null }, w, null, o), treeFigure({ wallets: w ? [w] : [], primary: null }, w, null, o))));
 }
 
@@ -847,10 +852,10 @@ function noIdentity(S) {
   const w = myWallet(S);
   const can = mayChange(S);
   return h("div.idanswer", { "data-answer": "" },
-    h("h1.h1.mb12", "This wallet has no identity yet."),
-    h("p.lede", "Create a new identity, or add this wallet to one you have."),
+    h("h1.h1.mb12", tr("This wallet has no identity yet.")),
+    h("p.lede", tr("Create a new identity, or add this wallet to one you have.")),
     h("div.card.idhero.idlone.mt24", h("div.idfig", ringFigure({ wallets: [w], primary: null }, w, null, { hub: "No identity" }), treeFigure({ wallets: [w], primary: null }, w, null, { hub: "No identity" }))),
-    can ? h("div.btns.mt24", btn("Create an identity", { href: "/identity/create" }), btn("Add it to your identity", { href: "/identity/wallets/add", cls: "btn-ghost" })) : readOnlyNote(S));
+    can ? h("div.btns.mt24", btn(tr("Create an identity"), { href: "/identity/create" }), btn(tr("Add it to your identity"), { href: "/identity/wallets/add", cls: "btn-ghost" })) : readOnlyNote(S));
 }
 
 // ---------------------------------------------------------------- the identity
@@ -862,17 +867,17 @@ function mainView(S, A, id) {
   const lvl = id.level ? id.level.level : null;
   const held = heldJoin(S, id.principalId, nodeNow(S));
   // its account on Chain (the explorer's page of this principal), at every rule version
-  const acctLink = h("a", { href: accountPath(id.principalId), "data-nav": "" }, "Its page on Chain");
+  const acctLink = h("a", { href: accountPath(id.principalId), "data-nav": "" }, tr("Its page on Chain"));
   const head = h("div.idhead", { "data-answer": "" },
     id.status !== "active" ? h("div.eyebrow1.mb12", h("span.tag", id.status)) : null,
-    h("h1.h1", id.handle || "Your identity"),
+    h("h1.h1", id.handle || tr("Your identity")),
     // rule version 8: the way to a handle only when the chain allows a claim
     // now; else, with none yet, that one can be claimed later
-    h("p.idsub", can ? (claimWhy(claimOf(S, A, id)) ? (id.handle ? null : [h("span", LATER_HANDLE), " · "]) : [h("a", { href: "/identity/handle", "data-nav": "" }, id.handle ? "Change your handle" : "Claim a handle"), " · "]) : null, acctLink));
-  const raters = (n) => h("small.idraters", n ? `from ${n} ${n === 1 ? "rater" : "raters"}` : "no ratings yet");
+    h("p.idsub", can ? (claimWhy(claimOf(S, A, id)) ? (id.handle ? null : [h("span", LATER_HANDLE), " · "]) : [h("a", { href: "/identity/handle", "data-nav": "" }, id.handle ? tr("Change your handle") : tr("Claim a handle")), " · "]) : null, acctLink));
+  const raters = (n) => h("small.idraters", n ? `from ${n} ${n === 1 ? "rater" : "raters"}` : tr("no ratings yet"));
   // REP's count is the chain's count of ratings (ratingTables): this
   // screen doesn't count its people, so it says ratings
-  const ratings = (n) => h("small.idraters", n ? `from ${whole(n)} ${n === 1 ? "rating" : "ratings"}` : "no ratings yet");
+  const ratings = (n) => h("small.idraters", n ? `from ${whole(n)} ${n === 1 ? "rating" : "ratings"}` : tr("no ratings yet"));
   const bal = I.balance || null;
   const v7 = rulesV7(S.chain);
   const left = leftoverOf(bal);
@@ -880,8 +885,8 @@ function mainView(S, A, id) {
   // shows, with the way to move it to one of them. Before: the balance its
   // changes are paid from, and the way to add to it.
   const money = (cls) => (v7
-    ? left !== null && BigInt(left) > 0n ? h(cls, h("dt", LEFT_NAME), h("dd", centsOrUnder(left), h("small", ` ${cur}`)), h("dd.idnote", h("small", LEFTOVER_LINE)), can ? h("dd.idadd", h("a", { href: MOVE_PATH, "data-nav": "" }, "Move to a wallet")) : null) : null
-    : bal ? h(cls, h("dt", "Balance for fees"), lineOnce(() => h("dd", amount(bal.available), h("small", ` ${cur}`)), () => h("dd.dim", UNREAD)), can ? h("dd.idadd", h("a", { href: "/identity/fund", "data-nav": "", onclick: () => { flow(S).fundFor = null; } }, `Add ${cur}`)) : null) : null);
+    ? left !== null && BigInt(left) > 0n ? h(cls, h("dt", LEFT_NAME), h("dd", centsOrUnder(left), h("small", ` ${cur}`)), h("dd.idnote", h("small", LEFTOVER_LINE)), can ? h("dd.idadd", h("a", { href: MOVE_PATH, "data-nav": "" }, tr("Move to a wallet"))) : null) : null
+    : bal ? h(cls, h("dt", tr("Balance for fees")), lineOnce(() => h("dd", amount(bal.available), h("small", ` ${cur}`)), () => h("dd.dim", UNREAD)), can ? h("dd.idadd", h("a", { href: "/identity/fund", "data-nav": "", onclick: () => { flow(S).fundFor = null; } }, tr`Add ${cur}`)) : null) : null);
   const facts = h("dl.idfacts",
     h("div", h("dt", "REP"), h("dd", whole(R.all.total), ratings(R.all.raters))),
     h("div", h("dt", "NIC"), h("dd", whole(R.nic.total), raters(R.nic.raters))),
@@ -903,10 +908,10 @@ function mainView(S, A, id) {
   const choose = (path, target) => { Object.assign(flow(S), { target, msg: null, phase: "idle", draft: null, form: {} }); A.go(path); };
   // proxy TDH, while the chain runs it: each row opens its screen with that proxy chosen
   const lent = opsOpen(S, PTDH_OP) ? lentSection(S, A, id, can, ptdhHelpers(S, A, null), (path, target) => { Object.assign(flow(S), { target, msg: null, phase: "idle", draft: null }); A.go(path); }) : null;
-  return [head, extras ? releasedBanner(S, id, can, X) : null, held ? holdBanner(S, held) : null, merging, heldMerge ? h("div.card.you.idhold", { role: "status" }, icon("info", "g you"), h("div.grow", h("b", "A merge is waiting for its signatures.")), btn("Go on signing", { href: MERGE_PATH, cls: "btn-sm btn-primary" })) : null,
+  return [head, extras ? releasedBanner(S, id, can, X) : null, held ? holdBanner(S, held) : null, merging, heldMerge ? h("div.card.you.idhold", { role: "status" }, icon("info", "g you"), h("div.grow", h("b", tr("A merge is waiting for its signatures."))), btn(tr("Go on signing"), { href: MERGE_PATH, cls: "btn-sm btn-primary" })) : null,
     hero, walletsSection(S, A, id, me, can, held), rulesSection(S, A, id), detailsOpen(I.ops) ? detailsSection(S, A, id, can) : null, ratingsSection(S, A, R, can && opsOpen(S, "RATING_SET")), lent,
     extras ? extrasSection(S, id, can, X, delegationRows(I), choose) : null, delegationsSection(S, A, id, can),
-    mergesOpen(I.ops) && can && !id.merge ? h("section.section.idsec", h("div.idsechead", h("h2.sechead", "Merge"), btn("Merge two identities", { href: MERGE_PATH, cls: "btn-sm btn-ghost" })), h("p.cap", "Bring another identity of yours into this one, or this one into it. Every wallet of both signs, and it can't be undone.")) : null];
+    mergesOpen(I.ops) && can && !id.merge ? h("section.section.idsec", h("div.idsechead", h("h2.sechead", tr("Merge")), btn(tr("Merge two identities"), { href: MERGE_PATH, cls: "btn-sm btn-ghost" })), h("p.cap", tr("Bring another identity of yours into this one, or this one into it. Every wallet of both signs, and it can't be undone."))) : null];
 }
 
 // ---------------------------------------------------------------- details (rule version 10)
@@ -932,7 +937,7 @@ export const DETAIL_MISMATCH = "The words this computer has don't match what the
 // here: another app may have written them).
 function detailValue(row) {
   const v = row.shown;
-  if (v.state === "reading") return h("span.cap", "Checking…");
+  if (v.state === "reading") return h("span.cap", tr("Checking…"));
   if (v.state === "missing") return h("span.cap", DETAIL_MISSING);
   if (v.state === "mismatch") return h("span.fnote.bad.idstmis", icon("alert", "g"), h("span", DETAIL_MISMATCH));
   const t = row.t;
@@ -946,19 +951,19 @@ function detailsSection(S, A, id, can) {
   const rows = detailRows(S.idv);
   const go = (path, r) => { const F = flow(S); Object.assign(F, { target: r || null, msg: null, phase: "idle", draft: null, form: {} }); A.go(path); };
   const full = rows && D.freeSlot(rows, pendingSlots(S, id.principalId, nodeNow(S))) === null;
-  const add = can && rows && !full ? btn("Add a detail", { cls: "btn-sm btn-ghost", icon: "plus", on: () => go(DETAIL_PATH, null) }) : null;
+  const add = can && rows && !full ? btn(tr("Add a detail"), { cls: "btn-sm btn-ghost", icon: "plus", on: () => go(DETAIL_PATH, null) }) : null;
   const item = (r) => h("li.idstrow",
-    h("div.idsttop", h("b", D.detailName(r.t, r.shown.label, r.type)), r.setBy === "device" ? h("span.tag", "Set by a signed-in device") : null,
+    h("div.idsttop", h("b", D.detailName(r.t, r.shown.label, r.type)), r.setBy === "device" ? h("span.tag", tr("Set by a signed-in device")) : null,
       can ? h("span.idstacts",
-        r.t && !r.walletOnly ? h("button.idwact.quiet", { type: "button", "aria-label": `Change ${D.detailName(r.t, r.shown.label, r.type)}`, onclick: () => go(DETAIL_PATH, r) }, "Change") : null,
-        h("button.idwact.quiet", { type: "button", "aria-label": `Remove ${D.detailName(r.t, r.shown.label, r.type)}`, onclick: () => go(DETAIL_REMOVE_PATH, r) }, "Remove")) : null),
+        r.t && !r.walletOnly ? h("button.idwact.quiet", { type: "button", "aria-label": tr`Change ${D.detailName(r.t, r.shown.label, r.type)}`, onclick: () => go(DETAIL_PATH, r) }, tr("Change")) : null,
+        h("button.idwact.quiet", { type: "button", "aria-label": tr`Remove ${D.detailName(r.t, r.shown.label, r.type)}`, onclick: () => go(DETAIL_REMOVE_PATH, r) }, tr("Remove"))) : null),
     h("div.idstval", detailValue(r)));
-  const groups = rows ? [...D.GROUPS, { key: null, label: "Other" }].map((g) => ({ g, list: rows.filter((r) => r.group === g.key) })).filter((x) => x.list.length) : [];
-  const body = rows === null ? h("p.cap.m0", "Reading…")
+  const groups = rows ? [...D.GROUPS, { key: null, label: tr("Other") }].map((g) => ({ g, list: rows.filter((r) => r.group === g.key) })).filter((x) => x.list.length) : [];
+  const body = rows === null ? h("p.cap.m0", tr("Reading…"))
     : rows.length ? groups.map(({ g, list }) => [h("h3.idgrouph", g.label), h("ul.idstlist", list.map(item))])
-      : h("p.cap.m0", "No details yet. Add your links, accounts and a few words about you.");
+      : h("p.cap.m0", tr("No details yet. Add your links, accounts and a few words about you."));
   return h("section.section.idsec.idstsec",
-    h("div.idsechead", h("h2.sechead", "Details"), full ? h("span.cap", "64 of 64, the most an identity holds.") : null, add),
+    h("div.idsechead", h("h2.sechead", tr("Details")), full ? h("span.cap", tr("64 of 64, the most an identity holds.")) : null, add),
     h("div.card.idcard", body, rows && rows.length ? h("p.cap.idnote", `${DETAIL_KEPT} ${DETAIL_SWEPT}`) : null));
 }
 const removeWallet = (S, A, w) => {
@@ -1149,16 +1154,16 @@ function runsMarks(b, runs, room) {
 // the node gives it (lib.js walletCap): "3 of 16", else "3" alone; and the
 // line at the most (lib.js walletStop), with that number only where the
 // node gives it. No number of the page's own.
-export const capWords = (n, cap) => (cap != null && n <= cap ? `${n} of ${cap}` : String(n));
+export const capWords = (n, cap) => (cap != null && n <= cap ? tr`${n} of ${cap}` : String(n));
 export const walletsWords = (n, cap) => `${capWords(n, cap)} ${cap == null && n === 1 ? "wallet" : "wallets"}`;
 export const FULL_NO_CAP = "No more wallets can join this identity.";
 export const overLimit = (n, cap) => `This identity has ${n} wallets. The limit is now ${cap}. No more wallets can join.`;
 export function fullWords(cap, n = cap) {
   if (cap == null) return FULL_NO_CAP;
-  return n > cap ? overLimit(n, cap) : `${cap} of ${cap}, the most an identity holds.`;
+  return n > cap ? overLimit(n, cap) : tr`${cap} of ${cap}, the most an identity holds.`;
 }
 // The refusal before Sign, where a join or a merge would pass the most
-export const overWords = (cap) => (cap != null ? `An identity holds at most ${cap} wallets.` : WORDS.IDENTITY_FULL);
+export const overWords = (cap) => (cap != null ? tr`An identity holds at most ${cap} wallets.` : WORDS.IDENTITY_FULL);
 // The same group as a tree, for a narrow window: the identity and its
 // level on top, each wallet a branch. On the identity's own page it is the
 // list of wallets there (the wide window's list hides): Leave on the
@@ -1173,18 +1178,18 @@ function treeFigure(id, me, lvl, o = {}) {
   const rows = ws.map((w) => {
     const prim = same(w, id.primary), mine = same(w, me), bad = !!o.failed && same(w, o.failed);
     const wait = !bad && !!o.pending && same(w, o.pending), adding = !!o.adding && same(w, o.adding);
-    const tags = [prim ? h("span.idt-tag", "Primary") : null, mine ? h("span.idt-tag.mine", "This validator") : null, wait ? h("span.idt-tag", NEEDS) : null, adding ? h("span.idt-tag", "Being added") : null, bad ? h("span.idt-tag.bad", "Not added") : null].filter(Boolean);
+    const tags = [prim ? h("span.idt-tag", tr("Primary")) : null, mine ? h("span.idt-tag.mine", tr("This validator")) : null, wait ? h("span.idt-tag", NEEDS) : null, adding ? h("span.idt-tag", tr("Being added")) : null, bad ? h("span.idt-tag.bad", tr("Not added")) : null].filter(Boolean);
     const node = h("i", { class: `idt-node${prim ? " prim" : ""}${mine ? " mine" : ""}${wait || adding ? " wait" : ""}${bad ? " bad" : ""}` });
     const main = h("span.idt-main", h("span.mono", short(w)), tags.length ? h("span.idt-tags", tags) : null);
     const cls = wait ? "li.wait" : bad ? "li.bad" : "li";
     // a joining wallet: Finish where Leave would be
-    if (act && wait) return h(cls, node, main, h("a.idwact", { href: "/identity/wallets/add", "data-nav": "" }, "Finish"));
+    if (act && wait) return h(cls, node, main, h("a.idwact", { href: "/identity/wallets/add", "data-nav": "" }, tr("Finish")));
     // the identity's own page: each wallet opens to Copy, and the signing wallet's to Leave too
     if (act) {
       return h(cls, node, h("details.idt-row", { "data-key": `idrow:${lc(w)}` },
         h("summary", main, h("span.idt-more", { "aria-hidden": "true" })),
         h("div.idt-acts",
-          h("button.idwact.quiet", { type: "button", onclick: () => copyText(w).then((ok) => act.flash(ok ? "Copied." : "Couldn't copy here.", !ok)) }, "Copy address"),
+          h("button.idwact.quiet", { type: "button", onclick: () => copyText(w).then((ok) => act.flash(ok ? tr("Copied.") : tr("Couldn't copy here."), !ok)) }, tr("Copy address")),
           act.can && many && same(w, act.leaver) ? h("button.idwact.quiet", { type: "button", "aria-label": `${LEAVE}: ${short(w)}`, onclick: () => act.remove(w) }, LEAVE) : null)));
     }
     return h(cls, node, main);
@@ -1196,7 +1201,7 @@ function treeFigure(id, me, lvl, o = {}) {
     o.progress > 0 ? s("circle", { class: "idr-arc", cx: 52, cy: 52, r: 48, "stroke-dasharray": `${(2 * Math.PI * 48 * Math.min(1, o.progress)).toFixed(1)} ${(2 * Math.PI * 48).toFixed(1)}`, transform: "rotate(-90 52 52)" }) : null) : null;
   const hub = faded
     ? h(`div.idt-hub.empty${o.progress != null ? ".prog" : ""}`, arc, o.sub ? h("b", o.hub) : h("span.idt-word", o.hub), o.sub ? h("span", o.sub) : null)
-    : h("div.idt-hub", { "aria-label": `${o.handle ? `${o.handle}, ` : ""}level ${lvl == null ? "not known yet" : lvl}` }, o.handle ? h("span.idt-handle", o.handle) : null, h("b", lvl == null ? "–" : String(lvl)), h("span", "Level"));
+    : h("div.idt-hub", { "aria-label": `${o.handle ? `${o.handle}, ` : ""}level ${lvl == null ? "not known yet" : lvl}` }, o.handle ? h("span.idt-handle", o.handle) : null, h("b", lvl == null ? "–" : String(lvl)), h("span", tr("Level")));
   // beside the hub: the identity's figures (its own page) or the import's start
   // the hub's own column carries the line down to the wallets, past the figures beside it
   const top = h("div.idt-top", h("div.idt-hubcol", hub, rows.length ? h("span.idt-stem") : null), o.side || null);
@@ -1204,18 +1209,18 @@ function treeFigure(id, me, lvl, o = {}) {
   // full at it, else at 16 with no number said (lib.js walletStop)
   const cap = act ? act.cap : null, n = (id.wallets || []).length;
   const full = !!act && act.stop != null && n >= act.stop;
-  const count = act ? h("p.idt-count", h("b", "Wallets"), ` ${capWords(n, cap)}`) : null;
+  const count = act ? h("p.idt-count", h("b", tr("Wallets")), ` ${capWords(n, cap)}`) : null;
   const foot = act ? h("div.idwfoot.idt-foot",
-    full ? h("p.cap.m0", fullWords(cap, n)) : act.can ? btn("Add a wallet", { href: act.add || "/identity/wallets/add", cls: "btn-sm btn-ghost", icon: "plus" }) : null,
+    full ? h("p.cap.m0", fullWords(cap, n)) : act.can ? btn(tr("Add a wallet"), { href: act.add || "/identity/wallets/add", cls: "btn-sm btn-ghost", icon: "plus" }) : null,
     !many ? h("p.cap.m0", LAST) : act.can ? (act.ruled ? underRulesLine() : h("p.cap.m0", LATER)) : null) : null;
-  return h("div.idtree", top, rows.length ? h("div.idt-branch", count, h("ul", { "aria-label": "Wallets" }, rows)) : null, foot, o.note ? h("p.cap.idt-note", o.note) : null);
+  return h("div.idtree", top, rows.length ? h("div.idt-branch", count, h("ul", { "aria-label": tr("Wallets") }, rows)) : null, foot, o.note ? h("p.cap.idt-note", o.note) : null);
 }
 
 function holdBanner(S, held) {
   const next = held.next || held.joining;
   return h("div.card.you.idhold", { role: "status" }, icon("info", "g you"),
     h("div.grow", h("b", `${short(next)} ${needsWords(held.until).replace(/^N/, "n")}.`)),
-    btn("Finish adding", { href: "/identity/wallets/add", cls: "btn-sm btn-primary" }));
+    btn(tr("Finish adding"), { href: "/identity/wallets/add", cls: "btn-sm btn-primary" }));
 }
 
 // The wallets, one row each: the address with its roles right after it,
@@ -1226,19 +1231,19 @@ function walletsSection(S, A, id, me, can, held) {
   const one = ws.length < 2;
   const out = leaver(S, id);
   const cap = walletCap(S), full = ws.length >= walletStop(S);
-  const copy = (w) => h("button.idcopy", { type: "button", "aria-label": `Copy ${w}`, title: "Copy the address", onclick: () => copyText(w).then((ok) => A.flash(ok ? "Copied." : "Couldn't copy here.", !ok)) }, icon("copy", ""));
+  const copy = (w) => h("button.idcopy", { type: "button", "aria-label": tr`Copy ${w}`, title: tr("Copy the address"), onclick: () => copyText(w).then((ok) => A.flash(ok ? tr("Copied.") : tr("Couldn't copy here."), !ok)) }, icon("copy", ""));
   const row = (w, o = {}) => {
     const prim = same(w, id.primary), mine = same(w, me);
-    const tags = o.wait ? [h("span.tag.partial", NEEDS)] : [prim ? h("span.tag", "Primary") : null, mine ? h("span.tag.you", "This validator") : null].filter(Boolean);
+    const tags = o.wait ? [h("span.tag.partial", NEEDS)] : [prim ? h("span.tag", tr("Primary")) : null, mine ? h("span.tag.you", tr("This validator")) : null].filter(Boolean);
     return h(o.wait ? "li.idwrow.wait" : "li.idwrow",
       h("span.idwaddr", h("span.mono.full", w), h("span.mono.part", short(w))), copy(w),
       tags.length ? h("span.idwtags", tags) : null,
-      o.wait ? h("a.idwact", { href: "/identity/wallets/add", "data-nav": "" }, "Finish")
+      o.wait ? h("a.idwact", { href: "/identity/wallets/add", "data-nav": "" }, tr("Finish"))
         : can && !one && same(w, out) ? h("button.idwact.quiet", { type: "button", "aria-label": `${LEAVE}: ${short(w)}`, onclick: () => removeWallet(S, A, w) }, LEAVE) : null);
   };
   return h("section.section.idsec.idwsec",
-    h("div.idsechead", h("h2.sechead", "Wallets"), h("span.cap", full ? fullWords(cap, ws.length) : capWords(ws.length, cap)),
-      can && !full ? btn("Add a wallet", { href: addHref(S), cls: "btn-sm btn-ghost", icon: "plus" }) : null),
+    h("div.idsechead", h("h2.sechead", tr("Wallets")), h("span.cap", full ? fullWords(cap, ws.length) : capWords(ws.length, cap)),
+      can && !full ? btn(tr("Add a wallet"), { href: addHref(S), cls: "btn-sm btn-ghost", icon: "plus" }) : null),
     h("div.card.idcard", h("ul.idwlist", ws.map((w) => row(w)), held ? row(held.joining, { wait: true }) : null),
       one ? h("div.idwfoot", h("p.cap.m0", LAST)) : can ? h("div.idwfoot", rulesInForce(S) ? underRulesLine() : h("p.cap.m0", LATER)) : null));
 }
@@ -1247,24 +1252,24 @@ function ratingsSection(S, A, R, rate) {
   const all = !!S.idRepAll;
   const shown = all ? R.rep : R.rep.slice(0, 8);
   const rep = R.rep.length
-    ? h("table.table.idtable.idrep", h("thead", h("tr", h("th", "Category"), h("th.num", "Raters"), h("th.num", "REP"))),
+    ? h("table.table.idtable.idrep", h("thead", h("tr", h("th", tr("Category")), h("th.num", tr("Raters")), h("th.num", "REP"))),
       h("tbody", shown.map((r) => h("tr", h("td", r.name), h("td.num", String(r.raters)), h("td.num", whole(r.total)))),
-        h("tr.idtot", h("td", "All categories"), h("td.num", "–"), h("td.num", whole(R.all.total)))))
-    : h("p.cap.m0", "No REP yet.");
+        h("tr.idtot", h("td", tr("All categories")), h("td.num", "–"), h("td.num", whole(R.all.total)))))
+    : h("p.cap.m0", tr("No REP yet."));
   return h("section.section.idsec",
-    h("div.idsechead", h("h2.sechead", "REP by category"), rate ? btn("Give REP or NIC", { href: RATE_PATH, cls: "btn-sm btn-ghost", icon: "plus" }) : null),
+    h("div.idsechead", h("h2.sechead", tr("REP by category")), rate ? btn(tr("Give REP or NIC"), { href: RATE_PATH, cls: "btn-sm btn-ghost", icon: "plus" }) : null),
     h("div.card.idcard", rep,
-      R.rep.length > 8 ? h("button.linkbtn.showall", { type: "button", "aria-expanded": all ? "true" : "false", onclick: () => { S.idRepAll = !all; A.rerender(); } }, all ? "Show the top 8" : `Show all ${R.rep.length}`) : null,
+      R.rep.length > 8 ? h("button.linkbtn.showall", { type: "button", "aria-expanded": all ? "true" : "false", onclick: () => { S.idRepAll = !all; A.rerender(); } }, all ? tr("Show the top 8") : tr`Show all ${R.rep.length}`) : null,
       R.rep.length ? h("p.cap.idnote", allRatingsNote(R.all.raters)) : null));
 }
 
 // A delegation's collection, with its token when it names one: the same
 // words at every width.
 const collectionWords = (r) => `${collectionName(r.collection)}${r.allTokens ? "" : `, token ${tokenText(r.tokenId)}`}`;
-const coversWords = (r) => (r.scope === "identity" ? "Every wallet" : ["Only ", mono(r.holder)]);
+const coversWords = (r) => (r.scope === "identity" ? tr("Every wallet") : [tr("Only "), mono(r.holder)]);
 const IMPORTED = "Imported from NFTDelegation";
 // a delegation the import brought: a small tag, its whole words in its title
-const importedTag = () => h("span.tag.idimp", { title: IMPORTED }, "Imported", h("span.vh", " from NFTDelegation"));
+const importedTag = () => h("span.tag.idimp", { title: IMPORTED }, tr("Imported"), h("span.vh", tr(" from NFTDelegation")));
 
 // One table for the delegations in force and the ended ones, so their
 // columns line up; the ended ones under their own heading, with no Revoke.
@@ -1272,7 +1277,7 @@ function delegationsSection(S, A, id, can) {
   const rows = delegationRows(S.idv).filter((r) => !(opsOpen(S, EXTRAS_OP) && Number(r.useCase) === MANAGER));
   const live = rows.filter((r) => !r.expired), ended = rows.filter((r) => r.expired);
   // the same quiet action as a wallet's Leave
-  const revoke = (r) => h("button.idwact.quiet.idrevoke", { type: "button", "aria-label": `Revoke ${useCaseName(r.useCase)} to ${short(r.delegate)}`, onclick: () => { const F = flow(S); Object.assign(F, { target: r, msg: null, phase: "idle", draft: null }); A.go("/identity/delegations/revoke"); } }, "Revoke");
+  const revoke = (r) => h("button.idwact.quiet.idrevoke", { type: "button", "aria-label": tr`Revoke ${useCaseName(r.useCase)} to ${short(r.delegate)}`, onclick: () => { const F = flow(S); Object.assign(F, { target: r, msg: null, phase: "idle", draft: null }); A.go("/identity/delegations/revoke"); } }, tr("Revoke"));
   const row = (r, act) => h(act ? "tr" : "tr.ended",
     h("td", h("b", useCaseName(r.useCase)), r.source === "imported" ? [" ", importedTag()] : null),
     h("td", collectionWords(r)),
@@ -1284,19 +1289,19 @@ function delegationsSection(S, A, id, can) {
   const item = (r, act) => h(act ? "li.iddi" : "li.iddi.ended",
     h("div.iddtop", h("span", h("b", useCaseName(r.useCase)), r.source === "imported" ? [" ", importedTag()] : null), act && can ? revoke(r) : null),
     h("div.mono.iddto", short(r.delegate)),
-    h("div.iddmeta", [collectionWords(r), r.expired ? expiryWords(r) : expiryWords(r) === "No end" ? "No end" : `Until ${expiryWords(r)}`, r.scope === "identity" ? "Every wallet" : `Only ${short(r.holder)}`].map((x, i) => [i ? " · " : "", h("span.nowrap", x)])));
+    h("div.iddmeta", [collectionWords(r), r.expired || hasNoExpiry(r) ? expiryWords(r) : tr`Until ${expiryWords(r)}`, r.scope === "identity" ? "Every wallet" : `Only ${short(r.holder)}`].map((x, i) => [i ? " · " : "", h("span.nowrap", x)])));
   const groupHead = (title) => h("tr.idgroup", h("th", { colspan: "6", scope: "colgroup" }, title));
-  const add = (cls) => (can ? btn("Add a delegation", { href: "/identity/delegations/add", cls: `btn-sm btn-ghost ${cls}`, icon: "plus", on: () => resetIdentityFlow(S) }) : null);
+  const add = (cls) => (can ? btn(tr("Add a delegation"), { href: "/identity/delegations/add", cls: `btn-sm btn-ghost ${cls}`, icon: "plus", on: () => resetIdentityFlow(S) }) : null);
   const table = rows.length
     ? h("table.table.idtable.iddeleg",
-      h("thead", h("tr", h("th", "Use"), h("th", "Collection"), h("th", "Delegate"), h("th", "Until"), h("th", "Covers"), h("th.idact", h("span.vh", "Revoke")))),
-      live.length ? h("tbody", live.map((r) => row(r, true))) : h("tbody", h("tr", h("td", { colspan: "6" }, h("span.cap", "None in force.")))),
+      h("thead", h("tr", h("th", tr("Use")), h("th", tr("Collection")), h("th", tr("Delegate")), h("th", tr("Until")), h("th", tr("Covers")), h("th.idact", h("span.vh", tr("Revoke"))))),
+      live.length ? h("tbody", live.map((r) => row(r, true))) : h("tbody", h("tr", h("td", { colspan: "6" }, h("span.cap", tr("None in force."))))),
       ended.length ? h("tbody.idendedgroup", groupHead("Ended"), ended.map((r) => row(r, false))) : null)
-    : h("p.cap.m0", "No delegations.");
-  const list = rows.length ? h("div.iddlist", h("ul", live.map((r) => item(r, true))), ended.length ? [h("h3.idgrouph", "Ended"), h("ul", ended.map((r) => item(r, false)))] : null) : null;
+    : h("p.cap.m0", tr("No delegations."));
+  const list = rows.length ? h("div.iddlist", h("ul", live.map((r) => item(r, true))), ended.length ? [h("h3.idgrouph", tr("Ended")), h("ul", ended.map((r) => item(r, false)))] : null) : null;
   // on a phone, Add a delegation sits in the card, as Add a wallet does
   return h("section.section.idsec",
-    h("div.idsechead", h("h2.sechead", "Delegations"), add("idwideadd")),
+    h("div.idsechead", h("h2.sechead", tr("Delegations")), add("idwideadd")),
     h("div.card.idcard.iddcard", rows.length ? [h("div.idwideonly", table), h("div.idnarrowonly", list)] : table,
       can ? h("div.idwfoot.idnarrowonly.iddfoot", add("")) : null));
 }
@@ -1313,50 +1318,50 @@ const tail4 = (a) => `…${String(a || "").slice(-4).toLowerCase()}`;
 // ---------------------------------------------------------------- who may change it
 // Changes need the validator's one-time link (an admin session), as Send's.
 const mayChange = (S) => !(S.session && S.session.admin === false);
-const readOnlyNote = (S) => h("p.cap.mt16", "This page was opened without the validator's one-time link, so it can only show things. Open it from 6529 Validator to make changes.");
+const readOnlyNote = (S) => h("p.cap.mt16", tr("This page was opened without the validator's one-time link, so it can only show things. Open it from 6529 Validator to make changes."));
 
 // ---------------------------------------------------------------- a change
 // Each change's page: its headline (a name, no full stop), one line under
 // it, its form, the fee, the wallet and what to check in it, then Sign.
 const KINDS = {
-  "/identity/create": { title: () => "Create an identity.", lede: ({ S }) => (rulesV8(S.chain) ? `It starts without a handle. ${LATER_HANDLE}` : "The identity's balance starts at 0.") },
-  "/identity/handle": { title: ({ id }) => (id && id.handle ? "Change your handle." : "Claim a handle."), lede: ({ hc }) => (hc && hc.shortNamesOpen === false ? `5 to 15 lowercase letters, digits or underscores. ${SHORT_HANDLES}` : "3 to 15 lowercase letters, digits or underscores.") },
+  "/identity/create": { title: () => tr("Create an identity."), lede: ({ S }) => (rulesV8(S.chain) ? tr`It starts without a handle. ${LATER_HANDLE}` : tr("The identity's balance starts at 0.")) },
+  "/identity/handle": { title: ({ id }) => (id && id.handle ? tr("Change your handle.") : tr("Claim a handle.")), lede: ({ hc }) => (hc && hc.shortNamesOpen === false ? tr`5 to 15 lowercase letters, digits or underscores. ${SHORT_HANDLES}` : "3 to 15 lowercase letters, digits or underscores.") },
   "/identity/wallets/add": {
-    title: ({ id }) => (id ? "Add a wallet." : "Add this wallet."),
+    title: ({ id }) => (id ? tr("Add a wallet.") : tr("Add this wallet.")),
     // under the rules of the identity it joins, which may need more than
     // one of its wallets, the rules decide: their need is the form's note
-    lede: ({ S, id, acct, f }) => (id ? "Two wallets sign the same change: one already in this identity, and the new one, in either order."
-      : joinRulesKnown(S, acct, f) ? JOIN_RULED_LEDE : "Two wallets sign the same change: one already in your identity, and this one, in either order."),
+    lede: ({ S, id, acct, f }) => (id ? tr("Two wallets sign the same change: one already in this identity, and the new one, in either order.")
+      : joinRulesKnown(S, acct, f) ? JOIN_RULED_LEDE : tr("Two wallets sign the same change: one already in your identity, and this one, in either order.")),
   },
-  "/identity/wallets/remove": { title: () => `${LEAVE}.`, lede: () => "The wallet leaving signs this itself." },
-  "/identity/delegations/add": { title: () => "Add a delegation.", lede: (ctx) => delegationSentence(ctx) },
-  "/identity/delegations/revoke": { title: () => "Revoke a delegation.", lede: () => "It ends as soon as the change is in a block, and is final a few minutes later." },
+  "/identity/wallets/remove": { title: () => `${LEAVE}.`, lede: () => tr("The wallet leaving signs this itself.") },
+  "/identity/delegations/add": { title: () => tr("Add a delegation."), lede: (ctx) => delegationSentence(ctx) },
+  "/identity/delegations/revoke": { title: () => tr("Revoke a delegation."), lede: () => tr("It ends as soon as the change is in a block, and is final a few minutes later.") },
   // rule version 7: nothing goes into an identity; its wallets hold its $fake6529
-  "/identity/fund": { title: ({ cur, v7 }) => (v7 ? INTO_IDENTITY_WORDS : `Add ${cur} to the identity.`), lede: ({ v7 }) => (v7 ? null : "Changes to an identity are paid from its own balance.") },
-  [MOVE_PATH]: { title: () => "Move to a wallet.", lede: () => LEFTOVER_LINE },
-  [RATE_PATH]: { title: () => "Give REP or NIC.", lede: () => "A new amount replaces what you gave that identity before, in that category." },
+  "/identity/fund": { title: ({ cur, v7 }) => (v7 ? INTO_IDENTITY_WORDS : tr`Add ${cur} to the identity.`), lede: ({ v7 }) => (v7 ? null : tr("Changes to an identity are paid from its own balance.")) },
+  [MOVE_PATH]: { title: () => tr("Move to a wallet."), lede: () => LEFTOVER_LINE },
+  [RATE_PATH]: { title: () => tr("Give REP or NIC."), lede: () => tr("A new amount replaces what you gave that identity before, in that category.") },
   // rule version 10
-  [DETAIL_PATH]: { title: ({ S }) => (editing(S) ? "Change a detail." : "Add a detail."), lede: () => DETAIL_KEPT },
-  [DETAIL_REMOVE_PATH]: { title: () => "Remove a detail.", lede: () => "It comes off your identity once the chain has it." },
-  [MERGE_PATH]: { title: () => "Merge two identities.", lede: () => "One identity stays. The other one ends, and its wallets and ratings move to the one that stays." },
-  [MERGE_STEP_PATH]: { title: () => "Finish a merge.", lede: () => "Runs more of a merge that has started. Anyone can send it." },
+  [DETAIL_PATH]: { title: ({ S }) => (editing(S) ? tr("Change a detail.") : tr("Add a detail.")), lede: () => DETAIL_KEPT },
+  [DETAIL_REMOVE_PATH]: { title: () => tr("Remove a detail."), lede: () => tr("It comes off your identity once the chain has it.") },
+  [MERGE_PATH]: { title: () => tr("Merge two identities."), lede: () => tr("One identity stays. The other one ends, and its wallets and ratings move to the one that stays.") },
+  [MERGE_STEP_PATH]: { title: () => tr("Finish a merge."), lede: () => tr("Runs more of a merge that has started. Anyone can send it.") },
   // the identity extras: their forms are idextras.js's
-  [RELEASE_PATH]: { title: () => "Release your handle.", lede: (c) => `Your identity gives up its handle. For ${coolWords(cooldownMs(c.S))} only your identity can take it back.` },
-  [HANDLE_BACK_PATH]: { title: () => "Take your handle back.", lede: (c) => `A handle you released or renamed away from stays yours for ${coolWords(cooldownMs(c.S))}.` },
-  [EXIT_PATH]: { title: () => `${LEAVE}.`, lede: () => "The wallet leaving signs this itself and pays its own fee." },
-  [MANAGER_PATH]: { title: () => "Appoint a delegation manager.", lede: () => "One wallet that sets delegations such as minting for you, until a date you choose." },
-  [MANAGED_SET_PATH]: { title: () => "Set a delegation as a manager.", lede: () => "For someone who made a wallet of yours their delegation manager. It shows as set by you." },
-  [MANAGED_REVOKE_PATH]: { title: () => "Remove a delegation as a manager.", lede: () => "For someone who made a wallet of yours their delegation manager." },
-  [REFUSE_PATH]: { title: () => "Refuse a delegation.", lede: () => "A delegation that names a wallet of yours ends. That wallet signs." },
+  [RELEASE_PATH]: { title: () => tr("Release your handle."), lede: (c) => tr`Your identity gives up its handle. For ${coolWords(cooldownMs(c.S))} only your identity can take it back.` },
+  [HANDLE_BACK_PATH]: { title: () => tr("Take your handle back."), lede: (c) => tr`A handle you released or renamed away from stays yours for ${coolWords(cooldownMs(c.S))}.` },
+  [EXIT_PATH]: { title: () => `${LEAVE}.`, lede: () => tr("The wallet leaving signs this itself and pays its own fee.") },
+  [MANAGER_PATH]: { title: () => tr("Appoint a delegation manager."), lede: () => tr("One wallet that sets delegations such as minting for you, until a date you choose.") },
+  [MANAGED_SET_PATH]: { title: () => tr("Set a delegation as a manager."), lede: () => tr("For someone who made a wallet of yours their delegation manager. It shows as set by you.") },
+  [MANAGED_REVOKE_PATH]: { title: () => tr("Remove a delegation as a manager."), lede: () => tr("For someone who made a wallet of yours their delegation manager.") },
+  [REFUSE_PATH]: { title: () => tr("Refuse a delegation."), lede: () => tr("A delegation that names a wallet of yours ends. That wallet signs.") },
   // proxy TDH (the pTDH row): its forms are ptdh.js's
-  [LEND_PATH]: { title: () => "Grant proxy TDH.", lede: () => "Someone else votes or rates with part of your TDH until a date you choose. You can end it at any time." },
+  [LEND_PATH]: { title: () => tr("Grant proxy TDH."), lede: () => tr("Someone else votes or rates with part of your TDH until a date you choose. You can end it at any time.") },
   [TAKE_BACK_PATH]: {
-    title: () => "End a proxy.",
+    title: () => tr("End a proxy."),
     // when votes come back is said under the proxies picked, only for proxies of votes
-    lede: ({ S, f }) => (lendSide(S, f.back) === "held" ? "You stop using it at once." : "The proxy loses it at once."),
+    lede: ({ S, f }) => (lendSide(S, f.back) === "held" ? tr("You stop using it at once.") : tr("The proxy loses it at once.")),
   },
-  [END_PATH]: { title: () => "Change when a proxy ends.", lede: () => "Earlier or later, up to a year ahead. Only the identity that granted it can make it later." },
-  [RATE_LENT_PATH]: { title: () => "Rate with proxy TDH.", lede: () => "Give REP or NIC with proxy TDH you hold. The rating counts as one by the identity that granted it." },
+  [END_PATH]: { title: () => tr("Change when a proxy ends."), lede: () => tr("Earlier or later, up to a year ahead. Only the identity that granted it can make it later.") },
+  [RATE_LENT_PATH]: { title: () => tr("Rate with proxy TDH."), lede: () => tr("Give REP or NIC with proxy TDH you hold. The rating counts as one by the identity that granted it.") },
 };
 // The detail being changed, chosen on Identity; null when one is added.
 const editing = (S) => { const t = S.idf && S.idf.target; return t && typeof t === "object" && Number(t.slot) > 0 && t.contentHash ? t : null; };
@@ -1372,13 +1377,13 @@ function flowView(S, A, id, path) {
   const lay = (body, side) => layout(".idflow", head, body, side);
   if (!mayChange(S)) return lay([readOnlyNote(S)], []);
   // under signing rules a new wallet is the rules' to approve (rules.js)
-  if (path === "/identity/wallets/add" && id && rulesInForce(S)) return lay([h("p.cap", "Your signing rules decide which wallets approve a new one."), h("div.btns.mt16", btn("Add a wallet", { href: "/identity/rules/add" }))], []);
-  if (path === "/identity/fund" && ctx.v7) return lay([h("div.btns", btn("Back to Identity", { href: "/identity", cls: "btn-ghost" }))], []);
+  if (path === "/identity/wallets/add" && id && rulesInForce(S)) return lay([h("p.cap", tr("Your signing rules decide which wallets approve a new one.")), h("div.btns.mt16", btn(tr("Add a wallet"), { href: "/identity/rules/add" }))], []);
+  if (path === "/identity/fund" && ctx.v7) return lay([h("div.btns", btn(tr("Back to Identity"), { href: "/identity", cls: "btn-ghost" }))], []);
   // the change's own subject first: a removal or a revoke needs its target
-  if (path === "/identity/wallets/remove" && !(F.target && typeof F.target === "string" && inIdentity(id, F.target))) return lay([h("p.cap", "Choose the wallet on Identity."), h("div.btns.mt16", btn("Back to Identity", { href: "/identity", cls: "btn-ghost" }))], []);
-  if (path === "/identity/delegations/revoke" && !(F.target && typeof F.target === "object")) return lay([h("p.cap", "Choose the delegation on Identity."), h("div.btns.mt16", btn("Back to Identity", { href: "/identity", cls: "btn-ghost" }))], []);
-  if (path === DETAIL_REMOVE_PATH && !editing(S)) return lay([h("p.cap", "Choose the detail on Identity."), h("div.btns.mt16", btn("Back to Identity", { href: "/identity", cls: "btn-ghost" }))], []);
-  if (path === "/identity/wallets/remove" && leavesOnlyByOthers(S, F.target)) return lay([h("p.cap", leavingWords(S, F.target)), h("div.btns.mt16", btn("Remove a wallet", { on: () => removeUnderRules(S, A, F.target) }))], []);
+  if (path === "/identity/wallets/remove" && !(F.target && typeof F.target === "string" && inIdentity(id, F.target))) return lay([h("p.cap", tr("Choose the wallet on Identity.")), h("div.btns.mt16", btn(tr("Back to Identity"), { href: "/identity", cls: "btn-ghost" }))], []);
+  if (path === "/identity/delegations/revoke" && !(F.target && typeof F.target === "object")) return lay([h("p.cap", tr("Choose the delegation on Identity.")), h("div.btns.mt16", btn(tr("Back to Identity"), { href: "/identity", cls: "btn-ghost" }))], []);
+  if (path === DETAIL_REMOVE_PATH && !editing(S)) return lay([h("p.cap", tr("Choose the detail on Identity.")), h("div.btns.mt16", btn(tr("Back to Identity"), { href: "/identity", cls: "btn-ghost" }))], []);
+  if (path === "/identity/wallets/remove" && leavesOnlyByOthers(S, F.target)) return lay([h("p.cap", leavingWords(S, F.target)), h("div.btns.mt16", btn(tr("Remove a wallet"), { on: () => removeUnderRules(S, A, F.target) }))], []);
   if (appTalks(S)) return lay(appWindow(S, A, path), []);
   discover(() => A.rerender());
   if (!F.wallet) return lay(chooseWallet(S, A), otherWays(S, A, path));
@@ -1422,7 +1427,7 @@ const isBusy = (F) => ["connecting", "drafting", "signing", "signing2", "signing
 // open; a reason this wallet shouldn't sign it turns Sign off
 // (form.rulesStop).
 function rulesNote(S, form, F) {
-  if (!F.pre || F.pre.state === "wait") return h("p.cap.mt12", "Reading who else signs this under your signing rules…");
+  if (!F.pre || F.pre.state === "wait") return h("p.cap.mt12", tr("Reading who else signs this under your signing rules…"));
   const d = F.pre.state === "ok" ? F.pre.desc : null;
   // no reading: Sign reads it again before any wallet signs
   if (!d) return null;
@@ -1431,7 +1436,7 @@ function rulesNote(S, form, F) {
   form.rulesStop = !!stop;
   return h("div.rulepreview.mt12",
     need ? h("p.small.m0", need) : null,
-    d.rule && Number(d.rule.fewestMore) > 1 ? h("p.small.m0", `It becomes a request that stays open for ${waitText(REQUEST_VALID_MS)}, so the others can sign, here or in their own app.`) : null,
+    d.rule && Number(d.rule.fewestMore) > 1 ? h("p.small.m0", tr`It becomes a request that stays open for ${waitText(REQUEST_VALID_MS)}, so the others can sign, here or in their own app.`) : null,
     stop ? h("div.fnote.bad.mt8", icon("alert", "g"), h("span", stop)) : null);
 }
 
@@ -1466,29 +1471,29 @@ function walletCard(S, A, form) {
   const words = [who.words].flat(Infinity).map((x) => (x && typeof x === "object" && typeof x.cloneNode === "function" ? x.cloneNode(true) : x));
   const line = h(who.ok ? (who.next ? "div.wline.next" : "div.wline") : "div.wline.bad", icon(who.ok ? (who.next ? "info" : "checkc") : "alert", "g"), h("span", words));
   return h("div.card.walletcard", h("div.wname", h("span.wl.mm.sm", (name || "?").slice(0, 1)), name), h("div.waddr", short(F.account)), line,
-    !who.ok ? h("div.btns.mt16", btn("Connect again", { cls: "btn-sm btn-ghost", on: () => connect(S, A, F.wallet) })) : null);
+    !who.ok ? h("div.btns.mt16", btn(tr("Connect again"), { cls: "btn-sm btn-ghost", on: () => connect(S, A, F.wallet) })) : null);
 }
 const listOf = (ws) => ws.map((w, i) => [i ? ", " : "", mono(w)]);
 function chooseWallet(S, A) {
   const F = flow(S), wallets = foundWallets();
-  return [wallets.length ? h("div.card", h("span.label", "Wallets in this browser"), h("div.wallets", wallets.map((w) => h("button.wallet", { type: "button", onclick: () => connect(S, A, w) },
+  return [wallets.length ? h("div.card", h("span.label", tr("Wallets in this browser")), h("div.wallets", wallets.map((w) => h("button.wallet", { type: "button", onclick: () => connect(S, A, w) },
       w.info.icon && /^data:image\/(png|svg\+xml|webp|jpeg|gif);/i.test(w.info.icon) ? h("img", { src: w.info.icon, alt: "" }) : h("span.wl.other", (w.info.name || "?").slice(0, 1).toUpperCase()),
-      h("span", w.info.name || "Browser wallet", h("small", F.phase === "connecting" && F.wallet === w ? "Connecting…" : "found"))))))
-    : h("div.card.dashed", h("p.statehead", icon("info", "g"), "No wallet in this browser."), h("p.small.m0", "Use the browser where your wallet is, or one of the other ways.")),
+      h("span", w.info.name || tr("Browser wallet"), h("small", F.phase === "connecting" && F.wallet === w ? tr("Connecting…") : "found"))))))
+    : h("div.card.dashed", h("p.statehead", icon("info", "g"), tr("No wallet in this browser.")), h("p.small.m0", tr("Use the browser where your wallet is, or one of the other ways."))),
   F.msg ? h("p.fielderr", icon("alert", "g"), F.msg) : null,
-  h("div.btns.mt20", btn("Cancel", { href: "/identity", cls: "btn-quiet" }))];
+  h("div.btns.mt20", btn(tr("Cancel"), { href: "/identity", cls: "btn-quiet" }))];
 }
 
 function otherWays(S, A, path) {
-  return h("div.card", h("span.label", "Other ways to sign"), h("ul.list.tight",
-    h("li", icon("globe", "g"), h("span", h("b", "Another browser. "), "Open this step there with a one-time link.", deviceLinks(S, A, path))),
-    h("li", icon("key", "g"), h("span", h("b", "A hardware wallet. "), "Connect it through MetaMask or Rabby in your browser."))));
+  return h("div.card", h("span.label", tr("Other ways to sign")), h("ul.list.tight",
+    h("li", icon("globe", "g"), h("span", h("b", tr("Another browser. ")), tr("Open this step there with a one-time link."), deviceLinks(S, A, path))),
+    h("li", icon("key", "g"), h("span", h("b", tr("A hardware wallet. ")), "Connect it through MetaMask or Rabby in your browser."))));
 }
 
 function appWindow(S, A, path) {
   const url = sessionLink(S, A, path);
-  return [h("div.btns", h("a", { class: "btn btn-primary", href: url || "#", target: url ? "_blank" : null, rel: "noopener noreferrer", "aria-disabled": url ? null : "true", onclick: (e) => { if (!url) { e.preventDefault(); A.flash("The link is on its way. Press again in a moment."); } } }, icon("globe", ""), h("span", "Sign in your browser"))),
-    h("p.cap.mt12", "This opens the step in your default browser, signed in. Your wallet signs there.")];
+  return [h("div.btns", h("a", { class: "btn btn-primary", href: url || "#", target: url ? "_blank" : null, rel: "noopener noreferrer", "aria-disabled": url ? null : "true", onclick: (e) => { if (!url) { e.preventDefault(); A.flash(tr("The link is on its way. Press again in a moment.")); } } }, icon("globe", ""), h("span", tr("Sign in your browser")))),
+    h("p.cap.mt12", tr("This opens the step in your default browser, signed in. Your wallet signs there."))];
 }
 
 async function connect(S, A, w) {
@@ -1504,7 +1509,7 @@ async function connect(S, A, w) {
     Object.assign(F, { account: acct, phase: "idle" });
   } catch (e) {
     if (F.req !== req) return;
-    Object.assign(F, { wallet: null, phase: "idle", msg: e && e.code === 4001 ? `You cancelled in ${w.info.name || "your wallet"}. Nothing was connected.` : `${w.info.name || "Your wallet"} didn't answer. Try again.` });
+    Object.assign(F, { wallet: null, phase: "idle", msg: e && e.code === 4001 ? tr`You cancelled in ${w.info.name || "your wallet"}. Nothing was connected.` : tr`${w.info.name || "Your wallet"} didn't answer. Try again.` });
   }
   A.rerender();
 }
@@ -1644,15 +1649,15 @@ function feeLine(S, A, form) {
   if (rulesV7(S.chain) && P.kind === "identity") return feeLine7(S, A, form, most);
   const bal = balanceOf(S, A, P.account);
   const from = P.kind === "identity" ? "the identity's balance" : "this wallet's balance";
-  if (!digits(most)) return { node: most === "?" ? null : h("p.idfee", "Fee: working it out…"), short: false, most: null, bal };
+  if (!digits(most)) return { node: most === "?" ? null : h("p.idfee", tr("Fee: working it out…")), short: false, most: null, bal };
   // a transfer pays its amount from the same balance as its fee
   const need = BigInt(most) + (form.amount || 0n);
   const short = digits(bal) && BigInt(bal) < need && !form.amount;
-  const line = h("p.idfee", `Fee: up to ${feeAmount(most, true)} ${cur}, from ${from}${digits(bal) && !short ? ` (${amount(bal)})` : ""}.`);
+  const line = h("p.idfee", tr`Fee: up to ${feeAmount(most, true)} ${cur}, from ${from}${digits(bal) && !short ? ` (${amount(bal)})` : ""}.`);
   if (!short) return { node: line, short: false, most, bal };
   const add = P.kind === "identity"
-    ? h("div.fnote.bad", icon("alert", "g"), h("span", `The identity's balance is ${amount(bal)}. `, h("a.idfeeadd", { href: "/identity/fund", "data-nav": "", onclick: () => { F.fundFor = P.account; } }, `Add ${cur}`)))
-    : h("div.fnote.bad", icon("alert", "g"), h("span", `This wallet's balance is ${amount(bal)} ${cur}, less than the fee. ${getSome(cur)}`));
+    ? h("div.fnote.bad", icon("alert", "g"), h("span", tr`The identity's balance is ${amount(bal)}. `, h("a.idfeeadd", { href: "/identity/fund", "data-nav": "", onclick: () => { F.fundFor = P.account; } }, tr`Add ${cur}`)))
+    : h("div.fnote.bad", icon("alert", "g"), h("span", tr`This wallet's balance is ${amount(bal)} ${cur}, less than the fee. ${getSome(cur)}`));
   return { node: h("div.idfeewrap", line, add), short: true, most, bal };
 }
 
@@ -1666,7 +1671,7 @@ const getSome = (cur) => `Send it a little ${cur} from another wallet.`;
 // says, the fee alone. When the payer can't cover it, Sign stays off.
 function feeLine7(S, A, form, most) {
   const F = flow(S), cur = curOf(S);
-  if (!digits(most)) return { node: most === "?" ? null : h("p.idfee", "Fee: working it out…"), short: false, most: null, bal: null };
+  if (!digits(most)) return { node: most === "?" ? null : h("p.idfee", tr("Fee: working it out…")), short: false, most: null, bal: null };
   const info = draftInfo(S, A, form);
   const fp = (info && info.feePayer) || (form.held ? payerFrom(form.held) : null) || null;
   const fee = `Fee: up to ${feeAmount(most, true)} ${cur}.`;
@@ -1680,7 +1685,7 @@ function feeLine7(S, A, form, most) {
   const who = fp.kind === "identity" ? ["Paid from what's left in your identity"] : ["Paid by wallet ", mono(fp.account)];
   const line = h("p.idfee", `${fee} `, who, digits(bal) && !short ? ` (${amount(bal)})` : "", ".");
   if (!short) return { node: line, short: false, most, bal, payer: fp };
-  const why = fp.kind === "identity" ? `Your identity has ${amount(bal)} ${cur} left, less than this needs.` : [mono(fp.account), ` holds ${amount(bal)} ${cur}, less than the fee. ${getSome(cur)}`];
+  const why = fp.kind === "identity" ? tr`Your identity has ${amount(bal)} ${cur} left, less than this needs.` : [mono(fp.account), tr` holds ${amount(bal)} ${cur}, less than the fee. ${getSome(cur)}`];
   return { node: h("div.idfeewrap", line, h("div.fnote.bad", icon("alert", "g"), h("span", why))), short: true, most, bal, payer: fp };
 }
 
@@ -1700,7 +1705,7 @@ function formFor(S, A, id, path) {
   const addrInput = (key, label) => h("span", { class: `inp addr${busy ? " locked" : ""}` }, h("input.v.mono", { type: "text", inputmode: "text", autocomplete: "off", autocapitalize: "off", spellcheck: "false", placeholder: "0x…", value: f[key] || "", disabled: busy, "aria-label": label, oninput: (e) => { f[key] = e.target.value.replace(/\s+/g, ""); A.rerender(); } }));
   const C = { S, A, F, f, busy, acct, name, field, note, addrInput };
   const p = id ? id.principalId : null;
-  const member = (ok) => ({ ok, words: ok ? "A wallet in this identity, so it can sign." : ["It isn't in this identity. Switch in ", name, " to one of its wallets: ", listOf(id.wallets), "."] });
+  const member = (ok) => ({ ok, words: ok ? tr("A wallet in this identity, so it can sign.") : [tr("It isn't in this identity. Switch in "), name, " to one of its wallets: ", listOf(id.wallets), "."] });
   if (path === "/identity/create" || path === "/identity/handle") {
     const create = path === "/identity/create";
     // rule version 8: an identity starts without a handle (the chain refuses
@@ -1708,11 +1713,11 @@ function formFor(S, A, id, path) {
     const bare = create && rulesV8(S.chain);
     const hc = create ? null : claimOf(S, A, id);
     if (!create && hc === undefined) {
-      return { fields: h("div.card.sendcard", note(["dim", "Checking whether this identity can claim a handle now…"])), ready: false, blocked: true, who: member(inIdentity(id, acct)), spec: () => null };
+      return { fields: h("div.card.sendcard", note(["dim", tr("Checking whether this identity can claim a handle now…")])), ready: false, blocked: true, who: member(inIdentity(id, acct)), spec: () => null };
     }
     const why = claimWhy(hc);
     if (why) {
-      return { fields: h("div.card.sendcard", note(["bad", why]), h("div.btns.mt16", btn("Back to Identity", { href: "/identity", cls: "btn-ghost" }))), ready: false, blocked: true, who: member(inIdentity(id, acct)), spec: () => null };
+      return { fields: h("div.card.sendcard", note(["bad", why]), h("div.btns.mt16", btn(tr("Back to Identity"), { href: "/identity", cls: "btn-ghost" }))), ready: false, blocked: true, who: member(inIdentity(id, acct)), spec: () => null };
     }
     const hd = bare ? "" : String(f.handle || "").trim().toLowerCase();
     const st = hd ? handleState(S, A, hd, id, hc) : null;
@@ -1722,21 +1727,21 @@ function formFor(S, A, id, path) {
     // bare: nothing to fill in; the lede says it starts without a handle
     const fields = bare ? null : h("div.card.sendcard",
       atRun ? note(["dim", atRun]) : null,
-      field(create ? "Handle" : "New handle", create ? h("span", "Optional") : id && id.handle ? h("span", `Current: ${id.handle}`) : null,
-        h("span", { class: `inp${busy ? " locked" : ""}` }, h("input.v", { type: "text", autocomplete: "off", autocapitalize: "off", spellcheck: "false", placeholder: "your_handle", maxlength: "15", value: f.handle || "", disabled: busy, "aria-label": create ? "Handle" : "New handle", oninput: (e) => { f.handle = e.target.value; A.rerender(); } })),
+      field(create ? tr("Handle") : tr("New handle"), create ? h("span", tr("Optional")) : id && id.handle ? h("span", tr`Current: ${id.handle}`) : null,
+        h("span", { class: `inp${busy ? " locked" : ""}` }, h("input.v", { type: "text", autocomplete: "off", autocapitalize: "off", spellcheck: "false", placeholder: "your_handle", maxlength: "15", value: f.handle || "", disabled: busy, "aria-label": create ? tr("Handle") : tr("New handle"), oninput: (e) => { f.handle = e.target.value; A.rerender(); } })),
         note(st)),
-      !create && id && id.handle ? h("p.cap.m0", opsOpen(S, EXTRAS_OP) ? giveUpWords(id.handle, id, nodeNow(S), cooldownMs(S), whenHere) : "The old handle becomes available to others.") : null);
+      !create && id && id.handle ? h("p.cap.m0", opsOpen(S, EXTRAS_OP) ? giveUpWords(id.handle, id, nodeNow(S), cooldownMs(S), whenHere) : tr("The old handle becomes available to others.")) : null);
     const me = lc(myWallet(S));
     const ready = create ? (!hd || (st && st[0] === "ok")) : !!(st && st[0] === "ok");
     const spec = () => (create
       ? { op: "IDENTITY_CREATE", principal: null, signer: acct, body: createBody(hd), request: { legacyId: null, handle: hd, profileDocCid: "0x" } }
       : { op: "HANDLE_CLAIM", principal: p, signer: acct, body: { handle: hd, expectedCurrent: (id && id.handle) || "" } });
     const what = create
-      ? [hd ? `A new identity, ${hd}, with ` : "A new identity with ", mono(me), " as its first wallet."]
-      : id && id.handle ? `${id.handle} becomes ${hd}.` : `This identity takes the handle ${hd}.`;
+      ? [hd ? tr`A new identity, ${hd}, with ` : tr("A new identity with "), mono(me), " as its first wallet."]
+      : id && id.handle ? tr`${id.handle} becomes ${hd}.` : tr`This identity takes the handle ${hd}.`;
     return {
       fields, ready, spec, what,
-      who: create ? { ok: acct === me, words: acct === me ? "This validator's wallet. It becomes the identity's first wallet." : ["Only this validator's wallet, ", mono(me), ", can create its identity here. Switch to it in ", name, "."] } : member(inIdentity(id, acct)),
+      who: create ? { ok: acct === me, words: acct === me ? tr("This validator's wallet. It becomes the identity's first wallet.") : [tr("Only this validator's wallet, "), mono(me), ", can create its identity here. Switch to it in ", name, "."] } : member(inIdentity(id, acct)),
       payer: create ? { kind: "wallet", account: acct } : { kind: "identity", account: p },
       probe: () => (create ? { opType: "IDENTITY_CREATE", principal: null, signer: acct, body: { legacyId: null, handle: "", profileDocCid: "0x" } } : { opType: "HANDLE_CLAIM", principal: p, signer: acct, body: { handle: hd && isHandle(hd) && !shortShut(hc, hd) ? hd : FEE_HANDLE, expectedCurrent: (id && id.handle) || "" } }),
       check: () => checkCard(S, create ? [["handle", hd || "(empty)", hd ? "the identity's handle" : "no handle yet"]] : [["handle", hd, "the new handle"], ["expectedCurrent", (id && id.handle) || "(empty)", "the handle now"]]),
@@ -1752,14 +1757,14 @@ function formFor(S, A, id, path) {
     // another wallet of the identity connected: it can leave in this one's place
     const instead = !busy && !!acct && !same(acct, w) && inIdentity(id, acct);
     const fields = h("div.card.sendcard",
-      h("div.idtarget", h("span.label", "Leaving"), h("div.idfull", fullAddr(w)),
-        instead ? h("p.small", "The connected wallet, ", mono(acct), ", is in this identity too. ",
-          h("button.linkbtn", { type: "button", onclick: () => { Object.assign(F, { target: lc(acct), draft: null, msg: null }); A.rerender(); } }, "Leave with it instead")) : null),
-      h("div.idwarn", h("p.statehead", icon("alert", "g"), h("span", `It can't join or create another identity until ${whenHere(sec(nodeNow(S) + rejoinMs(S)))}.`)),
-        h("p.small", "It can come back to this identity at any time. Its own balance stays with it."),
+      h("div.idtarget", h("span.label", tr("Leaving")), h("div.idfull", fullAddr(w)),
+        instead ? h("p.small", tr("The connected wallet, "), mono(acct), ", is in this identity too. ",
+          h("button.linkbtn", { type: "button", onclick: () => { Object.assign(F, { target: lc(acct), draft: null, msg: null }); A.rerender(); } }, tr("Leave with it instead"))) : null),
+      h("div.idwarn", h("p.statehead", icon("alert", "g"), h("span", tr`It can't join or create another identity until ${whenHere(sec(nodeNow(S) + rejoinMs(S)))}.`)),
+        h("p.small", tr("It can come back to this identity at any time. Its own balance stays with it.")),
         R.map((x) => h("p.small", x))),
       // removing another wallet isn't offered yet: the page's coming row
-      h("div.idp-coming", h("span", "Remove a wallet"), h("span.idp-tag", "Coming")),
+      h("div.idp-coming", h("span", tr("Remove a wallet")), h("span.idp-tag", tr("Coming"))),
       fr.node);
     // only the wallet leaving signs: no other is ever drafted (0x2112 REMOVE_NOT_SELF)
     const self = !!w && same(acct, w);
@@ -1768,11 +1773,11 @@ function formFor(S, A, id, path) {
     // its leaving ends the signing rules: the managers it would free first
     const M = managersNote(S, A, F, id, w, "then the wallet leaves");
     return {
-      fields: last ? h("div.card.sendcard", h("div.idtarget", h("span.label", "Leaving"), h("div.idfull", fullAddr(w))), note(["bad", LAST])) : [fields, M.node],
+      fields: last ? h("div.card.sendcard", h("div.idtarget", h("span.label", tr("Leaving")), h("div.idfull", fullAddr(w))), note(["bad", LAST])) : [fields, M.node],
       ready: !last && M.ready && !fr.pending, blocked: last, payer: { kind: "identity", account: p },
       before: () => (M.rows.length ? revokeManagers(S, A, F, p, acct, M.rows) : true),
       what: [mono(w), ` leaves ${id.handle || "this identity"}.`],
-      who: { ok: self, words: self ? "The wallet leaving, so it can sign." : ["Only the wallet leaving, ", mono(w), ", can sign this. Switch to it in ", name, "."] },
+      who: { ok: self, words: self ? tr("The wallet leaving, so it can sign.") : [tr("Only the wallet leaving, "), mono(w), ", can sign this. Switch to it in ", name, "."] },
       spec: () => ({ op: "IDENTITY_REMOVE", principal: p, signer: acct, body: { wallet: lc(w) } }),
       // the fee of the leaving wallet's own removal, whichever wallet is connected
       probe: () => ({ opType: "IDENTITY_REMOVE", principal: p, signer: lc(w), body: { wallet: lc(w) } }),
@@ -1783,15 +1788,15 @@ function formFor(S, A, id, path) {
   if (path === "/identity/delegations/revoke") {
     const r = F.target;
     const fields = h("div.card.sendcard", h("dl.kv",
-      h("dt", "Use"), h("dd", useCaseName(r.useCase)),
-      h("dt", "Collection"), h("dd", collectionWords(r)),
-      h("dt", "Delegate"), h("dd", mono(r.delegate)),
-      h("dt", "Until"), h("dd", expiryWords(r)),
-      h("dt", "Covers"), h("dd", coversWords(r)),
-      r.source === "imported" ? [h("dt", "From"), h("dd", "NFTDelegation")] : null));
+      h("dt", tr("Use")), h("dd", useCaseName(r.useCase)),
+      h("dt", tr("Collection")), h("dd", collectionWords(r)),
+      h("dt", tr("Delegate")), h("dd", mono(r.delegate)),
+      h("dt", tr("Until")), h("dd", expiryWords(r)),
+      h("dt", tr("Covers")), h("dd", coversWords(r)),
+      r.source === "imported" ? [h("dt", tr("From")), h("dd", tr("NFTDelegation"))] : null));
     return {
       fields, ready: true, who: member(inIdentity(id, acct)), payer: { kind: "identity", account: p },
-      what: [`The ${useCaseName(r.useCase)} delegation to `, mono(r.delegate), ` ends for ${r.scope === "identity" ? "every wallet in this identity" : short(r.holder)}.`],
+      what: [tr`The ${useCaseName(r.useCase)} delegation to `, mono(r.delegate), tr` ends for ${r.scope === "identity" ? "every wallet in this identity" : short(r.holder)}.`],
       spec: () => ({ op: "DELEGATION_REVOKE", principal: p, signer: acct, body: revokeBody(r) }),
       probe: () => ({ opType: "DELEGATION_REVOKE", principal: p, signer: acct, body: revokeBody(r) }),
       check: () => checkCard(S, [["useCase", String(r.useCase), useCaseName(r.useCase)], ["collection", tail4(r.collection), collectionName(r.collection), true], ["delegate", tail4(r.delegate), "the delegate", true]]),
@@ -1818,7 +1823,7 @@ function formFor(S, A, id, path) {
 
 // ---------------------------------------------------------------- details (rule version 10)
 // A screen that can't be used: one line, and the way back.
-const shutForm = (C, words, who) => ({ fields: h("div.card.sendcard", C.note(["dim", words]), h("div.btns.mt16", btn("Back to Identity", { href: "/identity", cls: "btn-ghost" }))), ready: false, blocked: true, who, spec: () => null });
+const shutForm = (C, words, who) => ({ fields: h("div.card.sendcard", C.note(["dim", words]), h("div.btns.mt16", btn(tr("Back to Identity"), { href: "/identity", cls: "btn-ghost" }))), ready: false, blocked: true, who, spec: () => null });
 
 // A detail added, or one chosen on Identity changed: its kind (fixed when
 // it is changed), its words and, for another link, its label. The words
@@ -1828,18 +1833,18 @@ function detailForm(C, id, member) {
   const { S, A, f, busy, acct, field, note } = C;
   const p = id.principalId;
   const who = member(inIdentity(id, acct));
-  if (!detailsOpen(S.idv.ops)) return shutForm(C, "Details open with a chain update.", who);
+  if (!detailsOpen(S.idv.ops)) return shutForm(C, tr("Details open with a chain update."), who);
   const rows = detailRows(S.idv);
-  if (!rows) return shutForm(C, "Reading your details…", who);
+  if (!rows) return shutForm(C, tr("Reading your details…"), who);
   const old = editing(S);
   const row = old ? rows.find((r) => Number(r.slot) === Number(old.slot)) : null;
-  if (old && !row) return shutForm(C, "That detail isn't there any more.", who);
+  if (old && !row) return shutForm(C, tr("That detail isn't there any more."), who);
   const slot = row ? Number(row.slot) : D.freeSlot(rows, pendingSlots(S, p, nodeNow(S)));
-  if (slot === null) return shutForm(C, "An identity holds at most 64 details. Remove one first.", who);
+  if (slot === null) return shutForm(C, tr("An identity holds at most 64 details. Remove one first."), who);
   const version = row ? Number(row.version) : 0;
   // its kind: the row's when it is changed, else the one chosen
   const t = row ? row.t : D.typeOf(f.type);
-  if (row && !t) return shutForm(C, "This page can't change that kind of detail. You can remove it on Identity.", who);
+  if (row && !t) return shutForm(C, tr("This page can't change that kind of detail. You can remove it on Identity."), who);
   // a changed one starts from its words, when this computer has them
   if (row && f.value === undefined && row.shown.state === "ok") { f.value = row.shown.value; if (row.shown.label) f.label = row.shown.label; }
   const val = t ? D.valueOf(t, f.value) : null;
@@ -1856,23 +1861,23 @@ function detailForm(C, id, member) {
   const hash = bytes ? D.commitment(f.nonce, bytes) : null;
   const options = D.GROUPS.map((g) => h("optgroup", { label: g.label }, D.TYPES.filter((x) => x.group === g.key).map((x) => h("option", { value: String(x.code), selected: t && t.code === x.code }, x.name))));
   const kind = row
-    ? h("div.idtarget", h("span.label", "Kind"), h("div.idfull", t.name))
-    : field("Kind", null, h("span", { class: `inp idsel${busy ? " locked" : ""}` }, h("select.v", { disabled: busy, "aria-label": "Kind", onchange: (e) => { f.type = e.target.value; A.rerender(); } },
+    ? h("div.idtarget", h("span.label", tr("Kind")), h("div.idfull", t.name))
+    : field(tr("Kind"), null, h("span", { class: `inp idsel${busy ? " locked" : ""}` }, h("select.v", { disabled: busy, "aria-label": tr("Kind"), onchange: (e) => { f.type = e.target.value; A.rerender(); } },
       h("option", { value: "", selected: !t }, "Choose what to add"), options)));
   const input = !t ? null : t.kind === "about"
     ? h("span", { class: `inp${busy ? " locked" : ""}` }, h("textarea.v", { rows: "5", maxlength: String(D.MOST.about), placeholder: t.hint, disabled: busy, "aria-label": t.name, oninput: (e) => { f.value = e.target.value; A.rerender(); } }, f.value || ""))
     : h("span", { class: `inp${busy ? " locked" : ""}` }, h("input.v", { type: t.kind === "email" ? "email" : t.kind === "phone" ? "tel" : "text", autocomplete: "off", autocapitalize: "off", spellcheck: "false", placeholder: t.hint, value: f.value || "", disabled: busy, "aria-label": t.name, oninput: (e) => { f.value = e.target.value; A.rerender(); } }));
   const fields = h("div.card.sendcard", kind,
-    t && t.label ? field("Label", h("span", "Up to 40 characters"), h("span", { class: `inp${busy ? " locked" : ""}` }, h("input.v", { type: "text", autocomplete: "off", placeholder: "What the link is", value: f.label || "", disabled: busy, "aria-label": "Label", oninput: (e) => { f.label = e.target.value; A.rerender(); } })), note(ln)) : null,
-    t ? field(t.kind === "about" ? "Text" : t.kind === "link" || t.kind === "web" ? "Address" : t.name, null, input, note(vn)) : null,
-    row && row.shown.state !== "ok" ? note(["dim", row.shown.state === "mismatch" ? "The words this computer had for it don't match the chain's, so start from empty." : "This computer doesn't have its words, so start from empty."]) : null,
+    t && t.label ? field(tr("Label"), h("span", tr("Up to 40 characters")), h("span", { class: `inp${busy ? " locked" : ""}` }, h("input.v", { type: "text", autocomplete: "off", placeholder: tr("What the link is"), value: f.label || "", disabled: busy, "aria-label": tr("Label"), oninput: (e) => { f.label = e.target.value; A.rerender(); } })), note(ln)) : null,
+    t ? field(t.kind === "about" ? tr("Text") : t.kind === "link" || t.kind === "web" ? tr("Address") : t.name, null, input, note(vn)) : null,
+    row && row.shown.state !== "ok" ? note(["dim", row.shown.state === "mismatch" ? tr("The words this computer had for it don't match the chain's, so start from empty.") : tr("This computer doesn't have its words, so start from empty.")]) : null,
     h("p.cap.m0", DETAIL_SEEN));
   const ready = !!(t && value != null && !vn && (!t.label || (label && !ln)) && hash);
   const name = t ? D.detailName(t, label) : "";
   const noun = t ? (t.label && label ? `${label} link` : t.noun) : "";
   return {
     fields, ready, who, payer: { kind: "identity", account: p },
-    what: ready ? (row ? `Your ${noun} changes on your identity.` : `Your ${noun} goes on your identity.`) : null,
+    what: ready ? (row ? tr`Your ${noun} changes on your identity.` : tr`Your ${noun} goes on your identity.`) : null,
     spec: () => ({ op: "PROFILE_STATEMENT_SET", principal: p, signer: acct, body: { slot, expectedVersion: version, type: t.code, contentHash: hash }, doc: { nonce: f.nonce, bytes }, detail: { name, old: row ? lc(row.contentHash) : null } }),
     probe: () => ({ opType: "PROFILE_STATEMENT_SET", principal: p, signer: acct, body: { slot, expectedVersion: version, type: t ? t.code : 1, contentHash: hash || "0x" + "11".repeat(32) } }),
     check: () => checkCard(S, [
@@ -1893,13 +1898,13 @@ function detailRemoveForm(C, id, member) {
   const rows = detailRows(S.idv) || [];
   const old = editing(S);
   const row = rows.find((r) => Number(r.slot) === Number(old.slot) && same(r.contentHash, old.contentHash));
-  if (!row) return shutForm(C, "That detail isn't there any more.", who);
+  if (!row) return shutForm(C, tr("That detail isn't there any more."), who);
   const name = D.detailName(row.t, row.shown.label, row.type);
-  const fields = h("div.card.sendcard", h("dl.kv", h("dt", "Detail"), h("dd", name), h("dt", "Says"), h("dd", detailValue(row))),
-    h("p.cap.m0", "Once the chain has it for good, this computer deletes its words."));
+  const fields = h("div.card.sendcard", h("dl.kv", h("dt", tr("Detail")), h("dd", name), h("dt", tr("Says")), h("dd", detailValue(row))),
+    h("p.cap.m0", tr("Once the chain has it for good, this computer deletes its words.")));
   return {
     fields, ready: true, who, payer: { kind: "identity", account: p },
-    what: `${name} comes off your identity.`,
+    what: tr`${name} comes off your identity.`,
     spec: () => ({ op: "PROFILE_STATEMENT_REMOVE", principal: p, signer: acct, body: { slot: Number(row.slot), expectedVersion: Number(row.version) }, detail: { name, old: lc(row.contentHash) } }),
     probe: () => ({ opType: "PROFILE_STATEMENT_REMOVE", principal: p, signer: acct, body: { slot: Number(row.slot), expectedVersion: Number(row.version) } }),
     check: () => checkCard(S, [["slot", String(row.slot), "its place on your identity"], ["expectedVersion", String(row.version), "its version now"]]),
@@ -1996,8 +2001,8 @@ function ownKeyStop(r, w, now, mine) {
   if (i < 0 || i >= 16 || isHelper(pol.members[i].kind) || !meets(pol, POLICY, new Set([i]))) return mergeRuleWords(w);
   if (!lockState(r.lock, r.pending && r.pending.kind === "recovery" ? r.pending : null, now).locked) return null;
   return same(w, mine)
-    ? [`${short(w)} is locked. If this merge is yours, end its lock first on `, h("a", { href: "/wallet/lock", "data-nav": "" }, "Wallet's lock page"), ". Nothing was sent."]
-    : `${short(w)} is locked. If this merge is yours, end its lock first, under Wallet on the computer that holds it. Nothing was sent.`;
+    ? [tr`${short(w)} is locked. If this merge is yours, end its lock first on `, h("a", { href: "/wallet/lock", "data-nav": "" }, tr("Wallet's lock page")), ". Nothing was sent."]
+    : tr`${short(w)} is locked. If this merge is yours, end its lock first, under Wallet on the computer that holds it. Nothing was sent.`;
 }
 // This computer's wallet as the wallet screens hold it (Wallet's first,
 // wallet-api.js loadMemory), or null.
@@ -2014,8 +2019,8 @@ const exactAmount = (x) => amount(String(x), { dp: 18 }).replace(/(\.\d\d\d*?)0+
 export function reserveWords(m, cur) {
   if (!m || !digits(String(m.reserve)) || !digits(String(m.units)) || !digits(String(m.unitFee))) return null;
   const n = Number(m.units);
-  return [`${exactAmount(m.reserve)} ${cur} is held from `, mono(m.payer),
-    ` at the start: ${n.toLocaleString("en-US")} ${n === 1 ? "step" : "steps"} of work at ${exactAmount(m.unitFee)} each, at most. What the merge doesn't use goes back to that wallet.`];
+  return [tr`${exactAmount(m.reserve)} ${cur} is held from `, mono(m.payer),
+    tr` at the start: ${n.toLocaleString("en-US")} ${n === 1 ? "step" : "steps"} of work at ${exactAmount(m.unitFee)} each, at most. What the merge doesn't use goes back to that wallet.`];
 }
 // The merge's own lines, before anything is signed: it can't be undone,
 // which identity stays, what moves, which handle is released, and where
@@ -2025,11 +2030,11 @@ export function reserveWords(m, cur) {
 // (keep), the old handle of the one that stays, which it holds from the
 // start. After the chain's wait anyone can claim it.
 export function mergeWarning(P, Q, keep, cur = "$fake6529") {
-  const lines = [`A merge can't be undone. ${idName(P)} stays. ${idName(Q)} ends, and its wallets and its ratings move to ${idName(P)}.`];
+  const lines = [tr`A merge can't be undone. ${idName(P)} stays. ${idName(Q)} ends, and its wallets and its ratings move to ${idName(P)}.`];
   if (keep && Q.handle) lines.push(`${idName(P)} takes the handle @${Q.handle}.`);
   const gone = keep ? (Q.handle ? P.handle : null) : Q.handle;
   if (gone) lines.push(`The handle @${gone} is released: after a wait, anyone can claim it. You can't get it back.`);
-  if (Q.anchor) lines.push(`Any ${cur} left in ${idName(Q)} itself goes to its main wallet, ${short(Q.anchor)}.`);
+  if (Q.anchor) lines.push(tr`Any ${cur} left in ${idName(Q)} itself goes to its main wallet, ${short(Q.anchor)}.`);
   return lines.join(" ");
 }
 
@@ -2064,8 +2069,8 @@ function ruleCount(n) {
 export function ruleWords(pol) {
   const c = ruleCount(pol.signs);
   const n = pol.members.filter((w) => typeof w === "string").length;
-  if (!c) return `its own rule over ${n} ${n === 1 ? "wallet" : "wallets"}`;
-  return c.need === c.of ? (c.of === 1 ? "1 wallet" : `all ${c.of} wallets`) : `${c.need} of ${c.of} wallets`;
+  if (!c) return tr`its own rule over ${n} ${n === 1 ? "wallet" : "wallets"}`;
+  return c.need === c.of ? (c.of === 1 ? "1 wallet" : `all ${c.of} wallets`) : tr`${c.need} of ${c.of} wallets`;
 }
 // A set the rule takes and needs whole, from the wallets in `order`, the
 // ones to keep first: all of them, then each from the end left out while
@@ -2085,11 +2090,11 @@ function mergeForm(C, id) {
   const { S, A, f, busy, acct, name, field, note } = C;
   const cur = curOf(S);
   const where = inIdentity(id, acct) ? "A wallet of this identity." : "Not a wallet of this identity.";
-  if (!mergesOpen(S.idv.ops)) return shutForm(C, "Merging opens with a chain update.", { ok: true, words: where });
-  if (id.merge) return shutForm(C, "A merge into this identity has started. Finish it before you start another.", { ok: true, words: where });
+  if (!mergesOpen(S.idv.ops)) return shutForm(C, tr("Merging opens with a chain update."), { ok: true, words: where });
+  if (id.merge) return shutForm(C, tr("A merge into this identity has started. Finish it before you start another."), { ok: true, words: where });
   const held = heldMergeOf(S, id.principalId, nodeNow(S));
   if (held) return mergeCollect(C, held);
-  const input = h("span", { class: `inp${f.who && targetOf(f.who) && targetOf(f.who).kind !== "handle" ? " addr" : ""}${busy ? " locked" : ""}` }, h(`input.v${f.who && targetOf(f.who) && targetOf(f.who).kind !== "handle" ? ".mono" : ""}`, { type: "text", autocomplete: "off", autocapitalize: "off", spellcheck: "false", placeholder: "A handle, a wallet or an ID", value: f.who || "", disabled: busy, "aria-label": "The other identity", oninput: (e) => { f.who = e.target.value; A.rerender(); } }));
+  const input = h("span", { class: `inp${f.who && targetOf(f.who) && targetOf(f.who).kind !== "handle" ? " addr" : ""}${busy ? " locked" : ""}` }, h(`input.v${f.who && targetOf(f.who) && targetOf(f.who).kind !== "handle" ? ".mono" : ""}`, { type: "text", autocomplete: "off", autocapitalize: "off", spellcheck: "false", placeholder: tr("A handle, a wallet or an ID"), value: f.who || "", disabled: busy, "aria-label": tr("The other identity"), oninput: (e) => { f.who = e.target.value; A.rerender(); } }));
   const chip = (key, value, label, dflt) => h("button", { type: "button", class: `idchip${(f[key] || dflt) === value ? " on" : ""}`, "aria-pressed": (f[key] || dflt) === value ? "true" : "false", disabled: busy, onclick: () => { f[key] = value; A.rerender(); } }, label);
   // the other identity
   const t = targetOf(f.who);
@@ -2180,30 +2185,30 @@ function mergeForm(C, id) {
     const k = lc(x.principalId), set = new Set(picked(x)), c = ruleCount(pol.signs);
     const toggle = (w) => { pick[k] = set.has(w) ? [...set].filter((y) => y !== w) : [...set, w]; A.rerender(); };
     const met = ruleMet(pol.signs, set), whole = met && ruleNeedsAll(pol.signs, set);
-    const problem = c ? (set.size < c.need ? `Pick ${c.need - set.size} more.` : set.size > c.need ? `Pick only ${c.need}. Its rule takes no more.` : null)
-      : !met ? "These wallets don't meet its rule yet. Pick more." : !whole ? "Its rule doesn't need all of these. Leave one out." : null;
-    return field(`Who signs for ${idName(x)}`, h("span", `Its rule: ${ruleWords(pol)}`),
+    const problem = c ? (set.size < c.need ? tr`Pick ${c.need - set.size} more.` : set.size > c.need ? tr`Pick only ${c.need}. Its rule takes no more.` : null)
+      : !met ? tr("These wallets don't meet its rule yet. Pick more.") : !whole ? tr("Its rule doesn't need all of these. Leave one out.") : null;
+    return field(tr`Who signs for ${idName(x)}`, h("span", tr`Its rule: ${ruleWords(pol)}`),
       h("div.idchips", pol.members.filter((w) => typeof w === "string").map(lc).map((w) => h("button", { type: "button", class: `idchip mono${set.has(w) ? " on" : ""}`, "aria-pressed": set.has(w) ? "true" : "false", disabled: busy, onclick: () => toggle(w) }, short(w)))),
-      note(problem ? ["bad", problem] : ["ok", `${set.size === 1 ? "This wallet signs" : `These ${set.size} wallets sign`} for ${idName(x)}.`]));
+      note(problem ? ["bad", problem] : ["ok", tr`${set.size === 1 ? "This wallet signs" : `These ${set.size} wallets sign`} for ${idName(x)}.`]));
   };
   // who signs, in words: every wallet of a side with no policy, the picked ones of a side with one
-  const signsWords = (x) => (policyOf(x) ? `The wallets you pick for ${idName(x)} sign, as its rule says.` : `Every wallet of ${idName(x)} signs.`);
+  const signsWords = (x) => (policyOf(x) ? tr`The wallets you pick for ${idName(x)} sign, as its rule says.` : tr`Every wallet of ${idName(x)} signs.`);
   const signWords = P && Q ? (policyOf(P) || policyOf(Q)
     ? `${signsWords(P)} ${signsWords(Q)} If one that has to sign is lost, or can't sign in a browser, these identities can't merge yet.`
     : "Every wallet of both identities signs this change. If one is lost, or can't sign in a browser, these identities can't merge yet.") : null;
   const fields = h("div.card.sendcard",
-    field("The other identity", null, input, note(tn), t && t.kind === "wallet" ? lowerNote(t.raw) : null),
-    other ? field("Which one stays", null, h("div.idchips", chip("stays", "mine", `${idName(id)} stays`, "mine"), chip("stays", "other", `${idName(other)} stays`, "mine"))) : null,
-    P && Q && Q.handle ? field("Its handle", null, h("div.idchips", P.handle ? chip("handle", "p", `Keep @${P.handle}`, "p") : chip("handle", "p", "No handle", "p"), chip("handle", "q", `Take @${Q.handle}`, "p"))) : null,
+    field(tr("The other identity"), null, input, note(tn), t && t.kind === "wallet" ? lowerNote(t.raw) : null),
+    other ? field(tr("Which one stays"), null, h("div.idchips", chip("stays", "mine", tr`${idName(id)} stays`, "mine"), chip("stays", "other", tr`${idName(other)} stays`, "mine"))) : null,
+    P && Q && Q.handle ? field(tr("Its handle"), null, h("div.idchips", P.handle ? chip("handle", "p", `Keep @${P.handle}`, "p") : chip("handle", "p", tr("No handle"), "p"), chip("handle", "q", `Take @${Q.handle}`, "p"))) : null,
     P && Q ? h("div.idwarn", h("p.statehead", icon("alert", "g"), h("span", mergeWarning(P, Q, keep, cur))),
       h("p.small", signWords)) : null,
     P && Q ? h("dl.kv.idmfacts", side(P, "Stays"), side(Q, "Ends")) : null,
     P && Q ? [picker(P), picker(Q)] : null,
     full ? note(["bad", full]) : vaultWords ? note(["bad", vaultWords]) : ruleStop ? note(["bad", ruleStop]) : null,
-    rows ? [h("p.small.m0", `${rows.length} wallets sign:`), signList] : req && !vaults.length && !ruleStop ? note(["dim", rulesUnread ? "This validator couldn't read every wallet's own signing rules. Try again in a moment." : d === "?" ? "This validator couldn't prepare the merge. Try again in a moment." : "Getting the merge ready…"]) : null,
+    rows ? [h("p.small.m0", tr`${rows.length} wallets sign:`), signList] : req && !vaults.length && !ruleStop ? note(["dim", rulesUnread ? tr("This validator couldn't read every wallet's own signing rules. Try again in a moment.") : d === "?" ? tr("This validator couldn't prepare the merge. Try again in a moment.") : tr("Getting the merge ready…")]) : null,
     m ? h("p.small", reserveWords(m, cur)) : null,
     poor ? note(["bad", poor]) : null,
-    unsure && !vaults.length ? note(["dim", "This validator couldn't check every wallet. A vault, such as a Safe, can't sign yet."]) : null);
+    unsure && !vaults.length ? note(["dim", tr("This validator couldn't check every wallet. A vault, such as a Safe, can't sign yet.")]) : null);
   // nothing to sign yet: too many wallets, a vault, a wallet whose own
   // rules its key alone doesn't meet or that aren't read yet (nothing is
   // drafted for it, not even for the fee), a payer short of the money, or
@@ -2212,11 +2217,11 @@ function mergeForm(C, id) {
   const ready = !!(P && Q && rows && m && mergeUnits !== null && !checking && !blocked);
   return {
     fields, ready, blocked: !!(P && Q && blocked), noPre: true,
-    who: { ok: true, words: rows && rows.some((r) => same(r.signer, acct)) ? "One of the wallets that sign." : P ? ["Not one of the wallets that sign. After you start, switch in ", name, " to each of them."] : where },
+    who: { ok: true, words: rows && rows.some((r) => same(r.signer, acct)) ? tr("One of the wallets that sign.") : P ? [tr("Not one of the wallets that sign. After you start, switch in "), name, " to each of them."] : where },
     // the form's account; the fee line names the payer the draft gives (feeLine7)
     payer: P ? { kind: "identity", account: lc(P.principalId) } : null,
     maxFee: drafted && drafted.fee ? String(drafted.fee.maxFee) : null, held: drafted,
-    what: ready ? `${idName(Q)} merges into ${idName(P)}.` : null,
+    what: ready ? tr`${idName(Q)} merges into ${idName(P)}.` : null,
     spec: () => ({ op: "IDENTITY_MERGE", principal: lc(P.principalId), signer: first, body: { ...req.body, maxUnits: mergeUnits }, validMs: JOIN_VALID_MS, ...lists, names: { p: idName(P), q: idName(Q) }, warn: mergeWarning(P, Q, keep, cur) }),
     probe: () => req,
     check: () => checkCard(S, [["from", Q ? tail4(Q.principalId) : "…", Q ? `${idName(Q)}, the identity that ends` : null, true], ["keepHandle", String(keep), keep ? `the identity that stays takes @${Q.handle}` : "the identity that stays keeps its own handle"], ["maxUnits", mergeUnits === null ? "…" : String(mergeUnits), "the most steps it runs now"]]),
@@ -2239,14 +2244,14 @@ function mergeCollect(C, held) {
     return h(done ? "li.done" : "li", h("i", { class: `idt-node${done ? " prim" : " wait"}` }), mono(r.signer), h("span.cap", ` ${same(r.signer, acct) && !done ? "Connected. " : ""}${done ? "Signed" : NEEDS}`));
   });
   const fields = h("div.card.sendcard",
-    h("p.statehead", icon("alert", "g"), h("span", held.warn || `A merge can't be undone. ${held.names.q} ends, and its wallets and ratings move to ${held.names.p}.`)),
-    h("p.small.m0", `${held.rows.length - missing.length} of ${held.rows.length} wallets have signed. ${holdWords(held.until).replace("The other wallet", "Every wallet")}`),
+    h("p.statehead", icon("alert", "g"), h("span", held.warn || tr`A merge can't be undone. ${held.names.q} ends, and its wallets and ratings move to ${held.names.p}.`)),
+    h("p.small.m0", tr`${held.rows.length - missing.length} of ${held.rows.length} wallets have signed. ${holdWords(held.until).replace("The other wallet", "Every wallet")}`),
     h("ul.idmsign", rows),
     held.merge ? h("p.small", reserveWords(held.merge, cur)) : null);
   return {
     fields, ready: true, collect: true, held, others: foundWallets(),
-    what: `${held.names.q} merges into ${held.names.p} once every wallet signs.`,
-    who: { ok: true, next: !now, words: now ? `${short(acct)}. It still has to sign.` : missing.length ? ["Next, switch in ", name, " to ", mono(missing[0]), missing.length > 1 ? ` or one of the ${missing.length - 1} others` : "", "."] : "Every wallet has signed." },
+    what: tr`${held.names.q} merges into ${held.names.p} once every wallet signs.`,
+    who: { ok: true, next: !now, words: now ? `${short(acct)}. It still has to sign.` : missing.length ? [tr("Next, switch in "), name, " to ", mono(missing[0]), missing.length > 1 ? tr` or one of the ${missing.length - 1} others` : "", "."] : tr("Every wallet has signed.") },
     payer: { kind: "identity", account: held.principal }, maxFee: String(held.typedData.message.header.maxFee),
     check: () => checkCard(S, [["from", tail4(held.from), `${held.names.q}, the identity that ends`, true], ["keepHandle", String(held.keepHandle), held.keepHandle ? "the identity that stays takes the other's handle" : "the identity that stays keeps its own handle"]]),
   };
@@ -2263,22 +2268,22 @@ function mergeStepForm(C, id) {
   // would only run what the first leaves, or fail and pay its fee, so it
   // waits (pending.js sameStepWait); other changes stack after it
   const wait = acct ? sameStepWait(S, { op: "IDENTITY_MERGE_STEP", principal: null, signer: acct, now: nodeNow(S), changed: () => A.rerender() }) : null;
-  const who = wait ? { ok: false, words: wait } : { ok: true, words: "Any wallet can send this. It pays the fee." };
-  if (!mergesOpen(S.idv.ops)) return shutForm(C, "Merging opens with a chain update.", who);
+  const who = wait ? { ok: false, words: wait } : { ok: true, words: tr("Any wallet can send this. It pays the fee.") };
+  if (!mergesOpen(S.idv.ops)) return shutForm(C, tr("Merging opens with a chain update."), who);
   const m = id.merge;
-  if (!m) return shutForm(C, "No merge into this identity is under way.", who);
+  if (!m) return shutForm(C, tr("No merge into this identity is under way."), who);
   const q = targetIdentity(S, A, { kind: "id", key: lc(m.from) });
   const qn = q && typeof q === "object" ? idName(q) : short(m.from);
   const left = digits(String(m.unitsLeft)) ? Number(m.unitsLeft) : MERGE_UNITS;
   const units = Math.max(1, Math.min(MERGE_UNITS, left));
   const back = digits(String(m.unitFee)) ? `${exactAmount(m.unitFee)} ${cur}` : "a share";
   const fields = h("div.card.sendcard",
-    h("dl.kv", h("dt", "Merge"), h("dd", `${qn} into ${idName(id)}`), h("dt", "Steps left"), h("dd", `At most ${left.toLocaleString("en-US")}`)),
-    h("p.small.m0", ["Anyone can send this. It costs the sender a fee. For each step it runs, ", back, " of the money held at the start goes back to ", mono(m.payer), ", the wallet that started the merge."]));
+    h("dl.kv", h("dt", tr("Merge")), h("dd", tr`${qn} into ${idName(id)}`), h("dt", tr("Steps left")), h("dd", tr`At most ${left.toLocaleString("en-US")}`)),
+    h("p.small.m0", [tr("Anyone can send this. It costs the sender a fee. For each step it runs, "), back, tr(" of the money held at the start goes back to "), mono(m.payer), ", the wallet that started the merge."]));
   const body = { into: lc(id.principalId), maxUnits: units };
   return {
     fields, ready: true, who, payer: { kind: "wallet", account: lc(acct) },
-    what: `Up to ${units} more steps of the merge run now.`,
+    what: tr`Up to ${units} more steps of the merge run now.`,
     spec: () => ({ op: "IDENTITY_MERGE_STEP", principal: null, signer: lc(acct), body, names: { p: idName(id), q: qn } }),
     probe: () => ({ opType: "IDENTITY_MERGE_STEP", principal: null, signer: lc(acct), body }),
     check: () => checkCard(S, [["into", tail4(id.principalId), "your identity, the one that stays", true], ["maxUnits", String(units), "the most steps it runs"]]),
@@ -2289,8 +2294,8 @@ function mergeStepForm(C, id) {
 // finish it.
 function mergeBanner(S, id, can) {
   return h("div.card.you.idhold", { role: "status" }, icon("info", "g you"),
-    h("div.grow", h("b", "A merge into this identity has started."), h("p.small.m0", "Some of its steps are still to run. Anyone can run them, for a fee.")),
-    can ? btn("Finish the merge", { href: MERGE_STEP_PATH, cls: "btn-sm btn-primary" }) : null);
+    h("div.grow", h("b", tr("A merge into this identity has started.")), h("p.small.m0", tr("Some of its steps are still to run. Anyone can run them, for a fee."))),
+    can ? btn(tr("Finish the merge"), { href: MERGE_STEP_PATH, cls: "btn-sm btn-primary" }) : null);
 }
 
 
@@ -2424,8 +2429,8 @@ function moveForm(C, id, member) {
   const left = leftoverOf((S.idv || {}).balance);
   const who = member(inIdentity(id, acct));
   if (!rulesV7(S.chain) || left === null || BigInt(left) === 0n) {
-    const why = !rulesV7(S.chain) ? "Moving to a wallet opens with the chain's next rules." : left === null ? "This validator didn't say what your identity holds. Try again in a moment." : "Nothing is left in your identity to move.";
-    return { fields: h("div.card.sendcard", note(["dim", why]), h("div.btns.mt16", btn("Back to Identity", { href: "/identity", cls: "btn-ghost" }))), ready: false, blocked: true, who, spec: () => null };
+    const why = !rulesV7(S.chain) ? tr("Moving to a wallet opens with the chain's next rules.") : left === null ? tr("This validator didn't say what your identity holds. Try again in a moment.") : tr("Nothing is left in your identity to move.");
+    return { fields: h("div.card.sendcard", note(["dim", why]), h("div.btns.mt16", btn(tr("Back to Identity"), { href: "/identity", cls: "btn-ghost" }))), ready: false, blocked: true, who, spec: () => null };
   }
   const to = lc(f.to || (inIdentity(id, acct) ? acct : id.primary || (id.wallets || [])[0] || ""));
   const toOk = isAddress(to) && inIdentity(id, to);
@@ -2461,19 +2466,19 @@ function moveForm(C, id, member) {
     : `${plain(shown)} is more than is left in your identity. The most you can move is ${plain(max)}.`] : risky ? ["dim", FEE_RISE_WORDS] : null;
   const chip = (w) => h("button", { type: "button", class: `idchip mono${same(w, to) ? " on" : ""}`, "aria-pressed": same(w, to) ? "true" : "false", disabled: busy, onclick: () => { f.to = lc(w); A.rerender(); } }, short(w));
   const fields = h("div.card.sendcard",
-    field("Amount", h("span", `${LEFT_NAME} ${centsOrUnder(left)}`),
-      h("span", { class: `inp${busy ? " locked" : ""}` }, h("input.v.big", { type: "text", inputmode: "decimal", autocomplete: "off", placeholder: "0", value: f.amt || "", disabled: busy, "aria-label": "Amount", oninput: (e) => { f.amt = e.target.value; A.rerender(); } }), h("span.unit", cur),
-        h("button.chip", { type: "button", disabled: busy || max === 0n, onclick: () => { f.amt = exact(max); A.rerender(); } }, "Max")),
+    field(tr("Amount"), h("span", `${LEFT_NAME} ${centsOrUnder(left)}`),
+      h("span", { class: `inp${busy ? " locked" : ""}` }, h("input.v.big", { type: "text", inputmode: "decimal", autocomplete: "off", placeholder: "0", value: f.amt || "", disabled: busy, "aria-label": tr("Amount"), oninput: (e) => { f.amt = e.target.value; A.rerender(); } }), h("span.unit", cur),
+        h("button.chip", { type: "button", disabled: busy || max === 0n, onclick: () => { f.amt = exact(max); A.rerender(); } }, tr("Max"))),
       note(n)),
-    field("To", null, h("div.idchips", (id.wallets || []).map(chip)), toOk ? null : note(["bad", "Pick one of its wallets."])),
-    h("p.cap.m0", "A transfer can't be undone."));
+    field("To", null, h("div.idchips", (id.wallets || []).map(chip)), toOk ? null : note(["bad", tr("Pick one of its wallets.")])),
+    h("p.cap.m0", tr("A transfer can't be undone.")));
   const ready = !!(shown && shown > 0n && asset && toOk && !over && room !== null);
   return {
     fields, ready, who, payer: { kind: "identity", account: p }, amount: shown || 0n,
-    what: ready ? [`${shown % 10n ** 16n === 0n ? amount(shown.toString()) : exact(shown)} ${cur} moves from your identity to its wallet `, mono(to), "."] : null,
+    what: ready ? [tr`${shown % 10n ** 16n === 0n ? amount(shown.toString()) : exact(shown)} ${cur} moves from your identity to its wallet `, mono(to), "."] : null,
     spec: () => ({ op: "BALANCE_TRANSFER", principal: p, signer: acct, body: moveBody(asset, shown, to), record: "MOVE" }),
     probe,
-    check: () => checkCard(S, [["amount", shown != null ? shown.toString() : "…", shown != null ? `${exact(shown)} ${cur}, written with 18 decimal places` : null], ["recipientKind", "2", "a wallet's address"], ["recipient", tail4(to), "its wallet", true]]),
+    check: () => checkCard(S, [["amount", shown != null ? shown.toString() : "…", shown != null ? tr`${exact(shown)} ${cur}, written with 18 decimal places` : null], ["recipientKind", "2", "a wallet's address"], ["recipient", tail4(to), "its wallet", true]]),
   };
 }
 
@@ -2610,19 +2615,19 @@ function rateForm(C, id, member) {
     }
   }
   // what is given now, beside the field
-  const now = target && catId && hasBook ? h("span", `Now: ${whole(oldV)}`) : null;
+  const now = target && catId && hasBook ? h("span", tr`Now: ${whole(oldV)}`) : null;
   const room = target && catId && hasBook && !vn && most !== null ? ["dim", `At most ${whole(most)}, above or below 0.`] : null;
   // a merged identity with no rating from you: the one it joined instead
-  const instead = joined && oldV === 0n && !busy ? h("div.fnote.dim", icon("info", "g"), h("span", `${name} joined ${joined.handle || short(joined.principalId)}. `,
-    h("button.linkbtn", { type: "button", onclick: () => { f.who = joined.handle || joined.principalId; A.rerender(); } }, `Rate ${joined.handle || "it"} instead`))) : null;
+  const instead = joined && oldV === 0n && !busy ? h("div.fnote.dim", icon("info", "g"), h("span", tr`${name} joined ${joined.handle || short(joined.principalId)}. `,
+    h("button.linkbtn", { type: "button", onclick: () => { f.who = joined.handle || joined.principalId; A.rerender(); } }, tr`Rate ${joined.handle || "it"} instead`))) : null;
   const fields = h("div.card.sendcard",
-    field("Identity", null, input("who", "Identity", { mono: !!(t && t.kind && t.kind !== "handle"), placeholder: "A handle, a wallet or an ID" }), note(tn), t && t.kind === "wallet" ? lowerNote(t.raw) : null, instead),
-    field("Give", null, h("div.idchips", chip("matter", "rep", "REP", "rep"), chip("matter", "nic", "NIC", "rep"))),
-    nic ? null : field("Category", null, input("cat", "Category", { placeholder: "A category" }),
+    field(tr("Identity"), null, input("who", "Identity", { mono: !!(t && t.kind && t.kind !== "handle"), placeholder: tr("A handle, a wallet or an ID") }), note(tn), t && t.kind === "wallet" ? lowerNote(t.raw) : null, instead),
+    field(tr("Give"), null, h("div.idchips", chip("matter", "rep", "REP", "rep"), chip("matter", "nic", "NIC", "rep"))),
+    nic ? null : field(tr("Category"), null, input("cat", "Category", { placeholder: tr("A category") }),
       known.length ? h("div.idchips.mt8", known.slice(0, 8).map((n) => h("button", { type: "button", class: `idchip${same(lc(n), lc(typed)) ? " on" : ""}`, "aria-pressed": same(lc(n), lc(typed)) ? "true" : "false", disabled: busy, onclick: () => { f.cat = n; A.rerender(); } }, n))) : null,
       note(cn)),
-    field("Amount", now, input("value", "Amount", { mode: "numeric", big: true, unit: word, placeholder: "0" }), note(vn || room)),
-    h("p.cap.m0", `Your TDH is the most ${word} you can give in all.`));
+    field(tr("Amount"), now, input("value", "Amount", { mode: "numeric", big: true, unit: word, placeholder: "0" }), note(vn || room)),
+    h("p.cap.m0", tr`Your TDH is the most ${word} you can give in all.`));
   const ready = !!(target && catId && v !== null && hasBook && !vn);
   const body = () => ({ matter: nic ? 2 : 1, targetKind: 1, target: lc(target.principalId), category: catId, categoryName: cat, value: v.toString(), priorVersion: old ? old.updatedHeight : "0" });
   const sample = { matter: nic ? 2 : 1, targetKind: 1, target: target ? lc(target.principalId) : "0x" + "11".repeat(32), category: catId || categoryId("a"), categoryName: nic ? "" : catId ? cat : "a", value: "1", priorVersion: "0" };
@@ -2661,21 +2666,21 @@ function fundForm(C, id) {
   const n = parsed && parsed.problem ? ["bad", parsed.problem] : over ? ["bad", `${amount(shown.toString())} plus the fee is more than this wallet holds. The most you can add is ${amount(max.toString())}.`] : null;
   const fields = h("div.card.sendcard",
     // Max draws from the wallet: its balance said right above it
-    field("Amount", digits(mine) ? h("span", `Your wallet holds ${amount(mine)}`) : null,
-      h("span", { class: `inp${busy ? " locked" : ""}` }, h("input.v.big", { type: "text", inputmode: "decimal", autocomplete: "off", placeholder: "0", value: f.amt || "", disabled: busy, "aria-label": "Amount", oninput: (e) => { f.amt = e.target.value; A.rerender(); } }), h("span.unit", cur),
-        h("button.chip", { type: "button", disabled: busy || max === 0n, onclick: () => { f.amt = exact(max); A.rerender(); } }, "Max")),
+    field(tr("Amount"), digits(mine) ? h("span", tr`Your wallet holds ${amount(mine)}`) : null,
+      h("span", { class: `inp${busy ? " locked" : ""}` }, h("input.v.big", { type: "text", inputmode: "decimal", autocomplete: "off", placeholder: "0", value: f.amt || "", disabled: busy, "aria-label": tr("Amount"), oninput: (e) => { f.amt = e.target.value; A.rerender(); } }), h("span.unit", cur),
+        h("button.chip", { type: "button", disabled: busy || max === 0n, onclick: () => { f.amt = exact(max); A.rerender(); } }, tr("Max"))),
       note(n)),
-    h("p.cap.m0", "A transfer can't be undone."),
+    h("p.cap.m0", tr("A transfer can't be undone.")),
     oneWallet(rulesOfIdentity(S, A, target)));
   const toName = id && same(target, id.principalId) ? id.handle || "this identity" : short(target);
   return {
-    fields, ready: !!(shown && shown > 0n && asset && target && !over && room !== null), who: { ok: true, words: "This wallet pays the amount and the fee." },
+    fields, ready: !!(shown && shown > 0n && asset && target && !over && room !== null), who: { ok: true, words: tr("This wallet pays the amount and the fee.") },
     payer: { kind: "wallet", account: acct }, amount: shown || 0n,
     // two decimals, or every decimal an amount below a cent's step has
-    what: shown != null ? [`${shown % 10n ** 16n === 0n ? amount(shown.toString()) : exact(shown)} ${cur} goes from `, mono(acct), ` to ${toName}'s balance.`] : null,
+    what: shown != null ? [tr`${shown % 10n ** 16n === 0n ? amount(shown.toString()) : exact(shown)} ${cur} goes from `, mono(acct), ` to ${toName}'s balance.`] : null,
     spec: () => ({ op: "BALANCE_TRANSFER", principal: null, signer: acct, body: transferBody(asset, shown, target) }),
     probe,
-    check: () => checkCard(S, [["amount", shown != null ? shown.toString() : "…", shown != null ? `${exact(shown)} ${cur}, written with 18 decimal places` : null], ["recipient", tail4(target), "this identity", true]]),
+    check: () => checkCard(S, [["amount", shown != null ? shown.toString() : "…", shown != null ? tr`${exact(shown)} ${cur}, written with 18 decimal places` : null], ["recipient", tail4(target), "this identity", true]]),
   };
 }
 
@@ -2687,7 +2692,7 @@ export function removalWords(S, id, w) {
   const np = nextPrimary(id, w, deleg);
   const out = [];
   // the Primary Address record stays: it applies again if the wallet rejoins
-  if (named && np) out.push(["While this wallet is out, ", mono(np), " is the primary wallet."]);
+  if (named && np) out.push([tr("While this wallet is out, "), mono(np), " is the primary wallet."]);
   else if (np) out.push([mono(np), " becomes the primary wallet."]);
   // a member of the identity's signing rules leaving (rules.js)
   const ruled = leavingWords(S, w);
@@ -2698,7 +2703,7 @@ export function removalWords(S, id, w) {
 // ---------------------------------------------------------------- rule version 8's handles
 // From rule version 8 an identity is created without a handle and claims
 // one after, when the chain allows it (30 Nov): enough
-// TDH from wallets held 30 days, one change per 30 days, and short handles
+// TDH from eligible wallets, one change per 30 days, and short handles
 // later. The node says so (GET identities/{p} handleClaim: eligible,
 // seasonedTdh, minTdh, nextClaimAt, shortNamesOpen, reason); with no such
 // field every screen behaves as before.
@@ -2722,11 +2727,11 @@ export function claimWhy(hc) {
   if (!hc || hc.eligible !== false) return null;
   if (hc.reason === "wait") {
     const at = Number(hc.nextClaimAt);
-    return `One handle change per 30 days.${at > 0 ? ` Your identity can claim its next from ${dayDate(Math.floor(at / 86400000))}.` : ""}`;
+    return `One handle change per 30 days.${at > 0 ? ` Your wait ends on ${dayDate(Math.floor(at / 86400000))}.` : ""} You still need enough TDH.`;
   }
-  if (hc.reason === "tdh") return `Handles need ${tdhWords(hc.minTdh || "1000")} TDH from wallets held 30 days.${hc.seasonedTdh != null ? ` Your identity has ${tdhWords(hc.seasonedTdh)} now.` : ""} ${LATER_HANDLE}`;
+  if (hc.reason === "tdh") return `You need ${tdhWords(hc.minTdh || "1000")} eligible TDH for a handle.${hc.seasonedTdh != null ? ` You have ${tdhWords(hc.seasonedTdh)} eligible TDH.` : ""} A newly linked wallet counts after 30 daily TDH updates. Wallets imported with your identity count immediately. ${LATER_HANDLE}`;
   if (hc.reason === "short") return SHORT_HANDLES;
-  return `This identity can't claim a handle now. ${LATER_HANDLE}`;
+  return tr`This identity can't claim a handle now. ${LATER_HANDLE}`;
 }
 // The handle a claim's fee is asked with while the field holds none the
 // chain takes: valid at every rule version (5 to 15 characters, so never
@@ -2768,20 +2773,20 @@ function handleState(S, A, hd, id, hc = null) {
 function joinSteps(at, joinerFirst) {
   const step = (i, title) => h("div", { class: `step ${i < at ? "done" : i === at ? "now" : ""}` }, h("span.dot", i < at ? icon("check", "") : null), h("b", title), h("span", ""));
   const a = "Identity wallet signs", b = "New wallet signs";
-  return h("div.steps.idsteps", step(0, joinerFirst ? b : a), step(1, joinerFirst ? a : b), step(2, "Sent"));
+  return h("div.steps.idsteps", step(0, joinerFirst ? b : a), step(1, joinerFirst ? a : b), step(2, tr("Sent")));
 }
 // Whether `w` can join `target` now: null when it can, undefined while the
 // node is asked, else [the words, the day it can join or null].
 function joinProblem(S, A, target, w, now) {
   if (!w) return null;
-  if (!isAddress(w)) return ["An address is 0x and 40 characters, digits and a to f.", null];
-  if (isZeroAddress(w)) return ["That's the zero address.", null];
-  if (target && inIdentity(target, w)) return ["That wallet is already in this identity.", null];
+  if (!isAddress(w)) return [tr("An address is 0x and 40 characters, digits and a to f."), null];
+  if (isZeroAddress(w)) return [tr("That's the zero address."), null];
+  if (target && inIdentity(target, w)) return [tr("That wallet is already in this identity."), null];
   const F = flow(S);
-  if (F.ask[`bound:${lc(w)}`]) return ["That wallet already belongs to an identity.", null];
+  if (F.ask[`bound:${lc(w)}`]) return [tr("That wallet already belongs to an identity."), null];
   const other = identityOf(S, A, w);
   if (other === undefined) return undefined;
-  if (other && other !== "?") return ["That wallet already belongs to an identity.", null];
+  if (other && other !== "?") return [tr("That wallet already belongs to an identity."), null];
   const left = leftOf(S, A, w);
   const wait = rejoinMs(S);
   const from = joinsFrom(left, wait);
@@ -2793,10 +2798,10 @@ function joinProblem(S, A, target, w, now) {
   return null;
 }
 // When a wallet left another identity and the day it can join this one.
-export const leftWords = (w, left, who, waitMs = REJOIN_DEFAULT_MS) => `${who || short(w)} left another identity on ${dayWords(left.leftMs)}. It can join another identity after ${whenHere(sec(joinsFrom(left, waitMs)))}.`;
+export const leftWords = (w, left, who, waitMs = REJOIN_DEFAULT_MS) => tr`${who || short(w)} left another identity on ${dayWords(left.leftMs)}. It can join another identity after ${whenHere(sec(joinsFrom(left, waitMs)))}.`;
 // The hold's words, before the first signature and after it.
-const holdWords = (until) => `The other wallet can sign until ${whenHere(sec(until))}. This browser keeps the first signature until then.`;
-const needsWords = (until) => `Needs to sign by ${whenHere(sec(until))}`;
+const holdWords = (until) => tr`The other wallet can sign until ${whenHere(sec(until))}. This browser keeps the first signature until then.`;
+const needsWords = (until) => tr`Needs to sign by ${whenHere(sec(until))}`;
 const NEEDS = "Needs to sign";
 // Without signing rules any one wallet of an identity signs most of its
 // changes (safety audit A17): from rule version 11 the long-standing
@@ -2879,9 +2884,9 @@ export function joinUnderControl(ctl, signer, nowMs) {
 export function joinUnderRules(pol, signer, names = () => null) {
   if (!pol || typeof pol !== "object") return null;
   const r = (pol.rules || []).find((x) => x && x.class === "policy");
-  if (!r) return { ok: false, words: "Your identity's signing rules don't say which wallets approve a new one, so no wallet can join it now." };
-  if (signer && meetsAlone(pol, "policy", signer)) return { ok: true, words: `Your identity's signing rules let ${short(signer)} approve a new wallet by itself.` };
-  return { ok: false, words: `Your identity's signing rules need ${treeWords(r.tree, pol.members, names)} to approve a new wallet, and this validator's wallet signs too. This form signs with one wallet of your identity, so add this validator's wallet from Signing rules on the validator of a wallet already in your identity.` };
+  if (!r) return { ok: false, words: tr("Your identity's signing rules don't say which wallets approve a new one, so no wallet can join it now.") };
+  if (signer && meetsAlone(pol, "policy", signer)) return { ok: true, words: tr`Your identity's signing rules let ${short(signer)} approve a new wallet by itself.` };
+  return { ok: false, words: tr`Your identity's signing rules need ${treeWords(r.tree, pol.members, names)} to approve a new wallet, and this validator's wallet signs too. This form signs with one wallet of your identity, so add this validator's wallet from Signing rules on the validator of a wallet already in your identity.` };
 }
 
 function addWalletForm(C, id) {
@@ -2949,42 +2954,42 @@ function addWalletForm(C, id) {
   const nn = full ? ["bad", overWords(cap)] : problem ? ["bad", problem[0]] : problem === undefined && joining ? ["dim", "Checking that wallet…"] : joining && !F.msg && !ruleStop && !readsOut && !(ctlStop && ctrl.stop[0] === "bad") ? ["ok", "That wallet can join."] : null;
   const by = `by ${whenHere(sec(now + JOIN_VALID_MS))}`;
   // nothing said of who must sign by when while a read it hangs on is out
-  const keep = blocked || ctlStop || pol === undefined || pol === "?" ? null : h("p.cap.m0", ruled ? `${ruled.words} It and this validator's wallet must sign ${by}.`
-    : waits ? `Both wallets must sign ${by}. The join then waits ${waits.delay}, and any long-standing wallet of your identity can cancel it.` : `Both wallets must sign ${by}.`);
+  const keep = blocked || ctlStop || pol === undefined || pol === "?" ? null : h("p.cap.m0", ruled ? tr`${ruled.words} It and this validator's wallet must sign ${by}.`
+    : waits ? tr`Both wallets must sign ${by}. The join then waits ${waits.delay}, and any long-standing wallet of your identity can cancel it.` : tr`Both wallets must sign ${by}.`);
   // the target's rules while read, unread, or not met from this form
   // (this identity's own too: with none in force its control read decides)
   const rulesNote = target && !problem && !full ? (pol === undefined ? ["dim", "Checking your identity's signing rules…"]
     : pol === "?" ? ["dim", ID_RULES_UNREAD]
       : ruleStop ? ["bad", ruled.words] : null) : null;
   // kept on a stop that names the chosen wallet, so another can be chosen
-  const pick = id && joinerFirst && !(stop || readsOut) ? field("Which wallet of the identity signs next", null, h("div.idchips", id.wallets.filter((w) => !seniorsOnly || longStanding(ctl, w)).map((w) => h("button", { type: "button", class: `idchip mono${same(w, signer) ? " on" : ""}`, "aria-pressed": same(w, signer) ? "true" : "false", disabled: busy, onclick: () => { f.signer = lc(w); A.rerender(); } }, short(w))))) : null;
+  const pick = id && joinerFirst && !(stop || readsOut) ? field(tr("Which wallet of the identity signs next"), null, h("div.idchips", id.wallets.filter((w) => !seniorsOnly || longStanding(ctl, w)).map((w) => h("button", { type: "button", class: `idchip mono${same(w, signer) ? " on" : ""}`, "aria-pressed": same(w, signer) ? "true" : "false", disabled: busy, onclick: () => { f.signer = lc(w); A.rerender(); } }, short(w))))) : null;
   const fields = h("div.card.sendcard",
     blocked ? null : joinSteps(0, joinerFirst),
-    id && !joinerFirst ? field("New wallet", null, addrInput("wallet", "New wallet"), note(nn), lowerNote(f.wallet)) : null,
-    id && joinerFirst ? [h("div.idtarget", h("span.label", "New wallet"), h("div.idfull", fullAddr(joining)), note(nn)), pick] : null,
-    !id ? h("div.idtarget", h("span.label", "Joining"), h("div.idfull", fullAddr(joining)), h("p.cap.m0", "This validator's wallet."), note(nn)) : null,
-    !id && acct !== me ? h("div.idtarget", h("span.label", "Your identity"), target ? h("div.idfull", target.handle || short(target.principalId)) : null, note(targetNote)) : null,
-    !id && acct === me ? field("A wallet already in your identity", null, addrInput("member", "A wallet already in your identity"), note(targetNote), lowerNote(f.member)) : null,
+    id && !joinerFirst ? field(tr("New wallet"), null, addrInput("wallet", "New wallet"), note(nn), lowerNote(f.wallet)) : null,
+    id && joinerFirst ? [h("div.idtarget", h("span.label", tr("New wallet")), h("div.idfull", fullAddr(joining)), note(nn)), pick] : null,
+    !id ? h("div.idtarget", h("span.label", tr("Joining")), h("div.idfull", fullAddr(joining)), h("p.cap.m0", tr("This validator's wallet.")), note(nn)) : null,
+    !id && acct !== me ? h("div.idtarget", h("span.label", tr("Your identity")), target ? h("div.idfull", target.handle || short(target.principalId)) : null, note(targetNote)) : null,
+    !id && acct === me ? field(tr("A wallet already in your identity"), null, addrInput("member", "A wallet already in your identity"), note(targetNote), lowerNote(f.member)) : null,
     keep, note(rulesNote), note(target && !problem && !full && ctlStop ? ctrl.stop : null), oneWallet(pol));
   const ready = !!(target && signer && joining && problem === null && !full && isAddress(signer) && (pol === null || !!(ruled && ruled.ok)) && !ctlStop);
   // who signs stays said while a read is out (by the rule version)
   const who = stop
-    ? { ok: true, words: id && inIdentity(id, acct) ? "A wallet in this identity." : "Connected." }
+    ? { ok: true, words: id && inIdentity(id, acct) ? tr("A wallet in this identity.") : tr("Connected.") }
     : !id && acct !== me
-      ? (!target ? { ok: false, words: "Connect a wallet of your identity, or this validator's wallet." }
-        : !ctlOn ? { ok: true, words: "A wallet in your identity. It signs first, then this validator's wallet." }
+      ? (!target ? { ok: false, words: tr("Connect a wallet of your identity, or this validator's wallet.") }
+        : !ctlOn ? { ok: true, words: tr("A wallet in your identity. It signs first, then this validator's wallet.") }
           // the control rule decides: a check only once the read says this
           // wallet is long-standing; while the read is out, who signs, with
           // the info icon; read and not long-standing, the form's stop
-          : !controlRead(ctl) ? { ok: true, next: true, words: "A long-standing wallet of your identity signs first, then this validator's wallet." }
-            : !longStanding(ctl, signer) ? { ok: false, words: `${short(signer)} isn't long-standing yet. Connect a long-standing wallet of your identity.` }
-              : { ok: true, words: "A long-standing wallet of your identity. It signs first, then this validator's wallet." })
+          : !controlRead(ctl) ? { ok: true, next: true, words: tr("A long-standing wallet of your identity signs first, then this validator's wallet.") }
+            : !longStanding(ctl, signer) ? { ok: false, words: tr`${short(signer)} isn't long-standing yet. Connect a long-standing wallet of your identity.` }
+              : { ok: true, words: tr("A long-standing wallet of your identity. It signs first, then this validator's wallet.") })
       : joinerFirst
-        ? { ok: !!joining, words: ["The new wallet. It signs first, then ", signer ? mono(signer) : "a wallet of the identity", "."] }
-        : { ok: true, words: "A wallet in this identity. It signs first, then the new wallet." };
+        ? { ok: !!joining, words: [tr("The new wallet. It signs first, then "), signer ? mono(signer) : "a wallet of the identity", "."] }
+        : { ok: true, words: tr("A wallet in this identity. It signs first, then the new wallet.") };
   return {
     fields, ready, who, blocked, join: true,
-    what: joining && target ? [mono(joining), waits ? ` joins ${target.handle || "the identity"} on ${dayWords(waits.fromMs)} at the earliest, after 00:00 UTC, unless a long-standing wallet cancels it first or it can no longer apply then.` : ` joins ${target.handle || "the identity"} once both wallets sign.`] : null,
+    what: joining && target ? [mono(joining), waits ? tr` joins ${target.handle || "the identity"} on ${dayWords(waits.fromMs)} at the earliest, after 00:00 UTC, unless a long-standing wallet cancels it first or it can no longer apply then.` : tr` joins ${target.handle || "the identity"} once both wallets sign.`] : null,
     payer: target ? { kind: "identity", account: target.principalId } : null,
     spec: () => ({ op: "IDENTITY_JOIN", principal: target.principalId, signer, body: { wallet: joining }, validMs: JOIN_VALID_MS, joining, firstRole: joinerFirst ? 4 : 0, next: joinerFirst ? signer : joining }),
     probe: () => ({ opType: "IDENTITY_JOIN", principal: target.principalId, signer, body: { wallet: joining && isAddress(joining) ? joining : "0x" + "11".repeat(20) }, validForMs: JOIN_VALID_MS }),
@@ -3000,15 +3005,15 @@ function joinSecond(C, held) {
   const wallets = foundWallets();
   const fields = h("div.card.sendcard",
     joinSteps(1, joinerFirst),
-    h("div.idtarget", h("span.label", "New wallet"), h("div.idfull", fullAddr(held.joining))),
-    h("p.cap.m0", `${short(first)} signed. ${holdWords(held.until)}`),
-    wallets.length > 1 ? h("p.cap.mt8", `If ${short(next)} is in another wallet app in this browser, choose it below.`) : null);
+    h("div.idtarget", h("span.label", tr("New wallet")), h("div.idfull", fullAddr(held.joining))),
+    h("p.cap.m0", tr`${short(first)} signed. ${holdWords(held.until)}`),
+    wallets.length > 1 ? h("p.cap.mt8", tr`If ${short(next)} is in another wallet app in this browser, choose it below.`) : null);
   const F = flow(S);
   const now = same(F.account, next);
   return {
     fields, ready: true, second: true, held, others: wallets, join: true,
     what: [mono(held.joining), " joins the identity once ", mono(next), " signs."],
-    who: { ok: true, next: !now, words: now ? `${short(next)}. It signs second.` : ["Next, switch to ", mono(next), ` in ${name}.`] },
+    who: { ok: true, next: !now, words: now ? `${short(next)}. It signs second.` : [tr("Next, switch to "), mono(next), ` in ${name}.`] },
     payer: { kind: "identity", account: held.principal }, maxFee: String(held.typedData.message.header.maxFee),
     check: () => checkCard(S, [["wallet", tail4(held.joining), "the wallet joining", true]]),
   };
@@ -3038,19 +3043,19 @@ const VERBS = { 1: "act in every use a delegation covers, minting, airdrops and 
 export function delegationSentence({ S, id, f, acct }) {
   const to = String((f && f.delegate) || "").trim();
   const u = Number(f && f.useCase);
-  if (!isAddress(to) || !u) return "Choose a delegate and what it can do.";
-  if (!f.collection) return "Choose a collection.";
+  if (!isAddress(to) || !u) return tr("Choose a delegate and what it can do.");
+  if (!f.collection) return tr("Choose a collection.");
   const d = short(to);
   const who = coversOf(S, f) === "wallet" ? `${short(acct)} only` : `every wallet in ${id && id.handle ? id.handle : "this identity"}`;
   const coll = f.collection;
   const cname = same(coll, ALL_COLLECTIONS) ? "any collection" : collectionName(coll);
-  const what = f.tokens === "one" && f.token ? `${cname} token ${f.token}` : cname;
+  const what = f.tokens === "one" && f.token ? tr`${cname} token ${f.token}` : cname;
   const exp = expiryOf(dateOf(S, f));
   const until = exp ? `, until ${dayDate(Math.floor(exp / 86400), true)}` : "";
-  if (u === 997) return `${d} becomes the primary wallet for ${who}${until}.`;
-  if (u === 998) return `${d} can manage delegations for ${who}${until}.`;
+  if (u === 997) return tr`${d} becomes the primary wallet for ${who}${until}.`;
+  if (u === 998) return tr`${d} can manage delegations for ${who}${until}.`;
   const verb = u === 2 && same(coll, ALL_COLLECTIONS) && f.tokens !== "one" ? "mint from any collection" : VERBS[u] ? `${VERBS[u]} ${what}` : `use ${what} for ${useCaseName(u).toLowerCase()}`;
-  return `${d} can ${verb} for ${who}${until}.`;
+  return tr`${d} can ${verb} for ${who}${until}.`;
 }
 // The form's end date: the holder's, else a year from the node's now.
 const dateOf = (S, f) => (f && f.date != null ? f.date : yearOut(Math.floor(nodeNow(S) / 1000)));
@@ -3063,10 +3068,10 @@ const dateOf = (S, f) => (f && f.date != null ? f.date : yearOut(Math.floor(node
 export const BROAD_USES = [1, 17, 997, 998];
 export function broadWords(u, d, who, what) {
   switch (Number(u)) {
-    case 1: return `${d} can then act for ${who} in every use a delegation covers, minting, airdrops and voting among them, with ${what}.`;
-    case 17: return `Tokens minted for ${who} from ${what} then go to ${d}.`;
-    case 997: return `${d} then becomes the primary wallet for ${who}.`;
-    case 998: return `${d} then becomes a delegation manager for ${who}: it can make and change delegations for ${who}.`;
+    case 1: return tr`${d} can then act for ${who} in every use a delegation covers, minting, airdrops and voting among them, with ${what}.`;
+    case 17: return tr`Tokens minted for ${who} from ${what} then go to ${d}.`;
+    case 997: return tr`${d} then becomes the primary wallet for ${who}.`;
+    case 998: return tr`${d} then becomes a delegation manager for ${who}: it can make and change delegations for ${who}.`;
     default: return null;
   }
 }
@@ -3076,7 +3081,7 @@ function delegationForm(C, id, member) {
   // no collection until the holder picks one; "Any collection" is one choice of them
   const coll = f.collection || null;
   const chip = (c) => h("button", { type: "button", class: `idchip${same(c.contract, coll) ? " on" : ""}`, "aria-pressed": same(c.contract, coll) ? "true" : "false", disabled: busy, onclick: () => { f.collection = c.contract; A.rerender(); } }, c.name);
-  const sel = h("span", { class: `inp idsel${busy ? " locked" : ""}` }, h("select.v", { disabled: busy, "aria-label": "Use", onchange: (e) => { f.useCase = e.target.value; A.rerender(); } },
+  const sel = h("span", { class: `inp idsel${busy ? " locked" : ""}` }, h("select.v", { disabled: busy, "aria-label": tr("Use"), onchange: (e) => { f.useCase = e.target.value; A.rerender(); } },
     h("option", { value: "", selected: !f.useCase }, "Choose a use"),
     // with the identity extras a manager (998) has its own screen
     USE_CASES.filter(([n]) => !(opsOpen(S, EXTRAS_OP) && n === MANAGER)).map(([n, nm]) => h("option", { value: String(n), selected: String(f.useCase) === String(n) }, nm))));
@@ -3110,18 +3115,18 @@ function delegationForm(C, id, member) {
   const broadKey = broad ? [u, lc(to), lc(coll), wallet ? "w" : "i", oneToken ? f.token : ""].join("|") : null;
   const confirmed = !broad || f.broadOk === broadKey;
   const fields = h("div.card.sendcard",
-    field("Delegate", null, addrInput("delegate", "Delegate"), note(dn), lowerNote(to)),
-    field("Use", null, sel),
-    field("Collection", null, h("div.idchips", COLLECTIONS.map(chip)), coll ? null : note(["info", "Choose a collection."])),
-    field("Covers", null, h("div.idchips", primaryRule(S, f) ? null : radio("covers", "wallet", `Only ${short(acct)}`), radio("covers", "identity", "Every wallet in this identity"))),
-    field("Tokens", null, h("div.idchips", radio("tokens", "all", "All tokens"), radio("tokens", "one", "One token")),
-      oneToken ? h("span", { class: `inp mt8${busy ? " locked" : ""}` }, h("input.v", { type: "text", inputmode: "numeric", autocomplete: "off", placeholder: "Token ID", "aria-label": "Token ID", value: f.token || "", disabled: busy, oninput: (e) => { f.token = e.target.value.trim(); A.rerender(); } })) : null,
-      oneToken && f.token && tw === null ? note(["bad", "A token ID is a whole number."]) : null),
-    field("Until", null,
-      h("span", { class: `inp${busy ? " locked" : ""}` }, h("input.v", { type: "date", "aria-label": "Until", value: date || "", min: dayAfter(nowSec), max: last, disabled: busy, oninput: (e) => { f.date = e.target.value; A.rerender(); } })),
+    field(tr("Delegate"), null, addrInput("delegate", "Delegate"), note(dn), lowerNote(to)),
+    field(tr("Use"), null, sel),
+    field(tr("Collection"), null, h("div.idchips", COLLECTIONS.map(chip)), coll ? null : note(["info", tr("Choose a collection.")])),
+    field(tr("Covers"), null, h("div.idchips", primaryRule(S, f) ? null : radio("covers", "wallet", tr`Only ${short(acct)}`), radio("covers", tr("identity"), tr("Every wallet in this identity")))),
+    field(tr("Tokens"), null, h("div.idchips", radio("tokens", "all", tr("All tokens")), radio("tokens", "one", tr("One token"))),
+      oneToken ? h("span", { class: `inp mt8${busy ? " locked" : ""}` }, h("input.v", { type: "text", inputmode: "numeric", autocomplete: "off", placeholder: tr("Token ID"), "aria-label": tr("Token ID"), value: f.token || "", disabled: busy, oninput: (e) => { f.token = e.target.value.trim(); A.rerender(); } })) : null,
+      oneToken && f.token && tw === null ? note(["bad", tr("A token ID is a whole number.")]) : null),
+    field(tr("Until"), null,
+      h("span", { class: `inp${busy ? " locked" : ""}` }, h("input.v", { type: "date", "aria-label": tr("Until"), value: date || "", min: dayAfter(nowSec), max: last, disabled: busy, oninput: (e) => { f.date = e.target.value; A.rerender(); } })),
       expNote ? note(expNote) : h("p.cap.m0", TERM_LINE)),
-    broad ? field("Before you sign", null, note(["bad", broad]),
-      h("div.idchips", h("button", { type: "button", class: `idchip${confirmed ? " on" : ""}`, "aria-pressed": confirmed ? "true" : "false", disabled: busy, onclick: () => { f.broadOk = confirmed ? null : broadKey; A.rerender(); } }, "I understand what this lets it do"))) : null);
+    broad ? field(tr("Before you sign"), null, note(["bad", broad]),
+      h("div.idchips", h("button", { type: "button", class: `idchip${confirmed ? " on" : ""}`, "aria-pressed": confirmed ? "true" : "false", disabled: busy, onclick: () => { f.broadOk = confirmed ? null : broadKey; A.rerender(); } }, tr("I understand what this lets it do")))) : null);
   const ready = !!(f.useCase && to && !dn && coll && (!oneToken || (f.token && tw)) && expOk && confirmed);
   const body = () => delegationBody({ collection: coll, delegate: to, useCase: Number(f.useCase), token: oneToken ? f.token : null, expiry: expOk ? exp : null });
   const principal = wallet ? null : id.principalId;
@@ -3153,9 +3158,9 @@ function checkCard(S, lines) {
     : most ? ["maxFee", "", `at most ${pretty(most)}`] : null;
   const all = [...lines, ...(fee ? [fee] : [])];
   // what the wallet opens with, so the holder knows the request is this one
-  return h("div.card.you.checkcard.idcheck", h("h3", `Check this in ${name}`),
-    h("p.small.idwallet", `${name} opens a Signature request from this page. Under Message, find these lines.`),
-    h("table.idchecktab", h("thead", h("tr", h("th", "Your wallet shows"), h("th", "Means"))),
+  return h("div.card.you.checkcard.idcheck", h("h3", tr`Check this in ${name}`),
+    h("p.small.idwallet", tr`${name} opens a Signature request from this page. Under Message, find these lines.`),
+    h("table.idchecktab", h("thead", h("tr", h("th", tr("Your wallet shows")), h("th", tr("Means")))),
       h("tbody", all.map(([k, v, meaning, ends]) => h("tr", h("td", h("span.idfield", k), v ? [" ", ends ? h("span.idends", "ends ", h("span.tail", v)) : h("span.tail", v)] : null), h("td", meaning || "–"))))));
 }
 
@@ -3164,10 +3169,10 @@ function actionRow(S, A, id, path, form, fee) {
   const busy = isBusy(F);
   if (busy) {
     const signing = F.phase === "signing" || F.phase === "signing2" || F.phase === "signingM";
-    const words = signing ? `Waiting for ${name}…` : F.phase === "drafting" ? "Getting the change ready…" : F.phase === "connecting" ? "Connecting…" : "Sending…";
+    const words = signing ? tr`Waiting for ${name}…` : F.phase === "drafting" ? tr("Getting the change ready…") : F.phase === "connecting" ? tr("Connecting…") : tr("Sending…");
     return h("div.card.tight.row.waitcard", { role: "status" }, icon("busy", "g you"), h("div.grow", h("b", words),
-      h("p.small.dim.m0", signing ? `Check the table, then sign in ${name}.` : "Nothing changes until you sign.")),
-      signing ? btn("Cancel", { cls: "btn-ghost btn-sm", on: () => { F.req++; if (F.keptDoc) { dropDoc(F.keptDoc); F.keptDoc = null; } Object.assign(F, { phase: F.phase === "signing2" ? "second" : "idle", draft: null }); A.rerender(); } }) : null);
+      h("p.small.dim.m0", signing ? tr`Check the table, then sign in ${name}.` : tr("Nothing changes until you sign."))),
+      signing ? btn(tr("Cancel"), { cls: "btn-ghost btn-sm", on: () => { F.req++; if (F.keptDoc) { dropDoc(F.keptDoc); F.keptDoc = null; } Object.assign(F, { phase: F.phase === "signing2" ? "second" : "idle", draft: null }); A.rerender(); } }) : null);
   }
   const short_ = !!(fee && fee.short);
   // a merge's held draft: each wallet that still has to sign, then it goes out
@@ -3176,25 +3181,25 @@ function actionRow(S, A, id, path, form, fee) {
     const here_ = missing.includes(lc(F.account));
     const others = (form.others || []).filter((w) => w !== F.wallet);
     return h("div.signrow", h("div.btns",
-      here_ ? btn(`Sign with ${short(F.account)} in ${name}`, { on: () => signMerge(S, A, form.held, F.wallet), disabled: short_ }) : btn(`Sign in ${name}`, { on: () => signMerge(S, A, form.held, F.wallet), disabled: short_ || !missing.length }),
-      others.map((w) => btn(`Sign with ${w.info.name || "another wallet"}`, { cls: "btn-ghost", on: () => signMerge(S, A, form.held, w), disabled: short_ })),
-      btn("Start over", { cls: "btn-quiet", on: () => { dropMerge(S); F.form = {}; F.msg = null; A.rerender(); } })),
-    h("p.cap", "Nothing changes until every wallet signs."));
+      here_ ? btn(tr`Sign with ${short(F.account)} in ${name}`, { on: () => signMerge(S, A, form.held, F.wallet), disabled: short_ }) : btn(tr`Sign in ${name}`, { on: () => signMerge(S, A, form.held, F.wallet), disabled: short_ || !missing.length }),
+      others.map((w) => btn(tr`Sign with ${w.info.name || "another wallet"}`, { cls: "btn-ghost", on: () => signMerge(S, A, form.held, w), disabled: short_ })),
+      btn(tr("Start over"), { cls: "btn-quiet", on: () => { dropMerge(S); F.form = {}; F.msg = null; A.rerender(); } })),
+    h("p.cap", tr("Nothing changes until every wallet signs.")));
   }
   if (form.second) {
     const next = form.held.next || form.held.joining;
     // the other wallets, by provider: the browser's own wallet comes back as
     // a new object on each look, and is still the one already connected
     const others = (form.others || []).filter((w) => w.provider !== F.wallet.provider);
-    return h("div.signrow", h("div.btns", btn(`Sign with ${short(next)} in ${name}`, { on: () => signSecond(S, A, form.held, F.wallet), disabled: short_ }),
-      others.map((w) => btn(`Sign with ${w.info.name || "another wallet"}`, { cls: "btn-ghost", on: () => signSecond(S, A, form.held, w), disabled: short_ })),
-      btn("Start over", { cls: "btn-quiet", on: () => { dropJoin(S); F.form = {}; F.msg = null; A.rerender(); } })),
-    h("p.cap", "Nothing changes until both wallets sign."));
+    return h("div.signrow", h("div.btns", btn(tr`Sign with ${short(next)} in ${name}`, { on: () => signSecond(S, A, form.held, F.wallet), disabled: short_ }),
+      others.map((w) => btn(tr`Sign with ${w.info.name || "another wallet"}`, { cls: "btn-ghost", on: () => signSecond(S, A, form.held, w), disabled: short_ })),
+      btn(tr("Start over"), { cls: "btn-quiet", on: () => { dropJoin(S); F.form = {}; F.msg = null; A.rerender(); } })),
+    h("p.cap", tr("Nothing changes until both wallets sign.")));
   }
   const ok = form.ready && (!form.who || form.who.ok) && !short_ && !form.blocked && !form.rulesStop;
   const merge = path === MERGE_PATH;
-  return h("div.signrow", h("div.btns", btn(merge ? `Start signing in ${name}` : `Sign with ${name}`, { on: () => start(S, A, id, form), disabled: !ok }), btn("Cancel", { href: "/identity", cls: "btn-quiet" })),
-    ok ? h("p.cap", form.join ? "Nothing changes until both wallets sign." : merge ? "Nothing changes until every wallet signs." : form.ruled ? "Nothing changes until enough wallets sign." : "Nothing changes until you sign.") : null);
+  return h("div.signrow", h("div.btns", btn(merge ? tr`Start signing in ${name}` : tr`Sign with ${name}`, { on: () => start(S, A, id, form), disabled: !ok }), btn(tr("Cancel"), { href: "/identity", cls: "btn-quiet" })),
+    ok ? h("p.cap", form.join ? tr("Nothing changes until both wallets sign.") : merge ? tr("Nothing changes until every wallet signs.") : form.ruled ? tr("Nothing changes until enough wallets sign.") : tr("Nothing changes until you sign.")) : null);
 }
 
 // ---------------------------------------------------------------- signing
@@ -3224,7 +3229,7 @@ async function start(S, A, id, form) {
   // Under signing rules (rule version 9) a change a rule governs is signed
   // here first, then by the rule's other signers (rules.js, cosign.js).
   const ruled = underRules(S, spec);
-  if (ruled === undefined) { F.msg = "Reading this identity's signing rules. Sign again in a moment."; return A.rerender(); }
+  if (ruled === undefined) { F.msg = tr("Reading this identity's signing rules. Sign again in a moment."); return A.rerender(); }
   // proxy TDH from a wallet the money rule doesn't name: stopped, the proxy as it was
   const lentStop = ruled ? lentTdhStop(S, spec.op, spec.signer) : null;
   if (lentStop) { F.msg = lentStop; return A.rerender(); }
@@ -3387,11 +3392,11 @@ async function starting(S, A, id, form, spec, token) {
   } catch (e) {
     if (F.req !== req) return;
     unkeep();
-    Object.assign(F, { phase: "idle", draft: null, msg: e && e.code === 4001 ? `You cancelled in ${name}. ${none}` : `${name} didn't sign. ${none}` });
+    Object.assign(F, { phase: "idle", draft: null, msg: e && e.code === 4001 ? tr`You cancelled in ${name}. ${none}` : tr`${name} didn't sign. ${none}` });
     return A.rerender();
   }
   if (F.req !== req) return;
-  if (!sig) { unkeep(); Object.assign(F, { phase: "idle", draft: null, msg: `${name} gave a signature the chain can't use. ${none}` }); return A.rerender(); }
+  if (!sig) { unkeep(); Object.assign(F, { phase: "idle", draft: null, msg: tr`${name} gave a signature the chain can't use. ${none}` }); return A.rerender(); }
   if (spec.op === "IDENTITY_JOIN") {
     // held with the whole check's record, so the second signature is
     // checked whole again first (signSecond, wallet-api.js restoreDraft)
@@ -3408,7 +3413,7 @@ async function starting(S, A, id, form, spec, token) {
 // before this check was kept has no record to check against, so it is
 // never signed.
 function restoreHeld(S, held) {
-  if (!held || !held.kept) throw Object.assign(new Error("no record"), { words: "This was started before an update, so it can't be signed now. Start over." });
+  if (!held || !held.kept) throw Object.assign(new Error("no record"), { words: tr("This was started before an update, so it can't be signed now. Start over.") });
   return restoreDraft(held.kept, draftCtx(S));
 }
 
@@ -3484,7 +3489,7 @@ async function signSecond(S, A, held, w) {
     const accounts = await w.provider.request({ method: "eth_requestAccounts" });
     if (F.req !== req) return;
     if (!(accounts || []).some((a) => same(String(a), next))) {
-      Object.assign(F, { phase: "second", msg: `${name} is on ${short(String((accounts || [])[0] || ""))}. Switch to ${short(next)} in ${name}, then sign again.` });
+      Object.assign(F, { phase: "second", msg: tr`${name} is on ${short(String((accounts || [])[0] || ""))}. Switch to ${short(next)} in ${name}, then sign again.` });
       return A.rerender();
     }
     F.account = next;
@@ -3492,11 +3497,11 @@ async function signSecond(S, A, held, w) {
     sig = await signChecked(w, next, ck);
   } catch (e) {
     if (F.req !== req) return;
-    Object.assign(F, { phase: "second", draft: null, msg: e && e.code === 4001 ? `You cancelled in ${name}. The first signature is still kept.` : `${name} didn't sign. The first signature is still kept.` });
+    Object.assign(F, { phase: "second", draft: null, msg: e && e.code === 4001 ? tr`You cancelled in ${name}. The first signature is still kept.` : tr`${name} didn't sign. The first signature is still kept.` });
     return A.rerender();
   }
   if (F.req !== req) return;
-  if (!sig) { Object.assign(F, { phase: "second", draft: null, msg: `${name} gave a signature the chain can't use.` }); return A.rerender(); }
+  if (!sig) { Object.assign(F, { phase: "second", draft: null, msg: tr`${name} gave a signature the chain can't use.` }); return A.rerender(); }
   const d = { txId: ck.txId, unsigned: ck.unsigned, typedData: ck.typedData, feePayer: held.feePayer };
   const role0 = held.sigRole === 4 ? sig : held.sig, role4 = held.sigRole === 4 ? held.sig : sig;
   return submit(S, A, req, d, [{ role: 0, keyType: 1, sig: role0 }, { role: 4, keyType: 1, sig: role4 }], { op: "IDENTITY_JOIN", what: held.joining, payer: "identity" }, true);
@@ -3534,23 +3539,23 @@ async function signMerge(S, A, held, w, req0) {
     const missing = mergeMissing(held);
     who = (accounts || []).map((a) => lc(String(a))).find((a) => missing.includes(a));
     if (!who) {
-      Object.assign(F, { phase: "idle", msg: `${name} is on ${short(String((accounts || [])[0] || ""))}, which doesn't need to sign. Switch to ${short(missing[0] || "")} in ${name}, then sign again.` });
+      Object.assign(F, { phase: "idle", msg: tr`${name} is on ${short(String((accounts || [])[0] || ""))}, which doesn't need to sign. Switch to ${short(missing[0] || "")} in ${name}, then sign again.` });
       return A.rerender();
     }
     F.account = who;
     sig = await signChecked(w, who, ck);
   } catch (e) {
     if (F.req !== req) return;
-    Object.assign(F, { phase: "idle", msg: e && e.code === 4001 ? `You cancelled in ${name}. The signatures so far are kept.` : `${name} didn't sign. The signatures so far are kept.` });
+    Object.assign(F, { phase: "idle", msg: e && e.code === 4001 ? tr`You cancelled in ${name}. The signatures so far are kept.` : tr`${name} didn't sign. The signatures so far are kept.` });
     return A.rerender();
   }
   if (F.req !== req) return;
-  if (!sig) { Object.assign(F, { phase: "idle", msg: `${name} gave a signature the chain can't use.` }); return A.rerender(); }
+  if (!sig) { Object.assign(F, { phase: "idle", msg: tr`${name} gave a signature the chain can't use.` }); return A.rerender(); }
   held.sigs[who] = sig;
   holdMerge(S, held);
   if (mergeMissing(held).length) { Object.assign(F, { phase: "idle" }); return A.rerender(); }
   const sigs = held.rows.map((r) => ({ role: r.role, keyType: 1, sig: held.sigs[lc(r.signer)] }));
-  return submit(S, A, req, { txId: ck.txId, unsigned: ck.unsigned, typedData: ck.typedData, feePayer: held.feePayer, signatures: held.rows }, sigs, { op: "IDENTITY_MERGE", what: `${held.names.q} into ${held.names.p}`, payer: "identity" });
+  return submit(S, A, req, { txId: ck.txId, unsigned: ck.unsigned, typedData: ck.typedData, feePayer: held.feePayer, signatures: held.rows }, sigs, { op: "IDENTITY_MERGE", what: tr`${held.names.q} into ${held.names.p}`, payer: "identity" });
 }
 
 // A sent change's record without the form a proxy's next send keeps.
@@ -3633,7 +3638,7 @@ function describe(spec, id, form) {
     // words it replaces or removes (erased once it is final)
     case "PROFILE_STATEMENT_SET": return { op: spec.op, what: spec.detail.name, payer, doc: lc(b.contentHash), old: spec.detail.old, ...(spec.detail.old ? {} : { principal: lc(spec.principal), slot: Number(b.slot) }) };
     case "PROFILE_STATEMENT_REMOVE": return { op: spec.op, what: spec.detail.name, payer, old: spec.detail.old };
-    case "IDENTITY_MERGE_STEP": return { op: spec.op, what: `${spec.names.q} into ${spec.names.p}`, payer: "wallet" };
+    case "IDENTITY_MERGE_STEP": return { op: spec.op, what: tr`${spec.names.q} into ${spec.names.p}`, payer: "wallet" };
     default: return { op: spec.op, what: id ? id.handle : "", payer };
   }
 }
@@ -3681,12 +3686,12 @@ function txView(S, A, rawId) {
   const t = (I.tx || {})[idk];
   const rec = recalled(S, idk);
   const cur = curOf(S);
-  const [doneWords, goingWords, failWords] = (rec && DONE[rec.op]) || ["Change made.", "Your change is on its way.", "The change failed."];
+  const [doneWords, goingWords, failWords] = (rec && DONE[rec.op]) || [tr("Change made."), tr("Your change is on its way."), tr("The change failed.")];
   const wallet = rec && isAddress(rec.what) ? rec.what : null;
   const what = rec && rec.what ? (wallet ? mono(rec.what) : rec.what) : null;
-  const label = (rec && LABEL[rec.op]) || "Change";
+  const label = (rec && LABEL[rec.op]) || tr("Change");
   // the change's card: its steps on top when it went out, then what it was
-  const card = (steps) => h("div.card.txcard", steps || null, h("dl.kv", what ? [h("dt", label), h("dd", what)] : null, h("dt", "Change ID"), h("dd", h("a.mono", { href: `/chain/tx/${idk}`, "data-nav": "" }, short(idk)))));
+  const card = (steps) => h("div.card.txcard", steps || null, h("dl.kv", what ? [h("dt", label), h("dd", what)] : null, h("dt", tr("Change ID")), h("dd", h("a.mono", { href: `/chain/tx/${idk}`, "data-nav": "" }, short(idk)))));
   const kv = card(null);
   // a wallet's join, drawn in its identity's group
   const id = I.mine;
@@ -3696,7 +3701,7 @@ function txView(S, A, rawId) {
     : null);
   // one column, as wide as a change's form: the picture, then the card with the steps and the details, 24 px apart
   const col = (...kids) => h("div.idresult", kids);
-  if (t === undefined) return h("p.loading", "Reading the change…");
+  if (t === undefined) return h("p.loading", tr("Reading the change…"));
   // Seen in a block that wasn't kept (txstate.js): waiting for a later
   // block; past its expiry, to look for it first. A 503 or no answer
   // leaves the page as it was.
@@ -3706,8 +3711,8 @@ function txView(S, A, rawId) {
   if (t === null) {
     const until = rec && Number(rec.until);
     if (after) return notKept(after.label ? `${after.label}.` : "Your change hasn't shown up yet.");
-    if (until && nodeNow(S) < until + 180000) return col(h("div", { "data-answer": "" }, h("h1.h1.mb12", "Your change hasn't shown up yet."), h("p.lede", `It can still go out until ${whenHere(sec(until))}. Don't sign it again before then. This page checks every few seconds.`)), kv);
-    return col(h("div", { "data-answer": "" }, h("h1.h1.mb12", "No such change here."), h("p.lede", "This validator has no change with that ID.")));
+    if (until && nodeNow(S) < until + 180000) return col(h("div", { "data-answer": "" }, h("h1.h1.mb12", tr("Your change hasn't shown up yet.")), h("p.lede", tr`It can still go out until ${whenHere(sec(until))}. Don't sign it again before then. This page checks every few seconds.`)), kv);
+    return col(h("div", { "data-answer": "" }, h("h1.h1.mb12", tr("No such change here.")), h("p.lede", tr("This validator has no change with that ID."))));
   }
   tidyWords(S, idk, rec, t.status);
   if (t.status === "failed") {
@@ -3720,7 +3725,7 @@ function txView(S, A, rawId) {
     const lede = left && joinsFrom(left, rejoinMs(S)) ? leftWords(wallet, left, null, rejoinMs(S)) : resultWords(name, wallet);
     return col(h("div", { "data-answer": "" }, h("h1.h1.mb12", failWords), h("p.lede", lede)),
       rec && rec.op === "IDENTITY_JOIN" ? fig({ failed: wallet, pending: inIdentity(id, wallet) ? null : wallet }) : null,
-      h("div.card.bad-card.failcard", h("p.statehead.bad", icon("alert", "g"), h("span", `Only the fee was paid${paid ? `: ${paid} from ${from}` : ""}, in block ${Number(t.height).toLocaleString("en-US")}.`))), kv);
+      h("div.card.bad-card.failcard", h("p.statehead.bad", icon("alert", "g"), h("span", tr`Only the fee was paid${paid ? `: ${paid} from ${from}` : ""}, in block ${Number(t.height).toLocaleString("en-US")}.`))), kv);
   }
   // done as soon as it is in a block with its result, with the note until
   // it is final; the node calls one with no result recorded in_block or
@@ -3735,8 +3740,8 @@ function txView(S, A, rawId) {
   const soon = final ? "" : `${FINAL_SOON}. `;
   return col(h("div", { "data-answer": "" }, h("h1.h1.mb12", after ? `${after.label || WAITING}.` : done ? doneWords : goingWords),
     after ? h("p.lede", after.note)
-      : done ? (bare ? [h("p.lede", `${soon}It has no handle yet. ${LATER_HANDLE}`), h("div.btns.mt20", btn("Claim a handle", { href: "/identity/handle", cls: "btn-ghost" }))] : final ? null : h("p.lede", `${soon}You can close this page.`))
-      : h("p.lede", inBlock ? `It's in a block. ${FINAL_SOON}. You can close this page.` : gapWords(S, idk) || "It's waiting for a block, which usually takes under a minute.")),
+      : done ? (bare ? [h("p.lede", `${soon}It has no handle yet. ${LATER_HANDLE}`), h("div.btns.mt20", btn(tr("Claim a handle"), { href: "/identity/handle", cls: "btn-ghost" }))] : final ? null : h("p.lede", `${soon}You can close this page.`))
+      : h("p.lede", inBlock ? tr`It's in a block. ${FINAL_SOON}. You can close this page.` : gapWords(S, idk) || tr("It's waiting for a block, which usually takes under a minute."))),
   joining ? fig(done ? { added: wallet } : { adding: wallet }) : null,
-  card(h("div.steps.txsteps", STEP("done", "Signed", ""), STEP(inBlock ? "done" : "now", "In a block", t.height != null ? `Block ${Number(t.height).toLocaleString("en-US")}` : "Waiting"), STEP(final ? "ok-final" : inBlock ? "now" : "", "Final", ""))));
+  card(h("div.steps.txsteps", STEP("done", tr("Signed"), ""), STEP(inBlock ? "done" : "now", tr("In a block"), t.height != null ? tr`Block ${Number(t.height).toLocaleString("en-US")}` : tr("Waiting")), STEP(final ? "ok-final" : inBlock ? "now" : "", tr("Final"), ""))));
 }

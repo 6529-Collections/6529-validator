@@ -1163,13 +1163,14 @@ fn the_switch_over_rule_version_6() {
         "submission edits, delayed large payments, founder-run champions, and co-signing through a wallet's own rules with the take-back that sticks",
         "the 6529 NFT content changes, the listed contracts, the outbox and the bridge, decision export and delivery jobs, the strict Escrow read, batch payments, messaging devices, 6529 Approvals v2, curation and private groups",
         "wallet delegates, public posts, champion listings, network proposals, allowances, hashlocks, asset settings, stored orders, indexed blobs, edition rights, locks and attestor sets",
+        "Ethereum dates, storage, AI, NFT instruments and NETWORK instructions",
     ];
     let rows: Vec<&str> = chain_tx::versions::FIRST_CHAIN[rv as usize - 1..].iter().map(|r| r.what).collect();
     assert_eq!(rows, extra, "the crate's rows past the vector's, by name");
     let crate_switch = chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
     assert_eq!(crate_switch, rv + extra.len() as u32, "the crate's switch");
     assert!(!chain_tx::versions::dormant(19));
-    assert_eq!(crate_switch, 20);
+    assert_eq!(crate_switch, 21);
     for (k, v) in (rv..crate_switch).enumerate() {
         let before = Schedule::new(es.clone(), net);
         // The Ethereum input's entry, once a row carries it, with an
@@ -1211,11 +1212,17 @@ fn the_switch_over_rule_version_6() {
     assert!(prev.holds_key(chain_tx::params::OUTBOX_VALUE_REGISTER), "the last row registers the outbox");
     let step_prices = chain_exec::Params::new(next.clone()).switch_work(prev.is_linear()).unwrap();
     let mut st_crate = st.clone();
-    // The switch also reads BridgeState once. The historical fixture
-    // has no lines, so it adds no bridge balance or line reads.
+    // This projects the old vector onto the current switch entry. Its
+    // predecessor adds the standing counter, AccountCount and PotCount
+    // reads. All three lists are empty, so none writes a retirement cursor.
     assert_eq!(chain_exec::bridge::bridge_state(&s).unwrap().lines, 0);
+    assert!(chain_tx::standing::enabled(&prev));
+    assert!(chain_tx::actions::active(&prev));
+    assert!(!chain_state::records::exists(&s, &keys::st_retirement()).unwrap());
+    assert!(!chain_state::records::exists(&s, &0x1c03u16.to_be_bytes()).unwrap());
+    assert!(!chain_state::records::exists(&s, &0x1c05u16.to_be_bytes()).unwrap());
     assert_eq!(step_prices.share(), 3_700);
-    st_crate["work"] = (n(&st["work"]) + step_prices.switch_jobs() + step_prices.share()).into();
+    st_crate["work"] = (n(&st["work"]) + step_prices.switch_jobs() + 3 * step_prices.share()).into();
     step_eq(&got, &st_crate, "rv6.currencySwitch");
     assert_eq!(got.cursor.jobs_to, 0, "no entry in the outbox");
     let fake = fake_asset(&s);

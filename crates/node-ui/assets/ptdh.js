@@ -1,3 +1,4 @@
+import { tr } from "./language.js";
 // Proxy TDH (P65, proxyTDH: the pTDH row). An identity
 // gives part of its TDH to another identity or to a wallet, for a scope
 // and until an end date; the holder votes or rates with it, and
@@ -146,13 +147,13 @@ export function splitReason(s, set, kinds) {
   const asIds = kinds.map(() => "i");
   const n = count(kinds, set);
   if (set != null && set !== "plain" && n > count(kinds, "plain")) {
-    if (k > 0) return `your identity's rules need ${k === 1 ? "a second signature" : `${k + 1} signatures`}`;
+    if (k > 0) return tr`your identity's rules need ${k === 1 ? "a second signature" : `${k + 1} signatures`}`;
     if (s && s.ownRules) return "this wallet has its own signing rules";
   }
   if (count(kinds, plainSet) > count(asIds, plainSet)) {
-    return set == null ? `one send takes at most ${MAX_GRANTEES_WITH_WALLETS} names once a wallet is among them` : "each wallet named takes a little more room";
+    return set == null ? tr`one send takes at most ${MAX_GRANTEES_WITH_WALLETS} names once a wallet is among them` : "each wallet named takes a little more room";
   }
-  return `one send takes at most ${MAX_GRANTEES} names`;
+  return tr`one send takes at most ${MAX_GRANTEES} names`;
 }
 // Proxy TDH going out in several sends, kept for this identity in this
 // browser: { L, the form with the names not yet in any send; sent, the
@@ -205,8 +206,8 @@ export function lendSent(next, tx) {
 export function onWayWords(hold) {
   const pd = hold.pending, n = (hold.sent || []).length + 1;
   // the node let it go, but a peer may still hold it (`lendNow` `gone`)
-  if (hold.gone) return `The node no longer has send ${n}, to ${listWords(pd.names || [])}, but it can still arrive until ${whenHere(Math.floor(Number(pd.until) / 1000))}. Its names stay here until then.`;
-  return `Send ${n}, to ${listWords(pd.names || [])}, ${pd.kind === "request" ? "is waiting for the other signatures your identity's rules need" : pd.kind === "lost" ? "was sent, not confirmed yet" : "is on its way"}.`;
+  if (hold.gone) return tr`The node no longer has send ${n}, to ${listWords(pd.names || [])}, but it can still arrive until ${whenHere(Math.floor(Number(pd.until) / 1000))}. Its names stay here until then.`;
+  return tr`Send ${n}, to ${listWords(pd.names || [])}, ${pd.kind === "request" ? "is waiting for the other signatures your identity's rules need" : pd.kind === "lost" ? "was sent, not confirmed yet" : "is on its way"}.`;
 }
 // The hold as the chain has it now (S.idv.tx, GET tx; ptdhReads asks): the
 // send on its way in a block (or final) counts as sent; one that failed
@@ -287,7 +288,7 @@ export function tdhText(x) {
 }
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 // "a, b and c"
-export const listWords = (xs) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
+export const listWords = (xs) => (xs.length < 2 ? xs.join("") : tr`${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
 // Groups that may hold an "and" of their own: "a, b, and c", or "a, and b",
 // so the last join reads as the one between groups.
 export const joinGroups = (xs) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")}, and ${xs[xs.length - 1]}`);
@@ -296,11 +297,11 @@ export const joinGroups = (xs) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, 
 // least 1, at most a uint64. { value } (a BigInt) or { problem }.
 export function parseTdh(text) {
   const t = String(text == null ? "" : text).trim();
-  if (!t) return { problem: "Enter an amount." };
-  if (!/^(\d+|\d{1,3}(,\d{3})+)$/.test(t)) return { problem: "A whole number of TDH, such as 5,000." };
+  if (!t) return { problem: tr("Enter an amount.") };
+  if (!/^(\d+|\d{1,3}(,\d{3})+)$/.test(t)) return { problem: tr("A whole number of TDH, such as 5,000.") };
   const v = BigInt(t.replace(/,/g, ""));
-  if (v < MIN_AMOUNT) return { problem: "At least 1 TDH." };
-  if (v > MAX_AMOUNT) return { problem: "That's more than any identity's TDH." };
+  if (v < MIN_AMOUNT) return { problem: tr("At least 1 TDH.") };
+  if (v > MAX_AMOUNT) return { problem: tr("That's more than any identity's TDH.") };
   return { value: v };
 }
 
@@ -331,16 +332,16 @@ export function endRange(n, lend, before = null) {
 // Until, as chosen: { days } for a quick choice (from day n), else the
 // date typed. { day } or { problem } (null: nothing chosen yet).
 export function endOf(choice, n, range) {
-  if (!Number.isInteger(n)) return { problem: "This validator didn't say the chain's TDH day, so no end date can be checked. Try again in a moment." };
+  if (!Number.isInteger(n)) return { problem: tr("This validator didn't say the chain's TDH day, so no end date can be checked. Try again in a moment.") };
   if (choice && choice.days) {
     const day = n + choice.days;
-    return day > range.most ? { problem: `At most ${dayText(range.most)}.` } : { day };
+    return day > range.most ? { problem: tr`At most ${dayText(range.most)}.` } : { day };
   }
   if (!choice || !choice.date) return null;
   const day = dayOfDate(choice.date);
-  if (day === null) return { problem: "Pick a date." };
-  if (day < range.least) return { problem: `Pick ${dayText(range.least)} or later.` };
-  if (day > range.most) return { problem: `Pick ${dayText(range.most)} or earlier.` };
+  if (day === null) return { problem: tr("Pick a date.") };
+  if (day < range.least) return { problem: tr`Pick ${dayText(range.least)} or later.` };
+  if (day > range.most) return { problem: tr`Pick ${dayText(range.most)} or earlier.` };
   return { day };
 }
 
@@ -405,7 +406,7 @@ const objectWords = (kind, id, names = {}) => `${kind} ${objectLabel(id, names)}
 const categoryWords = (cats) => {
   const named = cats.map((c) => c.name).filter(Boolean), more = cats.length - named.length;
   if (cats.length === 1) return named[0] || "a category";
-  if (!named.length) return `${more} categories`;
+  if (!named.length) return tr`${more} categories`;
   return listWords(more ? [...named, more === 1 ? "one more category" : `${more} more categories`] : named);
 };
 // What a scope covers, as groups: "votes in wave 12's decisions", "REP in
@@ -422,16 +423,16 @@ export function scopeParts(sc, names = {}) {
   const labels = (ids) => listWords(ids.map((x) => objectLabel(x, names)));
   if (sc.allDecisions) out.push("votes in every wave decision");
   const waves = sc.waves || [];
-  if (waves.length) out.push(waves.length === 1 ? `votes in ${objectWords("wave", waves[0], names)}'s decisions` : `votes in the decisions of waves ${labels(waves)}`);
+  if (waves.length) out.push(waves.length === 1 ? tr`votes in ${objectWords("wave", waves[0], names)}'s decisions` : tr`votes in the decisions of waves ${labels(waves)}`);
   const decs = sc.decisions || [];
-  if (decs.length) out.push(decs.length === 1 ? `votes in ${objectWords("decision", decs[0], names)}` : `votes in decisions ${labels(decs)}`);
-  if (sc.repAnyCategory) out.push("REP in any category");
+  if (decs.length) out.push(decs.length === 1 ? tr`votes in ${objectWords("decision", decs[0], names)}` : tr`votes in decisions ${labels(decs)}`);
+  if (sc.repAnyCategory) out.push(tr("REP in any category"));
   const cats = sc.repCategories || [];
   if (cats.length) out.push(`REP in ${categoryWords(cats)}`);
   if (sc.nic) out.push("NIC");
   if (sc.waveRepAnyWave) out.push("wave REP in any wave");
   const rw = sc.waveRepWaves || [];
-  if (rw.length) out.push(rw.length === 1 ? `wave REP in ${objectWords("wave", rw[0], names)}` : `wave REP in waves ${labels(rw)}`);
+  if (rw.length) out.push(rw.length === 1 ? tr`wave REP in ${objectWords("wave", rw[0], names)}` : tr`wave REP in waves ${labels(rw)}`);
   return out;
 }
 export const scopeWords = (sc, names) => joinGroups(scopeParts(sc, names));
@@ -523,10 +524,10 @@ export function lendSentences(o) {
     : `${who} can use up to ${tdhText(o.amount)} of your TDH for ${scopeWords(o.scope, o.objects)}, until ${dayText(o.end)}.`];
   // P65 7: the giver's `out` is live at once; the holder votes
   // with it from the next daily TDH update, which also cuts votes cast above it
-  if (fam.decisions) out.push(`They can vote with it after the next daily TDH update. Your own votes there count ${total} less from now. Votes you already cast above that are cut at that update.`);
+  if (fam.decisions) out.push(tr`They can vote with it after the next daily TDH update. Your own votes there count ${total} less from now. Votes you already cast above that are cut at that update.`);
   const rate = [fam.rep ? "REP" : null, fam.nic ? "NIC" : null, fam.waveRep ? "wave REP" : null].filter(Boolean);
-  if (rate.length) out.push(`They can rate with it at once, and the ${listWords(rate)} you can give yourself ${rate.length > 1 ? "drop" : "drops"} by ${total}.`);
-  out.push("You can end it at any time. Ratings given with it stay, as yours.");
+  if (rate.length) out.push(tr`They can rate with it at once, and the ${listWords(rate)} you can give yourself ${rate.length > 1 ? "drop" : "drops"} by ${total}.`);
+  out.push(tr("You can end it at any time. Ratings given with it stay, as yours."));
   return out;
 }
 
@@ -534,9 +535,9 @@ export function lendSentences(o) {
 // A proxy's state in words, for its row, as the giver (`lender`) or the
 // holder sees it.
 export function statusWords(gr, lender) {
-  if (gr.status === "pending") return "Starts after the next daily TDH update";
-  if (gr.status === "ended") return lender && gr.scope && gr.scope.families && gr.scope.families.decisions && !gr.votesEnded ? "Ended. Your votes count again after the next daily TDH update." : "Ended";
-  return "Active";
+  if (gr.status === "pending") return tr("Starts after the next daily TDH update");
+  if (gr.status === "ended") return lender && gr.scope && gr.scope.families && gr.scope.families.decisions && !gr.votesEnded ? tr("Ended. Your votes count again after the next daily TDH update.") : tr("Ended");
+  return tr("Active");
 }
 // The holder, or the giver, as the node names them. `nameOf`:
 // (principalId) => handle or null.
@@ -652,7 +653,7 @@ const moreOf = (P, side) => (side === "lent" ? !!(P && P.lent && P.lent.more) : 
 function moreNote(P, side) {
   if (!moreOf(P, side)) return null;
   const n = side === "lent" ? lentLoans(P).length : heldLoans(P).length;
-  return h("p.cap.m0", `Only the first ${tdhText(n)} are listed here.`);
+  return h("p.cap.m0", tr`Only the first ${tdhText(n)} are listed here.`);
 }
 // The proxies the identity holds, its own and its wallets', each once.
 export function heldLoans(P) {
@@ -683,7 +684,7 @@ export function objectRef(kind, text) {
   if (isId(raw)) return { by: "id", key: raw.toLowerCase() };
   const u = UUID.exec(raw);
   if (u) return { by: "legacy", key: u[0].toLowerCase() };
-  return { problem: `A ${kind}'s number, its link, or its ID (0x and 64 hex digits).` };
+  return { problem: tr`A ${kind}'s number, its link, or its ID (0x and 64 hex digits).` };
 }
 // Whether this validator answers wave and decision reads: true, false, or
 // undefined while asked (a release whose local API doesn't open them).
@@ -702,20 +703,20 @@ export function namedObject(X, kind, text, votes) {
   if (!ref) return { note: null };
   if (ref.problem) return { note: ["bad", ref.problem] };
   const open = objectsOpen(X);
-  if (open === undefined) return { note: ["dim", "Checking…"] };
-  if (open !== true) return { note: ["bad", `This validator can't read ${kind}s yet, so it can't check this one. Proxy TDH for one ${kind} opens with an update.`] };
+  if (open === undefined) return { note: ["dim", tr("Checking…")] };
+  if (open !== true) return { note: ["bad", tr`This validator can't read ${kind}s yet, so it can't check this one. Proxy TDH for one ${kind} opens with an update.`] };
   const v = objectOf(X, kind, ref);
-  if (v === undefined) return { note: ["dim", "Checking…"] };
-  if (v === "?") return { note: ["dim", `This validator didn't say which ${kind} that is. Try again in a moment.`] };
-  if (!v) return { note: ["bad", ref.by === "number" ? `No ${kind} has the number ${ref.key}.` : `No ${kind} has that ${ref.by === "legacy" ? "link" : "ID"}.`] };
+  if (v === undefined) return { note: ["dim", tr("Checking…")] };
+  if (v === "?") return { note: ["dim", tr`This validator didn't say which ${kind} that is. Try again in a moment.`] };
+  if (!v) return { note: ["bad", ref.by === "number" ? tr`No ${kind} has the number ${ref.key}.` : tr`No ${kind} has that ${ref.by === "legacy" ? "link" : "ID"}.`] };
   const id = lc(kind === "wave" ? v.waveId : v.decisionId);
   const label = `${upFirst(kind)} ${v.number != null ? v.number : shortOf(id)}`;
   if (kind === "wave") {
-    if (votes && v.status !== "open") return { note: ["bad", `${label} is closed, so no one votes in it now.`] };
+    if (votes && v.status !== "open") return { note: ["bad", tr`${label} is closed, so no one votes in it now.`] };
     return { id, number: v.number, ok: true, note: ["ok", `${label}, ${v.status === "open" ? "open" : "closed"}.`] };
   }
-  if (v.status === "ended" || v.status === "archived") return { note: ["bad", `${label} has ${v.status === "ended" ? "ended" : "been archived"}.`] };
-  if (!v.config || Number(v.config.creditSource) !== 1) return { note: ["bad", `${label} doesn't count votes by TDH, so proxy TDH can't vote in it.`] };
+  if (v.status === "ended" || v.status === "archived") return { note: ["bad", tr`${label} has ${v.status === "ended" ? "ended" : "been archived"}.`] };
+  if (!v.config || Number(v.config.creditSource) !== 1) return { note: ["bad", tr`${label} doesn't count votes by TDH, so proxy TDH can't vote in it.`] };
   return { id, number: v.number, ok: true, note: ["ok", `${label}.`] };
 }
 // What an identity gives in wave REP in all (RaterBudget matter 3's spent),
@@ -767,7 +768,7 @@ export function objectNames(X, loans) {
 const tdhDayOf = (id) => { const d = id && id.level ? Number(id.level.tdhDay) : NaN; return Number.isInteger(d) && d > 0 ? d : null; };
 const shutForm = (C, words, who) => ({ fields: h("div.card.sendcard", C.note(["bad", words])), ready: false, blocked: true, who, spec: () => null });
 // Why a screen can't be used now: the chain's rules don't run proxy TDH yet.
-const closedWhy = (S) => (!opsOpen(S, PTDH_OP) ? "Proxy TDH opens with a chain update." : null);
+const closedWhy = (S) => (!opsOpen(S, PTDH_OP) ? tr("Proxy TDH opens with a chain update.") : null);
 function controls(C) {
   const { A, busy } = C;
   const input = (obj, key, label, o = {}) => h("span", { class: `inp${o.mono ? " addr" : ""}${o.cls ? ` ${o.cls}` : ""}${busy ? " locked" : ""}` },
@@ -786,20 +787,20 @@ function loanRow(C, gr, o) {
   const full = !on && o.full;
   return h("li", h("button", { type: "button", class: `ptpick${on ? " on" : ""}`, role: o.one ? "radio" : null, "aria-checked": o.one ? (on ? "true" : "false") : null, "aria-pressed": o.one ? null : on ? "true" : "false", disabled: busy || full, onclick: () => { o.toggle(lc(gr.grantId)); A.rerender(); } },
     h("span.ptmark", on ? icon("check", "") : null),
-    h("span.ptpm", h("b", o.who(gr)), h("span.sub", `${tdhText(gr.amount)} TDH for ${scopeWords(gr.scope, o.objects)}`),
-      h("span.sub", `Until ${dayText(gr.endDay)}${gr.status === "pending" ? `. ${statusWords(gr)}` : ""}`))));
+    h("span.ptpm", h("b", o.who(gr)), h("span.sub", tr`${tdhText(gr.amount)} TDH for ${scopeWords(gr.scope, o.objects)}`),
+      h("span.sub", tr`Until ${dayText(gr.endDay)}${gr.status === "pending" ? `. ${statusWords(gr)}` : ""}`))));
 }
 // The proxies of one side as the screens list them, or why they can't.
 function loanList(C, rows, side, empty) {
-  if (rows === undefined) return { note: ["dim", side === "lent" ? "Reading the proxy TDH you granted…" : "Reading the proxy TDH you hold…"] };
-  if (rows === "?" || rows === null) return { note: ["bad", side === "lent" ? "This validator didn't list the proxy TDH you granted. Try again in a moment." : "This validator didn't list the proxy TDH you hold. Try again in a moment."] };
+  if (rows === undefined) return { note: ["dim", side === "lent" ? tr("Reading the proxy TDH you granted…") : tr("Reading the proxy TDH you hold…")] };
+  if (rows === "?" || rows === null) return { note: ["bad", side === "lent" ? tr("This validator didn't list the proxy TDH you granted. Try again in a moment.") : tr("This validator didn't list the proxy TDH you hold. Try again in a moment.")] };
   return rows.length ? { rows } : { note: ["dim", empty] };
 }
 // Which side's proxies a screen lists, and the way to the other's.
 function sideSwitch(C, st, side, none) {
   const other = side === "lent" ? "held" : "lent";
-  return h("div.fl.ptside", h("span.flname", side === "lent" ? "Proxy TDH you granted" : "Proxy TDH you hold"),
-    C.busy ? null : h("button.linkbtn", { type: "button", onclick: () => { Object.assign(st, { side: other, pick: none }); C.A.rerender(); } }, `Show ${other === "lent" ? "proxy TDH you granted" : "proxy TDH you hold"}`));
+  return h("div.fl.ptside", h("span.flname", side === "lent" ? tr("Proxy TDH you granted") : tr("Proxy TDH you hold")),
+    C.busy ? null : h("button.linkbtn", { type: "button", onclick: () => { Object.assign(st, { side: other, pick: none }); C.A.rerender(); } }, tr`Show ${other === "lent" ? "proxy TDH you granted" : "proxy TDH you hold"}`));
 }
 const heldRows = (P) => {
   const held = Object.values((P && P.held) || {});
@@ -820,18 +821,18 @@ function recipient(C, id, raw) {
   const self = "You can't grant proxy TDH to your own identity or its wallets.";
   if (t.kind === "wallet" && X.inIdentity(id, t.key)) return { note: ["bad", self] };
   const v = X.lookup(t);
-  if (v === undefined) return { note: ["dim", "Checking…"] };
-  if (v === "?") return { note: ["dim", "This validator didn't say whose that is. Try again in a moment."] };
+  if (v === undefined) return { note: ["dim", tr("Checking…")] };
+  if (v === "?") return { note: ["dim", tr("This validator didn't say whose that is. Try again in a moment.")] };
   if (t.kind === "wallet") {
     if (v && same(v.principalId, id.principalId)) return { note: ["bad", self] };
     const base = { ok: true, grantee: { kind: GRANTEE.WALLET, id: addressWord(t.key) }, key: `w:${t.key}`, words: `wallet ${shortOf(t.key)}`, wallet: t.key, raw: t.raw };
-    if (!v) return { ...base, note: ["ok", "A wallet with no identity. Only this wallet can use the proxy TDH you grant, and this app shows it only once it joins an identity."] };
-    return { ...base, joined: v, note: ["ok", `A wallet of ${v.handle || `identity ${shortOf(v.principalId)}`}. Only this wallet can use the proxy TDH you grant.`] };
+    if (!v) return { ...base, note: ["ok", tr("A wallet with no identity. Only this wallet can use the proxy TDH you grant, and this app shows it only once it joins an identity.")] };
+    return { ...base, joined: v, note: ["ok", tr`A wallet of ${v.handle || `identity ${shortOf(v.principalId)}`}. Only this wallet can use the proxy TDH you grant.`] };
   }
-  if (!v) return { note: ["bad", t.kind === "handle" ? `No identity has the handle ${t.key}.` : "No identity has that ID."] };
+  if (!v) return { note: ["bad", t.kind === "handle" ? tr`No identity has the handle ${t.key}.` : tr("No identity has that ID.")] };
   if (same(v.principalId, id.principalId)) return { note: ["bad", self] };
-  if (v.kind !== "person") return { note: ["bad", "That's a shared wallet. Only a person's identity can be granted proxy TDH."] };
-  if (!["active", "held"].includes(v.status)) return { note: ["bad", "That identity can't take proxy TDH now."] };
+  if (v.kind !== "person") return { note: ["bad", tr("That's a shared wallet. Only a person's identity can be granted proxy TDH.")] };
+  if (!["active", "held"].includes(v.status)) return { note: ["bad", tr("That identity can't take proxy TDH now.")] };
   const words = v.handle || `identity ${shortOf(v.principalId)}`;
   return { ok: true, grantee: { kind: GRANTEE.IDENTITY, id: lc(v.principalId) }, key: `i:${lc(v.principalId)}`, words, note: ["ok", [h("b", words), v.level && v.level.level != null ? `, level ${v.level.level}` : "", "."]] };
 }
@@ -883,7 +884,7 @@ export function lendForm(C, id) {
   // ---- to whom
   const rows = L.who.map((raw) => recipient(C, id, raw));
   const seen = new Set();
-  for (const r of rows) if (r.ok) { if (seen.has(r.key)) Object.assign(r, { ok: false, note: ["bad", "Named twice."] }); else seen.add(r.key); }
+  for (const r of rows) if (r.ok) { if (seen.has(r.key)) Object.assign(r, { ok: false, note: ["bad", tr("Named twice.")] }); else seen.add(r.key); }
   const named = rows.filter((r) => r.ok);
   const namedAt = rows.map((r, i) => (r.ok ? i : -1)).filter((i) => i >= 0);
   // ---- the sends: how many names one send takes is this proxy's signers'
@@ -901,10 +902,10 @@ export function lendForm(C, id) {
   const toRow = (raw, i) => {
     const r = rows[i];
     const t = X.targetOf(raw);
-    const instead = r.joined && !busy ? h("div.fnote.dim", icon("info", "g"), h("span", h("button.linkbtn", { type: "button", onclick: () => { L.who[i] = r.joined.handle || r.joined.principalId; A.rerender(); } }, `Grant it to ${r.joined.handle || "its identity"} instead`), ", so any of its wallets can use it.")) : null;
+    const instead = r.joined && !busy ? h("div.fnote.dim", icon("info", "g"), h("span", h("button.linkbtn", { type: "button", onclick: () => { L.who[i] = r.joined.handle || r.joined.principalId; A.rerender(); } }, tr`Grant it to ${r.joined.handle || "its identity"} instead`), ", so any of its wallets can use it.")) : null;
     return h("div.ptwho",
-      h("div.ptwhorow", input(L.who, i, i ? `Recipient ${i + 1}` : "To", { mono: !!(t && t.kind && t.kind !== "handle"), placeholder: "A handle or a wallet address" }),
-        L.who.length > 1 ? h("button.idwact.quiet", { type: "button", "aria-label": `Remove ${raw || `recipient ${i + 1}`}`, disabled: busy, onclick: () => { L.who.splice(i, 1); A.rerender(); } }, "Remove") : null),
+      h("div.ptwhorow", input(L.who, i, i ? `Recipient ${i + 1}` : "To", { mono: !!(t && t.kind && t.kind !== "handle"), placeholder: tr("A handle or a wallet address") }),
+        L.who.length > 1 ? h("button.idwact.quiet", { type: "button", "aria-label": tr`Remove ${raw || `recipient ${i + 1}`}`, disabled: busy, onclick: () => { L.who.splice(i, 1); A.rerender(); } }, tr("Remove")) : null),
       note(r.note), t && t.kind === "wallet" ? X.lowerNote(t.raw) : null, instead);
   };
   const sentNames = done.flatMap((x) => x.names || []);
@@ -920,10 +921,10 @@ export function lendForm(C, id) {
   const lead = waiting ? onWayWords(cont) : null;
   const back = cont && cont.back ? `${cont.back.why === "failed" ? "The last send didn't go through" : "The last send ran out of time before it was in a block"}, so its names are back in the list.` : null;
   const where = cont && (sentNames.length || waiting || back) ? [sentNames.length ? `Already sent to ${listWords(sentNames)}.` : null, lead, back, named.length && of > 1 ? `This is send ${at} of ${of}.` : null].filter(Boolean).join(" ") : null;
-  const toField = field("To", L.who.length > 1 ? h("span", `${L.who.length} names`) : null,
-    where ? h("div.fnote.dim", icon("info", "g"), h("span", `${where} `, busy || !named.length ? null : h("button.linkbtn", { type: "button", onclick: drop }, "Drop the rest"))) : null,
+  const toField = field("To", L.who.length > 1 ? h("span", tr`${L.who.length} names`) : null,
+    where ? h("div.fnote.dim", icon("info", "g"), h("span", `${where} `, busy || !named.length ? null : h("button.linkbtn", { type: "button", onclick: drop }, tr("Drop the rest")))) : null,
     h("div.ptwholist", L.who.map(toRow)),
-    !busy ? h("button.linkbtn.mt8", { type: "button", onclick: () => { L.who.push(""); A.rerender(); } }, "Add someone else") : null,
+    !busy ? h("button.linkbtn.mt8", { type: "button", onclick: () => { L.who.push(""); A.rerender(); } }, tr("Add someone else")) : null,
     note(sendNote));
 
   // ---- for what
@@ -954,19 +955,19 @@ export function lendForm(C, id) {
   // 0x280B: at most maxGrantsPerGrantor proxies, and maxNarrowScopes waves
   // and decisions named across them
   const many = b ? tooMany(b, P, named.length) : null;
-  const objField = (kind) => h("div.mt8", input(L, "obj", kind === "wave" ? "Wave" : "Decision", { placeholder: kind === "wave" ? "The wave's number, link or ID" : "The decision's number, link or ID" }), note(obj && obj.note));
+  const objField = (kind) => h("div.mt8", input(L, "obj", kind === "wave" ? "Wave" : "Decision", { placeholder: kind === "wave" ? tr("The wave's number, link or ID") : tr("The decision's number, link or ID") }), note(obj && obj.note));
   const sub = L.kind === "wave" || L.kind === "decision" ? objField(L.kind)
-    : L.kind === "rep" ? h("div.mt8", h("div.idchips", chip(L, "repAny", "one", "In one category", "one"), chip(L, "repAny", "any", "In any category", "one")),
-      repOne ? [h("div.mt8", input(L, "cat", "Category", { placeholder: "A category" })),
+    : L.kind === "rep" ? h("div.mt8", h("div.idchips", chip(L, "repAny", "one", tr("In one category"), "one"), chip(L, "repAny", "any", tr("In any category"), "one")),
+      repOne ? [h("div.mt8", input(L, "cat", "Category", { placeholder: tr("A category") })),
         known.length ? h("div.idchips.mt8", known.slice(0, 8).map((k) => h("button", { type: "button", class: `idchip${same(lc(k), lc(typed)) ? " on" : ""}`, "aria-pressed": same(lc(k), lc(typed)) ? "true" : "false", disabled: busy, onclick: () => { L.cat = k; A.rerender(); } }, k))) : null,
         note(catNote)] : null)
-      : L.kind === "waverep" ? h("div.mt8", h("div.idchips", chip(L, "waveAny", "one", "In one wave", "one"), chip(L, "waveAny", "any", "In any wave", "one")), L.waveAny !== "any" ? objField("wave") : null)
-        : L.kind === "everything" ? h("div.idwarn.mt8", h("p.statehead", icon("alert", "g"), h("span", "Everything covers every use of proxy TDH.")),
-          h("p.small", "They can vote in every decision and give REP, NIC and wave REP for you, with up to the amount you grant, until the end date. Choose it only for someone you would trust with all of that."))
+      : L.kind === "waverep" ? h("div.mt8", h("div.idchips", chip(L, "waveAny", "one", tr("In one wave"), "one"), chip(L, "waveAny", "any", tr("In any wave"), "one")), L.waveAny !== "any" ? objField("wave") : null)
+        : L.kind === "everything" ? h("div.idwarn.mt8", h("p.statehead", icon("alert", "g"), h("span", tr("Everything covers every use of proxy TDH."))),
+          h("p.small", tr("They can vote in every decision and give REP, NIC and wave REP for you, with up to the amount you grant, until the end date. Choose it only for someone you would trust with all of that.")))
           : null;
-  const forField = field("For", null,
+  const forField = field(tr("For"), null,
     h("div.idchips", KINDS_FIRST.map(([k, t]) => chip(L, "kind", k, t)), more ? KINDS_MORE.map(([k, t]) => chip(L, "kind", k, t)) : null),
-    !more && !busy ? h("button.linkbtn.mt8", { type: "button", onclick: () => { L.more = true; A.rerender(); } }, "More choices") : null,
+    !more && !busy ? h("button.linkbtn.mt8", { type: "button", onclick: () => { L.more = true; A.rerender(); } }, tr("More choices")) : null,
     sub, note(many ? ["bad", many] : null));
 
   // ---- how much, against P65 4's caps
@@ -990,16 +991,16 @@ export function lendForm(C, id) {
   else if (fam && unread) amtNote = ["bad", fam.waveRep && spent.waveRep === "?" ? "This validator can't read the wave REP you give, so it can't check this. Everything opens with an update." : "This validator didn't say what you give in your own name or the proxy TDH you have granted, so nothing can be signed. Try again in a moment."];
   else if (most !== null && total !== null && total > most) amtNote = ["bad", count > 1 ? `${tdhText(total)} in all is more than your TDH leaves for this. The most is ${tdhText(most)} in all, ${tdhText(most / BigInt(count))} each.` : `That's more than your TDH leaves for this. The most is ${tdhText(most)}.`];
   else if (most !== null) amtNote = ["dim", most === 0n ? "Your TDH has no room left for this." : `You can grant up to ${tdhText(most)}${count > 1 ? " in all" : ""} for this.`];
-  const amtField = field(count > 1 ? "Amount each" : "Amount", h("span", `Your TDH ${tdhText(cap)}`), input(L, "amt", "Amount", { mode: "numeric", big: true, unit: "TDH", placeholder: "0" }), note(amtNote));
+  const amtField = field(count > 1 ? tr("Amount each") : tr("Amount"), h("span", tr`Your TDH ${tdhText(cap)}`), input(L, "amt", "Amount", { mode: "numeric", big: true, unit: "TDH", placeholder: "0" }), note(amtNote));
 
   // ---- until when: always a date, a month unless chosen otherwise
   const range = n === null ? null : endRange(n, true);
   const endChoice = L.until === "date" ? { date: L.date } : { days: Number(L.until) || DEFAULT_DAYS };
   const end = endOf(endChoice, n, range);
-  const untilField = field("Until", null,
-    h("div.idchips", QUICK_DAYS.map((d) => chip(L, "until", String(d), `${d} days`, String(DEFAULT_DAYS))), chip(L, "until", "date", "A date", String(DEFAULT_DAYS))),
+  const untilField = field(tr("Until"), null,
+    h("div.idchips", QUICK_DAYS.map((d) => chip(L, "until", String(d), tr`${d} days`, String(DEFAULT_DAYS))), chip(L, "until", "date", tr("A date"), String(DEFAULT_DAYS))),
     L.until === "date" && range ? h("div.mt8", input(L, "date", "Until", { type: "date", min: dateOfDay(range.least), max: dateOfDay(range.most) })) : null,
-    note(end && end.problem ? ["bad", end.problem] : end ? ["dim", `Ends on ${dayText(end.day)}. Proxy TDH lasts at most a year.`] : null));
+    note(end && end.problem ? ["bad", end.problem] : end ? ["dim", tr`Ends on ${dayText(end.day)}. Proxy TDH lasts at most a year.`] : null));
 
   const fields = h("div.card.sendcard", toField, forField, amtField, untilField);
   const bad = rows.some((r) => !r.ok && !r.empty);
@@ -1043,15 +1044,15 @@ function lendCheck(X, b, end, named, amt, catName, objects) {
   if (!b) return [];
   const lines = [["flags", String(b.flags), flagsMeaning(b)]];
   for (const c of b.categories) lines.push(["categories", X.tail4(c), catName || "the category", true]);
-  for (const w of b.repWaves) lines.push(["repWaves", X.tail4(w), `wave REP in ${objectWords("wave", w, objects)}`, true]);
-  for (const w of b.waves) lines.push(["waves", X.tail4(w), `votes in ${objectWords("wave", w, objects)}`, true]);
-  for (const d of b.decisions) lines.push(["decisions", X.tail4(d), `votes in ${objectWords("decision", d, objects)}`, true]);
+  for (const w of b.repWaves) lines.push(["repWaves", X.tail4(w), tr`wave REP in ${objectWords("wave", w, objects)}`, true]);
+  for (const w of b.waves) lines.push(["waves", X.tail4(w), tr`votes in ${objectWords("wave", w, objects)}`, true]);
+  for (const d of b.decisions) lines.push(["decisions", X.tail4(d), tr`votes in ${objectWords("decision", d, objects)}`, true]);
   lines.push(["endDay", end && end.day != null ? String(end.day) : "…", end && end.day != null ? `${dayText(end.day)}, the day it ends` : null]);
   for (const r of named) {
     lines.push(["kind", String(r.grantee.kind), r.grantee.kind === GRANTEE.IDENTITY ? "an identity" : "a wallet"]);
     lines.push(["id", X.tail4(r.grantee.id), r.words, true]);
   }
-  lines.push(["amounts", amt !== null ? amt.toString() : "…", amt !== null ? `${tdhText(amt)} TDH${named.length > 1 ? " for each" : ""}` : null]);
+  lines.push(["amounts", amt !== null ? amt.toString() : "…", amt !== null ? tr`${tdhText(amt)} TDH${named.length > 1 ? " for each" : ""}` : null]);
   return lines;
 }
 
@@ -1083,9 +1084,9 @@ export function takeBackForm(C, id) {
   const toggle = (g) => { T.pick = picked.has(g) ? [...picked].filter((x) => x !== g) : [...picked, g]; };
   const objects = objectNames(X, list.rows);
   const fields = h("div.card.sendcard", sideSwitch(C, T, side, []),
-    list.rows ? h("ul.ptpicks", { "aria-label": side === "lent" ? "Proxy TDH you granted" : "Proxy TDH you hold" }, list.rows.map((gr) => loanRow(C, gr, { picked, toggle, who: whoOf, objects, full: picked.size >= MAX_REVOKES }))) : note(list.note),
+    list.rows ? h("ul.ptpicks", { "aria-label": side === "lent" ? tr("Proxy TDH you granted") : tr("Proxy TDH you hold") }, list.rows.map((gr) => loanRow(C, gr, { picked, toggle, who: whoOf, objects, full: picked.size >= MAX_REVOKES }))) : note(list.note),
     list.rows ? moreNote(P, side) : null,
-    list.rows && list.rows.length > 1 ? h("p.cap.m0", `Pick one or more, at most ${MAX_REVOKES} at once.`) : null);
+    list.rows && list.rows.length > 1 ? h("p.cap.m0", tr`Pick one or more, at most ${MAX_REVOKES} at once.`) : null);
   const chosen = (list.rows || []).filter((gr) => picked.has(lc(gr.grantId)));
   const ready = chosen.length > 0 && chosen.length <= MAX_REVOKES;
   const ids = chosen.map((gr) => lc(gr.grantId));
@@ -1120,21 +1121,21 @@ export function takeBackSentences(chosen, side, nameOf = () => null, objects = {
   const oneKind = new Set(chosen.map((gr) => scopeKey(gr.scope))).size === 1;
   if (side === "held") {
     const lenders = [...new Set(chosen.map((gr) => lenderWords(gr, nameOf)))];
-    return [one ? `You end the ${tdhText(one.amount)} proxy TDH ${lenders[0]} granted you for ${scopeWords(one.scope, objects)}.` : oneKind ? `You end the ${tdhText(total)} proxy TDH ${listWords(lenders)} granted you.`
-      : lenders.length === 1 ? `You end the proxy TDH ${lenders[0]} granted you.` : `You end the proxy TDH that ${lenders.length} identities granted you: ${listWords(lenders)}.`,
-      `You can't ${heldVerbs(chosen)} with ${it} after this.${chosen.some((gr) => gr.scope && (gr.scope.families.rep || gr.scope.families.nic || gr.scope.families.waveRep)) ? ` Ratings you gave with ${it} stay and count as ${lenders.length === 1 ? `${lenders[0]}'s` : "ratings by the identities that granted them"}.` : ""}`];
+    return [one ? tr`You end the ${tdhText(one.amount)} proxy TDH ${lenders[0]} granted you for ${scopeWords(one.scope, objects)}.` : oneKind ? tr`You end the ${tdhText(total)} proxy TDH ${listWords(lenders)} granted you.`
+      : lenders.length === 1 ? tr`You end the proxy TDH ${lenders[0]} granted you.` : tr`You end the proxy TDH that ${lenders.length} identities granted you: ${listWords(lenders)}.`,
+      tr`You can't ${heldVerbs(chosen)} with ${it} after this.${chosen.some((gr) => gr.scope && (gr.scope.families.rep || gr.scope.families.nic || gr.scope.families.waveRep)) ? ` Ratings you gave with ${it} stay and count as ${lenders.length === 1 ? `${lenders[0]}'s` : "ratings by the identities that granted them"}.` : ""}`];
   }
   const names = [...new Set(chosen.map((gr) => partyWords(gr.grantee, nameOf)))];
   const out = [one ? `You end the ${tdhText(one.amount)} proxy TDH you granted ${partyWords(one.grantee, nameOf)} for ${scopeWords(one.scope, objects)}.`
     : oneKind ? `You end the ${tdhText(total)} proxy TDH you granted ${listWords(names)}.`
       : names.length === 1 ? `You end the proxy TDH you granted ${names[0]}.` : `You end the proxy TDH you granted ${names.length} proxies: ${listWords(names)}.`];
   const votes = chosen.filter((gr) => gr.scope && gr.scope.families.decisions && !gr.votesEnded);
-  if (votes.some((gr) => gr.status === "active")) out.push("Your votes there count again after the next daily TDH update.");
-  if (votes.some((gr) => gr.status === "pending")) out.push(one ? "It hadn't started, so it ends at once." : "Those that hadn't started end at once.");
+  if (votes.some((gr) => gr.status === "active")) out.push(tr("Your votes there count again after the next daily TDH update."));
+  if (votes.some((gr) => gr.status === "pending")) out.push(one ? tr("It hadn't started, so it ends at once.") : tr("Those that hadn't started end at once."));
   const fam = (k) => chosen.some((gr) => gr.scope && gr.scope.families[k]);
   const rate = [fam("rep") ? "REP" : null, fam("nic") ? "NIC" : null, fam("waveRep") ? "wave REP" : null].filter(Boolean);
-  if (rate.length) out.push(`The ${listWords(rate)} you can give yourself ${rate.length > 1 ? "go" : "goes"} back up at once.`);
-  out.push(`Ratings given with ${it} stay, as yours.`);
+  if (rate.length) out.push(tr`The ${listWords(rate)} you can give yourself ${rate.length > 1 ? "go" : "goes"} back up at once.`);
+  out.push(tr`Ratings given with ${it} stay, as yours.`);
   return out;
 }
 
@@ -1152,7 +1153,7 @@ export function endForm(C, id) {
   const who = X.member(X.inIdentity(id, acct));
   const n = tdhDayOf(id);
   if (closedWhy(S)) return shutForm(C, closedWhy(S), who);
-  if (n === null) return shutForm(C, "This validator didn't say the chain's TDH day, so no end date can be checked. Try again in a moment.", who);
+  if (n === null) return shutForm(C, tr("This validator didn't say the chain's TDH day, so no end date can be checked. Try again in a moment."), who);
   // under the identity's rules, a wallet that can't sign it alone (rules.js `lentTdhStop`)
   const stop = X.lentStop ? X.lentStop(acct, "PTDH_END_SET") : null;
   const t = F.target && F.target.ptdh ? F.target : null;
@@ -1177,13 +1178,13 @@ export function endForm(C, id) {
   const endNote = shorter ? ["bad", "It ends within 2 days, so it can't end any sooner."] : end && end.problem ? ["bad", end.problem]
     : unchanged ? ["bad", "That's when it ends now."] : end ? ["dim", `Ends on ${dayText(end.day)}, in place of ${dayText(gr.endDay)}.`] : null;
   const fields = h("div.card.sendcard", sideSwitch(C, E, side, null),
-    list.rows ? h("ul.ptpicks", { role: "radiogroup", "aria-label": lender ? "Proxy TDH you granted" : "Proxy TDH you hold" }, list.rows.map((x) => loanRow(C, x, { one: true, picked, toggle: (g) => { E.pick = g; }, who: whoOf, objects }))) : note(list.note),
+    list.rows ? h("ul.ptpicks", { role: "radiogroup", "aria-label": lender ? tr("Proxy TDH you granted") : tr("Proxy TDH you hold") }, list.rows.map((x) => loanRow(C, x, { one: true, picked, toggle: (g) => { E.pick = g; }, who: whoOf, objects }))) : note(list.note),
     list.rows ? moreNote(P, side) : null,
-    gr ? field("Ends on", h("span", `Now ${dayText(gr.endDay)}`),
-      lender ? h("div.idchips", QUICK_DAYS.map((d) => chip(E, "until", String(d), `${d} days from today`, null)), chip(E, "until", "date", "A date", null)) : null,
+    gr ? field(tr("Ends on"), h("span", tr`Now ${dayText(gr.endDay)}`),
+      lender ? h("div.idchips", QUICK_DAYS.map((d) => chip(E, "until", String(d), tr`${d} days from today`, null)), chip(E, "until", "date", tr("A date"), null)) : null,
       (!lender || E.until === "date") && !shorter ? h("div.mt8", input(E, "date", "Ends on", { type: "date", min: dateOfDay(range.least), max: dateOfDay(range.most) })) : null,
       note(endNote),
-      lender ? h("p.cap.m0", "Proxy TDH lasts at most a year from today. Renew it here before it ends.") : h("p.cap.m0", "Only the identity that granted it can make it last longer.")) : null,
+      lender ? h("p.cap.m0", tr("Proxy TDH lasts at most a year from today. Renew it here before it ends.")) : h("p.cap.m0", tr("Only the identity that granted it can make it last longer."))) : null,
     stop ? note(["bad", stop]) : null);
   const ready = !!(gr && end && end.day != null && !unchanged && !stop);
   const body = () => ({ grantId: lc(gr.grantId), endDay: end.day });
@@ -1219,7 +1220,7 @@ export function rateLentForm(C, id) {
   if (t0 && R.from !== t0.ptdh) Object.assign(R, { from: t0.ptdh, pick: lc(t0.ptdh) });
   const gr = (list.rows || []).find((x) => same(x.grantId, R.pick)) || (list.rows && list.rows.length === 1 ? list.rows[0] : null);
   const viaWallet = gr && gr.grantee.kind === "wallet" ? lc(gr.grantee.wallet) : null;
-  const who = viaWallet ? { ok: same(acct, viaWallet), words: same(acct, viaWallet) ? "The wallet that holds it, so it can sign." : ["Wallet ", X.mono(viaWallet), " holds it, and only that wallet signs with it. Switch to it in your wallet."] } : X.member(X.inIdentity(id, acct));
+  const who = viaWallet ? { ok: same(acct, viaWallet), words: same(acct, viaWallet) ? tr("The wallet that holds it, so it can sign.") : [tr("Wallet "), X.mono(viaWallet), " holds it, and only that wallet signs with it. Switch to it in your wallet."] } : X.member(X.inIdentity(id, acct));
   const g = gr ? lc(gr.grantor) : null;
   const lenderName = gr ? lenderWords(gr, nameOf) : null;
   const sc = gr ? gr.scope : null;
@@ -1286,21 +1287,21 @@ export function rateLentForm(C, id) {
     else if (ab(v) > most) vn = ["bad", most < carry ? `${upFirst(lenderName)}'s own TDH leaves room for at most ${tdhText(most)} here, above or below 0.` : `This proxy TDH carries ${tdhText(amtL)}, and ${tdhText(usedM)} of it is in ratings now. The most here is ${tdhText(most)}, above or below 0.`];
   }
   const left = gr && matter ? leftToRate(gr, matter) : null;
-  const pickList = list.rows && list.rows.length > 1 ? h("ul.ptpicks", { role: "radiogroup", "aria-label": "Proxy TDH you hold" }, list.rows.map((x) => loanRow(C, x, { one: true, picked: new Set(gr ? [lc(gr.grantId)] : []), toggle: (k) => { R.pick = k; }, who: (y) => `From ${lenderWords(y, nameOf)}`, objects: objectNames(X, list.rows) }))) : null;
+  const pickList = list.rows && list.rows.length > 1 ? h("ul.ptpicks", { role: "radiogroup", "aria-label": tr("Proxy TDH you hold") }, list.rows.map((x) => loanRow(C, x, { one: true, picked: new Set(gr ? [lc(gr.grantId)] : []), toggle: (k) => { R.pick = k; }, who: (y) => `From ${lenderWords(y, nameOf)}`, objects: objectNames(X, list.rows) }))) : null;
   const fields = h("div.card.sendcard",
-    list.rows ? [field("With", left !== null ? h("span", `${tdhText(left)} left for ${word}`) : null,
-      pickList || (gr ? h("p.m0", h("b", `From ${lenderName}`), `: ${tdhText(gr.amount)} TDH for ${scopeWords(sc, objectNames(X, [gr]))}, until ${dayText(gr.endDay)}.`) : null), moreNote(P, "held"))] : note(list.note),
+    list.rows ? [field(tr("With"), left !== null ? h("span", tr`${tdhText(left)} left for ${word}`) : null,
+      pickList || (gr ? h("p.m0", h("b", tr`From ${lenderName}`), `: ${tdhText(gr.amount)} TDH for ${scopeWords(sc, objectNames(X, [gr]))}, until ${dayText(gr.endDay)}.`) : null), moreNote(P, "held"))] : note(list.note),
     gr ? [
-      field("Identity", null, input(R, "who", "Identity", { mono: !!(t && t.kind && t.kind !== "handle"), placeholder: "A handle, a wallet or an ID" }), note(tn), t && t.kind === "wallet" ? X.lowerNote(t.raw) : null),
-      matters.length > 1 ? field("Give", null, h("div.idchips", chip(R, "matter", "rep", "REP", matter), chip(R, "matter", "nic", "NIC", matter))) : null,
-      nic ? null : field("Category", null,
-        anyCat ? input(R, "cat", "Category", { placeholder: "A category" }) : null,
+      field(tr("Identity"), null, input(R, "who", "Identity", { mono: !!(t && t.kind && t.kind !== "handle"), placeholder: tr("A handle, a wallet or an ID") }), note(tn), t && t.kind === "wallet" ? X.lowerNote(t.raw) : null),
+      matters.length > 1 ? field(tr("Give"), null, h("div.idchips", chip(R, "matter", "rep", "REP", matter), chip(R, "matter", "nic", "NIC", matter))) : null,
+      nic ? null : field(tr("Category"), null,
+        anyCat ? input(R, "cat", "Category", { placeholder: tr("A category") }) : null,
         anyCat ? (known.length ? h("div.idchips.mt8", known.slice(0, 8).map((k) => h("button", { type: "button", class: `idchip${same(lc(k), lc(typed)) ? " on" : ""}`, "aria-pressed": same(lc(k), lc(typed)) ? "true" : "false", disabled: busy, onclick: () => { R.cat = k; A.rerender(); } }, k))) : null)
           : h("div.idchips", (sc.repCategories || []).map((c) => { const on = same(c.id, typed); return h("button", { type: "button", class: `idchip${on ? " on" : ""}`, "aria-pressed": on ? "true" : "false", disabled: busy, onclick: () => { R.cat = lc(c.id); A.rerender(); } }, c.name || shortOf(c.id)); })),
         note(cn)),
-      field("Amount", target && catId && hasBook ? h("span", `Now: ${tdhText(oldV)}`) : null, input(R, "value", "Amount", { mode: "numeric", big: true, unit: word, placeholder: "0" }),
-        note(vn || (target && catId && hasBook && most !== null ? ["dim", `At most ${tdhText(most)}, above or below 0.`] : null))),
-      h("p.cap.m0", `The rating counts as ${lenderName}'s, and it stays theirs after the proxy TDH ends.`),
+      field(tr("Amount"), target && catId && hasBook ? h("span", tr`Now: ${tdhText(oldV)}`) : null, input(R, "value", "Amount", { mode: "numeric", big: true, unit: word, placeholder: "0" }),
+        note(vn || (target && catId && hasBook && most !== null ? ["dim", tr`At most ${tdhText(most)}, above or below 0.`] : null))),
+      h("p.cap.m0", tr`The rating counts as ${lenderName}'s, and it stays theirs after the proxy TDH ends.`),
     ] : null);
   const ready = !!(gr && matter && target && catId && v !== null && hasBook && capL !== null && !vn);
   const body = () => ({ matter: nic ? 2 : 1, targetKind: 1, target: lc(target.principalId), category: catId, categoryName: catName, value: v.toString(), priorVersion: row ? String(row.updatedHeight) : "0", grantId: lc(gr.grantId) });
@@ -1337,15 +1338,15 @@ export function lentSection(S, A, id, can, X, go) {
     const lender = side === "lent";
     const live = liveLoan(gr);
     const acts = can && live ? [
-      !lender && ratesWith(gr, n) ? act("Rate with it", RATE_LENT_PATH, gr, side) : null,
-      movable(gr, n) ? act(lender ? "Change end date" : "End sooner", END_PATH, gr, side) : null,
-      act("End a proxy", TAKE_BACK_PATH, gr, side),
+      !lender && ratesWith(gr, n) ? act(tr("Rate with it"), RATE_LENT_PATH, gr, side) : null,
+      movable(gr, n) ? act(lender ? tr("Change end date") : tr("End sooner"), END_PATH, gr, side) : null,
+      act(tr("End a proxy"), TAKE_BACK_PATH, gr, side),
     ].filter(Boolean) : [];
     const used = !lender && gr.scope && (gr.scope.families.rep || gr.scope.families.nic) ? [big(gr.used && gr.used.rep) || 0n, big(gr.used && gr.used.nic) || 0n].reduce((a, x) => a + x, 0n) : 0n;
     return h(live ? "li.iddi" : "li.iddi.ended",
-      h("div.iddtop", h("span", h("b", lender ? partyWords(gr.grantee, nameOf) : `From ${lenderWords(gr, nameOf)}`), " ", h("span.cap", `${tdhText(gr.amount)} TDH`)), acts.length ? h("span.ptacts", acts) : null),
+      h("div.iddtop", h("span", h("b", lender ? partyWords(gr.grantee, nameOf) : tr`From ${lenderWords(gr, nameOf)}`), " ", h("span.cap", tr`${tdhText(gr.amount)} TDH`)), acts.length ? h("span.ptacts", acts) : null),
       // each short fact stays on one line; what it is for (up to 8 waves, decisions or categories) and the status (an ended proxy's is a sentence) can run long, so they wrap
-      h("div.iddmeta", [h("span.ptscope", `For ${scopeWords(gr.scope, objects)}`), h("span.nowrap", `Until ${dayText(gr.endDay)}`), h("span.ptstate", statusWords(gr, lender)), used > 0n ? h("span.nowrap", `${tdhText(used)} in ratings`) : null, !lender && gr.grantee.kind === "wallet" ? h("span.nowrap", `To wallet ${shortOf(gr.grantee.wallet)}`) : null].filter(Boolean).map((x, i) => [i ? " · " : "", x])));
+      h("div.iddmeta", [h("span.ptscope", tr`For ${scopeWords(gr.scope, objects)}`), h("span.nowrap", tr`Until ${dayText(gr.endDay)}`), h("span.ptstate", statusWords(gr, lender)), used > 0n ? h("span.nowrap", tr`${tdhText(used)} in ratings`) : null, !lender && gr.grantee.kind === "wallet" ? h("span.nowrap", tr`To wallet ${shortOf(gr.grantee.wallet)}`) : null].filter(Boolean).map((x, i) => [i ? " · " : "", x])));
   };
   const part = (title, rows, side, empty) => {
     const l = loanList(null, rows, side, empty);
@@ -1355,15 +1356,15 @@ export function lentSection(S, A, id, can, X, go) {
   const hold = can ? lendNow(S, id.principalId, Math.round((typeof S.now === "function" ? S.now() : Date.now() / 1000) * 1000)) : null;
   const rest = hold ? hold.L.who.filter((x) => String(x || "").trim()).length : 0;
   const onWay = hold && hold.pending ? onWayWords(hold) : null;
-  const waiting = rest || onWay ? h("div.fnote.dim.mt8", icon("info", "g"), h("span", `${rest ? `Your proxy TDH still has ${rest} ${rest === 1 ? "name" : "names"} to send to. ` : ""}${onWay ? `${onWay} ` : ""}`,
-    rest ? [h("a", { href: LEND_PATH, "data-nav": "" }, "Continue granting proxy TDH"), " · ", h("button.linkbtn", { type: "button", onclick: () => { dropRest(id.principalId); A.rerender(); } }, "Drop the rest")] : null)) : null;
+  const waiting = rest || onWay ? h("div.fnote.dim.mt8", icon("info", "g"), h("span", `${rest ? tr`Your proxy TDH still has ${rest} ${rest === 1 ? "name" : "names"} to send to. ` : ""}${onWay ? `${onWay} ` : ""}`,
+    rest ? [h("a", { href: LEND_PATH, "data-nav": "" }, tr("Continue granting proxy TDH")), " · ", h("button.linkbtn", { type: "button", onclick: () => { dropRest(id.principalId); A.rerender(); } }, tr("Drop the rest"))] : null)) : null;
   return h("section.section.idsec",
-    h("div.idsechead", h("h2.sechead", "Proxy TDH"), can ? btn("Grant proxy TDH", { href: LEND_PATH, cls: "btn-sm btn-ghost", icon: "plus" }) : null),
+    h("div.idsechead", h("h2.sechead", tr("Proxy TDH")), can ? btn(tr("Grant proxy TDH"), { href: LEND_PATH, cls: "btn-sm btn-ghost", icon: "plus" }) : null),
     h("div.card.idcard.ptcard",
       waiting,
       part("Proxy TDH you granted", lent, "lent", "You haven't granted any proxy TDH."),
       part("Proxy TDH you hold", held, "held", "No one has granted you proxy TDH."),
-      h("p.cap.idnote", "All proxy TDH has an end date, at most a year ahead, and either side can end it at any time.")));
+      h("p.cap.idnote", tr("All proxy TDH has an end date, at most a year ahead, and either side can end it at any time."))));
 }
 
 // ---------------------------------------------------------------- Transactions
@@ -1373,11 +1374,11 @@ export function lentSection(S, A, id, can, X, go) {
 export function txEntries(S, o = {}) {
   if (o.identity === null || typeof o.has !== "function") return null;
   const e = (route, glyph, name, line, op) => (o.has(route) ? { route, glyph, name, line, op } : null);
-  return { key: "tdh", label: "Proxy TDH", entries: [
-    e(LEND_PATH, "out", "Grant proxy TDH", "Someone votes or rates for you with part of your TDH until a date you choose. A wallet in your identity signs.", "PTDH_GRANT"),
-    e(TAKE_BACK_PATH, "stop", "End a proxy", "Ends proxy TDH you granted, or proxy TDH you hold, at once. A wallet in your identity signs.", "PTDH_REVOKE"),
-    e(END_PATH, "cal", "Change when a proxy ends", "Earlier, or later by the identity that granted it, within a year. A wallet in your identity signs.", "PTDH_END_SET"),
-    e(RATE_LENT_PATH, "sparkle", "Rate with proxy TDH", "Rates as the identity that granted the proxy TDH you hold. A wallet in your identity signs, or the proxy.", "PTDH_RATE"),
+  return { key: "tdh", label: tr("Proxy TDH"), entries: [
+    e(LEND_PATH, "out", tr("Grant proxy TDH"), tr("Someone votes or rates for you with part of your TDH until a date you choose. A wallet in your identity signs."), "PTDH_GRANT"),
+    e(TAKE_BACK_PATH, "stop", tr("End a proxy"), tr("Ends proxy TDH you granted, or proxy TDH you hold, at once. A wallet in your identity signs."), "PTDH_REVOKE"),
+    e(END_PATH, "cal", tr("Change when a proxy ends"), tr("Earlier, or later by the identity that granted it, within a year. A wallet in your identity signs."), "PTDH_END_SET"),
+    e(RATE_LENT_PATH, "sparkle", tr("Rate with proxy TDH"), tr("Rates as the identity that granted the proxy TDH you hold. A wallet in your identity signs, or the proxy."), "PTDH_RATE"),
   ].filter(Boolean) };
 }
 
@@ -1398,8 +1399,8 @@ export function ptdhDescribe(spec) {
   const names = (spec.names || []).length ? listWords(spec.names) : null;
   switch (spec.op) {
     // with the names still to send, for the next send (`lendSent`)
-    case "PTDH_GRANT": return { op: spec.op, what: `${tdhText((b.amounts || [])[0])} TDH${(b.grantees || []).length > 1 ? " each" : ""} to ${names || "the one you named"}, until ${dayText(b.endDay)}`, ...(spec.lendNext ? { lendNext: spec.lendNext } : {}) };
-    case "PTDH_REVOKE": return { op: spec.side === "held" ? "PTDH_GIVE_BACK" : spec.op, what: spec.side === "held" ? `From ${names}` : `To ${names}` };
+    case "PTDH_GRANT": return { op: spec.op, what: tr`${tdhText((b.amounts || [])[0])} TDH${(b.grantees || []).length > 1 ? " each" : ""} to ${names || "the one you named"}, until ${dayText(b.endDay)}`, ...(spec.lendNext ? { lendNext: spec.lendNext } : {}) };
+    case "PTDH_REVOKE": return { op: spec.side === "held" ? "PTDH_GIVE_BACK" : spec.op, what: spec.side === "held" ? tr`From ${names}` : `To ${names}` };
     case "PTDH_END_SET": return { op: spec.op, what: dayText(b.endDay) };
     case "PTDH_RATE": return { op: spec.op, what: `${tdhText(b.value)} ${Number(b.matter) === 2 ? "NIC" : "REP"}${b.categoryName ? ` for ${b.categoryName}` : ""} to ${spec.name}, as ${spec.lender}'s` };
     default: return null;
@@ -1518,13 +1519,13 @@ export function ptdhNeeds(d, N = {}) {
 // One recipient, as a co-signer reads it: an identity by its handle with
 // its ID beside it, a wallet whole and said to be a wallet.
 export function granteeWords(g, N = {}) {
-  if (Number(g.kind) === GRANTEE.WALLET) return `wallet ${addressOfWord(g.id)}, a wallet and not an identity: only that wallet can use it`;
+  if (Number(g.kind) === GRANTEE.WALLET) return tr`wallet ${addressOfWord(g.id)}, a wallet and not an identity: only that wallet can use it`;
   return identityWords(g.id, N);
 }
 const identityWords = (id, N = {}) => {
   const v = (N.ids || {})[lc(id)];
-  if (v && typeof v === "object" && v.handle) return `${v.handle} (identity ${lc(id)})`;
-  if (v === false) return `identity ${lc(id)}, which this validator doesn't know`;
+  if (v && typeof v === "object" && v.handle) return tr`${v.handle} (identity ${lc(id)})`;
+  if (v === false) return tr`identity ${lc(id)}, which this validator doesn't know`;
   return `identity ${lc(id)}${v === undefined ? " (its name is still being read)" : ""}`;
 };
 const shortGrantee = (g, N = {}) => {
@@ -1537,11 +1538,11 @@ const handleIn = (N) => (pid) => { const v = (N.ids || {})[lc(pid)]; return v &&
 // accountWords), how much each, to whom; or the proxy's new end date.
 export function ptdhRequestTitle(d, who, N = {}) {
   const b = bodyOf(d);
-  if (d.opName === "PTDH_END_SET") return `Change when ${who}'s proxy TDH ends, to ${dayText(b.endDay)}.`;
+  if (d.opName === "PTDH_END_SET") return tr`Change when ${who}'s proxy TDH ends, to ${dayText(b.endDay)}.`;
   const gs = b.grantees || [];
   const a = amountsOf(b);
   if (!a.ok) return `Proxy TDH from ${who} that the chain would refuse: ${a.count} ${a.count === 1 ? "amount" : "amounts"} for ${a.n} ${a.n === 1 ? "recipient" : "recipients"}.`;
-  if (!a.even) return `Grant different amounts of ${who}'s TDH as proxy TDH to ${gs.length} recipients, ${tdhText(a.total)} TDH in all, until ${dayText(b.endDay)}.`;
+  if (!a.even) return tr`Grant different amounts of ${who}'s TDH as proxy TDH to ${gs.length} recipients, ${tdhText(a.total)} TDH in all, until ${dayText(b.endDay)}.`;
   const to = gs.length === 1 ? shortGrantee(gs[0], N) : `${gs.length} recipients`;
   return `Grant up to ${tdhText(a.each[0])} of ${who}'s TDH as proxy TDH${gs.length > 1 ? " to each of" : " to"} ${to}, until ${dayText(b.endDay)}.`;
 }
@@ -1568,24 +1569,24 @@ export function ptdhRequestLines(d, N = {}) {
   const objects = N.objects || {};
   const out = [];
   if (!a.ok) {
-    out.push(`Who gets it, ${gs.length} ${gs.length === 1 ? "recipient" : "recipients"}:`);
+    out.push(tr`Who gets it, ${gs.length} ${gs.length === 1 ? "recipient" : "recipients"}:`);
     gs.forEach((g, i) => out.push(`${i + 1}. ${granteeWords(g, N)}.`));
     const raw = (b.amounts || []).map((x) => (big(x) === null ? String(x) : tdhText(x)));
-    out.push(`Amounts: ${listWords(raw)} TDH, ${a.count} for ${a.n} ${a.n === 1 ? "recipient" : "recipients"}.`);
+    out.push(tr`Amounts: ${listWords(raw)} TDH, ${a.count} for ${a.n} ${a.n === 1 ? "recipient" : "recipients"}.`);
     return out;
   }
   if (a.even) {
-    out.push(gs.length === 1 ? `Who gets it: ${granteeWords(gs[0], N)}.` : `Who gets it, ${gs.length} recipients:`);
+    out.push(gs.length === 1 ? tr`Who gets it: ${granteeWords(gs[0], N)}.` : tr`Who gets it, ${gs.length} recipients:`);
     if (gs.length > 1) gs.forEach((g, i) => out.push(`${i + 1}. ${granteeWords(g, N)}.`));
-    out.push(`How much: up to ${tdhText(a.each[0])} TDH${gs.length > 1 ? ` each, ${tdhText(a.total)} TDH in all` : ""}.`);
+    out.push(tr`How much: up to ${tdhText(a.each[0])} TDH${gs.length > 1 ? ` each, ${tdhText(a.total)} TDH in all` : ""}.`);
   } else {
-    out.push(`Who gets it, ${gs.length} recipients, each with its own amount:`);
+    out.push(tr`Who gets it, ${gs.length} recipients, each with its own amount:`);
     gs.forEach((g, i) => out.push(`${i + 1}. ${granteeWords(g, N)}: up to ${tdhText(a.each[i])} TDH.`));
-    out.push(`How much: different amounts, ${tdhText(a.total)} TDH in all.`);
+    out.push(tr`How much: different amounts, ${tdhText(a.total)} TDH in all.`);
   }
   out.push(...lendSentences({ names: gs.map((g) => shortGrantee(g, N)), amount: a.each[0], each: a.even ? null : a.each, scope: sc, end: Number(b.endDay), objects }));
-  if (sc.repCategories.length) out.push(`The ${sc.repCategories.length === 1 ? "category is" : "categories are"} named by ID: ${listWords(sc.repCategories.map((c) => c.id))}. This validator can't read a category's name from its ID: type the name below to check it, or ask whoever started this request.`);
-  if (sc.unlimited) out.push({ warn: "Everything covers every use of proxy TDH. They can vote in every decision and give REP, NIC and wave REP for your identity, with up to the amount granted, until the end date. Sign only if you would trust them with all of that." });
+  if (sc.repCategories.length) out.push(tr`The ${sc.repCategories.length === 1 ? "category is" : "categories are"} named by ID: ${listWords(sc.repCategories.map((c) => c.id))}. This validator can't read a category's name from its ID: type the name below to check it, or ask whoever started this request.`);
+  if (sc.unlimited) out.push({ warn: tr("Everything covers every use of proxy TDH. They can vote in every decision and give REP, NIC and wave REP for your identity, with up to the amount granted, until the end date. Sign only if you would trust them with all of that.") });
   return out;
 }
 // Why a proxy's request can't be signed here as it stands, or null: amounts
@@ -1604,44 +1605,44 @@ export function ptdhRequestStop(d, N = {}) {
   const b = bodyOf(d);
   if (d.opName === "PTDH_GRANT") {
     const a = amountsOf(b);
-    return a.ok ? null : { words: `This request has ${a.count} ${a.count === 1 ? "amount" : "amounts"} for ${a.n} ${a.n === 1 ? "recipient" : "recipients"}. The chain takes one amount for all of them or one for each, so it would refuse this. Don't sign it.` };
+    return a.ok ? null : { words: tr`This request has ${a.count} ${a.count === 1 ? "amount" : "amounts"} for ${a.n} ${a.n === 1 ? "recipient" : "recipients"}. The chain takes one amount for all of them or one for each, so it would refuse this. Don't sign it.` };
   }
   if (d.opName !== "PTDH_END_SET") return null;
   const gr = N.grant;
-  if (gr === undefined) return { words: "Reading the proxy TDH this changes…", wait: true };
-  if (gr === "?") return { words: "This validator couldn't read the proxy TDH this changes, so it can't be signed yet. It asks again in a moment." };
-  if (!gr || typeof gr !== "object") return { words: `This validator can't find the proxy TDH with ID ${lc(b.grantId)}, so the chain would refuse this change.` };
+  if (gr === undefined) return { words: tr("Reading the proxy TDH this changes…"), wait: true };
+  if (gr === "?") return { words: tr("This validator couldn't read the proxy TDH this changes, so it can't be signed yet. It asks again in a moment.") };
+  if (!gr || typeof gr !== "object") return { words: tr`This validator can't find the proxy TDH with ID ${lc(b.grantId)}, so the chain would refuse this change.` };
   const p = principalOf(d);
   const lender = same(gr.grantor, p);
   if (!lender) {
     const g = gr.grantee || {};
     const bound = g.kind === "wallet" ? (N.wallets || {})[lc(g.wallet)] : null;
-    if (g.kind === "wallet" && bound === undefined) return { words: "Checking the identity of the wallet that holds this proxy TDH…", wait: true };
-    if (g.kind === "wallet" && bound === "?") return { words: "This validator couldn't read the identity of the wallet that holds this proxy TDH, so this change can't be signed yet. It asks again in a moment." };
+    if (g.kind === "wallet" && bound === undefined) return { words: tr("Checking the identity of the wallet that holds this proxy TDH…"), wait: true };
+    if (g.kind === "wallet" && bound === "?") return { words: tr("This validator couldn't read the identity of the wallet that holds this proxy TDH, so this change can't be signed yet. It asks again in a moment.") };
     const holds = g.kind === "wallet" ? !!(bound && typeof bound === "object" && same(bound.principalId, p)) : same(g.principalId, p);
     if (!holds) {
       const holder = g.kind === "wallet" ? `wallet ${lc(g.wallet)}${bound && typeof bound === "object" ? `, or the identity it belongs to, ${identityWords(bound.principalId, N)}` : ""}` : identityWords(g.principalId, N);
-      return { words: `Only the identity that granted this proxy TDH, ${identityWords(gr.grantor, N)}, or the proxy, ${holder}, can change when it ends, so the chain would refuse this change.` };
+      return { words: tr`Only the identity that granted this proxy TDH, ${identityWords(gr.grantor, N)}, or the proxy, ${holder}, can change when it ends, so the chain would refuse this change.` };
     }
   }
-  if (gr.status === "ended") return { words: "This proxy TDH has already ended, so the chain would refuse this change." };
+  if (gr.status === "ended") return { words: tr("This proxy TDH has already ended, so the chain would refuse this change.") };
   // today's TDH day, from the giver's identity once it is read: none when
   // the node doesn't know the giver, or holds no TDH figures for today
   // (its `level` null); either way nothing here can be checked, so Sign
   // stays off
   const lenderRead = (N.ids || {})[lc(gr.grantor)];
-  if (lenderRead === undefined) return { words: "Reading today's TDH day…", wait: true };
-  if (lenderRead === "?") return { words: `This validator couldn't read the identity that granted this proxy TDH, ${lc(gr.grantor)}, so it can't check this change yet. It asks again in a moment.` };
-  if (lenderRead === false) return { words: `This validator doesn't know the identity that granted this proxy TDH, ${lc(gr.grantor)}, so it can't check this change.` };
+  if (lenderRead === undefined) return { words: tr("Reading today's TDH day…"), wait: true };
+  if (lenderRead === "?") return { words: tr`This validator couldn't read the identity that granted this proxy TDH, ${lc(gr.grantor)}, so it can't check this change yet. It asks again in a moment.` };
+  if (lenderRead === false) return { words: tr`This validator doesn't know the identity that granted this proxy TDH, ${lc(gr.grantor)}, so it can't check this change.` };
   const n = tdhDayIn(N, gr.grantor);
-  if (n === null) return { words: "This validator doesn't have today's TDH day yet, so it can't check this change. Try again later." };
+  if (n === null) return { words: tr("This validator doesn't have today's TDH day yet, so it can't check this change. Try again later.") };
   const was = Number(gr.endDay), e = Number(b.endDay);
-  if (was !== 0 && was <= n) return { words: `This proxy TDH's end day, ${dayText(was)}, has come, so it can't be changed any more and the chain would refuse this change.` };
+  if (was !== 0 && was <= n) return { words: tr`This proxy TDH's end day, ${dayText(was)}, has come, so it can't be changed any more and the chain would refuse this change.` };
   if (!lender && was !== 0 && (e === 0 || e > was)) {
-    return { words: `Only the identity that granted this proxy TDH, ${identityWords(gr.grantor, N)}, can make it last longer, so the chain would refuse this change.` };
+    return { words: tr`Only the identity that granted this proxy TDH, ${identityWords(gr.grantor, N)}, can make it last longer, so the chain would refuse this change.` };
   }
   if (!(e >= n + 1 && e <= n + MAX_END_DAYS)) {
-    return { words: `Proxy TDH's new end day must be from ${dayText(n + 1)} to ${dayText(n + MAX_END_DAYS)}, so the chain would refuse ${e === 0 ? "proxy TDH with no end day" : dayText(e)}.` };
+    return { words: tr`Proxy TDH's new end day must be from ${dayText(n + 1)} to ${dayText(n + MAX_END_DAYS)}, so the chain would refuse ${e === 0 ? "proxy TDH with no end day" : dayText(e)}.` };
   }
   return null;
 }
@@ -1666,10 +1667,10 @@ export function ptdhRequestCheck(d, N = {}) {
   const sc = b.scope || { flags: 0 };
   const objects = N.objects || {};
   const lines = [["flags", String(sc.flags), flagsMeaning(sc)]];
-  for (const c of sc.categories || []) lines.push(["categories", tail(c), `REP in the category with ID ${lc(c)}`]);
-  for (const w of sc.repWaves || []) lines.push(["repWaves", tail(w), `wave REP in ${objectWords("wave", w, objects)}`]);
-  for (const w of sc.waves || []) lines.push(["waves", tail(w), `votes in ${objectWords("wave", w, objects)}`]);
-  for (const x of sc.decisions || []) lines.push(["decisions", tail(x), `votes in ${objectWords("decision", x, objects)}`]);
+  for (const c of sc.categories || []) lines.push(["categories", tail(c), tr`REP in the category with ID ${lc(c)}`]);
+  for (const w of sc.repWaves || []) lines.push(["repWaves", tail(w), tr`wave REP in ${objectWords("wave", w, objects)}`]);
+  for (const w of sc.waves || []) lines.push(["waves", tail(w), tr`votes in ${objectWords("wave", w, objects)}`]);
+  for (const x of sc.decisions || []) lines.push(["decisions", tail(x), tr`votes in ${objectWords("decision", x, objects)}`]);
   lines.push(["endDay", String(b.endDay), `${dayText(b.endDay)}, the day it ends`]);
   const gs = b.grantees || [];
   const a = amountsOf(b);
@@ -1677,9 +1678,9 @@ export function ptdhRequestCheck(d, N = {}) {
   gs.forEach((g, i) => {
     lines.push(["kind", String(g.kind), Number(g.kind) === GRANTEE.IDENTITY ? "an identity" : "a wallet"]);
     lines.push(["id", tail(g.id), shortGrantee(g, N)]);
-    if (own) lines.push(["amounts", String(a.each[i]), `${tdhText(a.each[i])} TDH for ${shortGrantee(g, N)}`]);
+    if (own) lines.push(["amounts", String(a.each[i]), tr`${tdhText(a.each[i])} TDH for ${shortGrantee(g, N)}`]);
   });
-  if (a.ok && a.shared) lines.push(["amounts", String(a.each[0]), `${tdhText(a.each[0])} TDH${gs.length > 1 ? " for each" : ""}`]);
-  if (!a.ok) for (const x of b.amounts || []) lines.push(["amounts", String(x), `one of ${a.count} amounts for ${a.n} recipients, which the chain refuses`]);
+  if (a.ok && a.shared) lines.push(["amounts", String(a.each[0]), tr`${tdhText(a.each[0])} TDH${gs.length > 1 ? " for each" : ""}`]);
+  if (!a.ok) for (const x of b.amounts || []) lines.push(["amounts", String(x), tr`one of ${a.count} amounts for ${a.n} recipients, which the chain refuses`]);
   return lines;
 }

@@ -41,6 +41,7 @@ pub mod date;
 pub mod days;
 pub mod docs;
 pub mod eth_prove;
+pub mod evidence;
 pub mod explorer;
 pub mod fees;
 pub mod held;
@@ -48,6 +49,7 @@ pub mod me;
 pub mod network;
 pub mod roster;
 pub mod send;
+pub mod storage;
 pub mod system_items;
 pub mod transfers;
 pub mod tx_ops;
@@ -75,8 +77,9 @@ use chain_node::read::ports::{OwnReply, OwnStates, Query, Reading};
 use chain_node::read::ChainRead;
 use node_api::chain::{
     AddressView, AuthorizationDraft, AuthorizationDraftRequest, AuthorizationSubmitted, AuthorizationView, AwardDays,
-    AwardsView, ChainApi, ChainApiError, ChainMe, ChainView, IdAnswer, NetworkBlocks, NetworkDay, NetworkDays,
-    SignedDraft, Submitted, Transfer, TransferDraft, TransferDraftRequest, TransferList,
+    AwardsView, ChainApi, ChainApiError, ChainMe, ChainView, FinalizedBundle, FinalizedKeys, FinalizedProof, IdAnswer,
+    NetworkBlocks, NetworkDay, NetworkDays, SignedDraft, Submitted, Transfer, TransferDraft, TransferDraftRequest,
+    TransferList,
 };
 
 pub use chain::ChainInfo;
@@ -92,6 +95,24 @@ pub type InfoFn = Arc<dyn Fn() -> ChainInfo + Send + Sync>;
 /// Hands a query to the driver: true when its API inbox took it. The node
 /// pushes `chain_node::read::ports::command(q)` there.
 pub type AskFn = Arc<dyn Fn(Query) -> bool + Send + Sync>;
+
+/// Queues one local read on the driver's API inbox.
+pub type FinalizedFn = Arc<dyn Fn(chain_node::read::ports::FinalizedReply) -> bool + Send + Sync>;
+
+pub type EvidenceFn =
+    Arc<dyn Fn(Arc<ChainRead>, u64, u64, chain_node::read::ports::EvidenceReply) -> bool + Send + Sync>;
+
+pub type SnapshotFn = Arc<
+    dyn Fn(Arc<ChainRead>, chain_node::read::evidence::SnapshotRequest, chain_node::read::ports::SnapshotReply) -> bool
+        + Send
+        + Sync,
+>;
+
+#[derive(Default)]
+struct RecordLimit {
+    last: Option<std::time::Instant>,
+    pending: std::sync::Weak<()>,
+}
 
 /// This computer's chain keys and the grant's account, as the node's
 /// keystore and grants hold them now.
@@ -161,8 +182,12 @@ pub struct EngineChainApi {
     read: ReadFn,
     info: InfoFn,
     ask: Option<AskFn>,
+    record: Option<(FinalizedFn, Arc<std::sync::Mutex<RecordLimit>>)>,
+    evidence: Option<EvidenceFn>,
+    snapshot: Option<SnapshotFn>,
     mine: Option<MineFn>,
     submit: Option<SubmitFn>,
+    storage: Option<storage::OfferFn>,
     own: Option<OwnFn>,
     own_all: Option<OwnAllFn>,
     left_out: Option<LeftOutFn>,
@@ -197,8 +222,12 @@ impl EngineChainApi {
             read,
             info,
             ask: None,
+            record: None,
+            evidence: None,
+            snapshot: None,
             mine: None,
             submit: None,
+            storage: None,
             own: None,
             own_all: None,
             left_out: None,
@@ -430,6 +459,13 @@ impl EngineChainApi {
         self
     }
 
+    /// Explicit local storage offers never use the public submission port.
+    #[must_use]
+    pub fn with_store_offer(mut self, send: storage::OfferFn) -> EngineChainApi {
+        self.storage = Some(send);
+        self
+    }
+
     /// With the node's keystore and grants, for `GET /chain/me`.
     #[must_use]
     pub fn with_mine(mut self, mine: MineFn) -> EngineChainApi {
@@ -442,6 +478,45 @@ impl EngineChainApi {
     pub fn with_ask(mut self, ask: AskFn) -> EngineChainApi {
         self.ask = Some(ask);
         self
+    }
+
+    /// Opt in to local checkpoint reads. Clones share one limit, including
+    /// a command still queued after its caller stopped waiting.
+    #[must_use]
+    pub fn with_finalized_record(mut self, ask: FinalizedFn) -> EngineChainApi {
+        self.record = Some((ask, Default::default()));
+        self
+    }
+
+    /// Requires an enabled checkpoint reader and shares its gate.
+    #[must_use]
+    pub fn with_evidence(mut self, ask: EvidenceFn) -> EngineChainApi {
+        self.evidence = Some(ask);
+        self
+    }
+
+    /// One historical read under the same opt-in and rate limit as block pages.
+    #[must_use]
+    pub fn with_snapshot(mut self, ask: SnapshotFn) -> EngineChainApi {
+        self.snapshot = Some(ask);
+        self
+    }
+
+    fn begin_record(&self) -> Result<(Arc<ChainRead>, Arc<()>), ChainApiError> {
+        use node_api::chain::{ChainApiError::Unavailable, ChainState};
+        let (_, limit) = self.record.as_ref().ok_or(ChainApiError::NotFound)?;
+        if (self.info)().state != ChainState::Live {
+            return Err(Unavailable);
+        }
+        let read = (self.read)().ok_or(Unavailable)?;
+        let pending = Arc::new(());
+        let mut limit = limit.try_lock().map_err(|_| Unavailable)?;
+        if limit.pending.upgrade().is_some() || limit.last.is_some_and(|t| t.elapsed() < Duration::from_secs(1)) {
+            return Err(Unavailable);
+        }
+        limit.pending = Arc::downgrade(&pending);
+        limit.last = Some(std::time::Instant::now());
+        Ok((read, pending))
     }
 
     /// `f`'s answer, run on the driver thread within a pass over the
@@ -511,6 +586,7 @@ impl EngineChainApi {
             return Err(ChainApiError::Refused(node_api::chain::Refusal::not_open()));
         }
         taking_transfers(info.state)?;
+        let _write = self.books.begin_write()?;
         let read = self.read()?;
         awards::own_account(&read)?.address.ok_or(ChainApiError::NotFound)?;
         self.book_ready(&read)?;
@@ -563,6 +639,7 @@ impl EngineChainApi {
         if info.state == node_api::chain::ChainState::CatchingUp {
             return Err(ChainApiError::Unavailable);
         }
+        let write = self.books.begin_write()?;
         let read = self.read()?;
         awards::own_account(&read)?.address.ok_or(ChainApiError::NotFound)?;
         self.book_ready(&read)?;
@@ -570,7 +647,7 @@ impl EngineChainApi {
         let on_chain = |id: &chain_tx::hash::B32| awards::lock(&read).tx(id, &*read).is_some();
         let is_dropped = |id: &chain_tx::hash::B32| dropped.contains(id);
         let seen = send::Seen { on_chain: &on_chain, dropped: &is_dropped };
-        let to_send = match send::prepare_with(&self.books, &read, &signed.draft_id, &signed.signature, proof, &seen)? {
+        let mut out = match send::prepare_with(&self.books, &read, &signed.draft_id, &signed.signature, proof, &seen)? {
             Ok(t) => t,
             Err(again) => return Ok(again),
         };
@@ -579,7 +656,8 @@ impl EngineChainApi {
         let reply: OwnReply = Box::new(move |verdict| {
             let _ = tx.send(verdict);
         });
-        if !submit(to_send.bytes.clone(), reply) {
+        let bytes = std::mem::take(&mut out.bytes);
+        if !submit(bytes, write.reply(out, read.at_ms, reply)) {
             return Err(ChainApiError::Unavailable);
         }
         match rx.recv_timeout(self.wait).map_err(|_| ChainApiError::Unavailable)? {
@@ -591,10 +669,7 @@ impl EngineChainApi {
                 let window = read.schedule.rules_at(read.head.slot.saturating_add(1)).map(|r| r.nonce_window);
                 Err(ChainApiError::Refused(words::pool_refusal(&refused.reject, refused.words, window)))
             }
-            Some(Ok(added)) => {
-                send::record(&self.books, &to_send, read.at_ms);
-                Ok(Submitted { id: node_api::hex::h32(&added.tx_id) })
-            }
+            Some(Ok(added)) => Ok(Submitted { id: node_api::hex::h32(&added.tx_id) }),
         }
     }
 }
@@ -602,6 +677,121 @@ impl EngineChainApi {
 impl ChainApi for EngineChainApi {
     fn chain(&self) -> ChainView {
         chain::view(&(self.info)(), (self.read)().as_deref())
+    }
+
+    fn finalized_record(&self) -> Result<String, ChainApiError> {
+        use node_api::chain::{ChainApiError::Unavailable, ChainState};
+        let (ask, _) = self.record.as_ref().ok_or(ChainApiError::NotFound)?;
+        let (_, pending) = self.begin_record()?;
+        let (tx, rx) = std::sync::mpsc::sync_channel(1);
+        if !ask(Box::new(move |bytes| {
+            let _ = tx.try_send(bytes);
+            drop(pending);
+        })) {
+            return Err(Unavailable);
+        }
+        let bytes = rx.recv_timeout(self.wait).map_err(|_| Unavailable)?.ok_or(Unavailable)?;
+        if (self.info)().state != ChainState::Live {
+            return Err(Unavailable);
+        }
+        Ok(chain_tx::hash::hex(&bytes))
+    }
+
+    fn evidence_blocks(
+        &self,
+        range: node_api::chain::EvidenceRange,
+    ) -> Result<node_api::chain::EvidenceBlocks, ChainApiError> {
+        use chain_tx::hash::hex;
+        use node_api::chain::{ChainApiError::Unavailable, ChainState, EvidenceBlocks};
+        let ask = self.evidence.as_ref().ok_or(ChainApiError::NotFound)?;
+        let (read, pending) = self.begin_record()?;
+        let (from, limit) = range.bounds();
+        let (tx, rx) = std::sync::mpsc::sync_channel(1);
+        if !ask(
+            Arc::clone(&read),
+            from,
+            limit,
+            Box::new(move |page| {
+                let _ = tx.try_send(page);
+                drop(pending);
+            }),
+        ) {
+            return Err(Unavailable);
+        }
+        let page = rx.recv_timeout(self.wait).map_err(|_| Unavailable)?.ok_or(Unavailable)?;
+        let r = page.checked(from, limit).ok_or(Unavailable)?;
+        let answer = EvidenceBlocks {
+            record: hex(&page.record),
+            tip_height: page.tip_height,
+            tip_root: hex(&page.tip_root),
+            blocks: page.blocks.iter().map(|b| hex(b)).collect(),
+        };
+        let latest = (self.read)().ok_or(Unavailable)?;
+        let info = (self.info)();
+        if info.state != ChainState::Live
+            || info.network_id != Some(r.header.network_id)
+            || latest.head != read.head
+            || latest.finalized != read.finalized
+            || (page.tip_root, page.tip_height) != (read.head.root, read.head.height)
+            || (r.root, r.header.height, r.header.slot)
+                != (read.finalized.root, read.finalized.height, read.finalized.slot)
+        {
+            return Err(Unavailable);
+        }
+        Ok(answer)
+    }
+
+    fn evidence_state(
+        &self,
+        at: &node_api::chain::EvidenceAt,
+    ) -> Result<node_api::chain::EvidenceState, node_api::chain::EvidenceError> {
+        evidence::read(self, at)
+    }
+
+    fn finalized_proofs(&self, keys: &FinalizedKeys) -> Result<FinalizedBundle, ChainApiError> {
+        use chain_block::finalized::Record;
+        use chain_tx::hash::{hex, unhex};
+        use node_api::chain::{ChainApiError::Unavailable, ChainState};
+
+        // Use the same opt-in, rate limit and driver read as a record alone.
+        // Prove off the driver thread, on one immutable finalized snapshot.
+        let record = self.finalized_record()?;
+        let r = unhex(&record).and_then(|b| Record::decode(&b)).ok_or(Unavailable)?;
+        let current = || self.identity.as_ref().and_then(|f| f()).and_then(|hub| hub.views()).ok_or(Unavailable);
+        let views = current()?;
+        let side = &views.finalized;
+        let at = api_mode::Point { root: r.root, height: r.header.height, slot: r.header.slot, time_ms: r.time_ms };
+        if views.network_id != r.header.network_id || side.at != at {
+            return Err(Unavailable);
+        }
+        if let Some(b) = &side.binding {
+            if b.header_version != chain_tx::block::HEADER_VERSION
+                || b.header_fields_hash != r.header.fields_hash()
+                || b.fields != r.commitment
+            {
+                return Err(Unavailable);
+            }
+        }
+        let mut proofs = Vec::with_capacity(keys.keys().len());
+        for key in keys.keys() {
+            let bytes = unhex(key).ok_or(Unavailable)?;
+            let proof = r.state_proof(&side.state, &bytes).ok_or(Unavailable)?;
+            proofs.push(FinalizedProof {
+                key: key.clone(),
+                member: proof.proof.value.is_some(),
+                state_proof: hex(&proof.encode()),
+            });
+        }
+        let latest = current()?;
+        let info = (self.info)();
+        if latest.finalized.at != at
+            || latest.network_id != r.header.network_id
+            || info.network_id != Some(r.header.network_id)
+            || info.state != ChainState::Live
+        {
+            return Err(Unavailable);
+        }
+        Ok(FinalizedBundle { record, proofs })
     }
 
     fn awards(&self) -> Result<AwardsView, ChainApiError> {
@@ -667,6 +857,13 @@ impl ChainApi for EngineChainApi {
     fn submit_transfer(&self, signed: SignedDraft) -> Result<Submitted, ChainApiError> {
         let proof = signed.proof.clone();
         self.submit_transfer_with_proof(signed, proof.as_deref())
+    }
+
+    fn offer_storage(
+        &self,
+        offer: node_api::chain::StorageOffer,
+    ) -> Result<node_api::chain::StorageQueued, ChainApiError> {
+        storage::offer(self.storage.as_ref(), offer)
     }
 
     fn me(&self) -> Result<ChainMe, ChainApiError> {

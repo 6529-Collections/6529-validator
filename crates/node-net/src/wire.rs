@@ -32,8 +32,9 @@
 
 use node_api::sync::{
     schema, GrantQuery, ObjectQuery, RefusedReason, SyncAnswer, SyncRequest, ANSWER_MAX_BYTES, GRANTS_MAX,
-    HISTORY_PAGE_LEAVES_MAX, VOTES_PAGE_MAX,
+    HISTORY_HASH_LEN as BUNDLE_HASH_LEN, HISTORY_PAGE_LEAVES_MAX, VOTES_PAGE_MAX,
 };
+pub use node_api::sync::{HISTORY_ENTRIES_MAX, HISTORY_HEADER_LEN as BUNDLE_HEADER_LEN};
 use node_api::{PortError, B32};
 use protocol::ce::{CeError, Reader, Writer};
 
@@ -62,11 +63,6 @@ pub const PROOFS_MAX: usize = 2 * protocol::schema::SYNC_PROOFS_CYCLES_MAX as us
 
 /// The largest object an `ObjectsAnswer` carries: a Roster object.
 const OBJECT_MAX_BYTES: usize = protocol::schema::ROSTER_MAX;
-/// Bytes a `HistoryPage` adds around its entries: schema, version, root,
-/// fromLeaf, the entries' length and `more`.
-const HISTORY_PAGE_OVERHEAD: usize = 4 + 32 + 8 + 4 + 1;
-/// The most entry bytes one history page carries.
-pub const HISTORY_ENTRIES_MAX: usize = ANSWER_MAX_BYTES - HISTORY_PAGE_OVERHEAD;
 
 const BY_HASHES: u8 = 1;
 const BY_ACCOUNT: u8 = 2;
@@ -552,11 +548,13 @@ pub fn answers(request: &SyncRequest, answer: &SyncAnswer) -> bool {
 // ------------------------------------------------------------ history pages
 
 const BUNDLE_MAGIC: &[u8; 8] = b"6529HB\x00\x01";
-/// The bundle's header: magic, start, start_parent_hash, through,
-/// through_hash, through_timestamp, the log count.
-pub const BUNDLE_HEADER_LEN: usize = 8 + 8 + 32 + 8 + 32 + 8 + 8;
-/// The bundle's trailing keccak256.
-const BUNDLE_HASH_LEN: usize = 32;
+
+/// A complete leaf must fit a single page together with its u32 length.
+/// The page carrying the first leaf also carries the bundle header.
+fn leaf_fits_page(len: usize, first: bool) -> bool {
+    let header = if first { BUNDLE_HEADER_LEN } else { 0 };
+    (1..=HISTORY_ENTRIES_MAX - header - 4).contains(&len)
+}
 
 /// A history bundle cut into pages for `sync/history` (the server's side).
 /// Built once from the bundle's bytes, which it indexes by leaf; it does
@@ -576,10 +574,14 @@ impl BundlePages {
     ///
     /// # Errors
     ///
-    /// Not a bundle of this format, or its count is not `history.count`.
+    /// The format, count or resource bounds do not match, or indexing failed.
     pub fn new(bundle: std::sync::Arc<Vec<u8>>, history: protocol::messages::History) -> Result<Self, PortError> {
         let b = bundle.as_slice();
         let bad = |w: &str| PortError::Invalid(format!("history bundle: {w}"));
+        node_api::sync::check_history_count(history.count)?;
+        if b.len() > node_api::sync::HISTORY_BUNDLE_MAX_BYTES {
+            return Err(bad("the bundle is larger than any history"));
+        }
         if b.len() < BUNDLE_HEADER_LEN + BUNDLE_HASH_LEN || &b[..8] != BUNDLE_MAGIC {
             return Err(bad("not a bundle of this format"));
         }
@@ -588,7 +590,10 @@ impl BundlePages {
             return Err(bad("its count is not the history's"));
         }
         let end = b.len() - BUNDLE_HASH_LEN;
-        let mut offsets = Vec::with_capacity(usize::try_from(count).unwrap_or(0).min(end / 4) + 1);
+        let mut offsets = Vec::new();
+        offsets
+            .try_reserve_exact(usize::try_from(count).unwrap_or(0).min(end / 4) + 1)
+            .map_err(|_| PortError::Unavailable("could not allocate the history index".into()))?;
         let mut at = BUNDLE_HEADER_LEN;
         for _ in 0..count {
             if at + 4 > end {
@@ -596,6 +601,9 @@ impl BundlePages {
             }
             offsets.push(at);
             let len = u32::from_be_bytes(b[at..at + 4].try_into().expect("4 bytes")) as usize;
+            if !leaf_fits_page(len, at == BUNDLE_HEADER_LEN) {
+                return Err(bad("invalid leaf length"));
+            }
             at = at.checked_add(4 + len).filter(|&x| x <= end).ok_or_else(|| bad("truncated"))?;
         }
         if at != end {
@@ -671,9 +679,20 @@ impl BundleAssembler {
     ///
     /// A page from another leaf, a first page without the bundle's header
     /// or with another count, a leaf cut short, more leaves than the
-    /// history holds, a last page short of the count, or a page with no
-    /// leaf that says more follow.
+    /// history holds, a last page short of the count, a page with no
+    /// leaf that says more follow, or a page outside the resource limits.
     pub fn push(&mut self, from_leaf: u64, entries: &[u8], more: bool) -> Result<(), PortError> {
+        self.push_requested(from_leaf, entries, more, HISTORY_PAGE_LEAVES_MAX)
+    }
+
+    /// Validate the actual request limit as well as the protocol maximum.
+    pub(crate) fn push_requested(
+        &mut self,
+        from_leaf: u64,
+        entries: &[u8],
+        more: bool,
+        max_leaves: u32,
+    ) -> Result<(), PortError> {
         let bad = |w: String| PortError::Invalid(format!("history page: {w}"));
         if self.done {
             return Err(bad("the bundle is complete".into()));
@@ -681,8 +700,12 @@ impl BundleAssembler {
         if from_leaf != self.next {
             return Err(bad(format!("from leaf {from_leaf}, expected {}", self.next)));
         }
+        if entries.len() > HISTORY_ENTRIES_MAX {
+            return Err(bad("too many entry bytes".into()));
+        }
         let mut at = 0usize;
         if from_leaf == 0 {
+            node_api::sync::check_history_count(self.history.count)?;
             if entries.len() < BUNDLE_HEADER_LEN || &entries[..8] != BUNDLE_MAGIC {
                 return Err(bad("the first page lacks the bundle's header".into()));
             }
@@ -694,11 +717,18 @@ impl BundleAssembler {
             at = BUNDLE_HEADER_LEN;
         }
         let mut leaves = 0u64;
+        let limit = u64::from(max_leaves.min(HISTORY_PAGE_LEAVES_MAX));
         while at < entries.len() {
+            if leaves == limit {
+                return Err(bad("more leaves than requested".into()));
+            }
             if at + 4 > entries.len() {
                 return Err(bad("a leaf cut short".into()));
             }
             let len = u32::from_be_bytes(entries[at..at + 4].try_into().expect("4 bytes")) as usize;
+            if !leaf_fits_page(len, from_leaf == 0 && leaves == 0) {
+                return Err(bad("invalid leaf length".into()));
+            }
             at = at
                 .checked_add(4 + len)
                 .filter(|&x| x <= entries.len())
@@ -715,7 +745,7 @@ impl BundleAssembler {
         if more && (leaves == 0 || next == self.history.count) {
             return Err(bad("more is set, but the page adds no leaf or the last".into()));
         }
-        self.bytes.extend_from_slice(entries);
+        node_api::sync::append_history_page(&mut self.bytes, entries, BUNDLE_HASH_LEN)?;
         self.next = next;
         self.done = !more;
         Ok(())
@@ -725,7 +755,7 @@ impl BundleAssembler {
     ///
     /// # Errors
     ///
-    /// Leaves still missing.
+    /// Leaves still missing or no room for the hash.
     pub fn finish(mut self) -> Result<Vec<u8>, PortError> {
         if !self.done {
             return Err(PortError::Unavailable(format!(
@@ -734,6 +764,10 @@ impl BundleAssembler {
             )));
         }
         let h = keys::keccak256(&self.bytes);
+        // A cloned assembler may have lost the spare capacity for the hash.
+        self.bytes
+            .try_reserve_exact(BUNDLE_HASH_LEN)
+            .map_err(|_| PortError::Unavailable("could not allocate the history hash".into()))?;
         self.bytes.extend_from_slice(&h);
         Ok(self.bytes)
     }
@@ -1034,6 +1068,50 @@ mod tests {
         cut.truncate(cut.len() - 40);
         assert!(BundlePages::new(std::sync::Arc::new(cut), history).is_err());
         assert!(BundlePages::new(std::sync::Arc::new(vec![0; 200]), history).is_err());
+    }
+
+    #[test]
+    fn whole_leaf_limits_include_the_length_and_first_page_header() {
+        for (first, header) in [(true, BUNDLE_HEADER_LEN), (false, 0)] {
+            let limit = HISTORY_ENTRIES_MAX - header - 4;
+            assert!(leaf_fits_page(limit, first));
+            assert!(!leaf_fits_page(limit + 1, first));
+            assert!(!leaf_fits_page(0, first));
+        }
+    }
+
+    #[test]
+    fn the_assembler_enforces_the_requested_page_size_before_committing_a_page() {
+        let history = History { root: [5; 32], count: 3 };
+        let bytes = bundle(3, 10);
+        let first_end = BUNDLE_HEADER_LEN + 14;
+        let rest = &bytes[first_end..bytes.len() - BUNDLE_HASH_LEN];
+        let mut asm = BundleAssembler::new(history);
+        asm.push_requested(0, &bytes[..first_end], true, 1).unwrap();
+        assert!(asm.push_requested(1, rest, false, 1).is_err());
+        assert!(asm.push_requested(1, &[0; 4], true, 1).is_err());
+        assert_eq!(asm.next_leaf(), 1);
+        assert!(!asm.is_complete());
+        assert_eq!(asm.bytes.as_slice(), &bytes[..first_end]);
+        asm.push_requested(1, rest, false, 2).unwrap();
+        assert_eq!(asm.clone().finish().unwrap(), bytes);
+        assert_eq!(asm.finish().unwrap(), bytes);
+    }
+
+    #[test]
+    fn the_assembler_limits_whole_leaves_even_when_the_page_fits_in_bytes() {
+        let count = u64::from(HISTORY_PAGE_LEAVES_MAX) + 1;
+        let history = History { root: [5; 32], count };
+        let bytes = bundle(count, 3);
+        let entries = &bytes[..bytes.len() - BUNDLE_HASH_LEN];
+        let mut asm = BundleAssembler::new(history);
+        assert!(asm.push(0, entries, false).is_err());
+        assert_eq!(asm.next_leaf(), 0);
+        assert!(asm.bytes.is_empty());
+        let split = entries.len() - 7;
+        asm.push(0, &entries[..split], true).unwrap();
+        asm.push(count - 1, &entries[split..], false).unwrap();
+        assert_eq!(asm.finish().unwrap(), bytes);
     }
 
     #[test]

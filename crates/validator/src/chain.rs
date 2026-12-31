@@ -88,7 +88,7 @@ fn released_topic(
         && chain_node::genesis::chain_k(chain) == Some(1)
         && schedule.entries().iter().enumerate().any(|(i, entry)| {
             entry.rule_version == 19
-                && schedule.rules(i).is_some_and(|r| r.network_id == *chain && r.version == 19 && r.joint_19())
+                && schedule.rules(i).is_some_and(|r| r.network_id == *chain && r.joint_version() == 19 && r.joint_19())
         })
 }
 

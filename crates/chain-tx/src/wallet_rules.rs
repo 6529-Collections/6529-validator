@@ -860,6 +860,8 @@ pub fn wallet_op(op: &Op, t_ms: u64, currency: &B32) -> Option<WalletOp> {
         // fee included: the fill moves exactly `limit` to its escrow.
         Op::OrderFill(f) if f.serial == 0 && f.signed.is_empty() => WalletOp::Payment { amount: f.limit, field: 4 },
         Op::OrderFill(_) => WalletOp::Money,
+        Op::OrderFill2(f, _) if f.serial == 0 && f.signed.is_empty() => WalletOp::Payment { amount: f.limit, field: 4 },
+        Op::OrderFill2(..) => WalletOp::Money,
         Op::OrderCancel(_) => WalletOp::Revoke,
         // Rule version 15's rows (proposed, `proposal_actions`): a member
         // approval by its pair, none for a pair the table gives no class

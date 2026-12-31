@@ -126,15 +126,15 @@ mod tests {
     #[test]
     fn both_member_forms_require_the_direct_wallet_and_the_current_joint_row() {
         let mut rules = Rules::v1(crate::ids::NETWORK_ID_CHAIN_1);
-        for version in 1..=20 {
+        for version in 1..=crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION {
             rules.version = version;
             rules.define(versions::definition(version).unwrap());
             if let Some(params) = versions::entry_params(version) {
                 rules.apply_params(&params).unwrap();
             }
-            if version == 20 {
+            if version == crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION {
                 rules.currency_asset = crate::ids::asset_6529();
-                rules.min_tx_rule_version = 20;
+                rules.min_tx_rule_version = crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
                 rules.issuance_start_day = 20_810;
             }
             for (op_version, body) in [(1, Value::Struct(vec![Value::b32(&[5; 32]), Value::Uint(1)])), (2, page())] {

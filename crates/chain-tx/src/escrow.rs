@@ -473,6 +473,7 @@ mod tests {
             keys_added: &KEYS_ESCROW,
             entry: entry_params,
             define: open_prize,
+            outbound: false,
             dormant: false,
         };
         for v in 1..=versions::FIRST_CHAIN.len() as u32 {

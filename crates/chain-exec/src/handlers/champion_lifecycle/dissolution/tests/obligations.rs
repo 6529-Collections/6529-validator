@@ -53,7 +53,7 @@ fn claim(s: &mut State, p: &Params, at: u64) -> Result<u8, ExecError> {
 }
 #[test]
 fn a_funded_claim_survives_then_follows_its_own_clock_and_currency() {
-    for p in [params(19), params(20)] {
+    for p in [params(19), params(chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION)] {
         let asset = ids::asset_fake6529();
         let mut s = state();
         fixture(&mut s, asset);
@@ -108,7 +108,8 @@ fn a_funded_claim_survives_then_follows_its_own_clock_and_currency() {
         assert_eq!(balance(H::PayerDeposit, &[71; 32]), 17);
         let burned = typed::get::<typed::Asset, _>(&s, &keys::asset(&asset)).unwrap().burned;
         assert_eq!(balance(H::Address, &payer) + burned, 3 + REMAINDER);
-        assert_eq!(burned, if p.rules.version == 20 { REMAINDER } else { 0 });
+        let switched = p.rules.version == chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
+        assert_eq!(burned, if switched { REMAINDER } else { 0 });
         assert_eq!(money::balance(&s, H::Address, &payer, &ids::asset_6529()).unwrap(), 0);
         for who in [HUMAN, TARGET, FOUNDER] {
             assert_eq!(balance(H::Principal, &who), 0);
@@ -182,7 +183,7 @@ fn frozen_or_resigned_is_not_a_new_payee_and_no_appointment_is_consumed() {
 // the provider. This intentionally unsigned input cannot be a valid envelope.
 #[test]
 fn notice_actor_gains_no_channel_close_right_before_or_after_dissolution() {
-    for p in [params(19), params(20)] {
+    for p in [params(19), params(chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION)] {
         let asset = ids::asset_fake6529();
         let mut s = state();
         fixture(&mut s, asset);

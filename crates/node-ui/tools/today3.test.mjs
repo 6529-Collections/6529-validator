@@ -251,7 +251,7 @@ test("a key's copies: which folder, that the usual backups are fine, and the eas
   // A restore is safe only with the old computer's validator off: an older
   // backup can still hold the folder, and the start floor guards past
   // signatures, not two copies running at once.
-  assert.match(U.copyDoes({ os: "mac", this: "this computer" })[0], /A restore from Time Machine can't cause that if the validator on the old computer is off and stays off\./);
+  assert.equal(U.copyDoes({ os: "mac", this: "this computer" })[0], "Running the same key on two computers can make it sign two different results for one day. This can happen if you copy the validator's folder to another computer or someone who can use this computer copies the key. If you restore from Time Machine, keep the validator on the old computer off.");
   assert.equal(V.copyTraps, undefined);
 });
 

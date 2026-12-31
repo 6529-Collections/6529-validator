@@ -21,19 +21,18 @@ struct Deposit {
     until: u64,
     opened: bool,
 }
-fn sale_key(id: &B32) -> Vec<u8> {
-    [&[0xe1, 0x15][..], id].concat()
-}
-fn bid_key(id: &B32, b: &B32) -> Vec<u8> {
-    [&[0xe1, 0x16][..], id, b].concat()
+fn bid_key(p: &Params, id: &B32, b: &B32) -> Vec<u8> {
+    let mut key = Family::Deposit.key(p, id);
+    key.extend(b);
+    key
 }
 fn num<const N: usize>(v: &[u8]) -> Result<[u8; N], ExecError> {
     v.try_into().map_err(|_| BAD)
 }
 impl Sale {
-    fn read(s: &dyn StateView, id: &B32) -> Result<Option<Self>, ExecError> {
-        let Some(v) = s.get(&sale_key(id)).map_err(AccessError::State)? else { return Ok(None) };
-        if v.len() <= 68 || v[..3] != [0xe1, 0x15, 0] {
+    fn read(s: &dyn StateView, p: &Params, id: &B32) -> Result<Option<Self>, ExecError> {
+        let Some(v) = s.get(&Family::Sealed.key(p, id)).map_err(AccessError::State)? else { return Ok(None) };
+        if v.len() <= 68 || v[..3] != Family::Sealed.header(p)[..3] {
             return Err(BAD);
         }
         let (best_fee, basis_at, off) = fees::load_bid(&v, 68)?;
@@ -47,15 +46,15 @@ impl Sale {
             lot: typed::from_value(&v[off..])?,
         }))
     }
-    fn put(&self, s: &mut dyn StateWrite, id: &B32) -> Result<(), ExecError> {
-        let mut v = vec![0xe1, 0x15, 0, 1];
+    fn put(&self, s: &mut dyn StateWrite, p: &Params, id: &B32) -> Result<(), ExecError> {
+        let mut v = Family::Sealed.header(p).to_vec();
         v.extend(self.count.to_be_bytes());
         v.extend(self.buyer);
         v.extend(self.price.to_be_bytes());
         v.extend(self.seq.to_be_bytes());
         fees::store_bid(&mut v, &self.best_fee, self.basis_at);
         v.extend(records::encode_value(Order::FAMILY, self.lot.to_fields()).map_err(AccessError::Record)?);
-        Ok(s.set(&sale_key(id), v).map_err(AccessError::State)?)
+        Ok(s.set(&Family::Sealed.key(p, id), v).map_err(AccessError::State)?)
     }
     fn deadline(&self) -> u64 {
         self.lot.expires_ms + DAY + SETTLE
@@ -69,21 +68,28 @@ impl Sale {
         if o.pay_asset != cx.params.currency_asset {
             return Err(Fail::field(codes::ORDER_CURRENCY, 1));
         }
-        if order_bind(s, &o.work_id, &w, o.class_index, o.serial)? != o.bind {
+        if order_bind(s, cx, &o.work_id, &w, o.class_index, o.serial)? != o.bind {
             return Err(Fail::field(codes::STALE_VERSION, 1));
         }
         Ok(())
     }
-    fn unlock(&self, s: &mut dyn StateWrite, id: &B32, now: u64, cause: &B32) -> Result<(), ExecError> {
-        restore_basis(s, &self.lot, self.basis_at)?;
+    fn unlock(
+        &self,
+        s: &mut dyn StateWrite,
+        id: &B32,
+        now: u64,
+        cause: &B32,
+        params: &Params,
+    ) -> Result<(), ExecError> {
+        restore_basis(s, &self.lot, self.basis_at, id, params, now)?;
         release(s, id, &self.lot, now, cause, true)?;
-        Ok(s.delete(&sale_key(id)).map_err(AccessError::State)?)
+        Ok(s.delete(&Family::Sealed.key(params, id)).map_err(AccessError::State)?)
     }
 }
 impl Deposit {
-    fn read(s: &dyn StateView, id: &B32, b: &B32) -> Result<Option<Self>, ExecError> {
-        let Some(v) = s.get(&bid_key(id, b)).map_err(AccessError::State)? else { return Ok(None) };
-        if v.len() != 101 || v[..4] != [0xe1, 0x16, 0, 1] || v[100] > 1 {
+    fn read(s: &dyn StateView, p: &Params, id: &B32, b: &B32) -> Result<Option<Self>, ExecError> {
+        let Some(v) = s.get(&bid_key(p, id, b)).map_err(AccessError::State)? else { return Ok(None) };
+        if v.len() != 101 || v[..4] != Family::Deposit.header(p) || v[100] > 1 {
             return Err(BAD);
         }
         Ok(Some(Self {
@@ -95,15 +101,15 @@ impl Deposit {
             opened: v[100] == 1,
         }))
     }
-    fn put(&self, s: &mut dyn StateWrite, id: &B32, b: &B32) -> Result<(), ExecError> {
-        let mut v = vec![0xe1, 0x16, 0, 1];
+    fn put(&self, s: &mut dyn StateWrite, p: &Params, id: &B32, b: &B32) -> Result<(), ExecError> {
+        let mut v = Family::Deposit.header(p).to_vec();
         v.extend(self.commitment);
         v.extend(self.asset);
         v.extend(self.amount.to_be_bytes());
         v.extend(self.seq.to_be_bytes());
         v.extend(self.until.to_be_bytes());
         v.push(u8::from(self.opened));
-        Ok(s.set(&bid_key(id, b), v).map_err(AccessError::State)?)
+        Ok(s.set(&bid_key(p, id, b), v).map_err(AccessError::State)?)
     }
     fn escrow(&self, id: &B32) -> B32 {
         ids::derived_id(id, self.seq, 0x1726)
@@ -116,19 +122,20 @@ impl Deposit {
             let amount = held_money::held(&*s, &k, &self.asset)?;
             held_money::pay_out(s, &k, &self.asset, &word_address(b).ok_or(BAD)?, amount, block.height)?;
         }
-        Ok(s.delete(&bid_key(id, b)).map_err(AccessError::State)?)
+        Ok(s.delete(&bid_key(p, id, b)).map_err(AccessError::State)?)
     }
 }
 
 pub(super) fn create(
     s: &mut dyn StateWrite,
+    p: &Params,
     id: B32,
     lot: Order,
     now: u64,
     basis_at: Option<u128>,
 ) -> Result<(), Fail> {
     let x = Sale { lot, basis_at, best_fee: Default::default(), count: 0, buyer: ZERO32, price: 0, seq: 0 };
-    x.put(s, &id)?;
+    x.put(s, p, &id)?;
     queue::add(s, queue::MARKET, now, Item { kind: END, due_time: x.deadline(), object_ref: id, data: vec![] })?;
     Ok(())
 }
@@ -142,7 +149,7 @@ pub(super) fn commit(
     amount: u128,
 ) -> Result<(), Fail> {
     let p = holder_of(address);
-    let mut x = Sale::read(&*s, &id)?.ok_or(Fail::field(codes::NOT_FOUND, 1))?;
+    let mut x = Sale::read(&*s, cx.params, &id)?.ok_or(Fail::field(codes::NOT_FOUND, 1))?;
     x.active(&*s, cx)?;
     let o = &x.lot;
     let now = cx.block.time_ms;
@@ -152,20 +159,21 @@ pub(super) fn commit(
     if p == o.maker {
         return Err(Fail::field(codes::SELF_FILL, 1));
     }
-    if Deposit::read(&*s, &id, &p)?.is_some() {
+    if Deposit::read(&*s, cx.params, &id, &p)?.is_some() {
         return Err(Fail::field(0x3444, 1));
     }
     if amount < o.unit_price * u128::from(o.quantity) {
         return Err(Fail::field(0x3443, 3));
     }
+    ownership::bid(s, cx, o, &p)?;
     if money::balance(&*s, HolderKind::Address, &p, &o.pay_asset)? < amount {
         return Err(Fail::field(codes::INSUFFICIENT_BALANCE, 3));
     }
     let d = Deposit { commitment, asset: o.pay_asset, amount, seq: x.count, until: x.deadline(), opened: false };
     x.count = x.count.checked_add(1).ok_or(Fail::field(codes::LIMIT, 1))?;
     held_money::hold(s, cx.params, address, &d.escrow(&id), &d.asset, amount)?;
-    d.put(s, &id, &p)?;
-    x.put(s, &id)?;
+    d.put(s, cx.params, &id, &p)?;
+    x.put(s, cx.params, &id)?;
     queue::add(s, queue::MARKET, now, Item { kind: BID_END, due_time: d.until, object_ref: id, data: p.to_vec() })?;
     Ok(())
 }
@@ -191,9 +199,9 @@ pub(super) fn reveal(
     fee: &Value,
     salt: B32,
 ) -> Result<(), Fail> {
-    let mut x = Sale::read(&*s, &id)?.ok_or(Fail::field(codes::NOT_FOUND, 1))?;
+    let mut x = Sale::read(&*s, cx.params, &id)?.ok_or(Fail::field(codes::NOT_FOUND, 1))?;
     x.active(&*s, cx)?;
-    let mut d = Deposit::read(&*s, &id, &b)?.ok_or(Fail::field(codes::NOT_FOUND, 2))?;
+    let mut d = Deposit::read(&*s, cx.params, &id, &b)?.ok_or(Fail::field(codes::NOT_FOUND, 2))?;
     if d.opened {
         return Err(Fail::field(0x100c, 2));
     }
@@ -208,6 +216,7 @@ pub(super) fn reveal(
     if price < x.lot.unit_price {
         return Err(Fail::field(0x3438, 3));
     }
+    caps::bid(s, cx, &x.lot, price, &f, 3, Some(&b))?;
     if fees::funding(price, x.lot.quantity, &f).is_none_or(|v| v > d.amount) {
         return Err(Fail::field(0x3443, 3));
     }
@@ -223,7 +232,7 @@ pub(super) fn reveal(
         return Ok(d.refund(s, &id, &b, cx.block, cx.params)?);
     }
     if x.price != 0 {
-        let beaten = Deposit::read(&*s, &id, &x.buyer)?.ok_or(BAD)?;
+        let beaten = Deposit::read(&*s, cx.params, &id, &x.buyer)?.ok_or(BAD)?;
         beaten.refund(s, &id, &x.buyer, cx.block, cx.params)?;
     }
     d.opened = true;
@@ -231,15 +240,15 @@ pub(super) fn reveal(
     x.buyer = b;
     x.price = price;
     x.seq = d.seq;
-    d.put(s, &id, &b)?;
-    x.put(s, &id)?;
+    d.put(s, cx.params, &id, &b)?;
+    x.put(s, cx.params, &id)?;
     Ok(())
 }
 pub(super) fn finish(s: &mut dyn StateWrite, cx: &Cx<'_>, p: B32, id: B32, entries: &[Value]) -> Result<(), Fail> {
     let now = cx.block.time_ms;
-    cx.meter.add(6000 * entries.len() as u64)?;
+    cx.meter.add(price::catalogue::SEALED_ENTRY * entries.len() as u64)?;
     let mut remains = false;
-    if let Some(x) = Sale::read(&*s, &id)? {
+    if let Some(x) = Sale::read(&*s, cx.params, &id)? {
         let o = &x.lot;
         let mut ctx = Settle::read(&*s, &o.work_id, o.class_index)?;
         let expired = now >= x.deadline()
@@ -249,14 +258,19 @@ pub(super) fn finish(s: &mut dyn StateWrite, cx: &Cx<'_>, p: B32, id: B32, entri
             if !expired && now < o.expires_ms && p != o.maker {
                 return Err(Fail::field(0x1004, 1));
             }
-            x.unlock(s, &id, now, cx.tx_id)?;
+            x.unlock(s, &id, now, cx.tx_id, cx.params)?;
         } else if now < o.expires_ms + DAY {
             return Err(Fail::field(0x3441, 1));
         } else {
-            let check = x.active(&*s, cx).and_then(|()| delivery(&*s, o, &id));
+            let check = x.active(&*s, cx).and_then(|()| delivery(&*s, cx.params, o, &id, &ctx.class));
             if entries.is_empty() || !matches!(check, Err(Fail::Rule(_))) {
                 check?;
-                let best = Deposit::read(&*s, &id, &x.buyer)?.ok_or(BAD)?;
+                if chain_tx::actions::active(cx.params) {
+                    ownership::fold(s, cx, &o.work_id, o.class_index)?;
+                    ctx = Settle::read(s, &o.work_id, o.class_index)?;
+                    ownership::deliver(s, cx, o, &x.buyer, o.quantity)?;
+                }
+                let best = Deposit::read(&*s, cx.params, &id, &x.buyer)?.ok_or(BAD)?;
                 let bid = Bid {
                     buyer: x.buyer,
                     unit_bid: x.price,
@@ -264,7 +278,8 @@ pub(super) fn finish(s: &mut dyn StateWrite, cx: &Cx<'_>, p: B32, id: B32, entri
                     fill: Fill { order_id: id, quantity: o.quantity, limit: best.amount, tx_id: *cx.tx_id },
                 };
                 let lot = Order { unit_price: x.price, ..o.clone() };
-                let charges = fees::quote(&*s, cx, &ctx, &lot, &x.buyer, o.maker_fee, x.best_fee, true, x.basis_at)?.0;
+                let charges =
+                    fees::quote(&*s, cx, &ctx, &lot, &x.buyer, o.maker_fee, x.best_fee, Some(&id), x.basis_at)?.0;
                 settle_charged(
                     s,
                     cx.params,
@@ -281,7 +296,7 @@ pub(super) fn finish(s: &mut dyn StateWrite, cx: &Cx<'_>, p: B32, id: B32, entri
                 ctx.write(s, &o.work_id, o.class_index)?;
                 best.refund(s, &id, &x.buyer, cx.block, cx.params)?;
                 close_order(s, &o.maker)?;
-                s.delete(&sale_key(&id)).map_err(AccessError::State)?;
+                s.delete(&Family::Sealed.key(cx.params, &id)).map_err(AccessError::State)?;
             } else {
                 remains = true
             }
@@ -289,7 +304,7 @@ pub(super) fn finish(s: &mut dyn StateWrite, cx: &Cx<'_>, p: B32, id: B32, entri
     }
     for v in entries {
         let b = v.as_b32().ok_or(BAD)?;
-        if let Some(d) = Deposit::read(&*s, &id, &b)? {
+        if let Some(d) = Deposit::read(&*s, cx.params, &id, &b)? {
             if remains && d.opened {
                 continue;
             }
@@ -303,16 +318,16 @@ pub(super) fn expire(s: &mut dyn StateWrite, it: &Item, env: &Env<'_>) -> Result
     let id = &it.object_ref;
     match it.kind {
         END if it.data.is_empty() => {
-            if let Some(x) = Sale::read(&*s, id)? {
+            if let Some(x) = Sale::read(&*s, env.params, id)? {
                 if it.due_time != x.deadline() {
                     return Err(BAD);
                 }
-                x.unlock(s, id, env.block.time_ms, &ZERO32)?;
+                x.unlock(s, id, env.block.time_ms, &ZERO32, env.params)?;
             }
         }
         BID_END => {
             let b = num(&it.data)?;
-            if let Some(d) = Deposit::read(&*s, id, &b)? {
+            if let Some(d) = Deposit::read(&*s, env.params, id, &b)? {
                 if it.due_time != d.until {
                     return Err(BAD);
                 }
@@ -322,4 +337,21 @@ pub(super) fn expire(s: &mut dyn StateWrite, it: &Item, env: &Env<'_>) -> Result
         _ => return Err(BAD),
     }
     Ok(())
+}
+
+pub(super) fn court_strip(
+    s: &mut dyn StateWrite,
+    cx: &Cx<'_>,
+    id: &B32,
+    check: impl FnOnce(&Order) -> Result<(), Fail>,
+) -> Result<bool, Fail> {
+    let Some(sale) = Sale::read(s, cx.params, id)? else { return Ok(false) };
+    check(&sale.lot)?;
+    // This sealed format stores deposits by bidder, without an index. Once
+    // a deposit exists only the normal settlement can close the auction.
+    if sale.count != 0 {
+        return Err(Fail::field(0x341a, 0));
+    }
+    sale.unlock(s, id, cx.block.time_ms, cx.tx_id, cx.params)?;
+    Ok(true)
 }

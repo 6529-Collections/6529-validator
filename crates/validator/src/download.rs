@@ -36,7 +36,7 @@
 //!   last minute, and when it should end, once there are 30 seconds of
 //!   data to judge by and while data comes ([`Meter`]).
 
-use compare::fetch::{FetchError, Fetcher, Method, Request, Sink, GENERIC_USER_AGENT};
+use compare::transport::{FetchError, Fetcher, Method, Request, Sink, GENERIC_USER_AGENT};
 use node_api::install::{
     Install, Previous, Ready, LIST_FILE, PREVIOUS_FILE, READY_FILE, READY_FORMAT, WAY_BACK_DIR, WAY_BACK_FILE,
 };
@@ -433,6 +433,9 @@ fn fetch_to_part(
         let json = serde_json::to_vec_pretty(&mine).map_err(|e| saved(std::io::Error::other(e)))?;
         node::store::write_durably(dir, PART_RECORD, &json).map_err(saved)?;
     }
+    #[cfg(target_os = "linux")]
+    let mut file = updater_6529::appimage::open_partial(&part).map_err(saved)?;
+    #[cfg(not(target_os = "linux"))]
     let mut file = std::fs::OpenOptions::new().create(true).truncate(false).write(true).open(&part).map_err(saved)?;
     let request =
         Request { method: Method::Get, url: t.url.clone(), user_agent: GENERIC_USER_AGENT.into(), max_bytes: t.size };
@@ -1822,11 +1825,23 @@ mod tests {
         drop(gate);
         assert_eq!(settle(&dl), DownloadView::default());
         assert!(dl.holds_part(&t.version, &t.sha256), "the part stays");
+        #[cfg(target_os = "linux")]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let path = d.join(part_name(&t.name));
+            assert_eq!(std::fs::metadata(&path).unwrap().permissions().mode() & 0o777, 0o600);
+            std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o664)).unwrap();
+        }
         dl.start(t.clone());
         let v = settle(&dl);
         assert_eq!(v.state, FetchState::Ready, "{v:?}");
         let froms = store.froms();
         assert_eq!(froms.iter().filter(|f| **f == 0).count(), 1, "never from byte 0 again: {froms:?}");
+        #[cfg(target_os = "linux")]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            assert_eq!(std::fs::metadata(d.join(&t.name)).unwrap().permissions().mode() & 0o777, 0o600);
+        }
         assert_eq!(std::fs::read(d.join(&t.name)).unwrap(), body);
         let _ = std::fs::remove_dir_all(&d);
     }

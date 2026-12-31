@@ -238,6 +238,9 @@ pub mod family {
     pub const CATALOGUE: u16 = 0x173E;
     pub const CATALOGUE_AT: u16 = 0x173F;
     pub const UNIT_HOLD: u16 = 0x1740;
+    pub const LOAN_CLOCK: u16 = 0x1B4D;
+    pub const PENDING_TRANSFER_QUANTITY: u16 = 0x1B4E;
+    pub const LOAN_PRIOR_OWNER: u16 = 0x1B4F;
     pub const UNIT_RIGHTS: u16 = 0x1742;
     pub const CLASS_TERMS: u16 = 0x1741;
     pub const COMPOSE: u16 = 0x1745;
@@ -342,6 +345,7 @@ pub mod family {
     pub const PROVEN_DAY: u16 = 0x0B17;
     pub const PARTICIPANT: u16 = 0x0B18;
     pub const PARTICIPANT_OF: u16 = 0x0B19;
+    pub const STORE_CREATE_RECEIPT: u16 = 0x0B1B;
     // Rule version 18 (P61 1.26, "Bridge"): group 0x16, the bridge's. A line, a
     // transfer in flight, a contract's line, the bridge's counts, and a
     // deposit not credited.
@@ -350,6 +354,7 @@ pub mod family {
     pub const BRIDGE_CONTRACT: u16 = 0x1603;
     pub const BRIDGE_STATE: u16 = 0x1605;
     pub const BRIDGE_SKIP: u16 = 0x1606;
+    pub const OUTBOUND_AUTHORIZATION: u16 = 0x1608;
     pub const QUEUE: u16 = 0x1101;
     pub const QUEUE_ITEM: u16 = 0x1102;
     pub const WORK_CURSOR: u16 = 0x1103;
@@ -427,6 +432,7 @@ pub mod family {
     // Rule version 12: the fence's cursor over the candidate
     // list.
     pub const FENCE_SCAN: u16 = 0x0C27;
+    pub const ROSTER_HANDOVER: u16 = 0x0C29;
 }
 
 /// The family of a state key, or `None` for a key under two bytes.
@@ -1312,6 +1318,20 @@ pub fn nft_catalogue_at(p0: &B32, p1: u32) -> Vec<u8> {
 
 pub fn unit_hold(hold_id: &B32) -> Vec<u8> {
     KeyBuilder::new(family::UNIT_HOLD).b32(hold_id).build()
+}
+
+/// The loan clock also records the prior owner for round one.
+pub fn loan_clock(hold_id: &B32) -> Vec<u8> {
+    KeyBuilder::new(family::LOAN_CLOCK).b32(hold_id).build()
+}
+
+pub fn pending_transfer_quantity(work_id: &B32, class_index: u8, principal: &B32) -> Vec<u8> {
+    KeyBuilder::new(family::PENDING_TRANSFER_QUANTITY).b32(work_id).u8(class_index).b32(principal).build()
+}
+
+/// A later round keeps the owner entitled to that round's payments.
+pub fn loan_prior_owner(hold_id: &B32, round: u32) -> Vec<u8> {
+    KeyBuilder::new(family::LOAN_PRIOR_OWNER).b32(hold_id).u32(round).build()
 }
 
 pub fn class_terms(work: &B32, index: u8) -> Vec<u8> {
@@ -2215,6 +2235,9 @@ pub fn st_participant(k0: &B32, k1: u16) -> Vec<u8> {
 pub fn st_participant_of(k0: &B32, k1: &B32) -> Vec<u8> {
     KeyBuilder::new(family::PARTICIPANT_OF).b32(k0).b32(k1).build()
 }
+pub fn st_store_create_receipt(store_id: &B32) -> Vec<u8> {
+    KeyBuilder::new(family::STORE_CREATE_RECEIPT).b32(store_id).build()
+}
 
 pub fn personal_lock(lock_id: &B32) -> Vec<u8> {
     KeyBuilder::new(family::PERSONAL_LOCK).b32(lock_id).build()
@@ -2247,6 +2270,10 @@ pub fn bridge_state() -> Vec<u8> {
 /// chain decided not to credit.
 pub fn bridge_skip(line_id: &B32, index: u8, seq: u64) -> Vec<u8> {
     KeyBuilder::new(family::BRIDGE_SKIP).b32(line_id).u8(index).u64(seq).build()
+}
+
+pub fn outbound_authorization(event_id: &B32) -> Vec<u8> {
+    KeyBuilder::new(family::OUTBOUND_AUTHORIZATION).b32(event_id).build()
 }
 
 pub fn queue(queue_id: u8) -> Vec<u8> {
@@ -2307,6 +2334,10 @@ pub fn roster_scan() -> Vec<u8> {
 /// `Roster[day]` (8.1): a day's fixed roster.
 pub fn roster(day: u32) -> Vec<u8> {
     KeyBuilder::new(family::ROSTER).u32(day).build()
+}
+
+pub fn roster_handover(day: u32) -> Vec<u8> {
+    KeyBuilder::new(family::ROSTER_HANDOVER).u32(day).build()
 }
 
 /// `Checkpoint[epoch]` (8.4): this chain's checkpoint of the epoch.

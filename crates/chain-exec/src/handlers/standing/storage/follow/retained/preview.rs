@@ -60,7 +60,7 @@ impl View<'_> {
     /// member vote, including non-votes, against the same block. Never use
     /// a later grant, replacement committee or current roster to fill a gap.
     pub fn preview_committee(&self, at: &Checkpoint, champion: &B32) -> Check<Committee> {
-        if at.rule_version != 19 || *champion == ZERO32 {
+        if chain_tx::rules::joint_version(at.rule_version) != 19 || *champion == ZERO32 {
             return Err(MISSING);
         }
         let key = KeyBuilder::new(COMMITTEE).b32(champion).build();
@@ -152,7 +152,7 @@ impl View<'_> {
         let missing = Refusal::Unavailable(Need::Freeze);
         let height = self.height_at_or_before(&self.parent.root, time_ms).ok_or(missing)?;
         let at = self.archive.at(height).ok_or(missing)?;
-        if at.rule_version != 19 || *champion == ZERO32 {
+        if chain_tx::rules::joint_version(at.rule_version) != 19 || *champion == ZERO32 {
             return Err(missing);
         }
         let key = KeyBuilder::new(FREEZE).b32(champion).build();

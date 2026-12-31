@@ -406,6 +406,12 @@ impl Log {
 
     /// Reads and checks the record whose framing starts at `offset`.
     pub fn read_at(&self, offset: u64) -> Result<Vec<u8>, FileError> {
+        self.read_at_bounded(offset, usize::MAX)?.ok_or_else(|| FileError::Damaged { path: self.path.clone(), offset })
+    }
+
+    /// A smaller caller budget is checked before allocating, reading or
+    /// hashing the payload. Exceeding that budget is not log damage.
+    pub(super) fn read_at_bounded(&self, offset: u64, budget: usize) -> Result<Option<Vec<u8>>, FileError> {
         let damaged = || FileError::Damaged { path: self.path.clone(), offset };
         if offset < LOG_HEADER as u64 || offset >= self.len {
             return Err(damaged());
@@ -418,13 +424,16 @@ impl Log {
         if head[..8] != marker(&self.salt) || len > self.max || offset + Log::framed_len(len) > self.len {
             return Err(damaged());
         }
+        if len > budget {
+            return Ok(None);
+        }
         let mut rest = vec![0u8; len + 32];
         f.read_exact(&mut rest).map_err(|_| damaged())?;
         if keccak256_parts(&[&self.salt, &rest[..len]]) != rest[len..] {
             return Err(damaged());
         }
         rest.truncate(len);
-        Ok(rest)
+        Ok(Some(rest))
     }
 
     /// Every record, each checked, with nothing after the last: a log that
@@ -675,6 +684,31 @@ pub fn read_checked(path: &Path, magic: &[u8; 8]) -> Result<Option<(u16, Vec<u8>
         Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(None),
         Err(e) => return Err(e.into()),
     };
+    checked_payload(path, magic, &bytes).map(Some)
+}
+
+/// Read at most the payload budget and its framing, even if another
+/// process changes the file between the length check and the read.
+pub(super) fn read_bounded(path: &Path, magic: &[u8; 8], budget: usize) -> Result<Option<(u16, Vec<u8>)>, FileError> {
+    let file = match File::open(path) {
+        Ok(f) => f,
+        Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(None),
+        Err(e) => return Err(e.into()),
+    };
+    let bad = || FileError::Damaged { path: path.to_path_buf(), offset: 0 };
+    let max = (budget as u64).checked_add(42).ok_or_else(bad)?;
+    if file.metadata()?.len() > max {
+        return Err(bad());
+    }
+    let mut bytes = Vec::new();
+    file.take(max.saturating_add(1)).read_to_end(&mut bytes)?;
+    if bytes.len() as u64 > max {
+        return Err(bad());
+    }
+    checked_payload(path, magic, &bytes).map(Some)
+}
+
+fn checked_payload(path: &Path, magic: &[u8; 8], bytes: &[u8]) -> Result<(u16, Vec<u8>), FileError> {
     if bytes.len() < 8 + 2 + 32 || &bytes[..8] != magic {
         return Err(FileError::Header { path: path.to_path_buf() });
     }
@@ -683,7 +717,7 @@ pub fn read_checked(path: &Path, magic: &[u8; 8]) -> Result<Option<(u16, Vec<u8>
         return Err(FileError::Damaged { path: path.to_path_buf(), offset: 0 });
     }
     let version = u16::from_be_bytes([body[8], body[9]]);
-    Ok(Some((version, body[10..].to_vec())))
+    Ok((version, body[10..].to_vec()))
 }
 
 /// Tests only: removes the temporary files a crash left in `dir`,
@@ -851,6 +885,8 @@ mod tests {
         let (p, records) = written(&d);
         let log = Log::open_header(&p, MAGIC, 1 << 20).unwrap();
         assert_eq!(log.read_at(records[2].offset).unwrap(), vec![7; 300]);
+        assert_eq!(log.read_at_bounded(records[2].offset, 299).unwrap(), None);
+        assert_eq!(log.read_at_bounded(records[2].offset, 300).unwrap(), Some(vec![7; 300]));
         assert!(log.read_at(records[2].offset + 1).is_err(), "not a record start");
         let mut b = fs::read(&p).unwrap();
         b[records[2].offset as usize + 20] ^= 1;
@@ -887,10 +923,13 @@ mod tests {
         }
         write_checked(&p, MAGIC, 2, b"new").unwrap();
         assert_eq!(read_checked(&p, MAGIC).unwrap(), Some((2, b"new".to_vec())));
+        assert_eq!(read_bounded(&p, MAGIC, 3).unwrap(), Some((2, b"new".to_vec())));
+        assert!(matches!(read_bounded(&p, MAGIC, 2), Err(FileError::Damaged { .. })));
         let mut b = fs::read(&p).unwrap();
         b[11] ^= 1;
         fs::write(&p, &b).unwrap();
         assert!(matches!(read_checked(&p, MAGIC), Err(FileError::Damaged { .. })));
+        assert!(matches!(read_bounded(&p, MAGIC, 3), Err(FileError::Damaged { .. })));
         assert!(matches!(read_checked(&p, b"6529XXXX"), Err(FileError::Header { .. })));
         let _ = fs::remove_dir_all(&d);
     }

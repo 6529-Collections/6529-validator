@@ -725,7 +725,7 @@ fn row_with_curation(last: u32) -> Rules {
 /// 2,718,650 RU at 51; each fits maxTxWork and rule version 11's floor.
 #[test]
 fn the_four_fit_max_tx_work() {
-    assert_eq!(chain_tx::versions::FIRST_CHAIN.len(), 19);
+    assert_eq!(chain_tx::versions::FIRST_CHAIN.len(), 20);
     assert!(!chain_tx::versions::dormant(19));
     for version in [18, 19] {
         let r = row_with_curation(version);

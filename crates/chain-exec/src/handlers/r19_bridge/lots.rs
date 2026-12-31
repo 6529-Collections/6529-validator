@@ -1,4 +1,4 @@
-//! N-K, NF6. Launch lot bound for isolated mirror fixtures.
+//! Holding lots in transit to a mirror or awaiting their owner's return.
 //! Holdings and counts use the same ordering and merge rules as the market.
 use super::{add, sub, Abroad, Basis, ExecError, Fixed, BAD};
 use crate::handlers::nft::lots::{self as shared, MAX_LOTS};
@@ -10,13 +10,29 @@ pub(super) struct Lots(Vec<Lot>);
 impl Fixed for Lots {
     fn encode(&self, to: &mut Vec<u8>) {
         (self.0.len() as u16).encode(to);
+        self.write_body(to);
+    }
+    fn decode(src: &mut &[u8]) -> Result<Self, ExecError> {
+        let n = usize::from(u16::decode(src)?);
+        Self::read_body(src, n)
+    }
+}
+impl Lots {
+    pub(super) fn write_counted(&self, to: &mut Vec<u8>) {
+        (self.0.len() as u32).encode(to);
+        self.write_body(to);
+    }
+    pub(super) fn read_counted(src: &mut &[u8]) -> Result<Self, ExecError> {
+        let n = u32::decode(src)? as usize;
+        Self::read_body(src, n)
+    }
+    fn write_body(&self, to: &mut Vec<u8>) {
         for x in &self.0 {
             x.quantity.encode(to);
             x.high.encode(to);
         }
     }
-    fn decode(src: &mut &[u8]) -> Result<Self, ExecError> {
-        let n = usize::from(u16::decode(src)?);
+    fn read_body(src: &mut &[u8], n: usize) -> Result<Self, ExecError> {
         if n > MAX_LOTS {
             return Err(BAD);
         }
@@ -32,9 +48,6 @@ impl Fixed for Lots {
         lots.total()?;
         Ok(lots)
     }
-}
-
-impl Lots {
     pub(super) fn total(&self) -> Result<u64, ExecError> {
         shared::total(&self.0)
     }

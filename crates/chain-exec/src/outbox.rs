@@ -89,7 +89,7 @@ pub fn append(s: &mut dyn StateWrite, rules: &Rules, a: &Append, now_ms: u64) ->
     let rk = keys::outbox_register(a.register_line);
     let last = last_deadline(&*s, a.register_line)?;
     typed::put(s, &rk, &OutboxRegister { last_deadline: last.max(f.expires_at) })?;
-    if matches!(rules.version, 19 | 20)
+    if matches!(rules.joint_version(), 19 | 20)
         && matches!(f.kind, kind::CALL | kind::VOID | kind::LIMIT_LOWER)
         && (rules.runs(0x010c, 2) || rules.runs(0x0d03, 1) || rules.runs(0x0d04, 1))
     {
@@ -125,11 +125,20 @@ pub fn end_item(index: u64, due: u64) -> Item {
     Item { kind: OUTBOX_END, due_time: due, object_ref: uint_word(index.into()), data: vec![class::END] }
 }
 
-/// The issuing part's hook (P61 1.25, `hook`; outbox.py's `_hook`): the
-/// bridge's for kinds 3 and 4. Kind 8's is the export's, which comes with
-/// the part that writes it; no other kind is written.
-fn hook(s: &mut dyn StateWrite, e: &OutboxEntry, index: u64, out: u8, height: u64) -> Result<(), ExecError> {
-    if crate::handlers::r19_bridge::nft::enabled(s, e)? {
+/// Apply the issuing part's hook before deleting its entry (1.25).
+fn hook(
+    s: &mut dyn StateWrite,
+    e: &OutboxEntry,
+    index: u64,
+    out: u8,
+    height: u64,
+    exports: bool,
+) -> Result<(), ExecError> {
+    if exports && e.kind == kind::DECISION {
+        crate::jobs::on_export_end(s, &e.hook_ref, index, out)?;
+        return Ok(());
+    }
+    if e.kind == kind::MIRROR_MINT {
         return crate::handlers::r19_bridge::nft::on_end(s, e, index, out);
     }
     if kind::value(e.kind) {
@@ -155,13 +164,30 @@ fn settles<V: StateView + ?Sized>(_v: &V, e: &OutboxEntry) -> Result<bool, ExecE
 /// and delivery jobs" (P61 1.31). Anything else changes nothing. It never
 /// fails the block; `height` is the block's. What it did.
 pub fn on_consumed(s: &mut dyn StateWrite, line: u16, ev: &EthEvent, height: u64) -> Result<&'static str, ExecError> {
-    let (index, _, e) = match consumed_entry(&*s, line, ev)? {
+    Ok(consume(s, line, ev, height, None)?.0)
+}
+
+/// Earlier rows run only the issuing hook. With delivery jobs, meter the
+/// matched entry's jobs after that hook and before releasing any escrow.
+pub(crate) fn consume(
+    s: &mut dyn StateWrite,
+    line: u16,
+    ev: &EthEvent,
+    height: u64,
+    delivery: Option<(&Rules, &crate::Block)>,
+) -> Result<(&'static str, u64), ExecError> {
+    let (index, relayer, e) = match consumed_entry(&*s, line, ev)? {
         Ok(m) => m,
-        Err(what) => return Ok(what),
+        Err(what) => return Ok((what, 0)),
     };
-    hook(s, &e, index, outcome::EXECUTED, height)?;
+    hook(s, &e, index, outcome::EXECUTED, height, delivery.is_some())?;
+    let mut work = 0;
+    if let Some((rules, block)) = delivery {
+        work = crate::jobs::step_work(s, index, &relayer, rules)?;
+        crate::jobs::on_entry_executed(s, index, &e, &relayer, rules, block)?;
+    }
     records::remove(s, &keys::outbox_entry(index))?;
-    Ok("executed")
+    Ok(("executed", work))
 }
 
 /// What a Consumed of a register line matches: the entry it ends EXECUTED,
@@ -198,6 +224,15 @@ fn consumed_entry<V: StateView + ?Sized>(v: &V, line: u16, ev: &EthEvent) -> Res
 /// (S2), a register marked changed (S3), or a delivered point not yet at
 /// its deadline (S4). With the case, for the tests.
 pub fn settle(s: &mut dyn StateWrite, index: u64, height: u64) -> Result<(u8, &'static str), ExecError> {
+    settle_in(s, index, height, false)
+}
+
+pub(crate) fn settle_in(
+    s: &mut dyn StateWrite,
+    index: u64,
+    height: u64,
+    exports: bool,
+) -> Result<(u8, &'static str), ExecError> {
     let k = keys::outbox_entry(index);
     if !records::exists(&*s, &k)? {
         return Ok((settled::GONE, "S1"));
@@ -213,7 +248,7 @@ pub fn settle(s: &mut dyn StateWrite, index: u64, height: u64) -> Result<(u8, &'
         Some(d) if d.timestamp >= e.expires_at => {}
         _ => return Ok((settled::PENDING, "S4")),
     }
-    hook(s, &e, index, outcome::EXPIRED, height)?;
+    hook(s, &e, index, outcome::EXPIRED, height, exports)?;
     records::remove(s, &k)?;
     Ok((settled::GONE, "S5"))
 }
@@ -250,6 +285,16 @@ pub fn fit_cost(it: &Item) -> u64 {
 /// with tries left above 1 adds CHECK with one try fewer, due now (case 4);
 /// else ends, and the entry waits for a paid settle (case 5).
 pub fn run_end(s: &mut dyn StateWrite, it: &Item, now: u64, height: u64) -> Result<&'static str, ExecError> {
+    run_end_in(s, it, now, height, false)
+}
+
+pub(crate) fn run_end_in(
+    s: &mut dyn StateWrite,
+    it: &Item,
+    now: u64,
+    height: u64,
+    exports: bool,
+) -> Result<&'static str, ExecError> {
     let Some(index) = word_u64(&it.object_ref) else {
         return Ok("not an index");
     };
@@ -268,7 +313,7 @@ pub fn run_end(s: &mut dyn StateWrite, it: &Item, now: u64, height: u64) -> Resu
             records::remove(s, &k)?;
             return Ok("deadline");
         }
-        Some(class::END) => return Ok(settle(s, index, height)?.1),
+        Some(class::END) => return Ok(settle_in(s, index, height, exports)?.1),
         Some(class::CHECK) => {}
         _ => return Ok("no class"),
     }

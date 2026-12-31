@@ -7,6 +7,8 @@
 //!   (2.3, 2.4);
 //! - `copy`: the copy check, which matches a copy's bytes to its root
 //!   before anything is executed (2.8, first stage);
+//! - `finalized`: the header and state fields of a local replay's
+//!   finalized checkpoint;
 //! - `validity`: the container rules and the header rules (2.4; 2.8
 //!   steps 2, 3 and 6);
 //! - `frame`: `apply_block`, a block's slot processing, its sections in
@@ -37,10 +39,14 @@ pub mod anchor;
 pub mod bls;
 pub mod codec;
 pub mod copy;
+pub mod finalized;
 pub mod frame;
 pub mod genesis;
+pub mod history_proof;
 pub mod propose;
 pub mod roots;
+pub mod store_inclusion;
+pub mod store_sidecar;
 pub mod tdh_chunks;
 pub mod validity;
 pub mod votes;

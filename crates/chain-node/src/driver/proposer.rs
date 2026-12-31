@@ -129,6 +129,9 @@ use crate::shell::{Cap, Room};
 use crate::sm::mempool::Budget;
 use crate::store::Store;
 
+mod storage;
+pub use storage::{StoreInbox, StoreRefusal, StoreRequest, StoreTicket};
+
 /// The builds after the first, each without the item the last refused.
 pub const REPAIRS: usize = 3;
 
@@ -473,6 +476,7 @@ struct Delayed {
 
 /// The proposer duty, on the engine itself ([`Reads`]).
 pub struct Proposer {
+    storage: Option<Arc<StoreInbox>>,
     sched: Arc<Schedule>,
     daily: Arc<dyn Daily + Send + Sync>,
     sigs: Arc<dyn SigSum + Send + Sync>,
@@ -572,6 +576,7 @@ impl Proposer {
         notes: Arc<Mutex<Vec<Note>>>,
     ) -> Proposer {
         Proposer {
+            storage: None,
             sched,
             daily,
             sigs,
@@ -596,6 +601,12 @@ impl Proposer {
             events_unread: Mutex::new(None),
             events_other: Mutex::new(None),
         }
+    }
+
+    /// Accept operator-supplied signed pairs for a single primary turn.
+    pub fn with_store_inbox(mut self, storage: Arc<StoreInbox>) -> Proposer {
+        self.storage = Some(storage);
+        self
     }
 
     /// The node's Ethereum reading (rule version 18): a proposer carries a
@@ -703,6 +714,9 @@ impl<S: Store + Send> Duty<Engine<S, Peer>> for Proposer {
             (true, Some(_)) => {}
         }
         if !signs {
+            if let Some(inbox) = &self.storage {
+                inbox.expire(slot);
+            }
             return;
         }
         let chain = cx.chain;
@@ -719,6 +733,9 @@ impl<S: Store + Send> Duty<Engine<S, Peer>> for Proposer {
                 cx.import(BlockCopy { bytes, from: Peer::Own, received_ms: now.ms });
                 shared.proposed = Some((slot, root));
             }
+        }
+        if let Some(inbox) = &self.storage {
+            inbox.expire(slot);
         }
         // The backup duty (8.2 from rule version 4): its own times inside
         // the slot.
@@ -1508,6 +1525,19 @@ impl Proposer {
         slot: u64,
         maker: Maker,
     ) -> Option<(chain_block::propose::Unsigned, Contents, usize)> {
+        if let Some(inbox) = &self.storage {
+            let early = || {
+                let now = self.time.as_ref().map_or(cx.now.ms, |t| t.now_ms());
+                let start = self.sched.slot_start_ms(slot)?;
+                let send = u64::from(self.sched.rules_at(slot)?.block_send_ms);
+                (now >= start && now - start < send / 2).then_some(())
+            };
+            if maker == Maker::Proposer && cx.now.may_sign && *key_id == step.proposer().key_id && early().is_some() {
+                if let Some((block, with_store)) = inbox.assemble(cx.chain, parent, inp, step, reveal, &c) {
+                    return Some((block, with_store, 0));
+                }
+            }
+        }
         for repairs in 0..=REPAIRS + 1 {
             if repairs == REPAIRS + 1 {
                 c = Contents::default();

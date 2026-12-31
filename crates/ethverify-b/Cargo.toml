@@ -1,6 +1,6 @@
 [package]
 name = "ethverify-b"
-version = "0.31.18"
+version = "0.31.21"
 description = "Program B's Ethereum execution-data verification, written clean-room from public standards: its own keccak, strict RLP, fork-scheduled headers, header chains, receipt and transaction tries, blooms, EIP-1186 proofs and the P26 cutoff"
 license.workspace = true
 edition.workspace = true

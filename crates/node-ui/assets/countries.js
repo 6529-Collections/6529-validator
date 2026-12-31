@@ -265,9 +265,12 @@ export const COUNTRIES = LIST.map((l) => {
 
 export const CONTINENT_NAME = { AFRICA: "Africa", ANTARCTICA: "Antarctica", ASIA: "Asia", EUROPE: "Europe", NORTH_AMERICA: "North America", OCEANIA: "Oceania", SOUTH_AMERICA: "South America" };
 
-// The country of a code, or null.
+// Space is a separate choice outside the ISO country list.
+// Only daily reports use the user-assigned code XS.
+const SPACE = { code: "SPACE", name: "Space", continent: null, also: "orbit" };
 export function countryOf(code) {
   const c = String(code || "").trim().toUpperCase();
+  if (c === "XS" || c === "SPACE") return SPACE;
   return COUNTRIES.find((x) => x.code === c) || null;
 }
 
@@ -290,5 +293,5 @@ export function findCountries(query, max = 8) {
     if (n.includes(q)) return 4;
     return -1;
   };
-  return COUNTRIES.map((c) => [rank(c), c]).filter(([r]) => r >= 0).sort((a, b) => a[0] - b[0] || a[1].name.localeCompare(b[1].name)).slice(0, max).map(([, c]) => c);
+  return [...COUNTRIES, SPACE].map((c) => [rank(c), c]).filter(([r]) => r >= 0).sort((a, b) => a[0] - b[0] || a[1].name.localeCompare(b[1].name)).slice(0, max).map(([, c]) => c);
 }

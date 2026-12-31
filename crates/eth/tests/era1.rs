@@ -309,7 +309,7 @@ fn a_forged_epoch_with_its_own_accumulator_is_never_checked() {
         assert_eq!((c.mode(), c.anchor_kind()), (SegmentMode::UncheckedHistory, AnchorKind::None));
     }
     assert_eq!(store.boundary(day).map(|b| b.number()), Some(HISTORY_START + 4), "the witness is still found");
-    let err = prepare_checked(&store, day).unwrap_err();
+    let err = prepare_checked(&store, day, eth::scan::MAINNET_HORIZON).unwrap_err();
     assert!(matches!(err, Error::Store(_)), "{err}");
     drop(store);
     let _ = std::fs::remove_dir_all(&dir);

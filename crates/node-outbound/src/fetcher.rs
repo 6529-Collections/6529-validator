@@ -1,16 +1,14 @@
-//! The compare crate's fetcher for the node (P53 §12 item 2): Arweave
-//! gateways and the opt-in 6529.io API, through Tor when `tor.fetches` is
-//! on (ARCHITECTURE.md §8.3).
+//! HTTPS downloads for releases and operator-selected files. The node uses
+//! Tor for remote requests when `tor.fetches` is on (ARCHITECTURE.md §8.3).
 
 use crate::route::{self, Purpose, Route, RoutePolicy, WithoutTor};
 use crate::stream::Target;
 use crate::tor_http::{self, Answer, Ask, Redirects, TorHttp};
-use compare::fetch::{require_https, FetchError, Fetcher, Method, Request, Sink, MAX_REDIRECTS};
-use eth::direct::{DirectAgents, DirectSettings};
+use compare::transport::{require_https, FetchError, Fetcher, Method, Request, Sink, MAX_REDIRECTS};
+use eth::direct::{is_local_host, DirectAgents, DirectSettings};
 use std::time::{Duration, Instant};
 
-/// The default time for one fetch, redirects and retries included: an
-/// upload is about 46 MB, which takes minutes over Tor.
+/// The default time for one fetch, including redirects and retries.
 pub const DEFAULT_FETCH_TIMEOUT: Duration = Duration::from_secs(600);
 
 /// A direct agent's configuration: statuses are answers, and redirects are
@@ -22,7 +20,23 @@ fn direct_config(
     c.http_status_as_error(false).max_redirects(0)
 }
 
-/// The compare crate's fetcher for the node.
+/// The route selects the carrier. Only a local server may redirect a
+/// direct fetch to another local destination. Check the current hop,
+/// since a fetch that starts locally can later reach a remote gateway.
+fn check_direct_redirect(from: &str, target: &Target, selected: Route) -> Result<(), FetchError> {
+    if selected != Route::Direct {
+        return Err(FetchError::Transport(format!(
+            "refused a redirect to {}, which goes through Tor, from a server reached directly",
+            target.authority()
+        )));
+    }
+    if is_local_host(&target.host) && !route::host_of(from).is_some_and(|host| is_local_host(&host)) {
+        return Err(FetchError::Transport("refused a redirect from a remote server to a local destination".into()));
+    }
+    Ok(())
+}
+
+/// The node's HTTPS client.
 ///
 /// HTTPS only: a URL that is not `https://` is refused before any
 /// connection; at most [`MAX_REDIRECTS`] redirects are followed, each to an
@@ -34,7 +48,8 @@ fn direct_config(
 ///
 /// A direct fetch routes each redirect again: it follows one only to a
 /// host the policy also sends direct (with `tor.fetches` off, any host but
-/// an onion service; with it on, only local and `tor.direct` hosts). A
+/// an onion service; with it on, only local and `tor.direct` hosts).
+/// Remote hosts cannot redirect to local names or addresses. A
 /// redirect to a host the policy keeps behind Tor is an error, never a
 /// connection from this machine's address. A direct fetch trusts the
 /// system's root certificates beside Mozilla's and goes through the
@@ -231,12 +246,7 @@ impl OutboundFetcher {
             if !self.redirect_ok(&url, &next) {
                 return Err(FetchError::NotHttps(target.origin()));
             }
-            if self.route(&next) != Route::Direct {
-                return Err(FetchError::Transport(format!(
-                    "refused a redirect to {}, which goes through Tor, from a server reached directly",
-                    target.authority()
-                )));
-            }
+            check_direct_redirect(&url, &target, self.route(&next))?;
             if matches!(status, 301..=303) {
                 method = tor_http::Method::Get;
             }
@@ -324,6 +334,43 @@ mod tests {
 
     fn home() -> RoutePolicy {
         RoutePolicy { tor_ethereum: true, tor_fetches: true, direct: vec![] }
+    }
+
+    #[test]
+    fn direct_redirects_check_local_destinations_on_each_hop() {
+        let policy = RoutePolicy { tor_fetches: false, ..home() };
+        let gateway = "https://gateway.example/";
+        let local = "https://gateway.local/";
+        let check = |from: &str, to: &str| {
+            check_direct_redirect(from, &Target::of_url(to).unwrap(), policy.route(to, Purpose::Fetch))
+        };
+        assert!(check(local, local).is_ok());
+        assert!(check(local, gateway).is_ok());
+        assert!(check(gateway, "https://cdn.example/").is_ok());
+        for to in [
+            local,
+            "https://localhost/",
+            "https://gateway.localhost/",
+            "https://127.0.0.1/",
+            "https://192.168.1.10/",
+            "https://169.254.1.1/",
+            "https://[::1]/",
+            "https://[fd00::1]/",
+            "https://[fe80::1]/",
+        ] {
+            assert!(matches!(check(gateway, to), Err(FetchError::Transport(_))), "{to}");
+        }
+    }
+
+    #[test]
+    fn direct_redirects_still_respect_the_selected_route() {
+        let gateway = "https://gateway.example/";
+        let policy = RoutePolicy { direct: vec!["gateway.example".into(), "gateway.local".into()], ..home() };
+        let check =
+            |to: &str| check_direct_redirect(gateway, &Target::of_url(to).unwrap(), policy.route(to, Purpose::Fetch));
+        assert!(check(gateway).is_ok());
+        assert!(check("https://gateway.local/").is_err());
+        assert!(check("https://other.example/").is_err());
     }
 
     #[test]

@@ -39,12 +39,20 @@ impl Cache {
         Some(&self.rows.get(at)?.checked)
     }
 
-    pub(super) fn for_path<S: Store>(tree: &Tree, store: &S, points: &[Point]) -> Result<Self, ExecError> {
+    pub(super) fn for_path<S: Store>(
+        tree: &Tree,
+        store: &S,
+        points: &[Point],
+        sched: &super::Schedule,
+        until: Option<std::time::Instant>,
+    ) -> Result<Self, ExecError> {
         let first = points.first().ok_or_else(missing)?.header.height;
         // Move the projection forward in place on the common branch.
         // A concurrent immutable bundle keeps its own snapshot by COW.
         // An error discards this cache and requires authenticated replay.
-        let mut previous = tree.numbers.take();
+        // A local preview may run out of time. Leave the driver's
+        // accepted cache in place until the complete check succeeds.
+        let mut previous = if until.is_some() { tree.numbers.borrow().clone() } else { tree.numbers.take() };
         if previous.first == first
             && previous.rows.len() == points.len()
             && previous.rows.last().map(|r| r.root) == points.last().map(|p| p.header.block_root())
@@ -67,6 +75,7 @@ impl Cache {
         };
         let mut rows: Vec<Stamp> = Vec::with_capacity(points.len());
         for (i, p) in points.iter().enumerate() {
+            super::check_time(until)?;
             let height = p.header.height;
             let root = p.header.block_root();
             let cached = previous.rows.get(i).filter(|s| previous.first == first && s.root == root);
@@ -83,7 +92,11 @@ impl Cache {
                     // the undo key set. next() prepares them over the real
                     // previous state and compares both resulting roots.
                     let raw = store.history(&root).map_err(|_| missing())?.ok_or_else(missing)?;
-                    let (_, undo) = decode(&raw).ok_or_else(missing)?;
+                    let (body, prefix) = super::stores::split(&raw, sched, p.header.slot).ok_or_else(missing)?;
+                    if prefix != p.store_prefix {
+                        return Err(missing());
+                    }
+                    let (_, undo) = decode(body).ok_or_else(missing)?;
                     let mut writes = Diff::new();
                     for (k, value) in undo {
                         if before.get(&k).map_err(|_| missing())? != value {

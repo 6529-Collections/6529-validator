@@ -262,7 +262,7 @@ fn computed<H: History>(
         );
     }
     let perturb = faults::perturbation(ctx, day);
-    let outcome = match dual::dual_run_as(
+    let outcome = match dual::classified_run(
         input,
         day,
         &ctx.network.network_id,
@@ -273,7 +273,7 @@ fn computed<H: History>(
         together,
     ) {
         Ok(o) => o,
-        Err(dual::NoResult(why)) => return ComputeOutcome::NoResult(NotSignedReason::InputInvalid, why),
+        Err((reason, dual::NoResult(why))) => return ComputeOutcome::NoResult(reason, why),
     };
     let core = outcome.core;
     let header = core.header.clone();

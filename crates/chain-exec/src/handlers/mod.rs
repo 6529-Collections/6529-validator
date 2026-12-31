@@ -162,6 +162,7 @@ pub mod asset;
 pub mod award;
 pub mod batch;
 pub(crate) mod batch_trial;
+pub mod beyond;
 pub(crate) mod champion_anchor;
 pub mod champion_governance;
 pub mod champion_lifecycle;
@@ -335,6 +336,7 @@ pub fn supports(op: &Op) -> bool {
             | Op::OrderCreate(_)
             | Op::OrderCancel(_)
             | Op::OrderFill(_)
+            | Op::OrderFill2(..)
             | Op::PtdhGrant(_)
             | Op::PtdhRevoke(_)
             | Op::PtdhEndSet(_)
@@ -390,6 +392,10 @@ pub fn supports(op: &Op) -> bool {
             | Op::BridgeLock(_)
             | Op::BridgeBurn(_)
             | Op::BridgeRefund(_)
+            | Op::DecisionExport(_)
+            | Op::DeliveryJobFund(_)
+            | Op::DeliveryFeeClaim(_)
+            | Op::DeliveryJobSettle(_)
             // Rule version 19's pools (P61 "Pools"), which no row opens yet.
             | Op::PoolCreate(_)
             | Op::PoolAddLiquidity(_)
@@ -408,9 +414,20 @@ pub fn supports(op: &Op) -> bool {
     )
 }
 
+/// Earlier rules can decode delivery jobs without running them.
+pub fn supports_in(op: &Op, rules: &chain_tx::Rules) -> bool {
+    if chain_tx::delivery::OPS.contains(&op.code()) || matches!(op, Op::OrderFill2(..)) {
+        return chain_tx::actions::active(rules) && rules.accepts_op(op.code(), op.version());
+    }
+    supports(op)
+}
+
 /// Runs the operation's handler. It adds its work beyond the operation's
 /// base opWork to `cx.meter` as it goes (CHAIN-SPEC 5.4).
 pub fn run(s: &mut dyn StateWrite, cx: &Cx<'_>, op: &Op) -> Result<(), Fail> {
+    if !supports_in(op, &cx.params.rules) {
+        return Err(Fail::Stop(ExecError::unsupported_op(op.code())));
+    }
     match op {
         Op::IdentityCreate(o) => identity::create(s, cx, o),
         Op::BalanceTransfer(o) => transfer::transfer(s, cx, o),
@@ -480,7 +497,10 @@ pub fn run(s: &mut dyn StateWrite, cx: &Cx<'_>, op: &Op) -> Result<(), Fail> {
         // Rule version 12 (catalogue NF1): the 6529 NFT.
         Op::CollectionCreate(o) => nft::collection_create(s, cx, o),
         Op::WorkCreate(o) => nft::work_create(s, cx, o),
-        Op::ClassAdd(o) => nft::class_add(s, cx, o),
+        Op::ClassAdd(o) => {
+            nft::class_add(s, cx, o)?;
+            beyond::draft::legacy(s, cx, &o.work_id)
+        }
         Op::CreatorAccept(o) => nft::creator_accept(s, cx, o),
         Op::NftMint(o) => nft::mint(s, cx, o),
         Op::NftTransfer(o) => nft::transfer(s, cx, o),
@@ -496,6 +516,7 @@ pub fn run(s: &mut dyn StateWrite, cx: &Cx<'_>, op: &Op) -> Result<(), Fail> {
         Op::OrderCreate(o) => market::order_create(s, cx, o),
         Op::OrderCancel(o) => market::order_cancel(s, cx, o),
         Op::OrderFill(o) => market::order_fill(s, cx, o),
+        Op::OrderFill2(o, min) => market::order_fill2(s, cx, o, *min),
         // The pTDH row (P65 section 10); PTDH_RATE, a grantee rating as its
         // grantor (section 6), is `ptdh::rate`'s.
         Op::PtdhGrant(o) => ptdh::grant(s, cx, o),
@@ -575,6 +596,11 @@ pub fn run(s: &mut dyn StateWrite, cx: &Cx<'_>, op: &Op) -> Result<(), Fail> {
         Op::BridgeLock(o) => crate::bridge::lock(s, cx, o),
         Op::BridgeBurn(o) => crate::bridge::burn(s, cx, o),
         Op::BridgeRefund(o) => crate::bridge::refund(s, cx, o),
+        // The delivery settings control creation. Existing jobs can still end.
+        Op::DecisionExport(o) => crate::jobs::export(s, cx, o),
+        Op::DeliveryJobFund(o) => crate::jobs::fund(s, cx, o),
+        Op::DeliveryFeeClaim(o) => crate::jobs::claim(s, cx, o),
+        Op::DeliveryJobSettle(o) => crate::jobs::settle(s, cx, o),
         // Rule version 19 (P61 "Pools"): `pool`; the clearing step runs
         // after TXS, right after the market's (`pool::clear`).
         Op::Devnet(body) if body.is_rotation_v3() || body.is_voted_act_v4() => {

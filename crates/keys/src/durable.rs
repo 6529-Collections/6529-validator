@@ -80,10 +80,23 @@ pub(crate) fn chain_lock(dir: &Path, key_id: &B32) -> std::io::Result<ChainLock>
     Ok(ChainLock { _file: lock_file(&chain_lock_path(dir, key_id))? })
 }
 
+/// Set the mode before creating a lock or a temporary record. Reopening
+/// an existing lock leaves its inode and permissions alone.
+fn private_writer() -> OpenOptions {
+    let mut options = OpenOptions::new();
+    options.write(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.mode(0o600);
+    }
+    options
+}
+
 /// `path` opened, created if missing, and locked exclusively, waiting for
 /// any other holder.
 fn lock_file(path: &Path) -> std::io::Result<File> {
-    let f = OpenOptions::new().read(true).write(true).create(true).truncate(false).open(path)?;
+    let f = private_writer().read(true).create(true).truncate(false).open(path)?;
     f.lock()?;
     Ok(f)
 }
@@ -109,7 +122,7 @@ pub(crate) fn tmp_path(dir: &Path, key_id: &B32) -> std::io::Result<PathBuf> {
 pub(crate) fn write_text(_lock: &impl Held, dir: &Path, key_id: &B32, path: &Path, text: &str) -> std::io::Result<()> {
     let tmp = tmp_path(dir, key_id)?;
     let written = (|| {
-        let mut f = OpenOptions::new().write(true).create_new(true).open(&tmp)?;
+        let mut f = private_writer().create_new(true).open(&tmp)?;
         f.write_all(text.as_bytes())?;
         f.sync_all()?;
         drop(f);
@@ -194,6 +207,30 @@ pub(crate) fn replace_durably(tmp: &Path, path: &Path, dir: &Path) -> std::io::R
 pub(crate) fn replace_durably(tmp: &Path, path: &Path, _dir: &Path) -> std::io::Result<()> {
     fs::rename(tmp, path)?;
     sync_moved(path)
+}
+
+#[cfg(all(test, unix))]
+#[test]
+fn signer_locks_and_replaced_records_are_owner_only() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let id = [7; 32];
+    let dir = tmp_path(&std::env::temp_dir(), &id).unwrap();
+    fs::create_dir(&dir).unwrap();
+    let record = dir.join("record");
+    {
+        let daily = lock(&dir, &id).unwrap();
+        for text in ["first", "second"] {
+            write_text(&daily, &dir, &id, &record, text).unwrap();
+            assert_eq!(fs::metadata(&record).unwrap().permissions().mode() & 0o777, 0o600);
+            assert_eq!(fs::read_to_string(&record).unwrap(), text);
+        }
+    }
+    drop(chain_lock(&dir, &id).unwrap());
+    for path in [lock_path(&dir, &id), chain_lock_path(&dir, &id)] {
+        assert_eq!(fs::metadata(path).unwrap().permissions().mode() & 0o777, 0o600);
+    }
+    fs::remove_dir_all(dir).unwrap();
 }
 
 /// Tests only: a flush that fails after its rename went through, and a power

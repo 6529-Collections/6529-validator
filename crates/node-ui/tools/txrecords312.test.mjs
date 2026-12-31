@@ -155,10 +155,18 @@ test("tx_ops.rs: every field its rows write has a plain name, or a stated reason
 // match's `"device"`, a tuple's `("signed", …)`): every lower-case text in
 // its code but a field's name (`"x":`, `insert("x"`, `["x"]`), a row's
 // `name`, and a count's nouns.
+// A list of field names can include lower-case names, even after the
+// first comma. Only remove a literal list when its loop uses the names
+// as keys. The same strings as values still need words on the page.
+function withoutFieldLists(src) {
+  return src
+    .replace(/let omit: &\[&str\] = match code \{(?:\s*(?:0x[\da-f]+(?: \| 0x[\da-f]+)*|_) => &\[[\w", ]*\],)+\s*\};(?=\s*for name in omit \{\s*(?:op\.)?fields\.remove\(\*name\))/g, "")
+    .replace(/let keep: &\[&str\] = match code \{(?:\s*0x[\da-f]+ => &\[[\w", ]*\],)+\s*_ => return None,\s*\};(?=\s*let mut fields = serde_json::Map::new\(\);\s*for &key in keep \{\s*fields\.insert\(key\.into\(\), data\["message"\]\["body"\]\.get\(key\))/g, "")
+    .replace(/for k in \[(?:\s*"\w+",)+\s*\](?= \{\s*if let Some\(v\) = data\["message"\]\["body"\]\.get\(k\))/g, "");
+}
+
 function wordsOf(src) {
-  // The fields removed from a receipt are names, even after the first
-  // comma. Match only the list that is passed to fields.remove.
-  const withoutNames = src.replace(/let omit: &\[&str\] = match code \{(?:\s*(?:0x[\da-f]+|_) => &\[[\w", ]*\],)+\s*\};(?=\s*for name in omit \{\s*op\.fields\.remove\(\*name\))/g, "");
+  const withoutNames = withoutFieldLists(src);
   const code = withoutNames.replace(/\/\/.*$/gm, "").replace(/count\([^;]*?"[^"]*"\s*,\s*"[^"]*"\)/g, "");
   const out = [];
   for (const m of code.matchAll(/(name:\s*)?(insert\()?(\[)?"([a-z][a-z0-9_]*)"(\s*:)?/g)) if (!m[1] && !m[2] && !m[3] && !m[5]) out.push(m[4]);
@@ -183,6 +191,21 @@ function shownOf(src) {
   }
   return s;
 }
+
+test("key lists never hide a value or a list used for another purpose", () => {
+  const omit = 'let omit: &[&str] = match code { 0x1031 | 0x1032 => &["proof", "evidence"], _ => &[], };';
+  const remove = "for name in omit { fields.remove(*name)?; }";
+  const keep = 'let keep: &[&str] = match code { 0x1441 => &["serial", "holder"], _ => return None, };';
+  const copy = 'let mut fields = serde_json::Map::new(); for &key in keep { fields.insert(key.into(), data["message"]["body"].get(key)?.clone()); }';
+  const keys = 'for k in ["quantity", "party",]';
+  const select = ' { if let Some(v) = data["message"]["body"].get(k) { fields.insert(k.into(), v.clone()); } }';
+  for (const [list, loop, word] of [[omit, remove, "evidence"], [keep, copy, "holder"], [keys, select, "party"]]) {
+    assert.deepEqual(wordsOf(list + loop), []);
+    assert.deepEqual(wordsOf(list), [word]);
+    assert.deepEqual(wordsOf(list + loop + ' let result = "' + word + '";'), [word]);
+    assert.deepEqual(wordsOf(list + " { consume_other_values(); }"), [word]);
+  }
+});
 
 test("tx_ops.rs: every word it writes as a value has the page's words", () => {
   const fields = 'let omit: &[&str] = match code { 0x0b13 => &["proof", "evidence"], _ => &[], };';
@@ -1052,6 +1075,28 @@ test("champion key steps show the round but never key material or an orphaned st
   assert.match(details(txv("0x1137", ID, { type: "champion_release", champion: BOB })), /Release/);
 });
 
+test("a nested outbound proposal describes the request without a new signing form", async () => {
+  const C = await import("../assets/chain.js");
+  const action = {
+    type: "outboundAuthorize", opVersion: 1, destination_chain_id: "9007199254740993", receiver: WALLET,
+    action_type: KEY, payload_hash: HASH, valid_from_ms: "1900000000001", valid_until_ms: "1900086400003",
+  };
+  const text = rowsText(txv("0x0108", ID, { type: "proposal_create", action })).join(" ");
+  assert.match(text, /Authorize an action on another chain/);
+  assert.match(text, /Destination chain ID: 9007199254740993/);
+  for (const [label, id] of [["Receiving contract", WALLET], ["Action identifier", KEY], ["Payload fingerprint", HASH]]) {
+    assert.ok(text.includes(label + ": " + short(id, 6, 4)), text);
+  }
+  assert.match(text, /Valid from: .*\.001 UTC/);
+  assert.match(text, /Valid before: .*\.003 UTC/);
+  for (const wrong of [
+    txv("0x0108", ID, { type: "proposal_create", action: { ...action, opVersion: 2 } }),
+    txv("0x0109", ID, { type: "proposal_approve", action }),
+  ]) assert.doesNotMatch(rowsText(wrong).join(" "), /another chain|Receiving contract/);
+  assert.equal(C.txTypeOf(0x0108, 2, 1, { opType: 0x0D20, opVersion: 1 }), null);
+  assert.equal(C.txTypeOf(0x0D20, 1), null);
+});
+
 test("planning from a payment needs its final block and the same currency and network", () => {
   const chain = { ...CHAIN, rule_version: 19 };
   const asset = chain.currency.asset_id;
@@ -1065,6 +1110,10 @@ test("planning from a payment needs its final block and the same currency and ne
   const data = { ops, ruleVersion: 19, currencyAsset: asset };
   const listing = { read: { network: chain.network_id }, data };
   assert.deepEqual(E.paymentPlanAt(chain, listing, open), { unit: chain.currency.symbol, daily: 40n, claim: true, stop: true });
+  // Rule version 19 and every later one, when the listing is the chain's.
+  const at = (v) => E.paymentPlanAt({ ...chain, rule_version: v }, { ...listing, data: { ...data, ruleVersion: v } }, open);
+  for (const v of [19, 20, 21, 22]) assert.equal(at(v).daily, 40n, `rule version ${v}`);
+  assert.equal(at(18), null);
   const hidden = { ...data, ops: ops.slice(0, 2) };
   assert.equal(E.paymentPlanAt(chain, { ...listing, data: hidden }, open).claim, false);
   for (const wrong of [null, { ...data, ruleVersion: 20 }, { ...data, currencyAsset: BOB },

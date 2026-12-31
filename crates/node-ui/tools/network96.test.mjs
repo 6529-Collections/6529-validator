@@ -216,6 +216,27 @@ test("the weight column sorts, and each validator's rest is one tap away", () =>
   assert.match(t, /Software Not known here Ethereum Not known here Signing since .* Where Not known here Connection Not connected to this computer Newest report None has reached this computer yet/);
 });
 
+test("a Space report overrides the gateway for the member, details and connections", () => {
+  store.clear();
+  const S = scene();
+  const k = S.network.members.accounts[1].machines[0];
+  k.place = "Frankfurt";
+  k.report.country = "XS";
+  k.report.continent = null;
+  S.network.connections = [{ ...CONNS[2], keys: [k.key_id] }];
+  S.netOpen = new Set([k.key_id]);
+  const v = P.network(S, actions());
+  const cols = all(all(v.main, "div.where3")[0], "div.wcol");
+  assert.match(textOf(cols[1]), /Europe 3 North America 1 Space 1/);
+  assert.match(textOf(cols[2]), /1 of 5 named a country/);
+  assert.doesNotMatch(textOf(cols[2]), /Space/);
+  assert.match(words(v), /Data center · Space, as its report says/);
+  assert.doesNotMatch(words(v), /Frankfurt/);
+  k.report.country = "DE";
+  k.report.continent = "EUROPE";
+  assert.match(words(P.network(S, actions())), /Frankfurt, from its address/);
+});
+
 test("validators by location: plain counts by home, office or data center, by continent and by country, one scale", () => {
   store.clear();
   const v = P.network(scene(), actions());

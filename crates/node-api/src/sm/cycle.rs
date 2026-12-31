@@ -96,17 +96,14 @@ pub struct Cycle {
     /// Keys the signer did not know this cycle: tried again after a restart,
     /// which may bring the key back.
     pub unknown_keys: BTreeSet<String>,
-    /// Keys the comparison with 6529.io didn't wait for (`0x` keyId): no
-    /// authorization listed them when it ran. They never sign this day, a
-    /// day whose comparison they have seen. Kept across restarts; left out
-    /// of the JSON while empty, so states written before it read the same.
+    /// Keys absent from all authorizations when an older client requested
+    /// an external result. They cannot sign this day. Preserve the set
+    /// across restarts and omit it from JSON when empty.
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     pub unwaited: BTreeSet<String>,
-    /// The comparison with 6529.io went out for this day: from then no key
-    /// signs it, one added to this node afterwards included (the review of
-    /// rc.15's comparison rules). A key that could still sign holds the
-    /// comparison, so this refuses only keys that came later. Kept across
-    /// restarts; left out of the JSON while false.
+    /// An older client requested an external result for this day. Even
+    /// newly added keys cannot sign it. Keep this flag across restarts
+    /// and omit it from JSON when false.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub compare_sent: bool,
     /// The day's votes asked of peers before the first key signs, by a
@@ -322,14 +319,13 @@ pub enum Event {
     Signed,
     /// Keys were tried, while a key could sign, and none signed.
     NoneSigned,
-    /// The comparison with 6529.io ran without waiting for `keys` (no
-    /// authorization listed them then): they never sign this day.
+    /// An older client ran a comparison before any authorization listed
+    /// these keys. They cannot sign this day.
     Unwaited {
         /// The keys, `0x` keyId.
         keys: BTreeSet<String>,
     },
-    /// The comparison with 6529.io went out for this day: no key signs it
-    /// from then.
+    /// A historical comparison closed the day to further signatures.
     CompareSent,
     /// The signer refused `key` for good this cycle.
     Refused {

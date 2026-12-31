@@ -143,7 +143,7 @@ test("a founder without the history is authorized for day one and signs after it
   assert.doesNotMatch(t, /It can't sign day one/);
   // language round 5: the step it waits on, no count; language round 6: as
   // a sentence, with its time
-  assert.match(t, /\d of 8 steps done The network's history comes once day one's result is final, tomorrow at 19:30 UTC\./);
+  assert.match(t, /\d of 7 steps done The network's history comes once day one's result is final, tomorrow at 19:30 UTC\./);
   // rc.6: the steps counted beside the card's label, never "Next:"
   assert.doesNotMatch(t, /Next: /);
   // language round 6: nothing to do, in the action slot, and it carries on
@@ -231,7 +231,7 @@ test("release night's card says ready for the day it can sign, never 'day one' f
   const none = state(status({ today: R0, history: "NONE", peers: 4, cycles: [rec(R0, "OPEN")] }), { grants: [grant({ from: D1 })] });
   const t = words(V.today(none, actions()));
   // no guessed day before it is ready (2026-11-01): the steps, and the earliest day
-  assert.match(t, /\d of 8 steps done/);
+  assert.match(t, /\d of 7 steps done/);
   assert.match(t, new RegExp(`This computer signs ${L.dayDate(D1 + 1)} at about 00:15 UTC\\.`));
   assert.doesNotMatch(t, /Ready for day one|Signs from|or later/);
   const own = state(status({ today: R0, history: "FULL", peers: 4, cycles: [rec(R0, "OPEN")] }), { grants: [grant({ from: D1 })] });

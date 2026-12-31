@@ -85,6 +85,11 @@ impl EngineAt<'_> {
     fn scratch(&self) -> Overlay<'_, Overlay<'_, State>> {
         Overlay::new(&self.base)
     }
+
+    fn needs_history(&self, bytes: &[u8]) -> bool {
+        envelope::admit(bytes, self.next.rules())
+            .is_ok_and(|a| ordered::needs_history_under(self.next.rules(), a.tx.op_type, a.tx.op_version))
+    }
 }
 
 impl AtNext for EngineAt<'_> {
@@ -145,7 +150,20 @@ impl AtNext for EngineAt<'_> {
     }
 
     fn admit(&self, lower: &[&[u8]], signed_tx: &[u8]) -> Option<Result<(), Reject>> {
-        if self.next.rules().joint_19() {
+        let rules = self.next.rules();
+        if rules.joint_19() && (!lower.is_empty() || self.needs_history(signed_tx)) {
+            // Only an empty prefix has the exact state that ordered_txs
+            // will read for this transaction. Check admission before
+            // opening history, but never use the result as authority.
+            // A lower transaction may change signer or approval records.
+            if lower.is_empty() {
+                let at = chain_exec::Block { height: self.parent.height.checked_add(1)?, time_ms: self.slot_ms() };
+                match chain_exec::tx::admit_listed(&self.base, signed_tx, rules, &at, self.inp.secp) {
+                    Ok(_) => {}
+                    Err(chain_exec::Fail::Rule(r)) => return Some(Err(r)),
+                    Err(chain_exec::Fail::Stop(_)) => return None,
+                }
+            }
             let mut items = Vec::with_capacity(lower.len() + 1);
             items.extend_from_slice(lower);
             items.push(signed_tx);
@@ -261,10 +279,7 @@ impl AtNext for EngineAt<'_> {
         let mut ru = 0;
         let mut ok_t = Vec::with_capacity(txs.len());
         for t in txs {
-            if missing
-                && envelope::admit(t, self.next.rules())
-                    .is_ok_and(|a| ordered::needs_history(a.tx.op_type, a.tx.op_version))
-            {
+            if missing && self.needs_history(t) {
                 ok_t.push(false);
                 continue;
             }
@@ -339,8 +354,9 @@ fn with_at<S: Store, R>(
     }
     let (_, _, next) = cache.as_ref()?;
     let base = next.state(&parent).ok()?;
+    let history = ordered::PoolHistory::new(e, &parent, slot, &inp).ok()?;
     let project = |auth: &Diff, faults: &Diff, raw: &[&[u8]], nonce_free: bool| {
-        ordered::run_pool(e, &parent, slot, &inp, raw, |selected| {
+        history.run(raw, |selected| {
             let Some(selected) = selected else { return Ok(None) };
             let full = Inputs { rosters: selected.rosters, ..inp };
             next.ordered_txs(

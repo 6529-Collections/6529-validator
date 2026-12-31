@@ -310,7 +310,7 @@ fn at_offset(version: u32, delay: u64) -> (State, HeldLists, Close) {
 #[test]
 fn numbered_join_keeps_the_departed_vote_and_separates_proven_absence() {
     let [a, b, c] = ids();
-    for rules in [19, 20] {
+    for rules in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
         let (s, lists, close) = loaded(rules);
         let before = s.roots();
         let sparse = s.witness(&proofs(close.v));
@@ -425,7 +425,7 @@ fn changed_boundaries_or_reordered_rank_cannot_resume_the_walk() {
 
 #[test]
 fn different_in_window_acceptance_times_leave_the_same_choice_only_state() {
-    for rules in [19, 20] {
+    for rules in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
         let (first, _, a) = at_offset(rules, 0);
         let (later, _, b) = at_offset(rules, 1);
         assert!(a.v.opens + 1 < a.v.closes);

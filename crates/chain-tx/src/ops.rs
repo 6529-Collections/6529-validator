@@ -813,6 +813,7 @@ pub enum Op {
     OrderCreate(Box<mo::OrderCreate>),
     OrderCancel(mo::OrderCancel),
     OrderFill(Box<mo::OrderFill>),
+    OrderFill2(Box<mo::OrderFill>, u128),
     // Rule version 18 (`content`): `content_ops`' bodies.
     PowerRenounce(cto::PowerRenounce),
     ContentSet(cto::ContentSet),
@@ -996,6 +997,7 @@ impl Op {
             Op::OrderCreate(_) => code::ORDER_CREATE,
             Op::OrderCancel(_) => code::ORDER_CANCEL,
             Op::OrderFill(_) => code::ORDER_FILL,
+            Op::OrderFill2(..) => code::ORDER_FILL,
             Op::PowerRenounce(_) => code::POWER_RENOUNCE,
             Op::ContentSet(_) => code::CONTENT_SET,
             Op::PowerCancel(_) => code::POWER_CANCEL,
@@ -1057,13 +1059,13 @@ impl Op {
         }
     }
 
-    /// The opVersion of the body: 2 for class declarations, POLICY_SET's and RECOVERY_START's
-    /// Policy version 2 (rule version 9, proposed), and for PROPOSAL_CREATE's
-    /// N3.9 form; 3 for PROPOSAL_APPROVE's member approval and
-    /// PROPOSAL_EXECUTE's named pair (rule version 15, proposed); 1 for
-    /// every other.
+    /// The opVersion carried by the typed body. Work revisions and fill
+    /// minima keep the version selected by the signed envelope.
     pub fn version(&self) -> u16 {
         match self {
+            Op::Devnet(body) if body.work_version().is_some() => body.work_version().expect("work revision"),
+            Op::OrderFill2(..) => 2,
+            Op::Devnet(body) if body.is_basket_fill_v2() => 2,
             Op::Devnet(body)
                 if body.row().code == crate::champion_lifecycle::CONSTITUTION
                     && crate::champion_lifecycle::text_v2_shape(body.value()) =>
@@ -1091,11 +1093,22 @@ impl Op {
         }
     }
 
-    /// The typed body of a decoded body, or `None` for an operation this
-    /// crate has no typed body for. Every body is opVersion 1's but
-    /// POLICY_SET's and RECOVERY_START's at opVersion 2 (rule version 9,
-    /// proposed), which carry six and seven fields where opVersion 1's carry
-    /// three.
+    pub(crate) fn high_fill(code: u16, version: u16, value: &Value) -> Option<Self> {
+        match (code, version) {
+            (code::ORDER_FILL, 2) => {
+                let (min, common) = value.as_struct()?.split_last()?;
+                if common.len() != 7 {
+                    return None;
+                }
+                Some(Self::OrderFill2(Box::new(mo::OrderFill::from_fields(common)?), u(min)?))
+            }
+            (0x142c, 2) => crate::devnet::Body::basket_fill_v2(value).map(Self::Devnet),
+            _ => None,
+        }
+    }
+
+    /// Decode a body from the legacy table. Admission selects the newer
+    /// work and fill revisions by their signed version before reaching here.
     pub fn from_value(op_type: u16, v: &Value) -> Option<Op> {
         use crate::proposal_actions as pa;
         use crate::wallet_rules as wr;
@@ -1603,6 +1616,11 @@ impl Op {
             Op::OrderCreate(o) => o.to_fields(),
             Op::OrderCancel(o) => o.to_fields(),
             Op::OrderFill(o) => o.to_fields(),
+            Op::OrderFill2(o, min) => {
+                let mut fields = o.to_fields();
+                fields.push(uv(*min));
+                fields
+            }
             Op::PowerRenounce(o) => o.to_fields(),
             Op::ContentSet(o) => o.to_fields(),
             Op::PowerCancel(o) => o.to_fields(),
@@ -1964,6 +1982,7 @@ impl Op {
             Op::OrderCreate(o) => mo::check_create(o, rules),
             Op::OrderCancel(o) => mo::check_cancel(o, rules),
             Op::OrderFill(o) => mo::check_fill(o, rules),
+            Op::OrderFill2(o, min) => mo::check_fill2(o, *min, rules),
             // Rule version 18: `content_ops`.
             Op::PowerRenounce(o) => cto::check_power_renounce(o, rules),
             Op::ContentSet(o) => cto::check_content_set(o, rules),
@@ -1994,6 +2013,10 @@ impl Op {
             Op::ProviderUpdate(o) => ao::check_update(o),
             Op::ServingGrant(o) => ao::check_grant(o, h),
             // The model list (6529 AI's part A): `ai_models`, the body alone.
+            // An earlier header binds only the original, empty audit field.
+            Op::ModelRegister(o) if !o.audit_ref.is_empty() && h.rule_version == rules.version => {
+                am::check_panel_register(o, rules)
+            }
             Op::ModelRegister(o) => am::check_register(o),
             Op::ModelWithdraw(o) => am::check_withdraw(o),
             // 6529 AI's paid channels (rule version 15): `ai_channels`,
@@ -2026,7 +2049,7 @@ impl Op {
             | Op::EscrowRefund(eo::EscrowRefund { escrow_id })
             | Op::EscrowCancel(eo::EscrowCancel { escrow_id }) => eo::check_id(escrow_id),
             // Rule version 13 (P61 "Reading Ethereum by proof"): `eth_ops`.
-            Op::ExternalCheckpointSubmit(o) => etho::check_checkpoint(o),
+            Op::ExternalCheckpointSubmit(o) => etho::check_checkpoint(o, rules),
             Op::ExternalInputSubmit(o) => etho::check_input(o, rules),
             // Rule version 18 (P61 1.26, "Bridge"): `bridge_ops`.
             Op::BridgeLock(o) => bo::check_lock(o),
@@ -2263,6 +2286,12 @@ fn check_grant(o: &CapabilityGrant, h: &TxHeader, rules: &Rules) -> Result<(), R
     if o.ops.is_empty() {
         return Err(Reject::field(codes::FIELD_BOUND, 5, 0));
     }
+    #[cfg(feature = "test-clock")]
+    if o.ops.iter().copied().any(crate::actions::agent_grants::offline)
+        && crate::actions::agent_grants::profile(rules).is_some()
+    {
+        return crate::actions::agent_grants::check(o, h, rules);
+    }
     // A code the rule set doesn't list, defined or not, is refused alike
     // (0x010D), so a grant signed today never takes on a meaning a later
     // rule version gives a code (CHAIN-SPEC 1.3, hook 18).
@@ -2271,7 +2300,7 @@ fn check_grant(o: &CapabilityGrant, h: &TxHeader, rules: &Rules) -> Result<(), R
         let envelope = registry().op(op).is_some_and(|d| d.form == Form::Envelope);
         let envelope = envelope
             || (op == crate::champion_lifecycle::ACT
-                && matches!(rules.version, 19 | 20)
+                && matches!(rules.joint_version(), 19 | 20)
                 && rules.champion_keys()
                 && key
                 && o.grantee_key_type == 2

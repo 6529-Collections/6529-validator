@@ -22,6 +22,22 @@ pub fn opted(s: &dyn StateView, collection: &B32) -> Result<bool, Fail> {
     Ok(true)
 }
 
+/// Court orders naming a pooled wallet go through the collection's
+/// opt-in book, never the principal book at the same address bytes.
+pub(in crate::handlers) fn court_strip(
+    s: &mut dyn StateWrite,
+    cx: &Cx<'_>,
+    item: Item,
+    holder: &B32,
+    grantee: &B32,
+) -> Result<(), Fail> {
+    let work = marked(s, &item.work)?;
+    let class = typed::get::<NftClass, _>(s, &keys::nft_class(&item.work, item.class))?;
+    require(class.numbering == numbering::NONE, 0x341a, 3)?;
+    let p = load(s, item, *holder, work, class)?;
+    book::strip_position(s, cx, p, grantee)
+}
+
 fn create(s: &mut dyn StateWrite, cx: &Cx<'_>, body: &Value) -> Result<(), Fail> {
     let r = &cx.params.rules;
     let c = wire::collection(body, r)?;
@@ -122,6 +138,9 @@ pub fn run(s: &mut dyn StateWrite, cx: &Cx<'_>, code: u16, body: &Value) -> Resu
             require(class.binding == binding::FREE && class.schedule_steps == 0, 0x348d, 10)?;
             let mut p = load(s, item, wallet, work, class)?;
             require(p.balance.quantity - p.balance.locked - p.balance.granted >= g.quantity, 0x3405, 4)?;
+            if g.mode == 3 {
+                locks::encumber(s, cx, item, &wallet, g.quantity)?;
+            }
             g.epoch = 0;
             g.from = t;
             if book::append(&mut p, t, r.max_grants_per_unit, &g)?.is_some() {

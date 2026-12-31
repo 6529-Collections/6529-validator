@@ -26,7 +26,7 @@ use chain_tx::{
     envelope::{self, Admitted},
     ops::code::CHAMPION_LIST,
 };
-use std::sync::Arc;
+use std::{cell::OnceCell, sync::Arc};
 
 fn missing() -> ExecError {
     ExecError::Input("accepted ordered history")
@@ -122,6 +122,11 @@ pub(crate) fn needs_history(kind: u16, version: u16) -> bool {
     matches!((kind, version), (ACT, 3 | 4) | (RESHARE, 3) | (CHAMPION_LIST, 1) | (VOTE, 1 | 2))
 }
 
+pub(crate) fn needs_history_under(rules: &chain_tx::Rules, kind: u16, version: u16) -> bool {
+    needs_history(kind, version)
+        || ((kind, version) == (chain_tx::actions::FOLLOW, 1) && chain_tx::actions::store_profile(rules))
+}
+
 pub(crate) struct Selected<'a, 't> {
     pub(crate) timeline: &'a Timeline<'t>,
     pub(crate) opening: Opening<'a>,
@@ -149,67 +154,105 @@ pub(crate) fn run<S: Store, T>(
     let items: Vec<_> = raw
         .iter()
         .map_while(|bytes| envelope::admit(bytes, rules).ok())
-        .filter(|a| needs_history(a.tx.op_type, a.tx.op_version))
+        .filter(|a| needs_history_under(rules, a.tx.op_type, a.tx.op_version))
         .collect();
-    selected(tree, store, parent, slot, inp, &items, run)
-}
-
-/// Pool judging can skip an invalid lower nonce and still inspect later
-/// entries. Include every admitted candidate in the history lookup, even
-/// after a malformed envelope. Only the judge decides which receipts count.
-pub(crate) fn run_pool<S: Store, P: Clone + Ord + core::fmt::Debug, T>(
-    engine: &crate::engine::Engine<S, P>,
-    parent: &Parent<'_>,
-    slot: u64,
-    inp: &Inputs<'_, Native>,
-    raw: &[&[u8]],
-    run: impl FnOnce(Option<Selected<'_, '_>>) -> Result<T, ExecError>,
-) -> Result<T, ExecError> {
-    let tree = engine.tree();
-    if tree.head() != parent.root
-        || !core::ptr::eq(parent.state, tree.head_state())
-        || !core::ptr::eq(inp.sched, engine.sched())
-        || slot <= parent.slot
-    {
-        return Err(missing());
-    }
-    let rules = inp.sched.rules_at(slot).ok_or_else(missing)?;
-    if !rules.joint_19() {
+    if items.is_empty() {
         return run(None);
     }
-    let items: Vec<_> = raw
-        .iter()
-        .filter_map(|bytes| envelope::admit(bytes, rules).ok())
-        .filter(|a| needs_history(a.tx.op_type, a.tx.op_version))
-        .collect();
-    selected(tree, engine.store(), parent, slot, inp, &items, run)
+    let bundle = history::capture_at(tree, store, parent, inp.sched, &items, slot)?.ok_or_else(missing)?;
+    selected(&Branch { store, bundle }, parent, slot, inp, &items, run)
+}
+
+/// Share the accepted branch only within one immutable shell batch. The
+/// parent, schedule and slot cannot change during this borrow. Each trial
+/// still opens its own view, recovery, timeline and single-use lease.
+pub(crate) struct PoolHistory<'a, S> {
+    tree: &'a Tree,
+    store: &'a S,
+    parent: &'a Parent<'a>,
+    slot: u64,
+    inp: &'a Inputs<'a, Native>,
+    captured: OnceCell<Result<Branch<'a, S>, ExecError>>,
+}
+
+impl<'a, S: Store> PoolHistory<'a, S> {
+    pub(crate) fn new<P: Clone + Ord + core::fmt::Debug>(
+        engine: &'a crate::engine::Engine<S, P>,
+        parent: &'a Parent<'a>,
+        slot: u64,
+        inp: &'a Inputs<'a, Native>,
+    ) -> Result<Self, ExecError> {
+        let tree = engine.tree();
+        if tree.head() != parent.root
+            || !core::ptr::eq(parent.state, tree.head_state())
+            || !core::ptr::eq(inp.sched, engine.sched())
+            || slot <= parent.slot
+        {
+            return Err(missing());
+        }
+        Ok(Self { tree, store: engine.store(), parent, slot, inp, captured: OnceCell::new() })
+    }
+
+    /// Pool judging can skip an invalid lower nonce and still inspect later
+    /// entries. Only the judge decides which receipts count.
+    pub(crate) fn run<T>(
+        &self,
+        raw: &[&[u8]],
+        run: impl FnOnce(Option<Selected<'_, '_>>) -> Result<T, ExecError>,
+    ) -> Result<T, ExecError> {
+        let rules = self.inp.sched.rules_at(self.slot).ok_or_else(missing)?;
+        if !rules.joint_19() {
+            return run(None);
+        }
+        let items: Vec<_> = raw
+            .iter()
+            .filter_map(|bytes| envelope::admit(bytes, rules).ok())
+            .filter(|a| needs_history_under(rules, a.tx.op_type, a.tx.op_version))
+            .collect();
+        if items.is_empty() {
+            return run(None);
+        }
+        // Capture the complete branch, independent of this trial's candidates.
+        // A failed capture stays unavailable until the next shell batch.
+        let branch = self.captured.get_or_init(|| {
+            let bundle = history::capture_at(self.tree, self.store, self.parent, self.inp.sched, &[], self.slot)?
+                .ok_or_else(missing)?;
+            Ok(Branch { store: self.store, bundle })
+        });
+        selected(branch.as_ref().map_err(Clone::clone)?, self.parent, self.slot, self.inp, &items, run)
+    }
 }
 
 fn selected<S: Store, T>(
-    tree: &Tree,
-    store: &S,
+    branch: &Branch<'_, S>,
     parent: &Parent<'_>,
     slot: u64,
     inp: &Inputs<'_, Native>,
     items: &[Admitted],
     run: impl FnOnce(Option<Selected<'_, '_>>) -> Result<T, ExecError>,
 ) -> Result<T, ExecError> {
-    if items.is_empty() {
-        return run(None);
-    }
     let at = inp.sched.slot_start_ms(slot).ok_or_else(missing)?;
     let height = parent.height.checked_add(1).ok_or_else(missing)?;
-    let bundle = history::capture_at(tree, store, parent, inp.sched, items, slot)?.ok_or_else(missing)?;
-    let branch = Branch { store, bundle };
     let archive = if items.iter().any(needs_archive) {
-        let crossings = count_service::required_crossings(parent.state, height, at, inp.sched, &branch, items)?;
+        let crossings = count_service::required_crossings(parent.state, height, at, inp.sched, branch, items)?;
         branch.prepare(height, inp, crossings)?;
-        Some(count_service::recover(parent.state, &parent.root, height, at, inp.sched, &branch)?.ok_or_else(missing)?)
+        Some(count_service::recover(parent.state, &parent.root, height, at, inp.sched, branch)?.ok_or_else(missing)?)
     } else {
         None
     };
+    branch.bundle.recover_lists(branch.store, inp.bls)?;
+    with_recovered(branch, parent, inp, at, archive.as_ref(), |checked| run(Some(checked)))
+}
+
+fn with_recovered<S: Store, T>(
+    branch: &Branch<'_, S>,
+    parent: &Parent<'_>,
+    inp: &Inputs<'_, Native>,
+    at: u64,
+    archive: Option<&Recovery<'_>>,
+    run: impl FnOnce(Selected<'_, '_>) -> Result<T, ExecError>,
+) -> Result<T, ExecError> {
     let b = &branch.bundle;
-    b.recover_lists(store, inp.bls)?;
     let accepted = b.items();
     let frames = b.frames(&accepted)?;
     let view = b.view()?;
@@ -219,15 +262,79 @@ fn selected<S: Store, T>(
         Lease::bind(&timeline, &parent.root, parent.height, at, parent.state, inp.sched, b.numbered(parent.height))
             .map_err(stop)?;
     let opening = with_batch(&mut lease).map_err(stop)?;
-    let rosters = history::Rosters::new(store, b);
-    let result = run(Some(Selected { rosters: &rosters, timeline: &timeline, opening, archive: archive.as_ref() }));
+    let rosters = history::Rosters::new(branch.store, b);
+    let result = run(Selected { rosters: &rosters, timeline: &timeline, opening, archive });
     if view.proof_failure() {
         return Err(missing());
     }
     result
 }
 
+/// Reopen a preflighted creation without rereading the approved branch in
+/// the proposal slot. Neither POST nor any ordinary pooled item uses it.
+pub(crate) fn with_store_path<S: Store, T>(
+    path: history::StorePath,
+    store: &S,
+    parent: &Parent<'_>,
+    slot: u64,
+    inp: &Inputs<'_, Native>,
+    run: impl FnOnce(Selected<'_, '_>) -> Result<T, ExecError>,
+) -> Result<T, ExecError> {
+    let bundle = path.resume(inp.sched, parent).ok_or_else(missing)?;
+    // Preflight completed list and wake recovery on this precise parent.
+    // A missing wake stays missing. Do not repeat a failed lookup on disk.
+    let at = inp.sched.slot_start_ms(slot).ok_or_else(missing)?;
+    with_recovered(&Branch { store, bundle }, parent, inp, at, None, run)
+}
+
+pub(crate) enum StorePlan {
+    Creation(Box<history::StorePath>),
+    Posting,
+}
+
 impl<S: Store, P: Clone + Ord + core::fmt::Debug> crate::engine::Engine<S, P> {
+    /// A local storage offer must execute successfully on the selected
+    /// parent. An ordinary signed anchor alone cannot authorize a wake.
+    pub(crate) fn check_storage_envelope(
+        &self,
+        head: &chain_tx::hash::B32,
+        slot: u64,
+        tx: &[u8],
+        attachment: &[u8],
+        until: std::time::Instant,
+    ) -> Result<Option<StorePlan>, ExecError> {
+        let Some(rules) = self.sched().rules_at(slot) else { return Ok(None) };
+        if self.tree().head() != *head || !chain_block::store_sidecar::matches_transaction(tx, rules, attachment) {
+            return Ok(None);
+        }
+        let state = self.tree().head_state();
+        let parent = self.tree().parent(head, state).ok_or_else(missing)?;
+        let block = chain_exec::Block {
+            height: parent.height.checked_add(1).ok_or_else(missing)?,
+            time_ms: self.sched().slot_start_ms(slot).ok_or_else(missing)?,
+        };
+        let (a, _) = match chain_exec::tx::admit_signed_at(state, tx, rules, &block, &Native) {
+            Ok(a) => a,
+            Err(Fail::Rule(_)) => return Ok(None),
+            Err(Fail::Stop(e)) => return Err(e),
+        };
+        let checked = self.selected_preview(head, slot, Some(until), |parent, inp, next, timeline, branch, at| {
+            let b = &branch.bundle;
+            let mut lease =
+                Lease::bind(timeline, head, parent.height, at, parent.state, inp.sched, b.numbered(parent.height))
+                    .map_err(stop)?;
+            let opening = with_batch(&mut lease).map_err(stop)?;
+            Ok(Ok(next.store_tx(parent, inp, tx, attachment, timeline, opening)?
+                && b.preview_store(branch.store, slot, &a, attachment, inp.bls, until)?))
+        })?;
+        let Some((true, bundle)) = checked else { return Ok(None) };
+        Ok(Some(if a.tx.op_type == ACT {
+            StorePlan::Creation(Box::new(bundle.stage_store()))
+        } else {
+            StorePlan::Posting
+        }))
+    }
+
     /// Inspect a proposed committee member action on this engine's selected
     /// parent. Nothing here can submit a transaction, authorize a missing
     /// signature or convert the draft to an admitted transaction.
@@ -307,6 +414,23 @@ impl<S: Store, P: Clone + Ord + core::fmt::Debug> crate::engine::Engine<S, P> {
             u64,
         ) -> Result<Result<R, Fail>, ExecError>,
     ) -> Result<Option<R>, ExecError> {
+        self.selected_preview(head, slot, None, inspect).map(|r| r.map(|(checked, _)| checked))
+    }
+
+    fn selected_preview<R>(
+        &self,
+        head: &chain_tx::hash::B32,
+        slot: u64,
+        until: Option<std::time::Instant>,
+        inspect: impl FnOnce(
+            &Parent<'_>,
+            &Inputs<'_, Native>,
+            &chain_block::frame::judge::NextSlot,
+            &Timeline<'_>,
+            &Branch<'_, S>,
+            u64,
+        ) -> Result<Result<R, Fail>, ExecError>,
+    ) -> Result<Option<(R, Bundle<'_>)>, ExecError> {
         use chain_block::frame::judge::NextSlot;
         let tree = self.tree();
         let sched = self.sched();
@@ -320,15 +444,16 @@ impl<S: Store, P: Clone + Ord + core::fmt::Debug> crate::engine::Engine<S, P> {
         }
         let at = sched.slot_start_ms(slot).ok_or_else(missing)?;
         let store = self.store();
-        let bundle = history::capture_at(tree, store, &parent, sched, &[], slot)?.ok_or_else(missing)?;
+        let bundle = history::capture_before(tree, store, &parent, sched, slot, until)?.ok_or_else(missing)?;
         let branch = Branch { store, bundle };
         let b = &branch.bundle;
-        b.recover_lists(store, self.bls())?;
+        b.recover_lists_before(store, self.bls(), until)?;
         let rosters = history::Rosters::new(store, b);
         let inp =
             Inputs { sched, rosters: &rosters, bls: self.bls(), secp: &Native, tdh: self.tdh(), start: self.start() };
         let accepted = b.items();
         let frames = b.frames(&accepted)?;
+        history::check_time(until)?;
         let view = b.view()?;
         let timeline =
             Timeline::open(&view, b.checkpoint(), parent.state, at, b.first_slot(), &frames).ok_or_else(missing)?;
@@ -338,12 +463,13 @@ impl<S: Store, P: Clone + Ord + core::fmt::Debug> crate::engine::Engine<S, P> {
         let step = frame::slot_step(&parent, slot, &inp)?;
         let Ok(next) = NextSlot::new(&parent, &step, &inp)? else { return Ok(None) };
 
+        history::check_time(until)?;
         let result = inspect(&parent, &inp, &next, &timeline, &branch, at)?;
         if view.proof_failure() {
             return Err(missing());
         }
         match result {
-            Ok(check) => Ok(Some(check)),
+            Ok(check) => Ok(Some((check, branch.bundle))),
             Err(Fail::Rule(_)) => Ok(None),
             Err(Fail::Stop(error)) => Err(error),
         }

@@ -274,7 +274,7 @@ fn none_requires_explicit_prior_and_unchanged_current_permission() {
 fn direct_source_covers_both_prices_the_prior_appointment_and_exact_verdict() {
     let t = terms();
     let raw = t.encode().unwrap();
-    for rule in [19, 20] {
+    for rule in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
         let (a, p) = proposed(rule, &t);
         assert!(p.is_none());
         compare(rule, &a, None, &raw).unwrap();

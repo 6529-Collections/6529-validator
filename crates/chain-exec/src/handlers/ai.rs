@@ -244,7 +244,7 @@ pub fn grant(s: &mut dyn StateWrite, cx: &Cx<'_>, o: &ServingGrant) -> Result<()
     let mut new = Vec::new();
     for (i, k) in listed.iter().enumerate() {
         cx.meter.add(price::GRANT_OWNER_READ)?;
-        if cx.params.rules.runs(0x1035, 1) && super::ai_audit::verify_key_taken(s, k, &cx.params.currency_asset)? {
+        if cx.params.rules.runs(0x1035, 1) && super::ai_audit::verify_key_taken_at(s, k, cx.params)? {
             return Err(Fail::Rule(field_item(0x3008, 3, i)));
         }
         let ok = keys::serving_key_owner(k);

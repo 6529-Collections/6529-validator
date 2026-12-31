@@ -181,7 +181,7 @@ test("the node's own deadline row, past the list's day, is dated since it; the h
   // The node's horizon, two days ago, named in the line as the node names it.
   const L = await import("../assets/lib.js");
   const past = L.dayDate(Math.floor((NOW - 2 * DAY) / DAY), true);
-  const line = `Update to 0.1.1: this release stopped reading Ethereum on ${past}. It makes no daily signatures and has stopped following the chain.`;
+  const line = `Update to 0.1.1: this validator stopped reading Ethereum on ${past}. It makes no daily signatures and has stopped following the chain.`;
   const H = signer([alert("UPDATE_DEADLINE", "AL2", { message: line, needs: true })]);
   H.status.update_by_unix = Math.floor((NOW - 2 * DAY) / DAY) * DAY;
   H.status.update = { ...S.status.update, deadline_unix: null };

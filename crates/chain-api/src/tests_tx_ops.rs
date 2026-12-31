@@ -128,6 +128,28 @@ fn case(op: Op, principal: B32, want: impl Fn(&B32) -> Value + 'static) -> Case 
     Case { op, principal, want: Box::new(want) }
 }
 
+// The dependency includes its synthetic fixtures for tests. They must not
+// enable any additional payment path in the ordinary wallet.
+#[cfg(not(feature = "test-clock"))]
+#[test]
+fn ordinary_wallet_has_no_offline_payment_profile() {
+    use chain_tx::actions::agent_grants::Profile;
+    let r = Profile::Paid.rules();
+    assert!(r.private_ticket_payments());
+    for &(op, version) in &r.ops {
+        assert!(!crate::send::ticket_payment(&r, op, version));
+    }
+}
+
+/// Use the original field expectations with another schedule and signer.
+#[cfg(feature = "test-clock")]
+pub(crate) fn check_examples(mut check: impl FnMut(&Op, TxHeader, &Wallet, &dyn Fn(&B32) -> Value)) {
+    let w = wallet();
+    for c in cases() {
+        check(&c.op, header(c.principal), &w, &*c.want);
+    }
+}
+
 fn transfer_to(kind: u8, recipient: B32, memo: B32) -> ops::BalanceTransfer {
     ops::BalanceTransfer { asset_id: [0xa5; 32], amount: 7 * E, recipient_kind: kind, recipient, memo }
 }
@@ -2714,15 +2736,60 @@ fn every_operation_has_a_row() {
     let draft = chain_tx::rules::Rules::rule19_preview([7; 32]);
     runs.extend(draft.ops.iter().map(|&(c, ver)| (Some(draft.version), c, ver)));
     for (at, c, version) in &runs {
+        // These revisions use the block's registry in read_indexed, not
+        // the earlier body for the same operation number in op_of.
+        if chain_tx::beyond::VERSIONS.contains(&(*c, *version))
+            || chain_tx::actions::HIGH_FILLS.contains(&(*c, *version))
+        {
+            assert!(!NOT_RUN.contains(c));
+            let r = joint_fixture(at.expect("first chain revision"));
+            // The unscheduled currency switch inherits the table, but
+            // does not opt in to any of the new revisions.
+            if r.version == chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION {
+                assert!(!chain_tx::actions::active(&r));
+                assert!(!r.accepts_op(*c, *version));
+                assert!(chain_tx::envelope::wallet_form_registry_in(&r.network_id, r.version, *c, *version, Some(&r),)
+                    .is_err());
+                continue;
+            }
+            assert!(chain_tx::actions::active(&r));
+            let reg = chain_tx::envelope::wallet_form_registry_in(&r.network_id, r.version, *c, *version, Some(&r))
+                .unwrap()
+                .unwrap();
+            let (name, primary) = match (*c, *version) {
+                (0x140e, 2) => ("ORDER_FILL", "OrderFill2"),
+                (0x142c, 2) => ("BASKET_FILL", "BasketFill2"),
+                _ => {
+                    let row = chain_tx::devnet::version_row(*c, *version).unwrap();
+                    (row.name, row.primary)
+                }
+            };
+            assert_eq!(reg.op(*c).unwrap().name, name);
+            assert_eq!(reg.primary_type(*c, *version), Some(primary));
+            let tx = SignedTx {
+                network_id: r.network_id,
+                header: TxHeader { rule_version: r.version, ..header(P) },
+                op_type: *c,
+                op_version: *version,
+                body: reg.zero(&reg.fields(primary).unwrap()[1].1),
+                signatures: vec![],
+            };
+            assert_eq!(tx.action_registry(&r).unwrap().primary_type(*c, *version), Some(primary));
+            // An empty request cannot be read as its predecessor.
+            let wire = tx.encode().unwrap();
+            let id = tx.tx_id().unwrap();
+            assert!(tx_ops::read_indexed(&wire, &id, *c, Some(&r)).is_none());
+            continue;
+        }
         if chain_tx::binding_release::FORMS.contains(&(*c, *version)) || (*c, *version) == (code::MIXED_REQUEST, 1) {
-            assert!(matches!(at, Some(19 | 20)));
+            assert!(at.is_some_and(|v| v >= 19));
             assert!(!NOT_RUN.contains(c));
             selected_row(at.unwrap(), *c, *version);
             continue;
         }
         if *version == 2 && matches!(*c, 0x1405 | 0x1411 | 0x1440 | 0x1441 | 0x0b08) {
             // The first-version record layout must never be used for version two.
-            assert!(matches!(at, Some(19 | 20)));
+            assert!(at.is_some_and(|v| v >= 19));
             assert!(versions::JOINT_OPS.contains(&(*c, *version)) || *c == 0x0b08);
             let reg = if *c == 0x0b08 {
                 chain_tx::schema::joint_delivery_registry()
@@ -2755,7 +2822,7 @@ fn every_operation_has_a_row() {
             _ => None,
         };
         if let Some(primary) = selected {
-            assert!(matches!(at, Some(19 | 20)));
+            assert!(at.is_some_and(|v| v >= 19));
             assert!(!NOT_RUN.contains(c));
             assert!(entry(*c).is_none());
             let row = chain_tx::devnet::row(*c).unwrap();
@@ -2793,7 +2860,7 @@ fn every_operation_has_a_row() {
             && chain_tx::proposal_actions::OPS.contains(&(*c, *version));
         let network = at.is_some_and(|at| at >= 19) && chain_tx::network::OPS.contains(&(*c, *version));
         assert!(
-            *version == 1 || v2 || pa || network || ((*c, *version) == (0x1107, 2) && matches!(at, Some(19 | 20))),
+            *version == 1 || v2 || pa || network || ((*c, *version) == (0x1107, 2) && at.is_some_and(|v| v >= 19)),
             "0x{c:04x} runs at opVersion {version}, which op_of doesn't read"
         );
     }
@@ -3251,7 +3318,8 @@ fn indexed_reader_recognizes_joint_shapes_without_claiming_admission() {
         let op = tx_ops::read_indexed(&bytes, &id, code, Some(&r)).and_then(|x| x.0);
         if matches!(code, 0x1020 | 0x1113 | 0x1114) {
             assert!(tx_ops::read_indexed(&bytes, &id, code, None).is_none());
-            assert!(tx_ops::read_indexed(&bytes, &id, code, Some(&joint_fixture(20))).is_none());
+            let switched = joint_fixture(chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION);
+            assert!(tx_ops::read_indexed(&bytes, &id, code, Some(&switched)).is_none());
             assert!(tx_ops::read_indexed(&bytes, &[0; 32], code, Some(&r)).is_none());
             let row = op.as_ref().unwrap_or_else(|| panic!("missing {code:04x}"));
             match code {
@@ -3293,9 +3361,9 @@ fn indexed_reader_recognizes_joint_shapes_without_claiming_admission() {
 fn champion_index_requires_the_selected_form_and_preserves_locked_fields() {
     use chain_tx::schema::Value as Ce;
     let b = |n| Ce::b32(&[n; 32]);
-    for version in [19, 20] {
+    for version in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
         let rules = joint_fixture(version);
-        let other = joint_fixture(39 - version);
+        let other = joint_fixture(if version == 19 { chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION } else { 19 });
         let body = Ce::Struct(vec![
             b(1),
             Ce::Uint(1),
@@ -3363,36 +3431,90 @@ fn champion_index_requires_the_selected_form_and_preserves_locked_fields() {
 }
 
 #[test]
-fn ordinary_v18_proposal_keeps_its_row_under_19() {
-    let r = joint_fixture(19);
+fn outbound_details_require_the_nested_form_and_matching_block_rules() {
+    use chain_tx::network::{account, NetworkAction, NetworkCreate, Outbound, OUTBOUND};
+    let action = Outbound {
+        destination_chain_id: 9_007_199_254_740_993,
+        receiver: [7; 20],
+        action_type: [8; 32],
+        payload_hash: [9; 32],
+        valid_from_ms: 1_900_000_000_001,
+        valid_until_ms: 1_900_086_400_003,
+    };
+    let op = Op::NetworkCreate(NetworkCreate {
+        account: account(),
+        expires_at: 90_000,
+        action: NetworkAction { pair: OUTBOUND, body: action.value() },
+        creator_indices: vec![1],
+    });
+    let rules = joint_fixture(20);
+    let (item, id) = encoded(&op, TxHeader { rule_version: 20, ..header(P) }, |_| vec![]);
+    let read = |r| tx_ops::read_indexed(&item, &id, op.code(), r);
+    let row = read(Some(&rules)).unwrap().0.unwrap();
+    assert_eq!(row.kind, "proposal_create");
+    assert_eq!(
+        row.fields["action"],
+        json!({
+            "type": "outboundAuthorize", "opVersion": 1,
+            "destination_chain_id": "9007199254740993", "receiver": h(&action.receiver),
+            "action_type": x32(8), "payload_hash": x32(9),
+            "valid_from_ms": "1900000000001", "valid_until_ms": "1900086400003"
+        })
+    );
+    assert!(read(None).is_none());
+    assert!(tx_ops::op_of(&SignedTx::decode_admitted(&item, &rules).unwrap(), &id).is_none());
+    assert!(tx_ops::read_indexed(&item, &id, OUTBOUND.0, Some(&rules)).is_none());
+    assert!(tx_ops::read_indexed(&item, &[0; 32], op.code(), Some(&rules)).is_none());
+    let mut wrong = rules.clone();
+    wrong.currency_asset = ids::asset_6529();
+    assert!(read(Some(&wrong)).is_none());
+    let mut unknown = rules.clone();
+    unknown.version = chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION + 1;
+    for other in [
+        unknown,
+        joint_fixture(19),
+        joint_fixture(chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION),
+        chain_tx::rules::Rules::rule19_preview([7; 32]),
+    ] {
+        assert!(tx_ops::read_indexed(&item, &id, op.code(), Some(&other)).is_none());
+    }
+}
+
+#[test]
+fn ordinary_v18_proposal_keeps_its_row_under_19_and_20() {
     let c = cases().into_iter().find(|c| matches!(c.op, Op::ProposalCreate2(_))).unwrap();
     let mut h = header(c.principal);
     h.rule_version = 18;
     let (bytes, id) = encoded(&c.op, h, |id| vec![wallet().entry(id)]);
     let old = tx_ops::read(&bytes, &id).unwrap().0.unwrap();
-    let new = tx_ops::read_indexed(&bytes, &id, c.op.code(), Some(&r)).unwrap().0.unwrap();
-    assert_eq!(old.kind, new.kind);
-    assert_eq!(old.fields, new.fields);
-    assert!(tx_ops::read_indexed(&bytes, &id, 0x0109, Some(&r)).is_none());
-    assert!(tx_ops::read_indexed(&bytes, &[0; 32], c.op.code(), Some(&r)).is_none());
+    for version in [19, 20] {
+        let r = joint_fixture(version);
+        let new = tx_ops::read_indexed(&bytes, &id, c.op.code(), Some(&r)).unwrap().0.unwrap();
+        assert_eq!(old.kind, new.kind);
+        assert_eq!(old.fields, new.fields);
+        assert!(tx_ops::read_indexed(&bytes, &id, 0x0109, Some(&r)).is_none());
+        assert!(tx_ops::read_indexed(&bytes, &[0; 32], c.op.code(), Some(&r)).is_none());
+    }
 }
 fn uses_joint(code: u16, version: u16) -> bool {
     chain_tx::network::OPS.contains(&(code, version)) || (version == 1 && matches!(code, 0x0126 | 0x0127 | 0x0509))
 }
+pub(crate) const JOINT_VERSIONS: [u32; 3] = [19, 20, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION];
+
 pub(crate) fn joint_fixture(version: u32) -> chain_tx::rules::Rules {
     let mut r = chain_tx::rules::Rules::v1(ids::NETWORK_ID_CHAIN_1);
-    for v in 1..=19 {
+    for v in 1..=version.min(chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION - 1) {
         r.version = v;
         r.define(versions::definition(v).unwrap());
         if let Some(delta) = versions::entry_params(v) {
             r.apply_params(&delta).unwrap();
         }
     }
-    if version == 20 {
-        r.version = 20;
-        r.define(versions::definition(20).unwrap());
+    if version == chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION {
+        r.version = chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
+        r.define(versions::definition(version).unwrap());
         r.currency_asset = ids::asset_6529();
-        r.min_tx_rule_version = 20;
+        r.min_tx_rule_version = chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
     }
     assert_eq!(version, r.version);
     assert!(r.joint_19());
@@ -3457,7 +3579,7 @@ fn selected_row(version: u32, code: u16, form: u16) {
     assert!(signers.is_empty());
     assert!(tx_ops::read_indexed(&item, &id, code, None).is_none());
     assert!(tx_ops::read_indexed(&item, &[0; 32], code, Some(&rules)).is_none());
-    let other = joint_fixture(if version == 19 { 20 } else { 19 });
+    let other = joint_fixture(if version == 19 { chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION } else { 19 });
     assert!(tx_ops::read_indexed(&item, &id, code, Some(&other)).is_none());
     let mut missing = rules.clone();
     missing.ops.retain(|&pair| pair != (code, form));
@@ -3466,7 +3588,7 @@ fn selected_row(version: u32, code: u16, form: u16) {
 
 #[test]
 fn indexed_release_and_mixed_require_the_exact_active_definition() {
-    for version in [19, 20] {
+    for version in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
         for (code, form) in chain_tx::binding_release::FORMS {
             selected_row(version, code, form);
         }

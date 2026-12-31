@@ -122,6 +122,10 @@ pub struct SimSource {
     /// fails would), though B_N + 1 is final and stamped: a test's gap
     /// between the stamp and the input.
     pub hold_input: Arc<std::sync::atomic::AtomicBool>,
+    /// The Ethereum fork horizon in force, as `EthSource` reads by it: a
+    /// day whose B_N + 1 is stamped at or after it waits for finality.
+    /// `None`: no horizon (a devnet's own Ethereum).
+    pub horizon: Option<node_api::EthHorizon>,
     /// Run at each check of a block (`block_is_canonical`, a submitted
     /// grant's reference block): a test's way to hold a submission there.
     pub on_check: Option<OnPoll>,
@@ -185,6 +189,7 @@ impl SimSource {
             chain: None,
             first_seen: Arc::default(),
             hold_input: Arc::default(),
+            horizon: None,
             on_check: None,
             trouble: Arc::default(),
             fail_poll: Arc::default(),
@@ -208,6 +213,7 @@ impl SimSource {
             chain: None,
             first_seen: Arc::default(),
             hold_input: Arc::default(),
+            horizon: None,
             on_check: None,
             trouble: Arc::default(),
             fail_poll: Arc::default(),
@@ -325,6 +331,9 @@ impl DataSource for SimSource {
         if self.hold_input.load(Ordering::SeqCst) {
             return Err(DataError::Waiting(WaitReason::WaitingSource, "the test holds the input".into()));
         }
+        if self.horizon.as_ref().is_some_and(|h| self.cutoff_of(day).next_timestamp >= h.at(self.clock.now())) {
+            return Err(DataError::Waiting(WaitReason::WaitingFinality, format!("B_{day} + 1 is past the horizon")));
+        }
         let at = self.final_at(day);
         let final_now = match &self.chain {
             Some(chain) => chain.now() >= at,
@@ -386,11 +395,16 @@ impl DataSource for SimSource {
         }
     }
 
-    fn import_agreed(&self, import: AgreedImport) -> Result<(), PortError> {
-        let Some(m) = &self.joining else { return Err(PortError::Refused("the history is held".into())) };
-        if import.bundle != sim_bundle(&import.agreed.history) {
+    fn check_history_bundle(&self, history: &History, _: &CycleHeader, bytes: &[u8]) -> Result<(), PortError> {
+        if bytes != sim_bundle(history) {
             return Err(PortError::Invalid("the bundle's leaves do not hash to the agreed history".into()));
         }
+        Ok(())
+    }
+
+    fn import_agreed(&self, import: AgreedImport) -> Result<(), PortError> {
+        let Some(m) = &self.joining else { return Err(PortError::Refused("the history is held".into())) };
+        self.check_history_bundle(&import.agreed.history, &import.header, &import.bundle)?;
         if import.header.cycle_day != import.agreed.cycle_day {
             return Err(PortError::Invalid("the header is of another cycle".into()));
         }
@@ -537,7 +551,11 @@ impl Compute for SimCompute {
             identity_tdh.insert(id.cid, id.tdh);
             identity_wallets.insert(id.cid, id.wallets_on(day));
         }
-        let signable = match SignableRoot::devnet_replay(&h, &p.source, &dual, &ctx.network) {
+        // A sim network keeps a devnet's identity whatever kind a test marks
+        // it (the horizon hold runs mainnet's horizon rules on it), so its
+        // replay is a devnet's; mainnet's own NETWORK_ID is still refused.
+        let replay_net = NetworkParams { kind: node_api::NetworkKind::Devnet, ..ctx.network.clone() };
+        let signable = match SignableRoot::devnet_replay(&h, &p.source, &dual, &replay_net) {
             Ok(r) => Ok(r),
             Err(node_api::GateError::DualRun) => Err(Some(NotSignedReason::DualRunMismatch)),
             Err(_) => Err(None),
@@ -1099,6 +1117,8 @@ pub struct Spec {
     pub first_seen: FirstSeen,
     /// [`SimSource::hold_input`].
     pub hold_input: Arc<std::sync::atomic::AtomicBool>,
+    /// [`SimSource::horizon`].
+    pub horizon: Option<node_api::EthHorizon>,
     /// [`SimSource::consolidations`].
     pub consolidations: Option<Arc<dyn node_api::ports::Consolidations>>,
     /// The node makes keys (`ControlCommand::GenerateKey`), with a
@@ -1149,6 +1169,7 @@ impl Spec {
             lone: Arc::default(),
             first_seen: Arc::default(),
             hold_input: Arc::default(),
+            horizon: None,
             consolidations: None,
             makes_keys: false,
         }
@@ -1428,6 +1449,7 @@ impl Sim {
                 }
                 s.first_seen = self.specs[i].first_seen.clone();
                 s.hold_input = self.specs[i].hold_input.clone();
+                s.horizon = self.specs[i].horizon.clone();
                 s.consolidations = self.specs[i].consolidations.clone();
                 s
             },

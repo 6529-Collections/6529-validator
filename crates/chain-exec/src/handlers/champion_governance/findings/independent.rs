@@ -209,7 +209,7 @@ pub fn inspect(state: &dyn StateView, cx: &Cx<'_>, report: &Report) -> Result<Di
     let rules = &cx.params.rules;
     require(
         PROJECTION
-            && rules.version == 19
+            && rules.joint_version() == 19
             && rules.joint_19()
             && !rules.runs(0x1114, 1)
             && rules.network_id == chain_tx::ids::NETWORK_ID_CHAIN_1

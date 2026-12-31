@@ -1,3 +1,4 @@
+import { tr } from "./language.js";
 // Signing rules and shared accounts (rule version 9): the screens that
 // make them, and what an identity's page shows of them.
 //
@@ -35,7 +36,7 @@ import { proposeStopScreen, proposeRecoveryScreen, proposesPair, CANCEL_OP, RECO
 import { PTDH_REQUEST_OPS } from "./ptdh.js";
 import { pastItsDate } from "./wallet-rules.js";
 import { policyFit, LATER_RULES } from "./fit.js";
-import { revokeBody, expiryWords, collectionName, ALL_COLLECTIONS, walletRulesState } from "./identity.js";
+import { revokeBody, expiryWords, hasNoExpiry, collectionName, ALL_COLLECTIONS, walletRulesState } from "./identity.js";
 import { IDENTITY_FREED, otherFreed, appointmentCounts } from "./idextras.js";
 export { recoveryPersonOf, treeMembers, aloneWords };
 
@@ -70,14 +71,14 @@ const rejoinWait = (S) => msOf(opsOf(S).rejoinWaitMs, REJOIN_MS);
 // Base units in words: "10 $fake6529".
 const coins = (S, units) => `${amount(String(units), { dp: 18 }).replace(/\.?0+$/, "")} ${curOf(S)}`;
 // The daily fee allowance, in words, for the rules screens.
-export const allowanceWords = (S) => `With rules set, fees your session keys spend, and fees your identity's balance pays for changes one wallet makes alone, are capped at ${coins(S, feePerDay(S))} a day.`;
+export const allowanceWords = (S) => tr`With rules set, fees your session keys spend, and fees your identity's balance pays for changes one wallet makes alone, are capped at ${coins(S, feePerDay(S))} a day.`;
 // A wait in words: "a day", "2 days", "an hour", "6 hours".
 export function waitText(ms) {
   const HOUR = 3_600_000, DAY = 24 * HOUR;
-  if (ms >= DAY && ms % DAY === 0) return ms === DAY ? "a day" : `${ms / DAY} days`;
-  if (ms >= HOUR && ms % HOUR === 0) return ms === HOUR ? "an hour" : `${ms / HOUR} hours`;
+  if (ms >= DAY && ms % DAY === 0) return ms === DAY ? "a day" : tr`${ms / DAY} days`;
+  if (ms >= HOUR && ms % HOUR === 0) return ms === HOUR ? "an hour" : tr`${ms / HOUR} hours`;
   const m = Math.ceil(ms / 60_000);
-  return m === 1 ? "a minute" : `${m} minutes`;
+  return m === 1 ? "a minute" : tr`${m} minutes`;
 }
 // How long a request stays open: 23 hours, inside the chain's longest
 // window (maxValidityMs, a day), so members on other computers have most
@@ -244,10 +245,10 @@ function sharedMemberNote(S, A, a, who) {
   const pk = signsWithPasskey(S, A, a);
   if (pk === true) return ["bad", who === "the recovery person" ? PASSKEY_PERSON_WORDS : PASSKEY_MEMBER_WORDS];
   const w = walletOf(S, A, a);
-  if (pk === undefined || w === undefined) return ["dim", "Checking…"];
-  if (pk === "?") return ["dim", "This validator didn't say how this wallet signs."];
-  if (w === "?") return ["dim", "This validator didn't say whether it has signed on the chain."];
-  if (!w.proven) return ["bad", `It has never signed anything on the 6529 chain, so it can't be ${who} yet. Send any transaction from that wallet first.`];
+  if (pk === undefined || w === undefined) return ["dim", tr("Checking…")];
+  if (pk === "?") return ["dim", tr("This validator didn't say how this wallet signs.")];
+  if (w === "?") return ["dim", tr("This validator didn't say whether it has signed on the chain.")];
+  if (!w.proven) return ["bad", tr`It has never signed anything on the 6529 chain, so it can't be ${who} yet. Send any transaction from that wallet first.`];
   return null;
 }
 export function identityOfWallet(S, A, a) {
@@ -296,19 +297,19 @@ const unseen = (f, a) => !!a && Array.isArray(f.prefilled) && f.prefilled.includ
 export function rulesPage(S, A) {
   const p = S.path;
   const ident = p.startsWith("/identity");
-  const top = ident ? { on: "identity", crumb: "Identity" } : { on: "transactions", crumb: "Shared wallets" };
-  const wrap = (...kids) => ({ top, main: h("main#main.anim", { tabindex: "-1" }, h("div.wrap.idpage.rulespage", kids)), tab: ident ? "identity" : "transactions", title: ident ? "Signing rules" : "Shared wallets" });
+  const top = ident ? { on: "identity", crumb: tr("Identity") } : { on: "transactions", crumb: tr("Shared wallets") };
+  const wrap = (...kids) => ({ top, main: h("main#main.anim", { tabindex: "-1" }, h("div.wrap.idpage.rulespage", kids)), tab: ident ? "identity" : "transactions", title: ident ? tr("Signing rules") : tr("Shared wallets") });
   const c = S.chain;
-  if (c === undefined) return wrap(h("p.loading", "Reading the 6529 chain…"));
-  if (c === null) return wrap(answer("Signing rules aren't here yet.", "This release of the validator doesn't run the 6529 chain."));
-  if (c.state === "off" || c.state === "stopped") return wrap(answer(ident ? "Signing rules" : "Shared wallets", "The 6529 chain isn't running on this computer, so it can't show them now."));
-  if (S.idv && S.idv.ops === undefined) return wrap(h("p.loading", "Reading the 6529 chain…"));
-  if (!rulesOpen(S)) return wrap(answer(ident ? "Signing rules aren't open yet." : "Shared wallets aren't open yet.", "They open with a chain update."));
+  if (c === undefined) return wrap(h("p.loading", tr("Reading the 6529 chain…")));
+  if (c === null) return wrap(answer(tr("Signing rules aren't here yet."), tr("This release of the validator doesn't run the 6529 chain.")));
+  if (c.state === "off" || c.state === "stopped") return wrap(answer(ident ? tr("Signing rules") : tr("Shared wallets"), tr("The 6529 chain isn't running on this computer, so it can't show them now.")));
+  if (S.idv && S.idv.ops === undefined) return wrap(h("p.loading", tr("Reading the 6529 chain…")));
+  if (!rulesOpen(S)) return wrap(answer(ident ? tr("Signing rules aren't open yet.") : tr("Shared wallets aren't open yet."), tr("They open with a chain update.")));
   if (ident) {
     const id = S.idv && S.idv.mine;
-    if (!id) return wrap(S.idv && S.idv.mine === null ? answer("Signing rules", "This wallet has no identity yet.", h("div.btns", btn("Go to Identity", { href: "/identity" }))) : h("p.loading", "Reading the 6529 chain…"));
+    if (!id) return wrap(S.idv && S.idv.mine === null ? answer(tr("Signing rules"), tr("This wallet has no identity yet."), h("div.btns", btn(tr("Go to Identity"), { href: "/identity" }))) : h("p.loading", tr("Reading the 6529 chain…")));
     const R = identityRules(S);
-    if (R === undefined) return wrap(rulesReadFailed(S) ? answer("Signing rules", ID_RULES_UNREAD) : h("p.loading", "Reading the identity's signing rules…"));
+    if (R === undefined) return wrap(rulesReadFailed(S) ? answer(tr("Signing rules"), ID_RULES_UNREAD) : h("p.loading", tr("Reading the identity's signing rules…")));
     return wrap(identityScreen(S, A, id, R));
   }
   if (p === "/shared") return wrap(sharedList(S, A));
@@ -317,8 +318,8 @@ export function rulesPage(S, A) {
   if (pm) return wrap(proposalPage(S, A, lc(pm[1])));
   const m = SHARED_RE.exec(p);
   const acct = (S.rv && S.rv.shared || {})[lc(m[1])];
-  if (acct === undefined) return wrap((S.rv && S.rv.sharedErr) === lc(m[1]) ? answer("Shared wallet", "This validator couldn't read the shared wallet. It asks again in a moment.") : h("p.loading", "Reading the shared wallet…"));
-  if (acct === null) return wrap(answer("No such shared wallet here.", "This validator has no shared wallet with that ID.", h("div.btns", btn("Shared wallets", { href: "/shared", cls: "btn-ghost" }))));
+  if (acct === undefined) return wrap((S.rv && S.rv.sharedErr) === lc(m[1]) ? answer(tr("Shared wallet"), tr("This validator couldn't read the shared wallet. It asks again in a moment.")) : h("p.loading", tr("Reading the shared wallet…")));
+  if (acct === null) return wrap(answer(tr("No such shared wallet here."), tr("This validator has no shared wallet with that ID."), h("div.btns", btn(tr("Shared wallets"), { href: "/shared", cls: "btn-ghost" }))));
   rememberShared(m[1]);
   if (!m[2]) return wrap(sharedView(S, A, acct));
   return wrap(sharedScreen(S, A, acct, m[2]));
@@ -431,18 +432,18 @@ function rulesCard(S, policy, kind) {
   const names = (a) => base(a) || (person && same(a, person) ? `${short(a)} (recovery person)` : null);
   const rows = ruleRows(policy, kind, names);
   return h("dl.kv.words.rulekv", rows.map(([k, v]) => [h("dt", k), h("dd", v)]),
-    !policy.recovery ? [h("dt", "Recovery"), h("dd", "None.")] : null);
+    !policy.recovery ? [h("dt", tr("Recovery")), h("dd", tr("None."))] : null);
 }
 // The waiting card's words: with the date it applies, or, past it while
 // the network checks the wallets that signed it, none.
 export function waitingCardWords(w, now) {
   if (pastItsDate(w, now)) {
-    return w.kind === "recovery" ? "A recovery waits. Its members and rules replace these once the network has checked the wallets that signed it, unless a member cancels it first."
-      : "Looser rules wait. They apply once the network has checked the wallets that signed them, unless a member cancels them first.";
+    return w.kind === "recovery" ? tr("A recovery waits. Its members and rules replace these once the network has checked the wallets that signed it, unless a member cancels it first.")
+      : tr("Looser rules wait. They apply once the network has checked the wallets that signed them, unless a member cancels them first.");
   }
   const when = whenHere(sec(w.appliesAtMs));
-  return w.kind === "recovery" ? `A recovery waits. Its members and rules replace these on ${when} unless a member cancels it.`
-    : `Looser rules wait. They apply on ${when} unless a member cancels them.`;
+  return w.kind === "recovery" ? tr`A recovery waits. Its members and rules replace these on ${when} unless a member cancels it.`
+    : tr`Looser rules wait. They apply on ${when} unless a member cancels them.`;
 }
 // The change waiting on an account, in words, with its Cancel; for a
 // shared wallet whose members stop it by proposal (rule version 15), a link
@@ -454,8 +455,8 @@ function waitingCard(S, A, R, kind, cancelHref, proposeHref = null) {
   return h("div.card.you.rulewait.mt16", { role: "status" },
     h("p.statehead", icon("clock", "g"), h("span", h("b", words))),
     rulesCard(S, w.policy, kind),
-    mayChange(S) ? h("div.btns.mt12", btn(w.kind === "recovery" ? "Cancel the recovery" : "Cancel the change", { href: cancelHref, cls: "btn-sm btn-ghost" }),
-      proposeHref ? btn("Propose stopping it", { href: proposeHref, cls: "btn-sm btn-ghost" }) : null) : null);
+    mayChange(S) ? h("div.btns.mt12", btn(w.kind === "recovery" ? tr("Cancel the recovery") : tr("Cancel the change"), { href: cancelHref, cls: "btn-sm btn-ghost" }),
+      proposeHref ? btn(tr("Propose stopping it"), { href: proposeHref, cls: "btn-sm btn-ghost" }) : null) : null);
 }
 
 // The signing requests this browser holds for an account, each a link to
@@ -463,9 +464,9 @@ function waitingCard(S, A, R, kind, cancelHref, proposeHref = null) {
 function requestsHere(S, principal) {
   const rs = keptRequests(nodeNow(S), principal);
   if (!rs.length) return null;
-  return h("div.rulereqs.mt16", h("span.label", "Waiting for signatures in this browser"),
+  return h("div.rulereqs.mt16", h("span.label", tr("Waiting for signatures in this browser")),
     h("ul.card.txp-list", rs.map((r) => h("li", h("a.txp-row", { href: `${SIGN_PATH}/${r.txId}`, "data-nav": "" },
-      h("span.txp-m", h("b", r.what || "A signing request"), h("span.sub", requestDead(S, r) ? DEAD_WORDS : `${r.sigs.length} ${r.sigs.length === 1 ? "signature" : "signatures"} so far.${timeMs(r.until) === null ? "" : ` Runs out ${whenHere(sec(r.until))}.`}`)),
+      h("span.txp-m", h("b", r.what || tr("A signing request")), h("span.sub", requestDead(S, r) ? DEAD_WORDS : tr`${r.sigs.length} ${r.sigs.length === 1 ? "signature" : "signatures"} so far.${timeMs(r.until) === null ? "" : ` Runs out ${whenHere(sec(r.until))}.`}`)),
       icon("arrow", "g chev"))))));
 }
 
@@ -476,14 +477,14 @@ export function rulesSection(S, A, id) {
   const R = identityRules(S);
   // shared wallets and requests, reached from here until Transactions
   // lists them
-  const more = h("p.m0.mt12.rulemore", h("a.idm-more", { href: "/shared", "data-nav": "" }, "A shared wallet needs more than one person to sign", icon("arrow", "g")), " ", h("a.idm-more", { href: SIGN_PATH, "data-nav": "" }, "Sign a request someone sent you", icon("arrow", "g")));
+  const more = h("p.m0.mt12.rulemore", h("a.idm-more", { href: "/shared", "data-nav": "" }, tr("A shared wallet needs more than one person to sign"), icon("arrow", "g")), " ", h("a.idm-more", { href: SIGN_PATH, "data-nav": "" }, tr("Sign a request someone sent you"), icon("arrow", "g")));
   if (R === undefined) {
-    return rulesReadFailed(S) ? h("section.section.idsec.rulesec", h("div.idsechead", h("h2.sechead", "Signing rules")),
+    return rulesReadFailed(S) ? h("section.section.idsec.rulesec", h("div.idsechead", h("h2.sechead", tr("Signing rules"))),
       h("div.card.idcard", h("p.small.m0", ID_RULES_UNREAD)), more) : null;
   }
   const can = mayChange(S);
-  const head = h("div.idsechead", h("h2.sechead", "Signing rules"),
-    can ? btn(R ? "Change" : "Set signing rules", { href: "/identity/rules", cls: "btn-sm btn-ghost" }) : null);
+  const head = h("div.idsechead", h("h2.sechead", tr("Signing rules")),
+    can ? btn(R ? tr("Change") : tr("Set signing rules"), { href: "/identity/rules", cls: "btn-sm btn-ghost" }) : null);
   if (!R) {
     // two lines open, the rest in two short paragraphs behind a fold
     return h("section.section.idsec.rulesec", head, h("div.card.idcard",
@@ -502,11 +503,11 @@ export function rulesSection(S, A, id) {
   return h("section.section.idsec.rulesec", head, h("div.card.idcard",
     rulesCard(S, R.policy, "identity"),
     alone ? h("div.fnote.warn.mt8", icon("alert", "g"), h("span", alone)) : null,
-    outside.length ? h("p.cap.m0.mt8", `Not in these rules: ${listWords(outside.map(short))}. ${outside.length === 1 ? "It signs" : "They sign"} only changes no rule covers, such as the profile or a rating.`) : null,
+    outside.length ? h("p.cap.m0.mt8", tr`Not in these rules: ${listWords(outside.map(short))}. ${outside.length === 1 ? tr("It signs") : tr("They sign")} only changes no rule covers, such as the profile or a rating.`) : null,
     seatRuleNow(S.chain) ? rulesSeat(".mt8") : rulesCover(S, ".mt8"),
     // Add a wallet stops at the most (lib.js walletStop), as Wallets does
-    can ? h("div.btns.mt12", (id.wallets || []).length < walletStop(S) ? btn("Add a wallet", { href: "/identity/rules/add", cls: "btn-sm btn-ghost", icon: "plus" }) : null, btn("Remove a wallet", { href: "/identity/rules/remove", cls: "btn-sm btn-ghost" }),
-      R.policy.recovery ? btn("Start a recovery", { href: "/identity/recovery", cls: "btn-sm btn-quiet" }) : null) : null),
+    can ? h("div.btns.mt12", (id.wallets || []).length < walletStop(S) ? btn(tr("Add a wallet"), { href: "/identity/rules/add", cls: "btn-sm btn-ghost", icon: "plus" }) : null, btn(tr("Remove a wallet"), { href: "/identity/rules/remove", cls: "btn-sm btn-ghost" }),
+      R.policy.recovery ? btn(tr("Start a recovery"), { href: "/identity/recovery", cls: "btn-sm btn-quiet" }) : null) : null),
   waitingCard(S, A, R, "identity", "/identity/rules/cancel"),
   requestsHere(S, id.principalId), more);
 }
@@ -523,21 +524,21 @@ export function ruleWarnings(o) {
   // one wallet alone meets the rule for the wallets and the rules: one
   // member, or any one of several
   if (n >= 1 && Number(o.policy) === 1) {
-    out.push(kind === "identity" ? `${n === 1 ? "That one wallet" : "One wallet"} alone can change these rules and add or remove wallets. Anyone who steals it can too.`
-      : `${n === 1 ? "That one member" : "One member"} alone can change the members and rules. Anyone who steals that key can too.`);
+    out.push(kind === "identity" ? tr`${n === 1 ? "That one wallet" : "One wallet"} alone can change these rules and add or remove wallets. Anyone who steals it can too.`
+      : tr`${n === 1 ? "That one member" : "One member"} alone can change the members and rules. Anyone who steals that key can too.`);
   }
   if (n === 2 && Number(o.policy) === 2 && !recovers) {
-    out.push(kind === "identity" ? "Both wallets must sign changes to these rules. If you lose either key, only a recovery rule gets you back in. Add one."
-      : `Both members must sign changes to the rules. If either key is lost, only a recovery gets the wallet back. ${addOne}`);
+    out.push(kind === "identity" ? tr("Both wallets must sign changes to these rules. If you lose either key, only a recovery rule gets you back in. Add one.")
+      : tr`Both members must sign changes to the rules. If either key is lost, only a recovery gets the wallet back. ${addOne}`);
   } else if (n > 2 && Number(o.policy) === n && !recovers) {
-    out.push(`All ${n} must sign changes to the rules. If one key is lost, only a recovery gets ${kind === "identity" ? "you" : "the wallet"} back. ${addOne}`);
+    out.push(tr`All ${n} must sign changes to the rules. If one key is lost, only a recovery gets ${kind === "identity" ? "you" : "the wallet"} back. ${addOne}`);
   }
   if (kind === "shared" && !recovers) {
     const k = Number(o.policy);
-    out.push(k === 1 ? "With no recovery person, if every member's key is lost, the wallet is locked for good." : `With no recovery person, if fewer than ${k} members can still sign, the wallet is locked for good.`);
+    out.push(k === 1 ? tr("With no recovery person, if every member's key is lost, the wallet is locked for good.") : tr`With no recovery person, if fewer than ${k} members can still sign, the wallet is locked for good.`);
   }
   if (o.recovery != null && Number(o.recovery) < Number(o.policy)) {
-    out.push(`A recovery needs fewer signatures than changing the rules. ${Number(o.recovery)} ${Number(o.recovery) === 1 ? "member" : "members"} can start one; the others have ${waitText(o.recoveryMs || RECOVERY_DELAY_MS)} to cancel it.`);
+    out.push(tr`A recovery needs fewer signatures than changing the rules. ${Number(o.recovery)} ${Number(o.recovery) === 1 ? "member" : "members"} can start one; the others have ${waitText(o.recoveryMs || RECOVERY_DELAY_MS)} to cancel it.`);
   }
   return out;
 }
@@ -549,7 +550,7 @@ export function ruleWarnings(o) {
 function pick(n, k, dflt) { const v = Number(k); return Number.isInteger(v) && v >= 1 && v <= n ? v : dflt; }
 function ruleChooser(C, f, key, label, n, dflt) {
   const { A, busy: locked } = C;
-  if (n === 1) return h("div.fld", h("span.fl", h("span.flname", label)), h("p.small.m0", "The one member."));
+  if (n === 1) return h("div.fld", h("span.fl", h("span.flname", label)), h("p.small.m0", tr("The one member.")));
   const k = pick(n, f[key], dflt);
   const chip = (v, words) => h("button", { type: "button", class: `idchip${k === v && f[`${key}Custom`] !== true ? " on" : ""}`, "aria-pressed": k === v && f[`${key}Custom`] !== true ? "true" : "false", disabled: locked, onclick: () => { f[key] = v; f[`${key}Custom`] = false; A.rerender(); } }, words);
   const presets = [[1, n === 1 ? "That one" : "Any one"]];
@@ -558,7 +559,7 @@ function ruleChooser(C, f, key, label, n, dflt) {
   const custom = f[`${key}Custom`] === true || !presets.some(([v]) => v === k);
   return h("div.fld", h("span.fl", h("span.flname", label)),
     h("div.idchips", presets.map(([v, w]) => chip(v, w)),
-      n > 3 ? h("button", { type: "button", class: `idchip${custom ? " on" : ""}`, "aria-pressed": custom ? "true" : "false", disabled: locked, onclick: () => { f[`${key}Custom`] = true; A.rerender(); } }, "Choose") : null),
+      n > 3 ? h("button", { type: "button", class: `idchip${custom ? " on" : ""}`, "aria-pressed": custom ? "true" : "false", disabled: locked, onclick: () => { f[`${key}Custom`] = true; A.rerender(); } }, tr("Choose")) : null),
     custom && n > 3 ? h("span", { class: `inp mt8${locked ? " locked" : ""}` }, h("input.v", { type: "number", min: "1", max: String(n), step: "1", value: String(k), disabled: locked, "aria-label": `${label}: how many`, oninput: (e) => { f[key] = Number(e.target.value); A.rerender(); } }), h("span.unit", `of ${n}`)) : null);
 }
 // How a shared wallet's payments go, where the chain runs proposals
@@ -620,14 +621,14 @@ export function rulesEditor(C, f, members, kind, o = {}) {
   // members and rules (POLICY_CANCEL kind 3)
   const cancels = ruleWords(thresholdTree(r.policy, n), list, names);
   const how = shared && (offer || keptHours != null) ? [
-    offer ? h("div.fld", h("span.fl", h("span.flname", "How payments go")),
-      h("div.idchips", chip(!overTime, "Members sign together", () => { f.overTime = false; }),
-        chip(overTime, "Members approve over time", () => { f.overTime = true; if (f.waitDays == null && f.waitHours == null) f.waitDays = WAIT_DAYS; }))) : null,
-    overTime && offer ? h("div.fld", h("span.fl", h("span.flname", "Payments wait")),
-      h("span", { class: `inp${C.busy ? " locked" : ""}` }, h("input.v", { type: "number", min: "1", max: String(most), step: "1", value: f.waitDays == null ? "" : String(f.waitDays), disabled: C.busy, "aria-label": "Payments wait: days", oninput: (e) => { f.waitDays = Number(e.target.value); f.waitTouched = true; C.A.rerender(); } }), h("span.unit", "days before they can go")),
-      wait == null ? h("p.fielderr", icon("alert", "g"), `A whole number of days, 1 to ${most}.`) : null) : null,
-    overTime && keptHours != null && days == null ? h("p.cap.m0", `Payments wait ${waitWords(keptHours)} now. ${offer ? "That stays as it is unless you set whole days above." : run ? "Proposals on this validator close too soon for a wait to be set here, so this screen keeps that as it is." : "This validator doesn't run proposals, so this screen keeps that as it is."}${keptHours > most * 24 ? " A wait this long can leave no time to send a payment before its proposal closes." : ""}`) : null,
-    overTime ? h("p.cap.m0", `Members approve a proposed payment over time, each when they can. Once enough have approved, anyone can start its wait; when the wait is over, anyone can send it. During the wait, ${cancels} can cancel it. ${BOTH_BEFORE_CLOSE} ${NO_AWARDS} ${APPROVE_FOR_NOW}`) : null,
+    offer ? h("div.fld", h("span.fl", h("span.flname", tr("How payments go"))),
+      h("div.idchips", chip(!overTime, tr("Members sign together"), () => { f.overTime = false; }),
+        chip(overTime, tr("Members approve over time"), () => { f.overTime = true; if (f.waitDays == null && f.waitHours == null) f.waitDays = WAIT_DAYS; }))) : null,
+    overTime && offer ? h("div.fld", h("span.fl", h("span.flname", tr("Payments wait"))),
+      h("span", { class: `inp${C.busy ? " locked" : ""}` }, h("input.v", { type: "number", min: "1", max: String(most), step: "1", value: f.waitDays == null ? "" : String(f.waitDays), disabled: C.busy, "aria-label": tr("Payments wait: days"), oninput: (e) => { f.waitDays = Number(e.target.value); f.waitTouched = true; C.A.rerender(); } }), h("span.unit", tr("days before they can go"))),
+      wait == null ? h("p.fielderr", icon("alert", "g"), tr`A whole number of days, 1 to ${most}.`) : null) : null,
+    overTime && keptHours != null && days == null ? h("p.cap.m0", tr`Payments wait ${waitWords(keptHours)} now. ${offer ? tr("That stays as it is unless you set whole days above.") : run ? tr("Proposals on this validator close too soon for a wait to be set here, so this screen keeps that as it is.") : tr("This validator doesn't run proposals, so this screen keeps that as it is.")}${keptHours > most * 24 ? tr(" A wait this long can leave no time to send a payment before its proposal closes.") : ""}`) : null,
+    overTime ? h("p.cap.m0", tr`Members approve a proposed payment over time, each when they can. Once enough have approved, anyone can start its wait; when the wait is over, anyone can send it. During the wait, ${cancels} can cancel it. ${BOTH_BEFORE_CLOSE} ${NO_AWARDS} ${APPROVE_FOR_NOW}`) : null,
   ] : [];
   const fields = n ? [
     how,
@@ -635,9 +636,9 @@ export function rulesEditor(C, f, members, kind, o = {}) {
     h("p.cap.m0.rulesay", overTime ? sayOverTime(r.money) : say(r.money)),
     ruleChooser(C, f, "policy", classWords("policy", kind), n, r.policy),
     h("p.cap.m0.rulesay", say(r.policy)),
-    o.noRecovery ? null : h("div.fld", h("span.fl", h("span.flname", "Recovery")),
-      h("div.idchips", chip(!f.recoveryOn, "None", () => { f.recoveryOn = false; }), chip(!!f.recoveryOn, shared ? "Add a recovery person" : "Add a recovery rule", () => { f.recoveryOn = true; }))),
-    f.recoveryOn && !o.noRecovery && !shared ? [ruleChooser(C, f, "recovery", "Who can start a recovery", n, r.recovery), h("p.cap.m0.rulesay", `${upFirst(ruleWords(thresholdTree(r.recovery, n), list, names))} can start one. It applies after ${waitText(recoveryDelay(C.S))} unless it is cancelled.`)] : null,
+    o.noRecovery ? null : h("div.fld", h("span.fl", h("span.flname", tr("Recovery"))),
+      h("div.idchips", chip(!f.recoveryOn, tr("None"), () => { f.recoveryOn = false; }), chip(!!f.recoveryOn, shared ? tr("Add a recovery person") : tr("Add a recovery rule"), () => { f.recoveryOn = true; }))),
+    f.recoveryOn && !o.noRecovery && !shared ? [ruleChooser(C, f, "recovery", "Who can start a recovery", n, r.recovery), h("p.cap.m0.rulesay", tr`${upFirst(ruleWords(thresholdTree(r.recovery, n), list, names))} can start one. It applies after ${waitText(recoveryDelay(C.S))} unless it is cancelled.`)] : null,
     P ? P.fields : null,
   ] : [];
   return { fields, r, person: P ? P.person : null, ok: (!P || P.ok) && (!overTime || wait != null), unkept };
@@ -645,7 +646,7 @@ export function rulesEditor(C, f, members, kind, o = {}) {
 // A spending rule this screen can't keep, in words: `kept` names what
 // the screen does about it.
 export function unkeptWords(u, kept) {
-  return `This shared wallet's spending rule has a time or weight condition this screen can't keep. ${kept}`;
+  return tr`This shared wallet's spending rule has a time or weight condition this screen can't keep. ${kept}`;
 }
 const UNKEPT_CHANGE = "So it doesn't change these rules: the rules stay as they are.";
 export const UNKEPT_RECOVERY = "After this recovery, the members sign payments together, with no condition.";
@@ -667,11 +668,11 @@ function personField(C, f, members) {
   else n = sharedMemberNote(S, A, a, "the recovery person");
   const ok = !!a && !n;
   const flag = ok && unseen(f, a) ? h("div.fnote.warn", icon("alert", "g"), h("span", UNSEEN_PERSON)) : null;
-  const fields = h("label.fld", h("span.fl", h("span.flname", "Recovery person")),
-    h("span", { class: `inp addr${C.busy ? " locked" : ""}` }, h("input.v.mono", { type: "text", autocomplete: "off", autocapitalize: "off", spellcheck: "false", placeholder: "0x…", value: f.person || "", disabled: C.busy, "aria-label": "Recovery person", oninput: (e) => { f.person = e.target.value.replace(/\s+/g, ""); A.rerender(); } })),
+  const fields = h("label.fld", h("span.fl", h("span.flname", tr("Recovery person"))),
+    h("span", { class: `inp addr${C.busy ? " locked" : ""}` }, h("input.v.mono", { type: "text", autocomplete: "off", autocapitalize: "off", spellcheck: "false", placeholder: "0x…", value: f.person || "", disabled: C.busy, "aria-label": tr("Recovery person"), oninput: (e) => { f.person = e.target.value.replace(/\s+/g, ""); A.rerender(); } })),
     n ? h("div", { class: `fnote ${n[0]}` }, icon(n[0] === "bad" ? "alert" : "info", "g"), h("span", n[1]))
-      : h("div.mt8", h("p.cap.m0", `They can't spend or change the rules. They can start a recovery that replaces the members and rules after ${waitText(recoveryDelay(S))}, unless the members cancel it.`),
-        h("p.cap.m0", `While a recovery waits, the members can't set looser rules. The fees of changes the spending rule didn't approve, such as a recovery, can take up to ${coins(S, feePerDay(S))} a day from the shared wallet.`)), flag);
+      : h("div.mt8", h("p.cap.m0", tr`They can't spend or change the rules. They can start a recovery that replaces the members and rules after ${waitText(recoveryDelay(S))}, unless the members cancel it.`),
+        h("p.cap.m0", tr`While a recovery waits, the members can't set looser rules. The fees of changes the spending rule didn't approve, such as a recovery, can take up to ${coins(S, feePerDay(S))} a day from the shared wallet.`)), flag);
   return { fields, person: ok ? a : null, ok };
 }
 
@@ -688,10 +689,10 @@ export function screen(S, A, o) {
   const head = [h("h1.h1", o.title), o.lede ? h("p.lede", o.lede) : null];
   // o.note first in the body, on every state of the screen
   const lay = (body, side) => layout(".idflow.rulesflow", head, o.note ? [o.note, body] : body, side);
-  if (!mayChange(S)) return lay([h("p.cap", "This page was opened without the validator's one-time link, so it can only show things. Open it from 6529 Validator to make changes.")], []);
+  if (!mayChange(S)) return lay([h("p.cap", tr("This page was opened without the validator's one-time link, so it can only show things. Open it from 6529 Validator to make changes."))], []);
   if (appTalks(S)) {
     const url = sessionLink(S, A, S.path);
-    return lay([h("div.btns", h("a", { class: "btn btn-primary", href: url || "#", target: url ? "_blank" : null, rel: "noopener noreferrer" }, icon("globe", ""), h("span", "Sign in your browser"))), h("p.cap.mt12", BROWSER_SIGN_WORDS)], []);
+    return lay([h("div.btns", h("a", { class: "btn btn-primary", href: url || "#", target: url ? "_blank" : null, rel: "noopener noreferrer" }, icon("globe", ""), h("span", tr("Sign in your browser")))), h("p.cap.mt12", BROWSER_SIGN_WORDS)], []);
   }
   discover(() => A.rerender());
   if (!F.wallet) return lay(chooseWallet(S, A, F, o.back), []);
@@ -728,7 +729,7 @@ export function screen(S, A, o) {
 // The fee, who pays, what happens and who signs, from the background draft.
 function preview(S, d, pre, form) {
   const cur = curOf(S);
-  if (!pre || pre.state === "wait") return h("p.idfee", "Fee: working it out…");
+  if (!pre || pre.state === "wait") return h("p.idfee", tr("Fee: working it out…"));
   if (pre.state === "fail") return h("div.fnote.bad.mt12", icon("alert", "g"), h("span", pre.words));
   const f = d.draft.fee || {}, p = d.draft.feePayer || null;
   const who = !p ? "" : p.kind === "wallet" ? `, from ${same(p.account, flowOf(S).account) ? "your wallet" : `wallet ${short(p.account)}`}` : form.shared ? ", from the shared wallet's balance" : form.payerWords || ", from the identity's balance";
@@ -738,7 +739,7 @@ function preview(S, d, pre, form) {
   const stop = !!(form.stops && form.stops(d.desc));
   const need = stop ? null : signersWords(S, d.desc, !!form.control);
   return h("div.rulepreview.mt12",
-    !stop && digits(String(f.maxFee)) ? h("p.idfee", `Fee: up to ${feeAmount(String(f.maxFee), true)} ${cur}${who}.`) : null,
+    !stop && digits(String(f.maxFee)) ? h("p.idfee", tr`Fee: up to ${feeAmount(String(f.maxFee), true)} ${cur}${who}.`) : null,
     lines.map((x) => h("p.small.m0", x)),
     need ? h("p.small.m0", need) : null);
 }
@@ -762,13 +763,13 @@ export function signersWords(S, desc, control = false) {
   if (r.kind === "rule") {
     const more = Number(r.fewestMore);
     const rule = ruleWords(r.tree, r.members, names);
-    if (!r.entry0Member) return `Its rule needs ${rule}, and the connected wallet isn't one of them.`;
+    if (!r.entry0Member) return tr`Its rule needs ${rule}, and the connected wallet isn't one of them.`;
     // a wallet joining signs too (IDENTITY_JOIN's joiner)
     const joins = desc.joiner ? ` The new wallet ${short(desc.joiner)} signs too.` : "";
-    if (more <= 1) return `Its rule needs ${rule}. ${desc.joiner ? "Your signature meets it." : "Your signature is enough."}${joins}`;
-    return `Its rule needs ${rule}. You sign first, then ${more - 1} more ${more - 1 === 1 ? "member" : "members"}, here or in their own app.${joins}`;
+    if (more <= 1) return tr`Its rule needs ${rule}. ${desc.joiner ? "Your signature meets it." : "Your signature is enough."}${joins}`;
+    return tr`Its rule needs ${rule}. You sign first, then ${more - 1} more ${more - 1 === 1 ? "member" : "members"}, here or in their own app.${joins}`;
   }
-  if (r.kind === "none") return "No wallet can sign this: the account has no rule for it.";
+  if (r.kind === "none") return tr("No wallet can sign this: the account has no rule for it.");
   return null;
 }
 
@@ -777,7 +778,7 @@ function walletCard(S, A, form) {
   const who = form.who || { ok: true, words: "" };
   return h("div.card.walletcard", h("div.wname", h("span.wl.mm.sm", name.slice(0, 1)), name), h("div.waddr", short(F.account)),
     h(who.ok ? "div.wline" : "div.wline.bad", icon(who.ok ? "checkc" : "alert", "g"), h("span", who.words)),
-    !who.ok ? h("div.btns.mt16", btn("Connect again", { cls: "btn-sm btn-ghost", on: () => connectWallet(S, A, F, F.wallet) })) : null);
+    !who.ok ? h("div.btns.mt16", btn(tr("Connect again"), { cls: "btn-sm btn-ghost", on: () => connectWallet(S, A, F, F.wallet) })) : null);
 }
 // What the wallet shows for the draft, and what it means.
 function checkCard(S, d, form) {
@@ -790,45 +791,45 @@ function checkCard(S, d, form) {
   if (Array.isArray(b.members)) {
     // a shared wallet's recovery person, named as such
     const P = policyFromBody(b), person = form.shared || d.draft.typedData.primaryType === "SharedCreate" ? recoveryPersonOf({ members: P.members, rules: P.rules }) : null;
-    b.members.forEach((x, i) => { const a = "0x" + String(x.id).slice(-40).toLowerCase(); lines.push([`members[${i}].id`, tail(x.id), `Member ${i + 1}: ${a}${person && same(a, person) ? " (the recovery person)" : ""}`]); });
+    b.members.forEach((x, i) => { const a = "0x" + String(x.id).slice(-40).toLowerCase(); lines.push([`members[${i}].id`, tail(x.id), tr`Member ${i + 1}: ${a}${person && same(a, person) ? " (the recovery person)" : ""}`]); });
   }
-  if (Array.isArray(b.nodes)) lines.push(["nodes", `${b.nodes.length} entries`, "the rules above, step by step"]);
+  if (Array.isArray(b.nodes)) lines.push(["nodes", tr`${b.nodes.length} entries`, "the rules above, step by step"]);
   if (b.wallet) lines.push(["wallet", tail(b.wallet), `${form.walletWords || "the wallet"}: ${lc(b.wallet)}`]);
   if (b.amount != null) lines.push(["amount", String(b.amount), smallestWords(b.amount, cur)]);
-  if (b.recipient) lines.push(["recipient", tail(b.recipient), Number(b.recipientKind) === 2 ? `who receives it: 0x${String(b.recipient).slice(-40).toLowerCase()}` : `who receives it: shared wallet ${lc(b.recipient)}`]);
+  if (b.recipient) lines.push(["recipient", tail(b.recipient), Number(b.recipientKind) === 2 ? tr`who receives it: 0x${String(b.recipient).slice(-40).toLowerCase()}` : tr`who receives it: shared wallet ${lc(b.recipient)}`]);
   if (b.kind != null && !Array.isArray(b.members)) lines.push(["kind", String(b.kind), Number(b.kind) === 2 ? "the waiting recovery" : "the waiting change"]);
   // a proposal's (rule version 10): the shared wallet, the payment, when
   // approvals close, which proposal, and the approval it carries
-  if (b.account) lines.push(["account", tail(b.account), `the shared wallet that pays: ${lc(b.account)}`]);
+  if (b.account) lines.push([tr("account"), tail(b.account), tr`the shared wallet that pays: ${lc(b.account)}`]);
   // what it proposes (rule version 15's form names it in two numbers;
   // opVersion 1's opType line stays as it was: none)
   if (b.action && b.opType != null && b.opVersion != null) lines.push(["opType", String(b.opType), Number(b.opType) === 0x0901 ? "what it proposes: a payment" : "what it proposes"]);
   if (b.action && b.opVersion != null) lines.push(["opVersion", String(b.opVersion), "the payment's version"]);
-  if (b.action && b.action.amount != null) lines.push(["action.amount", String(b.action.amount), `${amount(String(b.action.amount), { dp: 18 }).replace(/\.?0+$/, "")} ${cur}, written with 18 decimal places`]);
-  if (b.action && b.action.recipient) lines.push(["action.recipient", tail(b.action.recipient), Number(b.action.recipientKind) === 2 ? `who receives it: 0x${String(b.action.recipient).slice(-40).toLowerCase()}` : `who receives it: shared wallet ${lc(b.action.recipient)}`]);
-  if (b.expiresAt != null) lines.push(["expiresAt", String(b.expiresAt), `approvals close ${whenHere(sec(b.expiresAt))}`]);
-  if (b.proposalId) lines.push(["proposalId", tail(b.proposalId), `the proposal: ${lc(b.proposalId)}`]);
-  if (Array.isArray(b.approvals)) lines.push(["approvals", `${b.approvals.length} entry`, "your approval, signed a moment ago"]);
-  if (Array.isArray(b.creatorIndices)) lines.push(["creatorIndices", b.creatorIndices.length ? `${b.creatorIndices.length} entries` : "empty", "empty for a shared wallet's proposal"]);
+  if (b.action && b.action.amount != null) lines.push(["action.amount", String(b.action.amount), tr`${amount(String(b.action.amount), { dp: 18 }).replace(/\.?0+$/, "")} ${cur}, written with 18 decimal places`]);
+  if (b.action && b.action.recipient) lines.push(["action.recipient", tail(b.action.recipient), Number(b.action.recipientKind) === 2 ? tr`who receives it: 0x${String(b.action.recipient).slice(-40).toLowerCase()}` : tr`who receives it: shared wallet ${lc(b.action.recipient)}`]);
+  if (b.expiresAt != null) lines.push(["expiresAt", String(b.expiresAt), tr`approvals close ${whenHere(sec(b.expiresAt))}`]);
+  if (b.proposalId) lines.push(["proposalId", tail(b.proposalId), tr`the proposal: ${lc(b.proposalId)}`]);
+  if (Array.isArray(b.approvals)) lines.push(["approvals", tr`${b.approvals.length} entry`, "your approval, signed a moment ago"]);
+  if (Array.isArray(b.creatorIndices)) lines.push(["creatorIndices", b.creatorIndices.length ? tr`${b.creatorIndices.length} entries` : "empty", "empty for a shared wallet's proposal"]);
   // a form that names its body's fields itself (a proposal of new rules,
   // ruleproposal.js): its lines in place of these
   const rows = form.checkLines ? [...lines.filter(([k]) => k === "primaryType" || k === "principal"), ...form.checkLines(m)] : lines;
   rows.push(["maxFee", String(hd.maxFee), feeLimitWords(hd.maxFee, cur)]);
-  return h("div.card.you.checkcard.idcheck", h("h3", `Check this in ${name}`),
-    h("table.idchecktab", h("thead", h("tr", h("th", "Your wallet shows"), h("th", "Means"))),
+  return h("div.card.you.checkcard.idcheck", h("h3", tr`Check this in ${name}`),
+    h("table.idchecktab", h("thead", h("tr", h("th", tr("Your wallet shows")), h("th", tr("Means")))),
       h("tbody", rows.map(([k, v, meaning]) => h("tr", h("td", h("span.idfield", k), v ? [" ", h("span.tail", v)] : null), h("td", meaning || "–"))))));
 }
 
 function actionRow(S, A, form, d, fails, back) {
   const F = flowOf(S), name = (F.wallet && F.wallet.info.name) || "your wallet";
   if (busy(F)) {
-    const words = F.phase === "signing" ? `Waiting for ${name}…` : F.phase === "drafting" ? "Getting the change ready…" : F.phase === "connecting" ? "Connecting…" : "Sending…";
-    return h("div.card.tight.row.waitcard", { role: "status" }, icon("busy", "g you"), h("div.grow", h("b", words), h("p.small.dim.m0", F.phase === "signing" ? `Check the table, then sign in ${name}.` : "Nothing changes until it is signed and sent.")),
-      F.phase === "signing" ? btn("Cancel", { cls: "btn-ghost btn-sm", on: () => { F.req++; Object.assign(F, { phase: "idle" }); A.rerender(); } }) : null);
+    const words = F.phase === "signing" ? tr`Waiting for ${name}…` : F.phase === "drafting" ? tr("Getting the change ready…") : F.phase === "connecting" ? tr("Connecting…") : tr("Sending…");
+    return h("div.card.tight.row.waitcard", { role: "status" }, icon("busy", "g you"), h("div.grow", h("b", words), h("p.small.dim.m0", F.phase === "signing" ? tr`Check the table, then sign in ${name}.` : tr("Nothing changes until it is signed and sent."))),
+      F.phase === "signing" ? btn(tr("Cancel"), { cls: "btn-ghost btn-sm", on: () => { F.req++; Object.assign(F, { phase: "idle" }); A.rerender(); } }) : null);
   }
   const ok = form.ready && (!form.who || form.who.ok) && !!d && !fails && !form.blocked;
-  return h("div.signrow", h("div.btns", btn(`Sign with ${name}`, { on: () => start(S, A, form), disabled: !ok }), btn("Cancel", { href: back || "/transactions", cls: "btn-quiet" })),
-    ok ? h("p.cap", "Nothing changes until it is signed and sent.") : null);
+  return h("div.signrow", h("div.btns", btn(tr`Sign with ${name}`, { on: () => start(S, A, form), disabled: !ok }), btn(tr("Cancel"), { href: back || "/transactions", cls: "btn-quiet" })),
+    ok ? h("p.cap", tr("Nothing changes until it is signed and sent.")) : null);
 }
 
 // ---------------------------------------------------------------- drafting
@@ -889,8 +890,8 @@ export const nextNonces = (S, spec, hd, k = 1, changed = () => {}) => nextNonce(
 export function waitChoices(A, F) {
   const w = F && F.waitReq;
   if (!w || !w.id || w.msg !== F.msg) return null;
-  return [h("p.cap.mt12.m0", DISCARD_WORDS), h("div.btns.mt8", btn("Finish signing it", { href: `${SIGN_PATH}/${w.id}`, cls: "btn-sm btn-ghost" }),
-    btn("Discard it", { cls: "btn-sm btn-quiet", on: () => { dropRequest(w.id); Object.assign(F, { msg: null, waitReq: null }); A.rerender(); } }))];
+  return [h("p.cap.mt12.m0", DISCARD_WORDS), h("div.btns.mt8", btn(tr("Finish signing it"), { href: `${SIGN_PATH}/${w.id}`, cls: "btn-sm btn-ghost" }),
+    btn(tr("Discard it"), { cls: "btn-sm btn-quiet", on: () => { dropRequest(w.id); Object.assign(F, { msg: null, waitReq: null }); A.rerender(); } }))];
 }
 // The check before a screen signs something of its own ahead of the
 // change (a proposal's approval): whether the change can take a number
@@ -946,13 +947,13 @@ const DRAFT_WORDS = {
 };
 export function draftWords(e) {
   const err = e && e.data && e.data.error && typeof e.data.error === "object" ? e.data.error : null;
-  if (err && err.code === "not_admitted") return "The chain's rules don't run this change yet.";
+  if (err && err.code === "not_admitted") return tr("The chain's rules don't run this change yet.");
   const m = /^0x[0-9a-fA-F]{4} ([A-Z0-9_]+)/.exec(String((err && err.message) || ""));
   if (m && DRAFT_WORDS[m[1]]) return DRAFT_WORDS[m[1]];
-  if (m) return "The chain would refuse it as it stands.";
-  if (e && e.status === 404) return "This validator doesn't draft these changes. They come with an update.";
-  if (e && (e.status === 503 || e.status === 504)) return "This validator didn't answer in time. Try again in a minute.";
-  return "This validator couldn't prepare the change. Check the form, then try again.";
+  if (m) return tr("The chain would refuse it as it stands.");
+  if (e && e.status === 404) return tr("This validator doesn't draft these changes. They come with an update.");
+  if (e && (e.status === 503 || e.status === 504)) return tr("This validator didn't answer in time. Try again in a minute.");
+  return tr("This validator couldn't prepare the change. Check the form, then try again.");
 }
 // A draft the node refuses because its rules don't run that form (422
 // not_admitted), of a form the ops list this page holds names: the rules
@@ -1179,11 +1180,11 @@ async function signing(S, A, F, spec, token) {
     sig = normalizeSig(await signChecked(F.wallet, F.account, ck));
   } catch (e) {
     if (F.req !== req) return;
-    Object.assign(F, { phase: "idle", msg: e && e.code === 4001 ? `You cancelled in ${name}. ${none}` : `${name} didn't sign. ${none}` });
+    Object.assign(F, { phase: "idle", msg: e && e.code === 4001 ? tr`You cancelled in ${name}. ${none}` : tr`${name} didn't sign. ${none}` });
     return A.rerender();
   }
   if (F.req !== req) return;
-  if (!sig) { Object.assign(F, { phase: "idle", msg: `${name} gave a signature the chain can't use. ${none}` }); return A.rerender(); }
+  if (!sig) { Object.assign(F, { phase: "idle", msg: tr`${name} gave a signature the chain can't use. ${none}` }); return A.rerender(); }
   let after;
   try { after = (await postJson(DESCRIBE, { unsigned: d.unsigned, signatures: [{ sig }] })).data; } catch (e) {
     if (F.req !== req) return;
@@ -1193,7 +1194,7 @@ async function signing(S, A, F, spec, token) {
   if (F.req !== req) return;
   const row = (after.signatures || [])[0] || {};
   if (!row.ok || !same(row.address, F.account)) {
-    Object.assign(F, { phase: "idle", msg: `${name} signed with another account than ${short(F.account)}. ${none}` });
+    Object.assign(F, { phase: "idle", msg: tr`${name} signed with another account than ${short(F.account)}. ${none}` });
     return A.rerender();
   }
   const txId = lc(d.txId);
@@ -1333,7 +1334,7 @@ export function managerWords(r) {
   const coll = same(r.collection, ALL_COLLECTIONS) ? "any collection" : collectionName(r.collection);
   const end = expiryWords(r);
   const whose = r.scope === "identity" ? "for your identity" : `set by wallet ${short(r.holder)}`;
-  return `${lc(r.delegate)}, ${whose}, for ${coll}, ${end === "No end" ? "with no end date" : `until ${end}`}`;
+  return `${lc(r.delegate)}, ${whose}, for ${coll}, ${hasNoExpiry(r) ? "with no end date" : `until ${end}`}`;
 }
 // How long a revoke's fee stands before it is asked again.
 export const REVOKE_FEE_MS = 60_000;
@@ -1381,8 +1382,8 @@ export function managersNote(S, A, F, id, w, then) {
   const how = endsHow(S, id, w);
   if (!how) return { node: null, ready: true, rows: [] };
   const list = managersOf(S, A, id, w);
-  if (list === "?") return { node: h("div.fnote.bad.mt12", icon("alert", "g"), h("span", "This validator couldn't read the delegation managers this change would free, so nothing is offered to sign. It asks again in a minute.")), ready: false, rows: [] };
-  if (list === null) return { node: h("div.fnote.dim.mt12", icon("info", "g"), h("span", "Reading the delegation managers this change would free…")), ready: false, rows: [] };
+  if (list === "?") return { node: h("div.fnote.bad.mt12", icon("alert", "g"), h("span", tr("This validator couldn't read the delegation managers this change would free, so nothing is offered to sign. It asks again in a minute."))), ready: false, rows: [] };
+  if (list === null) return { node: h("div.fnote.dim.mt12", icon("info", "g"), h("span", tr("Reading the delegation managers this change would free…"))), ready: false, rows: [] };
   const done = F.revokedManagers || {};
   const left = list.filter((r) => !done[managerKey(r)]);
   if (!left.length) return { node: null, ready: true, rows: [] };
@@ -1398,11 +1399,11 @@ export function managersNote(S, A, F, id, w, then) {
       h("ul.idwlist", rows.map((r) => {
         const k = managerKey(r), on = !keep[k];
         return h("li.idwrow", h("label.check",
-          h("input", { type: "checkbox", checked: on, disabled: !idle, "aria-label": `Revoke manager ${lc(r.delegate)}`, onchange: () => { keep[k] = on; A.rerender(); } }),
-          h("span", `Revoke ${managerWords(r)}`)));
+          h("input", { type: "checkbox", checked: on, disabled: !idle, "aria-label": tr`Revoke manager ${lc(r.delegate)}`, onchange: () => { keep[k] = on; A.rerender(); } }),
+          h("span", tr`Revoke ${managerWords(r)}`)));
       }))]),
     F.managers ? h("p.small.m0", { role: "status" }, F.managers.words)
-      : h("p.cap.m0", rows.length ? `${rows.length === 1 ? "It is" : `These ${rows.length} are`} revoked first, each signed in your wallet and recorded on the chain before the next, ${then}.` : "None is revoked: they can act once the rules end."));
+      : h("p.cap.m0", rows.length ? tr`${rows.length === 1 ? "It is" : `These ${rows.length} are`} revoked first, each signed in your wallet and recorded on the chain before the next, ${then}.` : tr("None is revoked: they can act once the rules end.")));
   return { node: [node, feeLine ? h("p.cap.m0.mt8", feeLine) : null], ready: !rows.length || fee !== null, rows };
 }
 // How long a revoke may take to be recorded: polled every `pollMs`, at
@@ -1462,7 +1463,7 @@ export async function revokeManagers(S, A, F, principal, signer, all) {
       A.rerender();
       return false;
     }
-    F.managers = { words: `Waiting for manager ${done + 1} of ${n}'s revoke to be recorded on the chain…` };
+    F.managers = { words: tr`Waiting for manager ${done + 1} of ${n}'s revoke to be recorded on the chain…` };
     F.phase = "sending";
     A.rerender();
     const ok = await recorded(S, out.txId);
@@ -1586,20 +1587,20 @@ export function leavingWords(S, w) {
 export const BROWSER_SIGN_WORDS = "This opens this page in your default browser, signed in. Your wallet signs there.";
 export const OWN_RULES_WORDS = "This wallet has its own approval rules on 6529, and they need more than its signature for this change, so it can't sign it here yet.";
 export function signWords(d, acct) {
-  if (!d) return "This validator couldn't read the change.";
+  if (!d) return tr("This validator couldn't read the change.");
   if (d.effect && d.effect.fails) return effectFailWords(d.effect);
-  if (d.admission) return "The chain's rules would refuse this change as it stands.";
+  if (d.admission) return tr("The chain's rules would refuse this change as it stands.");
   const r = d.rule || {};
-  if (r.kind === "none") return "The account has no rule for this change, so no wallet can sign it.";
+  if (r.kind === "none") return tr("The account has no rule for this change, so no wallet can sign it.");
   // a wallet with rules of its own: the node's judgement of the connected
   // wallet's key alone, when it was asked with it (entry0Key)
   if (r.kind === "wallet" && r.entry0Alone && same(r.entry0Alone.key, acct) && r.entry0Alone.ok === false) return d.principal && d.principal.kind === "shared" ? PASSKEY_MEMBER_WORDS : OWN_RULES_WORDS;
   if (r.kind === "rule") {
     const m = (r.members || []).find((x) => same(x.address, acct));
-    if (!m || m.bound === false) return "The connected wallet isn't a member of the rule for this change.";
-    if (!m.helps) return "The connected wallet's signature doesn't count toward the rule for this change.";
+    if (!m || m.bound === false) return tr("The connected wallet isn't a member of the rule for this change.");
+    if (!m.helps) return tr("The connected wallet's signature doesn't count toward the rule for this change.");
   }
-  if (r.kind === "every" && !(r.wallets || []).some((w) => same(w.address, acct))) return "The connected wallet isn't in the identity.";
+  if (r.kind === "every" && !(r.wallets || []).some((w) => same(w.address, acct))) return tr("The connected wallet isn't in the identity.");
   return null;
 }
 
@@ -1688,7 +1689,7 @@ export function lentTdhStop(S, op, signer) {
   if (!R || !R.policy) return null;
   const pol = R.policy, lend = op === "PTDH_GRANT";
   const r = (pol.rules || []).find((x) => x.class === "money");
-  if (!r) return `Your identity's rules have no rule for ${lend ? "granting proxy TDH" : "when a proxy ends"}, so no wallet can sign it.`;
+  if (!r) return tr`Your identity's rules have no rule for ${lend ? "granting proxy TDH" : "when a proxy ends"}, so no wallet can sign it.`;
   const m = (pol.members || []).find((x) => same(x.address, signer));
   if (m && m.bound !== false && treeMembers(r.tree).has(Number(m.index))) return null;
   // its signature never counts: a wallet the money rule names starts it,
@@ -1697,9 +1698,9 @@ export function lentTdhStop(S, op, signer) {
   const alone = others.filter((x) => meetsAlone(pol, "money", x.address)).map((x) => short(x.address));
   const named = others.map((x) => short(x.address));
   const go = lend ? "Grant proxy TDH" : "Change it";
-  return [`Your identity's rules don't let this wallet ${lend ? "grant proxy TDH" : "change when a proxy ends"}.`,
-    alone.length ? `${go} from ${listWords(alone, "or")}, which ${alone.length === 1 ? "meets" : "each meet"} them on ${alone.length === 1 ? "its" : "their"} own.`
-      : named.length ? `${go} from a wallet they name for it: ${listWords(named, "or")}.` : `No wallet of your identity can ${lend ? "grant proxy TDH" : "change it"} under these rules.`].join(" ");
+  return [tr`Your identity's rules don't let this wallet ${lend ? "grant proxy TDH" : "change when a proxy ends"}.`,
+    alone.length ? tr`${go} from ${listWords(alone, "or")}, which ${alone.length === 1 ? "meets" : "each meet"} them on ${alone.length === 1 ? "its" : "their"} own.`
+      : named.length ? tr`${go} from a wallet they name for it: ${listWords(named, "or")}.` : tr`No wallet of your identity can ${lend ? "grant proxy TDH" : "change it"} under these rules.`].join(" ");
 }
 
 // An identity screen's change (identity.js) under the identity's rules:
@@ -1738,10 +1739,10 @@ export function memberWho(policy, cls, acct, kind, name) {
   const r = (policy.rules || []).find((x) => x.class === cls);
   const counts = (x) => !!r && x.bound !== false && signersWith(r.tree, x.index) !== Infinity;
   const m = (policy.members || []).find((x) => same(x.address, acct));
-  if (m && counts(m)) return { ok: true, words: cls === "recovery" ? "It may start a recovery, so it signs first." : "A member of this rule, so it signs first." };
+  if (m && counts(m)) return { ok: true, words: cls === "recovery" ? tr("It may start a recovery, so it signs first.") : tr("A member of this rule, so it signs first.") };
   const list = (policy.members || []).filter(counts).map((x) => short(x.address));
-  if (!r) return { ok: false, words: "These rules have no rule for this change, so no wallet can sign it." };
-  return { ok: false, words: `It isn't a member of this rule. Switch in ${name} to ${list.length ? listWords(list, "or") : "a member"}.` };
+  if (!r) return { ok: false, words: tr("These rules have no rule for this change, so no wallet can sign it.") };
+  return { ok: false, words: tr`It isn't a member of this rule. Switch in ${name} to ${list.length ? listWords(list, "or") : "a member"}.` };
 }
 
 // ---------------------------------------------------------------- Transactions
@@ -1754,11 +1755,11 @@ export function txEntries(S, o = {}) {
   const e = (route, glyph, name, line, op) => ({ route, glyph, name, line, op });
   const id = o.identity !== null;
   return {
-    key: "rules", label: "Shared wallets and signing rules", entries: [
-      e(SIGN_PATH, "cert", "Sign a request", "Paste a code another member sent you. Your validator reads it before your wallet signs.", "POLICY_SET"),
-      e("/shared", "person", "Shared wallets", "Send from one, add to it, or change its rules. Enough of its members sign.", "SHARED_CREATE"),
-      e("/shared/create", "plus", "Create a shared wallet", "One wallet that several people control together. A wallet in an identity creates it.", "SHARED_CREATE"),
-      id ? e("/identity/rules", "key", "Signing rules", "How many of your identity's wallets must sign its money and wallet changes.", "POLICY_SET") : null,
+    key: "rules", label: tr("Shared wallets and signing rules"), entries: [
+      e(SIGN_PATH, "cert", tr("Sign a request"), tr("Paste a code another member sent you. Your validator reads it before your wallet signs."), "POLICY_SET"),
+      e("/shared", "person", tr("Shared wallets"), tr("Send from one, add to it, or change its rules. Enough of its members sign."), "SHARED_CREATE"),
+      e("/shared/create", "plus", tr("Create a shared wallet"), tr("One wallet that several people control together. A wallet in an identity creates it."), "SHARED_CREATE"),
+      id ? e("/identity/rules", "key", tr("Signing rules"), tr("How many of your identity's wallets must sign its money and wallet changes."), "POLICY_SET") : null,
     ].filter(Boolean),
   };
 }
@@ -1831,9 +1832,9 @@ export function ruleRecordLines(kind, t, ctx = {}) {
     const joiner = signers.find((s) => Number(s.role) === 4);
     const rest = signers.filter((s) => Number(s.role) !== 4).map((s) => named(s.address));
     if (unnamed) rest.push(unnamed === 1 ? "1 other member" : `${unnamed} other members`);
-    out.push(`Signed by ${listWords(rest)}, meeting the rule for ${classWords(ruleOf, kindOf).toLowerCase()}${joiner ? `, and by the joining wallet ${named(joiner.address)}` : ""}.`);
+    out.push(tr`Signed by ${listWords(rest)}, meeting the rule for ${classWords(ruleOf, kindOf).toLowerCase()}${joiner ? `, and by the joining wallet ${named(joiner.address)}` : ""}.`);
   } else if (signers.length === 1) {
-    out.push(`Signed by ${named(signers[0].address)}.`);
+    out.push(tr`Signed by ${named(signers[0].address)}.`);
   }
   const b = (t && t.body) || {};
   if (k === "0x0105" || k === "0x0106" || k === "0x010a") {
@@ -1841,13 +1842,13 @@ export function ruleRecordLines(kind, t, ctx = {}) {
     const person = recoveryPersonOf({ members: P.members, rules: P.rules });
     const count = person ? P.members.length - 1 : P.members.length;
     const who = `${count} ${count === 1 ? "member" : "members"}${person ? ` and a recovery person, ${named(person)}` : ""}.`;
-    if (k === "0x010a" && t.id) out.push(`Its ID is ${short(sharedAccountId(t.id))}. ${who}`);
+    if (k === "0x010a" && t.id) out.push(tr`Its ID is ${short(sharedAccountId(t.id))}. ${who}`);
     else if (!Array.isArray(b.nodes)) out.push(upFirst(who));
     // the rules in words where the read gives their nodes
     if (Array.isArray(b.nodes)) {
       const names = (a) => (person && same(a, person) ? `${short(a)} (recovery person)` : ctx.names ? ctx.names(a) : null);
       for (const r of P.rules) out.push(`${classWords(r.class, kindOf)}: ${ruleWords(r.tree, P.members, names)}.`);
-      if (!P.recovery) out.push(kindOf === "shared" ? "No recovery person." : "No recovery rule.");
+      if (!P.recovery) out.push(kindOf === "shared" ? tr("No recovery person.") : tr("No recovery rule."));
     }
     if (k === "0x0105" || k === "0x0106") out.push(whenRulesApply(k, b, ctx));
   }
@@ -1863,17 +1864,17 @@ function whenRulesApply(k, body, ctx) {
   const recovery = k === "0x0106";
   if (R && Array.isArray(body.nodes)) {
     const due = !!R.pending && pastItsDate(R.pending, Number.isFinite(ctx.now) ? ctx.now : Date.now());
-    if (R.pending && same2(R.pending.policy) && due) return recovery ? "The recovery waits until the network has checked the wallets that signed it, unless the current rules' signers cancel it." : "These looser rules wait until the network has checked the wallets that signed them, unless the current rules' signers cancel them.";
-    if (R.pending && same2(R.pending.policy)) return `${recovery ? "The recovery waits" : "These looser rules wait"} until ${whenHere(sec(R.pending.appliesAtMs))}, unless the current rules' signers cancel ${recovery ? "it" : "them"}.`;
-    if (same2(R.policy)) return recovery ? "The recovery applied: these are the rules in force now." : "These are the rules in force now.";
-    return recovery ? "The recovery didn't apply, or later rules replaced it." : "These aren't the rules in force now: later rules replaced them, or they were cancelled before they applied.";
+    if (R.pending && same2(R.pending.policy) && due) return recovery ? tr("The recovery waits until the network has checked the wallets that signed it, unless the current rules' signers cancel it.") : tr("These looser rules wait until the network has checked the wallets that signed them, unless the current rules' signers cancel them.");
+    if (R.pending && same2(R.pending.policy)) return tr`${recovery ? "The recovery waits" : "These looser rules wait"} until ${whenHere(sec(R.pending.appliesAtMs))}, unless the current rules' signers cancel ${recovery ? "it" : "them"}.`;
+    if (same2(R.policy)) return recovery ? tr("The recovery applied: these are the rules in force now.") : tr("These are the rules in force now.");
+    return recovery ? tr("The recovery didn't apply, or later rules replaced it.") : tr("These aren't the rules in force now: later rules replaced them, or they were cancelled before they applied.");
   }
   const t = Number(ctx.timeMs);
   if (recovery) {
     const wait = msOf(ctx.recoveryDelayMs, RECOVERY_DELAY_MS);
-    return t > 0 ? `They replace the rules ${whenHere(sec(t + wait))}, unless the current rules' signers cancel them.` : `They replace the rules ${waitText(wait)} after this block, unless the current rules' signers cancel them.`;
+    return t > 0 ? tr`They replace the rules ${whenHere(sec(t + wait))}, unless the current rules' signers cancel them.` : tr`They replace the rules ${waitText(wait)} after this block, unless the current rules' signers cancel them.`;
   }
-  return `Stricter rules applied at once. Looser ones wait ${waitText(msOf(ctx.policyDelayMs, POLICY_DELAY_MS))} after this block.`;
+  return tr`Stricter rules applied at once. Looser ones wait ${waitText(msOf(ctx.policyDelayMs, POLICY_DELAY_MS))} after this block.`;
 }
 // The same lines from the explorer's transaction (node-api TxView): its
 // `kind` code, its `op` (the decoded fields: a policy's `members` and,
@@ -1891,12 +1892,12 @@ export function recordDetails(t, ctx = {}) {
 function identityScreen(S, A, id, R) {
   const p = S.path;
   if (p === "/identity/rules") return identityRulesScreen(S, A, id, R);
-  if (!R) return answer("This identity has no signing rules.", byChain(S, "Each wallet signs on its own, but adding or removing another wallet needs your long-standing wallets.", "Any one of its wallets signs each change.", RULES_NONE_SUB_UNSURE), h("div.btns", btn("Set signing rules", { href: "/identity/rules" }), btn("Back to Identity", { href: "/identity", cls: "btn-ghost" })));
+  if (!R) return answer(tr("This identity has no signing rules."), byChain(S, "Each wallet signs on its own, but adding or removing another wallet needs your long-standing wallets.", "Any one of its wallets signs each change.", RULES_NONE_SUB_UNSURE), h("div.btns", btn(tr("Set signing rules"), { href: "/identity/rules" }), btn(tr("Back to Identity"), { href: "/identity", cls: "btn-ghost" })));
   if (p === "/identity/rules/cancel") return cancelScreen(S, A, id.principalId, R, "identity", "/identity");
   if (p === "/identity/recovery") return recoveryScreen(S, A, id.principalId, R, "identity", "/identity", id);
   if (p === "/identity/rules/add") return joinScreen(S, A, id, R);
   if (p === "/identity/rules/remove") return removeScreen(S, A, id, R);
-  return answer("No such page.", "Go back to Identity.");
+  return answer(tr("No such page."), tr("Go back to Identity."));
 }
 
 // Set or change an identity's signing rules. Its members are its wallets
@@ -1913,10 +1914,10 @@ function identityRulesScreen(S, A, id, R) {
   const control = first ? controlDecides(S, ctl) : false;
   const held = first && controlHeld(ctl);
   return screen(S, A, {
-    title: first ? "Set signing rules" : "Change the signing rules",
+    title: first ? tr("Set signing rules") : tr("Change the signing rules"),
     // 20 words, the lede's budget: with the auditor's note under it, the
     // phone's first screen was 92 of its 90 (0.31.1)
-    lede: first ? (control ? "Choose which wallets must sign. Your long-standing wallets set these first rules, and signed by more than half of them they apply at once." : control === false ? "Choose which wallets must sign. Every wallet signs these first rules, so one stolen wallet can't lock out the others." : "Choose which wallets must sign.") : `Stricter rules apply at once. Looser ones wait ${waitText(policyDelay(S))}, so the current signers can cancel them.`,
+    lede: first ? (control ? tr("Choose which wallets must sign. Your long-standing wallets set these first rules, and signed by more than half of them they apply at once.") : control === false ? tr("Choose which wallets must sign. Every wallet signs these first rules, so one stolen wallet can't lock out the others.") : tr("Choose which wallets must sign.")) : tr`Stricter rules apply at once. Looser ones wait ${waitText(policyDelay(S))}, so the current signers can cancel them.`,
     note: coverNote(".mb16", S),
     back: "/identity",
     form: (C) => {
@@ -1933,20 +1934,20 @@ function identityRulesScreen(S, A, id, R) {
         if (R && R.policy && R.policy.recovery) f.recoveryOn = true;
       }
       const unproven = all.filter((a) => !isProven(a));
-      const chips = h("div.fld", h("span.fl", h("span.flname", "Members")),
+      const chips = h("div.fld", h("span.fl", h("span.flname", tr("Members"))),
         h("div.idchips", all.map((a) => {
           const on = f.members.includes(a), okp = isProven(a);
           return h("button", { type: "button", class: `idchip mono${on ? " on" : ""}`, "aria-pressed": on ? "true" : "false", disabled: C.busy || !okp, onclick: () => { f.members = on ? f.members.filter((x) => x !== a) : all.filter((x) => x === a || f.members.includes(x)); C.A.rerender(); } }, short(a));
         })),
-        unproven.length ? h("p.cap.m0.mt8", `${listWords(unproven.map(short))} ${unproven.length === 1 ? "hasn't" : "haven't"} signed anything on the 6529 chain yet, so ${unproven.length === 1 ? "it can't be a member. Sign any change with it" : "they can't be members. Sign any change with each"} first.`) : null);
+        unproven.length ? h("p.cap.m0.mt8", tr`${listWords(unproven.map(short))} ${unproven.length === 1 ? "hasn't" : "haven't"} signed anything on the 6529 chain yet, so ${unproven.length === 1 ? "it can't be a member. Sign any change with it" : "they can't be members. Sign any change with each"} first.`) : null);
       const members = all.filter((a) => f.members.includes(a) && isProven(a));
       const E = rulesEditor(C, f, members, "identity", { names: nameOf(S) });
       const body = members.length ? policyBody(members, E.r) : null;
       const notes = members.length ? ruleWarnings({ n: members.length, ...E.r, kind: "identity" }) : [];
-      const who = first ? { ok: all.includes(acct), words: all.includes(acct) ? "A wallet of the identity. It signs first, then every other wallet." : `It isn't in this identity. Switch in ${name} to one of its wallets.` }
+      const who = first ? { ok: all.includes(acct), words: all.includes(acct) ? tr("A wallet of the identity. It signs first, then every other wallet.") : tr`It isn't in this identity. Switch in ${name} to one of its wallets.` }
         : memberWho(R.policy, "policy", acct, "identity", name);
       return {
-        fields: h("div.card.sendcard", chips, E.fields, members.length ? null : h("p.fielderr", icon("alert", "g"), "Choose at least one wallet."),
+        fields: h("div.card.sendcard", chips, E.fields, members.length ? null : h("p.fielderr", icon("alert", "g"), tr("Choose at least one wallet.")),
           first ? h("p.cap.m0.mt12", control ? FIRST_NEEDS_ALL_CONTROL : FIRST_NEEDS_ALL) : null,
           h("p.cap.m0.mt8", allowanceWords(S))),
         // the control read while asked, failed or empty: its line, and
@@ -1964,18 +1965,18 @@ function identityRulesScreen(S, A, id, R) {
 // The cancel form's line on when the waiting change applies: its date, or,
 // past it while the network checks the wallets that signed it, none.
 export function cancelWhenWords(w, now) {
-  const what = w.kind === "recovery" ? "The recovery" : "The change";
-  return pastItsDate(w, now) ? `${what} applies once the network has checked the wallets that signed it, unless someone cancels it.`
-    : `${what} applies on ${whenHere(sec(w.appliesAtMs))} unless someone cancels it.`;
+  const what = w.kind === "recovery" ? tr("The recovery") : tr("The change");
+  return pastItsDate(w, now) ? tr`${what} applies once the network has checked the wallets that signed it, unless someone cancels it.`
+    : tr`${what} applies on ${whenHere(sec(w.appliesAtMs))} unless someone cancels it.`;
 }
 // Cancel a waiting change or recovery: under the rules' POLICY rule.
 function cancelScreen(S, A, principal, R, kind, back) {
   const w = R && R.pending;
-  if (!w) return answer("Nothing is waiting.", "The rules in force stay as they are.", h("div.btns", btn("Back", { href: back, cls: "btn-ghost" })));
+  if (!w) return answer(tr("Nothing is waiting."), tr("The rules in force stay as they are."), h("div.btns", btn(tr("Back"), { href: back, cls: "btn-ghost" })));
   const recovery = w.kind === "recovery";
   return screen(S, A, {
-    title: recovery ? "Cancel the recovery" : "Cancel the waiting change",
-    lede: recovery ? "The recovery stops. The rules in force stay." : "The looser rules never apply. The rules in force stay.",
+    title: recovery ? tr("Cancel the recovery") : tr("Cancel the waiting change"),
+    lede: recovery ? tr("The recovery stops. The rules in force stay.") : tr("The looser rules never apply. The rules in force stay."),
     back,
     form: (C) => ({
       fields: h("div.card.sendcard", h("p.small.m0", h("b", cancelWhenWords(w, nodeNow(S)))), rulesCard(S, w.policy, kind)),
@@ -2011,21 +2012,21 @@ export function feeShort(S, A, C, policy, cls) {
     .map((m) => [m.address, balanceAt(S, A, m.address)]).filter(([, b]) => digits(b) && BigInt(b) >= need)
     .map(([x, b]) => `${short(x)} (holds ${coins(S, b)})`);
   return h("div.card.bad-card.mt12.feeshort", { role: "status" },
-    h("p.statehead.bad", icon("alert", "g"), h("span", `${who} needs ${coins(S, need.toString())} to pay the fee, and it has ${coins(S, has)}.`)),
-    wallet ? h("p.small", `Get ${cur} first: send some to `, h("span.mono.cosaddr", lc(p.account)), " from any wallet.")
-      : p.kind === "shared" ? h("p.small", `Get ${cur} first: add some to the shared wallet from any wallet.`) : h("p.small", `Get ${cur} first: send some to the signing wallet, `, h("span.mono.cosaddr", lc(C.acct)), ", from any wallet."),
-    wallet && others.length ? h("p.small", `Other wallets that can sign this first instead: ${listWords(others)}.`) : null,
-    h("div.btns.mt8", wallet ? btn(`Send ${cur}`, { href: "/transactions/send", cls: "btn-sm btn-ghost", icon: "out" })
-      : p.kind === "shared" ? btn(`Add ${cur}`, { href: `/shared/${lc(p.account)}/fund`, cls: "btn-sm btn-ghost", icon: "in" }) : btn(`Send ${cur}`, { href: "/transactions/send", cls: "btn-sm btn-ghost", icon: "out" })));
+    h("p.statehead.bad", icon("alert", "g"), h("span", tr`${who} needs ${coins(S, need.toString())} to pay the fee, and it has ${coins(S, has)}.`)),
+    wallet ? h("p.small", tr`Get ${cur} first: send some to `, h("span.mono.cosaddr", lc(p.account)), tr(" from any wallet."))
+      : p.kind === "shared" ? h("p.small", tr`Get ${cur} first: add some to the shared wallet from any wallet.`) : h("p.small", tr`Get ${cur} first: send some to the signing wallet, `, h("span.mono.cosaddr", lc(C.acct)), ", from any wallet."),
+    wallet && others.length ? h("p.small", tr`Other wallets that can sign this first instead: ${listWords(others)}.`) : null,
+    h("div.btns.mt8", wallet ? btn(tr`Send ${cur}`, { href: "/transactions/send", cls: "btn-sm btn-ghost", icon: "out" })
+      : p.kind === "shared" ? btn(tr`Add ${cur}`, { href: `/shared/${lc(p.account)}/fund`, cls: "btn-sm btn-ghost", icon: "in" }) : btn(tr`Send ${cur}`, { href: "/transactions/send", cls: "btn-sm btn-ghost", icon: "out" })));
 }
 
 // Start a recovery: new members and rules under the RECOVERY rule, which
 // wait 30 days.
 function recoveryScreen(S, A, principal, R, kind, back, id) {
-  if (!R.policy.recovery) return answer("There is no recovery rule.", "These signing rules have no recovery, so none can start.", h("div.btns", btn("Back", { href: back, cls: "btn-ghost" })));
+  if (!R.policy.recovery) return answer(tr("There is no recovery rule."), tr("These signing rules have no recovery, so none can start."), h("div.btns", btn(tr("Back"), { href: back, cls: "btn-ghost" })));
   return screen(S, A, {
-    title: "Start a recovery",
-    lede: `New members and rules. They apply after ${waitText(recoveryDelay(S))}, unless the current rules' signers cancel them.`,
+    title: tr("Start a recovery"),
+    lede: tr`New members and rules. They apply after ${waitText(recoveryDelay(S))}, unless the current rules' signers cancel them.`,
     back,
     form: (C) => {
       const { f } = C;
@@ -2053,7 +2054,7 @@ export function membersField(C, kind, id, dflt) {
   if (kind === "identity") {
     const all = (id.wallets || []).map(lc);
     if (!f.members) f.members = dflt.filter((a) => all.includes(a));
-    const chips = h("div.fld", h("span.fl", h("span.flname", "Members")),
+    const chips = h("div.fld", h("span.fl", h("span.flname", tr("Members"))),
       h("div.idchips", all.map((a) => {
         const on = f.members.includes(a);
         return h("button", { type: "button", class: `idchip mono${on ? " on" : ""}`, "aria-pressed": on ? "true" : "false", disabled: C.busy, onclick: () => { f.members = on ? f.members.filter((x) => x !== a) : all.filter((x) => x === a || f.members.includes(x)); A.rerender(); } }, short(a));
@@ -2077,14 +2078,14 @@ export function membersField(C, kind, id, dflt) {
     if (a) seen.add(a);
     if (n && n[0] !== "dim") ok = false;
     if (a && n && n[0] === "dim") ok = false;
-    return h("div.rulerow", h("span", { class: `inp addr${C.busy ? " locked" : ""}` }, h("input.v.mono", { type: "text", autocomplete: "off", autocapitalize: "off", spellcheck: "false", placeholder: "0x…", value: raw || "", disabled: C.busy, "aria-label": `Member ${i + 1}`, oninput: (e) => { rows[i] = e.target.value.replace(/\s+/g, ""); A.rerender(); } })),
-      rows.length > 1 ? h("button.idwact.quiet", { type: "button", disabled: C.busy, "aria-label": `Remove member ${i + 1}`, onclick: () => { rows.splice(i, 1); A.rerender(); } }, "Remove") : null,
+    return h("div.rulerow", h("span", { class: `inp addr${C.busy ? " locked" : ""}` }, h("input.v.mono", { type: "text", autocomplete: "off", autocapitalize: "off", spellcheck: "false", placeholder: "0x…", value: raw || "", disabled: C.busy, "aria-label": tr`Member ${i + 1}`, oninput: (e) => { rows[i] = e.target.value.replace(/\s+/g, ""); A.rerender(); } })),
+      rows.length > 1 ? h("button.idwact.quiet", { type: "button", disabled: C.busy, "aria-label": tr`Remove member ${i + 1}`, onclick: () => { rows.splice(i, 1); A.rerender(); } }, tr("Remove")) : null,
       n ? h("div", { class: `fnote ${n[0]}` }, icon(n[0] === "bad" ? "alert" : "info", "g"), h("span", n[1])) : null,
       !n && unseen(f, a) ? h("div.fnote.warn", icon("alert", "g"), h("span", UNSEEN_MEMBER)) : null);
   });
   const members = rows.map((r) => lc(String(r || "").trim())).filter((a) => a);
-  const fields = h("div.fld", h("span.fl", h("span.flname", "Members"), h("span", `${members.length} of ${MAX_MEMBERS} at most`)), lines,
-    rows.length < MAX_MEMBERS ? h("div.btns.mt8", btn("Add a member", { cls: "btn-sm btn-ghost", icon: "plus", on: () => { rows.push(""); A.rerender(); } })) : null);
+  const fields = h("div.fld", h("span.fl", h("span.flname", tr("Members")), h("span", tr`${members.length} of ${MAX_MEMBERS} at most`)), lines,
+    rows.length < MAX_MEMBERS ? h("div.btns.mt8", btn(tr("Add a member"), { cls: "btn-sm btn-ghost", icon: "plus", on: () => { rows.push(""); A.rerender(); } })) : null);
   return { fields, members, ok: ok && members.length > 0 };
 }
 
@@ -2092,8 +2093,8 @@ export function membersField(C, kind, id, dflt) {
 // co-signers; the new wallet signs too.
 function joinScreen(S, A, id, R) {
   return screen(S, A, {
-    title: "Add a wallet",
-    lede: "Your signing rules decide which wallets approve it. The new wallet signs too, here or in its own app.",
+    title: tr("Add a wallet"),
+    lede: tr("Your signing rules decide which wallets approve it. The new wallet signs too, here or in its own app."),
     back: "/identity",
     form: (C) => {
       const { f, acct, name } = C;
@@ -2110,10 +2111,10 @@ function joinScreen(S, A, id, R) {
           n = o === undefined ? ["dim", "Checking that wallet…"] : o && o !== "?" ? ["bad", "That wallet already belongs to an identity."] : ["ok", "That wallet can join."];
         }
       }
-      const fields = h("div.card.sendcard", h("label.fld", h("span.fl", h("span.flname", "New wallet")),
-        h("span", { class: `inp addr${C.busy ? " locked" : ""}` }, h("input.v.mono", { type: "text", autocomplete: "off", autocapitalize: "off", spellcheck: "false", placeholder: "0x…", value: f.wallet || "", disabled: C.busy, "aria-label": "New wallet", oninput: (e) => { f.wallet = e.target.value.replace(/\s+/g, ""); C.A.rerender(); } })),
+      const fields = h("div.card.sendcard", h("label.fld", h("span.fl", h("span.flname", tr("New wallet"))),
+        h("span", { class: `inp addr${C.busy ? " locked" : ""}` }, h("input.v.mono", { type: "text", autocomplete: "off", autocapitalize: "off", spellcheck: "false", placeholder: "0x…", value: f.wallet || "", disabled: C.busy, "aria-label": tr("New wallet"), oninput: (e) => { f.wallet = e.target.value.replace(/\s+/g, ""); C.A.rerender(); } })),
         n ? h("div", { class: `fnote ${n[0]}` }, icon(n[0] === "ok" ? "checkc" : n[0] === "bad" ? "alert" : "info", "g"), h("span", n[1])) : null),
-        h("p.cap.m0", "The new wallet isn't a member of the rules until you change them."));
+        h("p.cap.m0", tr("The new wallet isn't a member of the rules until you change them.")));
       return {
         fields, ready: !!(w && n && n[0] === "ok"), walletWords: "the wallet joining", kindWords: "a wallet joining", notes: [aloneWords(R.policy, "identity")],
         who: memberWho(R.policy, "policy", acct, "identity", name),
@@ -2136,8 +2137,8 @@ export function setRemovalExtra(fn) { removalExtra = fn; }
 // Leave).
 function removeScreen(S, A, id, R) {
   return screen(S, A, {
-    title: "Remove a wallet",
-    lede: "Your signing rules decide which wallets must sign. It is out as soon as the change is in a block.",
+    title: tr("Remove a wallet"),
+    lede: tr("Your signing rules decide which wallets must sign. It is out as soon as the change is in a block."),
     back: "/identity",
     form: (C) => {
       const { f, acct, name } = C;
@@ -2151,11 +2152,11 @@ function removeScreen(S, A, id, R) {
       // wallets' are in M's list
       const ex = w && removalExtra ? removalExtra(S, A, w, C.busy, { ownOnly: true }) : null;
       const fields = h("div.card.sendcard", byLeave,
-        h("div.fld", h("span.fl", h("span.flname", "Wallet to remove")),
+        h("div.fld", h("span.fl", h("span.flname", tr("Wallet to remove"))),
           others.length ? h("div.idchips", others.map((a) => h("button", { type: "button", class: `idchip mono${same(a, w) ? " on" : ""}`, "aria-pressed": same(a, w) ? "true" : "false", disabled: C.busy, onclick: () => { f.wallet = a; C.A.rerender(); } }, short(a))))
-            : h("p.cap.m0", "No other wallet is in this identity.")),
-        w ? h("div.idwarn", h("p.statehead", icon("alert", "g"), h("span", `${short(w)} can't join or create another identity for ${waitText(rejoinWait(S))}.`)),
-          h("p.small", "Its own balance stays with it."),
+            : h("p.cap.m0", tr("No other wallet is in this identity."))),
+        w ? h("div.idwarn", h("p.statehead", icon("alert", "g"), h("span", tr`${short(w)} can't join or create another identity for ${waitText(rejoinWait(S))}.`)),
+          h("p.small", tr("Its own balance stays with it.")),
           // what its going does to the rules (rulesAfterGoing)
           rulesAfterGoing(R, w, "Removing it") ? h("p.small", rulesAfterGoing(R, w, "Removing it")) : null) : null,
         M.node, ex ? ex.node : null);
@@ -2180,26 +2181,26 @@ function sharedList(S, A) {
     if (a.kind !== "shared") continue;
     listed.add(lc(a.account));
     rows.push(h("li", h("a.txp-row", { href: `/shared/${lc(a.account)}`, "data-nav": "" }, h("span.txp-i", icon("person", "")),
-      h("span.txp-m", h("b", `Shared wallet ${short(a.account)}`), h("span.sub", !a.member ? "A waiting change adds this validator's wallet." : (a.classes || []).length === 1 && a.classes[0] === "recovery" ? "This validator's wallet is its recovery person." : "This validator's wallet is a member.")), icon("arrow", "g chev"))));
+      h("span.txp-m", h("b", tr`Shared wallet ${short(a.account)}`), h("span.sub", !a.member ? tr("A waiting change adds this validator's wallet.") : (a.classes || []).length === 1 && a.classes[0] === "recovery" ? tr("This validator's wallet is its recovery person.") : tr("This validator's wallet is a member."))), icon("arrow", "g chev"))));
   }
   for (const a of seen) {
     if (listed.has(a)) continue;
     rows.push(h("li", h("a.txp-row", { href: `/shared/${a}`, "data-nav": "" }, h("span.txp-i", icon("person", "")),
-      h("span.txp-m", h("b", `Shared wallet ${short(a)}`), h("span.sub", "Opened in this browser.")), icon("arrow", "g chev"))));
+      h("span.txp-m", h("b", tr`Shared wallet ${short(a)}`), h("span.sub", tr("Opened in this browser."))), icon("arrow", "g chev"))));
   }
   const f = F.form || (F.form = {});
   const open = String(f.open || "").trim();
   const okId = /^0x[0-9a-fA-F]{64}$/.test(open);
   return [
-    h("div.txp-head", { "data-answer": "" }, h("h1.display", "Shared wallets"),
-      h("p.lede", "Wallets that several people control together. Money leaves one only when enough of its members sign.")),
+    h("div.txp-head", { "data-answer": "" }, h("h1.display", tr("Shared wallets")),
+      h("p.lede", tr("Wallets that several people control together. Money leaves one only when enough of its members sign."))),
     rows.length ? h("ul.card.txp-list", rows) : null,
-    !(mine && (mine.accounts || []).length) ? h("div.card", h("p.small.m0", V.mineErr ? "This validator couldn't read which shared wallets its wallet is in. It asks again in a minute." : mine === undefined ? "Reading which shared wallets this validator's wallet is in…" : "This validator's wallet isn't in any shared wallet yet.")) : null,
-    h("div.btns.mt20", btn("Create a shared wallet", { href: "/shared/create", icon: "plus" }), btn("Sign a request", { href: SIGN_PATH, cls: "btn-ghost" })),
-    h("div.card.mt24", h("label.fld", h("span.fl", h("span.flname", "Open one by its ID")),
-      h("span.inp.addr", h("input.v.mono", { type: "text", autocomplete: "off", spellcheck: "false", placeholder: "0x… (64 digits)", value: f.open || "", "aria-label": "Shared wallet ID", oninput: (e) => { f.open = e.target.value.replace(/\s+/g, ""); A.rerender(); } })),
-      open && !okId ? h("p.fielderr", icon("alert", "g"), "A shared wallet's ID is 0x and 64 letters or digits.") : null),
-    h("div.btns.mt12", btn("Open", { cls: "btn-sm btn-ghost", disabled: !okId, on: () => { const x = lc(open); f.open = ""; A.go(`/shared/${x}`); } }))),
+    !(mine && (mine.accounts || []).length) ? h("div.card", h("p.small.m0", V.mineErr ? tr("This validator couldn't read which shared wallets its wallet is in. It asks again in a minute.") : mine === undefined ? tr("Reading which shared wallets this validator's wallet is in…") : tr("This validator's wallet isn't in any shared wallet yet."))) : null,
+    h("div.btns.mt20", btn(tr("Create a shared wallet"), { href: "/shared/create", icon: "plus" }), btn(tr("Sign a request"), { href: SIGN_PATH, cls: "btn-ghost" })),
+    h("div.card.mt24", h("label.fld", h("span.fl", h("span.flname", tr("Open one by its ID"))),
+      h("span.inp.addr", h("input.v.mono", { type: "text", autocomplete: "off", spellcheck: "false", placeholder: tr("0x… (64 digits)"), value: f.open || "", "aria-label": tr("Shared wallet ID"), oninput: (e) => { f.open = e.target.value.replace(/\s+/g, ""); A.rerender(); } })),
+      open && !okId ? h("p.fielderr", icon("alert", "g"), tr("A shared wallet's ID is 0x and 64 letters or digits.")) : null),
+    h("div.btns.mt12", btn(tr("Open"), { cls: "btn-sm btn-ghost", disabled: !okId, on: () => { const x = lc(open); f.open = ""; A.go(`/shared/${x}`); } }))),
   ];
 }
 
@@ -2217,8 +2218,8 @@ export function sharedFit(S, body) {
 // asked. Any identity's wallet signs it and pays.
 function createScreen(S, A) {
   return screen(S, A, {
-    title: "Create a shared wallet",
-    lede: "Choose its members and how many must sign. Each member's wallet must have signed on the chain before.",
+    title: tr("Create a shared wallet"),
+    lede: tr("Choose its members and how many must sign. Each member's wallet must have signed on the chain before."),
     back: "/shared",
     form: (C) => {
       const { f, acct, name } = C;
@@ -2228,9 +2229,9 @@ function createScreen(S, A) {
       const body = M.ok && E.ok && M.members.length ? policyBody(M.members, E.r, E.person) : null;
       const fit = sharedFit(S, body);
       const idn = identityOfWallet(S, A, acct);
-      const who = idn === undefined ? { ok: false, words: "Checking this wallet's identity…" }
-        : idn && idn !== "?" ? { ok: true, words: `A wallet of ${idn.handle ? idn.handle : "an identity"}, so it can create the shared wallet. It needn't be a member.` }
-          : { ok: false, words: `Only a wallet in an identity can create a shared wallet. Switch in ${name} to one.` };
+      const who = idn === undefined ? { ok: false, words: tr("Checking this wallet's identity…") }
+        : idn && idn !== "?" ? { ok: true, words: tr`A wallet of ${idn.handle ? idn.handle : "an identity"}, so it can create the shared wallet. It needn't be a member.` }
+          : { ok: false, words: tr`Only a wallet in an identity can create a shared wallet. Switch in ${name} to one.` };
       return {
         fields: h("div.card.sendcard", M.fields, E.fields), ready: !!body && fit.ok, kindWords: "a new shared wallet", refused: fit.refusals,
         notes: [...(M.ok && M.members.length ? ruleWarnings({ n: M.members.length, ...E.r, person: E.person, kind: "shared" }) : []), fit.close ? LATER_RULES : null],
@@ -2251,31 +2252,31 @@ function sharedView(S, A, acct) {
   const can = mayChange(S);
   const changes = ruleChangesRun(opsOf(S));
   const person = recoveryPersonOf(P);
-  const tagsOf = (a) => [names(a) ? h("span.tag.you", /validator/.test(names(a)) ? "This validator" : "Connected") : null, same(a, person) ? h("span.tag", "Recovery person") : null].filter(Boolean);
+  const tagsOf = (a) => [names(a) ? h("span.tag.you", /validator/.test(names(a)) ? tr("This validator") : tr("Connected")) : null, same(a, person) ? h("span.tag", tr("Recovery person")) : null].filter(Boolean);
   const members = P ? P.members.map((m) => h("li.idwrow", h("span.idwaddr", h("span.mono.full", m.address), h("span.mono.part", short(m.address))),
-    h("button.idcopy", { type: "button", "aria-label": `Copy ${m.address}`, title: "Copy the address", onclick: () => copyText(m.address).then((ok) => A.flash(ok ? "Copied." : "Couldn't copy here.", !ok)) }, icon("copy", "")),
+    h("button.idcopy", { type: "button", "aria-label": tr`Copy ${m.address}`, title: tr("Copy the address"), onclick: () => copyText(m.address).then((ok) => A.flash(ok ? tr("Copied.") : tr("Couldn't copy here."), !ok)) }, icon("copy", "")),
     tagsOf(m.address).length ? h("span.idwtags", tagsOf(m.address)) : null)) : [];
   const bal = acct.balance && digits(String(acct.balance.available)) ? acct.balance.available : "0";
   return [
-    h("div.idhead.shhead", { "data-answer": "" }, h("h1.h1", `Shared wallet ${short(id)}`),
-      h("p.idsub", h("button.linkbtn", { type: "button", onclick: () => copyText(id).then((ok) => A.flash(ok ? "Copied." : "Couldn't copy here.", !ok)) }, "Copy its ID"))),
-    h("div.card.idcard.mt16", h("dl.shfacts", h("div", h("dt", "Balance"), h("dd", amount(bal), h("small", ` ${cur}`))),
-      h("div", h("dt", "Members who sign"), h("dd", String(P ? P.members.filter((m) => !same(m.address, person)).length : 0))))),
-    can && byProposal(P) ? h("div.btns.mt20", btn("Propose a payment", { href: `/shared/${id}/propose`, icon: "out" }), btn("Proposals", { href: `/shared/${id}/proposals`, cls: "btn-ghost" }), btn(`Add ${cur}`, { href: `/shared/${id}/fund`, cls: "btn-quiet", icon: "in" })) : null,
-    can && !byProposal(P) ? h("div.btns.mt20", btn(`Send ${cur}`, { href: `/shared/${id}/send`, icon: "out" }), btn(`Add ${cur}`, { href: `/shared/${id}/fund`, cls: "btn-ghost", icon: "in" }), btn("Sign a request", { href: SIGN_PATH, cls: "btn-quiet" })) : null,
-    byProposal(P) ? h("p.small.dim.mt12", "Its spending rule needs approvals over time, so it pays by proposal: a member proposes a payment, the members approve it, and anyone of them sends it once the rule is met.") : null,
+    h("div.idhead.shhead", { "data-answer": "" }, h("h1.h1", tr`Shared wallet ${short(id)}`),
+      h("p.idsub", h("button.linkbtn", { type: "button", onclick: () => copyText(id).then((ok) => A.flash(ok ? tr("Copied.") : tr("Couldn't copy here."), !ok)) }, tr("Copy its ID")))),
+    h("div.card.idcard.mt16", h("dl.shfacts", h("div", h("dt", tr("Balance")), h("dd", amount(bal), h("small", ` ${cur}`))),
+      h("div", h("dt", tr("Members who sign")), h("dd", String(P ? P.members.filter((m) => !same(m.address, person)).length : 0))))),
+    can && byProposal(P) ? h("div.btns.mt20", btn(tr("Propose a payment"), { href: `/shared/${id}/propose`, icon: "out" }), btn(tr("Proposals"), { href: `/shared/${id}/proposals`, cls: "btn-ghost" }), btn(tr`Add ${cur}`, { href: `/shared/${id}/fund`, cls: "btn-quiet", icon: "in" })) : null,
+    can && !byProposal(P) ? h("div.btns.mt20", btn(tr`Send ${cur}`, { href: `/shared/${id}/send`, icon: "out" }), btn(tr`Add ${cur}`, { href: `/shared/${id}/fund`, cls: "btn-ghost", icon: "in" }), btn(tr("Sign a request"), { href: SIGN_PATH, cls: "btn-quiet" })) : null,
+    byProposal(P) ? h("p.small.dim.mt12", tr("Its spending rule needs approvals over time, so it pays by proposal: a member proposes a payment, the members approve it, and anyone of them sends it once the rule is met.")) : null,
     requestsHere(S, id),
-    h("section.section.idsec", h("div.idsechead", h("h2.sechead", "Signing rules"), can ? btn("Change", { href: `/shared/${id}/rules`, cls: "btn-sm btn-ghost" }) : null),
-      h("div.card.idcard", P ? rulesCard(S, P, "shared") : h("p.small.m0", "None."),
+    h("section.section.idsec", h("div.idsechead", h("h2.sechead", tr("Signing rules")), can ? btn(tr("Change"), { href: `/shared/${id}/rules`, cls: "btn-sm btn-ghost" }) : null),
+      h("div.card.idcard", P ? rulesCard(S, P, "shared") : h("p.small.m0", tr("None.")),
         // new rules by proposal (ruleproposal.js), and the proposals of a
         // wallet that pays by co-signing
         (can && P && P.recovery) || (P && changes) ? h("div.btns.mt12",
-          can && P && changes ? btn("Propose new rules", { href: `/shared/${id}/propose-rules`, cls: "btn-sm btn-quiet" }) : null,
-          P && changes && !byProposal(P) ? btn("Proposals", { href: `/shared/${id}/proposals`, cls: "btn-sm btn-quiet" }) : null,
-          can && P && P.recovery ? btn("Start a recovery", { href: `/shared/${id}/recovery`, cls: "btn-sm btn-quiet" }) : null,
-          can && P && P.recovery && proposesPair(S, RECOVERY_OP) ? btn("Propose a recovery", { href: `/shared/${id}/propose-recovery`, cls: "btn-sm btn-quiet" }) : null) : null),
+          can && P && changes ? btn(tr("Propose new rules"), { href: `/shared/${id}/propose-rules`, cls: "btn-sm btn-quiet" }) : null,
+          P && changes && !byProposal(P) ? btn(tr("Proposals"), { href: `/shared/${id}/proposals`, cls: "btn-sm btn-quiet" }) : null,
+          can && P && P.recovery ? btn(tr("Start a recovery"), { href: `/shared/${id}/recovery`, cls: "btn-sm btn-quiet" }) : null,
+          can && P && P.recovery && proposesPair(S, RECOVERY_OP) ? btn(tr("Propose a recovery"), { href: `/shared/${id}/propose-recovery`, cls: "btn-sm btn-quiet" }) : null) : null),
       waitingCard(S, A, acct, "shared", `/shared/${id}/cancel`, proposesPair(S, CANCEL_OP) ? `/shared/${id}/propose-stop` : null)),
-    h("section.section.idsec.shmembers", h("div.idsechead", h("h2.sechead", "Members"), h("span.cap", `${P ? P.members.length : 0} of ${MAX_MEMBERS}`)),
+    h("section.section.idsec.shmembers", h("div.idsechead", h("h2.sechead", tr("Members")), h("span.cap", tr`${P ? P.members.length : 0} of ${MAX_MEMBERS}`)),
       h("div.card.idcard", h("ul.idwlist", members))),
   ];
 }
@@ -2335,8 +2336,8 @@ function sharedScreen(S, A, acct, what) {
 function sharedRulesScreen(S, A, acct, back, proposing = false) {
   const id = lc(acct.account);
   return screen(S, A, {
-    title: "Change the signing rules",
-    lede: `Stricter rules apply at once. Looser ones wait ${waitText(policyDelay(S))}, so the current signers can cancel them.`,
+    title: tr("Change the signing rules"),
+    lede: tr`Stricter rules apply at once. Looser ones wait ${waitText(policyDelay(S))}, so the current signers can cancel them.`,
     back,
     form: (C) => {
       const { f } = C;
@@ -2369,8 +2370,8 @@ function sendScreen(S, A, acct, back) {
   const id = lc(acct.account);
   const cur = curOf(S);
   return screen(S, A, {
-    title: "Send from the shared wallet",
-    lede: "You sign first, then enough members. It can't be undone.",
+    title: tr("Send from the shared wallet"),
+    lede: tr("You sign first, then enough members. It can't be undone."),
     back,
     form: (C) => {
       const { f } = C;
@@ -2397,11 +2398,11 @@ function sendScreen(S, A, acct, back) {
       const an = parsed && parsed.problem ? ["bad", parsed.problem] : units != null && units > bal ? ["bad", `The shared wallet holds ${amount(bal.toString())} ${cur}.`] : null;
       const fields = h("div.card.sendcard",
         h("label.fld", h("span.fl", h("span.flname", "To")), h("span", { class: `inp addr${C.busy ? " locked" : ""}` }, h("input.v.mono", { type: "text", autocomplete: "off", spellcheck: "false", placeholder: "0x…", value: f.to || "", disabled: C.busy, "aria-label": "To", oninput: (e) => { f.to = e.target.value.replace(/\s+/g, ""); C.A.rerender(); } })),
-          tn ? h("div", { class: `fnote ${tn[0]}` }, icon(tn[0] === "bad" ? "alert" : "info", "g"), h("span", tn[1])) : kind === 1 ? h("div.fnote.ok", icon("checkc", "g"), h("span", "A shared wallet.")) : null),
-        h("label.fld", h("span.fl", h("span.flname", "Amount"), h("span", `It holds ${amount(bal.toString())}`)),
-          h("span", { class: `inp${C.busy ? " locked" : ""}` }, h("input.v.big", { type: "text", inputmode: "decimal", autocomplete: "off", placeholder: "0", value: f.amt || "", disabled: C.busy, "aria-label": "Amount", oninput: (e) => { f.amt = e.target.value; C.A.rerender(); } }), h("span.unit", cur)),
+          tn ? h("div", { class: `fnote ${tn[0]}` }, icon(tn[0] === "bad" ? "alert" : "info", "g"), h("span", tn[1])) : kind === 1 ? h("div.fnote.ok", icon("checkc", "g"), h("span", tr("A shared wallet."))) : null),
+        h("label.fld", h("span.fl", h("span.flname", tr("Amount")), h("span", tr`It holds ${amount(bal.toString())}`)),
+          h("span", { class: `inp${C.busy ? " locked" : ""}` }, h("input.v.big", { type: "text", inputmode: "decimal", autocomplete: "off", placeholder: "0", value: f.amt || "", disabled: C.busy, "aria-label": tr("Amount"), oninput: (e) => { f.amt = e.target.value; C.A.rerender(); } }), h("span.unit", cur)),
           an ? h("div.fnote.bad", icon("alert", "g"), h("span", an[1])) : null),
-        h("p.cap.m0", "A transfer can't be undone."));
+        h("p.cap.m0", tr("A transfer can't be undone.")));
       const body = units && kind ? { assetId: lc(asset || ZERO32), amount: units.toString(), recipientKind: kind, recipient: kind === 2 ? addressWord(to) : to, memo: ZERO32 } : null;
       return {
         fields, ready: !!(body && asset && !tn && !an && units > 0n), shared: true, kindWords: "a transfer",
@@ -2418,8 +2419,8 @@ function fundScreen(S, A, acct, back) {
   const id = lc(acct.account);
   const cur = curOf(S);
   return screen(S, A, {
-    title: `Add ${cur} to the shared wallet`,
-    lede: "From your wallet, which also pays the fee. It can't be undone.",
+    title: tr`Add ${cur} to the shared wallet`,
+    lede: tr("From your wallet, which also pays the fee. It can't be undone."),
     back,
     form: (C) => {
       const { f } = C;
@@ -2427,14 +2428,14 @@ function fundScreen(S, A, acct, back) {
       const parsed = String(f.amt || "").trim() ? parseAmount(f.amt) : null;
       const units = parsed && !parsed.problem ? parsed.units : null;
       const fields = h("div.card.sendcard",
-        h("label.fld", h("span.fl", h("span.flname", "Amount")),
-          h("span", { class: `inp${C.busy ? " locked" : ""}` }, h("input.v.big", { type: "text", inputmode: "decimal", autocomplete: "off", placeholder: "0", value: f.amt || "", disabled: C.busy, "aria-label": "Amount", oninput: (e) => { f.amt = e.target.value; C.A.rerender(); } }), h("span.unit", cur)),
+        h("label.fld", h("span.fl", h("span.flname", tr("Amount"))),
+          h("span", { class: `inp${C.busy ? " locked" : ""}` }, h("input.v.big", { type: "text", inputmode: "decimal", autocomplete: "off", placeholder: "0", value: f.amt || "", disabled: C.busy, "aria-label": tr("Amount"), oninput: (e) => { f.amt = e.target.value; C.A.rerender(); } }), h("span.unit", cur)),
           parsed && parsed.problem ? h("div.fnote.bad", icon("alert", "g"), h("span", parsed.problem)) : null),
-        h("p.cap.m0", "A transfer can't be undone."));
+        h("p.cap.m0", tr("A transfer can't be undone.")));
       const body = units ? { assetId: lc(asset || ZERO32), amount: units.toString(), recipientKind: 1, recipient: id, memo: ZERO32 } : null;
       return {
         fields, ready: !!(body && asset && units > 0n), kindWords: "a transfer",
-        who: { ok: true, words: "This wallet pays the amount and the fee." },
+        who: { ok: true, words: tr("This wallet pays the amount and the fee.") },
         spec: () => ({ op: "BALANCE_TRANSFER", principal: null, signer: C.acct, body, cosigners: [], validMs: 3_600_000 }),
       };
     },

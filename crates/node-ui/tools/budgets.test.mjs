@@ -5,6 +5,7 @@
 //   node --test crates/node-ui/tools/budgets.test.mjs
 
 import { test } from "node:test";
+import { runInNewContext } from "node:vm";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -50,9 +51,7 @@ test("one named notice is exempt, while it applies; any other name counts", () =
   assert.equal(budgetProblems("/", 1440, {}, { ...over, first: 134, exempt: notice }).length, 1);
   // an unknown name exempts nothing
   assert.equal(budgetProblems("/", 1440, {}, { ...over, exempt: { other: { first: 13, page: 13, answer: 13 } } }).length, 3);
-  // shots.mjs counts it apart only while data-today is before data-until
-  const shots = readFileSync(join(HERE, "shots.mjs"), "utf8");
-  assert.match(shots, /Number\(x\.getAttribute\("data-today"\)\) < Number\(x\.getAttribute\("data-until"\)\)/);
+  // The browser-side date boundary is exercised by countNotice below.
   const doc = readFileSync(join(HERE, "..", "..", "..", "docs", "ui-words.md"), "utf8");
   assert.match(doc, /switch-notice/, "the exception is written down");
   assert.match(doc, /release-line/, "the second exception is written down");
@@ -85,4 +84,54 @@ test("Network's whole page has 240 words; over them it fails; its answer, first 
   assert.match(budgetProblems("/networks", 1440, {}, { ...ok, page: 234 }).join(), /budget 160/);
   const doc = readFileSync(join(HERE, "..", "..", "..", "docs", "ui-words.md"), "utf8");
   assert.match(doc, /\*\*Network\*\* has 240 words for its whole page/, "the exception is written down");
+});
+
+// Execute the actual browser-side counter with one fictional, visible text node.
+function countNotice(today, until) {
+  const shots = readFileSync(join(HERE, "shots.mjs"), "utf8");
+  const start = shots.indexOf("const WORDS_OF =");
+  const end = shots.indexOf(";", shots.indexOf("})()`", start)) + 1;
+  assert.ok(start >= 0 && end > start);
+  const program = runInNewContext(shots.slice(start, end) + "\nWORDS_OF(100)");
+  const marker = {
+    getAttribute: (name) => ({
+      "data-today": today, "data-until": until, "data-words-exempt": "release-line",
+    })[name] ?? null,
+  };
+  const el = {
+    closest: (selector) => selector === "[data-words-exempt]" ? marker :
+      selector === "[data-answer]" ? el : null,
+  };
+  const main = { querySelector: () => null, querySelectorAll: () => [] };
+  const node = { parentElement: el, nodeValue: "Fictional notice" };
+  const document = {
+    querySelector: () => main,
+    createTreeWalker: () => { let once = false; return { nextNode: () => once ? null : (once = true, node) }; },
+    createRange: () => ({ selectNodeContents() {}, getClientRects: () => [{ top: 0, bottom: 10, width: 20, height: 10 }] }),
+  };
+  return JSON.parse(runInNewContext(program, {
+    document, NodeFilter: { SHOW_TEXT: 4 }, SVGElement: class {},
+    getComputedStyle: () => ({ visibility: "visible", opacity: "1" }),
+    window: { scrollY: 0 },
+  }));
+}
+
+test("notice date markers must both be valid before any words are exempt", () => {
+  for (const [today, until] of [
+    [null, "10"], ["", "10"], ["   ", "10"], ["abc", "10"],
+    ["1.5", "10"], ["-1", "10"], ["0x1", "10"], ["1", null],
+    ["1", ""], ["1", "  "], ["1", "Infinity"], ["1", "9007199254740992"],
+    ["10", "10"], ["11", "10"],
+  ]) {
+    const result = countNotice(today, until);
+    assert.equal(result.page, 2);
+    assert.equal(result.first, 2);
+    assert.equal(result.answer, 2);
+    assert.deepEqual(result.exempt, {}, JSON.stringify([today, until]));
+  }
+  for (const [today, until] of [["0", "10"], ["9", "10"]]) {
+    assert.deepEqual(countNotice(today, until).exempt, {
+      "release-line": { page: 2, first: 2, answer: 2 },
+    });
+  }
 });

@@ -94,11 +94,24 @@ impl Api {
     /// not that validator's; [`ApiError::Bad`] for a file that does not
     /// name an IP address and port.
     pub fn from_data_dir(data: &DataDir) -> Result<Self, ApiError> {
+        Self::from_file(data, false)
+    }
+
+    /// Like [`Api::from_data_dir`] for a loopback-only read. Check the
+    /// address before opening a connection, even for the challenge.
+    pub fn from_loopback(data: &DataDir) -> Result<Self, ApiError> {
+        Self::from_file(data, true)
+    }
+
+    fn from_file(data: &DataDir, loopback_only: bool) -> Result<Self, ApiError> {
         let path = data.api_file();
         let text =
             std::fs::read_to_string(&path).map_err(|_| ApiError::NotRunning(format!("no {}", path.display())))?;
         let f: ApiFile = serde_json::from_str(&text).map_err(|e| ApiError::Bad(format!("{}: {e}", path.display())))?;
         let api = Api::new(&f.url, &f.token)?;
+        if loopback_only && !api.addr.ip().is_loopback() {
+            return Err(ApiError::Bad("this read requires a loopback address".into()));
+        }
         api.check_identity()?;
         Ok(api)
     }

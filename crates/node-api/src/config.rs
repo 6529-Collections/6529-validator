@@ -79,8 +79,8 @@ pub struct Config {
     /// `[privacy]`: read and ignored, never written (D161).
     #[serde(default, skip_serializing)]
     pub privacy: PrivacySection,
-    /// `[compare]`.
-    #[serde(default)]
+    /// Ignore legacy settings. Write an explicit opt-out for older clients.
+    #[serde(default, deserialize_with = "old_compare", serialize_with = "save_compare_off")]
     pub compare: CompareSection,
     /// `[location]`.
     #[serde(default)]
@@ -363,8 +363,7 @@ pub struct TorSection {
     /// Remote Ethereum servers through Tor. Default: as `enabled`.
     #[serde(default)]
     pub ethereum: Option<bool>,
-    /// Arweave and the opt-in 6529.io reads through Tor. Default: as
-    /// `enabled`.
+    /// Route remote downloads through Tor. Defaults to `enabled`.
     #[serde(default)]
     pub fetches: Option<bool>,
     /// Bridge lines, where Tor is blocked. Set, they take precedence: Tor
@@ -708,30 +707,31 @@ pub struct PrivacySection {
     pub publish_delay: Option<bool>,
 }
 
-/// `[compare]` (P53 §12). Optional (D120).
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
+/// Older files may list these settings. None of them starts a comparison.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
 pub struct CompareSection {
-    /// Compare with 6529.io's dated uploads after voting.
-    #[serde(default = "true_default")]
+    /// Ignored.
     pub enabled: bool,
-    /// Arweave gateways (`https://` only). Empty: the compare crate's list.
-    #[serde(default)]
+    /// Ignored.
     pub gateways: Vec<String>,
-    /// Also read 6529.io's API (listings, totals, rules), through Tor by
-    /// default. Off by default (P53 §12.2).
-    #[serde(default)]
+    /// Ignored.
     pub api_opt_in: bool,
+}
+
+fn old_compare<'de, D: serde::Deserializer<'de>>(d: D) -> Result<CompareSection, D::Error> {
+    CompareSection::deserialize(d)?;
+    Ok(CompareSection::default())
+}
+
+// Version 0.31.18 would fetch published results if the section were missing.
+// Saving a setting and then rolling back must not turn a fetch back on.
+fn save_compare_off<S: serde::Serializer>(_: &CompareSection, s: S) -> Result<S::Ok, S::Error> {
+    CompareSection::default().serialize(s)
 }
 
 fn true_default() -> bool {
     true
-}
-
-impl Default for CompareSection {
-    fn default() -> Self {
-        CompareSection { enabled: true, gateways: vec![], api_opt_in: false }
-    }
 }
 
 /// `[location]` (P53 §15.3, D124, D126, D127, D159). Nothing here is
@@ -744,7 +744,7 @@ pub struct LocationSection {
     /// (the IP never leaves the machine). Default on.
     #[serde(default)]
     pub detect: Option<bool>,
-    /// A correction of the detected country (ISO 3166-1 alpha-2).
+    /// An ISO 3166-1 alpha-2 country, or SPACE for hardware in space.
     #[serde(default)]
     pub country: Option<String>,
     /// A correction of the detected state (ISO 3166-2, D127 countries).
@@ -1102,6 +1102,15 @@ pub struct ChainApiSection {
 pub const CHAIN_API_LISTEN: &str = "127.0.0.1:6531";
 
 impl ChainApiSection {
+    /// Warn before starting API mode or serving a frozen snapshot outside loopback.
+    pub fn listen_warning(listen: std::net::SocketAddr) -> Option<String> {
+        (!listen.ip().is_loopback()).then(|| {
+            "chain.api.listen allows connections from other computers without authentication or TLS. \
+             Use a loopback address or restrict access to a trusted gateway on a private network."
+                .into()
+        })
+    }
+
     /// The address to listen on.
     ///
     /// # Errors
@@ -1252,7 +1261,8 @@ pub struct DevnetSection {
     /// milliseconds of the devnet's clock (rc.25): the replay serves no
     /// cycle whose B_N + 1 is stamped at or after it, so the node can't
     /// compute those days. That is the end result a mainnet build reaches
-    /// past its own horizon (`eth::scan::MAINNET_HORIZON`), not mainnet's
+    /// past the horizon in force (the 6529 chain's ethKnownUntil, else
+    /// `eth::scan::MAINNET_HORIZON`), not mainnet's
     /// exact wait: there the light client stops first and the day waits for
     /// finality; here it waits for the source. Absent, none. Honoured only
     /// on a devnet whose NETWORK_ID is not mainnet's.
@@ -1399,6 +1409,22 @@ impl ServerSpec {
         h.rsplit_once(':').map_or(h, |(host, _)| host).to_string()
     }
 
+    /// Warn on an unencrypted connection beyond this machine, including
+    /// a server on the LAN. Never include a server name or address.
+    pub fn transport_warning(&self) -> Option<&'static str> {
+        if !self.url.starts_with("http://") {
+            return None;
+        }
+        let host = self.host();
+        let host = host.trim_end_matches('.');
+        if host.eq_ignore_ascii_case("localhost")
+            || host.parse::<std::net::IpAddr>().is_ok_and(|ip| ip.to_canonical().is_loopback())
+        {
+            return None;
+        }
+        Some("A remote Ethereum server uses HTTP. Use HTTPS to protect requests and API keys in transit.")
+    }
+
     /// Parses one `name=url` or `url` entry.
     ///
     /// # Errors
@@ -1415,7 +1441,7 @@ impl ServerSpec {
             .find_map(|p| url.strip_prefix(p))
             .is_some_and(|rest| !rest.is_empty() && !rest.starts_with('/'));
         if !host_ok {
-            return Err(format!("{entry:?} is not an http:// or https:// URL with a host"));
+            return Err("expected an HTTP or HTTPS server URL with a host".into());
         }
         let mut s = ServerSpec { name, url };
         if s.name.is_empty() {
@@ -1510,7 +1536,7 @@ pub struct Validated {
     pub tor: bool,
     /// Remote Ethereum servers through Tor.
     pub tor_ethereum: bool,
-    /// Arweave and 6529.io through Tor.
+    /// Remote downloads through Tor.
     pub tor_fetches: bool,
     /// The peer identity's lifetime.
     pub identity: IdentityChoice,
@@ -1702,18 +1728,18 @@ impl Config {
         if tor {
             match (tor_ethereum, tor_fetches) {
                 (false, false) => warnings.push(
-                    "tor.ethereum and tor.fetches are off: Ethereum servers, Arweave gateways, IPFS gateways and \
-                     6529.io see this machine's IP address; only peers go through Tor"
+                    "tor.ethereum and tor.fetches are off. Ethereum servers, IPFS gateways and release servers see \
+                     this machine's IP address. Only peers go through Tor."
                         .into(),
                 ),
                 (false, true) => warnings.push(
-                    "tor.ethereum is off: Ethereum servers see this machine's IP address; peers, Arweave, IPFS \
-                     gateways and 6529.io still go through Tor"
+                    "tor.ethereum is off. Ethereum servers see this machine's IP address. Peers, IPFS gateways and \
+                     release servers still go through Tor."
                         .into(),
                 ),
                 (true, false) => warnings.push(
-                    "tor.fetches is off: Arweave gateways, IPFS gateways and 6529.io see this machine's IP \
-                     address; peers and Ethereum servers still go through Tor"
+                    "tor.fetches is off. IPFS gateways and release servers see this machine's IP address. Peers and \
+                     Ethereum servers still go through Tor."
                         .into(),
                 ),
                 (true, true) => {}
@@ -1754,12 +1780,18 @@ impl Config {
         let beacon = list(&self.ethereum.beacon, ServerRole::Beacon, &mut errs, "beacon");
         let archive = list(&self.ethereum.archive, ServerRole::Archive, &mut errs, "archive");
         let logs = list(&self.ethereum.history.logs, ServerRole::Logs, &mut errs, "history.logs");
+        let mut transport =
+            execution.iter().chain(&beacon).chain(&archive).chain(&logs).find_map(ServerSpec::transport_warning);
         if let Some(own) = &self.ethereum.own_node {
             for (what, u) in [("execution", &own.execution), ("beacon", &own.beacon)] {
-                if let Err(e) = ServerSpec::parse(u) {
-                    errs.push(format!("ethereum.own_node.{what}: {e}"));
+                match ServerSpec::parse(u) {
+                    Ok(s) => transport = transport.or_else(|| s.transport_warning()),
+                    Err(e) => errs.push(format!("ethereum.own_node.{what}: {e}")),
                 }
             }
+        }
+        if let Some(warning) = transport {
+            warnings.push(warning.into());
         }
         if tor_ethereum {
             // A local name is never looked up with Tor on (the route refuses
@@ -1816,19 +1848,17 @@ impl Config {
             }
         }
         if let Some(api) = self.chain.api.as_ref() {
-            if let (true, Err(e)) = (api.enabled, api.listen_addr()) {
-                errs.push(e);
+            if api.enabled {
+                match api.listen_addr() {
+                    Ok(listen) => warnings.extend(ChainApiSection::listen_warning(listen)),
+                    Err(e) => errs.push(e),
+                }
             }
             if let Err(e) = api.trusted_proxy_addrs() {
                 errs.push(e);
             }
             if api.devnet_beside_keys && self.network != NetworkChoice::Devnet {
                 errs.push("chain.api.devnet_beside_keys: a devnet's switch; on this network API mode never runs beside a validator key".into());
-            }
-        }
-        for g in &self.compare.gateways {
-            if !g.starts_with("https://") {
-                errs.push(format!("compare.gateways: {g:?} is not https://"));
             }
         }
         for g in &self.content.gateways {
@@ -1863,8 +1893,8 @@ impl Config {
             errs.push(format!("location.infrastructure: one of {}", INFRASTRUCTURE.join(", ")));
         }
         if let Some(c) = &self.location.country {
-            if protocol::messages::Country::new(c).is_none() {
-                errs.push(format!("location.country {c:?}: an ISO 3166-1 alpha-2 code"));
+            if c != "SPACE" && protocol::messages::Country::new(c).is_none() {
+                errs.push(format!("location.country {c:?}: an ISO 3166-1 alpha-2 code or SPACE"));
             }
         }
         if self.dual_run.python && self.dual_run.reference_dir.is_none() {
@@ -2107,6 +2137,39 @@ devnet_beside_keys = true
         )
         .unwrap();
         assert!(switch.validate().unwrap_err().contains("devnet_beside_keys"), "refused on mainnet");
+    }
+
+    #[test]
+    fn api_mode_warns_only_for_enabled_non_loopback_listeners() {
+        let mut config = Config::parse("[chain.api]\nenabled = true\n").unwrap();
+        for (listen, expected) in [
+            (None, false),
+            (Some("127.0.0.2:6531"), false),
+            (Some("[::1]:6531"), false),
+            (Some("0.0.0.0:6531"), true),
+            (Some("[::]:6531"), true),
+            (Some("192.0.2.10:6531"), true),
+            (Some("[2001:db8::10]:6531"), true),
+        ] {
+            config.chain.api.as_mut().unwrap().listen = listen.map(str::to_string);
+            let warnings = config.validate().unwrap().warnings;
+            let mut api = warnings.iter().filter(|w| w.starts_with("chain.api.listen"));
+            let warning = api.next();
+            assert_eq!(warning.is_some(), expected, "{listen:?}");
+            assert!(api.next().is_none());
+            if let Some(text) = warning {
+                assert!(text.contains("without authentication or TLS"));
+                assert!(!text.contains(listen.unwrap()));
+            }
+        }
+    }
+
+    #[test]
+    fn frozen_snapshot_checks_its_listener_even_when_api_mode_is_off() {
+        let config = Config::parse("[chain.api]\nenabled = false\nlisten = \"192.0.2.10:6531\"\n").unwrap();
+        assert!(config.validate().unwrap().warnings.iter().all(|w| !w.starts_with("chain.api.listen")));
+        let listen = config.chain.api.unwrap().listen_addr().unwrap();
+        assert!(ChainApiSection::listen_warning(listen).is_some());
     }
 
     /// The frozen snapshot (`validator run --api-frozen-snapshot`): a
@@ -2561,12 +2624,12 @@ devnet_beside_keys = true
         };
         assert!(warned("[tor]\nethereum = false", "tor.ethereum is off"));
         assert!(warned("[tor]\nfetches = false", "tor.fetches is off"));
-        assert!(warned("[tor]\nethereum = false\nfetches = false", "only peers go through Tor"));
+        assert!(warned("[tor]\nethereum = false\nfetches = false", "Only peers go through Tor"));
         // the IPFS gateways identities' documents come from, in each
         for toml in ["[tor]\nfetches = false", "[tor]\nethereum = false\nfetches = false"] {
-            assert!(warned(toml, "IPFS gateways and 6529.io see"), "{toml}");
+            assert!(warned(toml, "IPFS gateways and release servers see"), "{toml}");
         }
-        assert!(warned("[tor]\nethereum = false", "IPFS gateways and 6529.io still go through Tor"));
+        assert!(warned("[tor]\nethereum = false", "IPFS gateways and release servers still go through Tor"));
         let v = Config::parse("").unwrap().validate().unwrap();
         assert!(v.warnings.iter().all(|w| !w.contains("tor.")), "{:?}", v.warnings);
         let rack = Config::parse("mode = \"rack\"").unwrap().validate().unwrap();
@@ -2645,6 +2708,51 @@ devnet_beside_keys = true
         .unwrap()
         .validate()
         .is_ok());
+    }
+
+    #[test]
+    fn ethereum_transport_warns_once_without_server_details() {
+        let warning = "A remote Ethereum server uses HTTP. Use HTTPS to protect requests and API keys in transit.";
+        let baseline = Config::parse("").unwrap().validate().unwrap().warnings;
+        assert!(!baseline.iter().any(|w| w == warning));
+        let remote = "fixture=http://rpc.example.invalid:8545/path-marker?tag=query-marker";
+        for role in ["execution", "beacon", "archive", "history.logs"] {
+            let text = format!("[ethereum]\n{role} = [\"{remote}\", \"http://192.0.2.7\"]");
+            let mut actual = Config::parse(&text).unwrap().validate().unwrap().warnings;
+            assert_eq!(actual.iter().filter(|w| *w == warning).count(), 1);
+            actual.retain(|w| w != warning);
+            assert_eq!(actual, baseline);
+        }
+        for (execution, beacon) in [(remote, "http://[::1]"), ("http://localhost", remote)] {
+            let text = format!("[ethereum.own_node]\nexecution = \"{execution}\"\nbeacon = \"{beacon}\"");
+            let actual = Config::parse(&text).unwrap().validate().unwrap().warnings;
+            assert_eq!(actual.iter().filter(|w| *w == warning).count(), 1);
+        }
+    }
+
+    #[test]
+    fn ethereum_transport_preserves_local_clients_and_https() {
+        for endpoint in [
+            "http://localhost:8545",
+            "http://LOCALHOST.",
+            "http://127.0.0.2",
+            "http://[::1]:5052",
+            "http://[::ffff:127.0.0.1]",
+            "https://rpc.example.invalid",
+        ] {
+            assert_eq!(ServerSpec::parse(endpoint).unwrap().transport_warning(), None);
+        }
+        for endpoint in ["http://10.0.0.2", "http://[2001:db8::1]", "http://localhost.example.invalid"] {
+            assert!(ServerSpec::parse(endpoint).unwrap().transport_warning().is_some());
+        }
+    }
+
+    #[test]
+    fn malformed_ethereum_server_error_omits_input() {
+        for entry in ["fixture=https:///marker?tag=check", "ftp://node.invalid/marker?tag=check"] {
+            let error = ServerSpec::parse_list(&[entry.into()]).unwrap_err();
+            assert_eq!(error, "expected an HTTP or HTTPS server URL with a host");
+        }
     }
 
     #[test]
@@ -2821,6 +2929,44 @@ devnet_beside_keys = true
             let text = format!("{CONFIG_HEADER}{}", c.to_toml());
             assert_eq!(Config::parse(&text).unwrap(), c);
         }
+    }
+
+    #[test]
+    fn old_comparison_settings_load_without_enabling_a_fetch() {
+        for enabled in ["true", "false"] {
+            let text =
+                format!("[compare]\nenabled = {enabled}\ngateways = ['https://gateway.example']\napi_opt_in = true\n");
+            let c = Config::parse(&text).unwrap();
+            assert!(c.validate().is_ok());
+            assert_eq!(c.compare, CompareSection::default());
+            assert!(!c.compare.enabled && !c.compare.api_opt_in && c.compare.gateways.is_empty());
+            assert!(!c.to_toml().contains("gateway.example"));
+            assert_eq!(Config::parse(&c.to_toml()).unwrap(), c);
+        }
+        for bad in ["enable = true", "enabled = 1", "gateways = [false]", "api_opt_in = 'true'"] {
+            assert!(Config::parse(&format!("[compare]\n{bad}")).is_err());
+        }
+    }
+
+    #[test]
+    fn saving_settings_keeps_external_reads_off_after_rollback() {
+        // Read the raw TOML as an older client would, without old_compare.
+        let check = |c: &Config| {
+            let saved: toml::Value = toml::from_str(&c.to_toml()).unwrap();
+            assert_eq!(saved["compare"]["enabled"].as_bool(), Some(false));
+            assert_eq!(saved["compare"]["api_opt_in"].as_bool(), Some(false));
+            assert!(saved["compare"]["gateways"].as_array().unwrap().is_empty());
+        };
+        for mode in [Mode::Home, Mode::Rack] {
+            let mut c = Config::defaults(mode);
+            check(&c);
+            c.compare.enabled = true;
+            c.compare.api_opt_in = true;
+            c.compare.gateways.push("https://gateway.example".into());
+            check(&c);
+        }
+        check(&Config::parse("[compare]\nenabled = false").unwrap());
+        check(&Config::parse("[compare]\nenabled = true\napi_opt_in = true").unwrap());
     }
 
     /// D161: a `config.toml` that Settings wrote before rc.6 can name

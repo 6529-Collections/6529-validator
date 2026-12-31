@@ -26,7 +26,7 @@
 //!   closes it, kept in `<data>/update/`[`whats_new::FILE`].
 
 use crate::update::Save;
-use compare::fetch::{FetchError, Fetcher, Method, Request, GENERIC_USER_AGENT};
+use compare::transport::{FetchError, Fetcher, Method, Request, GENERIC_USER_AGENT};
 use node_api::status::{
     ReleaseNotesView, ReleasesView, NOTES_FAILED, NOTES_HELD, NOTES_NONE, NOTES_OFF, NOTES_WAITING,
 };

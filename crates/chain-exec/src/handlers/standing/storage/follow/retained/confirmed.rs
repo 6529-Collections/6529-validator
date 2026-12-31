@@ -86,7 +86,7 @@ fn consecutive(at: &Position) -> bool {
         && block.root != ZERO32
         && block.root != parent.root
         && block.time_ms > parent.time_ms
-        && block.rule_version == 19
+        && chain_tx::rules::joint_version(block.rule_version) == 19
 }
 
 impl Confirmed<'_> {

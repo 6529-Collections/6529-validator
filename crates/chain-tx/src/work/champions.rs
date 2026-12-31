@@ -138,6 +138,10 @@ pub const PASS_UNIT: u64 = 3 * PRESENT + CAP_READS + CHECKS_COMPUTE;
 /// shared record, written once a block.
 pub const PASS_RECORDS: u64 = 1;
 
+/// Queue 3 checks the freeze interval and any held head, its position,
+/// timer and lift marker. The daily champion pass has its own allowance.
+pub const FREEZE_LAPSE: u64 = 26_100;
+
 /// The Champion record's bytes: its 34-byte key, its 121-byte value and
 /// 64, 219.
 pub const CHAMPION_BYTES: u64 = 219;
@@ -169,7 +173,7 @@ pub const RELEASE_BYTES: u64 = 118;
 pub const SERVICE_BYTES: u64 = 34 + 4 + 32 + 32 + 8 + 8 + 2 + 64;
 
 fn service_history(rules: &Rules) -> bool {
-    matches!(rules.version, 19 | 20) && crate::champion_lifecycle::registration(rules)
+    matches!(rules.joint_version(), 19 | 20) && crate::champion_lifecycle::registration(rules)
 }
 
 /// The term key's grant's reads (rule version 18): the champion's
@@ -422,15 +426,15 @@ mod tests {
         });
         let sig = SigEntry { role: crate::header::ROLE_SIGNER, key_type: 1, sig: vec![0; 65], proof: vec![] };
         let mut r = Rules::v1(crate::ids::NETWORK_ID_CHAIN_1);
-        for version in 1..=20 {
+        for version in 1..=crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION {
             r.version = version;
             r.define(crate::versions::definition(version).unwrap());
             if let Some(params) = crate::versions::entry_params(version) {
                 r.apply_params(&params).unwrap();
             }
-            if version == 20 {
+            if version == crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION {
                 r.currency_asset = crate::ids::asset_6529();
-                r.min_tx_rule_version = 20;
+                r.min_tx_rule_version = crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
             }
             if version < 17 {
                 assert!(!amendments(&r));
@@ -538,7 +542,7 @@ mod tests {
 
     #[test]
     fn joint_list_pays_once_for_the_cold_draw() {
-        for version in [19, 20] {
+        for version in [19, crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
             let mut rules = Rules::v1(crate::ids::NETWORK_ID_CHAIN_1);
             for n in 1..=version {
                 rules.version = n;
@@ -548,10 +552,10 @@ mod tests {
                 }
             }
             let op = Op::ChampionList(Box::default());
-            if version == 20 {
+            if version == crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION {
                 rules.currency_asset = crate::ids::asset_6529();
                 rules.issuance_start_day = 20_810;
-                rules.min_tx_rule_version = 20;
+                rules.min_tx_rule_version = crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
             }
             assert!(rules.joint_19(), "rule {version}");
             assert_eq!(list_endorsements(&rules), Some(1_775_376));

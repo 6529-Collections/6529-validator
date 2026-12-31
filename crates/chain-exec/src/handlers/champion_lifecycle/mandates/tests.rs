@@ -292,7 +292,7 @@ fn the_approved_scope_binds_each_limit_and_requires_a_fresh_report() {
 fn the_largest_scope_fits_one_canonical_app_record() {
     use chain_tx::rules::Rules;
     let mut rules = Rules::v1(NETWORK_ID_CHAIN_1);
-    for version in 19..=20 {
+    for version in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
         rules.version = version;
         rules.define(chain_tx::versions::definition(version).unwrap());
         assert!(!rules.runs(MANDATE, 1));

@@ -1,3 +1,4 @@
+import { tr } from "./language.js";
 // Transactions (29 Nov 2026): every transaction this page can make on the
 // 6529 chain, grouped by what it changes, each with one line that says
 // what it does and who signs. By design, the chain has explicit
@@ -59,25 +60,25 @@ export function groups(cur, has = anyScreen, o = {}) {
   const left = !!o.v7 && o.left != null && o.left > 0n;
   const id = (screen, glyph, name, line, when = !none, route = screen) => (when && has(screen) ? { route, glyph, name, line, open: true } : null);
   return [
-    { key: "money", label: "Money", entries: [
-      { route: SEND_PATH, glyph: "out", name: `Send ${cur}`, line: "To another address. Your wallet signs, and it can't be undone.", open: sendOpen(), why: `Sending ${cur} opens with the next update.` },
+    { key: "money", label: tr("Money"), entries: [
+      { route: SEND_PATH, glyph: "out", name: `Send ${cur}`, line: tr("To another address. Your wallet signs, and it can't be undone."), open: sendOpen(), why: tr`Sending ${cur} opens with the next update.` },
       ...batchEntries(has, o.ops),
       ...escrowEntries(has, o.ops),
       ...heldEntries(has, o.ops, o.held),
       ...sponsorEntries(has, o.ops),
     ] },
-    { key: "identity", label: "Identity", entries: [
-      id("/identity/create", "plus", "Create an identity", "This validator's wallet signs and becomes the identity's first wallet.", none),
-      id("/identity/handle", "person", "Claim or change a handle", "Names the identity. A wallet in the identity signs."),
-      id("/identity/wallets/add", "wallet", "Join an identity", "Two wallets sign: this validator's and one already in the identity.", none),
-      id("/identity/wallets/add", "wallet", "Add a wallet", "Two wallets sign: one already in the identity, and the new one."),
-      id("/identity/wallets/remove", "x", "Leave the identity", "A wallet leaves its identity. Only that wallet signs. Choose the wallet on Identity.", !none, "/identity"),
-      id("/identity/delegations/add", "key", "Add a delegation", "Lets another address act for your wallets, such as minting. A wallet in the identity signs."),
-      id("/identity/delegations/revoke", "stop", "Revoke a delegation", "Ends a delegation. A wallet in the identity signs. Choose the delegation on Identity.", !none, "/identity"),
-      id("/identity/fund", "in", `Add ${cur} to the identity`, "From a wallet to the identity's balance, which pays its fees. That wallet signs.", !none && !o.v7),
-      id("/identity/move", "in", "Move to a wallet", "Moves what's left in the identity to one of its wallets. A wallet in the identity signs.", left),
-      id("/identity/rate", "sparkle", "Give REP or NIC", "Rates another identity. A wallet in yours signs."),
-      id("/identity/profile", "cert", "Edit identity", "Changes your identity. A wallet in the identity signs."),
+    { key: "identity", label: tr("Identity"), entries: [
+      id("/identity/create", "plus", tr("Create an identity"), tr("This validator's wallet signs and becomes the identity's first wallet."), none),
+      id("/identity/handle", "person", tr("Claim or change a handle"), tr("Names the identity. A wallet in the identity signs.")),
+      id("/identity/wallets/add", "wallet", tr("Join an identity"), tr("Two wallets sign: this validator's and one already in the identity."), none),
+      id("/identity/wallets/add", "wallet", tr("Add a wallet"), tr("Two wallets sign: one already in the identity, and the new one.")),
+      id("/identity/wallets/remove", "x", tr("Leave the identity"), tr("A wallet leaves its identity. Only that wallet signs. Choose the wallet on Identity."), !none, "/identity"),
+      id("/identity/delegations/add", "key", tr("Add a delegation"), tr("Lets another address act for your wallets, such as minting. A wallet in the identity signs.")),
+      id("/identity/delegations/revoke", "stop", tr("Revoke a delegation"), tr("Ends a delegation. A wallet in the identity signs. Choose the delegation on Identity."), !none, "/identity"),
+      id("/identity/fund", "in", tr`Add ${cur} to the identity`, tr("From a wallet to the identity's balance, which pays its fees. That wallet signs."), !none && !o.v7),
+      id("/identity/move", "in", tr("Move to a wallet"), tr("Moves what's left in the identity to one of its wallets. A wallet in the identity signs."), left),
+      id("/identity/rate", "sparkle", tr("Give REP or NIC"), tr("Rates another identity. A wallet in yours signs.")),
+      id("/identity/profile", "cert", tr("Edit identity"), tr("Changes your identity. A wallet in the identity signs.")),
     ].filter(Boolean) },
   ].filter(Boolean);
 }
@@ -215,7 +216,7 @@ export function readsState(S, families = FAMILIES) {
 // One entry: a link to its screen, or, for Send while sending isn't open,
 // a quiet line that says when it opens.
 function entry(e, S) {
-  const inner = [h("span.txp-i", icon(e.glyph, "")), h("span.txp-m", h("b", e.name), h("span.sub", e.open ? e.line : e.why))];
+  const inner = [h("span.txp-i", icon(e.glyph, "")), h("span.txp-m", h("b", tr(e.name)), h("span.sub", e.open ? tr(e.line) : e.why))];
   if (!e.open) return h("li", h("div.txp-row.off", { "aria-disabled": "true" }, inner, h("span.chevgap")));
   // a screen that starts empty, its family's `start`, or a new Add a
   // delegation: no unsigned choice from an earlier visit
@@ -239,7 +240,7 @@ function groupList(g, S, A) {
   const rest = g.entries.length - GROUP_SHOWN;
   const toggle = () => { if (!S) return; (S.txpOpen || (S.txpOpen = {}))[g.key] = !open; if (A && typeof A.rerender === "function") A.rerender(); };
   const rows = g.entries.map((e, i) => { const li = entry(e, S); if (many && !open && i >= GROUP_SHOWN) li.setAttribute("hidden", ""); return li; });
-  const more = many ? h("li", h("button.txp-more", { type: "button", "aria-expanded": open ? "true" : "false", "aria-controls": `txp-list-${g.key}`, "aria-label": open ? `Fewer in ${g.label}` : `${rest} more in ${g.label}`, onclick: toggle }, open ? "Fewer" : "More")) : null;
+  const more = many ? h("li", h("button.txp-more", { type: "button", "aria-expanded": open ? "true" : "false", "aria-controls": `txp-list-${g.key}`, "aria-label": open ? tr`Fewer in ${g.label}` : tr`${rest} more in ${g.label}`, onclick: toggle }, open ? tr("Fewer") : tr("More"))) : null;
   return h("ul.card.txp-list", { id: `txp-list-${g.key}` }, rows, more);
 }
 
@@ -247,8 +248,8 @@ function groupList(g, S, A) {
 // says it once.
 function chainNote(S) {
   const c = S.chain;
-  const words = c === null ? "This release of the validator doesn't run the 6529 chain."
-    : c && (c.state === "off" || c.state === "stopped") ? "The 6529 chain isn't running on this computer now."
+  const words = c === null ? tr("This release of the validator doesn't run the 6529 chain.")
+    : c && (c.state === "off" || c.state === "stopped") ? tr("The 6529 chain isn't running on this computer now.")
       : null;
   return words ? h("p.cap.txp-note", icon("info", "g"), h("span", words)) : null;
 }
@@ -275,12 +276,12 @@ export const NOTHING_WAITS = "Nothing waits for you.";
 // state this release doesn't know has no chip.
 export function stateChip(item) {
   const k = item && item.rec && item.rec.state && item.rec.state.key;
-  if (k === "waiting_for_block" || (k === "lost" && item.own === "out")) return { cls: "sent", words: "Sent. Confirming…" };
-  if (k === "in_block") return { cls: "block", words: "In a block" };
-  if (k === "final") return { cls: "final", words: "Final" };
-  if (k === "failed") return { cls: "failed", words: "Failed" };
-  if (k === "refused" || k === "expired" || k === "replaced") return { cls: "not", words: "Not sent" };
-  if (k === "lost") return { cls: "not", words: "Not on the chain" };
+  if (k === "waiting_for_block" || (k === "lost" && item.own === "out")) return { cls: "sent", words: tr("Sent. Confirming…") };
+  if (k === "in_block") return { cls: "block", words: tr("In a block") };
+  if (k === "final") return { cls: "final", words: tr("Final") };
+  if (k === "failed") return { cls: "failed", words: tr("Failed") };
+  if (k === "refused" || k === "expired" || k === "replaced") return { cls: "not", words: tr("Not sent") };
+  if (k === "lost") return { cls: "not", words: tr("Not on the chain") };
   return null;
 }
 // A waiting item that waits for a date: one that says so (`tone: "wait"`),
@@ -330,7 +331,7 @@ export function transactionsTop(S, o = {}) {
   const known = o.known !== undefined ? o.known : readsAnswered(S, families);
   const recent = o.recent !== undefined ? o.recent : recentOf(S);
   const rows = Array.isArray(recent) ? newestFirst(recent) : [];
-  if (!items.length && !rows.length) return known && Array.isArray(recent) ? h("div.txp-top", h("p.txp-none", NOTHING_WAITS)) : null;
+  if (!items.length && !rows.length) return known && Array.isArray(recent) ? h("div.txp-top", h("p.txp-none", tr(NOTHING_WAITS))) : null;
   const ctx = o.ctx || ctxOf(S);
   const chip = (it) => {
     const inner = [h("b", String(it.count)), ` ${it.words} `, h("span.arr", { "aria-hidden": "true" }, "›")];
@@ -342,9 +343,9 @@ export function transactionsTop(S, o = {}) {
     return h("li", h("span", h("span.txp-what", partsNodes(x.rec.words, ctx)), when ? h("span.txp-when", when) : null), st ? h(`span.txp-state.${st.cls}`, st.words) : null);
   };
   return h("div.txp-top",
-    items.length ? h("section", { "aria-labelledby": "txp-waiting" }, h("h2.label", { id: "txp-waiting" }, "Waiting for you"), h("ul.txp-chips", items.map(chip))) : null,
-    rows.length ? h("section", { "aria-labelledby": "txp-recent" }, h("h2.label", { id: "txp-recent" }, "Recent"),
-      h("div.card.txp-recent", h("ul", rows.map(row)), h("a.txp-all", { href: HISTORY.HISTORY_PATH, "data-nav": "" }, "All your transactions ›"))) : null);
+    items.length ? h("section", { "aria-labelledby": "txp-waiting" }, h("h2.label", { id: "txp-waiting" }, tr("Waiting for you")), h("ul.txp-chips", items.map(chip))) : null,
+    rows.length ? h("section", { "aria-labelledby": "txp-recent" }, h("h2.label", { id: "txp-recent" }, tr("Recent")),
+      h("div.card.txp-recent", h("ul", rows.map(row)), h("a.txp-all", { href: HISTORY.HISTORY_PATH, "data-nav": "" }, tr("All your transactions ›")))) : null);
 }
 
 // `has`: as groups()'s; `families`: txfamilies.js FAMILIES.
@@ -364,16 +365,16 @@ export function standingUnit(chain, listing) {
 
 export function paymentBudget(rate, places, days) {
   if (![rate, places, days].every((v) => typeof v === "string" && v.length <= 40))
-    return { problem: "Check the figures." };
+    return { problem: tr("Check the figures.") };
   const value = parseAmount(rate);
   if (value.problem) return { problem: value.problem };
   if (!/^[1-9]\d?$/.test(places) || Number(places) > 64)
-    return { problem: "Enter 1 to 64 places." };
+    return { problem: tr("Enter 1 to 64 places.") };
   if (!/^[1-9]\d{0,9}$/.test(days) || Number(days) < 7 || Number(days) > 4294967256)
-    return { problem: "Enter at least 7 whole days within the calendar." };
+    return { problem: tr("Enter at least 7 whole days within the calendar.") };
   const daily = value.units * BigInt(places);
   const total = daily * BigInt(days);
-  if (total > 21n * 10n ** 27n) return { problem: "That deposit exceeds the payment limit." };
+  if (total > 21n * 10n ** 27n) return { problem: tr("That deposit exceeds the payment limit.") };
   return { daily, total };
 }
 
@@ -395,11 +396,11 @@ function standingPlan(S, listing) {
   }));
   update();
   return h("section.card.payplan", h("details", { ontoggle: (e) => { plan.open = e.target.open; }, open: plan.open },
-    h("summary", "Plan a standing payment"),
-    h("p", "Set a daily budget for eligible participants. This calculator signs nothing and leaves out fees."),
+    h("summary", tr("Plan a standing payment")),
+    h("p", tr("Set a daily budget for eligible participants. This calculator signs nothing and leaves out fees.")),
     h("div.payfields", input("rate", "Rate per place in " + unit), input("places", "Places (1 to 64)"), input("days", "Days (at least 7)")),
     answer,
-    h("p", "Opening a payment needs a wallet linked to an identity. You can't open one here.")));
+    h("p", tr("Opening a payment needs a wallet linked to an identity. You can't open one here."))));
 }
 
 export function transactionsPage(S, A, has = anyScreen, families = FAMILIES) {
@@ -407,11 +408,11 @@ export function transactionsPage(S, A, has = anyScreen, families = FAMILIES) {
   const o = { identity: identityOf(S), v7: identityHolds(S), left: leftInIdentity(S), ops: A ? opsOf(S, A) : null, held: heldRule(S.chain) };
   const cur = curOf(S);
   const head = h("div.txp-head", { "data-answer": "" },
-    h("h1.display", "Transactions"),
-    h("p.lede", `You sign each in your wallet. Its fee in ${cur} shows before you sign.`),
+    h("h1.display", tr("Transactions")),
+    h("p.lede", tr`You sign each in your wallet. Its fee in ${cur} shows before you sign.`),
     chainNote(S));
   const list = h("div.txp-groups", pageGroups(S, cur, has, o, families).map((g) => h("section.txp-group", { "aria-labelledby": `txp-${g.key}` },
-    h("h2.label", { id: `txp-${g.key}` }, g.label),
+    h("h2.label", { id: `txp-${g.key}` }, tr(g.label)),
     groupList(g, S, A))));
-  return { top: { on: "transactions" }, main: h("main#main.anim", { tabindex: "-1" }, h("div.wrap", head, transactionsTop(S, { families }), standingPlan(S, o.ops), list)), tab: "transactions", title: "Transactions" };
+  return { top: { on: "transactions" }, main: h("main#main.anim", { tabindex: "-1" }, h("div.wrap", head, transactionsTop(S, { families }), standingPlan(S, o.ops), list)), tab: "transactions", title: tr("Transactions") };
 }

@@ -12,7 +12,7 @@ fn only_the_separate_finding_has_a_definition_and_price_at_the_switch() {
     assert!(ch::fields(FINDING_CODE).is_none());
     assert!(ch::op_work(FINDING_CODE).is_none());
     assert!(ch::state_bytes(FINDING_CODE).is_none());
-    for version in [18, 19, 20] {
+    for version in [18, 19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
         let p = params(version);
         let r = &p.rules;
         assert_eq!(r.runs(ch::DISSOLVE, 1), version >= 19);
@@ -59,7 +59,7 @@ fn no_finding(s: &State, p: &Params, revision: u32, now: u64) {
 
 #[test]
 fn neither_a_due_trigger_nor_a_recorded_notice_allows_a_finding() {
-    for p in [params(19), params(20)] {
+    for p in [params(19), params(chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION)] {
         let mut s = state();
         no_finding(&s, &p, 1, DUE);
         let mut close = Overlay::new(&s);

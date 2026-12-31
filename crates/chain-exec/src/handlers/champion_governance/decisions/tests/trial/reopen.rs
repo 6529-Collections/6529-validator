@@ -204,14 +204,14 @@ fn check_restart(version: u32, fail_key: bool, fail_action: bool) {
 
 #[test]
 fn successful_key_and_payment_remain_single_charge_on_restart() {
-    for version in [19, 20] {
+    for version in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
         check_restart(version, false, false);
     }
 }
 
 #[test]
 fn exhausted_sources_remain_spent_after_compaction_and_reopen() {
-    for version in [19, 20] {
+    for version in [19, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
         check_restart(version, true, false);
         check_restart(version, false, true);
     }

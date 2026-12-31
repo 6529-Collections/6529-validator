@@ -269,7 +269,7 @@ mod tests {
             // A same-currency successor keeps the approval. Retirement
             // requires a separate proof that old escrows have drained.
             let mut active = cx.params.rules.clone();
-            active.version = 20;
+            active.version = chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
             assert_eq!(terms.capacity.rules, 19);
             assert_eq!(plan.asset, chain_tx::ids::asset_fake6529());
             assert!(ordinary_limits::terms(&active, &plan, &terms));
@@ -277,7 +277,7 @@ mod tests {
             lane.capacity.guaranteed_ru = 1;
             assert!(!ordinary_limits::terms(&active, &plan, &lane));
             let mut same = terms;
-            same.capacity.rules = 20;
+            same.capacity.rules = chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
             assert!(ordinary_limits::terms(&active, &plan, &same));
             active.currency_asset = chain_tx::ids::asset_6529();
             assert!(!ordinary_limits::terms(&active, &plan, &terms));
@@ -286,7 +286,7 @@ mod tests {
             converted.allocation = converted.ordinary_tag();
             assert!(!ordinary_limits::terms(&active, &converted, &terms));
             let mut future = terms;
-            future.capacity.rules = 20;
+            future.capacity.rules = chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
             assert!(ordinary_limits::terms(&active, &converted, &future));
             assert!(!ordinary_limits::terms(&cx.params.rules, &converted, &future));
             let mut changed = t;

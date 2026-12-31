@@ -4,21 +4,19 @@ use super::*;
 use crate::typed::Holding;
 use gifts::Leg;
 pub(super) const END: u16 = 0x0f8d;
-struct Basket {
-    lot: Order,
+pub(super) struct Basket {
+    pub(super) lot: Order,
     serials: Vec<u64>,
     extras: Vec<Leg>,
 }
 
-fn key(id: &B32) -> Vec<u8> {
-    [&[0xe1, 0x17][..], id].concat()
-}
 fn list(v: &Value) -> Result<Vec<u64>, ExecError> {
     v.as_list().ok_or(BAD)?.iter().map(|n| n.as_uint().map(|x| x as u64).ok_or(BAD)).collect()
 }
 impl Basket {
-    fn put(&self, s: &mut dyn StateWrite, id: &B32) -> Result<(), ExecError> {
-        let mut v = vec![0xe1, 0x17, 0, 1, self.serials.len() as u8];
+    fn put(&self, s: &mut dyn StateWrite, p: &Params, id: &B32) -> Result<(), ExecError> {
+        let mut v = Family::Basket.header(p).to_vec();
+        v.push(self.serials.len() as u8);
         for serial in &self.serials {
             v.extend(serial.to_be_bytes())
         }
@@ -30,11 +28,11 @@ impl Basket {
             }
         }
         v.extend(records::encode_value(Order::FAMILY, self.lot.to_fields()).map_err(AccessError::Record)?);
-        Ok(s.set(&key(id), v).map_err(AccessError::State)?)
+        Ok(s.set(&Family::Basket.key(p, id), v).map_err(AccessError::State)?)
     }
-    fn get(s: &dyn StateView, id: &B32) -> Result<Option<Self>, ExecError> {
-        let Some(v) = s.get(&key(id)).map_err(AccessError::State)? else { return Ok(None) };
-        if v.len() < 5 || v[..3] != [0xe1, 0x17, 0] || !matches!(v[3], 1 | 2) || v[4] > 16 {
+    pub(super) fn get(s: &dyn StateView, p: &Params, id: &B32) -> Result<Option<Self>, ExecError> {
+        let Some(v) = s.get(&Family::Basket.key(p, id)).map_err(AccessError::State)? else { return Ok(None) };
+        if v.len() < 5 || v[..3] != Family::Basket.header(p)[..3] || !matches!(v[3], 1 | 2) || v[4] > 16 {
             return Err(BAD);
         }
         let mut off = 5 + 8 * v[4] as usize;
@@ -64,11 +62,11 @@ impl Basket {
             self.extras.len() as u8
         }
     }
-    fn bind(&self, s: &dyn StateView, w: &Work) -> Result<B32, Fail> {
+    fn bind(&self, s: &dyn StateView, cx: &Cx<'_>, w: &Work) -> Result<B32, Fail> {
         let mut bind = Abi::tagged("6529.NftLotBind.v1");
         let o = &self.lot;
         if self.serials.is_empty() {
-            bind = bind.bytes32(&work_bind(&o.work_id, w))
+            bind = bind.bytes32(&order_bind(s, cx, &o.work_id, w, o.class_index, 0)?)
         }
         for serial in &self.serials {
             let k = keys::unit(&o.work_id, o.class_index, *serial);
@@ -82,15 +80,26 @@ impl Basket {
             if u.status == Unit::BURNED {
                 return Err(Fail::field(codes::UNIT_STATE, 4));
             }
+            if chain_tx::actions::active(cx.params) {
+                bind = bind.bytes32(&ownership::binding(s, cx, &o.work_id, w, o.class_index, *serial)?);
+                continue;
+            }
             bind = bind.bytes32(&unit_bind(&work_bind(&o.work_id, w), o.class_index, *serial, &u))
         }
         for leg in &self.extras {
             let work = typed::get::<Work, _>(s, &keys::work(&leg.work))?;
-            bind = bind.bytes32(&order_bind(s, &leg.work, &work, leg.ci, leg.serial)?);
+            bind = bind.bytes32(&order_bind(s, cx, &leg.work, &work, leg.ci, leg.serial)?);
         }
         Ok(bind.hash())
     }
-    fn end(&self, s: &mut dyn StateWrite, id: &B32, b: &Block, p: &Params, cause: &B32) -> Result<(), ExecError> {
+    pub(super) fn end(
+        &self,
+        s: &mut dyn StateWrite,
+        id: &B32,
+        b: &Block,
+        p: &Params,
+        cause: &B32,
+    ) -> Result<(), ExecError> {
         let o = &self.lot;
         if o.side == side::BUY || !self.extras.is_empty() {
             if o.pay_asset != p.currency_asset {
@@ -102,7 +111,7 @@ impl Basket {
         }
         if o.side == side::BUY {
             for leg in &self.extras {
-                leg.lock(s, &o.maker, id, b, cause, false).map_err(stop)?;
+                leg.lock(s, &o.maker, id, b, cause, None).map_err(stop)?;
             }
         } else if self.serials.is_empty() {
             let hk = keys::holding(&o.work_id, o.class_index, &o.maker);
@@ -147,7 +156,7 @@ impl Basket {
             typed::put(s, &wk, &work)?;
         }
         close_order(s, &o.maker)?;
-        Ok(s.delete(&key(id)).map_err(AccessError::State)?)
+        Ok(s.delete(&Family::Basket.key(p, id)).map_err(AccessError::State)?)
     }
 }
 fn pooled_lock(s: &dyn StateView, o: &Order, seller: &B32, field: u32) -> Result<Holding, Fail> {
@@ -208,7 +217,7 @@ pub(super) fn create(s: &mut dyn StateWrite, cx: &Cx<'_>, a: &[Value], address: 
     if !pooled && n(5) > 16 {
         return Err(Fail::field(codes::LIMIT, 5));
     }
-    if !pooled && serials.is_empty() && w.mutability != no::mutability::FROZEN {
+    if !pooled && serials.is_empty() && !accepts_any(s, cx, &work_id, &w)? {
         return Err(Fail::field(0x3448, 4));
     }
     if taker == maker {
@@ -260,7 +269,7 @@ pub(super) fn create(s: &mut dyn StateWrite, cx: &Cx<'_>, a: &[Value], address: 
             reserve += charge;
         }
     }
-    if x.bind(&*s, &w)? != x.lot.bind {
+    if x.bind(&*s, cx, &w)? != x.lot.bind {
         return Err(Fail::field(codes::STALE_VERSION, 12));
     }
     if side == side::BUY {
@@ -269,9 +278,20 @@ pub(super) fn create(s: &mut dyn StateWrite, cx: &Cx<'_>, a: &[Value], address: 
     if reserve > market_ext::MAX || money::balance(&*s, HolderKind::Address, &maker, &b(7))? < reserve {
         return Err(Fail::field(codes::INSUFFICIENT_BALANCE, if side == side::BUY { 6 } else { 8 }));
     }
+    if chain_tx::actions::active(cx.params) {
+        if x.serials.is_empty() {
+            ownership::list(s, cx, &work_id, ci, 0, &maker, x.lot.quantity)?;
+        }
+        for &sn in &x.serials {
+            ownership::list(s, cx, &work_id, ci, sn, &maker, 1)?;
+        }
+        for leg in &x.extras {
+            ownership::list(s, cx, &leg.work, leg.ci, leg.serial, &maker, leg.qty)?;
+        }
+    }
     if side == side::BUY {
         for leg in &x.extras {
-            leg.lock(s, &maker, &id, cx.block, cx.tx_id, true)?;
+            leg.lock(s, &maker, &id, cx.block, cx.tx_id, Some(cx.params))?;
         }
     } else if pooled {
         let h = pooled_lock(&*s, &x.lot, &maker, 5)?;
@@ -280,10 +300,13 @@ pub(super) fn create(s: &mut dyn StateWrite, cx: &Cx<'_>, a: &[Value], address: 
         for sn in &x.serials {
             let uk = keys::unit(&work_id, ci, *sn);
             let mut u = typed::get::<Unit, _>(&*s, &uk)?;
-            if u.status != Unit::HELD || u.holder != maker || u.flags & !Unit::PRIMARY_PENDING != 0 {
+            if u.status != Unit::HELD
+                || u.holder != maker
+                || lock_flags(cx.params, u.flags) & !Unit::PRIMARY_PENDING != 0
+            {
                 return Err(Fail::field(codes::UNIT_STATE, 4));
             }
-            u.flags |= LOCKED;
+            u.flags = lock_flags(cx.params, u.flags) | LOCKED;
             u.lock_ref = id;
             u.history_root =
                 event_root(&u.history_root, event::LISTED, now, cx.tx_id, &maker, &id, class_quantity(ci, 1), n(6));
@@ -293,14 +316,14 @@ pub(super) fn create(s: &mut dyn StateWrite, cx: &Cx<'_>, a: &[Value], address: 
     held_money::hold(s, cx.params, address, &id, &b(7), reserve)?;
     m.open += 1;
     typed::put(s, &mk, &m)?;
-    x.put(s, &id)?;
+    x.put(s, cx.params, &id)?;
     queue::add(s, queue::MARKET, now, Item { kind: END, due_time: expires_ms, object_ref: id, data: vec![x.locks()] })?;
     Ok(())
 }
 
 pub(super) fn fill(s: &mut dyn StateWrite, cx: &Cx<'_>, a: &[Value], address: &[u8; 20]) -> Result<(), Fail> {
     let id = a[0].as_b32().ok_or(BAD)?;
-    let x = Basket::get(&*s, &id)?.ok_or(Fail::field(codes::NOT_FOUND, 1))?;
+    let x = Basket::get(&*s, cx.params, &id)?.ok_or(Fail::field(codes::NOT_FOUND, 1))?;
     let o = &x.lot;
     let p = holder_of(address);
     let now = cx.block.time_ms;
@@ -313,8 +336,17 @@ pub(super) fn fill(s: &mut dyn StateWrite, cx: &Cx<'_>, a: &[Value], address: &[
     if o.taker != ZERO32 && o.taker != p {
         return Err(Fail::field(codes::ORDER_PRIVATE, 1));
     }
+    if chain_tx::actions::active(cx.params) {
+        ownership::fold(s, cx, &o.work_id, o.class_index)?;
+        for legs in x.extras.chunk_by(|a, b| (a.work, a.ci) == (b.work, b.ci)) {
+            ownership::fold(s, cx, &legs[0].work, legs[0].ci)?;
+        }
+    }
     let mut ctx = Settle::read(&*s, &o.work_id, o.class_index)?;
-    if x.bind(&*s, &ctx.work)? != o.bind {
+    if chain_tx::actions::active(cx.params) && ctx.class.binding != no::binding::FREE {
+        return Err(Fail::field(0x3418, 1));
+    }
+    if x.bind(&*s, cx, &ctx.work)? != o.bind {
         return Err(Fail::field(codes::STALE_VERSION, 1));
     }
     let pooled = ctx.class.numbering == no::numbering::NONE;
@@ -361,6 +393,9 @@ pub(super) fn fill(s: &mut dyn StateWrite, cx: &Cx<'_>, a: &[Value], address: &[
         return Err(Fail::field(codes::UNIT_STATE, 3));
     }
     let any = !pooled && x.serials.is_empty();
+    if any && chain_tx::actions::active(cx.params) && !accepts_any(s, cx, &o.work_id, &ctx.work)? {
+        return Err(Fail::field(0x3448, 1));
+    }
     let serials = list(&a[1])?;
     if any && serials.len() != o.quantity as usize || !any && !serials.is_empty() {
         return Err(Fail::field(codes::ORDER_QUANTITY, 2));
@@ -408,12 +443,12 @@ pub(super) fn fill(s: &mut dyn StateWrite, cx: &Cx<'_>, a: &[Value], address: &[
             ..o.clone()
         };
         if !buy {
-            delivery(&*s, &lot, &id)?
+            delivery(&*s, cx.params, &lot, &id, &ctx.class)?
         } else if !pooled {
             let u = typed::get::<Unit, _>(&*s, &keys::unit(&o.work_id, o.class_index, serial))?;
             if u.status != Unit::HELD
                 || u.holder != seller
-                || u.flags & !Unit::PRIMARY_PENDING != 0
+                || lock_flags(cx.params, u.flags) & !Unit::PRIMARY_PENDING != 0
                 || any && u.vault_hash != ZERO32
             {
                 // Only an any-unit order takes its serials from the fill.
@@ -424,7 +459,7 @@ pub(super) fn fill(s: &mut dyn StateWrite, cx: &Cx<'_>, a: &[Value], address: &[
                 });
             }
         }
-        let (charges, kept, primary) = fees::quote(&*s, cx, &ctx, &lot, &buyer, fs, fb, false, None)?;
+        let (charges, kept, primary) = fees::quote(&*s, cx, &ctx, &lot, &buyer, fs, fb, None, None)?;
         total += charges.extra();
         if mark.replace(primary).is_some_and(|x| x != primary) {
             return Err(Fail::field(0x3447, if any { 2 } else { 1 }));
@@ -437,6 +472,11 @@ pub(super) fn fill(s: &mut dyn StateWrite, cx: &Cx<'_>, a: &[Value], address: &[
     }
     if !buy && net < o.min_keep * u128::from(o.quantity) {
         return Err(Fail::field(0x343e, 1));
+    }
+    if !buy && !swap && pooled && high::active(cx.params, &ctx.class, cx.block.time_ms) {
+        if let Some(min) = a.get(6).and_then(Value::as_uint).filter(|v| *v != 0) {
+            high::check(&*s, o, o.quantity, o.unit_price, min, 7)?;
+        }
     }
     if !buy {
         if money::balance(&*s, HolderKind::Address, &p, &o.pay_asset)? < total {
@@ -452,6 +492,47 @@ pub(super) fn fill(s: &mut dyn StateWrite, cx: &Cx<'_>, a: &[Value], address: &[
         draw: ZERO32,
         fill: Fill { order_id: id, quantity: o.quantity, limit: total, tx_id: *cx.tx_id },
     };
+    if chain_tx::actions::active(cx.params) {
+        use crate::handlers::beyond::{court, fund};
+        // The body sorts extras by work and class and excludes the main
+        // class. Check each unit, then move a whole lot through its limits.
+        for (lot, _) in &lots {
+            court::checked_leave(
+                s,
+                cx,
+                &lot.work_id,
+                lot.class_index,
+                lot.serial,
+                &seller,
+                lot.quantity,
+                now,
+                court::Leave::Deliver,
+            )?;
+        }
+        for (leg, _) in &gifts {
+            court::checked_leave(s, cx, &leg.work, leg.ci, leg.serial, &seller, leg.qty, now, court::Leave::Deliver)?;
+        }
+        fund::limit_ordinary(s, cx, &o.work_id, o.class_index, Some(&seller), Some(&buyer), o.quantity)?;
+        for legs in extra_moves.chunk_by(|(a, _), (b, _)| (a.work, a.ci) == (b.work, b.ci)) {
+            let mut qty = 0u64;
+            for (leg, _) in legs {
+                court::checked_leave(
+                    s,
+                    cx,
+                    &leg.work,
+                    leg.ci,
+                    leg.serial,
+                    &buyer,
+                    leg.qty,
+                    now,
+                    court::Leave::Deliver,
+                )?;
+                qty = qty.checked_add(leg.qty).ok_or(BAD)?;
+            }
+            let first = &legs[0].0;
+            fund::limit_ordinary(s, cx, &first.work, first.ci, Some(&buyer), Some(&seller), qty)?;
+        }
+    }
     for (lot, charges) in lots {
         settle_charged(s, cx.params, cx.block, &mut ctx, &id, &lot, &bid, lot.quantity, o.unit_price, id, charges)?;
     }
@@ -483,15 +564,7 @@ pub(super) fn fill(s: &mut dyn StateWrite, cx: &Cx<'_>, a: &[Value], address: &[
         return Err(BAD.into());
     }
     close_order(s, &o.maker)?;
-    s.delete(&key(&id)).map_err(AccessError::State)?;
-    Ok(())
-}
-pub(super) fn cancel(s: &mut dyn StateWrite, cx: &Cx<'_>, id: B32, p: B32, pos: u32) -> Result<(), Fail> {
-    let x = Basket::get(&*s, &id)?.ok_or(rule(codes::NOT_FOUND, 1, pos))?;
-    if p != x.lot.maker && !dead(&*s, cx.params, &x.lot, cx.block.time_ms)? {
-        return Err(rule(0x1004, 1, pos));
-    }
-    x.end(s, &id, cx.block, cx.params, cx.tx_id)?;
+    s.delete(&Family::Basket.key(cx.params, &id)).map_err(AccessError::State)?;
     Ok(())
 }
 pub(super) fn expire(s: &mut dyn StateWrite, it: &Item, env: &Env<'_>) -> Result<(), ExecError> {
@@ -499,11 +572,34 @@ pub(super) fn expire(s: &mut dyn StateWrite, it: &Item, env: &Env<'_>) -> Result
     if *count > 16 {
         return Err(BAD);
     }
-    if let Some(x) = Basket::get(&*s, &it.object_ref)? {
+    if let Some(x) = Basket::get(&*s, env.params, &it.object_ref)? {
         if x.locks() != *count || x.lot.expires_ms != it.due_time {
             return Err(BAD);
         }
         x.end(s, &it.object_ref, &env.block, env.params, &it.object_ref)?;
     }
+    Ok(())
+}
+
+pub(super) fn court_strip(
+    s: &mut dyn StateWrite,
+    cx: &Cx<'_>,
+    i: chain_tx::nft_rights::Item,
+    from: &B32,
+    id: &B32,
+) -> Result<(), Fail> {
+    let x = Basket::get(s, cx.params, id)?.ok_or(Fail::field(0x1002, 0))?;
+    let o = &x.lot;
+    let covers = if o.side == side::SELL {
+        o.work_id == i.work
+            && o.class_index == i.class
+            && if i.serial == 0 { x.serials.is_empty() } else { x.serials.contains(&i.serial) }
+    } else {
+        x.extras.iter().any(|e| e.work == i.work && e.ci == i.class && e.serial == i.serial)
+    };
+    if !covers || o.maker != *from {
+        return Err(Fail::field(0x1002, 0));
+    }
+    x.end(s, id, cx.block, cx.params, cx.tx_id)?;
     Ok(())
 }

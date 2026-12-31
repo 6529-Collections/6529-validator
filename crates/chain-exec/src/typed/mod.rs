@@ -365,11 +365,16 @@ macro_rules! record {
         $(#[$doc:meta])*
         $name:ident = $family:expr;
         $($(#[$fdoc:meta])* $field:ident: $ty:ty = $schema:literal,)+
+        $(; schema2($tail:ident: $tail_ty:ty))?
     ) => {
         $(#[$doc])*
         #[derive(Clone, Debug, Default, PartialEq, Eq)]
         pub struct $name {
             $($(#[$fdoc])* pub $field: $ty,)+
+            $(
+                /// Absent on historical values. A later write keeps their original schema.
+                pub $tail: Option<$tail_ty>,
+            )?
         }
 
         impl $crate::typed::Record for $name {
@@ -378,7 +383,10 @@ macro_rules! record {
 
             fn from_fields(f: &[chain_tx::schema::Value]) -> Option<$name> {
                 let mut r = $crate::typed::Fields::new(f);
-                let v = $name { $($field: r.next()?,)+ };
+                let v = $name {
+                    $($field: r.next()?,)+
+                    $($tail: None,)?
+                };
                 r.done().map(|_| v)
             }
 
@@ -386,6 +394,26 @@ macro_rules! record {
                 use $crate::typed::FieldValue;
                 vec![$(self.$field.to_value()),+]
             }
+            $(
+                const LATER: bool = true;
+
+                fn later(&self) -> Option<(u16, Vec<chain_tx::schema::Value>)> {
+                    let tail = self.$tail?;
+                    let mut fields = self.to_fields();
+                    fields.push($crate::typed::FieldValue::to_value(&tail));
+                    Some((2, fields))
+                }
+
+                fn from_later(version: u16, f: &[chain_tx::schema::Value]) -> Option<Self> {
+                    if version != 2 {
+                        return None;
+                    }
+                    let (tail, base) = f.split_last()?;
+                    let mut record = Self::from_fields(base)?;
+                    record.$tail = Some(<$tail_ty as $crate::typed::FieldValue>::from_value(tail)?);
+                    Some(record)
+                }
+            )?
         }
     };
 }

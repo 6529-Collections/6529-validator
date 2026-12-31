@@ -203,7 +203,7 @@ pub fn verify_committee(
 ) -> Result<(), Fail> {
     let now = cx.block.time_ms;
     require(
-        matches!(cx.params.rules.version, 19 | 20)
+        matches!(cx.params.rules.joint_version(), 19 | 20)
             && cx.header.rule_version == cx.params.rules.version
             && cx.params.network()
             && cx.params.rules.champion_keys(),

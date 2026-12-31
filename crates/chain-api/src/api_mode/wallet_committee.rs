@@ -2,8 +2,11 @@
 //! outer wallet signs. This never creates an approval or submits a draft.
 use super::reads::ApiError;
 use super::{AskPlace, Hub, Views};
+use chain_exec::handlers::champion_governance::RotationQuote;
 use chain_node::read::ports::WalletQuery;
+use chain_tx::champion_governance::rotation;
 use chain_tx::hash::{unhex, unhex32, B32};
+use chain_tx::{Rules, TxHeader};
 use node_api::hex::{h, h32};
 use serde_json::{json, Value};
 use std::sync::{
@@ -12,6 +15,46 @@ use std::sync::{
 };
 
 pub type WalletAsk = Arc<dyn Fn(WalletQuery) -> bool + Send + Sync>;
+
+// Keep earlier structural drafts and separate rehearsal networks unchanged.
+fn registered(rules: &Rules) -> bool {
+    rules.network_id == chain_tx::ids::NETWORK_ID_CHAIN_1 && rules.version >= 20
+}
+
+fn bad_rotation() -> ApiError {
+    ApiError::bad("Check the champion and network fee limits in the committee statement.")
+}
+
+pub(super) fn rotation_quote(
+    rules: &Rules,
+    form: (u16, u16),
+    body: &chain_tx::schema::Value,
+) -> Result<Option<RotationQuote>, ApiError> {
+    if form == rotation::FORM && registered(rules) {
+        return RotationQuote::read(body, rules).map(Some).ok_or_else(bad_rotation);
+    }
+    Ok(None)
+}
+
+pub(super) fn rotation_payer(quote: &RotationQuote, header: &TxHeader, size: u64) -> Result<Value, ApiError> {
+    let payer = quote.payer(header, usize::try_from(size).map_err(|_| bad_rotation())?).ok_or_else(bad_rotation)?;
+    Ok(json!({ "kind": "identity", "account": h32(&payer) }))
+}
+
+// Cross-check the display only after committee_at has authenticated the
+// candidate. Both signed and unsigned descriptions use the nested payer.
+pub(super) fn matches_rotation(review: &Value, proof: &Value, description: bool) -> bool {
+    let payer = if description { &review["fee"]["payer"] } else { &review["feePayer"] };
+    let body = &review["typedData"]["message"]["body"];
+    proof["candidate"].is_string()
+        && proof["champion"].is_string()
+        && proof["source"].is_string()
+        && review["txId"] == proof["candidate"]
+        && body["championId"] == proof["champion"]
+        && body["source"] == proof["source"]
+        && payer["kind"] == "identity"
+        && payer["account"] == proof["champion"]
+}
 
 impl Hub {
     pub fn set_wallet_check(&self, ask: WalletAsk) {
@@ -77,6 +120,13 @@ impl Hub {
             let bytes = unsigned.unwrap_or(&review["unsigned"]).as_str().ok_or_else(unavailable)?;
             let candidate = review["txId"].as_str().and_then(unhex32).ok_or_else(unavailable)?;
             let proof = self.committee_at(views, bytes, candidate).ok_or_else(unavailable)?;
+            if pair == (Some(0x1112), Some(3)) {
+                let slot = views.head.at.slot.saturating_add(1);
+                let rules = views.schedule.rules_at(slot).ok_or_else(unavailable)?;
+                if registered(rules) && !matches_rotation(&review, &proof, unsigned.is_some()) {
+                    return Err(unavailable());
+                }
+            }
             review["committee"] = proof;
         }
         Ok(review)

@@ -357,7 +357,7 @@ pub fn open_posts(d: &mut Definition) {
 /// Only the exact joint rehearsal. Old development profiles use their original selector.
 pub fn joint_posts(r: &Rules) -> bool {
     r.joint_19()
-        && matches!(r.version, 19 | 20)
+        && matches!(r.joint_version(), 19 | 20)
         && OPS.into_iter().chain([code::CURATION_POST_SET]).all(|op| {
             r.runs(op, 1)
                 && r.wallet_only_ops.contains(&op)

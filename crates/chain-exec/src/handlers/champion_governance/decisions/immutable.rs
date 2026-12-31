@@ -99,7 +99,13 @@ pub(crate) fn live_key(s: &dyn StateWrite, env: &crate::Env<'_>, d: &Committee) 
     check_key(s, env.params.rules.network_id, env.block.height, env.block.time_ms, d)
 }
 
-fn check_key<V: StateView + ?Sized>(s: &V, network: B32, height: u64, now: u64, d: &Committee) -> Result<(), Fail> {
+pub(super) fn check_key<V: StateView + ?Sized>(
+    s: &V,
+    network: B32,
+    height: u64,
+    now: u64,
+    d: &Committee,
+) -> Result<(), Fail> {
     let id = &d.champion;
     if network == ZERO32 || network != d.network || *id == ZERO32 || !key_binding(d) {
         return Err(Fail::field(codes::NOT_RELEASED, 0));

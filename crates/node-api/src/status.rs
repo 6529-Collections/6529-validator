@@ -255,7 +255,7 @@ pub struct CertificateView {
     pub strong_unix: Option<u64>,
 }
 
-/// The comparison with 6529.io, summarized (P53 §12).
+/// An external comparison saved by an earlier release (P53 §12).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CompareView {
     /// `COMPARED`, `PENDING_LIVE`, `LIVE_GAP` or `SKIPPED`.
@@ -270,7 +270,7 @@ pub struct CompareView {
     pub wallets_differing: u32,
     /// Differences by class A, B, C, D.
     pub by_class: [u32; 4],
-    /// Our total TDH with sinks, and 6529.io's.
+    /// Local and external total TDH, including sinks.
     pub totals: Option<(u64, u64)>,
     /// When it ran.
     pub compared_unix: Option<u64>,
@@ -325,7 +325,7 @@ pub struct CycleRecord {
     pub certificate: Option<CertificateView>,
     /// Other roots' certificates (`SPLIT`).
     pub other_roots: Vec<CertificateView>,
-    /// The comparison with 6529.io.
+    /// A comparison recorded before the upgrade, if present.
     pub compare: Option<CompareView>,
     /// Compute milliseconds.
     pub compute_millis: Option<u32>,
@@ -838,7 +838,7 @@ pub struct TorView {
     pub bridges: u32,
     /// Remote Ethereum servers through Tor.
     pub ethereum: bool,
-    /// Arweave and 6529.io through Tor.
+    /// Remote downloads through Tor.
     pub fetches: bool,
     /// The node's own onion service, when it runs one (`p2p.onion`).
     /// Absent in a status written by an older build.
@@ -2373,9 +2373,10 @@ pub struct StatusSnapshot {
     /// change, and from an older build.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub accounts: Vec<AccountView>,
-    /// The time this release stops reading Ethereum (protocol time): the
-    /// fork horizon it was built with (P53 §11.1), for tools. From it this
-    /// release makes no daily signatures and stops following the chain.
+    /// The time this validator stops reading Ethereum (protocol time): the
+    /// Ethereum fork horizon in force (P53 §11.1), the chain's rule, else
+    /// the one this release was built with, for tools. From it this
+    /// validator makes no daily signatures and stops following the chain.
     /// People see it
     /// only in the `UPDATE_DEADLINE` alert's words, from 48 hours before it
     /// with a newer release listed (`updates::horizon_line`). `None` on a
@@ -2580,9 +2581,9 @@ pub struct UpdateView {
     pub whats_new: Option<WhatsNewView>,
     /// Automatic updates (`docs/releases-feed.md` section 10). `None`: this
     /// install never updates by itself (a development build, an archive
-    /// unpacked by hand, the AppImage, the Mac system daemon), or a build
+    /// unpacked by hand, a shared AppImage, the Mac system daemon), or a build
     /// before 0.1.0-rc.14. `Some`: an install kind the updater serves
-    /// (`windows`, `mac`, `deb`) in a release build.
+    /// (`windows`, `mac`, `deb`, `appimage`) in a release build.
     #[serde(default)]
     pub auto: Option<AutoView>,
     /// The 6529 chain stopped on this computer because this release is too
@@ -2610,7 +2611,9 @@ impl UpdateView {
     /// is installing. Not a release the updater refused after going back
     /// from it, nor one it is blocked from installing.
     pub fn installs_by_itself(&self) -> bool {
-        self.check
+        // The AppImage never starts the new release on its own.
+        self.install.as_deref() != Some("appimage")
+            && self.check
             && self.newer
             && self.auto.as_ref().is_some_and(|a| {
                 a.on && [AUTO_WAITING, AUTO_DOWNLOADING, AUTO_READY, AUTO_INSTALLING].contains(&a.state.as_str())
@@ -2628,6 +2631,9 @@ impl UpdateView {
     /// as they are, not the updater's state, which reads OFF while the check
     /// is off. CHAIN_OFF reads it ([`crate::chain_off`]).
     pub fn automatic(&self) -> Automatic {
+        if self.install.as_deref() == Some("appimage") {
+            return Automatic::ByHand;
+        }
         let Some(a) = &self.auto else { return Automatic::ByHand };
         match (a.on, self.check) {
             (false, true) => Automatic::Off,
@@ -2682,6 +2688,13 @@ impl UpdateView {
     /// [`crate::alerts::status_needs_you`] (the CLI's exit 5) and the
     /// tray, which reads it from the status as this does.
     pub fn restart_step(&self) -> Option<(String, String)> {
+        if self.install.as_deref() == Some("appimage") {
+            let a = self.auto.as_ref()?;
+            return (a.state == AUTO_READY && self.install_file.is_none() && self.download.is_none())
+                .then(|| a.waiting_for.clone())
+                .flatten()
+                .map(|line| (line, "stop the validator when it is safe, then reopen this AppImage".into()));
+        }
         // Windows finishes an install at its restart whatever the switch
         // says: that step stays when automatic updates are off too.
         let a = self.auto.as_ref()?;
@@ -2880,7 +2893,7 @@ pub struct AutoResultView {
     /// The one plain line the page and `validator status` show: "Updated
     /// to 0.1.0-rc.15.", "0.1.0-rc.15 didn't run properly, so this
     /// validator went back to 0.1.0-rc.14.", or "0.1.0-rc.15 couldn't be
-    /// installed: <why>. This validator still runs 0.1.0-rc.14, and installs
+    /// installed: `<why>`. This validator still runs 0.1.0-rc.14, and installs
     /// the next release by itself."
     pub line: String,
     /// The result of a Go back the holder asked through the app: the Update
@@ -3384,8 +3397,8 @@ pub struct AccountView {
     /// The account's TDH, when known: 0 for a wallet in no account once
     /// this node has computed a cycle.
     pub tdh: Option<u64>,
-    /// `own` (computed here), `upload` (6529.io's daily file, fetched by
-    /// hash, labelled) or `none`.
+    /// `own` for a local calculation or `none` when the result is unavailable.
+    /// Older records may use `upload` for an external file.
     pub tdh_source: String,
     /// The cycle the TDH is from.
     pub tdh_day: Option<u32>,

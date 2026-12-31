@@ -34,10 +34,16 @@ fn add(s: &mut dyn StateWrite, f: u16, a: &B32, id: &B32, body: &[u8]) {
     s.set(&k, val).unwrap();
 }
 
+/// The devnet's rule 19 set at the rule version just before the switch, the
+/// one 3.6's currency change follows.
+fn before_switch() -> Rules {
+    Rules { version: chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION - 1, ..Rules::rule19_devnet(NID) }
+}
+
 fn r20(prev: &Rules) -> Rules {
     Rules {
-        version: 20,
-        min_tx_rule_version: 20,
+        version: chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION,
+        min_tx_rule_version: chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION,
         issuance_start_day: N0 + 2,
         currency_asset: asset_6529(),
         ..prev.clone()
@@ -53,7 +59,7 @@ fn bounded_walk_preserves_current_records_and_expiring_escrows() {
     let id = [3; 32];
     let work = [4; 32];
     let escrow = ids::derived_id(&work, 0, 0x1739);
-    let old = Rules::rule19_devnet(NID);
+    let old = before_switch();
     let new = r20(&old);
     let key = keys::asset(&a);
     let mut totals = typed::get::<Asset, _>(s, &key).unwrap();
@@ -122,7 +128,7 @@ fn chain() -> Chain {
     let mut c = Chain::new(sched(vec![]));
     let clock =
         |slot: u64, bps| Entry::new(1, Rules { system_work_bps: bps, ..rules() }.params(), slot, T0 + slot * SLOT_MS);
-    let fake = logs_clock(Rules::rule19_devnet(NID));
+    let fake = logs_clock(before_switch());
     c.sched = sched(vec![clock(4, 1700), clock(8, 1800)]).map_rule_sets(|r| match r.system_work_bps {
         1700 => fake.clone(),
         1800 => r20(&fake),
@@ -189,7 +195,7 @@ fn pay(code: u16, amount: u128, nonce: u64) -> Vec<u8> {
 fn sign(w: Wallet, principal: B32, code: u16, body: Vec<Value>, nonce: u64) -> Vec<u8> {
     let at = T0 + 4 * SLOT_MS;
     let header = TxHeader {
-        rule_version: 19,
+        rule_version: chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION - 1,
         principal,
         key_type: 1,
         key_id: w.key_id(),
@@ -350,17 +356,16 @@ fn frame(c: &Chain, b: &Owned, x: &chain_block::frame::Applied) -> serde_json::V
 
 #[test]
 fn wrong_preview_index_or_authority_fails_before_mutation() {
-    let first = Rules::rule19_devnet(NID);
+    let first = before_switch();
     let right = r20(&first);
     let mut c = chain();
     let roots = c.state.roots();
     let after_table = chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
     assert_eq!(after_table, chain_tx::versions::FIRST_CHAIN.len() as u32 + 1);
-    assert!(matches!(after_table, 19 | 20));
-    assert_eq!(right.version, 20);
+    assert_eq!(right.version, after_table);
     for bad in [
         Rules { version: 19, ..right.clone() },
-        Rules { version: 21, ..right.clone() },
+        Rules { version: after_table + 1, ..right.clone() },
         Rules { min_tx_rule_version: 19, ..right.clone() },
         Rules { currency_asset: asset_fake6529(), ..right.clone() },
     ] {

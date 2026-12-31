@@ -57,7 +57,7 @@ const COVER_GUIDE = `${WITHOUT} ${WITH} ${STOLEN_WHEN}`;
 // which a wallet the rules let act alone can name (roster.rs cid_verdict,
 // chain-tx envelope.rs:391)
 const THIEF_WITHOUT = "Without signing rules, a thief with one of your wallets can replace your validator's keys with their own.";
-const THIEF_WITH = "With signing rules, a thief can do that only with the wallet whose validator stands for your identity, or with a wallet that can change your rules by itself: keys another wallet authorizes don't count for it.";
+const THIEF_WITH = "With signing rules, a thief can do that only with the wallet whose validator stands for your identity, or with a wallet that can change your rules by itself. Keys another wallet authorizes don't count for it.";
 // The auditor's words of 0.31.1, before rule version 12, where the page
 // knows the rule version (the screen that sets or changes the rules).
 const BEFORE_SEAT = `Signing rules don't cover your validator. Any wallet in your identity can start a validator and take your validator's place and awards from the next day. ${STOLEN}`;

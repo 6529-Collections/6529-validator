@@ -172,11 +172,24 @@ pub fn item<S: StateView + ?Sized>(s: &S, queue_id: u8, bucket: u64, seq: u64) -
 /// Adds an item at time `now` (the block's time); returns its bucket and
 /// seq.
 pub fn add<S: StateWrite + ?Sized>(s: &mut S, queue_id: u8, now: u64, it: Item) -> Result<(u64, u64), AccessError> {
+    let ms = bucket_ms(queue_id);
+    add_in(s, queue_id, now / ms, it.due_time / ms, it)
+}
+
+/// The same append for a clock whose bucket width depends on the active
+/// rules. The record retains the original due time in milliseconds.
+pub fn add_in<S: StateWrite + ?Sized>(
+    s: &mut S,
+    queue_id: u8,
+    current_bucket: u64,
+    due_bucket: u64,
+    it: Item,
+) -> Result<(u64, u64), AccessError> {
     let mut h = head(s, queue_id)?;
     if h.pending == 0 {
-        h = Head { bucket: now / bucket_ms(queue_id), seq: 0, pending: 0 };
+        h = Head { bucket: current_bucket, seq: 0, pending: 0 };
     }
-    let bucket = (it.due_time / bucket_ms(queue_id)).max(h.bucket);
+    let bucket = due_bucket.max(h.bucket);
     let seq = bucket_count(s, queue_id, bucket)?;
     let count = seq.checked_add(1).ok_or(AccessError::Invariant("a bucket's count past 2^64"))?;
     set_bucket_count(s, queue_id, bucket, count)?;
@@ -200,16 +213,47 @@ pub fn next_due<S: StateWrite + ?Sized>(
     queue_id: u8,
     now: u64,
 ) -> Result<Option<(u64, u64, Item)>, AccessError> {
+    next_ended(s, queue_id, |bucket| (bucket + 1).saturating_mul(bucket_ms(queue_id)) <= now)
+}
+
+/// As `next_due`, with the caller supplying the rule for ended buckets.
+pub fn next_ended<S: StateWrite + ?Sized>(
+    s: &mut S,
+    queue_id: u8,
+    ended: impl Fn(u64) -> bool,
+) -> Result<Option<(u64, u64, Item)>, AccessError> {
+    walk_ended(s, queue_id, ended, true)
+}
+
+/// Queue 3 proves each bucket it walks. Its sparse walk deletes a
+/// finished bucket only when the count record exists.
+pub fn next_ended_sparse<S: StateWrite + ?Sized>(
+    s: &mut S,
+    queue_id: u8,
+    ended: impl Fn(u64) -> bool,
+) -> Result<Option<(u64, u64, Item)>, AccessError> {
+    walk_ended(s, queue_id, ended, false)
+}
+
+fn walk_ended<S: StateWrite + ?Sized>(
+    s: &mut S,
+    queue_id: u8,
+    ended: impl Fn(u64) -> bool,
+    clear_absent: bool,
+) -> Result<Option<(u64, u64, Item)>, AccessError> {
     let mut h = head(s, queue_id)?;
     let mut moved = false;
-    while h.pending > 0 && (h.bucket + 1).saturating_mul(bucket_ms(queue_id)) <= now {
-        if h.seq < bucket_count(s, queue_id, h.bucket)? {
+    while h.pending > 0 && ended(h.bucket) {
+        let count = bucket_count(s, queue_id, h.bucket)?;
+        if h.seq < count {
             if moved {
                 set_head(s, queue_id, h)?;
             }
             return Ok(Some((h.bucket, h.seq, item(s, queue_id, h.bucket, h.seq)?)));
         }
-        set_bucket_count(s, queue_id, h.bucket, 0)?;
+        if clear_absent || count != 0 {
+            set_bucket_count(s, queue_id, h.bucket, 0)?;
+        }
         h = Head { bucket: h.bucket + 1, seq: 0, ..h };
         moved = true;
     }
@@ -320,6 +364,30 @@ mod tests {
             add(&mut s, EXPIRY, 0, it(GRANT_END, 5)),
             Err(AccessError::Invariant("a queue's pending past 2^64"))
         );
+    }
+
+    #[test]
+    fn a_sparse_walk_clears_the_finished_bucket_and_keeps_the_same_next_item() {
+        use crate::state::Overlay;
+        let mut s = State::new();
+        let q = 3;
+        add(&mut s, q, 0, it(0x0f23, 0)).unwrap();
+        add(&mut s, q, 0, it(0x0f23, 3 * BUCKET_MS)).unwrap();
+        take(&mut s, q, 0, 0).unwrap();
+        let mut day = Overlay::new(&s);
+        let mut sparse = Overlay::new(&s);
+        let next = next_due(&mut day, q, 4 * BUCKET_MS).unwrap();
+        assert_eq!(next, Some((3, 0, it(0x0f23, 3 * BUCKET_MS))));
+        assert_eq!(next_ended_sparse(&mut sparse, q, |b| b < 4).unwrap(), next);
+        let before = s.prepare(day.into_diff()).unwrap();
+        let after = s.prepare(sparse.into_diff()).unwrap();
+        assert_eq!(before.roots(), after.roots());
+        let mut expected = before.into_diff();
+        for b in [1, 2] {
+            assert_eq!(expected.remove(&keys::queue_bucket(q, b)), Some(None));
+        }
+        assert_eq!(after.diff(), &expected);
+        assert_eq!(after.diff()[&keys::queue_bucket(q, 0)], None);
     }
 
     #[test]

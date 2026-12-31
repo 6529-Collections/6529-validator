@@ -1,6 +1,6 @@
 [package]
 name = "chain-node"
-version = "0.31.18"
+version = "0.31.21"
 description = "The 6529 chain inside the validator: fork choice, the mempool, proposer and voter duties, the store, sync and the chain's local API, with their state machines as pure steps under sm/"
 edition.workspace = true
 rust-version = "1.89"
@@ -50,6 +50,10 @@ test-chain = ["chain-block/test-chain"]
 tiny-keccak = { version = "=2.0.2", features = ["keccak"] }
 
 [dev-dependencies]
+# The private block test creates a fresh committee and signs both lists.
+champion-keys = { path = "../champion-keys" }
+rand_chacha = "=0.3.1"
+blst = { version = "=0.3.17", features = ["portable"] }
 # The crate's own tests and integration tests take the test chain's BLS.
 chain-node = { path = ".", features = ["test-chain"] }
 chain-tx = { path = "../chain-tx", features = ["test-utils"] }

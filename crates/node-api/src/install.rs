@@ -11,8 +11,9 @@
 //! | [`Install::Windows`]: the .msi's `C:\Program Files\6529 Validator\validator.exe` | `6529-Validator-Setup-*-x64.exe` | the app opens it; Windows asks for an administrator |
 //! | [`Install::MacApp`]: the app's `….app/Contents/Resources/validator` | `6529-Validator-*.dmg` | the app replaces its own bundle and opens again |
 //! | [`Install::Deb`]: the .deb's `/usr/lib/6529-validator/validator` | `6529-validator_*_amd64.deb` or `_arm64.deb` | the holder, with the one command the page shows |
+//! | [`Install::AppImage`] | `6529-Validator-*-x86_64.AppImage` | the new program runs the next time you open the file |
 //!
-//! Anything else (a Mac system service set up in Terminal, the AppImage,
+//! Anything else (a Mac system service set up in Terminal, a shared AppImage,
 //! an archive unpacked by hand, a development build) updates by hand, as
 //! before. A release whose list names no file of the pattern, or two,
 //! is updated by hand too: rc.10's patterns allow the full version in the
@@ -147,6 +148,8 @@ pub enum Install {
     MacApp,
     /// The Linux package for this architecture: the page shows the command.
     Deb(DebArch),
+    /// A personal Linux x86-64 AppImage. The outer file is checked separately.
+    AppImage,
 }
 
 /// A Debian architecture.
@@ -165,6 +168,7 @@ impl Install {
             Install::Windows => "windows",
             Install::MacApp => "mac",
             Install::Deb(_) => "deb",
+            Install::AppImage => "appimage",
         }
     }
 
@@ -200,7 +204,7 @@ impl Install {
         match self {
             Install::MacApp => true,
             Install::Windows => GO_BACK_WINDOWS,
-            Install::Deb(_) => false,
+            Install::Deb(_) | Install::AppImage => false,
         }
     }
 
@@ -232,6 +236,7 @@ impl Install {
         match self {
             Install::Windows => name.starts_with("6529-Validator-Setup-") && name.ends_with("-x64.exe"),
             Install::MacApp => name.starts_with("6529-Validator-") && name.ends_with(".dmg"),
+            Install::AppImage => name.starts_with("6529-Validator-") && name.ends_with("-x86_64.AppImage"),
             Install::Deb(DebArch::Amd64) => name.starts_with("6529-validator_") && name.ends_with("_amd64.deb"),
             Install::Deb(DebArch::Arm64) => name.starts_with("6529-validator_") && name.ends_with("_arm64.deb"),
         }
@@ -391,6 +396,7 @@ impl Previous {
 pub fn updater_dir(install: Install, program_data: Option<&Path>, home: Option<&Path>) -> Option<PathBuf> {
     match install {
         Install::Windows => program_data.map(|p| p.join("6529-validator-updater")),
+        Install::AppImage => None,
         Install::Deb(_) => Some(PathBuf::from("/var/lib/6529-validator-updater")),
         Install::MacApp => {
             home.map(|h| h.join("Library").join("Application Support").join("6529 Validator").join("updater"))
@@ -921,6 +927,7 @@ mod tests {
         let pick = |i: Install| i.pick(&files).map(|f| f.name.as_str());
         assert_eq!(pick(Install::Windows), Some("6529-Validator-Setup-0.1.0-x64.exe"));
         assert_eq!(pick(Install::MacApp), Some("6529-Validator-0.1.0.dmg"));
+        assert_eq!(pick(Install::AppImage), Some("6529-Validator-0.1.0-x86_64.AppImage"));
         assert_eq!(pick(Install::Deb(DebArch::Amd64)), Some("6529-validator_0.1.0_amd64.deb"));
         assert_eq!(pick(Install::Deb(DebArch::Arm64)), Some("6529-validator_0.1.0_arm64.deb"));
     }
@@ -1045,7 +1052,11 @@ mod tests {
         assert_eq!(chain_floor(releases::TDH_DAYS_FROM_DAY - 1), Some("0.1.0-rc.9"));
         assert_eq!(chain_floor(releases::TDH_AGREE_FROM_DAY - 1), Some("0.1.0-rc.21"), "from the switch to TDH days");
         assert_eq!(chain_floor(releases::TDH_AGREE_FROM_DAY), Some("0.1.0-rc.25"), "from rule version 5");
-        assert_eq!(chain_floor(30_000), Some("0.1.0-rc.25"));
+        assert_eq!(chain_floor(releases::RULE_19_FROM_DAY - 1), Some("0.1.0-rc.25"));
+        assert_eq!(chain_floor(releases::RULE_19_FROM_DAY), Some("0.31.18"));
+        assert_eq!(chain_floor(releases::RULE_20_FROM_DAY - 1), Some("0.31.18"));
+        assert_eq!(chain_floor(releases::RULE_20_FROM_DAY), Some("0.31.21"));
+        assert_eq!(chain_floor(30_000), Some("0.31.21"));
     }
 
     #[test]

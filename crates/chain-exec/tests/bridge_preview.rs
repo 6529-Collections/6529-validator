@@ -98,7 +98,7 @@ use chain_tx::r19_bridge as op;
 fn rows() -> [Rules; 2] {
     let r = Rules::rule19_devnet([0x59; 32]);
     let mut next = r.clone();
-    next.version = 20;
+    next.version = chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
     next.currency_asset = chain_tx::ids::asset_6529();
     [r, next]
 }

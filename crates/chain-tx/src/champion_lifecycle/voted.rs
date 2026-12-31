@@ -99,7 +99,7 @@ pub(crate) const fn nominal(p: &work::Prices) -> u64 {
 
 pub fn base(rules: &Rules) -> Option<u64> {
     let p = rules.joint_quotes()?.prices();
-    if !matches!(rules.version, 19 | 20)
+    if !matches!(rules.joint_version(), 19 | 20)
         || !rules.joint_19()
         || !rules.champion_keys()
         || !rules.network()
@@ -573,7 +573,7 @@ fn check_body(body: &Value, h: &TxHeader, rules: &Rules, x: Body) -> Result<(), 
         super::check(ACT, first, h, rules)?;
     }
     valid(
-        matches!(rules.version, 19 | 20)
+        matches!(rules.joint_version(), 19 | 20)
             && rules.joint_19()
             && rules.network_id != ZERO32
             && h.rule_version == rules.version
@@ -674,10 +674,10 @@ mod tests {
                 r.apply_params(&entries).unwrap();
             }
         }
-        if version == 20 {
+        if version == crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION {
             r.currency_asset = crate::ids::asset_6529();
             r.issuance_start_day = 20_810;
-            r.min_tx_rule_version = 20;
+            r.min_tx_rule_version = crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
         }
         r
     }
@@ -723,7 +723,7 @@ mod tests {
         let open = Op::Devnet(Wire::voted_act_v4(&Value::Struct(draft())).unwrap());
         let wallet = [SigEntry { role: 0, key_type: 1, sig: vec![0; 65], proof: vec![] }];
         assert_eq!(base(&profile(18)), None);
-        for v in [19, 20] {
+        for v in [19, crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
             let mut r = profile(v);
             assert_eq!(base(&r), Some(BASE));
             assert_eq!(work::operation_base(&open, &r), Some(BASE));

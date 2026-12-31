@@ -202,7 +202,7 @@ fn service(s: &mut State, parts: &[&[u8]], data: &[u8]) {
 fn signed_works_replay() {
     let before = Rules::rule19_devnet([21; 32]);
     let mut after = before.clone();
-    after.version = 20;
+    after.version = chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
     after.currency_asset = ids::asset_6529();
     for row in [before, after] {
         replay_work(row);
@@ -298,7 +298,7 @@ fn replay_work(row: Rules) {
         op::CONSERVE,
         S(vec![wid(), N(9), N(0), N(1), zero(), word(Q), Bytes(cid), N(2), N(1), N(0), N(0), N(40)]),
     );
-    if params.rules.version == 20 {
+    if params.rules.version == chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION {
         pay(&mut maker, &mut s);
     }
     maker.execute(

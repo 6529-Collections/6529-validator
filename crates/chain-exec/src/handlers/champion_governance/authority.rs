@@ -34,7 +34,7 @@ impl Frame {
             && self.header == *cx.header
             && self.network == cx.params.rules.network_id
             && self.network != ZERO32
-            && matches!(cx.params.rules.version, 19 | 20)
+            && matches!(cx.params.rules.joint_version(), 19 | 20)
             && self.header.rule_version == cx.params.rules.version
     }
 }
@@ -1385,6 +1385,9 @@ pub(crate) mod fixture {
 
 // Interoperability only. Existing public ST.6 signed-leaf vectors make
 // no assertion about committee creation, action authority or its fees.
+#[cfg(all(test, feature = "test-clock"))]
+pub(crate) mod rehearsal;
+
 #[cfg(test)]
 mod interoperability {
     use super::valid_signature;
@@ -1392,7 +1395,7 @@ mod interoperability {
     use chain_tx::hash::{unhex, unhex32, B32};
     use keys::bls as crypto;
 
-    pub(super) struct Verifier;
+    pub(crate) struct Verifier;
 
     impl Bls for Verifier {
         fn decodes_pubkey(&self, k: &[u8; 48]) -> bool {

@@ -3,6 +3,7 @@
 use crate::bridge::AMOUNT_MAX;
 use crate::codes::Reject;
 use crate::hash::{word_address, B32, ZERO32};
+use crate::rules::{Rules, FIRST_CHAIN_SWITCH_RULE_VERSION};
 use crate::schema::{Fields, Ty, Value};
 use Ty::{Address, BytesN, Uint};
 
@@ -44,6 +45,49 @@ pub fn network_fields(code: u16) -> Option<Fields> {
         _ => return None,
     })
 }
+/// A pending notice survives the currency change. The switch can finish
+/// notices from its immediate predecessor, but cannot create or clear one
+/// through a new proposal. Admission remains with `network::listed`.
+pub fn registered_ends(r: &Rules) -> bool {
+    r.network_id == crate::ids::NETWORK_ID_CHAIN_1
+        && (crate::actions::active(r)
+            || (r.version == FIRST_CHAIN_SWITCH_RULE_VERSION
+                && crate::actions::candidate(r.version - 1)
+                && r.joint_19()))
+}
+
+/// A bridge and its outstanding copies survive a currency change (NF6.10).
+/// Use this for existing obligations only. New bridges and exports still
+/// require the active settings and an admitted operation.
+pub fn registered_mirrors(r: &Rules) -> bool {
+    r.nft_bridge_settings()
+        || (r.version == FIRST_CHAIN_SWITCH_RULE_VERSION
+            && r.holds_key(crate::params::MAX_NFT_BRIDGES)
+            && registered_ends(r))
+}
+
+/// At the dormant currency switch, only the exits of an existing pair
+/// survive (NF6.10). The schedule forbids adding or replacing a pair at
+/// this point. Its definition, the currency and the minimum accepted
+/// header version are checked by registered_mirrors through joint_19.
+pub fn prior_mirror_exit(code: u16, r: &Rules) -> bool {
+    matches!(code, RETURN | RECLAIM)
+        && r.version == FIRST_CHAIN_SWITCH_RULE_VERSION
+        && registered_mirrors(r)
+        && r.nft_bridges.iter().any(Option::is_some)
+        && r.nft_bridge_faults().is_empty()
+}
+
+/// A first decision writes both RegisterEnd and HeldRegisters. Each new
+/// row counts its key, its complete framed value and the 64-byte overhead.
+pub fn network_work_in(code: u16, r: &Rules) -> Option<(u64, u64)> {
+    let (work, bytes) = network_work(code)?;
+    if code == REGISTER && registered_ends(r) {
+        return Some((work, (4 + 12 + 64) + (2 + 8 + 64)));
+    }
+    Some((work, bytes))
+}
+
 /// Includes room for eight line reads, their contract windows, record edits and an expiry.
 pub fn network_work(code: u16) -> Option<(u64, u64)> {
     match code {
@@ -212,7 +256,6 @@ mod network_tests {
 }
 
 use crate::header::TxHeader;
-use crate::rules::Rules;
 pub const CREATE: u16 = 0x0b06;
 pub const CLAIM: u16 = 0x0b07;
 pub const REFUND: u16 = 0x0b08;
@@ -320,7 +363,7 @@ pub fn personal_open(r: &Rules) -> bool {
     if delivery_domain(&r.network_id) {
         return delivery_profile(r);
     }
-    r.version == 19
+    r.joint_version() == 19
         && r.private_full_19()
         && Some(r.network_id)
             == crate::hash::unhex32("27adc9e144ea72b00b186fd71e43da6dcf433ee0197b4987bf3cbcfa1193045c")
@@ -712,13 +755,13 @@ pub fn delivery_profile(r: &Rules) -> bool {
         return true;
     }
     delivery_domain(&r.network_id)
-        && r.version == 19
+        && r.joint_version() == 19
         && r.private_full_19()
         && [CREATE, CLAIM, REFUND].into_iter().all(|c| r.runs(c, 1))
         && r.runs(REFUND, 2)
 }
 pub fn delivery_header(h: &TxHeader) -> bool {
-    h.rule_version == 19 && direct_header(h)
+    h.joint_version() == 19 && direct_header(h)
 }
 pub fn delivery_header_in(h: &TxHeader, r: &Rules) -> bool {
     h.rule_version == r.version && delivery_profile(r) && direct_header(h)

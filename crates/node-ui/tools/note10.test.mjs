@@ -41,7 +41,7 @@ test("no TDH: the wallet named, the step, from when, and the unfinished consolid
     assert.match(t, new RegExp(`it counts from ${L.dayDate(T + 1)}\\.`));
     // rc.26: a wallet that joined lately is said first, never only an
     // unfinished consolidation, which the page can't know.
-    assert.match(t, /If it joined your consolidation lately, it counts once today's TDH is in, with nothing to sign\. If not, its consolidation on 6529\.io isn't finished: each wallet confirms it with every other, both ways\./);
+    assert.match(t, /If it joined your consolidation lately, it counts once today's TDH is in, with nothing to sign\. Otherwise, check that every pair of wallets confirmed the link in both directions\./);
     assert.doesNotMatch(t, /add it on Identity|If it's in your identity|\baccount\b/, JSON.stringify(note));
     // Keys says why in a few words
     assert.match(words(P.keys(S, actions())), /Not counted today · the wallet that signed holds no TDH/);

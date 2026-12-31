@@ -478,18 +478,78 @@ pub struct EthSource {
     consolidations: Option<Arc<dyn node_api::ports::Consolidations>>,
     /// The Ethereum it reads: the beacon chain its light client follows and
     /// the execution chain id ([`eth_network`]; mainnet but on a devnet
-    /// with `[devnet.ethereum]`).
+    /// with `[devnet.ethereum]`), with this release's fallback horizon:
+    /// `EthSource::beacon` gives mainnet's forks up to the horizon in force.
     network: BeaconNetwork,
     chain_id: u64,
+    /// The Ethereum fork horizon in force ([`EthSource::with_eth_horizon`]):
+    /// the scan's and, on mainnet, the light client's.
+    eth_horizon: node_api::EthHorizon,
     /// The execution servers' `eth_chainId`, once one answered: the reading
     /// ([`DataSource::eth_chain`]) is given only when it is `chain_id`.
     chain_seen: Mutex<Option<u64>>,
     /// Reads finalized Ethereum and nothing else ([`EthSource::reading_only`]).
     reading_only: bool,
+    /// Each beacon server's highest head slot counted for the clock
+    /// ([`EthSource::feed_clock`]).
+    heads_seen: Mutex<BTreeMap<String, u64>>,
     /// Rule version 18: the last range of listed contracts' logs read
     /// ([`DataSource::eth_logs`]): finalized blocks never change, so a
     /// key's next pass and the proposer read it again for free.
     logs_read: Mutex<Option<LogsRead>>,
+}
+
+/// What a poll says once the fork horizon in force has passed: by time, or
+/// because a rule moved it earlier than the light client's finalized
+/// block. The poll stops there: the light client takes nothing more, and
+/// the store's scan, which a poll runs after the sync, reads nothing more
+/// either.
+pub const PAST_HORIZON_WORDS: &str =
+    "the Ethereum fork horizon in force has passed, so the light client reads no further";
+
+/// Past the horizon, how many slots below the highest head a beacon server
+/// gave a later head of its can be and still count for the clock: a
+/// reorg's ([`EthSource::feed_clock`]).
+const HEAD_REORG_SLOTS: u64 = 2;
+
+/// What a poll says when the fork horizon in force moved: the light client
+/// starts again, at the next poll, on the forks it now reads by.
+pub const HORIZON_MOVED_WORDS: &str =
+    "the Ethereum fork horizon in force moved, so the light client starts again on its forks";
+
+/// [`PAST_HORIZON_WORDS`], with the light client's finalized beacon slot.
+fn past_horizon(slot: u64) -> PortError {
+    PortError::Unavailable(format!("{PAST_HORIZON_WORDS} (its finalized beacon slot is {slot})"))
+}
+
+/// Whether beacon slot `slot` comes before `net`'s horizon: its epoch is
+/// before the first an unknown fork may start in.
+fn before_horizon(slot: u64, net: &BeaconNetwork) -> bool {
+    slot / lightclient::config::SLOTS_PER_EPOCH < net.forks.unknown_fork_epoch()
+}
+
+/// What a light client on `on`, its finalized block at beacon slot
+/// `finalized`, does when the horizon in force gives `net`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum HorizonStep {
+    /// The same forks: it goes on.
+    Keep,
+    /// Moved, its finalized block before the new horizon: it starts again
+    /// on `net` from that block.
+    Restart,
+    /// Moved earlier than its finalized block: it keeps the block and
+    /// takes no update again until a later horizon is in force.
+    Past,
+}
+
+fn horizon_step(on: &BeaconNetwork, finalized: u64, net: &BeaconNetwork) -> HorizonStep {
+    if on == net {
+        HorizonStep::Keep
+    } else if before_horizon(finalized, net) {
+        HorizonStep::Restart
+    } else {
+        HorizonStep::Past
+    }
 }
 
 /// One range of logs [`EthSource`] read: `(from, to, accounts)` and the logs.
@@ -1039,8 +1099,10 @@ impl EthSource {
             consolidations: None,
             network,
             chain_id,
+            eth_horizon: node_api::EthHorizon::default(),
             chain_seen: Mutex::new(None),
             reading_only: false,
+            heads_seen: Mutex::new(BTreeMap::new()),
             logs_read: Mutex::new(None),
         }
     }
@@ -1057,9 +1119,43 @@ impl EthSource {
         self
     }
 
-    /// The beacon chain the light client follows.
+    /// The beacon chain the light client follows, with this release's
+    /// fallback horizon (the light client reads by the one in force).
     pub fn network(&self) -> &BeaconNetwork {
         &self.network
+    }
+
+    /// Reads the Ethereum fork horizon from `horizon` (node's `eth_horizon`:
+    /// the rule set in force on the 6529 chain's schedule), in place of this
+    /// release's fallback date.
+    #[must_use]
+    pub fn with_eth_horizon(mut self, horizon: node_api::EthHorizon) -> Self {
+        self.eth_horizon = horizon;
+        self
+    }
+
+    /// The Ethereum fork horizon in force now, Unix seconds.
+    pub fn horizon(&self) -> u64 {
+        self.eth_horizon.at(self.params.clock.now())
+    }
+
+    /// The beacon chain the light client follows now: mainnet's forks up to
+    /// the horizon in force; a devnet's own Ethereum as configured.
+    fn beacon(&self) -> BeaconNetwork {
+        if self.network.is_mainnet() {
+            BeaconNetwork::mainnet_until(self.horizon())
+        } else {
+            self.network
+        }
+    }
+
+    /// Whether this mainnet node's clock is past the horizon in force: in
+    /// the first epoch that starts at or after it, or later. The light
+    /// client takes no update signed from then on ([`before_horizon`]), so
+    /// a sync can only fail. A devnet's own Ethereum has no fork date.
+    fn past_horizon_by_time(&self) -> bool {
+        let net = self.beacon();
+        self.network.is_mainnet() && !before_horizon(net.slot_at(self.params.clock.now()), &net)
     }
 
     /// Asks `port` for each day's consolidation source (P26 §6.0): the 6529
@@ -1449,6 +1545,17 @@ impl EthSource {
         }
     }
 
+    /// Drops the light client `guard` holds for a new start on the forks in
+    /// force (the horizon in force moved): the machine's row 20 takes it to
+    /// Due, and the next poll's round starts one as a node's restart does
+    /// ([`EthSource::start_light`]). What the poll says.
+    fn restart_light(&self, guard: std::sync::MutexGuard<'_, Option<LightClientAnchor>>) -> PortError {
+        drop(guard);
+        let (_, fx) = self.light_sm.step(light::Event::Restart { unix: self.params.clock.now() });
+        self.perform(&fx);
+        PortError::Unavailable(HORIZON_MOVED_WORDS.into())
+    }
+
     /// One round: the light client from this node's own earlier result, else
     /// from the checkpoint, confirmed, for the caller to keep once the
     /// machine takes the start. With `renew` (its own state expired
@@ -1474,8 +1581,11 @@ impl EthSource {
         // nothing: the checkpoint does.
         let state = state.filter(|s| s.is_of(&self.network));
         let had_state = state.is_some();
+        // On the forks of the horizon in force (the 6529 chain's
+        // ethKnownUntil on mainnet).
+        let net = self.beacon();
         let saved = state.and_then(|state| {
-            LightClientAnchor::bootstrap_unchecked_on(&self.network, &clients.beacon, &state.beacon_root, now).ok()
+            LightClientAnchor::bootstrap_unchecked_on(&net, &clients.beacon, &state.beacon_root, now).ok()
         });
         if let Some(lc) = saved {
             return Ok((lc, light::Root::Saved));
@@ -1485,8 +1595,8 @@ impl EthSource {
         // too: never the first server's root alone.
         let (cfg, source) = self.checkpoint(&clients.beacon, renew || had_state)?;
         confirm_checkpoint(&clients.beacon, &self.params.transport, &cfg, source).map_err(RoundFail::of)?;
-        let lc =
-            LightClientAnchor::bootstrap_unchecked_on(&self.network, &clients.beacon, &cfg.root, now).map_err(|e| {
+        let lc = LightClientAnchor::bootstrap_unchecked_on(&self.beacon(), &clients.beacon, &cfg.root, now).map_err(
+            |e| {
                 let too_old = expired(&e);
                 let err = match (&e, source) {
                     (eth::Error::LightClient { .. }, CheckpointSource::Release) => PortError::Unavailable(format!(
@@ -1502,7 +1612,8 @@ impl EthSource {
                     _ => port(e),
                 };
                 RoundFail { too_old, err }
-            })?;
+            },
+        )?;
         Ok((lc, source.root()))
     }
 
@@ -1546,7 +1657,7 @@ impl EthSource {
             return Err(RoundFail { too_old: true, err: PortError::Unavailable(RENEW_WITHOUT_CHECKPOINT.into()) });
         }
         let text = beacon.finality_update(0).map_err(|e| RoundFail::of(port(e)))?;
-        let u = lightclient::json::parse_finality_update(&text, &self.network.forks)
+        let u = lightclient::json::parse_finality_update(&text, &self.beacon().forks)
             .map_err(|e| RoundFail::of(PortError::Unavailable(format!("a finality update: {e:?}"))))?;
         let root = u.finalized_header.beacon.hash_tree_root();
         Ok((CheckpointConfig { root, min_confirmations: 2 }, CheckpointSource::FirstServer))
@@ -1557,7 +1668,12 @@ impl EthSource {
     fn poll_once(&self) -> Result<(), Failed> {
         let sync = |err: PortError| Failed { stage: poll::Stage::Sync, err };
         let clients = self.clients().map_err(sync)?;
-        self.ensure_light(&clients).map_err(sync)?;
+        if let Err(e) = self.ensure_light(&clients) {
+            // No light client holds a finalized slot: a round failed, or
+            // waits its pause, as after a restart past the horizon.
+            self.feed_saved_past_horizon(&clients);
+            return Err(sync(e));
+        }
         let (synced, behind) = {
             let mut guard = self.light_lock().map_err(sync)?;
             let Some(lc) = guard.as_mut() else {
@@ -1568,6 +1684,39 @@ impl EthSource {
                 self.perform(&fx);
                 return Err(sync(PortError::Unavailable(light::LOST_WORDS.into())));
             };
+            // The horizon in force moved (a rule entry came into force), and
+            // a light client keeps the one fork schedule it started on: this
+            // one is dropped before it syncs, and the next poll's round
+            // starts one on the forks in force as a node's restart does
+            // (`start_light`: from the saved state, the client's own
+            // finalized block saved after its last sync, else from the
+            // checkpoint). One whose finalized block is at or past a horizon
+            // moved earlier keeps it and takes nothing more; it asks the
+            // servers for their heads only, for the clock. So does one on
+            // the same forks once the horizon is reached by time: it takes
+            // no update signed from then on, so its syncs could only fail.
+            let held = lc.state().beacon_slot;
+            let step = match horizon_step(lc.network(), held, &self.beacon()) {
+                HorizonStep::Keep if self.past_horizon_by_time() => HorizonStep::Past,
+                step => step,
+            };
+            match step {
+                HorizonStep::Keep => {}
+                HorizonStep::Restart => return Err(sync(self.restart_light(guard))),
+                HorizonStep::Past => {
+                    // The heads are this node's only clock references: fed
+                    // when due, they keep its clock, the 6529 chain's, and a
+                    // held day's "not final" trusted. Each counts while it
+                    // leads the held slot by at most MAX_HEAD_LEAD_SLOTS
+                    // (seven days), and is not below its server's highest;
+                    // past that lead the clock has none, and nothing
+                    // signs. A head more than a minute from this clock
+                    // makes it Off; no head ever sets the time.
+                    drop(guard);
+                    self.feed_clock(&clients, held);
+                    return Err(sync(past_horizon(held)));
+                }
+            }
             let a = lc.sync(&clients.beacon, now_unix());
             let behind = lc.clock_behind_slot();
             if a.is_ok() {
@@ -1690,20 +1839,54 @@ impl EthSource {
     /// A head outside the range that `finalized_slot`, the light client's
     /// verified one, allows is that server's bad answer and no reference
     /// (B109, [`BeaconClient::head_slot`]); the others still count.
+    /// Past the horizon that slot no longer moves, so it bounds a head from
+    /// below less and less as time passes: a head more than
+    /// [`HEAD_REORG_SLOTS`] below the highest one its server gave is no
+    /// reference either. Servers that agree with a clock set back since
+    /// can't vouch for it.
     fn feed_clock(&self, clients: &Clients, finalized_slot: u64) {
         let clock = &self.params.clock;
         if self.reading_only || !clock.view().feed_due {
             return;
         }
+        let past = self.past_horizon_by_time();
         for ep in 0..clients.beacon.len() {
             let name = clients.beacon.endpoint(ep).name.clone();
             let sent = clock.mark();
-            let start = clients.beacon.head_slot(ep, finalized_slot).ok().and_then(|s| self.network.slot_start(s));
-            if let Some(t) = start {
+            let slot = clients.beacon.head_slot(ep, finalized_slot).ok().filter(|&s| self.head_counts(&name, s, past));
+            if let Some(t) = slot.and_then(|s| self.network.slot_start(s)) {
                 clock.note_head(&name, t, sent);
             }
         }
         clock.fed();
+    }
+
+    /// Whether server `name`'s head `slot` counts for the clock: `past` the
+    /// horizon, only if it is at most [`HEAD_REORG_SLOTS`] below the
+    /// highest head that server gave. A head that counts is kept as that
+    /// server's highest when it is.
+    fn head_counts(&self, name: &str, slot: u64, past: bool) -> bool {
+        let mut seen = self.heads_seen.lock().unwrap_or_else(PoisonError::into_inner);
+        let highest = seen.entry(name.to_owned()).or_insert(slot);
+        if past && slot.saturating_add(HEAD_REORG_SLOTS) < *highest {
+            return false;
+        }
+        *highest = (*highest).max(slot);
+        true
+    }
+
+    /// Past the horizon in force by time, with no light client to hold a
+    /// finalized slot (a round failed, or waits its pause): feeds the clock
+    /// against the slot of the light client's saved state, this node's own
+    /// last verified one.
+    fn feed_saved_past_horizon(&self, clients: &Clients) {
+        if !self.past_horizon_by_time() {
+            return;
+        }
+        let saved = AnchorState::load(&self.light_state_path()).ok().flatten();
+        if let Some(state) = saved.filter(|s| s.is_of(&self.network)) {
+            self.feed_clock(clients, state.beacon_slot);
+        }
     }
 
     /// Asks the execution servers for `eth_chainId` until one answers, and
@@ -1893,8 +2076,9 @@ impl EthSource {
         }
     }
 
+    /// The scan's configuration, with the fork horizon in force.
     fn scan_config(&self) -> ScanConfig {
-        let mut cfg = ScanConfig::mainnet();
+        let mut cfg = ScanConfig::mainnet_until(self.horizon());
         cfg.workers = (self.params.config.config.ethereum.workers as usize).max(1);
         cfg
     }
@@ -2167,8 +2351,18 @@ impl EthSource {
             let v = self.view.read().map_err(|_| DataError::Port(PortError::Io("a poisoned lock".into())))?;
             (v.anchor, v.finalized_at.get(&u64::from(day)).copied(), v.finality_vouched.contains(&u64::from(day)))
         };
-        let anchor =
-            anchor.ok_or_else(|| DataError::Waiting(WaitReason::WaitingSource, "no finalized anchor yet".into()))?;
+        let Some(anchor) = anchor else {
+            // After a restart past the horizon in force the light client sets
+            // no anchor: it syncs nothing past it. A day whose
+            // t_N is at or past that horizon can't be read with one either:
+            // it waits for finality as it does with one, so the node keeps
+            // its "not final" for the LATE window (P53 §10.2). A devnet's own
+            // Ethereum has no fork date.
+            if self.network.is_mainnet() && u64::from(day) * 86_400 >= self.horizon() {
+                return Err(DataError::Waiting(WaitReason::WaitingFinality, PAST_HORIZON_WORDS.into()));
+            }
+            return Err(DataError::Waiting(WaitReason::WaitingSource, "no finalized anchor yet".into()));
+        };
         let mut guard = self.store_guard();
         let store = guard
             .as_mut()
@@ -2178,7 +2372,7 @@ impl EthSource {
         let previous = d.checked_sub(1).and_then(|p| store.boundary(p)).copied();
         let input = match self.mode() {
             HistoryChoice::Full => {
-                let p = prepare_checked(store, d).map_err(prepare_error)?;
+                let p = prepare_checked(store, d, self.horizon()).map_err(prepare_error)?;
                 let floors = self.floors(&clients, store, &p)?;
                 CycleData::FullCheck(p.finish(floors).map_err(prepare_error)?)
             }
@@ -2195,7 +2389,7 @@ impl EthSource {
                 if d <= agreed.day {
                     // The agreed cycle from the bundle alone: to reproduce
                     // the agreed root, never to sign.
-                    let p = prepare_proof_anchored(store, d).map_err(prepare_error)?;
+                    let p = prepare_proof_anchored(store, d, self.horizon()).map_err(prepare_error)?;
                     let floors = self.floors(&clients, store, &p)?;
                     CycleData::AgreedBundle(p.finish(floors).map_err(prepare_error)?)
                 } else if store.agreement().is_none() {
@@ -2204,7 +2398,7 @@ impl EthSource {
                         format!("the agreed root of cycle {} is not reproduced yet", agreed.day),
                     ));
                 } else {
-                    let p = prepare_network_agreed(store, d).map_err(prepare_error)?;
+                    let p = prepare_network_agreed(store, d, self.horizon()).map_err(prepare_error)?;
                     let floors = self.floors(&clients, store, &p)?;
                     CycleData::NetworkAgreed(p.finish(floors).map_err(prepare_error)?)
                 }
@@ -2298,15 +2492,21 @@ pub fn finality_wait(e: DataError, anchor_time: Option<u64>, t_n: u64) -> DataEr
 /// Cycle `day`'s input once more from `store` alone, as `kind`, for the 6529
 /// chain's TDH day (the backfill of the TDH days the chain lacks): B_N and
 /// B_(N-1) from the store's cutoff witnesses, the floors it kept at B_N,
-/// and nothing else: no server, no anchor, no clock. Only a full check, or
-/// the network's agreement past the agreed cycle; any other kind never
-/// carries a chain day.
+/// and nothing else: no server, no anchor, no clock. Its segments are read
+/// by `horizon`, the fork horizon in force. Only a full check, or the
+/// network's agreement past the agreed cycle; any other kind never carries
+/// a chain day.
 ///
 /// # Errors
 ///
 /// A kind not taken, an agreed cycle or one before it, no B_(N-1), no
 /// floors at B_N, or the store's own refusal of the input.
-pub fn past_input_from(store: &Store, day: u32, kind: HistoryKind) -> Result<Prepared<CycleData>, DataError> {
+pub fn past_input_from(
+    store: &Store,
+    day: u32,
+    kind: HistoryKind,
+    horizon: u64,
+) -> Result<Prepared<CycleData>, DataError> {
     let refused = |m: String| DataError::Port(PortError::Refused(m));
     past_kind_taken(day, kind, store.agreement().map(|a| a.day)).map_err(refused)?;
     let d = u64::from(day);
@@ -2325,12 +2525,12 @@ pub fn past_input_from(store: &Store, day: u32, kind: HistoryKind) -> Result<Pre
     };
     let input = match kind {
         HistoryKind::FullCheck => {
-            let p = prepare_checked(store, d).map_err(prepare_error)?;
+            let p = prepare_checked(store, d, horizon).map_err(prepare_error)?;
             let floors = floors_at(p.cutoff())?;
             CycleData::FullCheck(p.finish(floors).map_err(prepare_error)?)
         }
         HistoryKind::NetworkAgreed => {
-            let p = prepare_network_agreed(store, d).map_err(prepare_error)?;
+            let p = prepare_network_agreed(store, d, horizon).map_err(prepare_error)?;
             let floors = floors_at(p.cutoff())?;
             CycleData::NetworkAgreed(p.finish(floors).map_err(prepare_error)?)
         }
@@ -2509,7 +2709,8 @@ impl DataSource for EthSource {
         // here, while the guard is held, it never poisons the daily path's
         // store.
         let consolidation = crate::consolidation_of(self.consolidations.as_ref(), day)?;
-        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| past_input_from(store, day, kind)))
+        let horizon = self.horizon();
+        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| past_input_from(store, day, kind, horizon)))
             .unwrap_or_else(|_| {
                 Err(DataError::Port(PortError::Refused(format!("building cycle {day}'s input again panicked"))))
             })
@@ -2917,7 +3118,7 @@ impl DataSource for EthSource {
     }
 
     /// The last answer, and on first use, hourly after it, and every five
-    /// minutes while no server answered, one [`probe_proof_window`] across
+    /// minutes while no server answered, one `probe_proof_window` across
     /// the blocks offered (at `stateOldest`, and at the finalized block when
     /// that is refused) on a thread of its own: nothing waits on it, and an
     /// Ethereum out of reach is only unknown. A window found short or
@@ -2993,7 +3194,7 @@ impl DataSource for EthSource {
         self.poll_sm.view().store_ready && !self.closed.load(Relaxed)
     }
 
-    /// Waits up to [`CLOSE_WAIT`] for a poll under way to give the store
+    /// Waits up to `CLOSE_WAIT` for a poll under way to give the store
     /// back, then drops it, which frees its folder's lock. The next chain's
     /// source opens it at once, while this one may live on in threads of
     /// the run before.
@@ -3580,6 +3781,425 @@ mod tests {
         s
     }
 
+    /// The fork horizon in force is the source's (node's `eth_horizon`: the
+    /// 6529 chain's ethKnownUntil): the scan's schedule and the mainnet
+    /// light client's forks, whose first refused epoch is the first that
+    /// starts at or after it, a rule earlier than 15 Jan or later alike.
+    /// Before the node gives it one: the fallback. A light client whose
+    /// finalized slot is in that first epoch or later reads no further.
+    #[test]
+    fn the_source_reads_by_the_horizon_in_force() {
+        use lightclient::config::{epoch_at_or_after_time, MAINNET_GENESIS_TIME, SLOTS_PER_EPOCH};
+        let config = node_api::Config::parse("").unwrap().validate().unwrap();
+        let cell = node_api::EthHorizon::default();
+        let s = EthSource::new(EthParams {
+            config,
+            data: DataDir::new(std::env::temp_dir().join("node-compute-horizon-unopened")),
+            clock: Arc::new(node_api::ManualClock::at(20_750 * 86_400)),
+            transport: Arc::new(Offline),
+        })
+        .with_eth_horizon(cell.clone());
+        assert_eq!(s.horizon(), eth::scan::MAINNET_HORIZON);
+        assert_eq!(s.beacon(), BeaconNetwork::mainnet());
+        assert_eq!(s.scan_config().schedule, ScanConfig::mainnet().schedule);
+        for h in [eth::scan::MAINNET_HORIZON - 10 * 86_400, eth::scan::MAINNET_HORIZON + 7 * 86_400] {
+            cell.set(Arc::new(move |_| h));
+            assert_eq!(s.horizon(), h);
+            assert_eq!(s.scan_config().schedule.horizon(), Some(h));
+            let net = s.beacon();
+            let e = epoch_at_or_after_time(MAINNET_GENESIS_TIME, h);
+            assert_eq!(net.forks.unknown_fork_epoch(), e);
+            assert_eq!(net.forks.fork_at_epoch(e - 1), Ok(lightclient::Fork::Fulu));
+            assert_eq!(net.forks.fork_at_epoch(e), Err(lightclient::Error::UnknownFork { epoch: e }));
+            assert!(before_horizon(e * SLOTS_PER_EPOCH - 1, &net));
+            assert!(!before_horizon(e * SLOTS_PER_EPOCH, &net));
+            // A light client on the fallback's forks starts again on the
+            // moved ones from a finalized block before the new horizon, and
+            // keeps one at or past it, taking nothing more.
+            let main = BeaconNetwork::mainnet();
+            assert_eq!(horizon_step(&main, e * SLOTS_PER_EPOCH - 1, &net), HorizonStep::Restart);
+            assert_eq!(horizon_step(&main, e * SLOTS_PER_EPOCH, &net), HorizonStep::Past);
+            assert_eq!(horizon_step(&net, e * SLOTS_PER_EPOCH - 1, &net), HorizonStep::Keep);
+        }
+        cell.set(Arc::new(|_| eth::scan::MAINNET_HORIZON));
+        assert_eq!(s.beacon(), BeaconNetwork::mainnet(), "back at the fallback date: mainnet's own forks");
+        assert_eq!(horizon_step(&s.beacon(), 0, &BeaconNetwork::mainnet()), HorizonStep::Keep);
+    }
+
+    /// The beacon chain of a devnet's own Ethereum (`[devnet.ethereum]`).
+    fn own_ethereum() -> BeaconNetwork {
+        let own = "network = \"devnet\"\n[devnet]\ngenesis = \"devnet.toml\"\nnode_index = 0\n[devnet.ethereum]\n\
+                   chain_id = 65290\ngenesis_time = 1795000000\nseconds_per_slot = 2\n";
+        let own = format!(
+            "{own}genesis_validators_root = \"0x{}\"\nfork_versions = [\"0x10000038\", \"0x20000038\", \"0x30000038\", \
+             \"0x40000038\", \"0x50000038\", \"0x60000038\", \"0x70000038\"]\nfork_epochs = [0, 0, 0, 0, 0, 0, 0]\n",
+            "07".repeat(32)
+        );
+        eth_network(&node_api::Config::parse(&own).unwrap()).unwrap().0
+    }
+
+    /// A devnet's own Ethereum keeps its configured forks whatever the
+    /// horizon in force: it has no fork date.
+    #[test]
+    fn a_devnets_own_ethereum_keeps_its_forks() {
+        let net = own_ethereum();
+        assert!(!net.is_mainnet());
+        let cell = node_api::EthHorizon::default();
+        cell.set(Arc::new(|_| eth::scan::MAINNET_HORIZON - 10 * 86_400));
+        let mut s = EthSource::new(EthParams {
+            config: node_api::Config::parse("").unwrap().validate().unwrap(),
+            data: DataDir::new(std::env::temp_dir().join("node-compute-horizon-devnet")),
+            clock: Arc::new(node_api::ManualClock::at(20_750 * 86_400)),
+            transport: Arc::new(Offline),
+        })
+        .with_eth_horizon(cell);
+        assert!(s.beacon().is_mainnet() && s.beacon() != BeaconNetwork::mainnet(), "mainnet's forks move");
+        s.network = net;
+        assert_eq!(s.beacon(), net);
+    }
+
+    /// Serves lightclient's fixtures' bootstrap (the first checkpoint of
+    /// period 1881) at any beacon server, unless `refuse_bootstrap`, and
+    /// `head`, once set, as every server's head slot. Counts the heads
+    /// asked, and every other request, which finds no server; among those,
+    /// the light client's updates and finality asked.
+    #[derive(Default)]
+    struct Bootstraps {
+        others: std::sync::atomic::AtomicU64,
+        head: std::sync::atomic::AtomicU64,
+        heads: std::sync::atomic::AtomicUsize,
+        updates: std::sync::atomic::AtomicU64,
+        refuse_bootstrap: std::sync::atomic::AtomicBool,
+    }
+
+    impl eth::Transport for Bootstraps {
+        fn post_json(&self, _: &str, _: &[u8], _: Duration, _: u64) -> Result<eth::HttpReply, String> {
+            self.others.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            Err("offline".into())
+        }
+        fn get_json(&self, url: &str, _: Duration, _: u64) -> Result<eth::HttpReply, String> {
+            let refused = self.refuse_bootstrap.load(std::sync::atomic::Ordering::SeqCst);
+            if url.contains("/eth/v1/beacon/light_client/bootstrap/") && !refused {
+                let body = std::fs::read(lightclient_fixtures().join("bootstrap.json")).map_err(|e| e.to_string())?;
+                return Ok(eth::HttpReply { status: 200, body, retry_after: None });
+            }
+            let head = self.head.load(std::sync::atomic::Ordering::SeqCst);
+            if head > 0 && url.ends_with("/eth/v1/beacon/headers/head") {
+                self.heads.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                let body = serde_json::json!({"data": {"header": {"message": {"slot": head.to_string()}}}});
+                return Ok(eth::HttpReply { status: 200, body: body.to_string().into_bytes(), retry_after: None });
+            }
+            let light = ["/light_client/updates", "/light_client/finality_update", "/light_client/optimistic_update"];
+            if light.iter().any(|p| url.contains(p)) {
+                self.updates.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            }
+            self.others.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            Err("offline".into())
+        }
+    }
+
+    fn lightclient_fixtures() -> std::path::PathBuf {
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../lightclient/tests/fixtures")
+    }
+
+    /// A mainnet source that reads by `cell`, its light client following
+    /// finality on the forks of the horizon `cell` gives (the fallback's
+    /// when unset) from the fixtures' bootstrap; the transport, and the
+    /// client's finalized beacon slot.
+    fn following(name: &str, cell: &node_api::EthHorizon) -> (EthSource, Arc<Bootstraps>, u64) {
+        following_on(name, cell, Arc::new(node_api::ManualClock::at(20_750 * 86_400)))
+    }
+
+    /// [`following`], on `clock`.
+    fn following_on(
+        name: &str,
+        cell: &node_api::EthHorizon,
+        clock: Arc<dyn node_api::Clock>,
+    ) -> (EthSource, Arc<Bootstraps>, u64) {
+        use lightclient::config::{MAINNET_GENESIS_TIME, SECONDS_PER_SLOT};
+        let text = std::fs::read_to_string(lightclient_fixtures().join("manifest.json")).unwrap();
+        let manifest: serde_json::Value = serde_json::from_str(&text).unwrap();
+        let root = lightclient::json::hex_bytes::<32>(manifest["trusted_block_root"].as_str().unwrap()).unwrap();
+        let now = MAINNET_GENESIS_TIME + manifest["wall_clock_slot_at_fetch"].as_u64().unwrap() * SECONDS_PER_SLOT;
+        let transport = Arc::new(Bootstraps::default());
+        let s = EthSource::new(EthParams {
+            config: node_api::Config::parse("").unwrap().validate().unwrap(),
+            data: DataDir::new(std::env::temp_dir().join(format!("node-compute-{name}-{}", std::process::id()))),
+            clock,
+            transport: transport.clone(),
+        })
+        .with_eth_horizon(cell.clone());
+        let clients = s.clients().unwrap();
+        let lc = LightClientAnchor::bootstrap_unchecked_on(&s.beacon(), &clients.beacon, &root, now).unwrap();
+        let slot = lc.state().beacon_slot;
+        *s.light.lock().unwrap() = Some(lc);
+        *s.light_sm.machine.lock().unwrap() = light::Light::Following { root: light::Root::Saved, since: 1 };
+        (s, transport, slot)
+    }
+
+    /// The horizon in force moved past the light client's finalized block
+    /// (a rule entry came into force): the client on the old forks is
+    /// dropped before it syncs, and the machine is due a round at the next
+    /// poll, not renewing, which starts one on the forks in force as a
+    /// node's restart does, from its saved state or the checkpoint. Must
+    /// fail: the Restart step doing nothing.
+    #[test]
+    fn a_moved_horizon_starts_the_light_client_again_through_its_round() {
+        let cell = node_api::EthHorizon::default();
+        let (s, transport, slot) = following("horizon-restart", &cell);
+        let h = eth::scan::MAINNET_HORIZON + 7 * 86_400;
+        cell.set(Arc::new(move |_| h));
+        assert_eq!(horizon_step(&BeaconNetwork::mainnet(), slot, &s.beacon()), HorizonStep::Restart);
+        let failed = s.poll_once().unwrap_err();
+        assert!(matches!(failed.stage, poll::Stage::Sync));
+        assert_eq!(failed.err.to_string(), PortError::Unavailable(HORIZON_MOVED_WORDS.into()).to_string());
+        assert_eq!(transport.others.load(std::sync::atomic::Ordering::SeqCst), 0, "nothing synced on the old forks");
+        assert!(s.light.lock().unwrap().is_none(), "the client on the old forks is dropped");
+        let due = matches!(*s.light_sm.machine.lock().unwrap(), light::Light::Due { rounds: 0, renew: false, .. });
+        assert!(due, "a round at the next poll, not renewing");
+    }
+
+    /// A source past the horizon, as [`following_on`] gives it, on a clock
+    /// whose wall time is `real_ms` plus the monotonic `mono` (in ms): the
+    /// source, its transport, the clock and the client's finalized slot.
+    fn past_on(
+        name: &str,
+        real_ms: u64,
+        mono: Arc<std::sync::atomic::AtomicU64>,
+    ) -> (EthSource, Arc<Bootstraps>, Arc<node_api::SystemClock>, u64) {
+        use std::sync::atomic::Ordering::SeqCst;
+        let time: node_api::clock::TimeSource = Arc::new(move || {
+            let mono_ms = mono.load(SeqCst);
+            node_api::sm::clock::Now { mono_ms, wall_ms: real_ms + mono_ms }
+        });
+        past_with(name, time)
+    }
+
+    /// [`past_on`], on a clock that reads `time`.
+    fn past_with(
+        name: &str,
+        time: node_api::clock::TimeSource,
+    ) -> (EthSource, Arc<Bootstraps>, Arc<node_api::SystemClock>, u64) {
+        use lightclient::config::{MAINNET_GENESIS_TIME, SECONDS_PER_SLOT};
+        let clock = Arc::new(node_api::SystemClock::with_time(time));
+        let cell = node_api::EthHorizon::default();
+        let (s, transport, slot) = following_on(name, &cell, clock.clone());
+        let h = MAINNET_GENESIS_TIME + slot * SECONDS_PER_SLOT - 86_400;
+        cell.set(Arc::new(move |_| h));
+        assert_eq!(horizon_step(&BeaconNetwork::mainnet(), slot, &s.beacon()), HorizonStep::Past);
+        (s, transport, clock, slot)
+    }
+
+    /// A light client whose finalized block is at or past a horizon moved
+    /// earlier keeps it, and the machine keeps following: the poll syncs
+    /// nothing and says why, with the slot. It asks each beacon server for
+    /// its head, for the clock, when a feed is due, and for nothing else.
+    /// Must fail: the Past step falling through to a sync, or the heads
+    /// left unasked.
+    #[test]
+    fn past_the_horizon_the_light_client_asks_only_for_the_heads_for_the_clock() {
+        use std::sync::atomic::{AtomicU64, Ordering::SeqCst};
+        let held = following("horizon-past-slot", &node_api::EthHorizon::default()).2;
+        // Real time: the middle of the slot an epoch after the held one.
+        let head = held + 32;
+        let real_ms = eth::anchor::slot_start(head).unwrap() * 1000 + 6_000;
+        let (s, transport, clock, slot) = past_on("horizon-past", real_ms, Arc::new(AtomicU64::new(0)));
+        assert_eq!(slot, held);
+        transport.head.store(head, SeqCst);
+        let servers = s.clients().unwrap().beacon.len();
+        assert!(servers > 0);
+        let failed = s.poll_once().unwrap_err();
+        assert!(matches!(failed.stage, poll::Stage::Sync));
+        let words = failed.err.to_string();
+        assert!(words.contains(PAST_HORIZON_WORDS), "{words}");
+        assert!(words.contains(&format!("its finalized beacon slot is {slot}")), "{words}");
+        assert_eq!(transport.heads.load(SeqCst), servers, "each server's head, once");
+        assert_eq!(transport.others.load(SeqCst), 0, "nothing else asked");
+        let offset = match clock.health() {
+            node_api::ClockHealth::Synchronized { offset_secs, .. } => offset_secs,
+            other => panic!("the heads set no reference: {other:?}"),
+        };
+        assert!(offset.abs() <= 6, "{offset} s");
+        // Asked again at once, before a feed is due: nothing more.
+        assert!(s.poll_once().is_err());
+        assert_eq!((transport.heads.load(SeqCst), transport.others.load(SeqCst)), (servers, 0));
+        assert!(s.light.lock().unwrap().is_some(), "the light client is kept");
+        assert!(matches!(*s.light_sm.machine.lock().unwrap(), light::Light::Following { .. }));
+    }
+
+    /// Past the horizon the heads keep the clock trusted for longer than a
+    /// reference lasts (`REFERENCE_TTL`), as real time passes, while they
+    /// lead the held finalized slot by `MAX_HEAD_LEAD_SLOTS` or less. Past
+    /// that lead no head counts: once the last reference lapses the clock
+    /// is Unknown, and nothing signs. Must fail: the heads left unasked, or
+    /// a head past that lead counted.
+    #[test]
+    fn past_the_horizon_the_heads_keep_the_clock_until_they_lead_too_far() {
+        use eth::beacon::MAX_HEAD_LEAD_SLOTS;
+        use std::sync::atomic::{AtomicU64, Ordering::SeqCst};
+        let held = following("horizon-ttl-slot", &node_api::EthHorizon::default()).2;
+        let first = held + 64;
+        let real_ms = eth::anchor::slot_start(first).unwrap() * 1000 + 6_000;
+        let mono = Arc::new(AtomicU64::new(0));
+        let (s, transport, clock, _) = past_on("horizon-ttl", real_ms, mono.clone());
+        // A poll `ms` into the run, each server at its head then.
+        let poll = |ms: u64| {
+            mono.store(ms, SeqCst);
+            transport.head.store(first + ms / 12_000, SeqCst);
+            assert!(s.poll_once().is_err());
+            clock.health()
+        };
+        let ttl = node_api::clock::REFERENCE_TTL.as_secs();
+        for secs in (0..=ttl + 600).step_by(60) {
+            let h = poll(secs * 1000);
+            assert!(h.may_sign(), "{secs} s past the horizon: {h:?}");
+        }
+        // The heads lead the held slot by MAX_HEAD_LEAD_SLOTS: still counted.
+        let at_most = (held + MAX_HEAD_LEAD_SLOTS - first) * 12_000;
+        let h = poll(at_most);
+        assert!(h.may_sign(), "a head at the most lead: {h:?}");
+        // Past it no head counts, and the last reference lapses.
+        for secs in (60..=ttl + 60).step_by(60) {
+            poll(at_most + secs * 1000);
+        }
+        let h = clock.health();
+        assert_eq!(h, node_api::ClockHealth::Unknown, "past the most lead, once the last reference lapsed");
+        assert!(!h.may_sign());
+        assert_eq!(transport.others.load(SeqCst), 0, "never anything but the heads");
+    }
+
+    /// A horizon in force a day after beacon slot `held`, and a clock an
+    /// hour past it, in the middle of slot `head`: `(h, head, clock)`.
+    fn an_hour_past(held: u64) -> (u64, u64, Arc<node_api::SystemClock>) {
+        let h = eth::anchor::slot_start(held).unwrap() + 86_400;
+        let head = eth::anchor::slot_at(h) + 300;
+        let wall_ms = eth::anchor::slot_start(head).unwrap() * 1000 + 6_000;
+        let time: node_api::clock::TimeSource = Arc::new(move || node_api::sm::clock::Now { mono_ms: 0, wall_ms });
+        (h, head, Arc::new(node_api::SystemClock::with_time(time)))
+    }
+
+    /// The horizon in force reached by time, on the forks the light client
+    /// started on: no rule moved it, as on 15 January. The client takes no
+    /// update signed from then on, so the poll syncs nothing. It asks each
+    /// beacon server for its head, for the clock, and for nothing else, and
+    /// the clock may sign. Must fail: the poll going on to a sync, which
+    /// fails and feeds the clock nothing.
+    #[test]
+    fn past_the_horizon_by_time_the_heads_feed_the_clock() {
+        use std::sync::atomic::Ordering::SeqCst;
+        let held = following("horizon-time-slot", &node_api::EthHorizon::default()).2;
+        let (h, head, clock) = an_hour_past(held);
+        let cell = node_api::EthHorizon::default();
+        cell.set(Arc::new(move |_| h));
+        let (s, transport, slot) = following_on("horizon-time", &cell, clock.clone());
+        assert_eq!(slot, held);
+        let on = *s.light.lock().unwrap().as_ref().unwrap().network();
+        assert_eq!(horizon_step(&on, slot, &s.beacon()), HorizonStep::Keep, "the forks it started on");
+        assert!(s.past_horizon_by_time());
+        transport.head.store(head, SeqCst);
+        let servers = s.clients().unwrap().beacon.len();
+        let failed = s.poll_once().unwrap_err();
+        assert!(matches!(failed.stage, poll::Stage::Sync));
+        let words = failed.err.to_string();
+        assert!(words.contains(PAST_HORIZON_WORDS), "{words}");
+        assert!(words.contains(&format!("its finalized beacon slot is {slot}")), "{words}");
+        assert_eq!(transport.heads.load(SeqCst), servers, "each server's head, once");
+        assert_eq!(transport.others.load(SeqCst), 0, "nothing else asked");
+        assert!(clock.health().may_sign(), "{:?}", clock.health());
+        assert!(matches!(*s.light_sm.machine.lock().unwrap(), light::Light::Following { .. }));
+    }
+
+    /// [`past_the_horizon_by_time_the_heads_feed_the_clock`] after a restart:
+    /// a source made fresh, with the light client's state saved before the
+    /// horizon, whose round can't start the client (no server serves the
+    /// bootstrap). The clock is fed against the saved state's finalized
+    /// slot, with no update or finality asked. A day past the horizon then
+    /// waits for finality on a clock that may sign: the node marks its wait
+    /// trusted from that clock, so the day keeps its "not final". Must
+    /// fail: no feed while the round fails.
+    #[test]
+    fn past_the_horizon_by_time_a_restarted_source_feeds_the_clock() {
+        use std::sync::atomic::Ordering::SeqCst;
+        let (old, _, held) = following("horizon-time-restart", &node_api::EthHorizon::default());
+        let state = old.light.lock().unwrap().as_ref().unwrap().state();
+        let path = old.light_state_path();
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        state.save(&path).unwrap();
+        let (h, head, clock) = an_hour_past(held);
+        let cell = node_api::EthHorizon::default();
+        cell.set(Arc::new(move |_| h));
+        let transport = Arc::new(Bootstraps::default());
+        transport.refuse_bootstrap.store(true, SeqCst);
+        transport.head.store(head, SeqCst);
+        let s = EthSource::new(EthParams {
+            config: node_api::Config::parse("").unwrap().validate().unwrap(),
+            data: old.params.data.clone(),
+            clock: clock.clone(),
+            transport: transport.clone(),
+        })
+        .with_eth_horizon(cell);
+        drop(old);
+        assert!(s.start().is_ok());
+        let servers = s.clients().unwrap().beacon.len();
+        let failed = s.poll_once().unwrap_err();
+        assert!(matches!(failed.stage, poll::Stage::Sync));
+        assert!(s.light.lock().unwrap().is_none(), "the round started no light client");
+        assert_eq!(transport.heads.load(SeqCst), servers, "each server's head, once");
+        assert_eq!(transport.updates.load(SeqCst), 0, "no update and no finality asked");
+        assert!(clock.health().may_sign(), "{:?}", clock.health());
+        let day = u32::try_from(h.div_ceil(86_400)).unwrap();
+        let waits = match s.cycle_input(day) {
+            Err(DataError::Waiting(WaitReason::WaitingFinality, m)) => m == PAST_HORIZON_WORDS,
+            _ => false,
+        };
+        assert!(waits, "day {day}, past the horizon, waits for finality");
+    }
+
+    /// Past the horizon the held slot no longer bounds a head from below in
+    /// real time: a head more than a reorg's slots below the highest its
+    /// server gave is no reference. A computer's clock set back ten minutes
+    /// loses its references, and servers whose heads agree with it can't
+    /// vouch for it. Must fail: such a head counted.
+    #[test]
+    fn past_the_horizon_a_head_below_one_counted_is_no_reference() {
+        use std::sync::atomic::{AtomicU64, Ordering::SeqCst};
+        let held = following("horizon-back-slot", &node_api::EthHorizon::default()).2;
+        let first = held + 64;
+        let real_ms = eth::anchor::slot_start(first).unwrap() * 1000 + 6_000;
+        let (mono, back) = (Arc::new(AtomicU64::new(0)), Arc::new(AtomicU64::new(0)));
+        let (m, b) = (mono.clone(), back.clone());
+        let time: node_api::clock::TimeSource = Arc::new(move || {
+            let mono_ms = m.load(SeqCst);
+            node_api::sm::clock::Now { mono_ms, wall_ms: real_ms + mono_ms - b.load(SeqCst) }
+        });
+        let (s, transport, clock, _) = past_with("horizon-back", time);
+        transport.head.store(first, SeqCst);
+        assert!(s.poll_once().is_err());
+        assert!(clock.health().may_sign(), "{:?}", clock.health());
+        // A minute on, the clock set back ten minutes, and the servers'
+        // heads agree with it: 45 slots below the ones they gave.
+        mono.store(60_000, SeqCst);
+        back.store(600_000, SeqCst);
+        transport.head.store(first - 45, SeqCst);
+        assert!(s.poll_once().is_err());
+        let servers = s.clients().unwrap().beacon.len();
+        assert_eq!(transport.heads.load(SeqCst), 2 * servers, "asked again: the clock was set");
+        assert_eq!(clock.health(), node_api::ClockHealth::Unknown);
+    }
+
+    /// A day whose stored segment reaches a horizon moved earlier waits as
+    /// a day past the horizon does (the store's check, `check_full`, says
+    /// so with a wait): for finality, which the node shows for a day past
+    /// the horizon as its one plain line (`PAST_HORIZON_DAY`), and never
+    /// for the history, which it would look for from the network.
+    #[test]
+    fn a_segment_past_a_lowered_horizon_waits_as_a_day_past_it() {
+        let e = eth::Error::Waiting("blocks 1-2 reach the fork horizon in force 3, at 4".into());
+        assert!(matches!(prepare_error(e), DataError::Waiting(WaitReason::WaitingFinality, _)));
+        let refused = eth::Error::Store("blocks 1-2 were decoded without a fork horizon".into());
+        assert!(matches!(prepare_error(refused), DataError::Waiting(WaitReason::WaitingHistory, _)));
+    }
+
     /// The Ethereum a configuration reads (`eth_network`): mainnet, and a
     /// devnet's own with `[devnet.ethereum]`. The reading
     /// (`DataSource::eth_chain`) is given for the configured chain alone,
@@ -3758,6 +4378,36 @@ mod tests {
         // Polling without a started light client is an error, not a result.
         assert!(s.start().is_ok());
         assert!(s.poll(0).is_err());
+        drop(s);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// After a restart past the horizon in force the light client sets no
+    /// anchor, yet a day whose t_N is at or past that horizon waits for
+    /// finality, as it does with one: the node keeps its "not final" for
+    /// the LATE window. A day before the horizon, and any day on a devnet's
+    /// own Ethereum, which has no fork date, still waits for the source.
+    /// Must fail: the wait for the source put back.
+    #[test]
+    fn without_an_anchor_a_day_past_the_horizon_waits_for_finality() {
+        let dir = std::env::temp_dir().join(format!("node-compute-noanchor-past-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let h = 20_760 * 86_400;
+        let cell = node_api::EthHorizon::default();
+        cell.set(Arc::new(move |_| h));
+        let mut s = source(&dir, "full").with_eth_horizon(cell);
+        for day in [20_760, 20_761] {
+            let past = match s.cycle_input(day) {
+                Err(DataError::Waiting(WaitReason::WaitingFinality, m)) => m == PAST_HORIZON_WORDS,
+                _ => false,
+            };
+            assert!(past, "day {day}, at or past the horizon");
+        }
+        let before = s.cycle_input(20_759);
+        assert!(matches!(before, Err(DataError::Waiting(WaitReason::WaitingSource, _))), "the day before it");
+        s.network = own_ethereum();
+        let own = s.cycle_input(20_760);
+        assert!(matches!(own, Err(DataError::Waiting(WaitReason::WaitingSource, _))), "a devnet's own Ethereum");
         drop(s);
         let _ = std::fs::remove_dir_all(&dir);
     }
@@ -5745,7 +6395,7 @@ mode = \"full\"
         mainnet_store::write(&dir.join("eth").join("store"), 2_000, false);
         let store = Store::open(&dir.join("eth").join("store")).unwrap();
         let day = mainnet_store::DAY;
-        let refusal = |kind: HistoryKind| match past_input_from(&store, day, kind) {
+        let refusal = |kind: HistoryKind| match past_input_from(&store, day, kind, node_api::UPDATE_BY_UNIX) {
             Err(DataError::Port(PortError::Refused(why))) => why,
             other => panic!("{kind:?}: {other:?}"),
         };

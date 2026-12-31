@@ -971,16 +971,13 @@ impl Drop for Mounted {
     }
 }
 
-/// Disk images left mounted in `own` by a swap that was stopped (the
-/// updater stops one that outlives its time): detached, under the swap
-/// mark, so no other swap uses them.
-fn detach_left(own: &Path) {
-    let Ok(entries) = std::fs::read_dir(own) else { return };
-    for e in entries.flatten() {
-        if e.file_name().to_string_lossy().starts_with("mount-") {
-            drop(Mounted(e.path()));
-        }
-    }
+/// Reserve an empty folder for this attach. An earlier mount can still
+/// be in use. Its name alone can't tell us whose disk image it is.
+fn reserve_mount(own: &Path, stamp: u128) -> Result<PathBuf, NotSwapped> {
+    let mount = own.join(format!("mount-{}-{stamp}", std::process::id()));
+    std::fs::create_dir(&mount)
+        .map_err(|e| NotSwapped::again(format!("The app couldn't make {} ({e}).", mount.display())))?;
+    Ok(mount)
 }
 
 /// What came of Install (or Go back): the release now in place, and the
@@ -1103,10 +1100,8 @@ pub fn install_dmg(
         })?;
     }
     let own = update::own_dir(&app_dir);
-    detach_left(&own);
-    let mount = own.join(format!("mount-{}", std::process::id()));
-    std::fs::create_dir_all(&mount)
-        .map_err(|e| NotSwapped::again(format!("The app couldn't make {} ({e}).", mount.display())))?;
+    let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_nanos();
+    let mount = reserve_mount(&own, stamp)?;
     let attached = tool(
         "/usr/bin/hdiutil",
         &[
@@ -1284,16 +1279,22 @@ pub fn rollback_mac(setup: &Setup, target: Option<&Path>, to: Option<&str>, by: 
     let staged = staging_dir.join(update::MAC_BUNDLE);
     let moved = update::clear_dir(&staging_dir)
         .and_then(|()| std::fs::create_dir_all(&staging_dir))
-        .and_then(|()| std::fs::rename(&prev, &staged));
+        .and_then(|()| std::fs::File::open(update::own_dir(&app_dir))?.sync_all())
+        .and_then(|()| std::fs::rename(&prev, &staged))
+        .and_then(|()| {
+            update::sync_moved(&prev, &staged).inspect_err(|_| {
+                let _ = std::fs::rename(&staged, &prev).and_then(|()| update::sync_moved(&staged, &prev));
+            })
+        });
     if let Err(e) = moved {
         let (again, _) = start_agent(setup);
         return Err(NotSwapped::again(format!(
-            "The kept app couldn't be moved ({e}), so nothing changed. Then {again}."
+            "The kept app couldn't be staged ({e}). The installed app stayed in place. Then {again}."
         )));
     }
     let r = swap_stopped(setup, &bundle, &staged, &replaced, by, stopped);
     if r.is_err() && staged.exists() {
-        let _ = std::fs::rename(&staged, &prev);
+        let _ = std::fs::rename(&staged, &prev).and_then(|()| update::sync_moved(&staged, &prev));
     }
     let mended = mended.map(|m| format!("{m}; ")).unwrap_or_default();
     // The holder's Go back: the program put back gets a new identity, so the
@@ -1450,9 +1451,33 @@ fn stop_agent(setup: &Setup) -> Result<String, NotSwapped> {
     Ok("the validator's LaunchAgent is stopped".into())
 }
 
+// ditto has closed the files but they may still be buffered. Flush the
+// checked copy from leaves up, including the directory entries for links
+// without following them to another location.
+fn sync_bundle(dir: &Path) -> std::io::Result<()> {
+    if !std::fs::symlink_metadata(dir)?.is_dir() {
+        return Err(std::io::ErrorKind::NotADirectory.into());
+    }
+    for entry in std::fs::read_dir(dir)? {
+        let entry = entry?;
+        let kind = entry.file_type()?;
+        if kind.is_dir() {
+            sync_bundle(&entry.path())?;
+        } else if kind.is_file() {
+            std::fs::File::open(entry.path())?.sync_all()?;
+        } else if !kind.is_symlink() {
+            return Err(std::io::ErrorKind::InvalidData.into());
+        }
+    }
+    std::fs::File::open(dir)?.sync_all()
+}
+
 /// Replaces `bundle` with `staged`, the validator's agent stopped first
 /// ([`stop_agent`], then [`swap_stopped`]).
 fn swap(setup: &Setup, bundle: &Path, staged: &Path, from: &str, by: By) -> Result<Swapped, NotSwapped> {
+    sync_bundle(staged)
+        .and_then(|()| std::fs::File::open(staged.parent().ok_or(std::io::ErrorKind::InvalidInput)?)?.sync_all())
+        .map_err(|e| NotSwapped::again(format!("The new app couldn't be saved ({e}), so nothing was installed.")))?;
     let stopped = stop_agent(setup)?;
     swap_stopped(setup, bundle, staged, from, by, stopped)
 }
@@ -1505,7 +1530,11 @@ fn swap_stopped(
         By::App => reopen_after(std::process::id(), bundle, false),
         By::Updater => instance::unix::ask_app_to_quit(&app_dir_impl()),
     };
-    Ok(Swapped { words: format!("{stopped}; {} replaced, {from} kept{note}; {started}; {opened}", bundle.display()) })
+    let kept = update::kept(&super::app_dir())
+        .filter(|k| k.name == update::MAC_BUNDLE && k.version == from)
+        .map(|_| format!(", {from} kept"))
+        .unwrap_or_default();
+    Ok(Swapped { words: format!("{stopped}; {} replaced{kept}{note}; {started}; {opened}", bundle.display()) })
 }
 
 // ------------------------------------------------------ The updater's agent --
@@ -1651,6 +1680,118 @@ mod tests {
         d
     }
 
+    #[test]
+    fn an_attach_needs_its_own_empty_folder() {
+        let own = dir("mount");
+        std::fs::create_dir_all(&own).unwrap();
+        let first = reserve_mount(&own, 1).unwrap();
+        std::fs::write(first.join("keep"), b"busy").unwrap();
+        assert!(reserve_mount(&own, 1).is_err());
+        let second = reserve_mount(&own, 2).unwrap();
+        assert_ne!(first, second);
+        assert!(std::fs::read_dir(second).unwrap().next().is_none());
+        assert_eq!(std::fs::read(first.join("keep")).unwrap(), b"busy");
+        std::fs::remove_dir_all(own).unwrap();
+    }
+
+    #[test]
+    fn the_checked_bundle_syncs_without_following_links() {
+        let d = dir("sync-bundle");
+        let staged = d.join(update::MAC_BUNDLE);
+        bundle_fixture(&staged, "0.1.0-rc.15");
+        let res = staged.join("Contents/Resources");
+        std::os::unix::fs::symlink("missing", res.join("link")).unwrap();
+        sync_bundle(&staged).unwrap();
+        assert_eq!(std::fs::read_link(res.join("link")).unwrap(), Path::new("missing"));
+        assert_eq!(sync_bundle(&res.join("fixture")).unwrap_err().kind(), std::io::ErrorKind::NotADirectory);
+        std::fs::remove_dir_all(&d).unwrap();
+    }
+
+    // Only inert fixtures. version_in reads release.json in a test build.
+    fn bundle_fixture(path: &Path, version: &str) {
+        let res = path.join("Contents/Resources");
+        std::fs::create_dir_all(&res).unwrap();
+        std::fs::write(res.join("release.json"), format!(r#"{{"version":"{version}"}}"#)).unwrap();
+        std::fs::write(res.join("fixture"), version).unwrap();
+    }
+
+    fn is_fixture(path: &Path) -> bool {
+        path.join("Contents/Resources/fixture").is_file()
+    }
+
+    fn check_reopened(d: &Path, bundle: &Path, current: &str, prior: &str) {
+        let own = update::own_dir(d);
+        let prev = own.join("previous").join(update::MAC_BUNDLE);
+        let (repair, kept) = update::kept_after_mend(d, Some(bundle), &is_fixture).unwrap();
+        assert_eq!(repair, None, "a second repair must do nothing");
+        let kept = kept.unwrap();
+        assert_eq!(kept.name, update::MAC_BUNDLE);
+        assert_eq!(kept.version, prior);
+        for (app, expected) in [(bundle, current), (prev.as_path(), prior)] {
+            assert_eq!(update::version_in(app).as_deref(), Some(expected));
+            assert_eq!(std::fs::read_to_string(app.join("Contents/Resources/fixture")).unwrap(), expected);
+        }
+        assert!(!own.join("previous.old").exists());
+        assert!(!own.join("new").join(update::MAC_BUNDLE).exists());
+    }
+
+    #[test]
+    fn native_exchange_repairs_the_replaced_bundle_before_the_next_update() {
+        let d = dir("native-exchange");
+        let own = update::own_dir(&d);
+        let bundle = d.join("Applications").join(update::MAC_BUNDLE);
+        let staged = own.join("new").join(update::MAC_BUNDLE);
+        bundle_fixture(&bundle, "0.1.0-rc.14");
+        bundle_fixture(&staged, "0.1.0-rc.15");
+        {
+            let _mark = update::SwapMark::take(&d).unwrap();
+            assert_eq!(update::swap_bundles(&d, &bundle, &staged, "0.1.0-rc.14", &exchange), Ok(None));
+        }
+        check_reopened(&d, &bundle, "0.1.0-rc.15", "0.1.0-rc.14");
+
+        // Leave the exact layout after the next APFS exchange and before
+        // moving the replaced bundle to previous/. Reopen under a fresh mark.
+        bundle_fixture(&staged, "0.1.0-rc.16");
+        {
+            let _mark = update::SwapMark::take(&d).unwrap();
+            std::fs::rename(own.join("previous"), own.join("previous.old")).unwrap();
+            std::fs::create_dir(own.join("previous")).unwrap();
+            exchange(&staged, &bundle).unwrap();
+        }
+        {
+            let _mark = update::SwapMark::take(&d).unwrap();
+            assert!(update::mend_kept(&d, Some("0.1.0-rc.15"), &is_fixture).is_some());
+        }
+        check_reopened(&d, &bundle, "0.1.0-rc.16", "0.1.0-rc.15");
+        std::fs::remove_dir_all(&d).unwrap();
+    }
+
+    #[test]
+    fn two_renames_recover_a_missing_kept_record_on_mac() {
+        let d = dir("native-two-renames");
+        let own = update::own_dir(&d);
+        let bundle = d.join("Applications").join(update::MAC_BUNDLE);
+        let staged = own.join("new").join(update::MAC_BUNDLE);
+        bundle_fixture(&bundle, "0.1.0-rc.14");
+        bundle_fixture(&staged, "0.1.0-rc.15");
+        {
+            let _mark = update::SwapMark::take(&d).unwrap();
+            let unsupported = |_: &Path, _: &Path| Err(std::io::ErrorKind::Unsupported.into());
+            let note = update::swap_bundles(&d, &bundle, &staged, "0.1.0-rc.14", &unsupported).unwrap();
+            assert!(note.is_some());
+        }
+        check_reopened(&d, &bundle, "0.1.0-rc.15", "0.1.0-rc.14");
+
+        // Both bundles are in place, but the record has yet to be published.
+        std::fs::remove_file(own.join("previous/previous.json")).unwrap();
+        assert!(update::kept(&d).is_none());
+        let (repair, kept) = update::kept_after_mend(&d, Some(&bundle), &is_fixture).unwrap();
+        assert!(repair.is_some());
+        assert_eq!(kept.unwrap().version, "0.1.0-rc.14");
+        check_reopened(&d, &bundle, "0.1.0-rc.15", "0.1.0-rc.14");
+        std::fs::remove_dir_all(&d).unwrap();
+    }
+
     /// The updater's LaunchAgent is a property list launchd reads.
     #[test]
     fn the_updaters_agent_lints() {
@@ -1707,5 +1848,110 @@ mod tests {
         // macOS 11 and later mount the system volume read-only.
         assert!(read_only(Path::new("/System")));
         assert!(!read_only(&std::env::temp_dir()));
+    }
+
+    // A small signed app with a validator that answers --version. Its
+    // release.json has no version, so the check must run the program.
+    fn test_bundle(path: &Path, version: &str) -> update::Wanted {
+        let contents = path.join("Contents");
+        let resources = contents.join("Resources");
+        let programs = contents.join("MacOS");
+        let program = programs.join("validator-app");
+        let validator = resources.join("validator");
+        std::fs::create_dir_all(&resources).unwrap();
+        std::fs::create_dir_all(&programs).unwrap();
+        let record = format!(r#"{{"build":"{version}"}}"#);
+        std::fs::write(resources.join("release.json"), &record).unwrap();
+        std::fs::write(
+            contents.join("Info.plist"),
+            format!(
+                r#"<plist version="1.0"><dict>
+                <key>CFBundleExecutable</key><string>validator-app</string>
+                <key>CFBundleIdentifier</key><string>{}</string>
+                <key>CFBundlePackageType</key><string>APPL</string>
+                <key>CFBundleVersion</key><string>{version}</string>
+                </dict></plist>"#,
+                update::MAC_BUNDLE_ID
+            ),
+        )
+        .unwrap();
+        let source = path.with_extension("c");
+        std::fs::write(
+            &source,
+            format!("#include <stdio.h>\nint main(void) {{ puts(\"validator {version}\"); return 0; }}\n"),
+        )
+        .unwrap();
+        tool("/usr/bin/cc", &[source.as_os_str(), "-o".as_ref(), program.as_os_str()]).unwrap();
+        std::fs::remove_file(source).unwrap();
+        std::fs::copy(&program, &validator).unwrap();
+        for item in [validator.as_path(), path] {
+            tool(
+                "/usr/bin/codesign",
+                &["--force".as_ref(), "--timestamp=none".as_ref(), "--sign".as_ref(), "-".as_ref(), item.as_os_str()],
+            )
+            .unwrap();
+        }
+        update::Wanted { version: version.into(), software_id: commit::keccak256(record.as_bytes()), known: Vec::new() }
+    }
+
+    #[test]
+    fn signed_apps_can_trade_places_and_recover_an_interrupted_trade() {
+        let root = dir("app update ü");
+        let app_dir = root.join("app");
+        let own = update::own_dir(&app_dir);
+        let bundle = root.join("Applications").join(update::MAC_BUNDLE);
+        let staged = own.join("new").join(update::MAC_BUNDLE);
+        let previous = own.join("previous").join(update::MAC_BUNDLE);
+        let first = test_bundle(&bundle, "1.0.0");
+        let mine = signed_as(&bundle, false);
+        assert_eq!(mine, (Some(update::MAC_BUNDLE_ID.into()), None));
+        let test_maker = |p: &Path| update::may_replace(&signed_as(p, false), &mine, true);
+        let checked = |p: &Path| verify(p).is_ok() && test_maker(p).is_ok();
+        let check =
+            |p: &Path, want: &update::Wanted| update::check_staged(p, |b| verify(b).map(|_| ()), test_maker, want);
+        let running = |now: &str, back: &str| {
+            assert!(checked(&bundle) && checked(&previous));
+            assert_eq!(update::version_in(&bundle).as_deref(), Some(now));
+            assert_eq!(update::version_in(&previous).as_deref(), Some(back));
+            assert_eq!(update::kept(&app_dir).unwrap().version, back);
+            assert!(!staged.exists());
+        };
+
+        let second = test_bundle(&staged, "1.0.1");
+        assert!(update::may_replace(&signed_as(&staged, false), &mine, false).is_err());
+        assert!(check(&staged, &first).is_err());
+        check(&staged, &second).unwrap();
+        let swap = |from: &str| {
+            assert_eq!(update::swap_bundles(&app_dir, &bundle, &staged, from, &exchange), Ok(None));
+        };
+        swap("1.0.0");
+        running("1.0.1", "1.0.0");
+
+        // Interrupt a second install just after the atomic exchange.
+        let third = test_bundle(&staged, "1.0.2");
+        check(&staged, &third).unwrap();
+        std::fs::rename(own.join("previous"), own.join("previous.old")).unwrap();
+        std::fs::create_dir(own.join("previous")).unwrap();
+        exchange(&staged, &bundle).unwrap();
+        assert!(update::mend_kept(&app_dir, Some("1.0.1"), &checked).is_some());
+        assert_eq!(update::mend_kept(&app_dir, Some("1.0.1"), &checked), None);
+        running("1.0.2", "1.0.1");
+
+        // Go back, refuse a changed app and install a fresh successor.
+        std::fs::rename(&previous, &staged).unwrap();
+        check(&staged, &second).unwrap();
+        swap("1.0.2");
+        running("1.0.1", "1.0.2");
+        let last = test_bundle(&staged, "1.0.3");
+        std::fs::write(staged.join("Contents/Resources/release.json"), b"changed").unwrap();
+        assert!(verify(&staged).is_err());
+        assert!(check(&staged, &last).is_err());
+        std::fs::remove_dir_all(&staged).unwrap();
+        running("1.0.1", "1.0.2");
+        test_bundle(&staged, "1.0.3");
+        check(&staged, &last).unwrap();
+        swap("1.0.1");
+        running("1.0.3", "1.0.1");
+        std::fs::remove_dir_all(root).unwrap();
     }
 }

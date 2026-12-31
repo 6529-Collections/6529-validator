@@ -281,9 +281,9 @@ fn joint(version: u32) -> Rules {
             r.apply_params(&e).unwrap();
         }
     }
-    if version == 20 {
+    if version == crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION {
         r.currency_asset = crate::ids::asset_6529();
-        r.min_tx_rule_version = 20;
+        r.min_tx_rule_version = crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
         r.issuance_start_day = 20_810;
     }
     assert!(r.joint_19());
@@ -310,7 +310,7 @@ fn step_1_runs_release_only_with_the_joint_row() {
     let denied = Err(Reject::new(codes::UNKNOWN_VERSION));
     assert_eq!(SignedTx::decode_admitted(&raw, &r18).map(|_| ()), denied);
     assert_eq!(admit(&raw, &r18).map(|_| ()), denied);
-    for r in [joint(19), joint(20)] {
+    for r in [joint(19), joint(crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION)] {
         let raw = signed(&r, header(&r), &release()).encode().unwrap();
         assert!(SignedTx::decode_admitted(&raw, &r).is_ok());
     }
@@ -320,7 +320,7 @@ fn step_1_runs_release_only_with_the_joint_row() {
 /// zero champion remain invalid. A grant cannot include a release.
 #[test]
 fn steps_5_and_6_for_release_on_the_joint_row() {
-    for r in [joint(19), joint(20)] {
+    for r in [joint(19), joint(crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION)] {
         let a = admit(&signed(&r, header(&r), &release()).encode().unwrap(), &r).expect("admitted");
         assert_eq!(a.op, release());
         assert_eq!(a.policy_class(), Some(crate::shared::class::POLICY));
@@ -342,7 +342,7 @@ fn steps_5_and_6_for_release_on_the_joint_row() {
 /// 0x020D, naming header field 3.
 #[test]
 fn a_session_key_signs_no_release() {
-    for r in [joint(19), joint(20)] {
+    for r in [joint(19), joint(crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION)] {
         assert!(r.key_types.contains(&2), "session keys are enabled");
         let key_id = Wallet::from_seed(b"rv18 session key").key_id();
         let session = TxHeader { key_type: 2, key_id, auth_ref: [7; 32], ..header(&r) };
@@ -357,7 +357,7 @@ fn a_session_key_signs_no_release() {
 /// maxWork also includes the original 118-byte release record.
 #[test]
 fn its_price_and_classes() {
-    for r in [joint(19), joint(20)] {
+    for r in [joint(19), joint(crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION)] {
         assert_eq!(r.state_ru_per_byte, 50);
         assert_eq!(crate::work::champions::op_work(code::CHAMPION_RELEASE), Some(33_100));
         assert_eq!(crate::work::base_op_work_in(code::CHAMPION_RELEASE, &r), Some(33_100));
@@ -726,7 +726,7 @@ fn step_1_runs_list_only_with_the_joint_row() {
         assert_eq!(SignedTx::decode_admitted(bytes, &r18).map(|_| ()), denied);
         assert_eq!(admit(bytes, &r18).map(|_| ()), denied);
     }
-    for r in [joint(19), joint(20)] {
+    for r in [joint(19), joint(crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION)] {
         let raw = signed(&r, header(&r), &list).encode().unwrap();
         let release_raw = signed(&r, header(&r), &release()).encode().unwrap();
         let no_body = with_op_type(&r, &release_raw, code::CHAMPION_LIST);
@@ -881,7 +881,7 @@ fn term_clock() {
 
 #[test]
 fn champion_rows_use_only_existing_v1_authorities_at_the_joint_cut() {
-    for v in 1..=20 {
+    for v in 1..=crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION {
         let d = versions::definition(v).expect("joint version");
         let enabled = v >= 19;
         assert_eq!(d.champion_keys, enabled);

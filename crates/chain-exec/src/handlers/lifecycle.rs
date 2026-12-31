@@ -208,6 +208,7 @@ pub fn create(s: &mut dyn StateWrite, cx: &Cx<'_>, o: &DecisionCreate, r: &mut R
         pause_seq: 0,
         live_pauses: 0,
         left_height: 0,
+        ever_main_stage: chain_tx::actions::active(&cx.params.rules).then_some(false),
     };
     typed::put(s, &keys::decision(&id), &d)?;
     let policy = DecisionPolicy {

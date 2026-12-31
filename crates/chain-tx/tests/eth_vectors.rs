@@ -536,7 +536,7 @@ fn leaf_refusals(v: &Value, rest: &[u8], leaf_hash: B32, want: u16, parts: [&Vec
 fn a_checkpoints_header_shape() {
     let v = vectors();
     let raw = bytes(&v["leafParts"]["header"]);
-    let f = ep::header_fields(&raw).unwrap();
+    let f = ep::header_fields(&raw, &ep::HEADER_ITEMS).unwrap();
     assert_eq!(f.number, n(&v["leafParts"]["number"]));
     assert_eq!(f.receipts_root, keccak256(&body(&v["leafParts"]["parts"][0]["body"]).nodes[0]));
     // Twenty items is no header of rule version 13.
@@ -547,9 +547,9 @@ fn a_checkpoints_header_shape() {
     }
     let mut h = ep::list_header(twenty.len());
     h.extend(twenty);
-    assert!(ep::header_fields(&h).is_err());
+    assert!(ep::header_fields(&h, &ep::HEADER_ITEMS).is_err());
     let c = ExternalCheckpointSubmit { header: h, via: 1, child: raw.clone(), anchor: 0 };
-    let e = chain_tx::eth_ops::check_checkpoint(&c).unwrap_err();
+    let e = chain_tx::eth_ops::check_checkpoint(&c, &rules()).unwrap_err();
     assert_eq!((e.code, e.detail), (codes::FIELD_RULE, 1 << 16));
 }
 
@@ -589,6 +589,6 @@ fn a_header_of_a_short_receipts_root() {
     let c = &v["proofEdges"]["checkpoint"][0];
     let header = bytes(&c["header"]);
     let x = ExternalCheckpointSubmit { header, via: 1, child: bytes(&fx["child"]["header"]), anchor: 0 };
-    let e = chain_tx::eth_ops::check_checkpoint(&x).unwrap_err();
+    let e = chain_tx::eth_ops::check_checkpoint(&x, &rules()).unwrap_err();
     assert_eq!((u64::from(e.code), u64::from(e.detail)), (n(&c["code"]), n(&c["detail"])), "{}", s(&c["name"]));
 }

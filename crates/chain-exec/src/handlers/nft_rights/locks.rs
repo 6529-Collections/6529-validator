@@ -5,6 +5,40 @@ use chain_tx::hash::word_address;
 
 use chain_state::keys::{family::UNIT_HOLD, unit_hold};
 
+pub(super) struct Placement {
+    pub may_hold: bool,
+    pub ignore_mark: bool,
+}
+
+/// E-U applies to grants and locks. A returned mint keeps its mark for
+/// later placement even while a cap or a release lets the owner use it.
+pub(super) fn placement(_cx: &Cx<'_>, class: &NftClass, current: u8) -> Placement {
+    if identity::capped_trial(class, &_cx.params.rules) || super::gate::enabled(class, &_cx.params.rules) {
+        return Placement { may_hold: true, ignore_mark: true };
+    }
+    Placement {
+        may_hold: matches!(current, binding::FREE | binding::IDENTITY) && class.schedule_steps == 0,
+        ignore_mark: class.binding == binding::IDENTITY && current == binding::FREE,
+    }
+}
+
+/// The court owns bits 5 and 6. Only a dated stop can refuse a new
+/// encumbrance. Neither hint prevents releasing an existing one.
+pub(crate) fn title_flags(_cx: &Cx<'_>, u: &Unit) -> u16 {
+    if chain_tx::actions::active(_cx.params) {
+        return u.flags & !crate::handlers::beyond::court::HINTS;
+    }
+    u.flags
+}
+
+pub(super) fn encumber(s: &dyn StateView, cx: &Cx<'_>, i: Item, wallet: &B32, q: u64) -> Result<(), Fail> {
+    use crate::handlers::beyond::court::{checked_leave, Leave};
+    if chain_tx::actions::active(cx.params) {
+        checked_leave(s, cx, &i.work, i.class, i.serial, wallet, q, cx.block.time_ms, Leave::Encumber)?;
+    }
+    Ok(())
+}
+
 // An unnamed time lock must never grant votes or an early release.
 fn record(s: &dyn StateView, id: &B32) -> Result<Hold, Fail> {
     let b = get(s, &unit_hold(id))?.ok_or(Fail::field(0x1002, 1))?;
@@ -56,11 +90,11 @@ fn encoded(h: &Hold) -> Vec<u8> {
     b
 }
 
-// A hold placed after release may still carry its mint's receipt mark.
+// A hold placed under a cap or after release may still carry its mint's mark.
 // Pair and remove the hold without changing that mark or rereading terms.
 fn paired(u: &Unit, id: &B32, cx: &Cx<'_>) -> bool {
     u.status == Unit::HELD
-        && u.flags & Unit::LOCKS == LOCKED
+        && title_flags(cx, u) & Unit::LOCKS == LOCKED
         && (u.flags & Unit::UNPLACED == 0 || release_enabled(&cx.params.rules))
         && *id != ZERO32
         && u.lock_ref == *id
@@ -153,32 +187,36 @@ pub(super) fn run(s: &mut dyn StateWrite, cx: &Cx<'_>, code: u16, body: &Value) 
             require(!represents(party), 0x3408, 6)?;
             let current = effective_binding(s, cx, &item.work, item.class, &class)?;
             require(current != binding::IDENTITY || votes == 0, 0x348d, 2)?;
-            require(matches!(current, binding::FREE | binding::IDENTITY) && class.schedule_steps == 0, 0x341a, 2)?;
-            let released = class.binding == binding::IDENTITY && current == binding::FREE;
+            let placing = placement(cx, &class, current);
+            require(placing.may_hold, 0x341a, 2)?;
             let mut pos = book::load(s, item, who, Some((work, class)), false)?;
             let u = pos.unit.as_ref().ok_or_else(corrupt)?;
             require(
                 u.status == Unit::HELD
                     && u.holder == wallet
-                    && u.flags & Unit::LOCKS == 0
-                    && (released || u.flags & Unit::UNPLACED == 0)
+                    && title_flags(cx, u) & Unit::LOCKS == 0
+                    && (placing.ignore_mark || u.flags & Unit::UNPLACED == 0)
                     && u.lock_ref == ZERO32,
                 0x341a,
                 3,
             )?;
             require(u.seed_state != 1, 0x345d, 3)?;
+            encumber(s, cx, item, &wallet, quantity)?;
             require(votes == 0 || !pos.book.entries.iter().any(|g| g.right == 4 && pos.live(g, t)), 0x3476, 8)?;
             let id = ids::object_id(cx.tx_id, 0, UNIT_HOLD);
             let k = unit_hold(&id);
             require(get(s, &k)?.is_none(), 0x1003, 0)?;
             pos.event(cx, 50, who, party, quantity, until.into());
             let u = pos.unit.as_mut().ok_or_else(corrupt)?;
-            u.flags |= LOCKED;
+            u.flags = title_flags(cx, u) | LOCKED;
             u.lock_ref = id;
             typed::put(s, &keys::unit(&item.work, item.class, item.serial), u)?;
             save(s, &k, Some(encoded(&Hold { owner: who, item, quantity, party, votes, reference, until, made: t })))
         }
         Action::Unlock(id) => {
+            if chain_tx::actions::active(cx.params) && crate::handlers::beyond::roles::unlock_vote(s, cx, &id)? {
+                return Ok(());
+            }
             let h = record(s, &id)?;
             if !represents(h.party) {
                 require(represents(h.owner), 0x1004, 1)?;
@@ -192,4 +230,35 @@ pub(super) fn run(s: &mut dyn StateWrite, cx: &Cx<'_>, code: u16, body: &Value) 
         }
         _ => Err(Fail::field(chain_tx::codes::UNKNOWN_OP, 0)),
     }
+}
+
+pub(in crate::handlers) fn court_strip(
+    s: &mut dyn StateWrite,
+    cx: &Cx<'_>,
+    item: Item,
+    id: &B32,
+    holder: &B32,
+) -> Result<(), Fail> {
+    let h = record(s, id)?;
+    let k = keys::unit(&item.work, item.class, item.serial);
+    let mut u = typed::get::<Unit, _>(s, &k)?;
+    require(
+        h.item == item && u.status == Unit::HELD && u.holder == *holder && u.flags & LOCKED != 0 && u.lock_ref == *id,
+        0x1002,
+        0,
+    )?;
+    u.flags &= !LOCKED;
+    u.lock_ref = ZERO32;
+    u.history_root = nft::event_root(
+        &u.history_root,
+        51,
+        cx.block.time_ms,
+        cx.tx_id,
+        &cx.header.principal,
+        id,
+        nft::class_quantity(item.class, 1),
+        0,
+    );
+    typed::put(s, &k, &u)?;
+    save(s, &unit_hold(id), None)
 }

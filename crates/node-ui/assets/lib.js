@@ -2,6 +2,7 @@
 // data never becomes markup), the local API, and the words for numbers,
 // times and hashes (UI-SPEC §2.6: local time first, UTC once).
 
+import { language, tr } from "./language.js";
 import { ICONS } from "./icons.js";
 import { ACTIONS, QUIT, QUIT_TITLE } from "./nav.js";
 
@@ -116,7 +117,7 @@ export function icon(name, cls = "g") {
 // around it, named in words for a screen reader (Today's What's new and the
 // updater's line, Network awards' day picker).
 export function closeButton(label, onclick) {
-  return h("button.xbtn", { type: "button", "aria-label": label, title: "Close", onclick }, icon("x", ""));
+  return h("button.xbtn", { type: "button", "aria-label": label, title: tr("Close"), onclick }, icon("x", ""));
 }
 
 // ---------------------------------------------------------------- the API
@@ -307,15 +308,15 @@ export async function sendChecked(command, { checking, reread, before, every = K
 export function controlError(e, reopen) {
   // The read-only strip's words ("read-only" left
   // readers asking what they had done differently).
-  if (e && e.status === 401) return `This page can only show things. To change settings, ${reopen || "run validator open --print in a terminal on the validator, and open the link it prints."}`;
-  if (e && e.status === 501) return `This version of the validator doesn't support ${String(e.message).replace(/^not yet: /, "")}.`;
+  if (e && e.status === 401) return tr`This page can only show things. To change settings, ${reopen || "run validator open --print in a terminal on the validator, and open the link it prints."}`;
+  if (e && e.status === 501) return tr`This version of the validator doesn't support ${String(e.message).replace(/^not yet: /, "")}.`;
   // A route the page sent wrongly is a page and a validator of two versions
   // (routes.rs 404, 405, 415, "not a control command"), never words for a
   // script ("send the command as application/json").
-  if (e && ([404, 405, 415].includes(e.status) || /^not a control command\b/.test(String(e.message || "")))) return "This page and the validator don't match. Reload the page.";
+  if (e && ([404, 405, 415].includes(e.status) || /^not a control command\b/.test(String(e.message || "")))) return tr("This page and the validator don't match. Reload the page.");
 
   const m = String((e && e.message) || e || "").trim();
-  return m ? m.charAt(0).toUpperCase() + m.slice(1) : "That didn't work.";
+  return m ? m.charAt(0).toUpperCase() + m.slice(1) : tr("That didn't work.");
 }
 
 // ---------------------------------------------------------------- numbers
@@ -329,7 +330,32 @@ export const pct = (x, d = 1) => (x === null || x === undefined || !isFinite(x) 
 export const tdhShort = (n) => (n === null || n === undefined ? "–" : n >= 1e9 ? `${(n / 1e9).toFixed(1)}B` : n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e4 ? `${Math.round(n / 1e3)}K` : NF.format(Math.round(n)));
 export const ord = (n) => n + (n % 10 === 1 && n % 100 !== 11 ? "st" : n % 10 === 2 && n % 100 !== 12 ? "nd" : n % 10 === 3 && n % 100 !== 13 ? "rd" : "th");
 // "1 account", "3 accounts": every count the page prints goes through this.
-export const plural = (n, one, many) => `${fmt(n)} ${n === 1 ? one : many || one + "s"}`;
+// Format labels, never the strings a wallet checks or a terminal accepts.
+// Every validator agrees on the same UTC days, even on a device using a
+// different calendar. Keep the existing English layout on English pages.
+let formats;
+function displayFormats() {
+  const { locale } = language();
+  if (locale.startsWith("en-")) return null;
+  if (formats && formats.locale === locale) return formats;
+  if (!Intl.DateTimeFormat.supportedLocalesOf([locale]).length) return null;
+  const date = (options) => new Intl.DateTimeFormat(locale, { timeZone: "UTC", calendar: "gregory", ...options });
+  const short = { weekday: "short", day: "numeric", month: "short" };
+  formats = {
+    locale,
+    count: new Intl.NumberFormat(locale),
+    plural: new Intl.PluralRules(locale),
+    day: date(short),
+    year: date({ ...short, year: "numeric" }),
+    month: date({ month: "long", year: "numeric" }),
+  };
+  return formats;
+}
+export function plural(n, one, many) {
+  const f = Number.isSafeInteger(n) && displayFormats();
+  const singular = f ? f.plural.select(n) === "one" : n === 1;
+  return `${f ? f.count.format(n) : fmt(n)} ${tr(singular ? one : many || one + "s")}`;
+}
 
 // A time the node or the chain sends, as Unix ms, or null for none. Zero,
 // empty, or anything before 2020 is no time: a field left at 0 (the chain's
@@ -451,9 +477,16 @@ export const utcHere = (unix = Date.now() / 1000) => !LOCAL || new Date(unix * 1
 // "Sat 14 Nov" (with the year: "Sat 14 Nov 2026"): the date of day n.
 export function dayDate(n, year) {
   const d = new Date(n * DAY * 1000);
-  return `${DOW[d.getUTCDay()]} ${d.getUTCDate()} ${MON[d.getUTCMonth()]}${year ? " " + d.getUTCFullYear() : ""}`;
+  const f = displayFormats();
+  if (f && Number.isFinite(d.getTime())) return (year ? f.year : f.day).format(d);
+  return `${tr(DOW[d.getUTCDay()])} ${d.getUTCDate()} ${tr(MON[d.getUTCMonth()])}${year ? " " + d.getUTCFullYear() : ""}`;
 }
-export const monthName = (n) => { const d = new Date(n * DAY * 1000); return `${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
+export function monthName(n) {
+  const d = new Date(n * DAY * 1000);
+  const f = displayFormats();
+  if (f && Number.isFinite(d.getTime())) return f.month.format(d);
+  return `${tr(MONTHS[d.getUTCMonth()])} ${d.getUTCFullYear()}`;
+}
 export const monthStart = (n) => { const d = new Date(n * DAY * 1000); return Math.floor(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1) / 1000 / DAY); };
 // "20:30" in this machine's time, or in UTC while the page shows UTC.
 export const hhmm = (unix) => (utcHere(unix) ? T_UTC : T_HERE).format(new Date(unix * 1000));
@@ -466,13 +499,13 @@ export const shortTime = (unix) => `${hhmm(unix)}${utcHere(unix) ? " UTC" : ""}`
 // called "your time", then UTC in brackets, with UTC's weekday where its
 // date is another. A machine on UTC says UTC once. "here" is never a time
 // zone. "20:30 your time (19:30 UTC)".
-const utcPart = (unix) => `${Math.floor(unix / DAY) !== localDay(unix) ? `${DOW[new Date(unix * 1000).getUTCDay()]} ` : ""}${hhmmUtc(unix)} UTC`;
+const utcPart = (unix) => `${Math.floor(unix / DAY) !== localDay(unix) ? `${tr(DOW[new Date(unix * 1000).getUTCDay()])} ` : ""}${hhmmUtc(unix)} UTC`;
 export const here = (unix) => (utcHere(unix) ? `${hhmmUtc(unix)} UTC` : `${hhmm(unix)} your time (${utcPart(unix)})`);
 // The same; kept for the callers that named the UTC form.
 export const hereUtc = here;
 // "16:05 your time (15:05 UTC)": the top bar, in B42's form like
 // every other time.
-export const clockText = (unix) => (utcHere(unix) ? `${hhmmUtc(unix)} UTC` : `${hhmm(unix)} your time (${hhmmUtc(unix)} UTC)`);
+export const clockText = (unix) => (utcHere(unix) ? tr`${hhmmUtc(unix)} UTC` : tr`${hhmm(unix)} your time (${hhmmUtc(unix)} UTC)`);
 // This machine's calendar date as numbers, so the words are this file's
 // own ("Sep", never "Sept").
 const D_HERE = (() => { try { return new Intl.DateTimeFormat("en-US", { day: "numeric", month: "numeric", year: "numeric", timeZone: tz }); } catch (_) { return null; } })();
@@ -502,14 +535,14 @@ export function whenFull(unix) {
 // it opens).
 export function hereFrom(unix, ref) {
   if (localDay(unix) === localDay(ref)) return here(unix);
-  const wd = DOW[new Date(localDay(unix) * DAY * 1000).getUTCDay()];
+  const wd = tr(DOW[new Date(localDay(unix) * DAY * 1000).getUTCDay()]);
   return `${wd} ${here(unix)}`;
 }
 // A span of time, such as a signing window: "19:00 to Wed 14:00 your time
 // (00:00 to 19:00 UTC)", each end with its weekday where its date is
 // another (B42).
 export function spanHere(a, b) {
-  const wd = (d) => `${DOW[new Date(d * DAY * 1000).getUTCDay()]} `;
+  const wd = (d) => `${tr(DOW[new Date(d * DAY * 1000).getUTCDay()])} `;
   const lb = localDay(b) !== localDay(a) ? wd(localDay(b)) : "";
   const ub = Math.floor(b / DAY) !== Math.floor(a / DAY) ? wd(Math.floor(b / DAY)) : "";
   if (utcHere(a) && utcHere(b)) return `${hhmmUtc(a)} to ${ub}${hhmmUtc(b)} UTC`;
@@ -692,12 +725,12 @@ export function helpPlace(topic, section) {
   const moved = HELP_MOVED[`${topic}#${section || ""}`] || (!HELP.some((x) => x[0] === topic) && HELP_MOVED[topic]);
   return moved || [topic, section || null];
 }
-export const helpTitle = (topic) => (HELP.find((x) => x[0] === helpPlace(topic)[0]) || [null, "Help"])[1];
+export const helpTitle = (topic) => tr((HELP.find((x) => x[0] === helpPlace(topic)[0]) || [null, "Help"])[1]);
 // Each question's words by its page and section ("chain#list"), which
 // explain.js gives when it loads: a How? names the question it answers.
 const HELP_Q = new Map();
 export const setHelpQuestions = (list) => { for (const [g, id, q] of list) HELP_Q.set(`${g}#${id}`, q); };
-export const helpWords = (topic, section) => { const [t, sec] = helpPlace(topic, section); return (sec && HELP_Q.get(`${t}#${sec}`)) || helpTitle(t); };
+export const helpWords = (topic, section) => { const [t, sec] = helpPlace(topic, section); return sec && HELP_Q.has(`${t}#${sec}`) ? tr(HELP_Q.get(`${t}#${sec}`)) : helpTitle(t); };
 export const helpHref = (topic, section) => {
   const [t, sec] = helpPlace(topic, section);
   return `/help/${t}${sec ? "#" + sec : ""}`;
@@ -707,7 +740,7 @@ export const helpHref = (topic, section) => {
 export const helpLink = (topic, section, words = "How?") => h("a.howmore", { href: helpHref(topic, section), "data-nav": "" }, words, " ", icon("arrow", "gi"));
 // A "How?" that opens in place: one or two lines, then a link to the page
 // and section that tells the rest.
-export function howBox(text, topic, section, summary = "How?") {
+export function howBox(text, topic, section, summary = tr("How?")) {
   // A key, so a How? the holder opened stays open when the page redraws
   // with the node's next answer (app.js draw keeps details[data-key]); lean
   // screens put their explanations here, and a downloading page redraws
@@ -748,10 +781,10 @@ export function tellApp(word) {
 export function navMenu({ on, setup = false, pages, app, open, close, clock = null, release = null }) {
   const say = (word) => () => { close(); tellApp(word); };
   const item = (a) => {
-    if (a.app) return h("button.menuitem", { type: "button", onclick: say(a.app) }, a.label);
+    if (a.app) return h("button.menuitem", { type: "button", onclick: say(a.app) }, tr(a.label));
     const here = on === a.key;
     // How TDH is computed is a page of its own (tdh.html), loaded whole.
-    return h("a", { href: a.page, "data-nav": a.key === "tdh" ? null : "", class: here ? "on" : null, "aria-current": here ? "page" : null }, a.label);
+    return h("a", { href: a.page, "data-nav": a.key === "tdh" ? null : "", class: here ? "on" : null, "aria-current": here ? "page" : null }, tr(a.label));
   };
   // A press on a page closes the list, the page it is on included.
   return h("div", { class: `menu${open ? " open" : ""}`, id: "topmenu", onclick: (ev) => { if (ev.target.closest && ev.target.closest("a")) close(); } },
@@ -759,10 +792,10 @@ export function navMenu({ on, setup = false, pages, app, open, close, clock = nu
     release ? h("div.menuver", release) : null,
     // a line under them, where either shows (app.css)
     clock || release ? h("hr.menusep.headsep") : null,
-    h("nav.menupages", { "aria-label": setup ? "Setup" : "Screens" }, pages),
+    h("nav.menupages", { "aria-label": setup ? tr("Setup") : tr("Screens") }, pages),
     h("hr.menusep.pagesep"),
     ACTIONS.filter((a) => a.page || app).map(item),
-    app ? [h("hr.menusep"), h("button.menuitem", { type: "button", onclick: say(QUIT.app), title: QUIT_TITLE }, QUIT.label)] : null);
+    app ? [h("hr.menusep"), h("button.menuitem", { type: "button", onclick: say(QUIT.app), title: tr(QUIT_TITLE) }, tr(QUIT.label))] : null);
 }
 // rc.10: the app's window says how each of the page's saves ended. Its
 // download handlers call window.appSaved(ok, name, url), name the file's
@@ -793,7 +826,7 @@ export function whenAppSaved(done, url) {
     if (w) w.done(!!ok, typeof name === "string" && name ? name : null);
   };
 }
-export const nothingToDo = (next, cls = "") => h(`p.nothing${cls}`, icon("checkc", "g"), h("span", next ? `Nothing to do. ${next}` : "Nothing to do."));
+export const nothingToDo = (next, cls = "") => h(`p.nothing${cls}`, icon("checkc", "g"), h("span", next ? tr`Nothing to do. ${next}` : tr("Nothing to do.")));
 
 // ---------------------------------------------------------------- storage (per-viewer conveniences only)
 
@@ -941,11 +974,11 @@ export const cmd = (c) => {
   return h("code.cmd", { "data-cmd": String(c) }, parts);
 };
 export function copyBtn(text, what = "the command") {
-  return h("button.copy.cmdcopy", { type: "button", "aria-label": `Copy ${what}`, onclick: async (e) => {
+  return h("button.copy.cmdcopy", { type: "button", "aria-label": tr`Copy ${what}`, onclick: async (e) => {
     const b = e.currentTarget;
     const ok = await copyText(text);
-    b.lastChild.textContent = ok ? "Copied" : "Select and copy";
-  } }, icon("copy", ""), h("span", "Copy"));
+    b.lastChild.textContent = ok ? tr("Copied") : tr("Select and copy");
+  } }, icon("copy", ""), h("span", tr("Copy")));
 }
 export const cmdline = (lead, c) => h("div.cmdline", lead ? h("span.lead", lead) : null,
   (Array.isArray(c) ? c : [c]).map((x) => h("div.cmdrow", cmd(x), copyBtn(x))));
@@ -1121,11 +1154,11 @@ export function holdState(root) {
 export const TAB_ICONS = { home: "shield", chain: "chain", account: "coins", wallet: "wallet", identity: "person", transactions: "swap", network: "globe", keys: "key", history: "history", settings: "gear" };
 export const PHONE_TABS = ["home", "chain", "account", "network"];
 export function phoneTabs({ tabs, here, open = false, dot = null, toggled = () => {} }) {
-  const link = (t) => h("a", { href: t.route, "data-nav": "", class: here === t.key ? "on" : null, "aria-current": here === t.key ? "page" : null }, icon(TAB_ICONS[t.key], ""), h("span", t.label),
+  const link = (t) => h("a", { href: t.route, "data-nav": "", class: here === t.key ? "on" : null, "aria-current": here === t.key ? "page" : null }, icon(TAB_ICONS[t.key], ""), h("span", tr(t.label)),
     t.key === "settings" && dot ? dot() : null);
   const more = tabs.filter((t) => !PHONE_TABS.includes(t.key));
   const moreOn = more.some((t) => t.key === here);
-  const sheet = h("nav", { class: `tabsheet${open ? " open" : ""}`, id: "tabsheet", "aria-label": "More screens" }, more.map(link));
+  const sheet = h("nav", { class: `tabsheet${open ? " open" : ""}`, id: "tabsheet", "aria-label": tr("More screens") }, more.map(link));
   const press = (ev) => {
     const now = !sheet.classList.contains("open");
     sheet.classList.toggle("open", now);
@@ -1134,9 +1167,9 @@ export function phoneTabs({ tabs, here, open = false, dot = null, toggled = () =
     const first = now ? sheet.querySelector("a") : null;
     if (first && first.focus) first.focus();
   };
-  return h("nav.tabbar", { "aria-label": "Screens" }, tabs.filter((t) => PHONE_TABS.includes(t.key)).map(link),
+  return h("nav.tabbar", { "aria-label": tr("Screens") }, tabs.filter((t) => PHONE_TABS.includes(t.key)).map(link),
     h("div.tabmorewrap", h("button", { type: "button", class: `tabmore${moreOn ? " on" : ""}`, "aria-expanded": open ? "true" : "false", "aria-controls": "tabsheet", onclick: press },
-      icon("more", ""), h("span", "More"), dot ? dot() : null), sheet));
+      icon("more", ""), h("span", tr("More")), dot ? dot() : null), sheet));
 }
 
 // ---------------------------------------------------------------- Back (B146)
@@ -1190,7 +1223,7 @@ export function backParent(path) {
   return "/";
 }
 // The link itself; `back` runs the step back (app.js).
-export const backButton = (parent, back) => h("a.goback", { href: parent, onclick: (e) => { if (e && (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) return; if (e && e.preventDefault) e.preventDefault(); back(parent); } }, h("span.flip", icon("arrow", "")), "Back");
+export const backButton = (parent, back) => h("a.goback", { href: parent, onclick: (e) => { if (e && (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) return; if (e && e.preventDefault) e.preventDefault(); back(parent); } }, h("span.flip", icon("arrow", "")), tr("Back"));
 
 // Focus the replacement, its caret where it was; true when there was one.
 export function focusAgain(root, m) {
@@ -1407,7 +1440,7 @@ export function qrCode(text, px = 4, label = text) {
   const n = q.size + 8;
   let d = "";
   q.rows.forEach((row, r) => row.forEach((x, c) => { if (x) d += `M${c + 4} ${r + 4}h1v1h-1z`; }));
-  return s("svg", { class: "qr", viewBox: `0 0 ${n} ${n}`, width: n * px, height: n * px, role: "img", "aria-label": `QR code of ${label}`, "shape-rendering": "crispEdges" },
+  return s("svg", { class: "qr", viewBox: `0 0 ${n} ${n}`, width: n * px, height: n * px, role: "img", "aria-label": tr`QR code of ${label}`, "shape-rendering": "crispEdges" },
     s("rect", { width: n, height: n, fill: "#fff" }), s("path", { d, fill: "#000" }));
 }
 
@@ -1418,8 +1451,8 @@ export function qrCode(text, px = 4, label = text) {
 // in lib.js with its QR encoder, so Welcome and Today show one card
 // (Today had no encoder to call).
 export function bridgesHow() {
-  return h("details.how", { "data-key": "how:bridges" }, h("summary", "Where to get bridges"),
-    h("p.small.dim", "A bridge is a way into Tor that isn't on public lists, so networks that block Tor often miss it. Open this address on another network, such as your phone's, and copy the bridges it shows."),
+  return h("details.how", { "data-key": "how:bridges" }, h("summary", tr("Where to get bridges")),
+    h("p.small.dim", tr("A bridge is a way into Tor that isn't on public lists, so networks that block Tor often miss it. Open this address on another network, such as your phone's, and copy the bridges it shows.")),
     h("div.mt8", qrCode(BRIDGES_AT, 4, BRIDGES_SHOWN)),
     h("div.copyrow.mt8", h("span.mono", { title: BRIDGES_AT }, BRIDGES_SHOWN), copyBtn(BRIDGES_AT, "the address")),
     h("p.small.dim.mt8", h("a.howmore", { href: helpHref("privacy", "tor"), "data-nav": "" }, helpTitle("privacy"), " ", icon("arrow", "gi"))));

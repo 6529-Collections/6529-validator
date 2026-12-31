@@ -279,7 +279,7 @@ test("after authorizing for a later day, the peak and Today's card say from when
 test("Network leads with today's validators, linked to who they are, and tomorrow's count", () => {
   const NET = readFileSync(new URL("../assets/network.js", import.meta.url), "utf8");
   // today's numbers lead to Who takes part, on the same page
-  assert.match(NET, /const who = h\("a\.netcount", \{ href: "\/network#who", "data-nav": "" \}, `\$\{vs\} from \$\{as\}`\);/);
+  assert.match(NET, /const who = h\("a\.netcount", \{ href: "\/network#who", "data-nav": "" \}, tr`\$\{vs\} from \$\{as\}`\);/);
   assert.match(NET, /h\("section\.section", \{ id: "who" \}/);
   // tomorrow's, at the top: under the lede, or under the health tiles
   // where they show (rc.18)

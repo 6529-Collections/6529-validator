@@ -435,7 +435,7 @@ pub fn custody_executed(
     result: TxOutcome,
 ) -> Option<IndexTx> {
     let tx = SignedTx::decode_admitted(bytes, r).ok()?;
-    if !r.joint_19()
+    if !(r.joint_19() || ((tx.op_type, tx.op_version) == (0x101b, 1) && r.private_ticket_payments()))
         || !joint_history_pair(&tx)
         || tx.network_id != r.network_id
         || tx.header.rule_version != r.version
@@ -1882,7 +1882,9 @@ impl IndexBlock {
         schedule: &chain_tx::schedule::Schedule,
         results: &[chain_block::roots::TxResult],
     ) {
-        let Some(r) = schedule.rules_at(self.slot).filter(|r| r.joint_19()) else { return };
+        let Some(r) = schedule.rules_at(self.slot).filter(|r| r.joint_19() || r.private_ticket_payments()) else {
+            return;
+        };
         let Some(items) = body.section(SEC_TXS).map(|s| &s.items) else { return };
         if items.len() != results.len() || self.txs.len() == items.len() {
             return;

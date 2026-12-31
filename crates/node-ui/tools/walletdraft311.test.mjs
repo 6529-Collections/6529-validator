@@ -333,7 +333,7 @@ test("must fail on 0.31.0: every draft the Wallet tab makes goes through the che
   const src = readFileSync(new URL("wallet.js", DIR), "utf8");
   const raw = src.match(/API\.draft\(/g) || [];
   assert.equal(raw.length, 1, "API.draft only inside draftFor");
-  assert.match(src, /const draftFor = \(S, req, o = \{\}\) => [^\n]*API\.draft\(req, \{ chain: S\.chain, mainnet: mainnetOf\(S\), now: nodeMs\(S\), clock: clockOf\(S\), \.\.\.o \}\)/);
+  assert.match(src, /const draftFor = \(S, req, o = \{\}\) => [^\n]*API\.draft\(req, API\.draftCtx\(S, o\)\)/);
   assert.doesNotMatch(src, /postJson\(API\.DRAFT/, "no draft around the check");
   assert.doesNotMatch(src, /d\.fee\.worst \|\| d\.fee\.maxFee|d\.fee && d\.fee\.maxWork/, "no fee shown or pinned from the node's unsigned figures");
   assert.doesNotMatch(src, /approve\([^)]*\[d\.txId\]|\.sign\(d\.txId\)|fromHex\(d\.txId\)/, "no passkey or code signs a draft's txId as given: the page's own ID (idOf)");
@@ -379,6 +379,23 @@ function node(answer) {
   };
   return sent;
 }
+test("Wallet checks the page's chain again before asking for a passkey", async () => {
+  const S = { chain: { ...CHAIN, rule_version: 19 }, session: {}, now: () => NOW / 1000 };
+  const sent = node((req) => draftOf(req, { change: (t) => { t.message.header.ruleVersion = 19; } }));
+  const req = lockReq();
+  const old = await WL.draftFor(S, req);
+  assert.equal(API.idOf(old), old.txId);
+  S.chain = { ...S.chain, rule_version: 20 };
+  const signer = { keyType: 6, keyAddress: W, get passkey() { assert.fail("unexpected prompt"); } };
+  const stale = (e) => e.mismatch && e.words.includes("review a new draft");
+  await assert.rejects(API.approveDrafts([old], [{ signer }]), stale);
+  assert.equal(sent.length, 1);
+  await assert.rejects(WL.draftFor(S, req, { chain: CHAIN }), stale);
+  S.chain = null;
+  await assert.rejects(WL.draftFor(S, req));
+  assert.deepEqual(sent.map(([path]) => path), [API.DRAFT, API.DRAFT]);
+});
+
 function walletOn(path, au, code = B) {
   // a fresh browser that made this wallet: its own record in its storage
   const mem = { address: au.kept.keyAddress, handle: null, signers: [au.kept, { keyType: 5, keyAddress: code, label: "Recovery code" }], codeCheckedMs: NOW, activity: [],

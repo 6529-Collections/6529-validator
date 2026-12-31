@@ -10,7 +10,7 @@
 //!   `Content-Range`); a 200 is the whole file, from byte 0. The request's
 //!   `max_bytes` bounds the whole file, counted after content decoding.
 
-use compare::fetch::{FetchError, Sink};
+use compare::transport::{FetchError, Sink};
 use std::io::Read;
 use std::time::{Duration, Instant};
 use ureq::unversioned::transport::{Buffers, ConnectionDetails, Connector, NextTimeout, Transport};

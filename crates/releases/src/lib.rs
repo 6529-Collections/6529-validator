@@ -55,8 +55,8 @@ pub mod time;
 pub mod version;
 
 pub use assess::{
-    assess, chain_floor, channel_of, may_go_back, may_install, Assessment, Build, Urgent, CHAIN_FLOORS,
-    TDH_AGREE_FROM_DAY, TDH_DAYS_FROM_DAY,
+    assess, chain_floor, channel_of, may_go_back, may_install, meets_chain_floor, Assessment, Build, Urgent,
+    CHAIN_FLOORS, RULE_19_FROM_DAY, RULE_20_FROM_DAY, TDH_AGREE_FROM_DAY, TDH_DAYS_FROM_DAY,
 };
 pub use feed::{BeaconCheckpoint, Feed, Release, ReleaseFile, RuleStart, UnsafeVersion};
 pub use pq::{PqCheck, PqKey, PQ_KEYS};

@@ -83,6 +83,9 @@ pub struct UiState {
     /// device (B147).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub theme: Option<String>,
+    /// The app window uses private storage. Keep its display language here.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub language: Option<String>,
     /// Keys' Rename: a name for a key, by its code (`9f3a2c71` to
     /// `Office PC`).
     #[serde(default)]
@@ -262,9 +265,18 @@ impl UiMemory {
     ///
     /// The data directory is not writable.
     pub fn set_theme(&self, theme: Option<&str>) -> Result<UiState, PortError> {
+        self.appearance(|next| next.theme = theme.map(str::to_string))
+    }
+
+    /// Keep the app's language between starts. None follows the device.
+    pub(crate) fn set_language(&self, language: Option<&str>) -> Result<UiState, PortError> {
+        self.appearance(|next| next.language = language.map(str::to_string))
+    }
+
+    fn appearance(&self, update: impl FnOnce(&mut UiState)) -> Result<UiState, PortError> {
         let mut s = self.lock();
         let mut next = s.clone();
-        next.theme = theme.map(str::to_string);
+        update(&mut next);
         if next == *s {
             return Ok(next);
         }
@@ -905,8 +917,13 @@ mod tests {
         assert_eq!(m.get().theme, None, "the device's by default");
         m.set_moment_seen(20_759).unwrap();
         m.set_theme(Some("light")).unwrap();
+        assert!(m.get().language.is_none());
+        m.set_language(Some("fa-IR")).unwrap();
         let again = UiMemory::open(Some(path.clone()));
         assert_eq!((again.get().theme.as_deref(), again.get().moment_seen), (Some("light"), Some(20_759)));
+        assert_eq!(again.get().language.as_deref(), Some("fa-IR"));
+        again.set_language(None).unwrap();
+        assert!(UiMemory::open(Some(path.clone())).get().language.is_none());
         again.set_theme(None).unwrap();
         assert_eq!(UiMemory::open(Some(path)).get().theme, None);
         let _ = std::fs::remove_dir_all(dir);

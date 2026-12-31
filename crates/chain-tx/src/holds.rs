@@ -399,6 +399,7 @@ pub fn count_read(op: &Op, rules: &Rules, pool: Option<PoolRead>) -> Result<Opti
         // (line 28100). market.rs:524-539 holds exactly
         // `limit` of the currency from W in the fill's escrow.
         Op::OrderFill(o) => Some(Count { amount: o.limit, field: 4 }),
+        Op::OrderFill2(o, _) => Some(Count { amount: o.limit, field: 4 }),
         // CHANNEL_OPEN (row 15): its `amount`, body field 2, by the table's
         // CHANNEL_OPEN row and the paragraph after the table (the draft rules
         // lines 28101 and 28118-28146; the reference's ARMS

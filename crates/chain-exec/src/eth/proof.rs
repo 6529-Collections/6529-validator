@@ -341,7 +341,7 @@ pub fn checkpoint(s: &mut dyn StateWrite, cx: &Cx<'_>, o: &ExternalCheckpointSub
     let r = &cx.params.rules;
     let now = cx.block.time_ms;
     cx.meter.add(w::checkpoint_bytes((o.header.len() + o.child.len()) as u64))?;
-    let f = ep::header_fields(&o.header)
+    let f = ep::header_fields(&o.header, r.eth_header_items())
         .map_err(|_| Fail::Stop(ExecError::Invariant("a header step 6 let through unread")))?;
     let m = f.number;
     // 1. Not frozen; a known format.
@@ -360,7 +360,7 @@ pub fn checkpoint(s: &mut dyn StateWrite, cx: &Cx<'_>, o: &ExternalCheckpointSub
     match o.via {
         // 3. CHILD: the next block, held, names this one as its parent.
         via::CHILD => {
-            let c = ep::header_fields(&o.child)
+            let c = ep::header_fields(&o.child, r.eth_header_items())
                 .map_err(|_| Fail::Stop(ExecError::Invariant("a child step 6 let through unread")))?;
             if Some(c.number) != m.checked_add(1) {
                 return Err(fail(codes::INVALID_PROOF, 3, 0));

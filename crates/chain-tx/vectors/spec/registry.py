@@ -1,7 +1,7 @@
 """P61 section 9: the number registry, as data.
 
 Every numbered space the specs share, with what is assigned, the blocks
-reserved for known features, and the free ranges. chain-spec.md section 9
+reserved for known features, and the free ranges. Section 9 of the rule specification
 is rendered from this file (`python registry.py markdown`), and the
 selftest checks that the two agree, that no two rows of a space overlap,
 and that every number the reference uses lies in an assigned or reserved
@@ -70,7 +70,9 @@ space("module", "Modules", 8,
            "group 0x19, errors 0x36xx"),
           (0x17, 0x17, R, "AGENTS", "P46's mandates and service deposits; "
            "family group 0x1A, errors 0x37xx"),
-          (0x18, 0x19, F, "-", "2 modules for features not yet known"),
+          (0x18, 0x18, A, "ASSETS", "NFT governance, court and accounts "
+           "(NF7 through NF9), family group 0x1B, errors 0x38xx"),
+          (0x19, 0x19, F, "-", "One module for a later feature"),
           (0x1A, 0x1A, R, "P61", "Records, provisional until a use is "
            "decided (Messaging devices and records); family group 0x1D, "
            "errors 0x3Axx"),
@@ -190,7 +192,7 @@ space("opType", "Operation codes", 16,
           (0x0B16, 0x0B16, A, "STREAMS", "STANDING_LEAVE"),
           (0x0B17, 0x0B17, A, "STREAMS", "STORE_CREATE"),
           (0x0B18, 0x0B18, A, "STREAMS", "STORE_MOVE"),
-          (0x0B19, 0x0B19, PR, "STREAMS", "STORE_FOLLOW"),
+          (0x0B19, 0x0B19, A, "STREAMS", "STORE_FOLLOW"),
           (0x0B1A, 0x0B3F, R, "STREAMS", "Streams and storage, later"),
           (0x0BF0, 0x0BF0, PR, "STREAMS", "STREAM_ATTEST_SIGN, a "
            "pseudo-operation"),
@@ -203,14 +205,17 @@ space("opType", "Operation codes", 16,
           (0x0D01, 0x0D02, A, "P40 P61", "EXTERNAL_CHECKPOINT_SUBMIT, "
            "EXTERNAL_INPUT_SUBMIT; P40's names, defined at opVersion 1 by "
            "P61 for rule version 13 (Reading Ethereum by proof)"),
-          (0x0D03, 0x0D07, R, "P49", "Export and execution: the "
-           "catalogue's N3.8 operations"),
+          (0x0D03, 0x0D05, A, "P49", "ETH_CALL_APPROVE, ETH_LANE_VOID, "
+           "ETH_LIMIT_LOWER (NETWORK proposal only)"),
+          (0x0D06, 0x0D06, R, "P49", "RELEASE_ISSUE (held)"),
+          (0x0D07, 0x0D07, A, "P49", "ETH_REGISTER_END (NETWORK proposal only)"),
           (0x0D08, 0x0D08, A, "P61", "MAIN_STAGE_SET (the network "
            "account; only a NETWORK proposal's action)"),
           (0x0D09, 0x0D0C, A, "P61", "DECISION_EXPORT, DELIVERY_JOB_FUND, "
            "DELIVERY_FEE_CLAIM, DELIVERY_JOB_SETTLE (export and delivery jobs)"),
           (0x0D0D, 0x0D1F, R, "P49", "Export and execution: "
            "EXECUTION_RECEIPT_IMPORT, EXPIRY_PROOF"),
+          (0x0D20, 0x0D20, A, "P49", "OUTBOUND_AUTHORIZE (NETWORK proposal only)"),
           (0x0E01, 0x0E02, A, "P40", "PROTOCOL_UPGRADE_SCHEDULE, "
            "PROTOCOL_UPGRADE_CANCEL"),
           (0x0F01, 0x0F02, A, "P40", "BLOCK_CONTEXT, ETH_UPDATE: "
@@ -220,14 +225,16 @@ space("opType", "Operation codes", 16,
           (0x0F11, 0x0F1D, A, "P40", "Transitions, also the work-cursor "
            "kinds: TDH_DAILY_APPLY to XTDH_CAPACITY_APPLY"),
           (0x0F1E, 0x0F1F, R, "P40", "Further transitions"),
-          (0x0F20, 0x0F24, PR, "CHAMPIONS", "Queue items CHAMPION_APPLY, "
-           "0x0F21 held, LOAN_LAPSE, FREEZE_LAPSE, CHAMPION_MODEL_APPLY "
-           "(moved here from 0x0F3F)"),
+          (0x0F20, 0x0F20, PR, "CHAMPIONS", "CHAMPION_APPLY (no automatic debit)"),
+          (0x0F21, 0x0F21, R, "CHAMPIONS", "Held queue number"),
+          (0x0F22, 0x0F22, PR, "CHAMPIONS", "LOAN_LAPSE (superseded by D273)"),
+          (0x0F23, 0x0F23, A, "CHAMPIONS", "FREEZE_LAPSE"),
+          (0x0F24, 0x0F24, PR, "CHAMPIONS", "CHAMPION_MODEL_APPLY (moved from 0x0F3F)"),
           (0x0F25, 0x0F2F, R, "CHAMPIONS", "Champions' later queue items"),
           (0x0F31, 0x0F37, A, "P40", "Queue items GRANT_END to OCCURRENCE"),
           (0x0F38, 0x0F38, A, "AI", "Queue item AI_CHANNEL_SETTLE (paid "
            "channels, rule version 15)"),
-          (0x0F39, 0x0F39, PR, "AI", "Queue items AI_AUDIT_ROUND, AI_BOND_RELEASE, AI_DEPOSIT_SETTLE"),
+          (0x0F39, 0x0F39, A, "AI", "AI_AUDIT_ROUND"),
           (0x0F3A, 0x0F3A, A, "AI", "AI_BOND_RELEASE"),
           (0x0F3B, 0x0F3B, A, "AI", "AI_DEPOSIT_SETTLE"),
           (0x0F3C, 0x0F3F, A, "P61", "Queue items PENDING_EXPIRE, "
@@ -248,9 +255,11 @@ space("opType", "Operation codes", 16,
           (0x0F48, 0x0F48, A, "STREAMS", "STANDING_CLOSE"),
           (0x0F49, 0x0F49, A, "STREAMS", "STANDING_PURGE"),
           (0x0F4A, 0x0F4F, R, "STREAMS", "Streams' later queue items"),
-          (0x0F50, 0x0F52, R, "AI", "6529 AI's later queue items"),
+          (0x0F50, 0x0F50, A, "AI", "ANCHOR_EXPIRE"),
+          (0x0F51, 0x0F52, R, "AI", "6529 AI's later queue items"),
           (0x0F53, 0x0F53, A, "P61", "AI_TICKET_EXPIRE"),
-          (0x0F54, 0x0F5F, R, "AI", "6529 AI's later queue items"),
+          (0x0F54, 0x0F54, A, "AI", "CHANNEL_REQUEST_EXPIRE (trial name)"),
+          (0x0F55, 0x0F5F, R, "AI", "6529 AI's later queue items"),
           (0x0F60, 0x0F6F, R, "ORGS", "Organizations' queue items"),
           (0x0F70, 0x0F77, R, "BRIDGE P49", "Bridge and export queue "
            "items"),
@@ -267,7 +276,11 @@ space("opType", "Operation codes", 16,
            "version 12)"),
           (0x0F87, 0x0F87, A, "P61", "Queue item ORDER_END (the 6529 NFT "
            "market, rule version 14)"),
-          (0x0F88, 0x0F8F, R, "ASSETS", "The 6529 NFT's queue items"),
+          (0x0F88, 0x0F89, A, "ASSETS", "AUCTION_END, SALE_BID_END"),
+          (0x0F8A, 0x0F8A, R, "ASSETS", "ORDER_MARK_END (deferred)"),
+          (0x0F8B, 0x0F8E, A, "ASSETS", "SEALED_END, SEALED_BID_END, BASKET_END, "
+           "MATCH_OFFER_END"),
+          (0x0F8F, 0x0F8F, R, "ASSETS", "Later NFT queue item"),
           (0x0F90, 0x0FEF, F, "-", "Queue items and transitions of later "
            "features"),
           (0x0FF0, 0x0FFF, N, "-", "Module 0x0F has no pseudo-operations"),
@@ -289,7 +302,7 @@ space("opType", "Operation codes", 16,
           (0x1012, 0x1013, A, "AI", "CHANNEL_CLAIM, CHANNEL_CLOSE_COOP (paid "
            "channels, rule version 15)"),
           (0x1014, 0x1014, A, "AI", "CHANNEL_CLOSE_START"),
-          (0x1015, 0x1015, PR, "AI", "CHANNEL_REQUEST_POST (reserved)"),
+          (0x1015, 0x1015, A, "AI", "CHANNEL_REQUEST_POST (reserved)"),
           (0x1016, 0x1016, A, "AI", "PAY_KEYS_UPDATE"),
           (0x1017, 0x1017, PR, "AI", "Later AI operations"),
           (0x1018, 0x1018, A, "AI", "DEPOSIT_FUND"),
@@ -298,9 +311,11 @@ space("opType", "Operation codes", 16,
           (0x101B, 0x101B, A, "AI", "TICKET_REDEEM"),
           (0x101C, 0x101F, PR, "AI", "Later AI operations before ANCHOR_POST"),
           (0x1020, 0x1020, A, "AI P61", "ANCHOR_POST (namespace 3 Champion records only under D275, all other forms reserved)"),
-          (0x1021, 0x1032, PR, "AI", "Later AI operations before AUDIT_APPEAL"),
+          (0x1021, 0x102F, PR, "AI", "Later AI operations"),
+          (0x1030, 0x1032, A, "AI", "AUDIT_CHALLENGE, AUDIT_RESPONSE, AUDIT_VERDICT"),
           (0x1033, 0x1033, R, "AI", "AUDIT_APPEAL (excluded by D270)"),
-          (0x1034, 0x1038, PR, "AI", "Later AI operations through COMMITMENT_RETIRE"),
+          (0x1034, 0x1038, A, "AI", "FAULT_SUBMIT, AUDITOR_JOIN, AUDITOR_UPDATE, "
+           "COMMITMENT_REGISTER, COMMITMENT_RETIRE"),
           (0x1039, 0x10EF, R, "AI", "6529 AI's later operations"),
           (0x10F0, 0x10F2, PR, "AI", "AI_PAY_SIGN, AI_TICKET_SIGN, "
            "AI_IDENTIFY: pseudo-operations"),
@@ -317,7 +332,7 @@ space("opType", "Operation codes", 16,
           (0x110B, 0x110B, A, "CHAMPIONS", "WATCHER_REGISTER"),
           (0x110C, 0x110C, A, "CHAMPIONS", "EXECUTOR_REGISTER"),
           (0x110D, 0x110D, A, "CHAMPIONS", "MANDATE_SET (version 2)"),
-          (0x110E, 0x110F, PR, "CHAMPIONS", "FREEZE_APPLY, FREEZE_LIFT"),
+          (0x110E, 0x110F, A, "CHAMPIONS", "FREEZE_APPLY, FREEZE_LIFT"),
           (0x1110, 0x1110, A, "CHAMPIONS", "CHAMPION_DISSOLVE"),
           (0x1111, 0x1111, R, "CHAMPIONS", "JURY_RULING_APPLY (excluded by D270)"),
           (0x1112, 0x1113, A, "CHAMPIONS", "KEY_COMMITTEE_RESHARE, CHAMPION_VOTE (ordinary inclusion under D274 and D278)"),
@@ -337,8 +352,9 @@ space("opType", "Operation codes", 16,
           (0x1303, 0x1303, R, "BRIDGE", "BRIDGE_CLAIM: held, not opened; "
            "deposits arrive as events"),
           (0x1304, 0x1304, A, "P61", "BRIDGE_REFUND (bridge)"),
-          (0x1305, 0x13FF, R, "BRIDGE", "BRIDGE_LINE_SET, BRIDGE_LINE_MOVE "
-           "and the bridge's later operations"),
+          (0x1305, 0x1306, A, "BRIDGE", "BRIDGE_LINE_SET, BRIDGE_LINE_MOVE (NETWORK "
+           "proposal only)"),
+          (0x1307, 0x13FF, R, "BRIDGE", "Bridge, later"),
           (0x1401, 0x1403, A, "P61", "ASSET_CREATE, ASSET_MINT, "
            "ASSET_BURN (created assets, rule version 12)"),
           (0x1404, 0x1404, A, "P61", "ASSET_CONFIGURE"),
@@ -366,16 +382,19 @@ space("opType", "Operation codes", 16,
           (0x1418, 0x141F, R, "ASSETS", "The 6529 NFT's other operations, the other ASSET_*"),
           (0x1420, 0x1420, A, "P61", "ORDER_CANCEL_ALL"),
           (0x1421, 0x1421, A, "P61", "BATCH_FILL"),
-          (0x1422, 0x1426, R, "ASSETS", "The 6529 NFT's other operations, the other ASSET_*"),
+          (0x1422, 0x1426, A, "ASSETS", "AUCTION_CREATE, AUCTION_BID, "
+           "AUCTION_SETTLE, SALE_BID, SALE_SETTLE"),
           (0x1427, 0x1427, A, "P61", "RESALE_LOWER"),
-          (0x1428, 0x142F, R, "ASSETS", "The 6529 NFT's other operations, the other ASSET_*"),
+          (0x1428, 0x142F, A, "ASSETS", "SEALED_COMMIT, SEALED_REVEAL, "
+           "SEALED_SETTLE, BASKET_CREATE, BASKET_FILL, MATCH_OFFER_CREATE, "
+           "MATCH_OFFER_FILL, MARKET_CANCEL"),
           (0x1430, 0x1430, A, "P61", "CONTENT_ACCEPT (the 6529 NFT content "
            "changes, rule version 18)"),
           (0x1431, 0x1431, A, "P61", "STATE_FIRE"),
           (0x1432, 0x1432, A, "P61", "MACHINE_SET"),
           (0x1433, 0x1433, A, "P61", "SCRIPT_SET"),
           (0x1434, 0x1434, A, "P61", "BLOB_PUT"),
-          (0x1435, 0x1436, R, "ASSETS", "The 6529 NFT's other operations, the other ASSET_*"),
+          (0x1435, 0x1436, A, "ASSETS", "SEED_TERMS_SET, SEED_FINALIZE"),
           (0x1437, 0x1437, A, "P61", "CONSERVE"),
           (0x1438, 0x1438, A, "P61", "ENDOW_PAY"),
           (0x1439, 0x1439, A, "P61", "ENDOW_DRAW"),
@@ -391,22 +410,49 @@ space("opType", "Operation codes", 16,
           (0x1443, 0x1443, A, "P61", "UNLOCK"),
           (0x1444, 0x1445, R, "ASSETS", "Other NFT operations"),
           (0x1446, 0x1446, A, "P61", "BIND_RELEASE (NF4.4, D192 and D263)"),
-          (0x1447, 0x144A, R, "ASSETS", "Other NFT operations"),
+          (0x1447, 0x144A, A, "ASSETS", "VAULT_DEPOSIT, VAULT_WITHDRAW, SLOT_EQUIP, "
+           "SLOT_REMOVE"),
           (0x144B, 0x144B, A, "P61", "RECIPE_RUN"),
           (0x144C, 0x144C, A, "P61", "COMPOSE_DECLARE"),
           (0x144D, 0x144D, A, "P61", "RECIPE_DECLARE"),
           (0x144E, 0x144E, A, "P61", "CITE"),
-          (0x144F, 0x1463, R, "ASSETS", "The 6529 NFT's other operations, the other ASSET_*"),
+          (0x144F, 0x144F, R, "ASSETS", "Later NFT operation"),
+          (0x1450, 0x1451, A, "ASSETS", "DISTRIBUTE, DISTRIBUTION_CLAIM"),
+          (0x1452, 0x1452, A, "P61", "LIEN_SET"),
+          (0x1453, 0x1453, A, "P61", "LIEN_FUND"),
+          (0x1454, 0x1454, A, "P61", "LIEN_SETTLE"),
+          (0x1455, 0x1455, A, "P61", "LIEN_RELEASE"),
+          (0x1456, 0x1456, A, "P61", "APPROVAL_OPEN"),
+          (0x1457, 0x1457, A, "P61", "APPROVAL_SIGN"),
+          (0x1458, 0x145A, R, "ASSETS", "BATCH_SETTLE, BATCH_CHALLENGE, BATCH_EXIT "
+           "(held)"),
+          (0x145B, 0x145B, A, "P61", "SETTLEMENT_CLAIM"),
+          (0x145C, 0x145F, R, "ASSETS", "Later NFT operations"),
+          (0x1460, 0x1461, A, "ASSETS", "EXPORT, RETURN"),
+          (0x1462, 0x1463, R, "ASSETS", "IMPORT, RELEASE (held)"),
           (0x1464, 0x1464, A, "P61", "ATTESTOR_SET_CREATE"),
           (0x1465, 0x1465, A, "P61", "CUSTODY_ATTEST"),
           (0x1466, 0x1466, A, "P61", "SEAL_OPEN"),
-          (0x1467, 0x14FF, R, "ASSETS", "The 6529 NFT's other operations, the other ASSET_*"),
+          (0x1467, 0x1468, A, "ASSETS", "NFT_BRIDGE_OPEN, RECLAIM"),
+          (0x1469, 0x14FF, R, "ASSETS", "Later NFT operations"),
           (0x1501, 0x1504, A, "P61", "POOL_CREATE, POOL_ADD_LIQUIDITY, "
            "POOL_REMOVE_LIQUIDITY, POOL_SWAP (pools)"),
           (0x1505, 0x15FF, R, "AMM", "Pools, later"),
           (0x1601, 0x16FF, R, "ZKVOTE", "ZK_BALLOT, ZK_CARRY"),
           (0x1701, 0x17FF, R, "AGENTS", "MANDATE_DELEGATE, "
            "SERVICE_DEPOSIT_OPEN, SERVICE_REDEEM, SERVICE_DEPOSIT_CLOSE"),
+          (0x1801, 0x1809, A, "ASSETS", "PARTY_REPLACE, BALLOT_OPEN, BALLOT_VOTE, "
+           "FIELDS_SET, FIELD_WRITE, RENEW, RULE_LOWER, EARN_CLAIM, STATE_SETTLE (NF7)"),
+          (0x180A, 0x183F, R, "ASSETS", "NF7, later"),
+          (0x1840, 0x184B, A, "ASSETS", "REACH_DECLARE, REACH_NARROW, COURT_STOP, "
+           "COURT_RELEASE, COURT_RECOVER, RECOVER_TAKE, COURT_PAUSE, COURT_PAY, "
+           "COURT_FINDING, REVOKE, FREEZE, STOP_CLEAR (NF8)"),
+          (0x184C, 0x187F, R, "ASSETS", "NF8, later"),
+          (0x1880, 0x188E, A, "ASSETS", "ACCOUNT_OPEN, ACCOUNT_PAY, ACCOUNT_DRAW, "
+           "ACCOUNT_EXIT, ESCROW_OPEN, ESCROW_SUBSCRIBE, ESCROW_MEET, ESCROW_BOND, "
+           "ESCROW_DRAW, ESCROW_SETTLE, ESCROW_CLAIM, PAYORDER_SET, PAYORDER_RUN, "
+           "LIMIT_CONSENT, LIEN_AUCTION (NF9)"),
+          (0x188F, 0x18EF, R, "ASSETS", "NF9, later"),
           (0x1A01, 0x1A02, R, "P61", "RECORD_APPEND, RECORD_CORRECT "
            "(provisional until a use is decided; Messaging devices and "
            "records)"),
@@ -454,8 +500,8 @@ space("familyGroup", "Family and schema groups", 8,
           (0x18, 0x18, R, "AMM", "AMM pools"),
           (0x19, 0x19, R, "ZKVOTE", "Anonymous voting"),
           (0x1A, 0x1A, R, "AGENTS", "Agents and service deposits"),
-          (0x1B, 0x1C, F, "-", "2 groups for families of later "
-           "features"),
+          (0x1B, 0x1B, A, "ASSETS", "NFT governance, court and accounts"),
+          (0x1C, 0x1C, A, "P61", "Action records and indices"),
           (0x1D, 0x1D, R, "P61", "Records, provisional: Record 0x1D01 "
            "(Messaging devices and records)"),
           (0x1E, 0x37, F, "-", "26 groups for families of later "
@@ -595,7 +641,8 @@ space("family", "Families within shared groups", 16,
           (0x0B18, 0x0B18, A, "STREAMS", "Participant"),
           (0x0B19, 0x0B19, A, "STREAMS", "ParticipantOf"),
           (0x0B1A, 0x0B1A, A, "P61", "StandingRetirement"),
-          (0x0B1B, 0x0B2F, R, "STREAMS", "Streams and storage, later"),
+          (0x0B1B, 0x0B1B, A, "STREAMS", "StoreCreateReceipt"),
+          (0x0B1C, 0x0B2F, R, "STREAMS", "Streams and storage, later"),
           (0x0C01, 0x0C08, A, "P31", "Registration families"),
           (0x0C09, 0x0C0A, R, "P31", "EvidenceStage, EvidenceChunk; not yet families"),
           (0x0C10, 0x0C11, A, "P61", "RandaoState, RandaoMix"),
@@ -612,7 +659,9 @@ space("family", "Families within shared groups", 16,
            "8)"),
           (0x0C27, 0x0C27, A, "P61", "FenceScan (the identity's validator "
            "seat, rule version 12)"),
-          (0x0C28, 0x0C2F, R, "P61", "Consensus objects, later (section "
+          (0x0C28, 0x0C28, R, "P61", "Consensus objects, later"),
+          (0x0C29, 0x0C29, A, "P61", "RosterHandover (schema 2)"),
+          (0x0C2A, 0x0C2F, R, "P61", "Consensus objects, later (section "
            "8)"),
           (0x0D01, 0x0D04, A, "P31", "TDH families; P61 makes 0x0D03 "
            "TdhDay, in place of P31's TdhExport"),
@@ -650,7 +699,12 @@ space("family", "Families within shared groups", 16,
           (0x1204, 0x1204, A, "AI", "Channel (paid channels, rule version "
            "15)"),
           (0x1205, 0x1205, A, "AI", "Anchor (namespace 3 Champion records only)"),
-          (0x1206, 0x1210, PR, "AI", "ChannelRequest to ReserveClaim"),
+          (0x1206, 0x1207, A, "AI", "ChannelRequest, Audit"),
+          (0x1208, 0x1209, PR, "AI", "Later AI records"),
+          (0x120A, 0x120A, A, "AI", "Equivocation fault"),
+          (0x120B, 0x120C, PR, "AI", "Later AI records"),
+          (0x120D, 0x120D, A, "AI", "ProverCommitment"),
+          (0x120E, 0x1210, PR, "AI", "Later AI records"),
           (0x1211, 0x1211, A, "AI", "ServingKeyOwner (1.17, rule version "
            "10)"),
           (0x1212, 0x1212, A, "AI", "ChannelCommitment"),
@@ -677,7 +731,9 @@ space("family", "Families within shared groups", 16,
           (0x140E, 0x140E, PR, "CHAMPIONS", "Freeze"),
           (0x140F, 0x140F, A, "CHAMPIONS", "Mandate"),
           (0x1410, 0x1414, PR, "CHAMPIONS", "KeyCommittee to WakeChallenges"),
-          (0x1415, 0x1422, R, "CHAMPIONS", "Champions, later"),
+          (0x1415, 0x1415, R, "CHAMPIONS", "Champions, later"),
+          (0x1416, 0x1416, A, "CHAMPIONS", "Finding"),
+          (0x1417, 0x1422, R, "CHAMPIONS", "Champions, later"),
           (0x1423, 0x1423, A, "P61", "ChampionStore (Founder-run "
            "champions, rule version 17)"),
           (0x1424, 0x1424, R, "CHAMPIONS", "Champions, later"),
@@ -692,8 +748,9 @@ space("family", "Families within shared groups", 16,
            "BridgeContract (bridge)"),
           (0x1604, 0x1604, R, "BRIDGE", "Not used: the hold's BridgeCredit"),
           (0x1605, 0x1606, A, "P61", "BridgeState, BridgeSkip (bridge)"),
-          (0x1607, 0x167F, R, "BRIDGE", "Bridge, later; 0x1607 not used: "
-           "the hold's BridgeEpoch"),
+          (0x1607, 0x1607, R, "BRIDGE", "BridgeEpoch (withdrawn)"),
+          (0x1608, 0x1608, A, "BRIDGE", "OutboundAuthorization"),
+          (0x1609, 0x167F, R, "BRIDGE", "Bridge, later"),
           (0x1701, 0x1701, A, "P61", "AssetMeta (created assets, rule "
            "version 12)"),
           (0x1702, 0x1704, A, "P61", "Collection, Work, Holding (the 6529 "
@@ -707,22 +764,24 @@ space("family", "Families within shared groups", 16,
            "rule version 12)"),
           (0x1715, 0x1717, A, "P61", "Split, Owned, OriginalSeal (the 6529 "
            "NFT, rule version 12)"),
-          (0x1718, 0x1719, R, "ASSETS", "AwardMint, ReceiptPair (Assets "
-           "and NFTs, later)"),
+          (0x1718, 0x1718, A, "ASSETS", "AwardMint"),
+          (0x1719, 0x1719, R, "ASSETS", "ReceiptPair (Assets and NFTs)"),
           (0x171A, 0x171A, A, "P61", "Standing (the 6529 NFT content "
            "changes, rule version 18)"),
-          (0x171B, 0x1721, R, "ASSETS", "Assets and NFTs, later"),
+          (0x171B, 0x1720, R, "ASSETS", "Assets and NFTs, later"),
+          (0x1721, 0x1721, A, "ASSETS", "Auction"),
           (0x1722, 0x1722, A, "P61", "Sale"),
-          (0x1723, 0x1723, R, "ASSETS", "Assets and NFTs, later"),
+          (0x1723, 0x1723, A, "ASSETS", "SaleBid"),
           (0x1724, 0x1724, A, "P61", "OpenSales"),
-          (0x1725, 0x1728, R, "ASSETS", "Assets and NFTs, later"),
+          (0x1725, 0x1728, A, "ASSETS", "SealedAuction, SealedBid, Basket, "
+           "MatchOffer"),
           (0x1729, 0x172B, A, "P61", "Fill, FillList, FillListAt (the 6529 "
            "NFT market, rule version 14)"),
           (0x172C, 0x172F, R, "ASSETS", "Assets and NFTs, later"),
           (0x1730, 0x1730, A, "P61", "Blob"),
           (0x1731, 0x1731, A, "P61", "BlobChunk"),
           (0x1732, 0x1732, A, "P61", "ScriptSet"),
-          (0x1733, 0x1734, R, "ASSETS", "Assets and NFTs, later"),
+          (0x1733, 0x1734, A, "ASSETS", "SeedTerms, Seed"),
           (0x1735, 0x1735, A, "P61", "Machine"),
           (0x1736, 0x1737, A, "P61", "ContentVersion, HoldingVersion (the "
            "6529 NFT content changes, rule version 18)"),
@@ -738,23 +797,73 @@ space("family", "Families within shared groups", 16,
           (0x1740, 0x1740, A, "P61", "UnitHold"),
           (0x1741, 0x1741, A, "P61", "ClassTerms"),
           (0x1742, 0x1742, A, "P61", "UnitRights"),
-          (0x1743, 0x1744, R, "ASSETS", "Assets and NFTs, later"),
+          (0x1743, 0x1744, A, "ASSETS", "HoldingBook, Vault"),
           (0x1745, 0x1745, A, "P61", "Compose"),
           (0x1746, 0x1746, A, "P61", "Recipe"),
           (0x1747, 0x1747, A, "P61", "Citations"),
           (0x1748, 0x1748, R, "ASSETS", "Assets and NFTs, later"),
           (0x1749, 0x1749, A, "P61", "WalletPoolCollection"),
           (0x174A, 0x174A, A, "P61", "WalletHoldingBook"),
-          (0x174B, 0x1766, R, "ASSETS", "Assets and NFTs, later"),
+          (0x174B, 0x174F, R, "ASSETS", "Assets and NFTs, later"),
+          (0x1750, 0x1752, A, "ASSETS", "Pot, PotList, PotCount"),
+          (0x1753, 0x1753, A, "P61", "Lien"),
+          (0x1754, 0x1754, A, "P61", "ResaleApproval"),
+          (0x1755, 0x1755, A, "P61", "ResaleApprovalSlot"),
+          (0x1756, 0x1756, A, "P61", "LoanObligation"),
+          (0x1757, 0x175F, R, "ASSETS", "Assets and NFTs, later"),
+          (0x1760, 0x1764, A, "ASSETS", "NftBridge, NftContract, Transit, "
+           "Abroad, Arrival"),
+          (0x1765, 0x1766, R, "ASSETS", "Assets and NFTs, later"),
           (0x1767, 0x1767, A, "P61", "AttestorSet"),
           (0x1768, 0x1768, A, "P61", "ClassWorld"),
           (0x1769, 0x1769, A, "P61", "Custody"),
-          (0x176A, 0x176F, R, "ASSETS", "Assets and NFTs, later"),
+          (0x176A, 0x176A, A, "ASSETS", "SentCount"),
+          (0x176B, 0x176F, R, "ASSETS", "Assets and NFTs, later"),
           (0x1770, 0x1770, A, "P61", "BlobAt"),
           (0x1771, 0x177F, R, "ASSETS", "Assets and NFTs, later"),
           (0x1801, 0x1805, A, "P61", "Pool, PoolPair, Swap, SwapList, "
            "SwapListAt (pools)"),
           (0x1806, 0x187F, R, "AMM", "Pools, later"),
+          (0x1B01, 0x1B06, A, "ASSETS", "WorkTerms, MachineTerms, "
+           "ClassLife, UnitTerm, WorkFields, FieldValue"),
+          (0x1B07, 0x1B0B, A, "ASSETS", "Ballot, BallotVote, ActSpent, "
+           "EarnedMark, VoteBook"),
+          (0x1B0C, 0x1B1F, R, "ASSETS", "NF7, later"),
+          (0x1B20, 0x1B22, A, "ASSETS", "Reach, UnitStop, HoldingStop"),
+          (0x1B23, 0x1B23, R, "ASSETS", "ReachOrder (held)"),
+          (0x1B24, 0x1B24, A, "ASSETS", "Finding"),
+          (0x1B25, 0x1B25, R, "ASSETS", "AccountStop (held)"),
+          (0x1B26, 0x1B27, A, "ASSETS", "DayMark, Narrowing"),
+          (0x1B28, 0x1B3F, R, "ASSETS", "NF8, later"),
+          (0x1B40, 0x1B45, A, "ASSETS", "Account, WorkEscrow, Stake, "
+           "PayOrder, ClassLimits, Minted"),
+          (0x1B46, 0x1B4B, A, "ASSETS", "Crossing, PotDates, LienStack, "
+           "AccountList, AccountCount, CoverMask"),
+          (0x1B4C, 0x1B4C, A, "ASSETS", "LienSale"),
+          (0x1B4D, 0x1B4F, A, "ASSETS", "LoanClock, "
+           "PendingTransferQuantity, LoanPriorOwner"),
+          (0x1B50, 0x1B6F, R, "ASSETS", "NF9, later"),
+          (0x1B70, 0x1B7F, R, "ASSETS", "NFT instruments, later"),
+          (0x1C01, 0x1C05, A, "ASSETS", "VaultParent, VaultAnchors, "
+           "AccountRetirement, SeedRefCount, PotRetirement"),
+          (0x1C06, 0x1C07, A, "BRIDGE", "RegisterEnd, HeldRegisters"),
+          (0x1C08, 0x1C10, R, "P61", "Later action records"),
+          (0x1C11, 0x1C11, R, "ASSETS", "Later action records"),
+          (0x1C12, 0x1C12, R, "ASSETS", "Later market records"),
+          (0x1C13, 0x1C13, R, "ASSETS", "Later action records"),
+          (0x1C14, 0x1C14, R, "ASSETS", "Later market records"),
+          (0x1C15, 0x1C18, R, "ASSETS", "Later action records"),
+          (0x1C19, 0x1C1A, A, "ASSETS", "FillMinimumHigh, AuctionLotsSetAside"),
+          (0x1C1B, 0x1C1F, R, "P61", "Later action records"),
+          (0x1C20, 0x1C22, A, "AI", "Auditor, ModelAuditors, VerifyKeyOwner"),
+          (0x1C23, 0x1C23, A, "AI", "AuditLock"),
+          (0x1C24, 0x1C25, R, "AI", "Later action records"),
+          (0x1C26, 0x1C28, A, "AI", "CommitmentIndex, AuditPool, AuditorMisses"),
+          (0x1C29, 0x1C2B, A, "AI", "AuditEvidence, WinningPanel, ProviderAuditCounters"),
+          (0x1C2C, 0x1C2D, R, "P61", "Later action records"),
+          (0x1C2E, 0x1C2E, A, "CHAMPIONS", "ChampionStorageKey"),
+          (0x1C2F, 0x1C2F, A, "AI", "ActiveRequestName"),
+          (0x1C30, 0x1C7F, R, "P61", "Later action records"),
           (0x1D01, 0x1D01, R, "P61", "Record (provisional until a use is "
            "decided; Messaging devices and records)"),
       ])
@@ -794,19 +903,34 @@ space("objectKind", "Object kinds", 16,
            "12)"),
           (0x1204, 0x1204, A, "AI", "CHANNEL (paid channels, rule version "
            "15)"),
-          (0x1205, 0x120B, PR, "AI", "Request 0x1206, audit 0x1207, "
-           "deposit 0x120B"),
+          (0x1205, 0x1205, PR, "AI", "Later AI objects"),
+          (0x1206, 0x1207, A, "AI", "CHANNEL_REQUEST, AUDIT"),
+          (0x1208, 0x120B, PR, "AI", "Later AI objects"),
+          (0x120D, 0x120D, A, "AI", "PROVER_COMMITMENT"),
+          (0x1219, 0x1219, A, "P61", "DEPOSIT"),
+          (0x1601, 0x1601, A, "BRIDGE", "BRIDGE_LINE"),
           (0x1702, 0x1703, A, "P61", "COLLECTION, WORK (the 6529 NFT, rule "
            "version 12)"),
           (0x1705, 0x1705, A, "P61", "ORDER (the 6529 NFT market, rule "
            "version 14)"),
+          (0x1710, 0x1711, A, "ASSETS", "CLASS, UNIT"),
           (0x1713, 0x1713, A, "P61", "RECEIPT (the 6529 NFT, rule version "
            "12)"),
+          (0x1721, 0x1721, A, "ASSETS", "AUCTION"),
+          (0x1723, 0x1723, A, "ASSETS", "SALE_BID"),
+          (0x1725, 0x1728, A, "ASSETS", "SEALED_AUCTION, SEALED_BID, "
+           "BASKET, MATCH_OFFER"),
           (0x1729, 0x1729, A, "P61", "FILL (the 6529 NFT market, rule "
            "version 14)"),
           (0x1739, 0x1739, A, "P61", "CARE"),
           (0x173B, 0x173B, A, "P61", "ATTESTATION"),
+          (0x1740, 0x1740, A, "ASSETS", "UNIT_HOLD"),
+          (0x1754, 0x1754, A, "P61", "RESALE_APPROVAL"),
+          (0x1760, 0x1760, A, "ASSETS", "NFT_BRIDGE"),
           (0x1801, 0x1801, A, "P61", "POOL (pools)"),
+          (0x1B07, 0x1B07, A, "ASSETS", "BALLOT"),
+          (0x1B20, 0x1B20, A, "ASSETS", "REACH"),
+          (0x1B40, 0x1B40, A, "ASSETS", "ACCOUNT"),
           (0x1D01, 0x1D01, R, "P61", "RECORD (provisional; Messaging "
            "devices and records)"),
       ])
@@ -816,7 +940,7 @@ space("principalKind", "Principal kinds", 8, "Principal.kind.", [
     (1, 3, A, "P31", "PERSON, SHARED (P31's COMMUNITY, renamed by P61 "
      "1.9), SYSTEM"),
     (4, 4, R, "ORGS", "ORGANIZATION (P43)"),
-    (5, 5, PR, "CHAMPIONS", "DAEMON"),
+    (5, 5, A, "CHAMPIONS", "DAEMON"),
     (6, 7, R, "AGENTS", "Agents and AI residents (P46)"),
     (8, 8, A, "P61", "WAVE, an outbox entry's issuer for a wave's "
      "export (export and delivery jobs)"),
@@ -835,10 +959,11 @@ space("holderKind", "Holder kinds", 8,
            "merges, rule version 10); escrows and fee allowances "
            "from rule version 11; a held fill's escrow from rule "
            "version 14, the holder its fillId"),
-          (6, 6, PR, "AI", "BOND"),
+          (6, 6, A, "AI", "BOND"),
           (7, 7, A, "AI", "CHANNEL: a paid channel's money, the holder its "
            "channelId (paid channels, rule version 15)"),
-          (8, 10, PR, "AI", "PAYER_DEPOSIT, TICKET_RESERVE, AUDIT_POOL"),
+          (8, 9, A, "AI", "PAYER_DEPOSIT, TICKET_RESERVE"),
+          (10, 10, PR, "AI", "AUDIT_POOL"),
           (11, 11, A, "P61", "SYSTEM"),
           (12, 13, PR, "AI", "AUDITOR_BOND, CHALLENGE_DEPOSIT"),
           (14, 14, R, "AI", "APPEAL_DEPOSIT (excluded by D270)"),
@@ -914,7 +1039,8 @@ space("ethLineRole", "Listed-line roles", 8,
           (4, 6, A, "P61", "ASSET_ESCROW, W6529_GATEWAY, "
            "CONSUMPTION_REGISTER (listed contracts)"),
           (7, 7, R, "P61", "CHECKPOINT_MARK: reserved, read by nothing"),
-          (8, 63, R, "P61", "Later line roles"),
+          (8, 8, A, "P61", "NFT_MIRROR"),
+          (9, 63, R, "P61", "Later line roles"),
           (64, 255, N, "-", "Never a line role"),
       ])
 
@@ -942,7 +1068,7 @@ space("queueId", "Queues", 8, "4.4's queue ids.", [
     (0, 0, N, "-", "Never a queue"),
     (1, 1, A, "P61", "EXPIRY, day buckets"),
           (0x02, 0x02, A, "P61", "AI_DECIDING"),
-    (3, 3, R, "CHAMPIONS", "Champions' queue, one-minute buckets"),
+          (3, 3, A, "CHAMPIONS", "CHAMPION"),
     (4, 4, A, "P61", "MARKET, day buckets (rule version 14)"),
     (5, 15, R, "P61", "Later rule versions"),
           (0x10, 0x10, A, "P61", "AI_RECLAIM"),
@@ -1118,15 +1244,18 @@ space("error", "Result codes", 16,
           (0x2B20, 0x2B20, A, "STREAMS", "VERSION_MISMATCH"),
           (0x2B21, 0x2B21, A, "STREAMS", "SERVING_REQUIRED"),
           (0x2B22, 0x2B22, A, "STREAMS", "NOT_PARTICIPANT"),
-          (0x2B23, 0x2B25, PR, "STREAMS", "Streams and storage"),
-          (0x2B26, 0x2B27, R, "STREAMS", "Streams and storage, later"),
+          (0x2B23, 0x2B25, A, "STREAMS", "FOLLOW_MISMATCH, LEAF_CHAIN, "
+           "LEAF_NOT_ROOTED"),
+          (0x2B26, 0x2B26, A, "STREAMS", "LEAF_NOT_SIGNED"),
+          (0x2B27, 0x2B27, R, "STREAMS", "WAKE_CHALLENGED (held)"),
           (0x2B28, 0x2B28, A, "P61", "STORE_CLOSED"),
           (0x2B29, 0x2B29, A, "P61", "NOT_SETTLED"),
           (0x2B2A, 0x2B2A, A, "P61", "STANDING_ASSET_RETIRED"),
           (0x2B2B, 0x2B2B, A, "P61", "SEAT_FREE"),
           (0x2B2C, 0x2B2C, A, "P61", "REVEAL_BUDGET"),
           (0x2B2D, 0x2B2D, A, "P61", "STORE_IN_USE"),
-          (0x2B2E, 0x2B4F, R, "STREAMS", "Streams and storage, later"),
+          (0x2B2E, 0x2B2E, A, "STREAMS", "LEAF_FROZEN"),
+          (0x2B2F, 0x2B4F, R, "STREAMS", "Streams and storage, later"),
           (0x2C01, 0x2C04, A, "P40", "Validators"),
           (0x2C05, 0x2C0C, A, "P61", "VOTE_WINDOW, VOTE_CHECKPOINTS, "
            "VOTE_ROSTER, VOTE_COUNTS, VOTE_REPEATED, VOTE_SIGNATURE, "
@@ -1149,17 +1278,17 @@ space("error", "Result codes", 16,
           (0x2C2B, 0x2C3F, R, "P61", "Consensus objects, later (section "
            "8)"),
           (0x2D01, 0x2D01, A, "P61", "OUTBOX_FULL (outbox)"),
-          (0x2D02, 0x2D07, R, "P49", "Outbox and export"),
+          (0x2D02, 0x2D05, A, "P49", "OUTBOX_WINDOW, LANE_SEQ, "
+           "VOID_TARGET, NOTICE_TOO_SHORT"),
+          (0x2D06, 0x2D07, R, "P49", "Outbox and export"),
           (0x2D08, 0x2D08, A, "P61", "REGISTER_NOT_LIVE (outbox)"),
           (0x2D09, 0x2D09, A, "P61", "ACTION_OUT_OF_BOUNDS (the "
            "catalogue's N3; shared account rule changes by proposal, rule "
            "version 15)"),
-          (0x2D0A, 0x2D0B, R, "P49", "Outbox and export: the "
-           "catalogue's"),
+          (0x2D0A, 0x2D0B, A, "P49", "REGISTER_ENDING, REGISTER_IN_USE"),
           (0x2D0C, 0x2D0C, A, "P61", "DESIGNATION_SAME (the network "
            "account)"),
-          (0x2D0D, 0x2D0D, R, "P49", "NO_END_DECIDED (outbox and "
-           "export: the catalogue's N3.17)"),
+          (0x2D0D, 0x2D0D, A, "P49", "NO_END_DECIDED"),
           (0x2D0E, 0x2D17, A, "P61", "EXPORT_NOT_SET to ENTRY_CLOSED (export and delivery jobs)"),
           (0x2D18, 0x2D3F, R, "P49", "Outbox and export"),
           (0x2D40, 0x2D40, A, "P61", "ETH_FORMAT_UNKNOWN (Reading Ethereum "
@@ -1169,18 +1298,23 @@ space("error", "Result codes", 16,
           (0x2E01, 0x2E05, A, "P40", "Protocol change"),
           (0x2F00, 0x2FFF, N, "-", "Module 0x0F: system work has no "
            "transaction results"),
-          (0x3001, 0x3007, PR, "AI", "6529 AI"),
+          (0x3001, 0x3002, PR, "AI", "6529 AI"),
+          (0x3003, 0x3005, A, "AI", "CID_FORM, MODEL_UNKNOWN, PROOF_KIND"),
+          (0x3006, 0x3007, PR, "AI", "6529 AI"),
           (0x3008, 0x3008, A, "AI", "SERVING_KEY (1.17, rule version 10)"),
-          (0x3009, 0x3010, PR, "AI", "6529 AI"),
+          (0x3009, 0x3009, A, "AI", "BOND_LOW"),
+          (0x300A, 0x3010, PR, "AI", "6529 AI"),
           (0x3011, 0x3011, A, "AI", "PROVIDER_UNDERBONDED"),
           (0x3012, 0x3012, PR, "AI", "PROVIDER_SUSPENDED"),
           (0x3013, 0x3013, A, "AI", "PROVIDER_EXITING"),
-          (0x3014, 0x3014, PR, "AI", "WRONG_ASSET"),
+          (0x3014, 0x3014, A, "AI", "WRONG_ASSET"),
           (0x3015, 0x3015, A, "AI", "DEPOSIT_BOUNDS"),
           (0x3016, 0x3016, A, "AI", "BAD_EXPIRY (paid channels, rule version "
            "15)"),
           (0x3017, 0x3017, A, "AI", "VOUCHER_KEYS"),
-          (0x3018, 0x3020, PR, "AI", "6529 AI"),
+          (0x3018, 0x3018, PR, "AI", "REFUND_TARGET"),
+          (0x3019, 0x3019, A, "AI", "INSUFFICIENT"),
+          (0x301A, 0x3020, PR, "AI", "6529 AI"),
           (0x3021, 0x3023, A, "AI", "CHANNEL_STATE, BAD_VOUCHER_SIG, "
            "OVER_DEPOSIT (paid channels, rule version 15)"),
           (0x3024, 0x3024, PR, "AI", "DEPOSIT_SOURCE"),
@@ -1188,10 +1322,22 @@ space("error", "Result codes", 16,
           (0x3026, 0x3026, A, "AI", "PAYER_CAP"),
           (0x3027, 0x3029, A, "AI", "VOUCHER_EARLY, OFFER_NOT_MADE, "
            "PAY_KEY_OF_PROVIDER (paid channels, rule version 15)"),
-          (0x302A, 0x3042, PR, "AI", "6529 AI (0x3033 held)"),
+          (0x302A, 0x3030, PR, "AI", "6529 AI"),
+          (0x3031, 0x3032, A, "AI", "WINDOW_OPEN, WINDOW_CLOSED"),
+          (0x3033, 0x3034, PR, "AI", "6529 AI (0x3033 held)"),
+          (0x3035, 0x3036, A, "AI", "ANCHOR_EXISTS, REQUEST_EXISTS"),
+          (0x3037, 0x3040, PR, "AI", "6529 AI"),
+          (0x3041, 0x3041, A, "AI", "DEADLINE_PASSED"),
+          (0x3042, 0x3042, PR, "AI", "6529 AI"),
           (0x3043, 0x3043, A, "AI", "BAD_PATH_OR_SIG (1.17, rule version "
            "10)"),
-          (0x3044, 0x3051, PR, "AI", "6529 AI"),
+          (0x3044, 0x3046, A, "AI", "AUDIT_EXISTS, ROUND_STATE, QUORUM"),
+          (0x3047, 0x3047, PR, "AI", "6529 AI"),
+          (0x3048, 0x3049, A, "AI", "CHALLENGE_LATE, NOT_PROVABLE"),
+          (0x304A, 0x304A, PR, "AI", "APPEAL_CLOSED"),
+          (0x304B, 0x304D, A, "AI", "NOT_EQUIVOCATION, FAULT_EXISTS, COMMITMENT_STATE"),
+          (0x304E, 0x3050, A, "AI", "AUDITOR_REP, COMMIT_INDEX, TOO_FEW_AUDITORS"),
+          (0x3051, 0x3051, A, "AI", "TOO_MANY_PENDING"),
           (0x3052, 0x3052, A, "AI", "WITHDRAW_PENDING"),
           (0x3053, 0x3055, PR, "AI", "6529 AI"),
           (0x3056, 0x3056, A, "AI", "DEPOSIT_STATE"),
@@ -1202,8 +1348,25 @@ space("error", "Result codes", 16,
           (0x305B, 0x305B, PR, "AI", "NOT_OWNER"),
           (0x305C, 0x305C, A, "AI", "STATUS (1.17, rule version 10)"),
           (0x305D, 0x30FF, R, "AI", "6529 AI, later"),
-          (0x3101, 0x3122, PR, "CHAMPIONS", "Champions"),
-          (0x3123, 0x313F, R, "CHAMPIONS", "Champions, later"),
+          (0x3101, 0x3103, A, "CHAMPIONS", "NOT_DAEMON, FOUNDER_SIGNATURE, SETTINGS"),
+          (0x3104, 0x3105, A, "CHAMPIONS", "CHARTER_HASH, PROTECTED_FIELD"),
+          (0x3106, 0x3106, PR, "CHAMPIONS", "VETOED"),
+          (0x3107, 0x3109, A, "CHAMPIONS", "CONSTITUTION_BAR, CHAMPION_TERM_FROZEN, DORMANT"),
+          (0x310A, 0x310A, A, "CHAMPIONS", "RECUSAL"),
+          (0x310B, 0x3110, PR, "CHAMPIONS", "Champions"),
+          (0x3111, 0x3112, A, "CHAMPIONS", "NOT_DRAWN, COMMIT_MISSING"),
+          (0x3113, 0x3113, PR, "CHAMPIONS", "NO_AGREEMENT"),
+          (0x3114, 0x3116, A, "CHAMPIONS", "SCHEMA, KIND_LIMIT, DAILY_TOTAL"),
+          (0x3117, 0x3119, A, "CHAMPIONS", "MEMORY_ROOT, CYCLE, POOL_TOO_SMALL"),
+          (0x311A, 0x311B, PR, "CHAMPIONS", "Champions"),
+          (0x311C, 0x311D, A, "CHAMPIONS", "ATTESTATION, MANDATE"),
+          (0x311E, 0x311E, PR, "CHAMPIONS", "FREEZE_BAR"),
+          (0x311F, 0x3121, A, "CHAMPIONS", "NOT_VOTER, VOTE_CLOSED, LIMITED_KEY"),
+          (0x3122, 0x3122, A, "CHAMPIONS", "SELF_PAY"),
+          (0x3123, 0x3123, R, "CHAMPIONS", "Champions, later"),
+          (0x3124, 0x3126, A, "CHAMPIONS", "KIND_PAUSED, FREEZE_VOIDED, "
+           "RECIPIENT"),
+          (0x3127, 0x313F, R, "CHAMPIONS", "Champions, later"),
           (0x3140, 0x3140, A, "P61", "CHAMPION_FROZEN (Founder-run "
            "champions, rule version 17)"),
           (0x3141, 0x3142, R, "CHAMPIONS", "Champions, later"),
@@ -1223,13 +1386,14 @@ space("error", "Result codes", 16,
           (0x3201, 0x32FF, R, "ORGS", "Organizations"),
           (0x3301, 0x3305, A, "P61", "LINE_CLOSED, BRIDGE_CAP, "
            "BELOW_MINIMUM, WRONG_LINE_KIND, NOT_EXPIRED (bridge)"),
-          (0x3306, 0x3306, R, "BRIDGE", "LINE_INVALID, the NETWORK "
-           "account's line settings"),
+          (0x3306, 0x3306, A, "BRIDGE", "LINE_INVALID"),
           (0x3307, 0x3307, A, "P61", "CONTRACT_NOT_LIVE (bridge)"),
-          (0x3308, 0x33FF, R, "BRIDGE", "Bridge"),
+          (0x3308, 0x330A, A, "BRIDGE", "MOVE_PENDING, NO_MOVE_WAITING, "
+           "HANDOVER_PENDING"),
+          (0x330B, 0x33FF, R, "BRIDGE", "Bridge"),
           (0x3401, 0x3402, A, "P61", "ASSET_KIND, SUPPLY_CAP (created "
            "assets, rule version 12)"),
-          (0x3403, 0x3403, R, "ASSETS", "Assets and NFTs"),
+          (0x3403, 0x3403, A, "ASSETS", "ASSET_RECIPIENT_NOT_BOUND"),
           (0x3404, 0x3405, A, "P61", "COLLECTION_LOCKED, "
            "INSUFFICIENT_HOLDING (the 6529 NFT, rule version 12)"),
           (0x3406, 0x3406, R, "ASSETS", "Assets and NFTs"),
@@ -1246,10 +1410,11 @@ space("error", "Result codes", 16,
           (0x3410, 0x3414, A, "P61", "WORK_NOT_OPEN, WORK_RETIRED, "
            "POWER_NOT_HELD, COVENANT_BANNED, CLASS_CLOSED (the 6529 NFT, rule "
            "version 12)"),
-          (0x3415, 0x3416, R, "ASSETS", "Assets and NFTs"),
+          (0x3415, 0x3415, A, "ASSETS", "MINT_WINDOW"),
+          (0x3416, 0x3416, A, "ASSETS", "MINT_BY_SALE"),
           (0x3417, 0x3417, A, "P61", "PRICE_MISMATCH (the 6529 NFT, rule "
            "version 12)"),
-          (0x3418, 0x3419, R, "ASSETS", "Assets and NFTs"),
+          (0x3418, 0x3419, A, "ASSETS", "UNIT_BOUND, GIFT_NOT_ALLOWED"),
           (0x341A, 0x341A, A, "P61", "UNIT_STATE (the 6529 NFT, rule version "
            "12)"),
           (0x341B, 0x341B, A, "P61", "RECEIPT_LIMIT (the 6529 NFT, rule "
@@ -1272,16 +1437,23 @@ space("error", "Result codes", 16,
           (0x3431, 0x3431, R, "ASSETS", "Assets and NFTs"),
           (0x3432, 0x3433, A, "P61", "ORDER_NOT_STARTED, ORDER_PRIVATE (the "
            "6529 NFT market, rule version 14)"),
-          (0x3434, 0x3434, R, "ASSETS", "Assets and NFTs"),
+          (0x3434, 0x3434, A, "ASSETS", "SALE_UNDER_GIFT"),
           (0x3435, 0x3435, A, "P61", "FILL_LIMIT (the 6529 NFT market, rule "
            "version 14)"),
           (0x3436, 0x3436, A, "P61", "BATCH_EMPTY"),
-          (0x3437, 0x3439, R, "ASSETS", "Assets and NFTs"),
+          (0x3437, 0x3439, A, "ASSETS", "AUCTION_TIME, BID_TOO_LOW, "
+           "SALE_HORIZON"),
           (0x343A, 0x343A, A, "P61", "RESALE_NOT_LOWER"),
           (0x343B, 0x343B, R, "ASSETS", "Assets and NFTs"),
           (0x343C, 0x343C, A, "P61", "RESALE_SIGNERS"),
           (0x343D, 0x343D, A, "P61", "SALE_OPEN"),
-          (0x343E, 0x3448, R, "ASSETS", "Assets and NFTs"),
+          (0x343E, 0x343E, A, "ASSETS", "MAKER_KEEP"),
+          (0x343F, 0x343F, R, "ASSETS", "ASSET_NOT_SETTLEABLE (held for "
+           "CLASS_ADD)"),
+          (0x3440, 0x3445, A, "ASSETS", "SWAP_NOT_ALLOWED, SEALED_PHASE, "
+           "SEALED_OPENING, SEALED_DEPOSIT, BID_EXISTS, NO_MATCH"),
+          (0x3446, 0x3448, A, "ASSETS", "BASIS_FLOOR, FILL_SHAPE, "
+           "ANY_UNIT_FROZEN"),
           (0x3449, 0x3449, A, "P61", "FILL_HELD (the 6529 NFT market, rule "
            "version 14)"),
           (0x344A, 0x344F, R, "ASSETS", "Assets and NFTs"),
@@ -1295,7 +1467,7 @@ space("error", "Result codes", 16,
           (0x3458, 0x3458, A, "P61", "BLOB_RETIRED"),
           (0x3459, 0x3459, A, "P61", "BLOB_INCOMPLETE"),
           (0x345A, 0x345A, A, "P61", "SCRIPT_RULE"),
-          (0x345B, 0x345C, R, "ASSETS", "Assets and NFTs"),
+          (0x345B, 0x345C, A, "ASSETS", "SEED_TERMS, SEED_NOT_READY"),
           (0x345D, 0x345D, A, "P61", "SEED_PENDING"),
           (0x345E, 0x3460, R, "ASSETS", "Assets and NFTs"),
           (0x3461, 0x3461, A, "P61", "ENDOW_DRAWER"),
@@ -1313,29 +1485,60 @@ space("error", "Result codes", 16,
           (0x3471, 0x3471, A, "P61", "RIGHT_TAKEN"),
           (0x3472, 0x3472, A, "P61", "NFT_GRANT_LIMIT"),
           (0x3473, 0x3473, A, "P61", "GRANT_FIXED"),
-          (0x3474, 0x3474, R, "ASSETS", "Assets and NFTs"),
+          (0x3474, 0x3474, A, "ASSETS", "HOLD_LIMIT"),
           (0x3475, 0x3475, A, "P61", "HOLD_FIXED"),
           (0x3476, 0x3476, A, "P61", "VOTE_ASSIGNED"),
-          (0x3477, 0x3477, R, "ASSETS", "Assets and NFTs"),
+          (0x3477, 0x3477, A, "ASSETS", "CHILD_GRANTED"),
           (0x3478, 0x3478, A, "P61", "TERM_RANGE"),
-          (0x3479, 0x3480, R, "ASSETS", "Assets and NFTs"),
+          (0x3479, 0x3479, A, "ASSETS", "BIND_GATE"),
+          (0x347A, 0x347B, A, "ASSETS", "BIND_CAP, CHILD_MUTABLE"),
+          (0x347C, 0x347C, A, "ASSETS", "BIND_MOVE"),
+          (0x347D, 0x3480, A, "ASSETS", "VAULT_FULL, VAULT_DEPTH, "
+           "VAULT_ENTRY, NOT_VAULTABLE"),
           (0x3481, 0x3481, A, "P61", "VAULT_NOT_EMPTY"),
-          (0x3482, 0x3482, R, "ASSETS", "Assets and NFTs"),
+          (0x3482, 0x3482, A, "ASSETS", "SLOT_RULE"),
           (0x3483, 0x3483, A, "P61", "RECIPE_RULE"),
           (0x3484, 0x3484, A, "P61", "RECIPE_CLOSED"),
           (0x3485, 0x3485, A, "P61", "RECIPE_SAME_WORK"),
           (0x3486, 0x3486, A, "P61", "CITE_LICENSE"),
           (0x3487, 0x3487, A, "P61", "DERIVE_SHARE"),
-          (0x3488, 0x348C, R, "ASSETS", "Assets and NFTs"),
+          (0x3488, 0x3488, A, "ASSETS", "RELEASE_PENDING"),
+          (0x3489, 0x348A, R, "ASSETS", "Assets and NFTs"),
+          (0x348B, 0x348B, A, "ASSETS", "CHILD_BOUND"),
+          (0x348C, 0x348C, R, "ASSETS", "Assets and NFTs"),
           (0x348D, 0x348D, A, "P61", "BOUND_NO_HOLD"),
           (0x348E, 0x348E, A, "P61", "DRAFT_FIXED"),
-          (0x348F, 0x34B7, R, "ASSETS", "Assets and NFTs"),
+          (0x348F, 0x348F, A, "ASSETS", "GATE_OPEN"),
+          (0x3490, 0x3490, A, "ASSETS", "POT_CLOSED"),
+          (0x3491, 0x3491, A, "P61", "POT_ASSET"),
+          (0x3492, 0x3494, A, "ASSETS", "POT_SMALL, POT_NO_HOLDERS, "
+           "POT_INDEX_FULL"),
+          (0x3495, 0x3495, R, "ASSETS", "Assets and NFTs"),
+          (0x3496, 0x3496, A, "ASSETS", "POT_EXPORT"),
+          (0x3497, 0x3497, A, "P61", "LIEN_STATE"),
+          (0x3498, 0x3498, A, "P61", "LIEN_UNIT"),
+          (0x3499, 0x3499, A, "P61", "LIEN_TERM"),
+          (0x349A, 0x349A, A, "P61", "LIEN_RIGHT"),
+          (0x349B, 0x349B, A, "P61", "LIEN_FLOOR"),
+          (0x349C, 0x349C, A, "P61", "APPROVAL_PENDING"),
+          (0x349D, 0x349D, A, "P61", "APPROVAL_NOT_NEEDED"),
+          (0x349E, 0x349E, A, "ASSETS", "POT_LOT"),
+          (0x349F, 0x349F, A, "P61", "LIEN_BINDING"),
+          (0x34A0, 0x34A0, A, "P61", "LIEN_TEST_WORK"),
+          (0x34A1, 0x34A1, A, "P61", "LIEN_PAY"),
+          (0x34A2, 0x34AF, R, "ASSETS", "Assets and NFTs"),
+          (0x34B0, 0x34B2, A, "ASSETS", "BRIDGE_NOT_OPEN, "
+           "EXPORT_FORBIDDEN, NOT_EXPORTABLE"),
+          (0x34B3, 0x34B3, R, "ASSETS", "Unused"),
+          (0x34B4, 0x34B5, A, "ASSETS", "TRANSIT_OPEN, RETURN_BASIS_FLOOR"),
+          (0x34B6, 0x34B6, R, "ASSETS", "Import (held)"),
+          (0x34B7, 0x34B7, A, "ASSETS", "ARRIVAL_UNBACKED"),
           (0x34B8, 0x34B8, A, "P61", "SET_APPROVAL"),
           (0x34B9, 0x34B9, A, "P61", "SET_SHAPE"),
           (0x34BA, 0x34BA, A, "P61", "NO_TWIN"),
           (0x34BB, 0x34BB, A, "P61", "SEAL_STATE"),
           (0x34BC, 0x34BC, A, "P61", "CUSTODY_TERM"),
-          (0x34BD, 0x34BD, R, "ASSETS", "Assets and NFTs"),
+          (0x34BD, 0x34BD, A, "ASSETS", "CLASS_ASSET"),
           (0x34BE, 0x34BE, A, "P61", "SEAL_NOT_DUE"),
           (0x34BF, 0x34BF, A, "P61", "SEAL_MISMATCH"),
           (0x34C0, 0x34FF, R, "ASSETS", "Assets and NFTs"),
@@ -1344,7 +1547,37 @@ space("error", "Result codes", 16,
           (0x3507, 0x35FF, R, "AMM", "AMM pools, later"),
           (0x3601, 0x36FF, R, "ZKVOTE", "Anonymous voting"),
           (0x3701, 0x37FF, R, "AGENTS", "Agents"),
-          (0x3801, 0x39FF, F, "-", "Modules 0x18, 0x19"),
+          (0x3801, 0x3806, A, "ASSETS", "FEATURE_OFF, PARTY_RULE, "
+           "WORK_AUTH_KIND, AUTH_SPENT, AUTH_NO, STATE_BLOCKS"),
+          (0x3807, 0x380C, A, "ASSETS", "NOT_LIVE, SEATS_FULL, "
+           "BALLOT_STATE, WRITE_RULE, FIELD_STALE, TERM_RULE"),
+          (0x380D, 0x3812, A, "ASSETS", "EMISSION_FULL, EARN_RULE, "
+           "EARN_TAKEN, RULE_RATCHET, TERM_ENDED, ROLE_RULE"),
+          (0x3813, 0x3813, A, "ASSETS", "ASSET_RETIRED"),
+          (0x3814, 0x383F, R, "ASSETS", "NF7, later"),
+          (0x3840, 0x3845, A, "ASSETS", "NO_REACH, COURT_MAY, UNDER_STOP, "
+           "ANCHORED, ISSUE_PAUSED, REFUND_UNFUNDED"),
+          (0x3846, 0x384B, A, "ASSETS", "STOP_TERM, FREEZE_GAP, "
+           "OUT_OF_REACH, HOLDER_CHANGED, NOT_STOPPED, RECOVER_WAIT"),
+          (0x384C, 0x3851, A, "ASSETS", "REVOKE_WINDOW, NOT_NARROWER, "
+           "REACH_SHAPE, STOP_LIVE, NARROWING_PENDING, TAKE_OPEN"),
+          (0x3852, 0x3856, A, "ASSETS", "REFUND_ORDER, TAKE_TERMS, "
+           "CUT_TIME, TAKE_SIZE, ENTRY_COUNT"),
+          (0x3857, 0x387F, R, "ASSETS", "NF8, later"),
+          (0x3880, 0x3885, A, "ASSETS", "ACCOUNT_EXISTS, ACCOUNT_RULE, "
+           "ACCOUNT_ASSET, ACCOUNT_PAUSED, ACCOUNT_SHORT, ORDER_MISSING"),
+          (0x3886, 0x388B, A, "ASSETS", "COURT_LIMIT, ORDER_PLACED, "
+           "DRAW_STATE, DRAW_LIMIT, REDEEM_EARLY, ESCROW_STATUS"),
+          (0x388C, 0x3891, A, "ASSETS", "ESCROW_CONDITION, "
+           "ESCROW_REFUNDING, ISSUE_ESCROW_NOT_DUE, ESCROW_COVER, ESCROW_RAISE, "
+           "ESCROW_ISSUE"),
+          (0x3892, 0x3897, A, "ASSETS", "ORDER_NOT_DUE, HOLDER_LIMIT, "
+           "HOLDING_LIMIT, MINT_LIMIT, CONTROL_THRESHOLD, LIEN_RANK"),
+          (0x3898, 0x389D, A, "ASSETS", "DATES_FEEDER, CATEGORY_LIMIT, "
+           "LIEN_SALE, LIEN_RESERVE, REFUND_KEPT, STAKE_AMOUNT"),
+          (0x389E, 0x38DF, R, "ASSETS", "NF9, later"),
+          (0x38E0, 0x38FF, R, "ASSETS", "NFT instruments, later"),
+          (0x3901, 0x39FF, F, "-", "Module 0x19"),
           (0x3A01, 0x3A02, R, "P61", "RECORD_ABSENT, RECORD_NOT_LIVE "
            "(provisional until a use is decided; Messaging devices and "
            "records)"),
@@ -1362,7 +1595,7 @@ space("scheduleKey", "Schedule keys", 16,
           (0x0201, 0x0205, A, "P61", "Sizes"),
           (0x0211, 0x021C, A, "P61", "sectionCap.1 to .12: 0x0210 + the "
            "section id"),
-          (0x021D, 0x021D, PR, "STREAMS", "sectionCap.13"),
+          (0x021D, 0x021D, A, "P61", "sectionCap.13"),
           (0x0301, 0x030C, A, "P61", "Peers and the mempool; the transaction topic's txTopicMaxItems and txTopicMaxBytes (3.5)"),
           (0x0401, 0x0405, A, "P61", "Committees"),
           (0x0406, 0x040B, A, "P61", "maxRosterKeys, rosterFixMs, "
@@ -1456,7 +1689,9 @@ space("scheduleKey", "Schedule keys", 16,
           (0x0B62, 0x0B62, R, "AI", "6529 AI"),
           (0x0B63, 0x0B65, A, "AI", "CH_MIN_LIFETIME, CH_MAX_LIFETIME, "
            "CH_GRACE (paid channels, rule version 15)"),
-          (0x0B66, 0x0B6E, R, "AI", "6529 AI"),
+          (0x0B66, 0x0B6C, R, "AI", "6529 AI"),
+          (0x0B6D, 0x0B6D, A, "AI", "auditRefMax"),
+          (0x0B6E, 0x0B6E, R, "AI", "6529 AI"),
           (0x0B6F, 0x0B6F, A, "P61", "GAP_MIN_MS"),
           (0x0B70, 0x0BFF, R, "AI", "6529 AI"),
           (0x0C01, 0x0CFF, R, "CHAMPIONS", "Champions"),
@@ -1556,10 +1791,26 @@ space("scheduleKey", "Schedule keys", 16,
           (0x104B, 0x104B, A, "P61", "maxRecipeOutputs"),
           (0x104C, 0x104C, R, "ASSETS AMM", "Assets, NFTs and pools"),
           (0x104D, 0x104D, A, "P61", "maxCitations"),
-          (0x104E, 0x1067, R, "ASSETS AMM", "Assets, NFTs and pools"),
+          (0x104E, 0x1051, R, "ASSETS AMM", "Assets, NFTs and pools"),
+          (0x1052, 0x1052, A, "P61", "maxLienMs"),
+          (0x1053, 0x1053, A, "P61", "lienOfferMs"),
+          (0x1054, 0x1054, A, "P61", "minRefiMs"),
+          (0x1055, 0x1055, A, "P61", "maxRefiMs"),
+          (0x1056, 0x1056, A, "P61", "approvalLifeMs"),
+          (0x1057, 0x105F, R, "ASSETS AMM", "Assets, NFTs and pools"),
+          (0x1060, 0x1062, A, "ASSETS", "nftBridge.1 to nftBridge.3"),
+          (0x1063, 0x1065, A, "ASSETS", "maxNftBridges, nftWindowSec, "
+           "nftReturnWaitMs"),
+          (0x1066, 0x1067, R, "ASSETS AMM", "Assets, NFTs and pools"),
           (0x1068, 0x1068, A, "P61", "maxSetMembers"),
           (0x1069, 0x1069, A, "P61", "custodyMaxMs"),
-          (0x106A, 0x10FF, R, "ASSETS AMM", "Assets, NFTs and pools"),
+          (0x106A, 0x106F, R, "ASSETS AMM", "Assets, NFTs and pools"),
+          (0x1070, 0x1072, PR, "ASSETS", "maxWorkParties, maxWorkFields, "
+           "maxDeriveRows"),
+          (0x1073, 0x107F, R, "ASSETS AMM", "Assets, NFTs and pools"),
+          (0x1080, 0x1082, PR, "ASSETS", "maxScopes, maxReachTargets, "
+           "maxStrip"),
+          (0x1083, 0x10FF, R, "ASSETS AMM", "Assets, NFTs and pools"),
           (0x1101, 0x11FF, R, "AGENTS ZKVOTE", "Agents and anonymous "
            "voting"),
           (0x1201, 0x1203, A, "P61", "ethStart, ethMinAgeMs, "
@@ -1583,15 +1834,15 @@ space("scheduleKey", "Schedule keys", 16,
            "as an unregistered key"),
       ])
 
-space("bodySection", "Body sections", 8, "A block body's section ids "
-      "(2.4).", [
+space("bodySection", "Body sections", 8, "The number space is 8 bits wide. CE encodes "
+      "sectionId in 16 bits (2.4).", [
           (0, 0, N, "-", "Never a section"),
           (1, 7, A, "P61", "CONTEXT, SYSTEM, VOTES, AUTH, FAULTS, TXS, "
            "BLOCK_SIGNATURE"),
           (8, 8, R, "AI", "INFERENCE"),
           (9, 12, R, "P61", "ACCESS_LISTS, PIECES, PROOF_REF, "
            "INCLUSION_LISTS"),
-          (13, 13, PR, "STREAMS", "STREAMS"),
+          (13, 13, A, "P61", "STORE_ATTACHMENT"),
           (14, 239, F, "-", "Later features"),
           (240, 255, N, "-", "Never assigned"),
       ])
@@ -1600,7 +1851,7 @@ space("feeResource", "Fee resources", 8, "Section 6's resource ids.", [
     (0, 0, N, "-", "Never a resource"),
     (1, 2, A, "P61", "Bytes and RU of TXS"),
     (3, 4, R, "AI", "INFERENCE's resources"),
-    (5, 6, PR, "STREAMS", "STREAMS' bytes and RU"),
+    (5, 6, F, "-", "Later fee resources"),
     (7, 239, F, "-", "Later features"),
     (240, 255, N, "-", "Never assigned"),
 ])
@@ -1822,7 +2073,7 @@ END = "<!-- end of registry tables -->"
 
 
 def doc_check(path):
-    """chain-spec.md holds markdown() between BEGIN and END."""
+    """The specification holds markdown() between BEGIN and END."""
     s = open(path, encoding="utf-8").read()
     a, b = s.index(BEGIN) + len(BEGIN), s.index(END)
     assert s[a:b].strip("\n") == markdown().strip("\n"), \

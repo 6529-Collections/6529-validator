@@ -838,52 +838,132 @@ fn run_program(program: &Path, args: &[OsString], limit: Duration) -> Result<Ran
     run_named(program, args, limit, "the app's program")
 }
 
+/// Only the updater's read end is nonblocking. The program still has an
+/// ordinary pipe and can write while we collect the other stream.
+#[cfg(unix)]
+#[allow(unsafe_code)]
+fn output_pipe() -> std::io::Result<(std::io::PipeReader, std::io::PipeWriter)> {
+    use std::os::fd::AsRawFd as _;
+    let (reader, writer) = std::io::pipe()?;
+    let fd = reader.as_raw_fd();
+    // SAFETY: reader owns this open descriptor through both calls. F_GETFL
+    // takes no argument and F_SETFL takes the integer flags below.
+    let flags = unsafe { libc::fcntl(fd, libc::F_GETFL) };
+    if flags < 0 || unsafe { libc::fcntl(fd, libc::F_SETFL, flags | libc::O_NONBLOCK) } < 0 {
+        return Err(std::io::Error::last_os_error());
+    }
+    Ok((reader, writer))
+}
+
+/// Keep at most one extra byte to distinguish overly long output. Drain
+/// both streams even then, so the app can finish an installation.
+const OUTPUT_LIMIT: usize = 1024 * 1024;
+
+fn read_chunk(pipe: &mut impl std::io::Read, bytes: &mut Vec<u8>) -> std::io::Result<bool> {
+    use std::io::ErrorKind;
+    let mut buf = [0; 16384];
+    match pipe.read(&mut buf) {
+        Ok(0) => Ok(true),
+        Ok(n) => {
+            bytes.extend_from_slice(&buf[..n.min(OUTPUT_LIMIT + 1 - bytes.len())]);
+            Ok(false)
+        }
+        Err(e) if matches!(e.kind(), ErrorKind::WouldBlock | ErrorKind::Interrupted) => Ok(false),
+        Err(e) => Err(e),
+    }
+}
+
+/// A single budget covers the program and both nonblocking readers. Read
+/// one chunk per stream per pass. Only reap after both reach EOF so that
+/// the process group remains ours to stop if the deadline expires.
+fn collect_program(
+    mut out: impl std::io::Read,
+    mut err: impl std::io::Read,
+    mut status: impl FnMut() -> std::io::Result<Option<std::process::ExitStatus>>,
+    mut remaining: impl FnMut() -> Duration,
+    mut pause: impl FnMut(Duration),
+) -> std::io::Result<Option<Ran>> {
+    let (mut stdout, mut stderr) = (Vec::new(), Vec::new());
+    let (mut out_done, mut err_done) = (false, false);
+    while !remaining().is_zero() {
+        let before = (stdout.len(), stderr.len());
+        out_done = out_done || read_chunk(&mut out, &mut stdout)?;
+        err_done = err_done || read_chunk(&mut err, &mut stderr)?;
+        let finished = if out_done && err_done { status()? } else { None };
+        if let Some(s) = finished {
+            if stdout.len() > OUTPUT_LIMIT || stderr.len() > OUTPUT_LIMIT {
+                return Err(std::io::Error::other("the program's output was too long"));
+            }
+            return Ok(Some(Ran {
+                code: s.code(),
+                stdout: String::from_utf8(stdout).unwrap_or_default(),
+                stderr: String::from_utf8(stderr).unwrap_or_default(),
+            }));
+        }
+        if before == (stdout.len(), stderr.len()) {
+            pause(remaining().min(Duration::from_millis(20)));
+        }
+    }
+    Ok(None)
+}
+
 /// [`run_program`], with `what` naming the program in its words.
+#[cfg(unix)]
 fn run_named(program: &Path, args: &[OsString], limit: Duration, what: &str) -> Result<Ran, End> {
-    use std::io::Read as _;
+    use std::os::unix::process::CommandExt as _;
     use std::process::{Command, Stdio};
-    let mut cmd = Command::new(program);
-    cmd.args(args).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
-    // Its own process group, so its time limit stops the tools it runs too.
-    #[cfg(unix)]
-    std::os::unix::process::CommandExt::process_group(&mut cmd, 0);
-    let mut child = cmd.spawn().map_err(|e| {
-        let why = format!("{what} couldn't run ({e})");
-        if e.kind() == std::io::ErrorKind::NotFound {
-            End::Failed(why)
-        } else {
-            End::Again(why)
-        }
-    })?;
-    // Read on threads of their own, so a full pipe never holds it up.
-    let read = |pipe: Option<Box<dyn std::io::Read + Send>>| {
-        std::thread::spawn(move || {
-            let mut text = String::new();
-            if let Some(mut p) = pipe {
-                let _ = p.read_to_string(&mut text);
-            }
-            text
-        })
-    };
-    let out = read(child.stdout.take().map(|p| Box::new(p) as Box<dyn std::io::Read + Send>));
-    let err = read(child.stderr.take().map(|p| Box::new(p) as Box<dyn std::io::Read + Send>));
     let until = Instant::now() + limit;
-    let status = loop {
-        match child.try_wait() {
-            Ok(Some(s)) => break s,
-            Ok(None) if Instant::now() < until => std::thread::sleep(Duration::from_millis(250)),
-            Ok(None) => {
-                // The group is the child's own (process_group above).
-                #[cfg(unix)]
-                kill_group(child.id());
-                let _ = child.kill();
-                let _ = child.wait();
-                return Err(End::Again(format!("{what} didn't end within {}", span(limit))));
+    let pipe = || output_pipe().map_err(|e| End::Again(format!("{what} couldn't set up output ({e})")));
+    let (out, stdout) = pipe()?;
+    let (err, stderr) = pipe()?;
+    // Drop the command's copies of the writers as soon as it starts.
+    let mut child = Command::new(program)
+        .args(args)
+        .stdin(Stdio::null())
+        .stdout(stdout)
+        .stderr(stderr)
+        .process_group(0)
+        .spawn()
+        .map_err(|e| {
+            let why = format!("{what} couldn't run ({e})");
+            if e.kind() == std::io::ErrorKind::NotFound {
+                End::Failed(why)
+            } else {
+                End::Again(why)
             }
-            Err(e) => return Err(End::Again(format!("{what} couldn't be waited for ({e})"))),
+        })?;
+    let result = collect_program(
+        out,
+        err,
+        || child.try_wait(),
+        || until.saturating_duration_since(Instant::now()),
+        std::thread::sleep,
+    );
+    let why = match result {
+        Ok(Some(ran)) => return Ok(ran),
+        Ok(None) => format!("{what} didn't end within {}", span(limit)),
+        Err(e) => {
+            let why = format!("{what} couldn't be waited for ({e})");
+            // A completed command may have returned an output error. Never
+            // signal its group after reaping it.
+            if !matches!(child.try_wait(), Ok(None)) {
+                return Err(End::Again(why));
+            }
+            why
         }
     };
-    Ok(Ran { code: status.code(), stdout: out.join().unwrap_or_default(), stderr: err.join().unwrap_or_default() })
+    kill_group(child.id());
+    let _ = child.kill();
+    // The readers are closed. Never wait for shutdown under the update lock.
+    if matches!(child.try_wait(), Ok(None)) {
+        let _ = std::thread::Builder::new().spawn(move || child.wait());
+    }
+    Err(End::Again(why))
+}
+
+#[cfg(not(unix))]
+fn run_named(_program: &Path, _args: &[OsString], _limit: Duration, what: &str) -> Result<Ran, End> {
+    Err(End::Failed(format!("{what} requires macOS")))
 }
 
 /// Stops process group `pgid` with SIGKILL: the app's program, which
@@ -1381,7 +1461,7 @@ impl System for Mac {
         Some(blocked_line(folder))
     }
 
-    fn check_file(&self, _copy: &Path) -> Result<(), String> {
+    fn check_release(&self, _copy: &Path, _: &str) -> Result<(), String> {
         // The app's own checks run in install_file: notarization, codesign,
         // the bundle ID and the team.
         Ok(())
@@ -1402,7 +1482,6 @@ impl System for Mac {
         let Some(id) = ctx.feed.releases.iter().find(|r| r.version == to).map(|r| r.software_id.clone()) else {
             return Installed::Failed(format!("6529's release list doesn't name {to}"));
         };
-        ctx.log.line(&format!("{} installs {to} over {from}", program.display()));
         let mut args = vec![
             OsString::from("--install-dmg"),
             copy.as_os_str().to_owned(),
@@ -1421,6 +1500,10 @@ impl System for Mac {
         // The app's processes before the run: one that ran is opened again
         // after it, if the swap's own reopen doesn't bring it back.
         let before = (self.apps)(&self.bundle);
+        if let Err(why) = (ctx.check_launch)(to) {
+            return Installed::Later(why);
+        }
+        ctx.log.line(&format!("{} installs {to} over {from}", program.display()));
         let (end, moved) = self.run_app(ctx.log, &program, &args, ctx.data.root(), to);
         self.after_run(ctx.log, ctx.data.root(), moved, &before, end == End::Swapped);
         match end {
@@ -1434,13 +1517,11 @@ impl System for Mac {
         // A way back cut short after its swap, run again: done already.
         if release_of(&self.bundle).as_deref() == Some(to) {
             ctx.check_repair_program(to, &self.installed_program())?;
+            (ctx.check_launch)(to)?;
             ctx.log.line(&format!("the app in place is {to} already"));
             self.agent(ctx.log, ctx.data.root(), true);
             return Ok(());
         }
-        // Looked for before each try: a try cut short leaves the kept app
-        // where it moved it.
-        ctx.log.line(&format!("{} goes back to {to}", self.kept(ctx.log, ctx.own, to)?.display()));
         let args = [
             OsString::from("--roll-back"),
             "--bundle".into(),
@@ -1451,6 +1532,7 @@ impl System for Mac {
         // The app's processes before the first try, as for an install.
         let before = (self.apps)(&self.bundle);
         let mut tries = 0;
+        let mut ran = false;
         loop {
             tries += 1;
             // Every try: the wait may be the holder's own install, which
@@ -1459,19 +1541,32 @@ impl System for Mac {
                 self.after_run(ctx.log, ctx.data.root(), false, &before, false);
                 return Err(node_api::sm::auto::BY_HAND.into());
             }
-            let program = match self.kept(ctx.log, ctx.own, to) {
-                Ok(p) => p,
-                Err(why) => {
+            // A previous run can leave the agent stopped. A wait for the
+            // swap mark alone hasn't run the app.
+            let on_refusal = |_: &String| {
+                if ran {
                     self.after_run(ctx.log, ctx.data.root(), false, &before, false);
-                    return Err(why);
                 }
             };
+            // Looking up the kept app runs its validator to read the version.
+            // A previous try can move it, and the wait can cross midnight.
+            (ctx.check_launch)(to).inspect_err(on_refusal)?;
+            let program = self.kept(ctx.log, ctx.own, to).inspect_err(on_refusal)?;
+            ctx.log.line(&format!("{} goes back to {to}", program.display()));
             // A folder that couldn't be cleared: the kept program waits for
             // the next try, as a passing cause.
             let (end, moved) = match self.clear_failing(ctx.log, ctx.own) {
                 Ok(()) => {
-                    let contents = program.parent().and_then(Path::parent).ok_or("the saved app is incomplete")?;
-                    ctx.check_repair_program(to, &contents.join("Resources").join("validator"))?;
+                    let contents = program
+                        .parent()
+                        .and_then(Path::parent)
+                        .ok_or_else(|| "the saved app is incomplete".to_string())
+                        .inspect_err(on_refusal)?;
+                    ctx.check_repair_program(to, &contents.join("Resources").join("validator"))
+                        .inspect_err(on_refusal)?;
+                    // The swap mark can take up to two minutes to get.
+                    (ctx.check_launch)(to).inspect_err(on_refusal)?;
+                    ran = true;
                     self.run_app(ctx.log, &program, &args, ctx.data.root(), to)
                 }
                 Err(why) => (End::Again(why), false),
@@ -1691,7 +1786,7 @@ mod tests {
         }
         let log = Log::new(Some(&own));
         let feed = feed();
-        let ctx = Ctx { data: &data, own: &own, feed: &feed, log: &log, still: &|| true };
+        let ctx = Ctx { data: &data, own: &own, feed: &feed, log: &log, still: &|| true, check_launch: &|_| Ok(()) };
         let _ = m.install_file(&ctx, &own.join("work").join("6529-Validator-0.1.0-rc.15.dmg"), A, B);
         let s = started.borrow().clone();
         (s, open_g(&m), kickstart(&m), log_of(&own))
@@ -1837,7 +1932,8 @@ mod tests {
             let own = m.own_dir().unwrap();
             let log = Log::new(Some(&own));
             let feed = feed();
-            let ctx = Ctx { data: &data, own: &own, feed: &feed, log: &log, still: &|| true };
+            let ctx =
+                Ctx { data: &data, own: &own, feed: &feed, log: &log, still: &|| true, check_launch: &|_| Ok(()) };
             keep(&m, A);
             let _ = m.roll_back(&ctx, A);
             let text = log_of(&own);
@@ -2353,9 +2449,9 @@ mod tests {
         let own = m.own_dir().unwrap();
         let log = Log::new(Some(&own));
         let feed = feed();
-        let ctx = Ctx { data: &data, own: &own, feed: &feed, log: &log, still: &|| true };
+        let ctx = Ctx { data: &data, own: &own, feed: &feed, log: &log, still: &|| true, check_launch: &|_| Ok(()) };
         let copy = own.join("work").join("6529-Validator-0.1.0-rc.15.dmg");
-        assert_eq!(m.check_file(&copy), Ok(()));
+        assert_eq!(m.check_release(&copy, "test"), Ok(()));
         assert_eq!(m.keep_way_back(&ctx, A), Ok(()));
         assert_eq!(m.install_file(&ctx, &copy, A, B), Installed::Done);
         assert_eq!(
@@ -2398,6 +2494,26 @@ mod tests {
         assert_eq!(calls.borrow().len(), runs);
     }
 
+    #[test]
+    fn a_refused_install_waits_without_running_the_app() {
+        let t = Temp::new("install-refused");
+        let data = node_api::DataDir::new(t.0.join("data"));
+        let (m, calls) = mac(&t.0, vec![]);
+        let own = m.own_dir().unwrap();
+        let log = Log::new(Some(&own));
+        let feed = feed();
+        let check_launch = |version: &str| {
+            assert_eq!(version, B);
+            Err("the minimum changed".into())
+        };
+        let ctx = Ctx { data: &data, own: &own, feed: &feed, log: &log, still: &|| true, check_launch: &check_launch };
+        let copy = own.join("work").join("6529-Validator-0.1.0-rc.15.dmg");
+        assert_eq!(m.install_file(&ctx, &copy, A, B), Installed::Later("the minimum changed".into()));
+        let manual = Ctx { still: &|| false, ..ctx };
+        assert_eq!(m.install_file(&manual, &copy, A, B), Installed::Later(node_api::sm::auto::BY_HAND.into()));
+        assert!(calls.borrow().is_empty());
+    }
+
     /// Going back runs the kept release's own program, never the one that
     /// failed, and names the app to replace; a passing cause is tried again.
     #[test]
@@ -2418,7 +2534,7 @@ mod tests {
         let own = m.own_dir().unwrap();
         let log = Log::new(Some(&own));
         let feed = feed();
-        let ctx = Ctx { data: &data, own: &own, feed: &feed, log: &log, still: &|| true };
+        let ctx = Ctx { data: &data, own: &own, feed: &feed, log: &log, still: &|| true, check_launch: &|_| Ok(()) };
         assert_eq!(m.roll_back(&ctx, A), Err(format!("no app of {A} is kept for going back")));
         let program = keep(&m, A);
         assert_eq!(m.roll_back(&ctx, "0.1.0-rc.13"), Err("no app of 0.1.0-rc.13 is kept for going back".into()));
@@ -2452,6 +2568,82 @@ mod tests {
         assert_eq!(m.roll_back(&ctx, A), Err(format!("no app of {A} is kept for going back")));
     }
 
+    #[test]
+    fn update_rule19_rechecks_the_kept_app_after_the_retry_wait() {
+        let switch = releases::assess::RULE_19_FROM_DAY;
+        for (name, old, current, day, minimum) in [
+            ("back-midnight", "0.31.17", "0.31.18", switch - 1, None),
+            ("back-minimum", "0.31.18", "0.31.19", switch, Some("0.31.19")),
+        ] {
+            let t = Temp::new(name);
+            let data = node_api::DataDir::new(t.0.join("data"));
+            let (m, calls) = mac(&t.0, vec![Err(End::Again("the app is busy".into()))]);
+            let own = m.own_dir().unwrap();
+            let log = Log::new(Some(&own));
+            let mut feed = feed();
+            feed.releases[0].version = current.into();
+            feed.releases[1].version = old.into();
+            let mut later = feed.clone();
+            later.sequence += 1;
+            later.min_supported = minimum.map(String::from);
+            app_of(&m.bundle, current);
+            let program = keep(&m, old);
+            let check_launch = |version: &str| {
+                assert_eq!(version, old);
+                let (list, today) = if calls.borrow().is_empty() { (&feed, day) } else { (&later, switch) };
+                if releases::may_go_back(list, version, current, today, true) {
+                    Ok(())
+                } else {
+                    Err("the minimum changed".into())
+                }
+            };
+            let ctx =
+                Ctx { data: &data, own: &own, feed: &feed, log: &log, still: &|| true, check_launch: &check_launch };
+            assert_eq!(m.roll_back(&ctx, old), Err("the minimum changed".into()), "{name}");
+            let calls = calls.borrow();
+            assert_eq!(calls.len(), 2, "one try, then the agent check: {name}");
+            assert_eq!(calls[0].0, program, "{name}");
+            assert_eq!(calls[1].1, ["the validator's agent, moved false"], "{name}");
+            assert!(log_of(&own).contains(&format!("going back to {old} waits")), "{name}");
+            assert_eq!(release_of(&m.bundle).as_deref(), Some(current));
+        }
+    }
+
+    #[test]
+    fn update_rule19_rechecks_the_kept_app_after_taking_the_swap_mark() {
+        let t = Temp::new("back-mark-midnight");
+        let data = node_api::DataDir::new(t.0.join("data"));
+        let (mut m, calls) = mac(&t.0, vec![]);
+        let own = m.own_dir().unwrap();
+        let log = Log::new(Some(&own));
+        let feed = feed();
+        let switch = releases::assess::RULE_19_FROM_DAY;
+        let day = Rc::new(std::cell::Cell::new(switch - 1));
+        let clock = day.clone();
+        app_of(&m.bundle, "0.31.18");
+        keep(&m, "0.31.17");
+        keep_in(&m, "new", "0.31.18");
+        // The previous app is found first. Only clearing the folder under
+        // the swap mark looks at the app in new/.
+        m.check = Box::new(move |app| {
+            if app.parent().is_some_and(|p| p.ends_with("new")) {
+                clock.set(switch);
+            }
+            Ok(())
+        });
+        let check_launch = |version: &str| {
+            if releases::meets_chain_floor(version, day.get()) {
+                Ok(())
+            } else {
+                Err("the minimum changed".into())
+            }
+        };
+        let ctx = Ctx { data: &data, own: &own, feed: &feed, log: &log, still: &|| true, check_launch: &check_launch };
+        assert_eq!(m.roll_back(&ctx, "0.31.17"), Err("the minimum changed".into()));
+        assert_eq!(day.get(), switch);
+        assert!(calls.borrow().is_empty());
+    }
+
     /// A try at going back cut short after it moved the kept app to new/:
     /// the next try runs it from there.
     #[test]
@@ -2469,7 +2661,7 @@ mod tests {
         let own = m.own_dir().unwrap();
         let log = Log::new(Some(&own));
         let feed = feed();
-        let ctx = Ctx { data: &data, own: &own, feed: &feed, log: &log, still: &|| true };
+        let ctx = Ctx { data: &data, own: &own, feed: &feed, log: &log, still: &|| true, check_launch: &|_| Ok(()) };
         keep(&m, A);
         app_of(&m.bundle, B);
         assert_eq!(m.roll_back(&ctx, A), Ok(()));
@@ -2538,7 +2730,7 @@ mod tests {
         let own = m.own_dir().unwrap();
         let log = Log::new(Some(&own));
         let feed = feed();
-        let ctx = Ctx { data: &data, own: &own, feed: &feed, log: &log, still: &|| true };
+        let ctx = Ctx { data: &data, own: &own, feed: &feed, log: &log, still: &|| true, check_launch: &|_| Ok(()) };
         let ran = t.0.join("ran");
         app_of(&m.bundle, B);
         for folder in ["new", "previous", "previous.old"] {
@@ -2577,7 +2769,7 @@ mod tests {
         let own = m.own_dir().unwrap();
         let log = Log::new(Some(&own));
         let feed = feed();
-        let ctx = Ctx { data: &data, own: &own, feed: &feed, log: &log, still: &|| true };
+        let ctx = Ctx { data: &data, own: &own, feed: &feed, log: &log, still: &|| true, check_launch: &|_| Ok(()) };
         let ran_file = t.0.join("ran");
         let program = keep(&m, A);
         app_of(&m.bundle, B);
@@ -2624,7 +2816,7 @@ mod tests {
         let own = m.own_dir().unwrap();
         let log = Log::new(Some(&own));
         let feed = feed();
-        let ctx = Ctx { data: &data, own: &own, feed: &feed, log: &log, still: &|| true };
+        let ctx = Ctx { data: &data, own: &own, feed: &feed, log: &log, still: &|| true, check_launch: &|_| Ok(()) };
         let program = keep(&m, A);
         app_of(&m.bundle, B);
         foreign_in(&m, "new", A, &t.0.join("ran"));
@@ -2667,7 +2859,7 @@ mod tests {
         let own = m.own_dir().unwrap();
         let log = Log::new(Some(&own));
         let feed = feed();
-        let ctx = Ctx { data: &data, own: &own, feed: &feed, log: &log, still: &|| true };
+        let ctx = Ctx { data: &data, own: &own, feed: &feed, log: &log, still: &|| true, check_launch: &|_| Ok(()) };
         keep(&m, A);
         app_of(&m.bundle, B);
         let mark = app_dir(&own).join("update").join("swapping");
@@ -2777,7 +2969,7 @@ mod tests {
         let own = m.own_dir().unwrap();
         let log = Log::new(Some(&own));
         let feed = feed();
-        let ctx = Ctx { data: &data, own: &own, feed: &feed, log: &log, still: &|| true };
+        let ctx = Ctx { data: &data, own: &own, feed: &feed, log: &log, still: &|| true, check_launch: &|_| Ok(()) };
         let in_place = |v: &str| {
             let res = m.bundle.join("Contents").join("Resources");
             std::fs::create_dir_all(&res).unwrap();
@@ -2798,6 +2990,76 @@ mod tests {
         let text = std::fs::read_to_string(own.join("updater.log")).unwrap();
         assert!(text.contains(&format!("but the app in place is {B}, so it counts as done")), "{text}");
         assert!(text.contains("the app: No."), "{text}");
+    }
+
+    #[test]
+    fn output_and_exit_share_one_deadline() {
+        use std::cell::Cell;
+        use std::io::{self, Read as _};
+        struct Pending;
+        impl io::Read for Pending {
+            fn read(&mut self, _: &mut [u8]) -> io::Result<usize> {
+                Err(io::ErrorKind::WouldBlock.into())
+            }
+        }
+
+        for pending in 0..3 {
+            let reader = |stream| {
+                let final_read: Box<dyn io::Read> =
+                    if pending == stream { Box::new(Pending) } else { Box::new(io::empty()) };
+                b"partial".as_slice().chain(final_read)
+            };
+            let left = Cell::new(Duration::from_millis(35));
+            let result = collect_program(
+                reader(0),
+                reader(1),
+                || {
+                    assert_eq!(pending, 2, "both streams must finish before reaping");
+                    Ok(None)
+                },
+                || left.get(),
+                |wait| left.set(left.get().checked_sub(wait).expect("sleep stayed within the deadline")),
+            )
+            .unwrap();
+            assert!(result.is_none());
+            assert!(left.get().is_zero());
+        }
+    }
+
+    #[test]
+    fn output_is_complete_or_rejected() {
+        let capture = |bytes: &[u8]| {
+            collect_program(
+                bytes,
+                b"notice".as_slice(),
+                || Ok(Some(std::process::ExitStatus::default())),
+                || Duration::from_secs(1),
+                |_| panic!("no wait for buffered output"),
+            )
+        };
+        let mut bytes = vec![b'x'; OUTPUT_LIMIT];
+        let ran = capture(&bytes).unwrap().unwrap();
+        assert_eq!(ran.stdout.as_bytes(), bytes);
+        assert_eq!(ran.stderr, "notice");
+        bytes.push(b'y');
+        assert!(capture(&bytes).is_err());
+    }
+
+    #[test]
+    fn continuous_output_still_checks_the_deadline() {
+        let mut ticks = 2u64;
+        let result = collect_program(
+            std::io::repeat(b'x'),
+            std::io::repeat(b'y'),
+            || panic!("readers still active"),
+            || {
+                ticks = ticks.saturating_sub(1);
+                Duration::from_millis(ticks)
+            },
+            |_| panic!("the readers are making progress"),
+        )
+        .unwrap();
+        assert!(result.is_none());
     }
 
     /// A program that outlives its time is stopped, and what it said is

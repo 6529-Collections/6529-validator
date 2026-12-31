@@ -111,7 +111,7 @@ test("History: a day this computer was off is no alert, and the deadline is the 
   // the deadline before a newer release, said as the one thing with its
   // day ("yet" was ominous); the render history-alerts shows it
   const pages = read("node-ui", "assets", "pages.js");
-  assert.ok(pages.includes('nAlerts && dlWaits ? `${plural(nAlerts, "alert")}. One needs you before ${dayDate(dueDay(S))}.` : "Nothing needs you."'));
+  assert.ok(pages.includes('nAlerts && dlWaits ? `${plural(nAlerts, "alert")}. One needs you before ${dayDate(dueDay(S))}.` : tr("Nothing needs you.")'));
   assert.ok(!pages.includes('Nothing needs you${dl.show ? " yet" : ""}'));
 });
 
@@ -199,7 +199,7 @@ test("the top bar and strips: the app by its name, the reason for a hidden time,
   // LB19: true whether the validator restarted or the sign-in expired
   // (the words in pages.js signedOutWords since rc.20, which also says
   // when an update did it).
-  assert.match(read("node-ui", "assets", "pages.js"), /: "This page was signed out\. ", `To change settings again, \$\{reopenWords\(O\)\}`\];/);
+  assert.match(read("node-ui", "assets", "pages.js"), /: tr\("This page was signed out\. "\), tr`To change settings again, \$\{reopenWords\(O\)\}`\];/);
   assert.match(APP, /signedOutWords\(machine\(S\), !!S\.updated\)/);
   assert.match(APP, /which shows roughly where it is\./);
   assert.doesNotMatch(APP, /which can tie your identity to where you live|can only show things now/);

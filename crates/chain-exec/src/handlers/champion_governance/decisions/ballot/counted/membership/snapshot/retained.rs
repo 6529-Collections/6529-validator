@@ -59,7 +59,7 @@ pub(in super::super::super) fn covers(
     if from > through
         || schedule.rules_at(from) != Some(initial)
         || !initial.joint_19()
-        || !matches!(initial.version, 19 | 20)
+        || !matches!(initial.joint_version(), 19 | 20)
     {
         return false;
     }
@@ -69,7 +69,7 @@ pub(in super::super::super) fn covers(
         let Some(r) = schedule.rules_at(entry.activation_slot) else { return false };
         // Replaying under newer currency rules cannot permit more identity
         // writers, a different import, a changed clock or larger aliases.
-        if !matches!((previous, r.version), (19, 19 | 20) | (20, 20))
+        if !matches!((chain_tx::rules::joint_version(previous), r.joint_version()), (19, 19 | 20) | (20, 20))
             || !r.joint_19()
             || r.version != entry.rule_version
             || r.network_id != initial.network_id
@@ -354,16 +354,18 @@ pub(in super::super::super) fn rules_switch(clock: &mut Schedule, from: u64, day
     use chain_tx::{params::CURRENCY_ASSET, rules::Rules, schedule::Entry};
     let mut rows = clock.activated(from).to_vec();
     let day = 86_400_000;
-    let when = rows.last().unwrap().activation_time_ms + days * day;
+    let held = clock.rules_at(from).unwrap().clone();
+    let earliest = chain_tx::schedule::rows_to_switch(&mut rows, day / u64::from(held.slot_ms)).1;
+    let when = earliest + (days - 1) * day;
     let slot = clock.slot_at_ms(when).unwrap();
     let rule = Rules {
-        min_tx_rule_version: 20,
+        min_tx_rule_version: chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION,
         issuance_start_day: (when / day).try_into().unwrap(),
         currency_asset: chain_tx::ids::asset_6529(),
-        ..clock.rules_at(from).unwrap().clone()
+        ..held
     };
     let params = [0x0601, 0x0902, CURRENCY_ASSET].into_iter().map(|key| (key, rule.param(key).unwrap())).collect();
-    rows.push(Entry::new(20, params, slot, when));
+    rows.push(Entry::new(chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION, params, slot, when));
     *clock = Schedule::new(rows, NET);
     assert!(clock.check().is_empty(), "{:?}", clock.check());
     slot
@@ -607,9 +609,13 @@ mod tests {
         use crate::handlers::champion_governance::authority_history as duties;
         use crate::typed::ChampionRelease;
         let mut c = Case::new();
-        let at = c.parent.0.slot;
-        let start = c.clock.activated(at).last().unwrap().activation_time_ms;
-        let slot = rules_switch(&mut c.clock, at, 1);
+        // The parent sits as far into the rule version before the switch as
+        // the case's parent sits into row 19's.
+        let row19 = c.clock.activated(c.parent.0.slot).last().unwrap().activation_slot;
+        let slot = rules_switch(&mut c.clock, c.parent.0.slot, 1);
+        let held = c.clock.activated(slot - 1).last().unwrap().clone();
+        let at = held.activation_slot + (c.parent.0.slot - row19);
+        let start = held.activation_time_ms;
         let (d, t, receipt) = super::super::super::super::product::install_example(&mut c.state, 2, NET, start);
         assert_eq!(c.clock.slot_start_ms(slot), Some(d.binding.closes));
         let release = ChampionRelease { slot: 5, time_ms: start - 1 };
@@ -633,11 +639,15 @@ mod tests {
         let mark = Marker::checked(2, start, &d).unwrap();
         c.state.set(&voted(&id, &c.who), mark.bytes().to_vec()).unwrap();
         c.parent = point(&c.clock, at, 42, c.parent.0.parent_root, &c.state);
+        // The parent carries the rule version in force at its slot.
+        c.parent.1.rule_version = held.rule_version;
+        c.parent.0.rule_version = held.rule_version;
+        c.parent.0.state_commitment = c.parent.1.hash();
         c.after = c.state.fork();
         duties::discharge(&mut c.after, &NET, &champion, &other).unwrap();
         c.crossing = point(&c.clock, slot, 43, c.parent.0.block_root(), &c.after);
-        c.crossing.1.rule_version = 20;
-        c.crossing.0.rule_version = 20;
+        c.crossing.1.rule_version = chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
+        c.crossing.0.rule_version = chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
         c.crossing.0.state_commitment = c.crossing.1.hash();
         let (app, registration) = c.state.roots();
         c.seal = Seal {
@@ -647,7 +657,7 @@ mod tests {
             ticket: receipt,
             placement: Placement::BeforeTransactions { app, registration },
             profile: c.parent.1.rule_schedule_root,
-            rules: 19,
+            rules: held.rule_version,
             policy,
             group: t.group,
             version: t.version,
@@ -669,14 +679,14 @@ mod tests {
             let meter = Meter::unlimited();
             let roles = accepted::issue(&c.d, &c.seal, &prefix, &meter).unwrap();
             let pin = rebuild(&c.d, &c.seal, &prefix, &roles, &meter).unwrap();
-            assert_eq!(pin.proof.rules, 20);
+            assert_eq!(pin.proof.rules, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION);
             assert_eq!(u64::from(pin.proof.day), c.d.binding.opens / 86_400_000);
             assert_eq!(pin.proof.profile, c.crossing.1.rule_schedule_root);
             assert_ne!(pin.proof.profile, c.seal.profile);
             let view = pin.view(&meter).unwrap();
             assert_eq!(view.weight(view.ledger(), &pin.cut(), &c.who), Ok(weight));
             assert_eq!(view.ledger().row(1).unwrap().1.unwrap().choice, 2);
-            let wrong = Seal { profile: pin.proof.profile, rules: 20, ..c.seal };
+            let wrong = Seal { profile: pin.proof.profile, rules: pin.proof.rules, ..c.seal };
             assert!(accepted::issue(&c.d, &wrong, &prefix, &meter).is_err());
             let swapped = Frame { before_transactions: Some(&c.after), ..c.frame() };
             assert!(accepted::issue(&c.d, &c.seal, &swapped, &meter).is_err());
@@ -690,8 +700,8 @@ mod tests {
         let mut c = Case::new();
         let slot = rules_switch(&mut c.clock, c.parent.0.slot, 2);
         c.crossing = point(&c.clock, slot, 43, c.seal.parent, &c.after);
-        c.crossing.1.rule_version = 20;
-        c.crossing.0.rule_version = 20;
+        c.crossing.1.rule_version = chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
+        c.crossing.0.rule_version = chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
         c.crossing.0.state_commitment = c.crossing.1.hash();
         c.seal.crossing = c.crossing.0.block_root();
         c.seal.crossing_slack = 0;
@@ -775,7 +785,7 @@ mod tests {
             Seal { ticket: keccak256(b"other receipt"), ..c.seal },
             Seal { version: 2, ..c.seal },
             Seal { profile: ZERO32, ..c.seal },
-            Seal { rules: 20, ..c.seal },
+            Seal { rules: chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION, ..c.seal },
             Seal { crossing_slack: 3, first: c.seal.first + 1, ..c.seal },
         ] {
             assert!(reopen(&saved, &c.d, &changed, &c.frame(), &clear, &meter).is_err());

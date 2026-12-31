@@ -42,7 +42,7 @@
 //! it is a resend of it: the same recipient and amount.
 
 use std::collections::BTreeMap;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 use chain_tx::codes::Reject;
 use chain_tx::envelope::SignedTx;
@@ -60,6 +60,7 @@ use node_api::hex::{h, h32, parse32};
 use serde_json::{json, Map};
 
 use chain_exec::fees::sponsor::Sponsor;
+use chain_node::read::ports::OwnReply;
 use chain_node::read::{AccountRead, ChainRead};
 use chain_node::shell::OwnTx;
 use chain_node::sm::mempool::Dropped;
@@ -121,6 +122,7 @@ struct Sent {
 /// The node's drafts and the transfers it sent.
 #[derive(Debug, Default)]
 pub struct Book {
+    writing: bool,
     drafts: BTreeMap<String, Draft>,
     sent: BTreeMap<B32, Sent>,
     /// What the pool last said it let go of, and why ([`Books::left`]).
@@ -131,9 +133,42 @@ pub struct Book {
 #[derive(Debug, Default)]
 pub struct Books(Mutex<Book>);
 
+/// One wallet and nonce lane per book. Keep its nonce and balance checks
+/// together through admission, without holding the mutex across a driver call.
+pub(crate) struct TransferWrite(Arc<Books>);
+
+impl Drop for TransferWrite {
+    fn drop(&mut self) {
+        self.0.lock().writing = false;
+    }
+}
+
+impl TransferWrite {
+    /// The driver owns the pending write even if the caller stops waiting.
+    /// A discarded command drops the guard without recording a transfer.
+    pub(crate) fn reply(self, sent: ToSend, at_ms: u64, notify: OwnReply) -> OwnReply {
+        Box::new(move |verdict| {
+            if matches!(verdict, Some(Ok(_))) {
+                record(&self.0, &sent, at_ms);
+            }
+            drop(self);
+            notify(verdict);
+        })
+    }
+}
+
 impl Books {
     fn lock(&self) -> std::sync::MutexGuard<'_, Book> {
         self.0.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
+    pub(crate) fn begin_write(self: &Arc<Self>) -> Result<TransferWrite, ChainApiError> {
+        let mut book = self.lock();
+        if book.writing {
+            return Err(ChainApiError::Unavailable);
+        }
+        book.writing = true;
+        Ok(TransferWrite(self.clone()))
     }
 
     /// Of `ids`, those this node's pool let go, and why: its `answer` when
@@ -749,6 +784,10 @@ fn parse_signature(s: &str) -> Result<[u8; 65], ChainApiError> {
 /// primary type and every struct that type reaches, and its message, with
 /// integers above 32 bits as decimal strings, as wallets take them.
 pub fn typed_data(tx: &SignedTx) -> Option<serde_json::Value> {
+    // A signed header alone does not establish the operation table.
+    if needs_action_rules(tx.op_type, tx.op_version) {
+        return None;
+    }
     // The richer schema can describe operations before the chain accepts them.
     // Only render additions for a definition that includes the signed pair.
     if chain_tx::devnet::row(tx.op_type).is_some()
@@ -756,8 +795,15 @@ pub fn typed_data(tx: &SignedTx) -> Option<serde_json::Value> {
     {
         return None;
     }
-    if matches!((tx.op_type, tx.op_version), (0x1106 | 0x1110, 1) | (0x1107, 2)) {
-        if tx.network_id != chain_tx::ids::NETWORK_ID_CHAIN_1 || !matches!(tx.header.rule_version, 19 | 20) {
+    if let Some(reg) =
+        chain_tx::envelope::wallet_form_registry(&tx.network_id, tx.header.rule_version, tx.op_type, tx.op_version)
+            .ok()?
+    {
+        tx.payload_hash().ok()?;
+        return typed_data_in(tx, reg);
+    }
+    if matches!((tx.op_type, tx.op_version), (0x1106 | 0x1110, 1)) {
+        if tx.network_id != chain_tx::ids::NETWORK_ID_CHAIN_1 || !matches!(tx.header.joint_version(), 19 | 20) {
             return None;
         }
         // Validate the complete selected struct before projecting its fields into JSON.
@@ -789,6 +835,98 @@ pub(crate) fn mixed_typed_data(tx: &SignedTx, rules: &chain_tx::rules::Rules) ->
     let op = Op::from_value(tx.op_type, &tx.body)?;
     op.check(&tx.header, rules).ok()?;
     typed_data_in(tx, chain_tx::schema::mixed_registry())
+}
+
+pub(crate) fn needs_action_rules(code: u16, version: u16) -> bool {
+    chain_tx::actions::direct(code)
+        || chain_tx::beyond::VERSIONS.contains(&(code, version))
+        || chain_tx::actions::HIGH_FILLS.contains(&(code, version))
+}
+
+// A later currency may service just the two exits from a retained pair.
+// Do not use the mere presence of an earlier form in the table.
+pub(crate) fn prior_mirror(code: u16, version: u16, rules: &chain_tx::rules::Rules) -> bool {
+    version == 1 && chain_tx::r19_bridge::prior_mirror_exit(code, rules) && rules.accepts_op(code, version)
+}
+
+// The original test-clock definition used these bodies before they were
+// registered on the first chain. A release build has no such definition.
+pub(crate) fn rehearsal_form(code: u16, version: u16, rules: &chain_tx::rules::Rules) -> bool {
+    version == 1 && rules.private_full_19() && chain_tx::devnet::row(code).is_some() && rules.accepts_op(code, version)
+}
+
+/// Use the registry for the exact network, slot and operation version.
+/// Historical tests can still describe their own signed fixtures.
+pub(crate) fn registry_for(
+    tx: &SignedTx,
+    rules: &chain_tx::rules::Rules,
+) -> Option<&'static chain_tx::schema::Registry> {
+    if chain_tx::actions::active(rules) || prior_mirror(tx.op_type, tx.op_version, rules) {
+        return tx.action_registry(rules);
+    }
+    #[cfg(feature = "test-clock")]
+    if let Some(reg) = tx.rehearsal_registry(rules) {
+        return Some(reg);
+    }
+    None
+}
+
+/// Resolve the operation from the rules at the next slot. Never use
+/// another version's body for a request on this schedule.
+pub(crate) fn draft_data(tx: &SignedTx, rules: &chain_tx::rules::Rules) -> Option<serde_json::Value> {
+    if needs_action_rules(tx.op_type, tx.op_version) && !rehearsal_form(tx.op_type, tx.op_version, rules) {
+        let reg = tx.action_registry(rules)?;
+        let op = if tx.op_version == 1 {
+            Op::from_value(tx.op_type, &tx.body)?
+        } else {
+            chain_tx::envelope::wallet_form_draft(rules, tx.op_type, tx.op_version, &tx.body)?
+        };
+        if (op.code(), op.version()) != (tx.op_type, tx.op_version) {
+            return None;
+        }
+        op.check(&tx.header, rules).ok()?;
+        tx.payload_hash().ok()?;
+        return typed_data_in(tx, reg);
+    }
+    if let Some(reg) = registry_for(tx, rules) {
+        tx.payload_hash().ok()?;
+        return typed_data_in(tx, reg);
+    }
+    if chain_tx::devnet::row(tx.op_type).is_some()
+        && tx.network_id == rules.network_id
+        && tx.header.rule_version == rules.version
+        && rules.private_full_19()
+        && rules.runs(tx.op_type, tx.op_version)
+    {
+        tx.payload_hash().ok()?;
+        return typed_data_in(tx, registry());
+    }
+    typed_data(tx)
+}
+
+/// The isolated paid-ticket fixture has no activation. It exercises three
+/// registered payment operations. Its grant entries are never transactions.
+pub(crate) fn ticket_payment(rules: &chain_tx::rules::Rules, code: u16, version: u16) -> bool {
+    cfg!(feature = "test-clock")
+        && matches!((code, version), (0x1016 | 0x1018 | 0x101b, 1))
+        && rules.private_ticket_payments()
+        && rules.accepts_op(code, version)
+}
+
+/// Review a draft at the same slot that selected its schema.
+pub(crate) fn review_data(tx: &SignedTx, rules: &chain_tx::rules::Rules) -> Option<serde_json::Value> {
+    if chain_tx::actions::active(rules) || needs_action_rules(tx.op_type, tx.op_version) {
+        return draft_data(tx, rules);
+    }
+    #[cfg(feature = "test-clock")]
+    if (tx.network_id == chain_tx::actions::NET && rules.joint_19())
+        || (tx.network_id == rules.network_id
+            && tx.header.rule_version == rules.version
+            && ticket_payment(rules, tx.op_type, tx.op_version))
+    {
+        return draft_data(tx, rules);
+    }
+    typed_data(tx)
 }
 
 fn typed_data_in(tx: &SignedTx, reg: &chain_tx::schema::Registry) -> Option<serde_json::Value> {

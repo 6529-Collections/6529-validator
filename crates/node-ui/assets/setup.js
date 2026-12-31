@@ -1,3 +1,4 @@
+import { tr } from "./language.js";
 // Setup (UI-SPEC §5.1-§5.4): Welcome, Make your key, Authorize, and the
 // peak. Three steps, "Step n of 3"; the peak has no stepper.
 
@@ -16,11 +17,11 @@ import { CONTINENT_NAME, countryOf } from "./countries.js";
 // answers 404), so there it is $fake6529 and the words without a date.
 export const currencyOf = (S) => (S && S.chain && S.chain.currency && S.chain.currency.symbol) || "$fake6529";
 export const testCurrency = (S) => !(S && S.chain && S.chain.currency && S.chain.currency.test === false);
-export const TEST_CURRENCY = (S) => `${currencyOf(S)} is a test currency.`;
+export const TEST_CURRENCY = (S) => tr`${currencyOf(S)} is a test currency.`;
 export function currencyHow(S) {
   const c = S && S.chain, sw = c && c.switch;
   // all of it: "balance" is only what a wallet can send (15 Nov)
-  return sw && sw.day != null ? `On ${dayDate(sw.day)} all ${currencyOf(S)} is deleted, and awards start in ${sw.to_symbol || "$6529"}. None converts.`
+  return sw && sw.day != null ? tr`On ${dayDate(sw.day)} all ${currencyOf(S)} is deleted, and awards start in ${sw.to_symbol || "$6529"}. None converts.`
     : `When awards start in $6529, all ${currencyOf(S)} is deleted. None converts.`;
 }
 
@@ -39,13 +40,14 @@ export function publicLabel(st) {
   if (!l) return null;
   const kind = l.infrastructure === "rack" ? "data center" : l.infrastructure || (st.mode === "rack" ? "data center" : "home");
   const continent = l.continent ? CONTINENT_NAME[l.continent] || l.continent : null;
-  const country = l.country ? countryOf(l.country) : null;
+  const detectedSpace = l.country === "XS" && l.country_source !== "CONFIGURED";
+  const country = l.country && !detectedSpace ? countryOf(l.country) : null;
   const shown = !!(l.country_published && l.country);
   const tier1 = l.continent_published !== false;
   const hosting = l.hosting || null;
   const provider = hosting && !/^other hosting$/i.test(hosting) ? hosting : null;
   const dc = kind === "data center" && !!hosting;
-  const text = labelWords({ continent, kind, country: shown ? (country ? country.name : l.country) : null, tier1, provider, dc });
+  const text = country?.code === "SPACE" && !shown && tier1 ? kind : labelWords({ continent, kind, country: shown ? (country ? country.name : l.country) : null, tier1, provider, dc });
   return { text, continent, kind, country, code: l.country || null, detected: l.country_source === "DETECTED", shown, hosting, ipData: !!l.ip_data, tier1, provider, dc, notFound: l.not_found || null };
 }
 
@@ -54,6 +56,7 @@ export function publicLabel(st) {
 // a data center, the country first, then the kind and the provider.
 export const NO_PLACE = "Nothing about where it is";
 export function labelWords({ continent, kind, country, tier1 = true, provider = null, dc = false }) {
+  if (country === "Space") return tier1 ? `Space · ${kind}` : "Space";
   const parts = dc && country ? [country, ...(tier1 ? [kind, ...(provider ? [provider] : [])] : [])]
     : [...(tier1 ? (continent ? [continent, kind] : [`${kind} (no continent yet)`]) : []), ...(country ? [country] : [])];
   return parts.length ? parts.join(" · ") : NO_PLACE;
@@ -84,8 +87,8 @@ export function ipCredit(cls = "p.cap.mt8", o = {}) {
   const link = h("a", { href: "https://db-ip.com", rel: "noopener noreferrer", target: "_blank" }, "DB-IP.com");
   // A data center's address is public and its label names its provider
   // (D159), so the line keeps to what is sent, within Welcome's 120 words.
-  if (o.who) return h(cls, o.country === false ? `Whether ${o.whoIn || "it"} is in a data center comes from ` : "Its country comes from ", link, `'s list${o.dc ? "" : `, kept on ${o.whoIn || "this computer"}`}. Nothing is sent to DB-IP.`);
-  return h(cls, "Country list by ", link, ", under CC BY 4.0.");
+  if (o.who) return h(cls, o.country === false ? tr`Whether ${o.whoIn || "it"} is in a data center comes from ` : tr("Its country comes from "), link, `'s list${o.dc ? "" : `, kept on ${o.whoIn || tr("this computer")}`}. Nothing is sent to DB-IP.`);
+  return h(cls, tr("Country list by "), link, ", under CC BY 4.0.");
 }
 
 // The hardware tiers (P53 §15.1, D146): three at home, two in data centers
@@ -105,7 +108,7 @@ const tierWord = { ACCEPTABLE: ["Enough", "Enough to run a validator."], GOOD: [
 // the address itself shows the company.
 function hostingWords(O, label) {
   const who = /^other hosting$/i.test(label.hosting) ? "a hosting company" : `${label.hosting}, a hosting company`;
-  return label.kind === "data center" ? `${O.This}'s internet address belongs to ${who}, so it counts as a data center. ${label.shown ? "Daily reports name the country and “data center”, and the address shows the company." : "Daily reports say only “data center”, never the country or the company."}`
+  return label.kind === "data center" ? `${O.This}'s internet address belongs to ${who}, so it counts as a data center. ${label.shown ? tr("Daily reports name the country and “data center”, and the address shows the company.") : tr("Daily reports say only “data center”, never the country or the company.")}`
     : `${O.This}'s internet address belongs to ${who}. The report never names the company.`;
 }
 // What data-center mode does, for the How? of Welcome's first row: one
@@ -118,14 +121,14 @@ function hostingWords(O, label) {
 const dcWay = (torOn) => (torOn ? "Tor is on, and it keeps one peer ID." : "Tor is off, and it keeps one peer ID.");
 const DC_COUNTRY = "Daily reports name its country only while you have Show my country on.";
 const dcOffered = (O) => `Data-center mode turns Tor off, and daily reports name ${O.this}'s country only while you have Show my country on.`;
-export const rackHow = (torOn) => `This server was set up for a data center. ${dcWay(torOn)} ${DC_COUNTRY}`;
+export const rackHow = (torOn) => tr`This server was set up for a data center. ${dcWay(torOn)} ${DC_COUNTRY}`;
 
 // The address offer's question before its switch turns Tor off (the
 // fourth review), in words made for it (the fifth): its usual reader runs
 // a rented server, where that is fine; on a VPN or at home it is not.
 // Settings' own question for Tor at home (pages.js torConfirm) stays its.
 export const OFFER_TOR_OFF = "Turn Tor off?";
-export const offerTorOffWords = (O) => `Data-center mode turns Tor off, so other validators and the servers ${O.this} reads from see its internet address. That's fine on a rented server. At home or on a VPN, it can link your identity to your home.`;
+export const offerTorOffWords = (O) => tr`Data-center mode turns Tor off, so other validators and the servers ${O.this} reads from see its internet address. That's fine on a rented server. At home or on a VPN, it can link your identity to your home.`;
 
 // The mode chosen by itself, or offered (rc.26), for Welcome's first row
 // and This computer's "Where it runs". `validator init --mode auto`, which
@@ -159,16 +162,16 @@ export function modeChoice(S, A, o = {}) {
   const next = saved === "rack" || saved === "home" ? saved : now;
   const admin = !!(S.session && S.session.admin);
   const set = (m) => A.control({ command: "configure", mode: m === "home" ? "home" : "datacenter" }, null);
-  const to = (m, label) => (admin ? btn(label || (m === "home" ? "Switch to home mode" : "Switch to data-center mode"), { cls: "btn-sm btn-ghost", on: () => set(m) }) : null);
+  const to = (m, label) => (admin ? btn(label || (m === "home" ? tr("Switch to home mode") : tr("Switch to data-center mode")), { cls: "btn-sm btn-ghost", on: () => set(m) }) : null);
   if (next !== now) {
-    return { line: next === "home" ? "Home mode from the next start." : "Data-center mode from the next start.", button: to(now, now === "home" ? "Keep home mode" : "Keep data-center mode") };
+    return { line: next === "home" ? tr("Home mode from the next start.") : tr("Data-center mode from the next start."), button: to(now, now === "home" ? "Keep home mode" : "Keep data-center mode") };
   }
   if (now === "rack" && su.mode_auto) {
-    return { line: "It chose this by itself, since this is a cloud server.", button: to("home"), how: `${su.mode_auto} runs ${O.this}, so the validator chose this mode. ${dcWay(!!(st.tor && st.tor.enabled))} ${DC_COUNTRY}` };
+    return { line: tr("It chose this by itself, since this is a cloud server."), button: to("home"), how: tr`${su.mode_auto} runs ${O.this}, so the validator chose this mode. ${dcWay(!!(st.tor && st.tor.enabled))} ${DC_COUNTRY}` };
   }
   const offer = su.datacenter_offer;
   if (now !== "home" || !offer || o.offers === false) return null;
-  if (offer.by === "CLOUD") return { line: "This is a cloud server, where data-center mode is usual.", button: to("rack"), how: `${offer.provider} runs ${O.this}. ${dcOffered(O)}` };
+  if (offer.by === "CLOUD") return { line: tr("This is a cloud server, where data-center mode is usual."), button: to("rack"), how: tr`${offer.provider} runs ${O.this}. ${dcOffered(O)}` };
   // The company's data center, as hostingWords names it, in one sentence;
   // a VPN's exit is the case to keep (its How?), and the switch asks first
   // while Tor is on, as config.toml has it for the next start. With Tor
@@ -176,17 +179,17 @@ export function modeChoice(S, A, o = {}) {
   // with Tor on, the node looks for its address only on this machine and
   // its router) the switch turns nothing off: one click (the fifth review).
   const whose = /^other hosting$/i.test(offer.provider || "") ? "a" : `${offer.provider}'s`;
-  const out = { line: `${O.This}'s address is in ${whose} data center.`, how: `On a VPN, keep home mode. ${dcOffered(O)}` };
+  const out = { line: `${O.This}'s address is in ${whose} data center.`, how: tr`On a VPN, keep home mode. ${dcOffered(O)}` };
   if (!admin) return out;
   const torSaved = su.settings_saved && su.settings_saved.tor_enabled;
   if (!(torSaved != null ? torSaved : !!(st.tor && st.tor.enabled))) return { ...out, button: to("rack") };
-  if (!S.modeConfirm) return { ...out, button: btn("Switch to data-center mode", { cls: "btn-sm btn-ghost", on: () => { S.modeConfirm = true; S.modeFocus = true; A.rerender(); } }) };
+  if (!S.modeConfirm) return { ...out, button: btn(tr("Switch to data-center mode"), { cls: "btn-sm btn-ghost", on: () => { S.modeConfirm = true; S.modeFocus = true; A.rerender(); } }) };
   // "Keep home mode" takes the focus, so Enter keeps Tor (Settings' way).
   if (S.modeFocus) { S.modeFocus = false; setTimeout(() => { const b = document.getElementById("keephome"); if (b) b.focus({ preventScroll: true }); }, 0); }
   return { ...out, confirm: h("div.card.tight.bad-card.mt12", { role: "alertdialog", "aria-label": OFFER_TOR_OFF, id: "mode-tor-off" },
     h("b.bad", OFFER_TOR_OFF), h("p.small.mt4", offerTorOffWords(O)),
-    h("div.btns.mt12", btn("Keep home mode", { cls: "btn-sm btn-primary", id: "keephome", on: () => { S.modeConfirm = false; A.rerender(); } }),
-      btn("Switch anyway", { cls: "btn-sm btn-ghost", on: async () => { S.modeConfirm = false; await set("rack"); A.rerender(); } }))) };
+    h("div.btns.mt12", btn(tr("Keep home mode"), { cls: "btn-sm btn-primary", id: "keephome", on: () => { S.modeConfirm = false; A.rerender(); } }),
+      btn(tr("Switch anyway"), { cls: "btn-sm btn-ghost", on: async () => { S.modeConfirm = false; await set("rack"); A.rerender(); } }))) };
 }
 
 // "6529 Validator 0.1.0-rc.5": the name and the version, in Welcome's
@@ -226,9 +229,9 @@ export function memory(su, O) {
   const used = mac ? null : su.mem_used_peak_mb;
   const small = su.ram_gb < MEM_NEED_GB;
   const full = used != null && used > MEM_FULL * (su.mem_total_mb || su.ram_gb * 1024);
-  const line = full ? (O.rack ? "This server's memory is nearly full at its daily peak. Move to a size with more memory."
+  const line = full ? (O.rack ? tr("This server's memory is nearly full at its daily peak. Move to a size with more memory.")
     : `${O.This}'s memory is nearly full at its daily peak. Close other programs or use a computer with more memory.`)
-    : small ? (O.rack ? `This server has under ${MEM_NEED_GB} GB of memory. Move to a size with more memory.` : `${O.This} has under ${MEM_NEED_GB} GB of memory. Use a computer with more memory.`)
+    : small ? (O.rack ? tr`This server has under ${MEM_NEED_GB} GB of memory. Move to a size with more memory.` : tr`${O.This} has under ${MEM_NEED_GB} GB of memory. Use a computer with more memory.`)
       : null;
   return { tight: full || small, line, peak: used != null ? mb2gb(used) : null, own: su.mem_peak_mb != null ? mb2gb(su.mem_peak_mb) : null };
 }
@@ -238,7 +241,7 @@ export function welcome(S, A) {
   const st = S.status, su = S.setup;
   const O = machine(S);
   const rack = O.rack;
-  const thisM = rack ? "this server" : O.this;
+  const thisM = rack ? tr("this server") : O.this;
   const ThisM = cap1(thisM);
   const tor = st.tor;
   const tw = torWay(S);
@@ -252,10 +255,10 @@ export function welcome(S, A) {
   // does; Tor is named in its How?.
   // B119: a bridge it is trying, or one it connected through, said so;
   // off on this network only, when the holder chose it.
-  const torSt = tw.use === "OFF" ? (rack ? stt("dim", "ring", "Off") : stt("bad", "alert", "Off")) : tw.direct ? stt("bad", "alert", "Off on this network")
-    : tw.relays ? stt("bad", "alert", "Through your relays") : tw.offline ? stt("bad", "alert", "No internet") : tw.portal ? stt("bad", "alert", "Sign-in needed")
-      : tw.lost ? stt("you", "busy", "Reconnecting") : tw.proxyDown ? stt("bad", "alert", "Proxy not answering") : blocked ? stt("bad", "alert", "Blocked")
-    : tw.ready ? stt("ok", "check", tw.via && tw.via !== "relays" ? "Connected through a bridge" : "Connected") : stt("you", "busy", tw.trying && tw.trying !== "relays" ? "Trying bridges" : pctM ? `Connecting, ${pctM[1]}%` : "Connecting");
+  const torSt = tw.use === "OFF" ? (rack ? stt("dim", "ring", tr("Off")) : stt("bad", "alert", tr("Off"))) : tw.direct ? stt("bad", "alert", tr("Off on this network"))
+    : tw.relays ? stt("bad", "alert", tr("Through your relays")) : tw.offline ? stt("bad", "alert", tr("No internet")) : tw.portal ? stt("bad", "alert", tr("Sign-in needed"))
+      : tw.lost ? stt("you", "busy", tr("Reconnecting")) : tw.proxyDown ? stt("bad", "alert", tr("Proxy not answering")) : blocked ? stt("bad", "alert", tr("Blocked"))
+    : tw.ready ? stt("ok", "check", tw.via && tw.via !== "relays" ? tr("Connected through a bridge") : tr("Connected")) : stt("you", "busy", tw.trying && tw.trying !== "relays" ? tr("Trying bridges") : pctM ? tr`Connecting, ${pctM[1]}%` : tr("Connecting"));
   // P53 §15.2 step 3: off on a home machine is a warning, with what it
   // gives away. What Tor is, once (never explained).
   // That Tor is on from the start. What is public (each
@@ -269,12 +272,12 @@ export function welcome(S, A) {
   // only where the state needs one (Tor still connecting, Tor off, a tight
   // disk, no country); what each row means sits behind its How?.
   const torHow = tor.enabled
-    ? (rack ? `Tor is free, widely used privacy software. It hides this server's internet address from the ${tor.ethereum ? "Ethereum servers and validators" : "validators"} it talks to.`
-      : tor.ethereum ? `Tor is free, widely used privacy software. It hides ${thisM}'s internet address. Your signatures show your identity, like everything your wallet does on Ethereum, but never where you are.`
-        : `Tor is free, widely used privacy software. It hides ${thisM}'s address from other validators, but not from the Ethereum servers it reads. Your signatures show your identity, never where you are.`)
-    : rack ? "Other validators and Ethereum servers see this server's address, as they see any server's."
-      : `That address shows roughly where ${thisM} is. Tor, free and widely used privacy software, hides it.`;
-  const torLine = tw.use === "OFF" ? (rack ? "Usual in a data center." : `Servers and validators see ${O.this}'s internet address. Turn Tor on in Settings.`)
+    ? (rack ? tr`Tor is free, widely used privacy software. It hides this server's internet address from the ${tor.ethereum ? tr("Ethereum servers and validators") : "validators"} it talks to.`
+      : tor.ethereum ? tr`Tor is free, widely used privacy software. It hides ${thisM}'s internet address. Your signatures show your identity, like everything your wallet does on Ethereum, but never where you are.`
+        : tr`Tor is free, widely used privacy software. It hides ${thisM}'s address from other validators, but not from the Ethereum servers it reads. Your signatures show your identity, never where you are.`)
+    : rack ? tr("Other validators and Ethereum servers see this server's address, as they see any server's.")
+      : tr`That address shows roughly where ${thisM} is. Tor, free and widely used privacy software, hides it.`;
+  const torLine = tw.use === "OFF" ? (rack ? "Usual in a data center." : tr`Servers and validators see ${O.this}'s internet address. Turn Tor on in Settings.`)
     : tw.connecting ? "You can set up while it connects." : null;
   const servers = publicServers(S).total;
   const test = isTest(S);
@@ -284,7 +287,7 @@ export function welcome(S, A) {
   // rc.27: memory too, with its daily peak (memory above).
   const mem = memory(su, O);
   const memTight = !!(mem && mem.tight);
-  const spec = su && su.cores && su.ram_gb ? [`${su.cores} cores`, `${su.ram_gb} GB memory`, mem && mem.peak ? `daily peak ${mem.peak}` : null].filter(Boolean).map(nb).join(" · ") : "";
+  const spec = su && su.cores && su.ram_gb ? [tr`${su.cores} cores`, tr`${su.ram_gb} GB memory`, mem && mem.peak ? tr`daily peak ${mem.peak}` : null].filter(Boolean).map(nb).join(" · ") : "";
   const tight = !!(su && su.disk_free_gb != null && su.disk_free_gb < DISK_NEED_GB * 2);
   // The history's size beside them ("how big, on a
   // laptop?"): what a new validator downloads, about 120 MB (node
@@ -294,8 +297,8 @@ export function welcome(S, A) {
   // "Enough"'s sentence (hardware.md: about 2 GB at its daily peak); the
   // history's size goes only when the disk is tight too, for the How?'s
   // 35 words.
-  const fits = ` ${O.os === "pi" ? "A Pi 5 is enough." : su && su.tier && tierWord[su.tier] ? tierWord[su.tier][1] : ""}`;
-  const hwHow = spec ? `${spec}${su.disk_free_gb != null ? ` · ${nb(`${gb(su.disk_free_gb)} free`)}` : ""}.${tight ? ` It needs about ${DISK_NEED_GB} GB over six years, which is tight.` : ""}${memTight ? " The validator needs about 2 GB at its daily peak." : ""}${tight || memTight ? "" : fits}${isTest(S) || (tight && memTight) ? "" : " The history it downloads is about 120 MB."}`.trim() : null;
+  const fits = ` ${O.os === "pi" ? tr("A Pi 5 is enough.") : su && su.tier && tierWord[su.tier] ? tierWord[su.tier][1] : ""}`;
+  const hwHow = spec ? `${spec}${su.disk_free_gb != null ? ` · ${nb(`${gb(su.disk_free_gb)} free`)}` : ""}.${tight ? tr` It needs about ${DISK_NEED_GB} GB over six years, which is tight.` : ""}${memTight ? tr(" The validator needs about 2 GB at its daily peak.") : ""}${tight || memTight ? "" : fits}${isTest(S) || (tight && memTight) ? "" : tr(" The history it downloads is about 120 MB.")}`.trim() : null;
   // How home was found, and what it changes. The mode is the one
   // `validator init` chose: the .deb and the AppImage run `--mode auto`
   // (rc.26: a data center on a public cloud's virtual machine, else home),
@@ -322,29 +325,30 @@ export function welcome(S, A) {
   // messages.rs location_country).
   const kindQ = label ? `“${label.kind}”` : "";
   const finer = !!(st.location && (st.location.state || st.location.metro));
-  const labelHow = !label ? null : !label.tier1 ? `Show my location is off in Settings, so daily reports leave out your continent and ${kindQ}. They never show your address.` : label.hosting ? hostingWords(O, label)
-    : label.shown ? `Daily reports show your continent, ${kindQ} and your country, because you turned that on in Settings. They never show your address.`
-      : finer ? `Daily reports show your continent, ${kindQ} and the area you chose to publish in Settings, which names your country. They never show your address.`
-        : `Daily reports show only your continent and ${kindQ}, never your country or address, so anyone can see how spread out validators are.`;
+  const space = label?.country?.code === "SPACE";
+  const labelHow = !label ? null : space ? tr("Daily reports name Space only when Show my country is on in Settings. They leave out the continent.") : !label.tier1 ? tr`Show my location is off in Settings, so daily reports leave out your continent and ${kindQ}. They never show your address.` : label.hosting ? hostingWords(O, label)
+    : label.shown ? tr`Daily reports show your continent, ${kindQ} and your country, because you turned that on in Settings. They never show your address.`
+      : finer ? tr`Daily reports show your continent, ${kindQ} and the area you chose to publish in Settings, which names your country. They never show your address.`
+        : tr`Daily reports show only your continent and ${kindQ}, never your country or address, so anyone can see how spread out validators are.`;
   // [icon, title, state, sentence or null, How? words or null, Help
   // section, the row's controls or null]
   const rows = [
-    [rack ? "rack" : "home", rack ? "In a data center" : "At home", stt("ok", "check", "Set"), choice ? choice.line : null,
+    [rack ? "rack" : "home", rack ? tr("In a data center") : tr("At home"), stt("ok", "check", tr("Set")), choice ? choice.line : null,
       (choice && choice.how) || (rack ? rackHow(!!tor.enabled) : homeHow), ["roles", "modes"], choice ? [choice.button ? h("div.btns.mt8", choice.button) : null, choice.confirm || null] : null],
-    [tor.enabled || rack ? "onion" : "alert", "Private connection", torSt, torLine, torHow, ["privacy", "tor"]],
+    [tor.enabled || rack ? "onion" : "alert", tr("Private connection"), torSt, torLine, torHow, ["privacy", "tor"]],
     // A test network said as one, and the way to the real one. "“local” reads a recorded history" left
     // two readers asking what local was and who recorded it. A devnet
     // replays recorded or made-up days (glossary, ARCHITECTURE.md §9).
-    test ? ["eth", "Test network", stt("ok", "check", "Ready"), null, "This test network plays back prepared days instead of reading Ethereum.", null]
+    test ? ["eth", tr("Test network"), stt("ok", "check", tr("Ready")), null, tr("This test network plays back prepared days instead of reading Ethereum."), null]
       // "against Ethereum itself" read as a second
       // Ethereum behind the servers.
-      : ["eth", "Ethereum", blocked ? stt("dim", "ring", "Waiting") : st.data.anchor_number ? stt("ok", "check", "Ready") : stt("you", "busy", "Finding"), null,
-        `${ThisM} reads from ${servers ? plural(servers, "public server") : "several public servers"} and checks every answer, so no server can give it a false one.`, ["ethereum", "checked"]],
+      : ["eth", "Ethereum", blocked ? stt("dim", "ring", tr("Waiting")) : st.data.anchor_number ? stt("ok", "check", tr("Ready")) : stt("you", "busy", tr("Finding")), null,
+        tr`${ThisM} reads from ${servers ? plural(servers, "public server") : "several public servers"} and checks every answer, so no server can give it a false one.`, ["ethereum", "checked"]],
     // Its meaning is a bullet of the card's one fold (14 Nov); the
     // history's size is Help › history's.
     // rc.27: Tight for memory too, its line first (memory).
-    su && su.tier && spec && tierWord[su.tier] ? ["chip", "Hardware", tight || memTight ? stt("you", "info", "Tight") : stt("ok", "check", tierWord[su.tier][0]),
-      [memTight ? mem.line : null, tight ? `Only ${gb(su.disk_free_gb)} free.` : null].filter(Boolean).join(" ") || null, hwHow, test ? null : ["history", "what"]] : null,
+    su && su.tier && spec && tierWord[su.tier] ? ["chip", "Hardware", tight || memTight ? stt("you", "info", tr("Tight")) : stt("ok", "check", tr(tierWord[su.tier][0])),
+      [memTight ? mem.line : null, tight ? tr`Only ${gb(su.disk_free_gb)} free.` : null].filter(Boolean).join(" ") || null, hwHow, test ? null : ["history", "what"]] : null,
     // The label the reports carry, never a guess from the time zone
     // (rc.3). Without a country the reports carry the kind of place
     // alone, which is the state ("No continent" read as
@@ -353,9 +357,9 @@ export function welcome(S, A) {
       // A data center's label, with its provider, is the row's line, so the
       // title keeps one line (D159).
       : label.dc && label.shown ? ["globe", "In daily reports", null, label.text, labelHow, ["privacy", "location"]]
-      : label.continent || !label.tier1 ? ["globe", "In daily reports", h("span.st", label.text), null, labelHow, ["privacy", "location"]]
-        : ["globe", "In daily reports", h("span.st", label.kind), ["Its country wasn't found. ", h("a", { href: "/settings#location", "data-nav": "" }, "Pick your country"), "."],
-          `Daily reports show only ${kindQ} until ${O.this} knows your country, then your continent too. Your country stays on ${O.this} unless you turn on showing it.`, ["privacy", "location"]],
+      : space || label.continent || !label.tier1 ? ["globe", "In daily reports", h("span.st", label.text), null, labelHow, ["privacy", "location"]]
+        : ["globe", "In daily reports", h("span.st", label.kind), [tr("Its country wasn't found. "), h("a", { href: "/settings#location", "data-nav": "" }, tr("Pick your country")), "."],
+          tr`Daily reports show only ${kindQ} until ${O.this} knows your country, then your continent too. Your country stays on ${O.this} unless you turn on showing it.`, ["privacy", "location"]],
   ].filter(Boolean);
   // What it found, by where it was checked (
   // "worked out" read as slang beside "computes").
@@ -363,15 +367,15 @@ export function welcome(S, A) {
   // never one on every row). What each row means is one bullet of the
   // card's one fold, with the way to change the reports in its own
   // bullet, never a link alone on a line.
-  const meanings = rows.filter((r) => r[4]).map(([, b, , , how]) => h("li", h("b", `${b}. `), how,
-    b === "In daily reports" ? [" ", h("a", { href: "/settings#location", "data-nav": "" }, "Change it in Settings"), "."] : null));
-  const side = h("div.card", h("span.label", `Checked on ${thisM}`),
+  const meanings = rows.filter((r) => r[4]).map(([, b, , , how]) => h("li", h("b", `${tr(b)}. `), how,
+    b === "In daily reports" ? [" ", h("a", { href: "/settings#location", "data-nav": "" }, tr("Change it in Settings")), "."] : null));
+  const side = h("div.card", h("span.label", tr`Checked on ${thisM}`),
     h("ul.detect.detect2.lean", rows.map(([ic, b, st2, line, , , act]) => h("li", h("span.ico", icon(ic, "")),
       // Each row's name and state are the checklist's data, read down the
       // card (docs/ui-words.md); its sentence is words.
-      h("div", h("div.dtitle", h("span.dname", h("b", { "data-words": "data" }, b)), st2 ? h("span.dstate", { "data-words": "data" }, st2) : null),
+      h("div", h("div.dtitle", h("span.dname", h("b", { "data-words": "data" }, tr(b))), st2 ? h("span.dstate", { "data-words": "data" }, st2) : null),
         line ? h("span.lline", line) : null, act)))),
-    meanings.length ? h("details.why.mt16", { "data-key": "welcome-checks" }, h("summary", "What these mean"), h("ul.list.tight.mt8.checkmeans", meanings)) : null,
+    meanings.length ? h("details.why.mt16", { "data-key": "welcome-checks" }, h("summary", tr("What these mean")), h("ul.list.tight.mt8.checkmeans", meanings)) : null,
     // DB-IP's licence asks for a link back on every page that shows a
     // result from its data (geo attribution.rs), and this one shows the
     // label: the credit stays here, in its fewest words.
@@ -389,17 +393,17 @@ export function welcome(S, A) {
   const now1 = blocked && !w.allFailed ? torNow(w) : null;
   // No internet, or a sign-in the network wants first:
   // one short card, nothing to press.
-  const netCard = w.offline || w.portal ? h("div.card.tight.mb24.rise.d2", h("b", w.offline ? "No internet connection." : "This network may need you to sign in."),
-    h("p.small.mt4", w.offline ? "You can set up now. It goes on by itself once it can reach the internet." : "Open any web page in a browser to sign in. You can set up meanwhile.")) : null;
-  const blockedCard = netCard || (blocked ? h("div.card.tight.mb24.rise.d2", h("b", w.proxyDown ? "The proxy for Tor isn't answering." : "Tor can't get through on this network yet."),
+  const netCard = w.offline || w.portal ? h("div.card.tight.mb24.rise.d2", h("b", w.offline ? tr("No internet connection.") : tr("This network may need you to sign in.")),
+    h("p.small.mt4", w.offline ? tr("You can set up now. It goes on by itself once it can reach the internet.") : tr("Open any web page in a browser to sign in. You can set up meanwhile."))) : null;
+  const blockedCard = netCard || (blocked ? h("div.card.tight.mb24.rise.d2", h("b", w.proxyDown ? tr("The proxy for Tor isn't answering.") : tr("Tor can't get through on this network yet.")),
     // The line under it names the bridge it tries (rc.10: the phone's
     // first screen at 90 words).
-    h("p.small.mt4", w.proxyDown ? "You can set up now. Open the program that runs it, or stop using it." : w.bridges && now1 && w.attempts.length ? "Set it up meanwhile. It tries bridges by itself." : `You can set up now. ${torBlockedLede(w, O)}`),
+    h("p.small.mt4", w.proxyDown ? tr("You can set up now. Open the program that runs it, or stop using it.") : w.bridges && now1 && w.attempts.length ? tr("Set it up meanwhile. It tries bridges by itself.") : tr`You can set up now. ${torBlockedLede(w, O)}`),
     // The proxy's one button under the card, as Today has it; the fold
     // doesn't say it again.
     w.proxyDown && S.session && S.session.mode === "node" && S.session.admin ? h("div.btns.mt8", stopProxy(A), " ", proxyDownHow(w)) : null,
     now1 ? h("p.small.mt8.nowline", { role: "status" }, icon("busy", "g you"), h("span", now1)) : null,
-    h("details.ways.mt12", { "data-key": "toropts" }, h("summary", "What you can do"), h("div.mt12", torOptions(S, A, O, w)))) : null);
+    h("details.ways.mt12", { "data-key": "toropts" }, h("summary", tr("What you can do")), h("div.mt12", torOptions(S, A, O, w)))) : null);
   const next = st.keys.length ? "/setup/authorize" : "/setup/key";
   // Back on Welcome after setup: say it took, and go to Today ("Set it up · about 3 minutes" after setting it up).
   const done = st.keys.length > 0 && authorized(S);
@@ -418,15 +422,15 @@ export function welcome(S, A) {
     // What it does since rc.16, both halves (14 Nov: Welcome spoke
     // only of the daily TDH; the validator also makes and votes on the
     // 6529 chain's blocks, and earns its test currency there).
-    h("h1.display-xl.rise.d1.mt14", { "data-answer": "" }, test ? `Use ${thisM} to help check TDH.` : `Use ${thisM} to help run the 6529 network.`),
+    h("h1.display-xl.rise.d1.mt14", { "data-answer": "" }, test ? tr`Use ${thisM} to help check TDH.` : tr`Use ${thisM} to help run the 6529 network.`),
     // One sentence. A
     // newcomer had never heard the word "validators" and couldn't tell a
     // program from a computer or a person, on the first line of the first
     // page: other holders' computers.
-    h("p.lede.rise.d2", { "data-answer": "" }, test ? "Once a day, it computes the test network's TDH and signs it, like the network's other computers."
+    h("p.lede.rise.d2", { "data-answer": "" }, test ? tr("Once a day, it computes the test network's TDH and signs it, like the network's other computers.")
       // Every validator makes and votes on blocks, at home over Tor too
       // (node chain_engine run.rs duties; 14 Nov).
-      : `Each day it computes everyone's TDH from Ethereum and signs it. It also makes and votes on blocks of the 6529 chain, earning ${currencyOf(S)}.`),
+      : tr`Each day it computes everyone's TDH from Ethereum and signs it. It also makes and votes on blocks of the 6529 chain, earning ${currencyOf(S)}.`),
     h("ul.list.promises.rise.d2.mw600.mb24", { "data-answer": "" },
       // Everything the key signs, and nothing it doesn't (The claim "only the day's TDH result and two reports"
       // left out the possession proof each authorizing wallet gets, keys
@@ -438,7 +442,7 @@ export function welcome(S, A) {
       // address (P53 §7.5). It signs no Ethereum transaction (a BLS key).
       // The key's own step says what it signs (14 Nov: one How? a
       // block, and the button under these is How it works).
-      h("li", icon("checkc", "g ok"), h("div", h("b", "It can't move NFTs or funds."))),
+      h("li", icon("checkc", "g ok"), h("div", h("b", tr("It can't move NFTs or funds.")))),
       // What the release is for, said once, with no
       // word of pay or rewards, even to deny it (B35). All five asked whether it was a test or real, against "on the
       // main network with real TDH" in the How? and the footer: a test on
@@ -446,20 +450,20 @@ export function welcome(S, A) {
       // The chain's currency, said for what it is (14 Nov: "Nothing
       // uses its result yet" stopped being true once the chain weighed its
       // votes by the daily TDH).
-      test || testCurrency(S) ? h("li", icon("info", "g dim"), h("div", h("b", test ? "This test network has practice TDH. Nothing signed here counts." : TEST_CURRENCY(S)),
-        test ? howBox("It is for developers. To help the real network, install the validator from 6529.io/validator.", "day", null) : howBox(currencyHow(S), null, null))) : null),
+      test || testCurrency(S) ? h("li", icon("info", "g dim"), h("div", h("b", test ? tr("This test network has practice TDH. Nothing signed here counts.") : TEST_CURRENCY(S)),
+        test ? howBox(tr`It is for developers. To help the real network, install the validator from ${"6529.io/validator"}.`, "day", null) : howBox(currencyHow(S), null, null))) : null),
     blockedCard,
     // No colon fragment.
-    done ? h("div.btns.rise.d3", { "data-answer": "" }, h("span.mark.ok", icon("checkc"), "Your wallet authorized this key."), btn("Go to Today", { href: "/", arrow: true }))
+    done ? h("div.btns.rise.d3", { "data-answer": "" }, h("span.mark.ok", icon("checkc"), tr("Your wallet authorized this key.")), btn(tr("Go to Today"), { href: "/", arrow: true }))
       // The second choice as a ghost button (at 390 "How
       // it works" floated as bare text under the full-width button). The
       // first screen links the plain-words page (P53 §15.4, C15.9 item 14;
       // assets.rs), which on a phone the footer doesn't reach.
-      : h("div.btns.rise.d3", { "data-answer": "" }, btn("Set it up · about 3 minutes", { href: next, arrow: true }), h("a.btn.btn-ghost", { href: "/help", "data-nav": "" }, "How it works")),
+      : h("div.btns.rise.d3", { "data-answer": "" }, btn(tr("Set it up · about 3 minutes"), { href: next, arrow: true }), h("a.btn.btn-ghost", { href: "/help", "data-nav": "" }, tr("How it works"))),
     // On a phone the ring comes after the button (the button sat 2,300 px down).
     seat ? h("div.phone-only.seatphone", seatCard(S, O, done)) : null),
     h("aside.side.welcome-side.rise.d2", side, seat ? h("div.desk-only", seat) : null))));
-  return { top: { setup: 0 }, main, foot: { setup: true, welcome: true }, title: "Welcome" };
+  return { top: { setup: 0 }, main, foot: { setup: true, welcome: true }, title: tr("Welcome") };
 }
 
 // Before the network's first day, Welcome is the founding invitation
@@ -479,7 +483,7 @@ function founding(S, O) {
     const last = fin[0];
     if (!last || last.cycle_day < d1) return null;
     const age = last.cycle_day - d1 + 1;
-    return `Day ${age} of the network · ${plural(last.signing_accounts, "identity", "identities")} signed ${dayDate(last.cycle_day)}`;
+    return tr`Day ${age} of the network · ${plural(last.signing_accounts, "identity", "identities")} signed ${dayDate(last.cycle_day)}`;
   }
   // What the date is, in words ("DAY ONE · TUE 3 NOV"
   // meant nothing yet), with the keys so far: the meter beside it draws
@@ -493,7 +497,7 @@ function founding(S, O) {
   // authorization was; a computer set up is what a holder can picture.
   // Lean (docs/ui-words.md): in the fewest words, inside the answer's 70.
   const count = sc.keys ? `${plural(sc.keys, "computer")} set up so far` : "";
-  return `The network starts ${dayDate(d1)}${count ? ` · ${count}` : ""}`;
+  return tr`The network starts ${dayDate(d1)}${count ? ` · ${count}` : ""}`;
 }
 
 // The network on the first screen, as the day's agreement meter
@@ -524,10 +528,10 @@ function seatCard(S, O, done) {
   // accounts with a signature that day or in the 7 days before), behind
   // What agreed means, in Today's words (views.js agreedHow). A day this
   // machine can't check yet says who reports it (reportedLine).
-  return h("div.card.seatcard.seatwelcome", h("div.seatfig", meter(m)), h("div", h("span.label", `The network on ${dayDate(day)}`), meterYou(O, m),
-    h("p.small", "Each day this circle fills as validators sign."),
-    howBox(agreedHow(dayOne && dayOneRule(S, day)), "certificate", "weight", "What agreed means"),
-    m.reported ? h("p.small.mt4", reportedLine(m, O)) : m.mode === "connecting" && m.reason ? h("p.small.mt4", `${O.This} shows the day's signatures once it reaches other validators.`) : null,
+  return h("div.card.seatcard.seatwelcome", h("div.seatfig", meter(m)), h("div", h("span.label", tr`The network on ${dayDate(day)}`), meterYou(O, m),
+    h("p.small", tr("Each day this circle fills as validators sign.")),
+    howBox(agreedHow(dayOne && dayOneRule(S, day)), "certificate", "weight", tr("What agreed means")),
+    m.reported ? h("p.small.mt4", reportedLine(m, O)) : m.mode === "connecting" && m.reason ? h("p.small.mt4", tr`${O.This} shows the day's signatures once it reaches other validators.`) : null,
     fewHow(m)));
 }
 
@@ -540,7 +544,7 @@ function seatCard(S, O, done) {
 export function reportedLine(m, O) {
   const by = m.heard || m.reported === 2 ? "Two validators" : cap1(plural(m.reported || 0, "validator"));
   const verb = !m.heard && m.reported === 1 ? "reports" : "report";
-  return `${by} ${O.this} reached ${verb} it. ${O.This} checks it once it has the history.`;
+  return tr`${by} ${O.this} reached ${verb} it. ${O.This} checks it once it has the history.`;
 }
 // What a day signed by fewer than six accounts means, behind a How? (P53
 // §6.3: the 19.99% limit starts at six; D148 and D149: the 6529 Network's
@@ -553,7 +557,7 @@ export function reportedLine(m, O) {
 export function fewHow(m) {
   const n = !m ? null : m.accounts != null ? m.accounts : m.heard && m.heard.heard_accounts != null ? m.heard.heard_accounts : null;
   if (n == null || n >= 6) return null;
-  return howBox("Until six identities take part, one large identity can outweigh the rest. From six on, no identity counts above 19.99%, except 6529Research and the 6529 Network Museum.", "certificate", "weight", "Who signed it");
+  return howBox("Until six identities take part, one large identity can outweigh the rest. From six on, no identity counts above 19.99%, except 6529Research and the 6529 Network Museum.", "certificate", "weight", tr("Who signed it"));
 }
 
 // ---------------------------------------------------------------- Make your key
@@ -573,9 +577,9 @@ export function copyDoes(O) {
   // Safe only with the old computer off: an older backup can still hold the
   // folder, and the start floor guards past signatures, not two copies
   // running at once.
-  const safe = O.os === "mac" ? " A restore from Time Machine can't cause that if the validator on the old computer is off and stays off." : O.os === "win" ? " A restore from File History or OneDrive can't cause that if the validator on the old computer is off and stays off." : "";
-  return [`A key signs two different results for one day only if two computers run it. That happens when the validator's folder is copied to another computer, or when someone who can use ${O.this} copies the key.${safe}`,
-    "If it happens, the network ignores your identity's signatures for 30 days, or a year or more if it has happened before in the past two years. This key, and any key authorized with it, can't sign for your identity again. You make a new key on each computer, and one wallet signature adds them. Your NFTs, TDH and identity aren't affected."];
+  const safe = O.os === "mac" ? tr("If you restore from Time Machine, keep the validator on the old computer off.") : O.os === "win" ? tr("If you restore from File History or OneDrive, keep the validator on the old computer off.") : "";
+  return [[tr`Running the same key on two computers can make it sign two different results for one day. This can happen if you copy the validator's folder to another computer or someone who can use ${O.this} copies the key.`, safe].filter(Boolean).join(" "),
+    tr("If it happens, the network ignores your identity's signatures for 30 days, or a year or more if it has happened before in the past two years. This key, and any key authorized with it, can't sign for your identity again. You make a new key on each computer, and one wallet signature adds them. Your NFTs, TDH and identity aren't affected.")];
 }
 
 // Where the validator's folder stays: what the system's own backup leaves
@@ -588,15 +592,15 @@ export function copyDoes(O) {
 // three readers.
 export function keepFolder(O) {
   const [fresh, ask] = freshWords(O);
-  const lines = O.os === "mac" ? ["Time Machine leaves the validator's folder out. Restoring from Time Machine is safe once the validator on the old computer is off and stays off.", "If you copy your whole disk to another drive, don't start the validator from that copy."]
-    : O.os === "win" ? ["File History and OneDrive leave the validator's folder out. Restoring from them is safe once the validator on the old computer is off and stays off.", "If you copy your whole disk to another drive, don't start the validator from that copy."]
-      : O.os === "pi" ? ["If you copy the SD card or disk, don't start the validator from that copy."]
-        : ["If you copy your whole disk to another drive, don't start the validator from that copy."];
+  const lines = O.os === "mac" ? [tr("Time Machine leaves the validator's folder out. Restoring from Time Machine is safe once the validator on the old computer is off and stays off."), tr("If you copy your whole disk to another drive, don't start the validator from that copy.")]
+    : O.os === "win" ? ["File History and OneDrive leave the validator's folder out. Restoring from them is safe once the validator on the old computer is off and stays off.", tr("If you copy your whole disk to another drive, don't start the validator from that copy.")]
+      : O.os === "pi" ? [tr("If you copy the SD card or disk, don't start the validator from that copy.")]
+        : [tr("If you copy your whole disk to another drive, don't start the validator from that copy.")];
   return [...lines, `${fresh} ${ask}`];
 }
 // The way to a new computer: the step, and what its Authorize step asks.
 export function freshWords(O) {
-  return ["On a new computer, install the validator fresh.", "Its Authorize step asks about your old key. Choose “Keep only this computer's key”."];
+  return [tr("On a new computer, install the validator fresh."), tr("Its Authorize step asks about your old key. Choose “Keep only this computer's key”.")];
 }
 
 // The folder's rule in one line, with what the system's backup does
@@ -604,8 +608,8 @@ export function freshWords(O) {
 // What the backup leaves out, and no "fine": a restore is safe only once
 // the old computer is off, which keepFolder says.
 function folderLine(O) {
-  const fine = O.os === "mac" ? " Time Machine leaves it out." : O.os === "win" ? " File History and OneDrive leave it out." : "";
-  return `Keep its folder on ${O.this}.${fine}`;
+  const fine = O.os === "mac" ? tr(" Time Machine leaves it out.") : O.os === "win" ? " File History and OneDrive leave it out." : "";
+  return tr`Keep its folder on ${O.this}.${fine}`;
 }
 
 // The key step. rc.5 has one way to keep the key (A2): encrypted, with
@@ -623,24 +627,17 @@ export function lockKey(S, A) {
   const me = st.keys[0] || null;
   const F = S.keyForm || (S.keyForm = { busy: false });
   const made = !!me;
-  // B25's disclosure: the password sits beside the key, why,
-  // what that lets a person at this machine do, and what harm takes: a
-  // second copy of the key signing elsewhere (the signing record stops
-  // this one signing twice). "nobody can misuse it by
-  // accident" calmed no one, since a thief acts on purpose.
-  // The signing record stops this copy signing twice, so harm takes a
-  // second copy signing somewhere else (a second folder counts too).
-  // The most another person can do, and what it costs, in the same fold
-  // (14 Nov: one fold a card).
-  const whoText = `Its password sits in a file beside it, so the validator starts by itself. Anyone who uses ${O.this} could copy the key. Only a copy of the key signing somewhere else can do harm.`;
-  const worstText = "The most a copy can do is sign two results for one day. The network then ignores your identity's signatures for 30 days, or a year or more if it has happened before in the past two years, and you make a new key. Your NFTs, TDH and identity aren't affected.";
-  const who = (worst) => howBox(worst ? [whoText, h("br"), h("br"), worstText] : whoText, "keys", "stolen", "Who can use it");
-  const cant = (worst) => h("li", icon("stop", "g dim"), h("div", h("b", "It can't move NFTs or funds, and it isn't your wallet."), who(worst)));
-  const signs = (more) => h("li", icon("checkc", "g ok"), h("div", h("b", `It signs your identity's daily TDH result${more}.`)));
+  // Explain where the password lives and why you should protect this computer.
+  // Keep the risk of two signatures and the way back together.
+  const whoText = tr`Its password sits in a file beside it, so the validator starts by itself. Anyone who uses ${O.this} could copy the key. Keep access to it private.`;
+  const worstText = tr("A copy of your key could sign a different TDH result for the same day. The network would then ignore your identity's signatures for 30 days, or a year or more if it has happened before in the past two years. You'll need fresh keys. Your NFTs and TDH stay the same.");
+  const who = (worst) => howBox(worst ? [whoText, h("br"), h("br"), worstText] : whoText, "keys", "stolen", tr("Who can use it"));
+  const cant = (worst) => h("li", icon("stop", "g dim"), h("div", h("b", tr("It can't move NFTs or funds, and it isn't your wallet.")), who(worst)));
+  const signs = (more) => h("li", icon("checkc", "g ok"), h("div", h("b", tr`It signs your identity's daily TDH result${more}.`)));
   // The signing record, said with what it needs (B25: "can never
   // sign twice" overclaimed).
   // What the record needs is the folder card's "What a copy does".
-  const record = h("li", icon("checkc", "g ok"), h("div", h("b", "It keeps a record of what it signed.")));
+  const record = h("li", icon("checkc", "g ok"), h("div", h("b", tr("It keeps a record of what it signed."))));
   let form, side;
   if (made) {
     // The first signature by one date, the earliest (2026-11-01: no
@@ -653,20 +650,20 @@ export function lockKey(S, A) {
     const own = st.data.history !== "NONE";
     // The code is the key's last 8 characters (lib.js keyCode), and the
     // bars are drawn from them (picture.js stripes).
-    form = [h("div.card.you.mb24.made", h("span.label", `${O.This}'s validator key`), keycode(me.key.pubkey),
+    form = [h("div.card.you.mb24.made", h("span.label", tr`${O.This}'s validator key`), keycode(me.key.pubkey),
       // The bars' fold at the end of the sentence, never on a line alone.
-      h("p.small.mt14", `When you authorize it, check that your wallet shows ${keyCode(me.key.pubkey)}.`,
-        howBox("The coloured bars are drawn from those 8 characters, so another key looks different. Your wallet shows only the characters.", "keys", "authorize", "What the bars mean")),
-      h("div.btns.mt16", { "data-answer": "" }, btn("Authorize it", { href: "/setup/authorize", arrow: true })),
-      h("p.cap.mt12", own ? `Once your wallet authorizes it, ${O.this} signs each day by itself, from ${dayDate(sig)}.` : `Its first signature is ${dayDate(sig)} or later.`)),
+      h("p.small.mt14", tr`When you authorize it, check that your wallet shows ${keyCode(me.key.pubkey)}.`,
+        howBox(tr("The coloured bars are drawn from those 8 characters, so another key looks different. Your wallet shows only the characters."), "keys", "authorize", tr("What the bars mean"))),
+      h("div.btns.mt16", { "data-answer": "" }, btn(tr("Authorize it"), { href: "/setup/authorize", arrow: true })),
+      h("p.cap.mt12", own ? tr`Once your wallet authorizes it, ${O.this} signs each day by itself, from ${dayDate(sig)}.` : tr`Its first signature is ${dayDate(sig)} or later.`)),
       // The folder's rule as one line under the key, in the step's own
       // column, the new-computer step in the open
       // and the rest behind a How? and a fold.
       // One fold a card (14 Nov): the new computer's two steps in
       // the open, what a copy does behind the fold.
       h("div.card", h("b", folderLine(O)), h("p.small.mt4", freshWords(O).join(" ")),
-        h("details.why.mt8", h("summary", "What a copy does"), [...keepFolder(O).slice(0, -1), ...copyDoes(O)].map((t) => h("p.small.dim.mt8", t))))];
-    side = [h("div.card", h("span.label", "This key"), h("ul.list.tight", cant(false), signs(""), record), howKeys(".mt12"))];
+        h("details.why.mt8", h("summary", tr("What a copy does")), [...keepFolder(O).slice(0, -1), ...copyDoes(O)].map((t) => h("p.small.dim.mt8", t))))];
+    side = [h("div.card", h("span.label", tr("This key")), h("ul.list.tight", cant(false), signs(""), record), howKeys(".mt12"))];
   } else {
     // The validator's state first: a key made meanwhile, in the app's
     // window, another browser or before a reload, is the one shown, and
@@ -684,24 +681,24 @@ export function lockKey(S, A) {
     // the one button system (6529.io's look);
     // under them only how long it takes. No
     // glyph on the button.
-    form = [h("div.btns", { "data-answer": "" }, btn(F.busy ? "Making the key…" : "Make my key", { on: make, disabled: F.busy }), btn("Back", { href: "/setup/welcome", cls: "btn-ghost" })),
-      h("p.cap.mt12", "It takes about a second, and you type nothing.")];
+    form = [h("div.btns", { "data-answer": "" }, btn(F.busy ? tr("Making the key…") : tr("Make my key"), { on: make, disabled: F.busy }), btn(tr("Back"), { href: "/setup/welcome", cls: "btn-ghost" })),
+      h("p.cap.mt12", tr("It takes about a second, and you type nothing."))];
     // What the key can and can't do, each said once on the page, what it can't do first.
-    side = [h("div.card", h("span.label", "What this key can do"), h("ul.list", cant(true), signs(", once your wallet authorizes it")), howKeys(".mt12"))];
+    side = [h("div.card", h("span.label", tr("What this key can do")), h("ul.list", cant(true), signs(", once your wallet authorizes it")), howKeys(".mt12"))];
   }
   const main = h("main#main.anim", { tabindex: "-1" }, h("div.wrap", h("section.setup", h("div",
     // The step's number only where the stepper is hidden: a phone
     // (it repeated the stepper two lines apart).
-    h("span.label.rise.stepno", { "data-answer": "" }, "Step 2 of 3"),
-    h("h1.display.rise.d1.mt14", { "data-answer": "" }, made ? `${O.This} has its validator key.` : `Make ${O.this}'s key.`),
+    h("span.label.rise.stepno", { "data-answer": "" }, tr("Step 2 of 3")),
+    h("h1.display.rise.d1.mt14", { "data-answer": "" }, made ? tr`${O.This} has its validator key.` : tr`Make ${O.this}'s key.`),
     // The heading names the key, so the lede goes on from it, with no date and one topic
     // (which wallet, and consolidation, are the
     // Authorize step's, where B28's sentence is). 20 words at
     // most (docs/ui-words.md: 22 and 23).
-    h("p.lede.rise.d2", { "data-answer": "" }, made ? "It's separate from your wallet and its seed phrase. Next, your wallet authorizes it with one signature."
-      : `The key stays on ${O.this}. Your wallet then lets it sign for your identity.`),
+    h("p.lede.rise.d2", { "data-answer": "" }, made ? tr("It's separate from your wallet and its seed phrase. Next, your wallet authorizes it with one signature.")
+      : tr`The key stays on ${O.this}. Your wallet then lets it sign for your identity.`),
     h("div.rise.d3.mw560", form)), h("aside.side.rise.d2", side))));
-  return { top: { setup: 1 }, main, foot: { setup: true }, title: "Your key" };
+  return { top: { setup: 1 }, main, foot: { setup: true }, title: tr("Your key") };
 }
 
 // ---------------------------------------------------------------- Authorize
@@ -759,12 +756,12 @@ function nothingCard(N) {
   const from = N.me.standing === "AUTHORIZED_LATER" && N.me.counts_from_day != null ? N.me.counts_from_day : null;
   const left = N.left.map((k) => {
     const w = (k.departed_wallets || [])[0];
-    const why = k.departed_only ? `is listed only in an old authorization from ${w ? short(w) : "a wallet"}, which left your identity` : "isn't in your identity's authorization any more";
-    return h("li", icon("info", "g dim"), h("span", `Key ${keyCode(k.key.pubkey)} ${why}. Retire it in Keys.`));
+    const why = k.departed_only ? tr`is listed only in an old authorization from ${w ? short(w) : "a wallet"}, which left your identity` : "isn't in your identity's authorization any more";
+    return h("li", icon("info", "g dim"), h("span", tr`Key ${keyCode(k.key.pubkey)} ${why}. Retire it in Keys.`));
   });
-  return h("div.card", { "data-answer": "" }, h("b", from != null ? `Key ${code} counts from ${dayDate(from)}.` : `Key ${code} counts today.`),
+  return h("div.card", { "data-answer": "" }, h("b", from != null ? tr`Key ${code} counts from ${dayDate(from)}.` : tr`Key ${code} counts today.`),
     left.length ? h("ul.list.tight.mt8", left) : null,
-    h("div.btns.mt16", btn("Go to Keys", { href: "/keys", cls: "btn-primary", icon: "key" }), h("a.btn.btn-quiet", { href: "/", "data-nav": "" }, "Today")));
+    h("div.btns.mt16", btn(tr("Go to Keys"), { href: "/keys", cls: "btn-primary", icon: "key" }), h("a.btn.btn-quiet", { href: "/", "data-nav": "" }, tr("Today"))));
 }
 
 // The keys this computer holds besides the one setup authorizes (the key
@@ -784,24 +781,24 @@ export function authorize(S, A) {
   const busy = !!(G && (G.phase !== "connect" || G.sending));
   if (N && firstSigned(S) != null && !busy) {
     const main = h("main#main.anim", { tabindex: "-1" }, h("div.wrap", h("section.setup", h("div",
-      h("h1.display.rise.d1.mt14", { "data-answer": "" }, "Nothing to sign."),
+      h("h1.display.rise.d1.mt14", { "data-answer": "" }, tr("Nothing to sign.")),
       // "Counts for your account" only when it does today (rc.26).
-      h("p.lede.rise.d2.mb24", { "data-answer": "" }, `${O.This}'s key ${N.me.granted_for ? "counts for your identity" : "is in your identity's authorization"}, so it needs no new signature.`),
+      h("p.lede.rise.d2.mb24", { "data-answer": "" }, tr`${O.This}'s key ${N.me.granted_for ? "counts for your identity" : "is in your identity's authorization"}, so it needs no new signature.`),
       h("div.rise.d3.mw560", nothingCard(N))))));
-    return { top: { setup: 2 }, main, foot: { setup: true }, title: "Authorize" };
+    return { top: { setup: 2 }, main, foot: { setup: true }, title: tr("Authorize") };
   }
   const b = grantBody(S, A, { variant: "setup" });
   const spare = spareKeys(S);
   // The promise before the button in 20 words (docs/ui-words.md: a 40-word lede). What the signature does is the purpose
   // sentence's, which the wallet shows and the page shows with it.
   const main = h("main#main.anim", { tabindex: "-1" }, h("div.wrap", h("section.setup.wide", h("div",
-    h("span.label.rise.stepno", { "data-answer": "" }, "Step 3 of 3"),
-    h("h1.display.rise.d1.mt14", { "data-answer": "" }, b.h1 || "Authorize with your wallet."),
+    h("span.label.rise.stepno", { "data-answer": "" }, tr("Step 3 of 3")),
+    h("h1.display.rise.d1.mt14", { "data-answer": "" }, b.h1 || tr("Authorize with your wallet.")),
     // More keys than the one it authorizes: said in the lede, which the
     // first screen has room for (rc.10).
-    h("p.lede.rise.d2.mb24", { "data-answer": "" }, b.lede || (spare.length ? `Your wallet signs for key ${keyCode(S.status.keys[0].key.pubkey)} only. ${O.This} holds ${spare.length + 1} keys.` : "Your wallet signs one message. It costs no gas and moves nothing.")),
+    h("p.lede.rise.d2.mb24", { "data-answer": "" }, b.lede || (spare.length ? tr`Your wallet signs for key ${keyCode(S.status.keys[0].key.pubkey)} only. ${O.This} holds ${spare.length + 1} keys.` : tr("Your wallet signs one message. It costs no gas and moves nothing."))),
     b.main), h("aside.side.rise.d3", b.side))));
-  return { top: { setup: 2 }, main, foot: { setup: true }, title: "Authorize" };
+  return { top: { setup: 2 }, main, foot: { setup: true }, title: tr("Authorize") };
 }
 
 // ---------------------------------------------------------------- the peak
@@ -944,16 +941,16 @@ export function peakNext(S, P, O, o = {}) {
   if (P.later) {
     // A node that holds the history has nothing to catch up.
     // "You don't need" once (twice in one row).
-    items.push([now, sig > st.today + 1 ? "Until then" : nowWord, own ? "You don't need to do anything" : `${O.This} fetches the history`, own ? `${O.This} signs by itself, even with this page closed.` : "It gets the history from other validators, then checks it itself, even with this page closed."]);
+    items.push([now, sig > st.today + 1 ? tr("Until then") : nowWord, own ? tr("You don't need to do anything") : tr`${O.This} fetches the history`, own ? tr`${O.This} signs by itself, even with this page closed.` : tr("It gets the history from other validators, then checks it itself, even with this page closed.")]);
     items.push([sigAt, sigWhen, "Its first signature", sigWhy]);
-    items.push([certAt(sig), when(certAt(sig)), "Its first certificate", "The network's record of who signed."]);
+    items.push([certAt(sig), when(certAt(sig)), tr("Its first certificate"), tr("The network's record of who signed.")]);
   } else {
     const d1 = P.day1 != null ? P.day1 : P.from;
     const rd = relDay(d1, now);
-    items.push([now, nowWord, "You don't need to do anything", `${O.This} carries on even with this page closed. The network's first day is ${rd === "today" || rd === "tomorrow" ? `${rd}, ${dayDate(d1)}` : dayDate(d1)}.`]);
+    items.push([now, nowWord, tr("You don't need to do anything"), tr`${O.This} carries on even with this page closed. The network's first day is ${rd === "today" || rd === "tomorrow" ? `${rd}, ${dayDate(d1)}` : dayDate(d1)}.`]);
     // A title that fits its column ("The network's first /
     // certificate" wrapped).
-    items.push([certAt(d1), when(certAt(d1)), "First certificate", own && sig <= d1 ? "It is the network's first certificate, and your signature is in it." : `The first validators make it. Then ${O.this} checks the history itself.`]);
+    items.push([certAt(d1), when(certAt(d1)), tr("First certificate"), own && sig <= d1 ? tr("It is the network's first certificate, and your signature is in it.") : tr`The first validators make it. Then ${O.this} checks the history itself.`]);
     items.push([sigAt, sigWhen, "Its first signature", sigWhy]);
   }
   return items.filter((x) => !(o.calm && x[0] === now)).sort((a, b) => a[0] - b[0]).map((x) => x.slice(1));
@@ -992,14 +989,14 @@ export function foundingLine(S, P, O, pct) {
     // keeps its 70 words (docs/ui-words.md, peakwords26).
     const sofar = pct ? ` So far ${pct} of their TDH has signed today.` : "";
     const grows = next > acc && !sofar && P.from === st.today + 1 && P.ready ? ` Yours is one of ${plural(next, "identity", "identities")} known here for ${dayDate(P.from)}.` : "";
-    return hasWeights(S) && acc > 1 ? `${plural(acc, "identity", "identities")} known here signed in the past week.${sofar}${grows}` : null;
+    return hasWeights(S) && acc > 1 ? tr`${plural(acc, "identity", "identities")} known here signed in the past week.${sofar}${grows}` : null;
   }
-  if (sc.accounts) return `Your identity is one of the first ${plural(sc.accounts, "identity", "identities")} to authorize a key for the network's first day.`;
+  if (sc.accounts) return tr`Your identity is one of the first ${plural(sc.accounts, "identity", "identities")} to authorize a key for the network's first day.`;
   // Before weights the node counts every key sent to it, from any wallet:
   // "so far", never "the first N authorized". Computers,
   // set up, as Welcome says it ("sent an authorization"
   // meant nothing yet).
-  if (sc.keys) return `So far ${sc.keys} computers, yours among them, are set up for the network's first day.`;
+  if (sc.keys) return tr`So far ${sc.keys} computers, yours among them, are set up for the network's first day.`;
   return null;
 }
 
@@ -1010,7 +1007,7 @@ export function sendingLine(S, O) {
   if (st.net.peers || (grant && grant.seen_by)) return null;
   // Calm, and how it goes ("sent as soon as" left the best
   // moment in doubt).
-  return `Your authorization goes out by itself once ${O.this} connects, usually within minutes.`;
+  return tr`Your authorization goes out by itself once ${O.this} connects, usually within minutes.`;
 }
 
 // The step a machine waits on, said as a sentence ("Next:
@@ -1019,15 +1016,15 @@ export function sendingLine(S, O) {
 const whenWords = (r) => (/^(today|tomorrow|\d+%|\d+ of \d+)$/i.test(String(r || "")) || /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun) /.test(String(r || "")) ? r : "");
 export function stepLine(x, O) {
   const when = whenWords(x.right);
-  if (x.id === "peers") return x.working ? "Connecting privately. It usually takes a few minutes." : `${O.This} is looking for other validators.`;
-  if (x.id === "eth") return `${O.This} is checking Ethereum.`;
+  if (x.id === "peers") return x.working ? tr("Connecting privately. It usually takes a few minutes.") : tr`${O.This} is looking for other validators.`;
+  if (x.id === "eth") return tr`${O.This} is checking Ethereum.`;
   if (x.id === "found") {
-    if (x.state === "now") return `${O.This} is asking other validators for the network's history.`;
+    if (x.state === "now") return tr`${O.This} is asking other validators for the network's history.`;
     // readiness: "It comes once day one's result is final, tomorrow at ..."
-    return /^It comes once /.test(x.detail || "") ? x.detail.replace(/^It comes/, "The network's history comes") : `The network's history comes next${when ? `, ${when}` : ""}.`;
+    return /^It comes once /.test(x.detail || "") ? x.detail.replace(/^It comes/, "The network's history comes") : tr`The network's history comes next${when ? `, ${when}` : ""}.`;
   }
-  if (x.id === "download") return x.pct != null ? `${O.This} has downloaded ${x.pct}% of the history.` : `${O.This} is downloading the history.`;
-  if (x.id === "rebuild") return x.blocksShort || x.blocks || (x.state === "now" && x.detail) || (/Ethereum/.test(x.title) ? `${O.This} is checking the history against Ethereum.` : `${O.This} is checking the history.`);
+  if (x.id === "download") return x.pct != null ? tr`${O.This} has downloaded ${x.pct}% of the history.` : tr`${O.This} is downloading the history.`;
+  if (x.id === "rebuild") return x.blocksShort || x.blocks || (x.state === "now" && x.detail) || (/Ethereum/.test(x.title) ? tr`${O.This} is checking the history against Ethereum.` : tr`${O.This} is checking the history.`);
   return `${x.title}${when ? `, ${when}` : ""}.`;
 }
 
@@ -1039,10 +1036,10 @@ export function stepLine(x, O) {
 // one stays on Today's no-peers state; here, where to look first.
 function blockLine(S, R, O) {
   const link = (href, words) => h("a", { href, "data-nav": "" }, words);
-  if (R.blocker === "tor") return h("p.cap.mt8", "Tor is blocked on this network. Add bridges in ", link("/settings#privacy", "Settings › Privacy"), ".");
-  if (R.blocker === "nopeers") return h("p.cap.mt8", "If it finds none in an hour, check that Tor shows Connected in ", link("/settings#privacy", "Settings › Privacy"), ".");
-  if (R.blocker === "onepeer") return h("p.cap.mt8", `${O.This} needs a second validator and keeps looking by itself. `, link("/", "Today"), " shows how to add one.");
-  if (R.blocker === "ethereum") return h("p.cap.mt8", `No Ethereum server answers. ${O.This} keeps trying others.`);
+  if (R.blocker === "tor") return h("p.cap.mt8", tr("Tor is blocked on this network. Add bridges in "), link("/settings#privacy", tr("Settings › Privacy")), ".");
+  if (R.blocker === "nopeers") return h("p.cap.mt8", tr("If it finds none in an hour, check that Tor shows Connected in "), link("/settings#privacy", tr("Settings › Privacy")), ".");
+  if (R.blocker === "onepeer") return h("p.cap.mt8", tr`${O.This} needs a second validator and keeps looking by itself. `, link("/", tr("Today")), tr(" shows how to add one."));
+  if (R.blocker === "ethereum") return h("p.cap.mt8", tr`No Ethereum server answers. ${O.This} keeps trying others.`);
   return null;
 }
 
@@ -1055,12 +1052,12 @@ function blockLine(S, R, O) {
 // That the rest happens by itself is the action slot's (peak).
 export function peakReady(S, R, O) {
   const nx = R.steps.find((x) => !x.optional && x.state !== "done" && !(x.id === "auth" && x.authorized)) || null;
-  return h("div.card.tight.readycard.peakready", { role: "group", "aria-label": "Getting ready to sign" },
+  return h("div.card.tight.readycard.peakready", { role: "group", "aria-label": tr("Getting ready to sign") },
     // The steps counted in words, and one bar, the step in progress's own
     // measure (rc.6: a bar for the whole beside the step's read as
     // a contradiction).
     // The count is the card's name, as on Today (rc.8: over 120 words).
-    h("div.spread", h("span.label", `${R.done} of ${R.total} steps done`)),
+    h("div.spread", h("span.label", tr`${R.done} of ${R.total} steps done`)),
     // B145: when the step last moved (a restart is said on Today).
     nx ? h("p.small.mt12", stepLine(nx, O), nx.state === "now" && nx.fresh ? ` ${nx.fresh}` : null, nx.state === "now" && nx.pct != null ? bar(nx.pct, "mt8") : nx.state === "now" && nx.working ? working("mt8") : null) : null,
     // Every step is on Today, where Go to Today leads (docs/ui-words.md:
@@ -1136,10 +1133,10 @@ export function peak(S, A) {
   // (rc.5: "Nothing to do" and a first signature's day while paused).
   const step = holderStep(S);
   const paused = step === "paused";
-  const lede = paused ? `Signing is paused. ${O.This} signs nothing until you resume.`
+  const lede = paused ? tr`Signing is paused. ${O.This} signs nothing until you resume.`
     // The headline says from when (B133), so the lede doesn't again.
-    : later ? (R.ready ? `${O.This}'s key signs your identity's daily TDH result.` : firstSignLine(S, O, { noWhy: true }))
-      : P.sig <= d1 ? (R.ready ? `From day one, ${O.this}'s key signs your identity's daily TDH result.` : `${O.This}'s key can sign from day one, once it has finished getting ready.`)
+    : later ? (R.ready ? tr`${O.This}'s key signs your identity's daily TDH result.` : firstSignLine(S, O, { noWhy: true }))
+      : P.sig <= d1 ? (R.ready ? tr`From day one, ${O.this}'s key signs your identity's daily TDH result.` : tr`${O.This}'s key can sign from day one, once it has finished getting ready.`)
         : firstSignLine(S, O, { noWhy: true });
   // Why that day: its How?, under the lede (B100).
   const why = paused ? null : firstSignWhy(S);
@@ -1149,11 +1146,11 @@ export function peak(S, A) {
   // behind a How? where the ring reports few.
   const dayOne = !later && pm.day === d1;
   const dayOneEmpty = dayOne && pm.mode === "connecting" && !pm.reason && !pm.heard;
-  const cap = dayOneEmpty ? "This circle fills as validators sign." : peakCaption(pm, O);
+  const cap = dayOneEmpty ? tr("This circle fills as validators sign.") : peakCaption(pm, O);
   // The caption and its How? in one block, on one alignment
   // (rc.6), saying which day it is while this machine catches up (B91).
   const figBox = h("div.fig", { id: "peakfig" }, peakFigure(S, t), meterYou(O, pm),
-    ringCaption(S, pm, O, { cap, lead: later ? null : h("b", `Day one, ${dayDate(d1)}.`), how: howBox(agreedHow(dayOne && dayOneRule(S, pm.day)), "certificate", "weight", "What agreed means"), cls: ".peakcap" }), fewHow(pm));
+    ringCaption(S, pm, O, { cap, lead: later ? null : h("b", tr`Day one, ${dayDate(d1)}.`), how: howBox(agreedHow(dayOne && dayOneRule(S, pm.day)), "certificate", "weight", tr("What agreed means")), cls: ".peakcap" }), fewHow(pm));
   // The action slot (docs/ui-words.md): where Continue goes, and that nothing is needed, unless a step needs the holder
   // (blockLine). Being offline is never a fault (2026-11-01), said
   // here, where the "When it's off" card stood alone under the page, and no word of rewards to come.
@@ -1168,12 +1165,12 @@ export function peak(S, A) {
   // A network that wants a browser sign-in: only the holder can do it.
   const signIn = torUse(st) === "PORTAL";
   const needs = R.blocker === "tor" || R.blocker === "onepeer" || signIn || (!!step && !paused);
-  const act = paused ? h("div", { "data-answer": "" }, h("div.btns", resumeButton(A), btn("Go to Today", { href: "/", cls: "btn-quiet" })))
-    : h("div", { "data-answer": "" }, h("div.btns", btn("Go to Today", { href: "/", arrow: true })),
+  const act = paused ? h("div", { "data-answer": "" }, h("div.btns", resumeButton(A), btn(tr("Go to Today"), { href: "/", cls: "btn-quiet" })))
+    : h("div", { "data-answer": "" }, h("div.btns", btn(tr("Go to Today"), { href: "/", arrow: true })),
       // While it gets ready, the card above says what it does by itself
       // (rc.8: over 120 words at 1440).
-      signIn ? h("p.small.mt8", "This network wants a browser sign-in first. Open any web page in a browser to sign in.") : null,
-      needs ? null : nothingToDo(`If ${O.this} is off, it carries on when it's on again.${R.ready ? " Being offline is never a fault." : ""}`));
+      signIn ? h("p.small.mt8", tr("This network wants a browser sign-in first. Open any web page in a browser to sign in.")) : null,
+      needs ? null : nothingToDo(tr`If ${O.this} is off, it carries on when it's on again.${R.ready ? tr(" Being offline is never a fault.") : ""}`));
   const main = h("main#main", { tabindex: "-1" }, h("div.peak", h("div.in",
     figBox,
     h("div", { class: `ptext${txt}`, id: "peaktext" },
@@ -1181,11 +1178,11 @@ export function peak(S, A) {
       // it, the mark alone (no second date).
       // By its relation to today where it is today or yesterday (B91: three
       // dates on one screen with nothing to relate them).
-      h("div.eyebrow", { "data-answer": "" }, h("span.mark.ok", icon("checkc"), "Authorized"), at ? h("span.cap", whenRel(at, S.now())) : null),
+      h("div.eyebrow", { "data-answer": "" }, h("span.mark.ok", icon("checkc"), tr("Authorized")), at ? h("span.cap", whenRel(at, S.now())) : null),
       // A key that counts from a later day says from when, as Today and
       // This computer's "Watcher until" do (testers: "it showed me as a
       // validator before and now has changed").
-      h("h1.display-xl", { "data-answer": "" }, later && !paused ? `You're a validator from ${rel}.` : "You're a validator."),
+      h("h1.display-xl", { "data-answer": "" }, later && !paused ? tr`You're a validator from ${rel}.` : tr("You're a validator.")),
       line ? h("p.founding", { "data-answer": "" }, line) : null,
       h("p.lede", { "data-answer": "" }, lede),
       // Why that day sits with the first signature below (14 Nov:
@@ -1194,31 +1191,31 @@ export function peak(S, A) {
       act,
       // The first signature's "if it's asleep then" behind a How? (lean:
       // the action slot says it carries on).
-      paused ? null : R.ready ? h("div.next3", next.map(([w, a, b]) => h("div", h("div.when", w), h("div.what", a), a === "Its first signature" ? h("div.why.howrow", why, howBox(b, "day", "signing", O.rack ? "If it's off then" : "If it's asleep then")) : h("div.why", /certificate/.test(a) ? howBox(b, "glossary", "certificate", "What that is") : b)))) : peakReady(S, R, O),
+      paused ? null : R.ready ? h("div.next3", next.map(([w, a, b]) => h("div", h("div.when", w), h("div.what", tr(a)), a === "Its first signature" ? h("div.why.howrow", why, howBox(b, "day", "signing", O.rack ? tr("If it's off then") : tr("If it's asleep then"))) : h("div.why", /certificate/.test(a) ? howBox(b, "glossary", "certificate", tr("What that is")) : b)))) : peakReady(S, R, O),
       quiet ? h("p.cap.mt16.quietline", icon("globe", "g dim"), ` ${quiet}`) : null)),
     // Full width under both columns, so neither leaves a void.
     h("div.peakmore",
       // Its name alone (docs/ui-words.md: 120 words on the first screen);
       // the number, key and cost are inside.
-      h("details.receipt", h("summary", h("span", "What your wallet signed")),
+      h("details.receipt", h("summary", h("span", tr("What your wallet signed"))),
         h("dl",
-          h("dt", "Authorization"), h("dd", `#${version}, signed with no gas`),
-          h("dt", "It allows"), h("dd", "signing daily TDH results for this identity only"),
+          h("dt", tr("Authorization")), h("dd", `#${version}, signed with no gas`),
+          h("dt", tr("It allows")), h("dd", tr("signing daily TDH results for this identity only")),
           // A share, never "weight" (it sounded like an
           // investment).
-          h("dt", "Keys"), h("dd", me ? `${kc} (${O.device}), ${grant && grant.keys.length > 1 ? "with your other computers' keys" : "with your identity's whole share (100%)"}` : "–"),
+          h("dt", tr("Keys")), h("dd", me ? `${kc} (${O.device}), ${grant && grant.keys.length > 1 ? "with your other computers' keys" : "with your identity's whole share (100%)"}` : "–"),
           // The day it is valid from, kept in the authorization's own
           // detail (on the page it read as a second date
           // beside the first signature's). The day can only come earlier
           // (standing.rs), in the words the ready card's step uses.
-          h("dt", "Valid from"), h("dd", from != null ? fromSentence(S, from, O) : "–"),
-          account ? [h("dt", "Identity"), h("dd", `${short(account)}${acct ? ` · ${acct.wallets.length} wallet${acct.wallets.length === 1 ? "" : "s"}` : ""}`)] : null,
-          h("dt", "Sent"), h("dd", sentWords(peers, O)),
+          h("dt", tr("Valid from")), h("dd", from != null ? fromSentence(S, from, O) : "–"),
+          account ? [h("dt", tr("Identity")), h("dd", `${short(account)}${acct ? ` · ${acct.wallets.length} wallet${acct.wallets.length === 1 ? "" : "s"}` : ""}`)] : null,
+          h("dt", tr("Sent")), h("dd", sentWords(peers, O)),
           // The key by its code, as the key step showed it ("public part" was jargon to the artist).
-          h("dt", "Contains"), h("dd", `Your wallet address, this key's code (it ends ${kc}) and its share. It doesn't contain your internet address or where you are.`))))));
+          h("dt", tr("Contains")), h("dd", tr`Your wallet address, this key's code (it ends ${kc}) and its share. It doesn't contain your internet address or where you are.`))))));
   // The bar's pill says what just happened ("Getting
   // ready" beside "You're a validator."); the card under the lede says
   // what it is getting ready for.
   // The bar's own "Authorized" pill (app.js PILL.authorized).
-  return { top: { plain: true, status: "authorized" }, main, foot: false, title: "You're a validator", motion: t == null ? "peak" : null };
+  return { top: { plain: true, status: "authorized" }, main, foot: false, title: tr("You're a validator"), motion: t == null ? "peak" : null };
 }
