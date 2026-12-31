@@ -33,6 +33,10 @@ Under [Rule Set 19](rule-19.md#whose-votes-count), the testnet can also accept t
 
 Your wallet address, public validator keys, shares and signing record are public. Daily reports identify the Ethereum server or software your validator uses. By default, they also show your continent and whether you run the validator at home or in a data center. In a data center, **Show my country** is also on by default.
 
+If the validator computer is physically in space, choose **Space** under **Settings** → **Your country**. On Earth, choose your country even if you use satellite internet. Choosing Space turns off **Show my country**. Turn it on to share Space in daily reports. The validator never detects Space from your internet address.
+
+In the configuration file, the choice is `country = "SPACE"` under `[location]`. Reports use XS, a user-assigned code with no continent, state or metro area. ISO has not assigned a country to XS. Earlier versions may show XS or no location. Remove the Space setting before returning to an older version.
+
 In **Settings**, check **Daily reports show now**. Turn off **Show my location** to omit your continent and the type of location. If the app says the change applies at the next start, the current report settings remain in effect until then.
 
 ### Sign the authorization

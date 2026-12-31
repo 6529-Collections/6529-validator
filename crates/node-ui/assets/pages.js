@@ -232,7 +232,7 @@ export function keyPlace(p) {
 // at directly ("Frankfurt (europe-west3) · data center · Google",
 // AccountKeyView.link_place), else its newest report's place; null
 // without either.
-export const accountKeyPlace = (a) => (a && (a.link_place || keyPlace(a.place))) || null;
+export const accountKeyPlace = (a) => a?.place?.country === "XS" ? keyPlace(a.place) : (a && (a.link_place || keyPlace(a.place))) || null;
 // A key's first signed day, said as the node is sure of it
 // (KeyView.first_signed_sure, the Network page's rule: rc.26, audit row 3,
 // a node installed on Friday said "Signing since Fri" of a key signing for
@@ -1826,7 +1826,7 @@ export const OUTSIDE_TITLE = "Let it find my country";
 // published_infrastructure, country). A data center's provider is never in
 // a report (messages.rs has no field for it), so it isn't here.
 export function reportPlace({ continent, kind, country, tier1, dc }) {
-  if (dc && country) return [country, ...(tier1 ? [kind] : [])].join(" · ");
+  if ((dc || country === "Space") && country) return [country, ...(tier1 ? [kind] : [])].join(" · ");
   const parts = tier1 ? (continent ? [continent, kind] : [`${kind.charAt(0).toUpperCase()}${kind.slice(1)}`, "no continent"]) : [];
   if (country) parts.push(country);
   return parts.length ? parts.join(" · ") : "No location";
@@ -1914,7 +1914,7 @@ export function locationRows(S, A, O, { row, sw, can, act }) {
     } else if (r) { delete pend.publish_continent; delete pend.publish_country; }
     A.rerender();
   }, !can("publish_continent"), tr("Show my location"));
-  rows.push(row(tr("Show my location"), locationWords(locOn, { continent: !!next || !!L.continent, country: countryOn }, O), locSwitch, "locrow"));
+  rows.push(row(tr("Show my location"), locOn && next?.code === "SPACE" ? tr("Reports share the kind of place without a continent.") : locationWords(locOn, { continent: !!next || !!L.continent, country: countryOn }, O), locSwitch, "locrow"));
 
   // 2. Your country: what the continent is read from. Why it isn't set,
   // only while it isn't.
@@ -1922,7 +1922,7 @@ export function locationRows(S, A, O, { row, sw, can, act }) {
   const countryVal = !known && L.continent ? h("span.valnow", tr("Hidden on this page"))
     : [h(next ? "span.valnow" : "span.valnow.dim", next ? next.name : tr("Not set")),
       editable && !S.countryEdit ? act(next ? tr("Change") : tr("Pick your country"), open) : editable ? null : h("span.cap", tr("Not in this version"))];
-  rows.push(row(tr("Your country"), why, countryVal, "countryrow"));
+  rows.push(row(tr("Your country"), next?.code === "SPACE" ? tr("Only for a validator running in space. On Earth, use your country even with satellite internet.") : why, countryVal, "countryrow"));
   if (S.countryEdit && editable) rows.push(countryPicker(S, A, O, { pend, current: next }));
 
   // The outside lookup only where its address is no secret: Tor off, as
@@ -1943,6 +1943,7 @@ export function locationRows(S, A, O, { row, sw, can, act }) {
   // location is on, or while it is on by itself.
   if ((next || (!known && L.continent)) && (locOn || countryOn)) {
     const words = !known ? tr("When on, daily reports name your country too.")
+      : next.code === "SPACE" ? tr("When on, daily reports name Space.")
       : L.dc ? (showOn ? tr("On by default here, since a data center's address is public.") : tr`When on, daily reports name ${next.name} too, as a data center's do by default.`)
         : tr`When on, daily reports name ${next.name} too.`;
     rows.push(row(tr("Show my country"), words, sw("publish_country", !!cfg.publish_country, "Show my country")));
@@ -1968,14 +1969,14 @@ export function locationRows(S, A, O, { row, sw, can, act }) {
 // country and no guess from the time zone (rc.5: "don't make Greece
 // the guess"; the zone said Asia for Athens, as in B2).
 function countryPicker(S, A, O, { pend, current }) {
-  const input = h("input#countryq.input", { type: "search", autocomplete: "off", spellcheck: "false", "aria-label": tr("Search for your country"), placeholder: tr("Start typing your country") });
+  const input = h("input#countryq.input", { type: "search", autocomplete: "off", spellcheck: "false", "aria-label": tr("Search for your country"), placeholder: tr("Type a country or Space") });
   input.value = S.countryQ || "";
   const list = h("ul.list.tight.picklist.mt12", { id: "countrylist", "aria-label": tr("Countries"), "aria-live": "polite" });
   const close = () => { S.countryEdit = false; S.countryStray = false; S.countryQ = ""; A.rerender(); };
   const write = async (code) => {
     const cmd = { command: "configure", country: code };
     // Shown off while there was no country: picked, it stays off.
-    if (code && S.countryStray) cmd.publish_country = false;
+    if (code === "SPACE" || (code && S.countryStray)) cmd.publish_country = false;
     const r = await A.control(cmd, null);
     if (!r) { close(); return; }
     // Taken at once (api.rs Configure): nothing waits. A node that takes
@@ -2000,7 +2001,7 @@ function countryPicker(S, A, O, { pend, current }) {
   };
   // The whole row is the button: one tap on a phone, no column of buttons.
   const item = (c) => h("li", h("button.pick", { type: "button", "aria-label": tr`Choose ${c.name}`, onclick: () => write(c.code) },
-    icon("globe", "g dim"), h("span.pickwho", h("b", c.name), h("span.cap", `${CONTINENT_NAME[c.continent]} · ${c.code}`)), h("span.pickgo", tr("Choose"))));
+    icon("globe", "g dim"), h("span.pickwho", h("b", c.name), h("span.cap", c.code === "SPACE" ? tr("Only if the validator itself is in space") : `${CONTINENT_NAME[c.continent]} · ${c.code}`)), h("span.pickgo", tr("Choose"))));
   const fill = () => {
     S.countryQ = input.value;
     clear(list);

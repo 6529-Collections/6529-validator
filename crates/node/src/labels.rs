@@ -139,7 +139,7 @@ impl Default for Labels {
 /// holder set it, else on in a data center, whose address is public, and
 /// off anywhere else (owner, 2026-11-02, D159).
 pub fn publishes_country(loc: &LocationSection, data_center: bool) -> bool {
-    loc.publish_country.unwrap_or(data_center)
+    loc.publish_country.unwrap_or(data_center && loc.country.as_deref() != Some("SPACE"))
 }
 
 /// What [`detect`] found on this machine, from the IP data: the country and
@@ -180,7 +180,13 @@ impl Labels {
         detected_state: Option<&str>,
     ) -> Labels {
         let from = if loc.country.is_some() { CountryFrom::Configured } else { CountryFrom::Detected };
-        let country_s = loc.country.as_deref().or(detected_country).map(|s| s.trim().to_ascii_uppercase());
+        // Never infer Space from IP data or a legacy, manually entered XS.
+        let space = loc.country.as_deref() == Some("SPACE");
+        let country_s = if space {
+            Some("XS".to_string())
+        } else {
+            loc.country.as_deref().or(detected_country).map(|s| s.trim().to_ascii_uppercase()).filter(|c| c != "XS")
+        };
         let state_s = loc.state.as_deref().or(detected_state).map(|s| s.trim().to_ascii_uppercase());
         let continent = country_s.as_deref().and_then(continent_of);
         let country = country_s.as_deref().and_then(Country::new);
@@ -203,6 +209,13 @@ impl Labels {
             not_found: None,
             detected: None,
         };
+        // A subdivision or metro must never supply XS on its own.
+        if space || out.state.as_ref().is_some_and(|s| s.country().as_str() == "XS") {
+            out.state = None;
+        }
+        if space || out.metro.as_ref().is_some_and(|m| m.country().as_str() == "XS") {
+            out.metro = None;
+        }
         // One country across the published fields (protocol's
         // `location_country`); the configured country wins.
         let named = country.map(|c| c.as_bytes());
@@ -563,6 +576,29 @@ pub fn detect(dirs: &[std::path::PathBuf], discovery: &geo::Discovery) -> Result
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn space_requires_a_choice_and_permission_to_publish() {
+        let found = Detected { country: Some("US".into()), hosting: Some("Cloud".into()), ..Detected::default() };
+        let mut loc = LocationSection {
+            country: Some("SPACE".into()),
+            state: Some("US-CA".into()),
+            publish_state: true,
+            ..LocationSection::default()
+        };
+        let private = Labels::detected(&loc, "rack", &found);
+        assert_eq!(private.view().country.as_deref(), Some("XS"));
+        assert!(private.country.is_none());
+        loc.publish_country = Some(true);
+        let public = private.relabel(&loc, "rack");
+        assert_eq!(public.country.unwrap().as_str(), "XS");
+        assert!(public.published_continent().is_none() && public.state.is_none() && public.metro.is_none());
+        loc.country = None;
+        assert_eq!(public.relabel(&loc, "rack").country.unwrap().as_str(), "US");
+        assert!(Labels::new(&loc, "home", Some("XS"), None).known.is_none());
+        loc.country = Some("XS".into());
+        assert!(Labels::new(&loc, "home", None, None).known.is_none());
+    }
 
     /// Owner, rc.5, at home in Athens with Tor on: Settings said "It has no
     /// continent until you pick your country" and gave no reason. The view

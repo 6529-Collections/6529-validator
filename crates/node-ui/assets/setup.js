@@ -40,13 +40,14 @@ export function publicLabel(st) {
   if (!l) return null;
   const kind = l.infrastructure === "rack" ? "data center" : l.infrastructure || (st.mode === "rack" ? "data center" : "home");
   const continent = l.continent ? CONTINENT_NAME[l.continent] || l.continent : null;
-  const country = l.country ? countryOf(l.country) : null;
+  const detectedSpace = l.country === "XS" && l.country_source !== "CONFIGURED";
+  const country = l.country && !detectedSpace ? countryOf(l.country) : null;
   const shown = !!(l.country_published && l.country);
   const tier1 = l.continent_published !== false;
   const hosting = l.hosting || null;
   const provider = hosting && !/^other hosting$/i.test(hosting) ? hosting : null;
   const dc = kind === "data center" && !!hosting;
-  const text = labelWords({ continent, kind, country: shown ? (country ? country.name : l.country) : null, tier1, provider, dc });
+  const text = country?.code === "SPACE" && !shown && tier1 ? kind : labelWords({ continent, kind, country: shown ? (country ? country.name : l.country) : null, tier1, provider, dc });
   return { text, continent, kind, country, code: l.country || null, detected: l.country_source === "DETECTED", shown, hosting, ipData: !!l.ip_data, tier1, provider, dc, notFound: l.not_found || null };
 }
 
@@ -55,6 +56,7 @@ export function publicLabel(st) {
 // a data center, the country first, then the kind and the provider.
 export const NO_PLACE = "Nothing about where it is";
 export function labelWords({ continent, kind, country, tier1 = true, provider = null, dc = false }) {
+  if (country === "Space") return tier1 ? `Space · ${kind}` : "Space";
   const parts = dc && country ? [country, ...(tier1 ? [kind, ...(provider ? [provider] : [])] : [])]
     : [...(tier1 ? (continent ? [continent, kind] : [`${kind} (no continent yet)`]) : []), ...(country ? [country] : [])];
   return parts.length ? parts.join(" · ") : NO_PLACE;
@@ -323,7 +325,8 @@ export function welcome(S, A) {
   // messages.rs location_country).
   const kindQ = label ? `“${label.kind}”` : "";
   const finer = !!(st.location && (st.location.state || st.location.metro));
-  const labelHow = !label ? null : !label.tier1 ? tr`Show my location is off in Settings, so daily reports leave out your continent and ${kindQ}. They never show your address.` : label.hosting ? hostingWords(O, label)
+  const space = label?.country?.code === "SPACE";
+  const labelHow = !label ? null : space ? tr("Daily reports name Space only when Show my country is on in Settings. They leave out the continent.") : !label.tier1 ? tr`Show my location is off in Settings, so daily reports leave out your continent and ${kindQ}. They never show your address.` : label.hosting ? hostingWords(O, label)
     : label.shown ? tr`Daily reports show your continent, ${kindQ} and your country, because you turned that on in Settings. They never show your address.`
       : finer ? tr`Daily reports show your continent, ${kindQ} and the area you chose to publish in Settings, which names your country. They never show your address.`
         : tr`Daily reports show only your continent and ${kindQ}, never your country or address, so anyone can see how spread out validators are.`;
@@ -354,7 +357,7 @@ export function welcome(S, A) {
       // A data center's label, with its provider, is the row's line, so the
       // title keeps one line (D159).
       : label.dc && label.shown ? ["globe", "In daily reports", null, label.text, labelHow, ["privacy", "location"]]
-      : label.continent || !label.tier1 ? ["globe", "In daily reports", h("span.st", label.text), null, labelHow, ["privacy", "location"]]
+      : space || label.continent || !label.tier1 ? ["globe", "In daily reports", h("span.st", label.text), null, labelHow, ["privacy", "location"]]
         : ["globe", "In daily reports", h("span.st", label.kind), [tr("Its country wasn't found. "), h("a", { href: "/settings#location", "data-nav": "" }, tr("Pick your country")), "."],
           tr`Daily reports show only ${kindQ} until ${O.this} knows your country, then your continent too. Your country stays on ${O.this} unless you turn on showing it.`, ["privacy", "location"]],
   ].filter(Boolean);

@@ -744,7 +744,7 @@ pub struct LocationSection {
     /// (the IP never leaves the machine). Default on.
     #[serde(default)]
     pub detect: Option<bool>,
-    /// A correction of the detected country (ISO 3166-1 alpha-2).
+    /// An ISO 3166-1 alpha-2 country, or SPACE for hardware in space.
     #[serde(default)]
     pub country: Option<String>,
     /// A correction of the detected state (ISO 3166-2, D127 countries).
@@ -1893,8 +1893,8 @@ impl Config {
             errs.push(format!("location.infrastructure: one of {}", INFRASTRUCTURE.join(", ")));
         }
         if let Some(c) = &self.location.country {
-            if protocol::messages::Country::new(c).is_none() {
-                errs.push(format!("location.country {c:?}: an ISO 3166-1 alpha-2 code"));
+            if c != "SPACE" && protocol::messages::Country::new(c).is_none() {
+                errs.push(format!("location.country {c:?}: an ISO 3166-1 alpha-2 code or SPACE"));
             }
         }
         if self.dual_run.python && self.dual_run.reference_dir.is_none() {

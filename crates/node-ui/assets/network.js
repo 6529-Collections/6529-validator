@@ -579,8 +579,9 @@ export function placeOf(r) {
 // address of a machine it reaches directly at a hosting provider, to the
 // region ("Frankfurt (europe-west3) · data center · Google": B78,
 // MemberMachine.place, which no report carries), else what its report
-// declares.
-export const whereOf = (k) => k.place || placeOf(k.report);
+// declares. A ground gateway cannot locate an orbital computer.
+const addressPlace = (k) => k.report?.country === "XS" ? null : k.place;
+export const whereOf = (k) => addressPlace(k) || placeOf(k.report);
 
 // The time of a signature, short, in UTC or, with Show this computer's
 // time on, the holder's time zone (the caption says which once, under the
@@ -871,7 +872,7 @@ function details(S, O, mem, k) {
     row(tr("Signing since"), sinceOf(k), ".mdsince"),
     row(tr("Last signed"), lastSignedOf(k)),
     // Where it runs, and who says so (B78: worked out here, or declared).
-    row(tr("Where"), said(k.place ? `${k.place}, from its address as ${O.this} sees it` : placeOf(r) ? `${placeOf(r)}, as its report says` : null)),
+    row(tr("Where"), said(addressPlace(k) ? `${k.place}, from its address as ${O.this} sees it` : placeOf(r) ? `${placeOf(r)}, as its report says` : null)),
     row(tr("Connection"), k.own ? tr`This is ${O.this}` : k.chain_only ? tr("Not known here") : k.link ? tr`Connected to ${O.this}, ${k.link === "TOR" ? "through Tor" : k.link === "DIRECT" ? "direct" : k.link === "RELAY" ? "through a relay" : "on your local network"}` : tr`Not connected to ${O.this}`),
     row(tr("Newest report"), r ? dayDate(r.cycle_day) : tr`None has reached ${O.this} yet`));
 }
@@ -1147,11 +1148,12 @@ function whereTheyRun(S, A, O, mem, o = {}) {
   const wrap = (body) => (o.fold ? h("details.card.foldcard.mt32.wherefold", { "data-key": "wherefold" }, h("summary", head), body) : h("section.section", head, body));
   if (!n) return wrap(h("div.card.mt12", h("p.small", tr`No validator's daily report has reached ${O.this} yet.`)));
   const kinds = new Map(), conts = new Map(), countries = new Map();
-  let noKind = 0, noCont = 0, inCountry = 0;
+  let noKind = 0, noCont = 0, inCountry = 0, inSpace = 0;
   for (const k of ks) {
     const r = k.report;
     const kind = r && KIND[r.infrastructure];
     if (kind) kinds.set(kind, (kinds.get(kind) || 0) + 1); else noKind++;
+    if (r?.country === "XS") { inSpace++; continue; }
     const c = r && continentName(r.continent);
     if (c) conts.set(c, (conts.get(c) || 0) + 1); else noCont++;
     const ct = r && r.country && countryName(r.country);
@@ -1161,7 +1163,7 @@ function whereTheyRun(S, A, O, mem, o = {}) {
   // Home and office first (the copy
   // rules: home and office validators before data centers).
   const kindRows = Object.values(KIND).filter((k) => kinds.get(k)).map((k) => [k, kinds.get(k)]).concat(noKind ? [["Not reported", noKind, true]] : []);
-  const contRows = order(conts).concat(noCont ? [["Not reported", noCont, true]] : []);
+  const contRows = order(conts).concat(inSpace ? [["Space", inSpace]] : []).concat(noCont ? [["Not reported", noCont, true]] : []);
   const named = order(countries);
   const homeLike = (kinds.get("Home") || 0) + (kinds.get("Office") || 0);
   const noneSaid = n === 1 ? "Its report doesn't say." : `None of the ${n} said which.`;
@@ -1176,7 +1178,7 @@ function whereTheyRun(S, A, O, mem, o = {}) {
   // caption said it again, 11 words over the page's 160).
   const body = [h("div.card.where3.mt12",
       col("Home, office or data center", homeLike ? `${homeLike} of ${n} run at home or in an office.` : kinds.size ? `None of the ${n} run at home or in an office.` : noneSaid, countRows(kindRows, n)),
-      col("Continent", conts.size ? tr`On ${plural(conts.size, "continent")}.` : noneSaid, countRows(contRows, n)),
+      col(inSpace ? "Continent or space" : "Continent", inSpace ? tr`In space: ${inSpace} of ${n}.` : conts.size ? tr`On ${plural(conts.size, "continent")}.` : noneSaid, countRows(contRows, n)),
       col("Country", !inCountry && n > 1 ? `None of the ${n} named a country.` : inCountry === n && n > 1 ? `All ${n} named a country.` : `${inCountry} of ${n} named a country.`,
         named.length ? countRows(shown, n, ".ccounts") : null,
         many ? h("button.linkbtn.showall", { type: "button", "aria-expanded": all ? "true" : "false", onclick: () => { S.countriesAll = !all; if (A) A.rerender(); } }, all ? tr`Show the first ${first}` : tr`Show all ${named.length} countries`) : null)),
@@ -1206,7 +1208,7 @@ function connWho(S, c, mem) {
     const own = (c.accounts || []).some((a) => mine.has(a.toLowerCase()));
     // Where it runs, when this node reaches it at a hosting provider's
     // address (B78: its machine's MemberMachine.place).
-    const place = machinesOf(mem).map((k) => (c.keys || []).includes(k.key_id) ? k.place : null).find(Boolean);
+    const place = machinesOf(mem).map((k) => (c.keys || []).includes(k.key_id) ? (k.report?.country === "XS" ? placeOf(k.report) : addressPlace(k)) : null).find(Boolean);
     return [h("b", tr("Validator")), h("span.sub", [own ? "Another computer of your identity" : `Identity ${(c.accounts || []).map((a) => short(a)).join(" and ")}`, place || null].filter(Boolean).join(" · "))];
   }
   // 6529's own by name (rc.8), as Who sent this computer the
