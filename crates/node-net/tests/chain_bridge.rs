@@ -155,6 +155,12 @@ fn side_config(name: &str, attached: bool, tweak: impl FnOnce(&mut HostConfig)) 
     side_caps(name, attached, Caps::default(), false, tweak)
 }
 
+/// A side whose host has no Kademlia, for a test that depends on who dialed
+/// whom: through it two sides can find each other at a third, and dial.
+fn side_no_kad(name: &str) -> Side {
+    side_config(name, true, |c| c.kademlia = false)
+}
+
 /// A side whose hosts carry a devnet's champion signing topic when
 /// `champion_keys`, as a genesis that names a committee turns it on.
 fn side_keys(name: &str, champion_keys: bool) -> Side {
@@ -445,7 +451,7 @@ fn transfer(n: u8) -> Vec<u8> {
 /// for Accept.)
 #[test]
 fn a_transfer_crosses_a_node_in_between() {
-    let (a, b, c) = (side("bridge-line-a"), side("bridge-line-b"), side("bridge-line-c"));
+    let (a, b, c) = (side_no_kad("bridge-line-a"), side_no_kad("bridge-line-b"), side_no_kad("bridge-line-c"));
     b.node.dial(&a.node);
     c.node.dial(&b.node);
     eventually("a line", || {
@@ -527,9 +533,12 @@ fn pass(
 #[test]
 fn a_transfer_whose_first_verdict_came_too_late_goes_on_later() {
     use chain_node::shell::run::AGAIN_MS;
-    let a = side("bridge-late-a");
-    let b = side_config("bridge-late-b", true, |c| c.duplicate_cache_time = Duration::from_millis(1_000));
-    let c = side("bridge-late-c");
+    let a = side_no_kad("bridge-late-a");
+    let b = side_config("bridge-late-b", true, |c| {
+        c.kademlia = false;
+        c.duplicate_cache_time = Duration::from_millis(1_000);
+    });
+    let c = side_no_kad("bridge-late-c");
     b.node.dial(&a.node);
     c.node.dial(&b.node);
     eventually("a line", || {
@@ -608,7 +617,7 @@ fn a_transfer_whose_first_verdict_came_too_late_goes_on_later() {
 /// them.)
 #[test]
 fn a_transfer_from_a_node_that_only_dials_out_starts_the_hold_through_a_dialed_peer() {
-    let (x, b, c) = (side("bridge-hold-x"), side("bridge-hold-b"), side("bridge-hold-c"));
+    let (x, b, c) = (side_no_kad("bridge-hold-x"), side_no_kad("bridge-hold-b"), side_no_kad("bridge-hold-c"));
     c.node.dial(&b.node);
     x.node.dial(&b.node);
     x.node.dial(&c.node);
