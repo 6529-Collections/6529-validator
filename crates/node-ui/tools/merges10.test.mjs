@@ -41,7 +41,8 @@ const NOW = 1797000000000;
 // this computer's clock, the test's time (the whole draft check reads Date.now)
 Date.now = () => NOW;
 const TX = "0x" + "7e".repeat(32);
-const settle = async () => { for (let i = 0; i < 12; i++) await new Promise((r) => setImmediate(r)); };
+// real time too, not only turns: the page drafts a fee on a timer
+const settle = async () => { for (let j = 0; j < 3; j++) { await new Promise((r) => setTimeout(r, 2)); for (let i = 0; i < 8; i++) await new Promise((r) => setImmediate(r)); } };
 
 // ---------------------------------------------------------------- the node's answers
 const SMALL = (t) => /^uint(8|16|32)$/.test(t);

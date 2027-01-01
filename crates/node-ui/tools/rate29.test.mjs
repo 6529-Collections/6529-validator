@@ -32,7 +32,8 @@ const T = "0x" + "b7e2".repeat(16);
 const NOW = 1797000000000;
 // this computer's clock, the test's time (the whole draft check reads Date.now)
 Date.now = () => NOW;
-const settle = async () => { for (let i = 0; i < 10; i++) await new Promise((r) => setImmediate(r)); };
+// real time too, not only turns: the page drafts a fee on a timer
+const settle = async () => { for (let j = 0; j < 3; j++) { await new Promise((r) => setTimeout(r, 2)); for (let i = 0; i < 8; i++) await new Promise((r) => setImmediate(r)); } };
 
 // ---------------------------------------------------------------- the node's draft, as POST /v1/draft builds it
 const SMALL = (t) => /^uint(8|16|32)$/.test(t);
