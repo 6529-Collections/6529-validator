@@ -293,6 +293,7 @@ pub struct OwnDays {
     placed: std::sync::atomic::AtomicBool,
     /// API mode's token rows ([`OwnDays::keep_tokens`]): off on a validator.
     tokens: std::sync::atomic::AtomicBool,
+    details: Mutex<super::details::Cache>,
     /// The days worked out again ([`OwnDays::computed_again`]), each marked
     /// by `<day>.again` in [`AGAIN_DIR`]; and of those, the ones another
     /// validator's block has matched (`<day>.matched`), and the other
@@ -523,6 +524,7 @@ impl OwnDays {
             switch: Mutex::new(None),
             placed: std::sync::atomic::AtomicBool::new(false),
             tokens: std::sync::atomic::AtomicBool::new(false),
+            details: Mutex::default(),
             genesis_day,
             held: Mutex::new(BTreeMap::new()),
             damaged: Mutex::new(Vec::new()),
@@ -1412,7 +1414,7 @@ impl OwnDays {
             self.devnet.as_ref(),
         )
         .map_err(BridgeError::Derive)?;
-        self.put_tokens(day, &export);
+        self.put_tokens(day, &export, c);
         Ok(Some(own))
     }
 
@@ -1556,7 +1558,7 @@ impl OwnDays {
             self.devnet.as_ref(),
         )
         .map_err(BridgeError::Derive)?;
-        self.put_tokens(day, &export);
+        self.put_tokens(day, &export, c);
         Ok(own)
     }
 
@@ -1569,12 +1571,20 @@ impl OwnDays {
         self.tokens.store(true, Ordering::Release);
     }
 
+    /// Cutoff details of a locally computed day matching both applied roots.
+    pub fn details(&self, day: u32, wallet: &B32, token: &B32) -> Option<Arc<super::details::Details>> {
+        lock(&self.details).get(day, wallet, token)
+    }
+
     /// Writes `export`'s token leaves for `day` when [`OwnDays::keep_tokens`]
     /// is on, keeping the newest [`KEEP_DAYS`] days of them. Not consensus:
     /// a write that fails leaves the day without token rows.
-    fn put_tokens(&self, day: u32, export: &commit::tdh::Export) {
+    fn put_tokens(&self, day: u32, export: &commit::tdh::Export, c: &ComputedInput<'_>) {
         if !self.tokens.load(Ordering::Acquire) {
             return;
+        }
+        if let Some(details) = super::details::Details::capture(c, export) {
+            lock(&self.details).put(day, details);
         }
         let dir = self.dir.join(TOKENS_DIR);
         if fs::create_dir_all(&dir).is_err() {

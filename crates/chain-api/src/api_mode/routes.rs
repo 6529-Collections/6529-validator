@@ -571,7 +571,12 @@ fn route(hub: &Hub, v: &Views, at: At, c: &Ctx<'_>, req: &Request, parts: &[&str
                 None | Some("") => None,
                 Some(d) => Some(day_of(d)?),
             };
-            match reads::identity_tdh(hub, c, &p, day)? {
+            let breakdown = match req.query("breakdown") {
+                None | Some("false") => false,
+                Some("true") => true,
+                _ => return Err(ApiError::bad("breakdown must be true or false")),
+            };
+            match reads::identity_tdh(hub, c, &p, day, breakdown)? {
                 reads::TdhOf::Absent => Err(super::validators::no_identity("that principal id")),
                 reads::TdhOf::NoDay(d) => Err(no_record(d)),
                 reads::TdhOf::NoLists(d) => Err(no_lists(v, d)),
@@ -1061,6 +1066,43 @@ fn route(hub: &Hub, v: &Views, at: At, c: &Ctx<'_>, req: &Request, parts: &[&str
                 "rows": a.data,
             });
             Ok(a)
+        }
+        ["tdh", "days", day, "details", wallet] => {
+            let day = day_of(day)?;
+            let a = need_address(wallet)?;
+            let scope = match req.query("scope") {
+                Some(scope @ ("wallet" | "cluster")) => scope,
+                _ => return Err(ApiError::bad("scope must be wallet or cluster")),
+            };
+            let start = match req.query("after") {
+                None => 0,
+                Some(s) => s.parse::<usize>().map_err(|_| ApiError::bad("after must be a token offset"))?,
+            };
+            let limit = limit_of(req, 100)?.clamp(1, 100);
+            let t = read_lists(hub, v, s, day)?;
+            let leaves = t.leaves();
+            let i = leaves
+                .binary_search_by_key(&a, |l| l.wallet)
+                .map_err(|_| ApiError::not_found("no wallet leaf for this day"))?;
+            let leaf = &leaves[i];
+            let applied: chain_exec::typed::TdhDay = chain_exec::typed::get(s, &chain_state::keys::tdh_day(day))?;
+            let missing = || ApiError::not_found("this node does not hold matching local TDH details for this day");
+            let details = hub.details(day, &t.roots.wallet_root, &applied.token_root).ok_or_else(missing)?;
+            let f =
+                if scope == "cluster" { details.cluster(&leaf.cid) } else { details.wallet(&a) }.ok_or_else(missing)?;
+            let expected = if scope == "cluster" { leaf.identity_tdh } else { leaf.wallet_tdh };
+            if f.final_tdh != u128::from(expected) {
+                return Err(missing());
+            }
+            let (rows, next) = reads::detail_rows(f, start, limit)?;
+            let mut answer = list(hub, rows, next);
+            let figures = reads::detail_json(f);
+            answer.data = json!({
+                "day": day, "scope": scope, "wallet": h(&a), "cid": h32(&leaf.cid),
+                "walletRoot": h32(&t.roots.wallet_root), "tokenRoot": h32(&applied.token_root),
+                "figures": figures, "rows": answer.data,
+            });
+            Ok(answer)
         }
         ["tdh", "days", day, "tokens"] => {
             // The token list, in tokenRoot's order, for the days whose
