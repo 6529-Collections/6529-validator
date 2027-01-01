@@ -81,6 +81,7 @@ use std::sync::{Arc, Mutex, OnceLock, PoisonError, RwLock};
 
 use chain_exec::tdh::{DayLists, HeldLists, TdhLeaf};
 use chain_node::engine::daily::days::TokenRow;
+use chain_node::engine::daily::details::Details;
 use chain_node::read::ports::{Holds, OwnReply};
 use chain_state::{State, StateCommitment};
 use chain_tx::hash::B32;
@@ -273,6 +274,8 @@ pub struct Hub {
     ranking: Mutex<()>,
     /// The driver's last pass: its slot, and when it ran here.
     last_pass: Mutex<Option<(u64, std::time::Instant)>>,
+    /// API-only calculation records checked against the applied day.
+    details: RwLock<Option<DetailsFn>>,
     /// Where a TDH day's token rows come from ([`Hub::set_tokens`]), and the
     /// days read, newest last, at most [`TDH_DAYS_KEPT`].
     tokens: RwLock<Option<TokensFn>>,
@@ -353,6 +356,9 @@ impl Drop for AskPlace {
 /// A TDH day's token rows as this node derived the day, under the day's
 /// `tokenRoot` and `tokenCount` (`OwnDays::tokens`): `(day, root, count)`.
 pub type TokensFn = Arc<dyn Fn(u32, &B32, u32) -> Option<Vec<TokenRow>> + Send + Sync>;
+
+/// Locally calculated details by day, wallet root and token root.
+pub type DetailsFn = Arc<dyn Fn(u32, &B32, &B32) -> Option<Arc<Details>> + Send + Sync>;
 
 /// The identities file's entries by principal id ([`Hub::set_plan`]).
 pub type Imported = std::collections::HashMap<B32, chain_tx::identities::IdentityEntry>;
@@ -494,6 +500,7 @@ impl Hub {
             ranked: RwLock::new(None),
             ranking: Mutex::new(()),
             last_pass: Mutex::new(None),
+            details: RwLock::new(None),
             tokens: RwLock::new(None),
             tokens_read: Mutex::new(Vec::new()),
             plan: OnceLock::new(),
@@ -782,6 +789,15 @@ impl Hub {
     /// Where token rows come from: the node's own TDH days.
     pub fn set_tokens(&self, f: TokensFn) {
         *self.tokens.write().unwrap_or_else(PoisonError::into_inner) = Some(f);
+    }
+
+    pub fn set_details(&self, f: DetailsFn) {
+        *self.details.write().unwrap_or_else(PoisonError::into_inner) = Some(f);
+    }
+
+    fn details(&self, day: u32, wallet: &B32, token: &B32) -> Option<Arc<Details>> {
+        let f = self.details.read().unwrap_or_else(PoisonError::into_inner).clone()?;
+        f(day, wallet, token)
     }
 
     /// Day `day`'s token rows under `root` and `count`, read once and kept

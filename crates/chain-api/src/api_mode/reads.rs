@@ -1545,6 +1545,51 @@ pub fn tdh_identities(t: &TdhHeld, after: Option<&B32>, limit: usize) -> (Rows, 
     (page.iter().map(|r| (identity_row_json(r), h32(&r.cid))).collect(), next)
 }
 
+/// Keep the per-day calculation distinct from a change between two days.
+/// All TDH amounts and fixed-point factors are decimal strings.
+pub fn detail_json(f: &chain_node::engine::daily::details::Figures) -> J {
+    let b = &f.boost;
+    json!({
+        "wallets": f.wallets.iter().map(ToString::to_string).collect::<Vec<_>>(),
+        "tokenCount": f.tokens.len(), "maxEdition": f.max_edition.to_string(),
+        "balance": f.balance.to_string(), "raw": f.raw.to_string(), "base": f.base.to_string(),
+        "tdh": f.final_tdh.to_string(), "rateE4": f.rate_e4.to_string(),
+        "boost": {
+            "multiplierCents": f.beta.to_string(), "fullSets": b.sets.to_string(),
+            "seasonIds": f.season_ids, "completeSeasons": b.complete_seasons.to_string(), "seasonsU": b.seasons_u.to_string(),
+            "additionalSetsU": b.additional_sets_u.to_string(), "genesisU": b.genesis_u.to_string(),
+            "nakamotoU": b.nakamoto_u.to_string(), "gradients": b.gradients.to_string(),
+            "countedGradients": b.counted_gradients.to_string(), "gradientsU": b.gradients_u.to_string(),
+        },
+    })
+}
+
+pub fn detail_rows(
+    f: &chain_node::engine::daily::details::Figures,
+    start: usize,
+    limit: usize,
+) -> Result<(Rows, Option<String>), ApiError> {
+    if start > f.tokens.len() {
+        return Err(ApiError::bad("after exceeds the token count"));
+    }
+    let end = start.saturating_add(limit).min(f.tokens.len());
+    let rows = f.tokens[start..end]
+        .iter()
+        .enumerate()
+        .map(|(i, t)| {
+            let row = json!({
+                "collection": t.collection.name(), "contract": t.contract.to_string(), "tokenId": t.id.to_string(),
+                "balance": t.balance.to_string(), "positiveCopies": t.positive_copies.to_string(),
+                "raw": t.raw.to_string(), "base": t.base.to_string(), "tdh": t.final_tdh.to_string(),
+                "rateCents": t.rate_cents.to_string(), "rateDenominator": t.denominator.to_string(),
+                "rateE4": (t.rate_cents * u128::from(t.positive_copies) * f.beta).to_string(),
+            });
+            (row, (start + i + 1).to_string())
+        })
+        .collect();
+    Ok((rows, (end < f.tokens.len()).then(|| end.to_string())))
+}
+
 /// A wallet's leaf on the day, its cluster, and its identity at the read.
 pub fn tdh_wallet(c: &Ctx<'_>, t: &TdhHeld, a: &[u8; 20]) -> Result<J, ApiError> {
     let leaves = t.leaves();
