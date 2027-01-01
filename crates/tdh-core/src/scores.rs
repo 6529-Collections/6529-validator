@@ -32,6 +32,38 @@ pub struct Record {
 /// "Held" means a positive balance of an eligible token, zero-day copies
 /// included (P26 §8.3).
 pub fn boost(tokens: &BTreeMap<TokenKey, TokenValues>, elig: &Eligibility, reg: &Registry) -> u128 {
+    boost_parts(tokens, elig, reg, |_| {}).beta()
+}
+
+/// P26 section 8.3 before rounding. Suffix _u means millionths of the multiplier.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct BoostParts {
+    pub sets: u128,
+    pub complete_seasons: u128,
+    pub seasons_u: u128,
+    pub additional_sets_u: u128,
+    pub genesis_u: u128,
+    pub nakamoto_u: u128,
+    pub gradients: u128,
+    pub counted_gradients: u128,
+    pub gradients_u: u128,
+}
+
+impl BoostParts {
+    /// One rounding after adding all applicable components.
+    pub fn beta(&self) -> u128 {
+        let meme_u = self.seasons_u + self.additional_sets_u + self.genesis_u + self.nakamoto_u;
+        arith::beta_cents(meme_u, self.gradients_u)
+    }
+}
+
+/// The same calculation for a wallet and a cutoff consolidation.
+pub fn boost_parts(
+    tokens: &BTreeMap<TokenKey, TokenValues>,
+    elig: &Eligibility,
+    reg: &Registry,
+    mut record_season: impl FnMut(usize),
+) -> BoostParts {
     let held = |id: U256| -> u128 { tokens.get(&(Collection::Memes, id)).map(|v| v.balance).unwrap_or(0) };
     let meme_balance = |id: &U256| tokens.get(&(Collection::Memes, *id)).map(|v| v.balance).unwrap_or(0);
 
@@ -40,30 +72,36 @@ pub fn boost(tokens: &BTreeMap<TokenKey, TokenValues>, elig: &Eligibility, reg: 
     let all_held = !elig.eligible_memes.is_empty() && elig.eligible_memes.iter().all(|i| meme_balance(i) > 0);
     let sets = if all_held { elig.eligible_memes.iter().map(meme_balance).min().unwrap_or(0) } else { 0 };
 
-    let meme_u = if sets >= 1 {
-        u128::from(reg.season_bonus_u) * elig.boostable.len() as u128
-            + arith::additional_sets_with(sets, reg.additional_set_first_u.into(), reg.additional_set_ratio_e4.into())
+    let mut parts = BoostParts { sets, ..BoostParts::default() };
+    if sets >= 1 {
+        for season in &elig.boostable {
+            record_season(season.id);
+        }
+        parts.complete_seasons = elig.boostable.len() as u128;
+        parts.additional_sets_u =
+            arith::additional_sets_with(sets, reg.additional_set_first_u.into(), reg.additional_set_ratio_e4.into());
     } else {
-        let mut u = 0u128;
         for s in &elig.boostable {
             let end = s.end.expect("a boostable season is never the open-ended current season");
             let complete = (s.start..=end).all(|id| held(U256::from_u128(id)) > 0);
             if s.id == 1 && !complete {
                 if reg.genesis_ids.iter().all(|&id| held(id) > 0) {
-                    u += u128::from(reg.genesis_bonus_u);
+                    parts.genesis_u += u128::from(reg.genesis_bonus_u);
                 }
                 if reg.nakamoto_ids.iter().all(|&id| held(id) > 0) {
-                    u += u128::from(reg.nakamoto_bonus_u);
+                    parts.nakamoto_u += u128::from(reg.nakamoto_bonus_u);
                 }
             } else if complete {
-                u += u128::from(reg.season_bonus_u);
+                record_season(s.id);
+                parts.complete_seasons += 1;
             }
         }
-        u
-    };
-    let g = tokens.iter().filter(|(k, v)| k.0 == Collection::Gradients && v.balance > 0).count() as u128;
-    let grad_u = u128::from(reg.gradient_bonus_u) * g.min(u128::from(reg.gradient_max_count));
-    arith::beta_cents(meme_u, grad_u)
+    }
+    parts.seasons_u = u128::from(reg.season_bonus_u) * parts.complete_seasons;
+    parts.gradients = tokens.iter().filter(|(k, v)| k.0 == Collection::Gradients && v.balance > 0).count() as u128;
+    parts.counted_gradients = parts.gradients.min(u128::from(reg.gradient_max_count));
+    parts.gradients_u = u128::from(reg.gradient_bonus_u) * parts.counted_gradients;
+    parts
 }
 
 /// P26 §8.7: every `base * beta` is below `2^53`.
@@ -125,4 +163,45 @@ pub fn make_record(
     r.rate_e4 = beta.checked_mul(rate_sum).ok_or("daily rate overflows u128")?;
     r.tokens = tokens;
     Ok(r)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::eligibility::Season;
+
+    #[test]
+    fn bonus_sources_exclude_double_counting_and_include_zero_day_copies() {
+        let reg = Registry::v1_0();
+        let id = U256::from_u128;
+        let first = Season { id: 1, start: 1, end: Some(47) };
+        let elig = Eligibility {
+            eligible: Default::default(),
+            eligible_memes: (1..=48).map(id).collect(),
+            editions: Default::default(),
+            h: 0,
+            gradient_count: 6,
+            nextgen_counts: Default::default(),
+            rates: Default::default(),
+            seasons: vec![first.clone(), Season { id: 2, start: 48, end: None }],
+            boostable: vec![first],
+        };
+        let two = TokenValues { balance: 2, ..Default::default() };
+        let mut tokens: BTreeMap<_, _> = (1..=6).map(|i| ((Collection::Gradients, id(i)), two)).collect();
+        tokens.extend((1..=4).map(|i| ((Collection::Memes, id(i)), two)));
+        let mut seasons = vec![];
+        let b = boost_parts(&tokens, &elig, &reg, |i| seasons.push(i));
+        assert_eq!((b.genesis_u, b.nakamoto_u, b.seasons_u), (10_000, 10_000, 0));
+        assert_eq!((b.gradients, b.counted_gradients, b.gradients_u), (6, 5, 100_000));
+        assert!(seasons.is_empty());
+        assert_eq!(b.beta(), 112);
+        tokens.extend((5..=47).map(|i| ((Collection::Memes, id(i)), two)));
+        let b = boost_parts(&tokens, &elig, &reg, |i| seasons.push(i));
+        assert_eq!((b.genesis_u, b.nakamoto_u, b.seasons_u), (0, 0, 50_000));
+        assert_eq!((b.sets, b.beta()), (0, 115));
+        assert_eq!(seasons, [1]);
+        tokens.insert((Collection::Memes, id(48)), two);
+        let b = boost_parts(&tokens, &elig, &reg, |_| {});
+        assert_eq!((b.sets, b.additional_sets_u, b.beta()), (2, 50_000, 120));
+    }
 }
