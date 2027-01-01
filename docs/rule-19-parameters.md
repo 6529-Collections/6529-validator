@@ -272,7 +272,7 @@ The holder-specific limits do not apply to those claims.
 
 ## Checking the tables
 
-The [binary schedule](../crates/chain-node/release/schedule.bin)
+The [Rule Set 19 schedule](../crates/chain-node/release/schedule.prev.bin)
 provides the ordered keys and values. The
 [parameter registry](../crates/chain-tx/src/params.rs)
 defines their names and types. The client has separate tests for
@@ -287,13 +287,24 @@ or later from the repository root.
 python -I -B scripts/rule_parameters.py --check
 ```
 
-A match prints `Rule 19 matches 297 JSON parameters and 52 Markdown rows.`
-The check verifies the schedule digest, the complete JSON record and
-the keys, names, widths and values in these tables. It requires a
-description for every row. The examples and explanations require
-separate review against the implementation.
+The check also reads the
+[Rule Set 20 schedule](../crates/chain-node/release/schedule.bin).
+Look for both lines. The first can appear even if the second check fails.
 
-If the schedule differs, check the release version first. Regenerate
-the JSON file with `python -I -B scripts/rule_parameters.py --write`
-only against the intended schedule. Review the diff, compare any
+```text
+Rule 19 matches 297 parameters and the table of changes.
+Rule 20 matches 310 parameters and the table of changes.
+```
+
+For each rule set, the script checks the schedule digest, the complete
+JSON record and the keys, names, widths and values in the Markdown
+tables. It requires a description for every row. The examples and
+explanations require separate review against the implementation.
+
+If the check fails, confirm the release and both schedules first.
+The command
+`python -I -B scripts/rule_parameters.py --write` rewrites
+[rule-19-parameters.json](rule-19-parameters.json) and
+[rule-20-parameters.json](rule-20-parameters.json).
+It leaves the Markdown tables unchanged. Review the diff, compare any
 affected Markdown rows with the decoded entries and run the check again.
