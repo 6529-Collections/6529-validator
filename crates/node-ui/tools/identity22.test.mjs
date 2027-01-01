@@ -146,6 +146,15 @@ test("NFTDelegation's fields: token IDs as bytes32, expiry in seconds, and never
   assert.equal(X.revokeBody({ ...r, allTokens: true }).allTokens, 1);
 });
 
+test("a day carries its year only when it isn't the clock's year, on both sides of a New Year", () => {
+  const dec = Date.UTC(2026, 11, 31, 23, 59, 59), jan = Date.UTC(2027, 0, 1);
+  const at = (now) => { Date.now = () => now; return [X.dayWords(dec), X.dayWords(jan)]; };
+  try {
+    assert.deepEqual(at(dec), ["Thu 31 Dec", "Fri 1 Jan 2027"]);
+    assert.deepEqual(at(jan), ["Thu 31 Dec 2026", "Fri 1 Jan"]);
+  } finally { Date.now = () => NOW; }
+});
+
 test("the use cases and collections NFTDelegation offers, by name", () => {
   assert.deepEqual(X.USE_CASES.map(([n]) => n), [...Array.from({ length: 17 }, (_, i) => i + 1), 997, 998]);
   assert.equal(X.useCaseName(2), "Minting / Allowlist");

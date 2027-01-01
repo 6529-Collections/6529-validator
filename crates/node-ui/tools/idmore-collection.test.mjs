@@ -15,6 +15,8 @@ import { installDom, textOf, all } from "./dom.mjs";
 installDom();
 const C = await import("../assets/idcollection.js");
 const X = await import("./idfix-more.mjs");
+// the page's clock: a day outside this year carries its year
+Date.now = () => X.NOW;
 
 const ctx = (o = {}) => ({ principalId: X.P, identity: X.IDENTITY, mine: true, session: {}, app: false, now: X.NOW, go() {}, rerender() {}, ...o });
 const draw = (c, data) => C.render(c, data === undefined ? X.dataRounds(C, c) : data);
