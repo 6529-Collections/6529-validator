@@ -553,7 +553,13 @@ pub enum TdhOf {
 /// before is null when the state no longer holds its TdhDay record or this
 /// node holds no lists of it. Before the first day: day null and TDH 0, as
 /// the level reads it.
-pub fn identity_tdh(hub: &super::Hub, c: &Ctx<'_>, p: &B32, day: Option<u32>) -> Result<TdhOf, ApiError> {
+pub fn identity_tdh(
+    hub: &super::Hub,
+    c: &Ctx<'_>,
+    p: &B32,
+    day: Option<u32>,
+    breakdown: bool,
+) -> Result<TdhOf, ApiError> {
     if !exists(c.state, &keys::principal(p))? {
         return Ok(TdhOf::Absent);
     }
@@ -579,7 +585,23 @@ pub fn identity_tdh(hub: &super::Hub, c: &Ctx<'_>, p: &B32, day: Option<u32>) ->
         let Some(t) = hub.tdh(d.day, &d.wallet_root) else { return Ok(None) };
         Ok(Some(chain_exec::ratings::cap::cap_wallets_on(&*t.lists, d, &mine)?))
     };
-    let Some(now) = on(&d)? else { return Ok(TdhOf::NoLists(d.day)) };
+    let Some(held) = hub.tdh(d.day, &d.wallet_root) else { return Ok(TdhOf::NoLists(d.day)) };
+    let mut explanation = None;
+    let now = if breakdown {
+        let applied: TdhDay = typed::get(c.state, &keys::tdh_day(d.day))?;
+        let details = hub.details(d.day, &d.wallet_root, &applied.token_root);
+        let mut parts = Vec::new();
+        let amount = chain_exec::ratings::cap::cap_wallets_with_parts(&*held.lists, &d, &mine, |part, credited| {
+            parts.push(tdh_part(part, credited, &mine, details.as_deref()));
+        })?;
+        explanation = Some(json!({
+            "walletRoot": h32(&d.wallet_root), "tokenRoot": h32(&applied.token_root),
+            "wallets": mine.iter().map(addr).collect::<Vec<_>>(), "parts": parts,
+        }));
+        amount
+    } else {
+        chain_exec::ratings::cap::cap_wallets_on(&*held.lists, &d, &mine)?
+    };
     let before = match d.day.checked_sub(1) {
         Some(n) => tdh::day_lists(c.state, n)?,
         None => None,
@@ -590,14 +612,67 @@ pub fn identity_tdh(hub: &super::Hub, c: &Ctx<'_>, p: &B32, day: Option<u32>) ->
     };
     let signed = |x: u128| i128::try_from(x).unwrap_or(i128::MAX);
     let change = then.map(|(_, t)| signed(now).saturating_sub(signed(t)));
-    Ok(TdhOf::Found(json!({
+    let mut answer = json!({
         "principalId": h32(p),
         "day": d.day,
         "tdh": now.to_string(),
         "previousDay": then.map(|(n, _)| n),
         "previousTdh": then.map(|(_, t)| t.to_string()),
         "change": change.map(|x| x.to_string()),
-    })))
+    });
+    if let Some(parts) = explanation {
+        answer["breakdown"] = parts;
+    }
+    Ok(TdhOf::Found(answer))
+}
+
+/// Even without the node's intermediate records, the applied leaves and
+/// exact contribution are available. A split has no single profile boost.
+fn tdh_part(
+    part: chain_exec::ratings::cap::CapPart<'_>,
+    credited: u128,
+    mine: &[[u8; 20]],
+    details: Option<&chain_node::engine::daily::details::Details>,
+) -> J {
+    use chain_exec::ratings::cap::CapPart;
+    let (kind, leaf, group, split) = match part {
+        CapPart::Missing(w) => {
+            return json!({
+                "kind": "missing", "wallet": addr(w), "creditedTdh": credited.to_string(),
+            })
+        }
+        CapPart::Wallet(l) => {
+            let figures = details.and_then(|d| d.wallet(&l.wallet)).filter(|f| f.final_tdh == credited);
+            return json!({
+                "kind": "wallet", "wallet": addr(&l.wallet), "cid": h32(&l.cid),
+                "walletTdh": l.wallet_tdh.to_string(), "walletCount": l.wallet_count,
+                "creditedTdh": credited.to_string(), "figures": figures.map(detail_json),
+            });
+        }
+        CapPart::Whole(l, g) => ("whole", l, g, None),
+        CapPart::Split { leaf, cluster, own, all, share } => (
+            "split",
+            leaf,
+            cluster,
+            Some(json!({
+                "ownWalletTdh": own.to_string(), "allWalletTdh": all.to_string(), "flooredShare": share.to_string(),
+            })),
+        ),
+    };
+    let members: Vec<_> = group
+        .iter()
+        .map(|l| {
+            json!({
+                "wallet": addr(&l.wallet), "walletTdh": l.wallet_tdh.to_string(), "bound": mine.contains(&l.wallet),
+            })
+        })
+        .collect();
+    let figures = details.and_then(|d| d.cluster(&leaf.cid)).filter(|f| f.final_tdh == u128::from(leaf.identity_tdh));
+    json!({
+        "kind": kind, "cid": h32(&leaf.cid), "members": members,
+        "clusterTdh": leaf.identity_tdh.to_string(), "split": split,
+        "creditedTdh": credited.to_string(), "figures": figures.map(detail_json),
+    })
 }
 
 /// Whether identity p may claim a handle now (P61, rule version 8's

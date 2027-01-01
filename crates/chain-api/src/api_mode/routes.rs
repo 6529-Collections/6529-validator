@@ -571,7 +571,12 @@ fn route(hub: &Hub, v: &Views, at: At, c: &Ctx<'_>, req: &Request, parts: &[&str
                 None | Some("") => None,
                 Some(d) => Some(day_of(d)?),
             };
-            match reads::identity_tdh(hub, c, &p, day)? {
+            let breakdown = match req.query("breakdown") {
+                None | Some("false") => false,
+                Some("true") => true,
+                _ => return Err(ApiError::bad("breakdown must be true or false")),
+            };
+            match reads::identity_tdh(hub, c, &p, day, breakdown)? {
                 reads::TdhOf::Absent => Err(super::validators::no_identity("that principal id")),
                 reads::TdhOf::NoDay(d) => Err(no_record(d)),
                 reads::TdhOf::NoLists(d) => Err(no_lists(v, d)),
@@ -1089,26 +1094,13 @@ fn route(hub: &Hub, v: &Views, at: At, c: &Ctx<'_>, req: &Request, parts: &[&str
             if f.final_tdh != u128::from(expected) {
                 return Err(missing());
             }
-            // Optional binding guard for profile consumers. Even when the
-            // amounts happen to agree, a different wallet set is a miss.
-            let principal = req.query("principal").map(|p| need_word(p, "principal")).transpose()?;
-            if let Some(p) = principal {
-                if scope != "cluster" {
-                    return Err(ApiError::bad("principal requires scope=cluster"));
-                }
-                let mut mine = chain_exec::bindings::bound_wallets(s, &p)?;
-                mine.sort_unstable();
-                if chain_exec::tdh::reads_alone(leaf) || !mine.into_iter().eq(f.wallets.iter().map(|w| w.0)) {
-                    return Err(ApiError::not_found("the cutoff cluster does not represent this profile at the read"));
-                }
-            }
             let (rows, next) = reads::detail_rows(f, start, limit)?;
             let mut answer = list(hub, rows, next);
             let figures = reads::detail_json(f);
             answer.data = json!({
                 "day": day, "scope": scope, "wallet": h(&a), "cid": h32(&leaf.cid),
                 "walletRoot": h32(&t.roots.wallet_root), "tokenRoot": h32(&applied.token_root),
-                "principalId": principal.as_ref().map(h32), "figures": figures, "rows": answer.data,
+                "figures": figures, "rows": answer.data,
             });
             Ok(answer)
         }

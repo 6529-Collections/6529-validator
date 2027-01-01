@@ -4955,10 +4955,12 @@ fn tdh_details_require_scope_and_keep_cutoff_groups_separate() {
     let wallet_data = ok(&hub, &single)["data"].clone();
     assert_eq!(wallet_data["figures"]["tdh"], "1000");
     assert_eq!(wallet_data["figures"]["wallets"], json!([h(&wallet(1))]));
-    let matched = ok(&hub, &format!("{group}&principal={}", h32(&pid(1))));
-    assert_eq!(matched["data"]["principalId"], h32(&pid(1)));
-    assert_eq!(get(&hub, &format!("{group}&principal={}", h32(&pid(2)))).status, 404);
-    assert_eq!(get(&hub, &format!("{single}&principal={}", h32(&pid(1)))).status, 400);
+    let profile = ok(&hub, &format!("/v1/identities/{}/tdh?breakdown=true", h32(&pid(1))));
+    let part = &profile["data"]["breakdown"]["parts"][0];
+    assert_eq!(part["kind"], "whole");
+    assert_eq!(part["creditedTdh"], "3000");
+    assert_eq!(part["figures"]["tdh"], "3000");
+    assert_eq!(part["figures"]["rateE4"], "24600");
     let page = ok(&hub, &format!("{group}&limit=1"));
     let d = &page["data"];
     assert_eq!(d["scope"], "cluster");
