@@ -21,6 +21,10 @@
 //!   wallets are charged as read.
 //! - `minTxRuleVersion` stays: what an admitted HANDLE_CLAIM does is the
 //!   same when it passes.
+//!
+//! Rule 21 replaces the seasoned TDH check with a minimum level for
+//! ordinary names. A test handle has no minimum. Both keep the same
+//! prices and use the same last-claim time and released-name rules.
 
 use crate::ops::code;
 use crate::params::{key_type, Param, KEYS_HANDLES};
@@ -65,9 +69,8 @@ pub const fn op_work_extra(op_type: u16, read: u64) -> u64 {
     }
 }
 
-/// What HANDLE_CLAIM's seasoned cap reads for each of the identity's
-/// bound wallets, at the rule set's prices: the cap's per-wallet work and
-/// the wallet's AddressBinding read.
+/// HANDLE_CLAIM's work per bound wallet. Rule 21 keeps the original
+/// charge for the cap and one read for both kinds of handle.
 pub const fn claim_wallet_work(cap_wallet: u64, read: u64) -> u64 {
     cap_wallet + read
 }

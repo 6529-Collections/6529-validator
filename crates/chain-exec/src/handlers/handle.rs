@@ -39,6 +39,11 @@
 //! writes `HandleClaimAt[p] = tau`, first claims and renames alike. Under
 //! the identity extras' rules a take-back (E7, `claim_checks_at`) skips
 //! (a) to (c) and writes no HandleClaimAt.
+//!
+//! **Rule 21** keeps the checks in that order. The wait is seven days
+//! across both namespaces. Check (c) accepts any level for a test handle
+//! and requires handleMinLevel for an ordinary name (0x2133). The level
+//! uses current REP and TDH without an age test on the wallet links.
 
 use chain_state::keys;
 use chain_state::queue;
@@ -51,6 +56,7 @@ use chain_tx::rules::Rules;
 use super::Cx;
 use crate::error::{ExecError, Fail};
 use crate::items;
+use crate::levels;
 use crate::ratings::cap;
 use crate::tdh::TdhInputs;
 use crate::typed::{self, Handle, HandleClaimAt, Meta, Principal};
@@ -149,20 +155,10 @@ fn checks<V: StateView + ?Sized>(
     }
 }
 
-/// Rule version 8's limits on principal p's HANDLE_CLAIM of `handle` at
-/// block time `tau` (P61, handle claims limited by TDH), after P40's check
-/// 2, in order: (a) no 3 or 4 byte handle while the currency is $fake6529,
-/// 0x2130 naming field 1; (b) no claim within handleClaimWaitMs of p's last
-/// (`HandleClaimAt[p]`, absent for every imported or created identity),
-/// 0x2131; (c) the seasoned cap (`cap::seasoned_wallets`) at least
-/// handleMinTdh, 0x2132. `charge` takes the cap's work once (b) passes,
-/// each of p's wallets its cap work and its AddressBinding read; the three
-/// reads before it are in the opWork.
-///
-/// The consensus path: it takes the TDH lists, so (c) always runs. A draft
-/// that may hold no lists calls `draft::claim_limits_draft`; both run the
-/// same checks (`claim_limits_before_tdh`, `claim_tdh_bar`), private to
-/// this module.
+/// Apply the limits after the current name and ownership checks.
+/// Both namespaces pay the same work per bound wallet once (b) passes.
+/// In Rule 21 a test handle needs no score. Every other claim must
+/// have the TDH inputs to check (c). Only a draft can defer that check.
 ///
 /// A take-back of p's own reserved name under the identity extras' rules
 /// (E7, `claim_checks_at`) does not run it.
@@ -176,19 +172,21 @@ pub fn claim_limits<V: StateView + ?Sized>(
     charge: &mut dyn FnMut(u64) -> Result<(), Fail>,
 ) -> Result<(), Fail> {
     claim_limits_before_tdh(view, rules, p, handle, tau)?;
-    claim_tdh_bar(view, rules, tdh, p, charge)
+    let pr = rules.prices();
+    charge(cap::wallets_read(view, p)? * chain_tx::handles::claim_wallet_work(pr.cap_wallet(), pr.read()))?;
+    if any_level(rules, handle) {
+        return Ok(());
+    }
+    claim_score(view, rules, tdh, p)
 }
 
-/// A HANDLE_CLAIM draft's limits (P61, rule version 8): draft and API use
-/// only; consensus calls `claim_limits`, which always reads the TDH bar.
-/// Only chain-api's draft calls this module.
+/// Draft only. Consensus calls `claim_limits`.
 #[doc(hidden)]
 pub mod draft {
     use super::*;
 
-    /// What `claim_limits_draft` checked: whether it read the seasoned
-    /// cap, which it skips with no TDH lists to read (an API that holds
-    /// none). `claim_limits` has no such answer.
+    /// A draft defers a required score check only if it lacks the TDH
+    /// lists. Test handles have no score check to defer.
     #[derive(Clone, Copy, Debug, PartialEq, Eq)]
     pub enum Limits {
         Checked,
@@ -209,8 +207,11 @@ pub mod draft {
         tau: u64,
     ) -> Result<Limits, Fail> {
         claim_limits_before_tdh(view, rules, p, handle, tau)?;
+        if any_level(rules, handle) {
+            return Ok(Limits::Checked);
+        }
         let Some(inputs) = tdh else { return Ok(Limits::TdhNotRead) };
-        claim_tdh_bar(view, rules, inputs, p, &mut |_| Ok(()))?;
+        claim_score(view, rules, inputs, p)?;
         Ok(Limits::Checked)
     }
 }
@@ -234,17 +235,18 @@ fn claim_limits_before_tdh<V: StateView + ?Sized>(
     Ok(())
 }
 
-/// `claim_limits`' check (c), its work charged first.
-fn claim_tdh_bar<V: StateView + ?Sized>(
-    view: &V,
-    rules: &Rules,
-    inputs: &dyn TdhInputs,
-    p: &B32,
-    charge: &mut dyn FnMut(u64) -> Result<(), Fail>,
-) -> Result<(), Fail> {
-    let pr = rules.prices();
-    charge(cap::wallets_read(view, p)? * chain_tx::handles::claim_wallet_work(pr.cap_wallet(), pr.read()))?;
-    if seasoned_cap(view, rules, inputs, p)? < u128::from(rules.handle_min_tdh) {
+fn any_level(rules: &Rules, handle: &str) -> bool {
+    rules.level_handles() && chain_tx::text::is_test_handle(handle)
+}
+
+/// Check (c) for a name with a threshold. Read the same level as the
+/// identity record, including negative REP and all currently bound wallets.
+fn claim_score<V: StateView + ?Sized>(view: &V, rules: &Rules, inputs: &dyn TdhInputs, p: &B32) -> Result<(), Fail> {
+    if rules.level_handles() {
+        if levels::inputs_now(view, inputs, p)?.level() < rules.handle_min_level {
+            return Err(Fail::field(codes::HANDLE_LEVEL_LOW, 0));
+        }
+    } else if seasoned_cap(view, rules, inputs, p)? < u128::from(rules.handle_min_tdh) {
         return Err(Fail::field(codes::HANDLE_TDH_LOW, 0));
     }
     Ok(())
@@ -274,7 +276,7 @@ pub fn next_claim_at<V: StateView + ?Sized>(view: &V, rules: &Rules, p: &B32) ->
     Ok(Some(at.saturating_add(rules.handle_claim_wait_ms)))
 }
 
-/// `claim_limits`' check c's value: `cap` over p's wallets seasoned on the
+/// Check (c) before Rule 21: `cap` over p's wallets seasoned on the
 /// TDH day `Meta.tdhCycleCurrent` (`cap::seasoned_wallets`), 0 before the
 /// first day.
 pub fn seasoned_cap<V: StateView + ?Sized>(

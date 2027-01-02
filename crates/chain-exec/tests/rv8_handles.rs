@@ -30,6 +30,9 @@ use chain_tx::rules::Rules;
 use chain_tx::sig::Native;
 use chain_tx::testing::Wallet;
 
+#[path = "rv8_handles/rule21.rs"]
+mod rule21;
+
 const NETWORK: B32 = [0x68; 32];
 const P: B32 = [0x8a; 32];
 const CID: B32 = [0xc1; 32];
