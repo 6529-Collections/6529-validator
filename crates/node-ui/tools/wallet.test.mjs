@@ -670,12 +670,12 @@ test("Pay reviews the resolved test handle and its primary address before any ap
     seen.push(path);
     return { status: 200, ok: true, json: async () => ({ data: recipient }) };
   };
-  const review = async (rule_version, recipients = [], edit = false) => {
+  const review = async (rule_version, recipients = [], edit = false, typed = to) => {
     const S = { path: "/wallet/pay", chain: { rule_version }, session: { wallets: { wallets: [memOf({ signers: [], recipients })] } } };
     WL.resetWallet(S);
     WL.walletPage(S, AA);
     S.wl.reads[A0] = readOf();
-    S.wl.flow.pay = { to, amt: "1" };
+    S.wl.flow.pay = { to: typed, amt: "1" };
     const v = WL.walletPage(S, AA);
     all(v.main, "button").find((b) => textOf(b) === "Review").click();
     if (edit) S.wl.flow.pay.to = B0;
@@ -694,6 +694,13 @@ test("Pay reviews the resolved test handle and its primary address before any ap
   assert.ok(!(await review(21)).wl.flow.pay.review);
   assert.equal(seen.length, 3);
   assert.ok(seen.every((path) => path.endsWith("/identities/by-handle/" + handle + "?at=head")));
+  recipient.handle = handle;
+  for (const typed of ["test_123", AT + "test_123"]) {
+    assert.ok(!(await review(21, [], false, typed)).wl.flow.pay.review);
+    assert.ok(seen.at(-1).endsWith("/identities/by-handle/test_123?at=head"));
+  }
+  delete recipient.handle;
+  assert.equal((await review(21, [], false, "test_123")).wl.flow.pay.review.to, B0);
 });
 
 test("the wallet page with no wallet: the sign-up's first screen", () => {

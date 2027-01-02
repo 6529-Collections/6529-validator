@@ -268,6 +268,16 @@ test("identity search, recovery, sponsorship and batch payments keep both namesp
   assert.ok(B.recipientOf(typed, () => other, false).why);
   assert.ok(B.recipientOf(typed, () => ({ ...other, handle: "test_123" })).why);
   assert.ok(B.recipientOf(typed, () => ({ ...other, wallets: [ME] })).why);
+  for (const suffix of ["test_123", "@" + "test_123"]) {
+    assert.ok(B.recipientOf(suffix, () => other).why);
+    assert.ok(SP.beneficiary(suffix, W3, () => other).why);
+    assert.equal(B.recipientOf(suffix, () => ({ ...other, handle: "test_123" })).to, W2);
+  }
+  assert.equal(B.recipientOf(TEST, () => other).to, W2);
+  assert.equal(SP.beneficiary(P, W3, () => other).member.value, P);
+  assert.equal(C.matchesHandle(P, other), true);
+  assert.equal(C.paymentAddress("test_123", { primary: W2 }), W2);
+  assert.equal(C.paymentAddress(TEST, { primary: W2, wallets: [W2] }), null);
 });
 
 test("every language preserves both name formats, the qualifying levels and the shared wait", async () => {

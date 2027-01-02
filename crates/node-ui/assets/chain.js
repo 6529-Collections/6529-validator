@@ -188,9 +188,12 @@ export function lookupHandle(text, tests = true) {
   return isHandle(key, tests) ? key : null;
 }
 
-// Never treat a test handle as a reference to the regular name, even if
-// an older node or cached lookup returns an otherwise usable identity.
-export const matchesHandle = (key, id) => !isTestHandle(key) || id?.handle === key;
+// Compare the whole name in either direction. Direct identity lookups
+// have no name to check. Older replies can omit a regular handle.
+export function matchesHandle(key, id) {
+  if (!isHandle(key)) return true;
+  return id?.handle == null ? !isTestHandle(key) : id.handle === key;
+}
 
 // A test handle pays the primary address from this identity. Its wallet
 // list is not ranked and the first entry need not be the primary.
