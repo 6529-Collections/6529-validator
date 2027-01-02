@@ -79,6 +79,26 @@ fn token_ids_expiry_and_amounts_read_as_the_chain_keeps_them() {
     for bad in ["0", "", ".", "1.2.3", "-1", "1e3", "0.0000000000000000001"] {
         assert!(units_of(bad, 18).is_err(), "{bad}");
     }
+    // A comma only groups thousands. 1,5 is never read as 15.
+    assert_eq!(units_of("1,234,567", 0).unwrap(), 1_234_567);
+    for bad in ["1,5", "0,5", "1,50", "1,0000", "1000,000", ",5", "1,", ",100", "1,,000", "1.5,0", "1,000,00.5"] {
+        assert!(units_of(bad, 18).is_err(), "{bad}");
+    }
+    for (text, value) in [("500", 500), ("-20", -20), ("+5", 5), ("1,500", 1_500), ("-1,234,567", -1_234_567)] {
+        assert_eq!(rating_of(text).unwrap(), value, "{text}");
+    }
+    assert_eq!(budget_of("10,000", "--rep-budget").unwrap(), 10_000);
+    // A plus sign may stand before grouped digits, as before plain ones.
+    for (text, value) in [("+1000", 1_000), ("+1,000", 1_000), ("+1,234,567", 1_234_567)] {
+        assert_eq!(rating_of(text).unwrap(), value, "{text}");
+        assert_eq!(budget_of(text, "--rep-budget").unwrap(), value as u128, "{text}");
+    }
+    for bad in ["1,5", "1,50", "1000,000", ",5", "5,", "1.5", "", "+", "+1,5", "+,100", "++5", "++1,000", "+-5", "-+5"]
+    {
+        assert!(rating_of(bad).is_err() && budget_of(bad, "--nic-budget").is_err(), "{bad}");
+    }
+    assert!(rating_of("-1,5").is_err() && rating_of("--5").is_err() && budget_of("-1", "--nic-budget").is_err());
+    assert!(budget_of("-1,000", "--nic-budget").is_err() && rating_of("--1,000").is_err());
     assert_eq!(amount_text(1_234_567_000_000_000_000_000, 18), "1,234.56");
     assert_eq!(amount_text(9_999_999_999_999_999, 18), "0.00");
     assert_eq!(signed_text("-1234567"), "-1,234,567");

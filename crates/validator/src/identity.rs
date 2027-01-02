@@ -320,15 +320,36 @@ pub fn expiry_text(secs: u64) -> String {
     }
 }
 
+/// Digits without their thousands commas (`1,000` is `1000`). `None` when
+/// a comma is anywhere but before each group of three digits, so `1,5` is
+/// refused, never read as 15. Text without a comma comes back as it is.
+fn ungrouped(s: &str) -> Option<String> {
+    let mut groups = s.split(',');
+    let first = groups.next().unwrap_or_default();
+    let digits = |g: &str| g.bytes().all(|b| b.is_ascii_digit());
+    let grouped = (1..=3).contains(&first.len()) && digits(first) && groups.all(|g| g.len() == 3 && digits(g));
+    (grouped || !s.contains(',')).then(|| s.replace(',', ""))
+}
+
+/// [`ungrouped`] for a whole number with at most one sign before its
+/// digits, which is kept: `+1,000` is `+1000`.
+fn ungrouped_signed(s: &str) -> Option<String> {
+    let digits = s.strip_prefix(['+', '-']).unwrap_or(s);
+    let sign = &s[..s.len() - digits.len()];
+    ungrouped(digits).map(|d| format!("{sign}{d}"))
+}
+
 /// An amount in the chain's currency (`12.5`) as base units.
 ///
 /// # Errors
 ///
-/// Not a positive number with at most `decimals` decimals (usage).
+/// Not a positive number with at most `decimals` decimals, or a comma that
+/// doesn't group thousands (usage).
 pub fn units_of(s: &str, decimals: u32) -> Res<u128> {
-    let s = s.trim().replace(',', "");
+    let s = s.trim();
     let bad = || Fail::usage(format!("--amount {s:?}: a number such as 2 or 0.5"));
-    let (whole, frac) = s.split_once('.').unwrap_or((&s, ""));
+    let (whole, frac) = s.split_once('.').unwrap_or((s, ""));
+    let whole = ungrouped(whole).ok_or_else(bad)?;
     if whole.is_empty() && frac.is_empty()
         || !whole.bytes().all(|b| b.is_ascii_digit())
         || !frac.bytes().all(|b| b.is_ascii_digit())
@@ -348,6 +369,28 @@ pub fn units_of(s: &str, decimals: u32) -> Res<u128> {
         return Err(Fail::usage("--amount: more than 0"));
     }
     Ok(total)
+}
+
+/// `--value`: a rating, a whole number that may be below 0.
+///
+/// # Errors
+///
+/// Not a whole number, or a comma that doesn't group thousands (usage).
+pub fn rating_of(s: &str) -> Res<i64> {
+    ungrouped_signed(s.trim())
+        .and_then(|d| d.parse().ok())
+        .ok_or_else(|| Fail::usage("--value: a whole number, such as 500 or -20"))
+}
+
+/// `--rep-budget` or `--nic-budget`: a whole number.
+///
+/// # Errors
+///
+/// Not a whole number, or a comma that doesn't group thousands (usage).
+pub fn budget_of(s: &str, flag: &str) -> Res<u128> {
+    ungrouped_signed(s.trim())
+        .and_then(|d| d.parse().ok())
+        .ok_or_else(|| Fail::usage(format!("{flag}: a whole number")))
 }
 
 /// Base units as the output writes them: two decimals, rounded down, with
@@ -2093,13 +2136,8 @@ pub fn run_rate(p: &Parsed) -> Res<()> {
     if tid == pid {
         return Err(Fail::usage("--target: an identity rates others, not itself"));
     }
-    let value: i64 = p
-        .get("--value")
-        .ok_or_else(|| Fail::usage("--value: the rating, a whole number (0 clears it)"))?
-        .trim()
-        .replace(',', "")
-        .parse()
-        .map_err(|_| Fail::usage("--value: a whole number, such as 500 or -20"))?;
+    let value =
+        rating_of(p.get("--value").ok_or_else(|| Fail::usage("--value: the rating, a whole number (0 clears it)"))?)?;
     let (matter, category, name, label) = match (p.get("--rep"), p.has("--nic")) {
         (Some(c), false) => {
             let c = c.trim();
@@ -2196,10 +2234,8 @@ pub fn run_session_grant(p: &Parsed) -> Res<()> {
     ops.dedup();
     let mut budgets = vec![json!({ "kind": 4, "assetId": asset, "limit": fee_budget.to_string() })];
     if ops.contains(&0x0701) {
-        let rep = p.get("--rep-budget").unwrap_or("10000").trim().replace(',', "");
-        let nic = p.get("--nic-budget").unwrap_or("10000").trim().replace(',', "");
-        for (kind, v, flag) in [(1u8, rep, "--rep-budget"), (2u8, nic, "--nic-budget")] {
-            let n: u128 = v.parse().map_err(|_| Fail::usage(format!("{flag}: a whole number")))?;
+        for (kind, flag) in [(1u8, "--rep-budget"), (2u8, "--nic-budget")] {
+            let n = budget_of(p.get(flag).unwrap_or("10000"), flag)?;
             if n > 0 {
                 budgets
                     .push(json!({ "kind": kind, "assetId": format!("0x{}", "0".repeat(64)), "limit": n.to_string() }));
