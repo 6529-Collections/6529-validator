@@ -34,7 +34,8 @@ const NOW = 1797000000000;
 // this computer's clock, the test's time (the whole draft check reads Date.now)
 Date.now = () => NOW;
 const E = 10n ** 18n;
-const settle = async () => { for (let i = 0; i < 10; i++) await new Promise((r) => setImmediate(r)); };
+// real time too, not only turns: the page drafts a fee on a timer
+const settle = async () => { for (let j = 0; j < 3; j++) { await new Promise((r) => setTimeout(r, 2)); for (let i = 0; i < 8; i++) await new Promise((r) => setImmediate(r)); } };
 const known = (o) => Object.fromEntries(Object.entries(o).map(([k, value]) => [k, { at: Date.now(), value }]));
 
 // ---------------------------------------------------------------- the node's draft
