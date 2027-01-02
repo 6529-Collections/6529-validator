@@ -2316,14 +2316,24 @@ mod tests {
     fn every_number_keeps_its_canonical_name() {
         use sha2::{Digest, Sha256};
 
+        let mut previous = Sha256::new();
         let mut digest = Sha256::new();
         for &(code, label) in &REGISTRY {
             assert_eq!(name(code), label, "0x{code:04X}");
-            digest.update(format!("{code:04X} {label}\n"));
+            let line = format!("{code:04X} {label}\n");
+            if code != 0x2133 {
+                previous.update(&line);
+            }
+            digest.update(line);
         }
+        // Rule 21 adds only HANDLE_LEVEL_LOW. Keep every prior spelling pinned.
+        assert_eq!(
+            format!("{:x}", previous.finalize()),
+            "9292f2e7b1de0b48fc7aafb105ee8e0424be2426b59a072dd2fe1958bd9cbb47"
+        );
         assert_eq!(
             format!("{:x}", digest.finalize()),
-            "9292f2e7b1de0b48fc7aafb105ee8e0424be2426b59a072dd2fe1958bd9cbb47"
+            "857fad10695f4f1843d6391d6d0a7abb962e29c252ad9fdc3bb1be71e25f3801"
         );
         for (code, label) in [
             (0x2306, "GRANT_DELAY_REQUIRED"),
@@ -2348,7 +2358,7 @@ mod tests {
             0x042F, 0x0430, 0x0431, 0x0432, 0x0433, 0x2109, 0x210B, 0x210D, 0x2115, 0x2217, 0x2507, 0x251B, 0x251C,
             0x251D, 0x2521, 0x2811, 0x2903, 0x2907, 0x290E, 0x3140, 0x3144, 0x3150, 0x3152, 0x315B,
         ];
-        for (version, count) in [(19, 213), (20, 308)] {
+        for (version, count) in [(19, 213), (20, 308), (21, 308)] {
             let profile = crate::versions::definition(version).unwrap();
             assert_eq!(profile.ops.len(), count);
             assert!(profile.key_types.contains(&4));

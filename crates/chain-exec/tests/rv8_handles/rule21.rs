@@ -8,6 +8,9 @@ use chain_tx::identity_extras::HandleRelease;
 use chain_tx::ops::{MATTER_REP, TARGET_PRINCIPAL};
 use chain_tx::schedule::{decode_schedule_file, node_schedule, Schedule};
 
+#[path = "restart.rs"]
+mod restart;
+
 fn clock() -> &'static Schedule {
     static CLOCK: std::sync::OnceLock<Schedule> = std::sync::OnceLock::new();
     CLOCK.get_or_init(|| {
