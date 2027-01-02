@@ -98,7 +98,11 @@ const shown = "T-test_123";
 const claimPath = "/identity/handle";
 const lookup = (hd) => `/api/v1/chain/id/handles/${hd}?at=head&for=${P}`;
 const claim = (hd, hc, opts = {}) => state(21, { path: claimPath, form: { handle: hd }, mine: ID({ handleClaim: hc, ...opts }) });
-const answered = async (S) => { view(S); await settle(); view(S); await settle(); return words(S); };
+// The fake node's first response is immediate. The form queues its exact
+// draft with setTimeout(idPreMs), even when the test's idPreMs is zero.
+// Drain that timer before replacing the fake node for the next fixture.
+const drainDraft = () => new Promise((resolve) => setTimeout(resolve, 0));
+const answered = async (S) => { view(S); await settle(); view(S); await drainDraft(); return words(S); };
 
 test("the next-slot rules open test claims at Level 0 without changing ordinary names or old slots", async () => {
   const free = { available: true, status: "free", claimable: true, handleClaim: LEVEL() };
@@ -139,6 +143,7 @@ test("the next-slot rules open test claims at Level 0 without changing ordinary 
   assert.equal(signOff(six), false);
   assert.deepEqual(drafts().at(-1).body, { handle: "test_123", expectedCurrent: TEST });
   assert.ok(signOff(claim("four", LEVEL())));
+  await drainDraft();
   assert.equal(six.idf.wallet.calls.length, 0);
 });
 
@@ -151,6 +156,7 @@ test("test claim syntax preserves exactly one prefix and 8 to 13 lower ASCII suf
   }
   await settle();
   assert.ok(!sent.some(([url]) => url.includes("/handles/")));
+  assert.ok(drafts().length > 0);
   for (const d of drafts()) assert.equal(d.body.handle, "t-fee_check");
   for (const hd of [TEST, "t-1234567890123", "t-________"]) {
     assert.equal(C.displayHandle(hd), "T-" + hd.slice(2));
@@ -166,6 +172,9 @@ test("test claim syntax preserves exactly one prefix and 8 to 13 lower ASCII suf
 test("the node can refuse a name or leave the check incomplete, even with an eligible identity", async () => {
   for (const data of [
     { available: true, claimable: false, handleClaim: LOW },
+    { available: true, claimable: true, handleClaim: LOW },
+    { handle: "test_123", available: true, claimable: true, handleClaim: LEVEL() },
+    { valid: false, available: true, claimable: true, handleClaim: LEVEL() },
     { available: true },
     { available: false, status: "reserved" },
     { available: false, status: "claimed" },
@@ -201,6 +210,16 @@ test("a seven-day wait covers both namespaces and an unchecked Level only affect
   assert.match(said("0x2131 HANDLE_CLAIM_WAIT", 21), /7 days/);
   assert.match(said("0x2133 HANDLE_LEVEL_LOW", 21), /Level 6/);
   assert.match(X.resultWords("HANDLE_CLAIM_WAIT", null, 21), /7 days/);
+  assert.doesNotMatch(said("0x2131 HANDLE_CLAIM_WAIT", null), /days/);
+});
+
+test("a failed claim receipt never guesses a wait from today's rules", () => {
+  const id = "0x" + "7e".repeat(32);
+  const tx = { [id]: { txId: id, status: "failed", height: 57851, result: { name: "HANDLE_CLAIM_WAIT", feePaid: "284000000000000000" } } };
+  const S = state(21, { path: "/identity/tx/" + id, tx });
+  const receipt = words(S);
+  assert.match(receipt, /You can claim a handle later\./);
+  assert.doesNotMatch(receipt, /7 days|30 days/);
 });
 
 test("releasing and taking back a test name use the separate 30-day reservation during a rename wait", async () => {
@@ -249,6 +268,26 @@ test("identity search, recovery, sponsorship and batch payments keep both namesp
   assert.ok(B.recipientOf(typed, () => other, false).why);
   assert.ok(B.recipientOf(typed, () => ({ ...other, handle: "test_123" })).why);
   assert.ok(B.recipientOf(typed, () => ({ ...other, wallets: [ME] })).why);
+});
+
+test("every language preserves both name formats, the qualifying levels and the shared wait", async () => {
+  const { languages } = await import("../assets/language-list.js");
+  const { useLanguage, language } = await import("../assets/language.js");
+  const { readFileSync } = await import("node:fs");
+  const catalog = (path) => JSON.parse(readFileSync(new URL(".." + path, import.meta.url), "utf8"));
+  try {
+    for (const tag of Object.keys(languages)) {
+      await useLanguage(tag, [], catalog);
+      assert.equal(language().locale, tag);
+      const what = C.handleOptions(LOW);
+      for (const part of ["0", "T-", "8–13", "6", "REP + TDH", "5–15", "a–z, 0–9, _"]) assert.ok(what.includes(part), tag + " " + what);
+      assert.match(C.handleWait(LOW.claimWaitDays), /7/, tag);
+      assert.equal(C.lookupHandle("@" + shown), TEST);
+      assert.equal(C.displayHandle(TEST), shown);
+    }
+  } finally {
+    await useLanguage("en-US", [], catalog);
+  }
 });
 
 test("a test handle and its predecessor must both match the exact wallet draft", () => {
