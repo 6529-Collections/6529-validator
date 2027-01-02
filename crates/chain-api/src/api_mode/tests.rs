@@ -60,6 +60,7 @@ mod proposal_actions;
 mod ptdh_classes;
 mod session_keys;
 mod sponsored;
+mod tdh_profiles;
 mod tx_status;
 mod txs;
 mod validator_days;
@@ -4948,7 +4949,13 @@ fn tdh_details_require_scope_and_keep_cutoff_groups_separate() {
     assert_eq!(get(&hub, &path).status, 400);
     assert_eq!(get(&hub, &format!("{path}?scope=profile")).status, 400);
     assert_eq!(get(&hub, &single).status, 404);
-    let held = Arc::new(chain_node::engine::daily::details::fixture(wallet(1), wallet(2), [0x11; 32]));
+    let held = Arc::new(chain_node::engine::daily::details::fixture_with_roots(
+        wallet(1),
+        wallet(2),
+        [0x11; 32],
+        applied.wallet_root,
+        applied.token_root,
+    ));
     hub.set_details(Arc::new(move |day, w, t| {
         (day == TDH_DAY && *w == applied.wallet_root && *t == applied.token_root).then(|| held.clone())
     }));
@@ -4962,6 +4969,8 @@ fn tdh_details_require_scope_and_keep_cutoff_groups_separate() {
     assert_eq!(part["figures"]["tdh"], "3000");
     assert_eq!(part["figures"]["rateE4"], "24600");
     let page = ok(&hub, &format!("{group}&limit=1"));
+    assert_eq!(page, ok(&hub, &format!("{group}&limit=0")));
+    assert_eq!(ok(&hub, &group), ok(&hub, &format!("{group}&limit=101")));
     let d = &page["data"];
     assert_eq!(d["scope"], "cluster");
     assert_eq!(d["figures"]["wallets"], json!([h(&wallet(1)), h(&wallet(2))]));
