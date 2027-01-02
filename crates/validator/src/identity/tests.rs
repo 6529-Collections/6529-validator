@@ -1061,8 +1061,43 @@ fn rule_21_test_names_keep_their_prefix_in_lookup_review_and_the_saved_message()
         let file = load(&out).unwrap();
         assert_eq!(file.what, "change the handle tester_one to T-test_123");
         assert_eq!(typed_body(&file.draft)["handle"], "t-test_123");
+        let typed: J = serde_json::from_slice(&std::fs::read(typed_name(&out)).unwrap()).unwrap();
+        assert_eq!(typed, file.draft["typedData"]);
         assert!(file.signatures.is_empty() && file.sent.is_none());
         std::fs::remove_file(&out).unwrap();
+        std::fs::remove_file(typed_name(&out)).unwrap();
+    }
+}
+
+#[test]
+fn a_release_draft_binds_the_exact_current_test_name() {
+    let out = std::env::temp_dir().join(format!("validator-rv21-release-{}.json", std::process::id()));
+    let p = Parsed {
+        values: vec![
+            ("--wallet".into(), W1.into()),
+            ("--identity".into(), PID.into()),
+            ("--op".into(), "HANDLE_RELEASE".into()),
+            ("--body".into(), json!({"expectedCurrent":"T-test_123"}).to_string()),
+            ("--out".into(), out.display().to_string()),
+        ],
+        switches: vec!["--json".into()],
+        ..Parsed::default()
+    };
+    let tx = format!("0x{}", "8a".repeat(32));
+    for current in ["T-test_123", "test_123", "t-test_123"] {
+        let mut d = op_draft(&tx, "HANDLE_RELEASE", Some(PID), W1, json!({"expectedCurrent":current}));
+        d["envelope"]["header"]["ruleVersion"] = json!(21);
+        let (url, _rx) = serve_routes("tok", handle_routes(21, None, &d));
+        let result = draft_op(&p, &Api::new(&url, "tok").unwrap());
+        if current == "t-test_123" {
+            result.unwrap();
+            assert_eq!(typed_body(&load(&out).unwrap().draft)["expectedCurrent"], current);
+            std::fs::remove_file(&out).unwrap();
+            std::fs::remove_file(typed_name(&out)).unwrap();
+        } else {
+            assert!(result.unwrap_err().msg.contains("its expectedCurrent"));
+            assert!(!out.exists() && !typed_name(&out).exists());
+        }
     }
 }
 
