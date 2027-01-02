@@ -370,6 +370,7 @@ fn a_nodes_identity_route_answers_the_tdh_as_api_mode_does() {
     for (route, query, status) in [
         (format!("identities/{}/tdh", h32(&pid(1))), vec![], 200),
         (format!("identities/{}/tdh", h32(&pid(1))), q("day", "2"), 200),
+        (format!("identities/{}/tdh", h32(&pid(1))), q("breakdown", "true"), 200),
         (format!("identities/{}/tdh", h32(&[0xEE; 32])), vec![], 404),
     ] {
         let mine = node.identity_route("GET", &route, &query, b"");
@@ -423,4 +424,68 @@ fn tdh_day_size() {
     println!("tdh_day_size: the identity rows {ids} B, built in {built:?}");
     println!("tdh_day_size: one day copied off three in {copy:?}");
     assert_eq!(rows.len(), CLUSTERS);
+}
+
+#[test]
+fn the_breakdown_reconciles_even_after_wallet_moves_and_without_local_scores() {
+    let hub = hub_holding("tdh-parts", &two_days(), &[BEFORE, TDH_DAY]);
+    for p in [pid(1), pid(2), pid(3)] {
+        for day in [BEFORE, TDH_DAY] {
+            let q = format!("?day={day}");
+            let plain = tdh(&hub, &p, &q);
+            let mut detailed = tdh(&hub, &p, &format!("{q}&breakdown=true"));
+            let parts = detailed.as_object_mut().unwrap().remove("breakdown").unwrap();
+            let sum: u128 = parts["parts"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|item| item["creditedTdh"].as_str().unwrap().parse::<u128>().unwrap())
+                .sum();
+            assert_eq!(plain["tdh"], sum.to_string());
+            assert_eq!(plain, detailed);
+        }
+    }
+    let before = tdh(&hub, &pid(1), "?day=2&breakdown=true");
+    let parts = before["breakdown"]["parts"].as_array().unwrap();
+    assert_eq!(parts.len(), 2);
+    let a = parts.iter().find(|p| p["kind"] == "split").unwrap();
+    assert_eq!(a["clusterTdh"], "900");
+    assert_eq!(a["split"], json!({"ownWalletTdh":"600", "allWalletTdh":"1000", "flooredShare":"540"}));
+    assert_eq!(a["creditedTdh"], "540");
+    assert_eq!(a["members"][0]["bound"], true);
+    assert_eq!(a["members"][1]["bound"], false);
+    assert_eq!(a["figures"], J::Null);
+    let now = tdh(&hub, &pid(1), "?breakdown=true");
+    assert_eq!(now["breakdown"]["parts"].as_array().unwrap().len(), 1);
+    assert_eq!(now["breakdown"]["parts"][0]["kind"], "whole");
+    assert_eq!(now["change"], "1460");
+    let lost = tdh(&hub, &pid(2), "?breakdown=true");
+    assert_eq!(lost["breakdown"]["parts"][0]["kind"], "missing");
+    assert_eq!(lost["change"], "-12");
+    assert_eq!(refusal(&hub, &path(&pid(1), "?breakdown=unknown")).0, 400);
+}
+
+#[test]
+fn same_total_different_bound_wallets_use_the_inputs_at_each_read() {
+    let mut all = HeldLists::new();
+    let mut entries = leaves_before();
+    // Split credit 540 plus the second wallet's 1,000 equals the
+    // independent wallet's whole 1,540. Equal totals cannot identify a group.
+    entries.push(lone(wallet(10), 1540));
+    all.insert(BEFORE, entries, vec![]).unwrap();
+    let state = on_day(&state(), &all, BEFORE, true);
+    let hub = Hub::open(&dir("tdh-same-total")).unwrap();
+    hub.set_views(views_of(&state, None));
+    hub.add_tdh(TdhHeld::of(&all, BEFORE).unwrap());
+    let one = tdh(&hub, &pid(1), "?breakdown=true");
+    let mut moved = state.fork();
+    identity(&mut moved, &pid(1), &[wallet(10)], "tester_one");
+    hub.set_views(views_of(&moved, None));
+    let two = tdh(&hub, &pid(1), "?breakdown=true");
+    assert_eq!(one["tdh"], "1540");
+    assert_eq!(two["tdh"], one["tdh"]);
+    assert_eq!(one["breakdown"]["parts"].as_array().unwrap().len(), 2);
+    assert_eq!(two["breakdown"]["parts"].as_array().unwrap().len(), 1);
+    assert_eq!(two["breakdown"]["wallets"], json!([h(&wallet(10))]));
+    assert_eq!(two["breakdown"]["parts"][0]["creditedTdh"], "1540");
 }
