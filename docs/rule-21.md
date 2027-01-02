@@ -9,7 +9,7 @@
 | T- handle | Any identity, including a new identity at Level 0 | `T-bluebird` |
 | Regular handle | An identity at Level 6 or above | `bluebird` |
 
-Use 8 to 13 lowercase letters, digits or underscores after `T-`. Regular names on this testnet take 5 to 15 of the same characters. Both claims cost `$fake6529`. Create an identity before claiming its name.
+Choose 8 to 13 characters after `T-`. Use lowercase letters (`a` to `z`), digits (`0` to `9`) or `_`. Regular names on this testnet take 5 to 15 of the same characters. Both claims cost `$fake6529`. Create an identity before claiming its name.
 
 The prefix is part of your name. Two different people can hold `T-bluebird` and `bluebird`. The app shows `T-` and the signed request uses lowercase `t-`. Check the full name and identity before you send anything. A T- handle gives you no priority over the regular name and no entitlement on mainnet.
 
