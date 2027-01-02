@@ -44,6 +44,8 @@ async function page(t, iso, local = true, nodeIso = iso) {
   time.closest = (selector) => time.parentNode.matches(selector) ? time.parentNode : null;
   return {
     clock: () => root.querySelector(".clock"),
+    main: () => root.querySelector("main"),
+    refresh,
     tick,
     frames,
     async disconnect() {
@@ -96,4 +98,18 @@ test("Last heard stays on the validator's clock when the browser clock differs",
   await disconnect();
   assert.equal(textOf(clock()), "Sat 30 Oct Last heard 23:59 UTC");
   assert.ok(!clock().classList.contains("local"));
+});
+
+test("the authorization time follows the top bar after a zone change with no new status", async (t) => {
+  t.after(() => { process.env.TZ = "Europe/London"; });
+  process.env.TZ = "Europe/Paris";
+  const { clock, main, tick, refresh } = await page(t, "2026-12-24T00:30:00Z");
+  assert.match(textOf(main()), /01:00 your time \(00:00 UTC\)/);
+  process.env.TZ = "America/New_York";
+  t.mock.timers.tick(6000);
+  tick();
+  refresh();
+  await settle();
+  assert.equal(textOf(clock()), "Wed 23 Dec 19:30 your time (00:30 UTC)");
+  assert.match(textOf(main()), /19:00 your time \(Fri 00:00 UTC\)/);
 });
