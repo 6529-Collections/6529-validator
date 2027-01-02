@@ -68,6 +68,9 @@ test("Account (Awards until 14 Nov), a home over Tor on the test currency", asyn
   // spend large, also i am not necessarily encouraging them to spend"):
   // what was earned is the headline, today so far beside it
   assert.match(t, /Earned so far 274,608\.29 \$fake6529 \+ about 8,200 today so far settles 00:02 UTC/);
+  assert.match(textOf(all(v.main, "section.tlhero")[0]), /The network’s daily award budget 50% for votes · 50% for blocks/);
+  assert.doesNotMatch(t, /Each day's award starts vesting/);
+  assert.match(t, /Its award starts vesting Fri at 00:04 UTC/);
   assert.equal(textOf(all(v.main, "h1")[0]), "274,608.29 $fake6529", "the page's heading is what was earned");
   // the balance and still vesting: the smaller figures, the next payout
   // under them; "Balance" for what the wallet can send (15 Nov)
@@ -127,6 +130,34 @@ test("Account (Awards until 14 Nov), a home over Tor on the test currency", asyn
   assert.equal(all(all(v.main, "section.tlhero")[0], "a.btn").length, 0, "no button in the hero");
   // the page sets no style attribute (the Content Security Policy)
   assert.equal([...all(v.main, "[style]")].length, 0);
+});
+
+test("Balance shows the network split with or without an estimate", () => {
+  const S = { chain: chain(), awards: awards(), awardsDays: days(3), transfers };
+  const today = S.awards.today;
+  const estimate = () => textOf(all(page(S).main, "p.tl-today")[0]);
+  for (const blocks of [0, 2]) {
+    S.awards.today = { ...today, blocks };
+    assert.match(estimate(), /about 8,200 today so far/);
+    assert.match(text(S), /50% for votes · 50% for blocks/);
+  }
+  for (const value of ["0", null, undefined]) {
+    S.awards.today = { ...today, estimate: value };
+    assert.equal(estimate(), "");
+    assert.match(text(S), /50% for votes · 50% for blocks/);
+  }
+});
+
+test("Balance keeps the existing notices when the chain is stale or the validator is inactive", () => {
+  for (const state of ["no_peers", "stalled"]) {
+    const t = text({ chain: chain({ state }), awards: awards(), awardsDays: days(3), transfers });
+    assert.match(t, /As of/);
+    assert.doesNotMatch(t, /daily award budget/);
+  }
+  for (const change of [{ role: "excluded" }, { roster: { on: false } }]) {
+    const t = text({ chain: chain(), awards: awards(change), awardsDays: days(3), transfers });
+    assert.doesNotMatch(t, /daily award budget/);
+  }
 });
 
 test("the ledger adds up to the headline", () => {
@@ -229,6 +260,7 @@ test("before any award settles: when the key joins and the first part to spend",
   const c = chain({ head: { height: 300, slot: 300, time: T0 * 86400000 + 14 * 3600000 }, start_day: T0 });
   const t = text({ chain: c, awards: empty, awardsDays: days(0), transfers: { transfers: [] }, chainAuth: { joins_day: T0 + 1, first_spendable_day: T0 + 3 } });
   assert.match(t, /Your key joins the chain tomorrow, Sat 21 Nov\./);
+  assert.doesNotMatch(t, /daily award budget|earn by voting/);
   assert.match(t, /No \$fake6529 yet\./);
   assert.match(t, /Your key joins the chain tomorrow, Sat 21 Nov\..*It earns from that day\. Your first \$fake6529 is available Mon 23 Nov after 00:04 UTC\./, "as the authorization's done screen says it");
   assert.match(t, /Why not the first day/);
@@ -357,6 +389,8 @@ test("off the roster: the walk's estimate said as expected, why, and the way bac
   assert.match(t, /Since Tue 17 Nov ?Since 17 Nov ?not paid yet ?– ?about 2,650/);
   assert.equal((t.match(/not paid yet/g) || []).length, 1);
   assert.match(t, /today: not validating, so your validator earns nothing\./);
+  assert.match(t, /Each day's award starts vesting/);
+  assert.doesNotMatch(t, /daily award budget/);
 });
 
 test("off the roster, a payout later than expected says so and that it is still coming", () => {
