@@ -302,6 +302,25 @@ const sendWords = (S) => textOf(sendView(S).main);
 const sendOff = (S) => all(sendView(S).main, "button").find((b) => /Sign in MetaMask/.test(textOf(b))).hasAttribute("disabled");
 const MINE = known({ [`id:${ME}`]: ID(), [`bal:${W2}`]: "7000000000000000000", [`bal:${W3}`]: "0" });
 
+test("Send shows the full test handle and the same primary address the wallet checks", () => {
+  const to = "@" + "T-test_123";
+  const at = (rv, o = {}) => sendState(rv, { to, amt: "10", look: { ...MINE, ...known({
+    "h:t-test_123": OTHER({ handle: "t-test_123", ...o }), "h:test_123": OTHER({ handle: "test_123", primary: OUT }),
+  }) } });
+  assert.ok(sendOff(at(20)));
+  const S = at(21);
+  S.held = { ask: known({ [`h:${OUT2}`]: { holdsNow: true, usedChain: true }, [`h:${ME}`]: { yourWaitingSends: [] } }) };
+  assert.equal(SD.sendModel(S).to, OUT2);
+  assert.match(sendWords(S), /Goes to 0x91c2…4b2e, [@]T-test_123's primary wallet\./);
+  assert.match(sendWords(S), /recipient ends in 00004b2e/);
+  assert.equal(sendOff(S), false);
+  for (const other of [{ handle: "test_123" }, { primary: null }, { primary: W2 }, { wallets: [] }, { primary: "0x" + "0".repeat(40) }]) {
+    const invalid = at(21, other);
+    assert.equal(SD.sendModel(invalid).toOk, false);
+    assert.ok(sendOff(invalid));
+  }
+});
+
 test("Send at rule version 6: from this validator's wallet, to an address, as before", () => {
   const S = sendState(6, { to: TO, amt: "10" });
   const t = sendWords(S);

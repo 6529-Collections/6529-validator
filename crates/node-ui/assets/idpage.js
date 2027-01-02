@@ -1,3 +1,4 @@
+import { displayHandle } from "./chain.js";
 import { tr } from "./language.js";
 // The identity page (Sat 5 Dec 2026): one page for an identity and its
 // wallets, in eight sections, top to bottom: who this is, anything that
@@ -219,7 +220,7 @@ export function idPage(S, A, atWallets = false) {
   const soon = comingSoon(drawn);
   if (soon) drawn.push(soon);
   scrollToWallets(S, v, atWallets);
-  const name = ctx.identity.handle || null;
+  const name = displayHandle(ctx.identity.handle) || null;
   if (name) top.crumb = ctx.mine ? "Identity" : name;
   // the header (who this is), then the tabs, then the identity's details
   // (the Identity tab's own part) and the rest

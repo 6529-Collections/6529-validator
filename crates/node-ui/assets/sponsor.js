@@ -16,7 +16,7 @@ import { tr } from "./language.js";
 // comes from the node (GET /api/v1/chain/id/sponsors/…).
 
 import { h, icon, btn, whenHere, short, appTalks } from "./lib.js";
-import { amount, parseAmount, isAddress, checksumOk, addressWord, units } from "./chain.js";
+import { levelHandles, matchesHandle, lookupHandle, displayHandle, amount, parseAmount, isAddress, checksumOk, addressWord, units } from "./chain.js";
 import { ID_API } from "./identity.js";
 import { layout, nodeNow } from "./send.js";
 import { askWords } from "./records.js";
@@ -64,7 +64,6 @@ const curOf = (S) => (S && S.chain && S.chain.currency && S.chain.currency.symbo
 const dateOf = (ms) => whenHere(Math.floor(Number(ms) / 1000));
 const mono = (a) => h("span.mono", short(a));
 const code4 = (n) => `0x${Number(n).toString(16).padStart(4, "0")}`;
-const handleOf = (t) => { const x = String(t || "").trim().replace(/^@/, "").toLowerCase(); return /^[a-z0-9_]{3,15}$/.test(x) ? x : null; };
 export const sponsorOpen = (ops) => !!(ops && Array.isArray(ops.ops) && ops.ops.some((o) => o && o.name === "FEE_SPONSOR_SET"));
 
 // The kinds of transaction an allowance can pay for: what the chain runs
@@ -110,11 +109,11 @@ export function beneficiary(text, sponsor, look) {
   if (!t) return { why: tr("Enter a wallet address, an identity's 64-digit ID, or a handle.") };
   const idWords = (d, named) => {
     if (d === undefined) return { wait: true };
-    if (d === null) return { why: named ? tr`No identity has the handle ${named}.` : tr("No identity on the chain has that ID.") };
-    if (!d || typeof d !== "object" || !isId(d.principalId)) return { why: tr("This validator didn't say who that is. Try again in a minute.") };
+    if (d === null) return { why: named ? tr`No identity has the handle ${displayHandle(named)}.` : tr("No identity on the chain has that ID.") };
+    if (!d || typeof d !== "object" || !isId(d.principalId) || !matchesHandle(named, d)) return { why: tr("This validator didn't say who that is. Try again in a minute.") };
     if (d.kind !== "person" && d.kind !== "shared") return { why: tr("That isn't a person's identity or a shared wallet.") };
     if (d.status !== "active" && d.status !== "held") return { why: tr("That identity can't sign transactions now, so nothing would use this.") };
-    return { member: { kind: MEMBER.IDENTITY, value: lc(d.principalId) }, words: d.handle ? `@${d.handle}'s ${d.kind === "shared" ? "shared wallet" : "identity"}` : d.kind === "shared" ? "a shared wallet" : "an identity" };
+    return { member: { kind: MEMBER.IDENTITY, value: lc(d.principalId) }, words: d.handle ? `@${displayHandle(d.handle)}'s ${d.kind === "shared" ? "shared wallet" : "identity"}` : d.kind === "shared" ? "a shared wallet" : "an identity" };
   };
   if (/^0x[0-9a-fA-F]{40}$/.test(t)) {
     if (!checksumOk(t)) return { why: tr("One letter's case is wrong. Check the address where you copied it.") };
@@ -123,7 +122,7 @@ export function beneficiary(text, sponsor, look) {
     return { member: { kind: MEMBER.ADDRESS, value: addressWord(lc(t)) }, words: "a wallet" };
   }
   if (/^0x[0-9a-fA-F]{64}$/.test(t)) return idWords(look(`id:${lc(t)}`));
-  const hd = handleOf(t);
+  const hd = lookupHandle(t);
   if (hd) return idWords(look(`h:${hd}`), hd);
   return { why: tr("Enter a wallet address, an identity's 64-digit ID, or a handle.") };
 }
@@ -227,6 +226,7 @@ const oneOf = (S, A, id) => askOnce(S, A, `spa:${id}`, () => readJson(`${ID_API}
 function lookFor(S, A) {
   return (key) => {
     if (key.startsWith("id:")) return askOnce(S, A, key, () => readJson(`${ID_API}/identities/${key.slice(3)}?at=head`).then(dataOf), 60000);
+    if (key.startsWith("h:t-") && !levelHandles(S.chain)) return null;
     if (key.startsWith("h:")) return askOnce(S, A, key, () => readJson(`${ID_API}/identities/by-handle/${key.slice(2)}?at=head`).then(dataOf), 60000);
     return "?";
   };
@@ -236,7 +236,7 @@ function lookFor(S, A) {
 function whoWords(S, A, b) {
   if (b.kind === "address") return mono("0x" + b.value.slice(-40));
   const d = askOnce(S, A, `id:${b.value}`, () => readJson(`${ID_API}/identities/${b.value}?at=head`).then(dataOf), 60000);
-  return d && typeof d === "object" && d.handle ? `@${d.handle}` : [tr("identity "), mono(b.value)];
+  return d && typeof d === "object" && d.handle ? `@${displayHandle(d.handle)}` : [tr("identity "), mono(b.value)];
 }
 
 // ---------------------------------------------------------------- the pages

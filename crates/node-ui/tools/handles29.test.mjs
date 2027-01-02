@@ -87,6 +87,178 @@ const signOff = (S) => { const b = signBtn(S); return !b || b.hasAttribute("disa
 const inputs = (S) => all(view(S).main, "input");
 const hrefs = (S) => all(view(S).main, "a").map((a) => a.getAttribute("href"));
 
+const LEVEL = (o = {}) => ({
+  eligible: true, level: 6, minLevel: 6, testEligible: true, testPrefix: "t-", testDisplayPrefix: "T-",
+  testMinSuffix: 8, testMaxSuffix: 13, claimWaitDays: 7, seasonedTdh: null, minTdh: null,
+  nextClaimAt: null, shortNamesOpen: false, reason: null, ...o,
+});
+const LOW = LEVEL({ eligible: false, level: 0, reason: "level" });
+const TEST = "t-test_123";
+const shown = "T-test_123";
+const claimPath = "/identity/handle";
+const lookup = (hd) => `/api/v1/chain/id/handles/${hd}?at=head&for=${P}`;
+const claim = (hd, hc, opts = {}) => state(21, { path: claimPath, form: { handle: hd }, mine: ID({ handleClaim: hc, ...opts }) });
+const answered = async (S) => { view(S); await settle(); view(S); await settle(); return words(S); };
+
+test("the next-slot rules open test claims at Level 0 without changing ordinary names or old slots", async () => {
+  const free = { available: true, status: "free", claimable: true, handleClaim: LEVEL() };
+  serve({
+    [lookup(TEST)]: () => [200, { data: free }],
+    [lookup("test_123")]: () => [200, { data: free }],
+    "/api/v1/chain/id/draft": (b) => [200, { data: draftOf(b, { rv: 21 }) }],
+  });
+  const before = state(20, { path: claimPath, mine: ID({ handleClaim: CLAIM() }), form: { handle: shown } });
+  assert.ok(signOff(before));
+  assert.doesNotMatch(words(before), /Level 6|8–13/);
+  await settle();
+  assert.ok(!sent.some(([url]) => url === lookup(TEST)));
+  assert.ok(!drafts().some((d) => d.body.handle === TEST));
+  const mine = state(21, { mine: ID({ handleClaim: LOW }) });
+  assert.ok(hrefs(mine).includes(claimPath));
+  const after = claim(shown, LOW);
+  const page = await answered(after);
+  assert.match(page, /Level 0.*T-.*8–13.*Level 6.*REP.*TDH/);
+  assert.match(page, /7 days/);
+  assert.doesNotMatch(page, /eligible TDH|30 daily|level_unchecked/);
+  assert.ok(page.includes("T-test_123 is available."));
+  assert.ok(page.includes("This identity takes the handle T-test_123."));
+  assert.ok(page.includes("handle t-test_123"), "the wallet's exact lowercase field");
+  assert.ok(page.includes("$fake6529"));
+  assert.equal(signOff(after), false);
+  assert.deepEqual(drafts().at(-1).body, { handle: TEST, expectedCurrent: "" });
+  assert.ok(sent.some(([url]) => url === lookup(TEST)));
+  assert.ok(!sent.some(([url]) => url === lookup("test_123")));
+  assert.equal(after.idf.wallet.calls.length, 0, "no signature for a preview");
+  const low = claim("test_123", LEVEL({ eligible: false, reason: "level", level: 5 }));
+  assert.match(words(low), /Level 6/);
+  assert.ok(signOff(low));
+  const six = claim("test_123", LEVEL(), { handle: TEST });
+  const rename = await answered(six);
+  assert.match(rename, /T-test_123 becomes test_123\./);
+  assert.match(rename, /expectedCurrent t-test_123/);
+  assert.equal(signOff(six), false);
+  assert.deepEqual(drafts().at(-1).body, { handle: "test_123", expectedCurrent: TEST });
+  assert.ok(signOff(claim("four", LEVEL())));
+  assert.equal(six.idf.wallet.calls.length, 0);
+});
+
+test("test claim syntax preserves exactly one prefix and 8 to 13 lower ASCII suffix characters", async () => {
+  serve();
+  for (const name of ["T-1234567", "T-12345678901234", "T-Abcdefgh", "t-Kelvin22", "t-Kelvin22", "t-abc–defg", "t-t-abcdef", "T-abc def7", " T-abcdefgh", "t-abcdefgh ", "@" + shown]) {
+    const S = claim(name, LOW);
+    assert.ok(signOff(S), name);
+    assert.equal(inputs(S)[0].hasAttribute("maxlength"), false, "never truncate a longer paste into a different valid name");
+  }
+  await settle();
+  assert.ok(!sent.some(([url]) => url.includes("/handles/")));
+  for (const d of drafts()) assert.equal(d.body.handle, "t-fee_check");
+  for (const hd of [TEST, "t-1234567890123", "t-________"]) {
+    assert.equal(C.displayHandle(hd), "T-" + hd.slice(2));
+    assert.equal(C.lookupHandle("@" + C.displayHandle(hd)), hd);
+    assert.equal(C.lookupHandle(hd, false), null);
+    const S = claim(C.displayHandle(hd), LOW);
+    serve({ [lookup(hd)]: () => [200, { data: { available: true, claimable: true, handleClaim: LEVEL() } }] });
+    await answered(S);
+    assert.equal(signOff(S), false);
+  }
+});
+
+test("the node can refuse a name or leave the check incomplete, even with an eligible identity", async () => {
+  for (const data of [
+    { available: true, claimable: false, handleClaim: LOW },
+    { available: true },
+    { available: false, status: "reserved" },
+    { available: false, status: "claimed" },
+  ]) {
+    serve({ [lookup(TEST)]: () => [200, { data }] });
+    const S = claim(shown, LOW);
+    assert.doesNotMatch(await answered(S), /is available\./);
+    assert.ok(signOff(S));
+  }
+  serve();
+  const stale = claim(shown, CLAIM());
+  await answered(stale);
+  assert.ok(signOff(stale));
+  assert.ok(!sent.some(([url]) => url === lookup(TEST)));
+});
+
+test("a seven-day wait covers both namespaces and an unchecked Level only affects regular claims", () => {
+  const at = NOW + DAY * 7;
+  const waiting = LEVEL({ eligible: false, testEligible: false, reason: "wait", nextClaimAt: at });
+  for (const [hd, current] of [["northlight", TEST], [TEST, "northlight"]]) {
+    const S = claim(hd, waiting, { handle: current });
+    assert.ok(signOff(S));
+    assert.match(words(S), /7 days/);
+    assert.ok(words(S).includes(L.whenHere(at / 1000).replace(/\u00a0/g, " ")));
+    assert.doesNotMatch(words(S), /30 days|enough TDH/);
+    assert.equal(inputs(S).length, 0);
+  }
+  const unknown = LEVEL({ level: null, reason: "level_unchecked" });
+  assert.match(words(claim("northlight", unknown)), /can't check Level.*fee is paid either way/);
+  assert.doesNotMatch(words(claim(TEST, unknown)), /can't check Level/);
+  const said = (message, ruleVersion) => X.refusalWords({ status: 400, data: { error: { message } } }, { ruleVersion });
+  assert.match(said("0x2131 HANDLE_CLAIM_WAIT", 20), /30 days/);
+  assert.match(said("0x2131 HANDLE_CLAIM_WAIT", 21), /7 days/);
+  assert.match(said("0x2133 HANDLE_LEVEL_LOW", 21), /Level 6/);
+  assert.match(X.resultWords("HANDLE_CLAIM_WAIT", null, 21), /7 days/);
+});
+
+test("releasing and taking back a test name use the separate 30-day reservation during a rename wait", async () => {
+  serve({ "/api/v1/chain/id/draft": (b) => [200, { data: draftOf(b, { rv: 21 }) }] });
+  const visit = (route, takeBack, confirm) => {
+    const mine = ID({ handle: TEST, takeBack, handleClaim: LEVEL({ eligible: false, testEligible: false, reason: "wait", nextClaimAt: NOW + 7 * DAY }) });
+    const S = state(21, { path: claimPath + route, mine, form: { release: { confirm } } });
+    S.idv.ops.ops.push({ name: "HANDLE_RELEASE" });
+    return S;
+  };
+  assert.ok(signOff(visit("/release", null, "test_123")));
+  const release = visit("/release", null, shown);
+  const page = await answered(release);
+  assert.ok(page.includes(shown + " leaves your identity."));
+  assert.ok(page.includes(L.whenHere((NOW + 30 * DAY) / 1000).replace(/\u00a0/g, " ")));
+  assert.equal(signOff(release), false);
+  assert.deepEqual(drafts().at(-1).body, { expectedCurrent: TEST });
+  const takeBack = { handle: "t-previous", reservedUntil: NOW + 29 * DAY };
+  const active = visit("/back", takeBack);
+  const back = await answered(active);
+  assert.match(back, /T-test_123 becomes T-previous again\./);
+  assert.match(back, /30 days/);
+  assert.equal(signOff(active), false);
+  assert.deepEqual(drafts().at(-1).body, { handle: takeBack.handle, expectedCurrent: TEST });
+  assert.ok(signOff(visit("/back", { ...takeBack, reservedUntil: NOW })));
+  assert.deepEqual([release.idf.wallet.calls, active.idf.wallet.calls], [[], []]);
+});
+
+test("identity search, recovery, sponsorship and batch payments keep both namespaces distinct", async () => {
+  const B = await import("../assets/batch.js");
+  const W = await import("../assets/wallet.js");
+  const SP = await import("../assets/sponsor.js");
+  const typed = "@" + shown;
+  assert.equal(X.targetOf(typed).key, TEST);
+  assert.equal(X.targetOf("test_123").key, "test_123");
+  assert.deepEqual(W.whoOf(typed), { handle: TEST });
+  assert.equal(W.whoOf(typed, false), null);
+  const other = ID({ handle: TEST, primary: W2 });
+  const sponsor = SP.beneficiary(typed, W3, (key) => key === "h:" + TEST && other);
+  assert.equal(sponsor.member.value, P);
+  assert.ok(sponsor.words.includes(typed));
+  assert.ok(SP.beneficiary(typed, W3, () => ID({ handle: "test_123" })).why);
+  const result = B.recipientOf(typed, (key) => key === TEST && other);
+  assert.equal(result.to, W2);
+  assert.equal(result.via.handle, TEST);
+  assert.ok(B.recipientOf(typed, () => other, false).why);
+  assert.ok(B.recipientOf(typed, () => ({ ...other, handle: "test_123" })).why);
+  assert.ok(B.recipientOf(typed, () => ({ ...other, wallets: [ME] })).why);
+});
+
+test("a test handle and its predecessor must both match the exact wallet draft", () => {
+  const body = { handle: TEST, expectedCurrent: "t-previous" };
+  const d = draftOf({ opType: "HANDLE_CLAIM", principal: P, signer: ME, body }, { rv: 21 });
+  const check = (asked) => X.checkIdentityDraft(d.typedData, { op: "HANDLE_CLAIM", body: asked, principal: P, signer: ME, networkId: NET, txId: d.txId, now: NOW });
+  assert.deepEqual(check(body), []);
+  for (const changed of [{ handle: shown }, { handle: "test_123" }, { expectedCurrent: "previous" }, { expectedCurrent: "T-previous" }]) assert.ok(check({ ...body, ...changed }).length);
+});
+
 test("one helper tells rule version 8: GET /chain's rule_version", () => {
   assert.equal(C.rulesV8({ rule_version: 8 }), true);
   assert.equal(C.rulesV8({ rule_version: 9 }), true);

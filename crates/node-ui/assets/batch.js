@@ -20,7 +20,7 @@ import { tr } from "./language.js";
 // address order; the page sorts them and says so.
 
 import { h, icon, btn, short, whenHere, dayDate } from "./lib.js";
-import { amount, parseAmount, isAddress, checksumOk, TX_TYPES } from "./chain.js";
+import { testHandleFormat, levelHandles, paymentAddress, lookupHandle, displayHandle, amount, parseAmount, isAddress, checksumOk, TX_TYPES } from "./chain.js";
 import { ID_API } from "./identity.js";
 import { layout, nodeNow, handleWords } from "./send.js";
 import { signScreen, enterScreen, askOnce, readJson, dataOf, opsOf, field, noteOf, textIn, isBusy } from "./escrow.js";
@@ -50,7 +50,6 @@ const SEND = "/transactions/send";
 const lc = (a) => String(a == null ? "" : a).toLowerCase();
 const curOf = (S) => (S && S.chain && S.chain.currency && S.chain.currency.symbol) || "$fake6529";
 const dateOf = (ms) => whenHere(Math.floor(Number(ms) / 1000));
-const handleOf = (t) => { const x = String(t || "").trim().replace(/^@/, "").toLowerCase(); return /^[a-z0-9_]{3,15}$/.test(x) ? x : null; };
 const people = (n) => (n === 1 ? "1 person" : `${n} people`);
 const payments = (n) => (n === 1 ? "1 payment" : `${n} payments`);
 
@@ -83,7 +82,7 @@ export function parseList(text) {
 // identity's primary wallet for. `look(handle)` gives the node's identity
 // ({ primary, wallets, … }), false or null for none, "?" when it didn't
 // say, undefined while asked. Returns { to, via } or { why } or { wait }.
-export function recipientOf(text, look) {
+export function recipientOf(text, look, tests = true) {
   const t = String(text || "").trim();
   if (!t) return { why: "Enter an address or a handle." };
   if (/^0x/i.test(t)) {
@@ -92,13 +91,15 @@ export function recipientOf(text, look) {
     if (lc(t) === ZERO20) return { why: "That's the zero address. Nobody can use what's sent there." };
     return { to: lc(t) };
   }
-  const hd = handleOf(t);
+  const hd = lookupHandle(t, tests);
+  if (!hd && tests && /^@?t-/i.test(t)) return { why: testHandleFormat() };
   if (!hd) return { why: "An address is 0x and 40 characters. A handle is 3 to 15 letters, digits or underscores." };
   const id = look(hd);
   if (id === undefined) return { wait: true };
-  if (id === null || id === false) return { why: `No identity has the handle ${hd}.` };
-  if (!id || typeof id !== "object" || !isAddress(String(id.primary))) return { why: "This validator didn't say where that handle goes. Try again in a moment." };
-  return { to: lc(id.primary), via: { handle: hd, identity: id } };
+  if (id === null || id === false) return { why: tr`No identity has the handle ${displayHandle(hd)}.` };
+  const to = paymentAddress(hd, id);
+  if (!to) return { why: "This validator didn't say where that handle goes. Try again in a moment." };
+  return { to, via: { handle: hd, identity: id } };
 }
 
 // The rows checked before any draft, each on its own: its recipient, each
@@ -116,7 +117,7 @@ export function checkBatch(rows, o) {
   let wait = false;
   const first = new Map();
   for (const { r, i } of used) {
-    const who = recipientOf(r.to, o.look || (() => "?"));
+    const who = recipientOf(r.to, o.look || (() => "?"), o.testHandles);
     const amt = parseAmount(r.amount);
     if (who.wait) wait = checking[i] = true;
     else if (who.why) p[`to${i}`] = who.why;
@@ -246,7 +247,7 @@ function batchForm(S, A, ops) {
   const acct = lc(F.account), cur = curOf(S), now = nodeNow(S);
   // nothing on the form changes while the wallet is open (M1)
   const busy = isBusy(F);
-  const c = checkBatch(f.rows, { sender: acct, look: handleLook(S, A), assetId: ops.currencyAsset || "" });
+  const c = checkBatch(f.rows, { sender: acct, look: handleLook(S, A), testHandles: levelHandles(S.chain), assetId: ops.currencyAsset || "" });
   const P = c.problems;
   const hold = holdsOf(c.outputs, heldLook(S, A), acct, now, cur);
   const own = !!(S.awards && acct === lc(S.awards.account));

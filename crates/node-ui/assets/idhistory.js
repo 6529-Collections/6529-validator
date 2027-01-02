@@ -17,7 +17,7 @@ import { h, icon, whenHere } from "./lib.js";
 import { txRecord, partsNodes, sentence } from "./records.js";
 import { txHref, accountHref } from "./explorer.js";
 import { HISTORY_PATH, fromOf, completeOf, laterOf, NO_TXS, noneListed, unrated, blockTimeOf, mayBeMissing } from "./txhistory.js";
-import { amount } from "./chain.js";
+import { displayHandle, amount } from "./chain.js";
 import { short, ID_API } from "./identity.js";
 
 export const SECTION = { id: "history", title: "History" };
@@ -136,9 +136,9 @@ export function recordCtx(ctx, data = {}) {
   for (const [k, v] of Object.entries(data || {})) {
     if (!k.startsWith("who:")) continue;
     const d = v && typeof v === "object" && v.data && typeof v.data === "object" ? v.data : null;
-    if (d && /^0x[0-9a-f]{64}$/.test(lc(d.principalId))) { idOfWallet.set(k.slice(4), lc(d.principalId)); if (d.handle) handles.set(lc(d.principalId), d.handle); }
+    if (d && /^0x[0-9a-f]{64}$/.test(lc(d.principalId))) { idOfWallet.set(k.slice(4), lc(d.principalId)); if (d.handle) handles.set(lc(d.principalId), displayHandle(d.handle)); }
   }
-  const handle = typeof I.handle === "string" && I.handle ? I.handle : null;
+  const handle = typeof I.handle === "string" && I.handle ? displayHandle(I.handle) : null;
   return {
     unit: (ctx && ctx.currency) || "$fake6529",
     mine: (a) => !!(ctx && ctx.mine) && own.has(lc(a)),
@@ -178,7 +178,7 @@ export function rowRecord(t, C) {
   // a handle set, by its name where the change is decoded
   if (lc(t.kind) === "0x0103" && t.op && typeof t.op.handle === "string" && t.op.handle && rec.outcome === "done") {
     const cut = rec.words.indexOf(" "), you = !!(C.mine && C.mine(lc(t.from)));
-    if (cut >= 0) return { ...rec, words: [...rec.words.slice(0, cut), " ", tr`set ${you ? "your" : "its"} handle to ${t.op.handle}`, "."] };
+    if (cut >= 0) return { ...rec, words: [...rec.words.slice(0, cut), " ", tr`set ${you ? "your" : "its"} handle to ${displayHandle(t.op.handle)}`, "."] };
   }
   if (lc(t.kind) === "0x0701" && t.op && rec.outcome === "done") {
     const said = ratedWords(t.op), cut = rec.words.indexOf(" ");

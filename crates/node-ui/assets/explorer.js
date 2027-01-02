@@ -15,7 +15,7 @@ import { tr } from "./language.js";
 // (records.js).
 
 import { h, s, icon, dayDate, fmt, plural, short, getJson, copyText, lineOr, UNREAD } from "./lib.js";
-import { amount, feeAmount, units, receiptId, parseAmount } from "./chain.js";
+import { displayHandle, amount, feeAmount, units, receiptId, parseAmount } from "./chain.js";
 import { objectId, currencyOfId } from "./ids.js";
 import { keycode } from "./picture.js";
 import { explorerApprovals } from "./wallet-words.js";
@@ -89,7 +89,7 @@ const workByName = (C, id) => {
   const w = C.work ? C.work(id) : null;
   if (!w || !w.creator) return null;
   const n = C.name ? C.name(w.creator) : null;
-  return `A work by ${n && n.handle ? `@${n.handle}` : `identity ${short(w.creator)}`}`;
+  return `A work by ${n && n.handle ? `@${displayHandle(n.handle)}` : `identity ${short(w.creator)}`}`;
 };
 // A work's and a collection's own pages (nft.js).
 const workPath = (id) => `/nft/work/${String(id).toLowerCase()}`;
@@ -414,7 +414,7 @@ export function nameOf(d) {
   if (!kind) return null;
   return { handle: typeof d.handle === "string" && d.handle ? d.handle : null, kind };
 }
-const handleOf = (S, a) => { const n = ex(S).names[String(a).toLowerCase()]; return n ? n.handle : null; };
+const handleOf = (S, a) => { const n = ex(S).names[String(a).toLowerCase()]; return n ? displayHandle(n.handle) : null; };
 
 // Every transfer row read for an account, newest state kept: the first
 // page as it refreshes and every older page "Show more" read, so a row the

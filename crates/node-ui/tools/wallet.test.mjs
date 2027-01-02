@@ -632,6 +632,39 @@ Object.defineProperty(globalThis, "navigator", { value: { userAgent: "Mozilla/5.
 const AA = { rerender() {}, go() {}, flash() {} };
 const page = (S) => textOf(WL.walletPage(S, AA).main);
 
+test("Pay reviews the resolved test handle and its primary address before any approval", async (t) => {
+  const handle = "t-test_123", to = AT + "T-test_123";
+  const recipient = { handle, primary: R0, wallets: [B0, R0] };
+  const seen = [];
+  const fetchBefore = globalThis.fetch;
+  t.after(() => { globalThis.fetch = fetchBefore; });
+  globalThis.fetch = async (path) => {
+    seen.push(path);
+    return { status: 200, ok: true, json: async () => ({ data: recipient }) };
+  };
+  const review = async (rule_version) => {
+    const S = { path: "/wallet/pay", chain: { rule_version }, session: { wallets: { wallets: [memOf({ signers: [] })] } } };
+    WL.resetWallet(S);
+    WL.walletPage(S, AA);
+    S.wl.reads[A0] = readOf();
+    S.wl.flow.pay = { to, amt: "1" };
+    const v = WL.walletPage(S, AA);
+    all(v.main, "button").find((b) => textOf(b) === "Review").click();
+    await new Promise((r) => setImmediate(r));
+    return S;
+  };
+  assert.ok(!(await review(20)).wl.flow.pay.review);
+  assert.deepEqual(seen, []);
+  const S = await review(21);
+  assert.equal(S.wl.flow.pay.review.to, R0);
+  assert.ok(page(S).includes(to));
+  assert.ok(page(S).includes(Wd.groupedCase(R0)));
+  recipient.handle = "test_123";
+  assert.ok(!(await review(21)).wl.flow.pay.review);
+  assert.equal(seen.length, 2);
+  assert.ok(seen.every((path) => path.endsWith("/identities/by-handle/" + handle + "?at=head")));
+});
+
 test("the wallet page with no wallet: the sign-up's first screen", () => {
   const S = { path: "/wallet", chain: { currency: { asset_id: "0x" + "0".repeat(64) } }, session: {} };
   const t = page(S);
