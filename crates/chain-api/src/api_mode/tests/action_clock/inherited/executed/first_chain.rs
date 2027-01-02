@@ -158,7 +158,7 @@ pub(super) fn prior_slot(clock: &Arc<Schedule>) -> bool {
 }
 
 // This currency change exists only in the synthetic cleanup history.
-// Keep the daily definitions through 20 and require the exact funding,
+// Keep the daily definitions through 21 and require the exact funding,
 // burn and receipt cases that follow the switch.
 pub(super) fn switched(time: u64, height: u64, params: &str) -> Option<Arc<Schedule>> {
     use chain_tx::{ids::asset_6529, rules::FIRST_CHAIN_SWITCH_RULE_VERSION as SWITCH};
@@ -170,7 +170,13 @@ pub(super) fn switched(time: u64, height: u64, params: &str) -> Option<Arc<Sched
     let prior = calendar();
     let slot = prior.slot_at_ms(at)?;
     let mut entries = prior.entries().to_vec();
-    let before = prior.rules_at(slot - 1)?;
+    let first_day = prior.rules_at(0)?.issuance_start_day;
+    entries.push(rule_entry(prior, 21, Some(first_day + 20)).unwrap());
+    let active = Schedule::new(entries.clone(), NETWORK_ID_CHAIN_1);
+    assert!(active.check().is_empty());
+    let before = active.rules_at(slot - 1)?;
+    assert_eq!(before.version, 21);
+    assert!(actions::active(before));
     let mut next = before.clone();
     next.issuance_start_day = day;
     next.min_tx_rule_version = SWITCH;
@@ -188,6 +194,20 @@ pub(super) fn switched(time: u64, height: u64, params: &str) -> Option<Arc<Sched
     assert_eq!(r.min_tx_rule_version, SWITCH);
     let expected = format!("2306={},4609={}", super::h(&r.param(2306)?), super::h(&r.param(4609)?));
     (params == expected).then(|| Arc::new(clock))
+}
+
+#[test]
+fn cleanup_keeps_the_registered_actions_until_the_synthetic_switch() {
+    let at = 20_837 * DAY_MS;
+    let start = chain_tx::params::encode_eth_start(&TEST_ETH_START);
+    let params = format!("2306={},4609={}", super::h(&20_837u32.to_be_bytes()), super::h(&start));
+    let clock = switched(at, 100, &params).unwrap();
+    let slot = clock.slot_at_ms(at).unwrap();
+    assert_eq!(slot, 195_840);
+    assert!(actions::active(clock.rules_at(slot - 1).unwrap()));
+    assert!(!actions::active(clock.rules_at(slot).unwrap()));
+    assert!(switched(at, 100, "").is_none());
+    assert!(switched(at, 101, &params).is_none());
 }
 
 pub(super) fn check(wire: &[u8], tx: &SignedTx, trial: &Rules) {

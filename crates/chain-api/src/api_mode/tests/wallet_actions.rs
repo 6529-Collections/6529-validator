@@ -461,7 +461,7 @@ fn market_reserves_at_draft_and_review() {
     };
     const FLOOR: u128 = 1_000_000_000_000_000;
     assert_eq!(MARKET_LADDER_FLOOR, FLOOR);
-    for version in [19, 20] {
+    for version in [19, 20, 21] {
         let r = joint_fixture(version);
         let v = view(&r, true);
         let mut input = fixed_class_request();
@@ -485,7 +485,7 @@ fn market_reserves_at_draft_and_review() {
             input["body"]["price"] = json!(price.to_string());
             class.price = price;
             let op = Op::ClassAdd(class.clone());
-            if version == 20 && (1..FLOOR).contains(&price) {
+            if matches!(version, 20 | 21) && (1..FLOOR).contains(&price) {
                 let tx = SignedTx { body: op.to_value(), ..template.clone() };
                 let read = describe(&json!(h(&tx.unsigned_bytes().unwrap())));
                 let expected = Reject::field(codes::FIELD_BOUND, 13, 0);

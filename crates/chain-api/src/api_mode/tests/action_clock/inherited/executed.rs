@@ -5,6 +5,7 @@ use chain_node::store::index::TxOutcome;
 use chain_state::state::StateWrite;
 use chain_tx::actions::agent_grants::{self, Profile};
 use chain_tx::hash::{unhex, word_address};
+use chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION as SWITCH;
 use std::collections::BTreeMap;
 
 mod cancel;
@@ -110,7 +111,7 @@ fn read_context<'a>(line: &'a str, id: &B32, v: &mut Views, time: u64) -> (u64, 
                 }));
             }
         }
-        "mandate" if !changes.is_empty() && version == chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION => {
+        "mandate" if !changes.is_empty() && version == SWITCH => {
             v.schedule = first_chain::switched(time, height, params)
                 .or_else(|| registered_bridge::switched(time, height, params))
                 .expect("the local change of currency");
@@ -428,8 +429,8 @@ fn read_signed_scenarios() {
             registered_bridge::check_exit(&v.schedule, height, time, tx, result.code);
             assert!(envelope::admit(&wire, latest).is_err());
             println!("MIRROR_EXIT|{code:04X}|1|{height}|{slot}|{}", h32(&id));
-        } else if profile == "mandate" && v.schedule.entries().last().unwrap().rule_version == 21 {
-            assert_eq!(r.version, 21);
+        } else if profile == "mandate" && v.schedule.entries().last().unwrap().rule_version == SWITCH {
+            assert_eq!(r.version, SWITCH);
             let expected = match (form, height) {
                 ((0x1018, 1), 100) | ((0x140a, 1), 111 | 113) | ((0x1414, 1), 116) => 0,
                 ((0x1413, 1), 115) => chain_tx::codes::WORK_RETIRED,
