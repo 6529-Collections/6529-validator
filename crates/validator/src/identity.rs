@@ -331,6 +331,14 @@ fn ungrouped(s: &str) -> Option<String> {
     (grouped || !s.contains(',')).then(|| s.replace(',', ""))
 }
 
+/// [`ungrouped`] for a whole number with at most one sign before its
+/// digits, which is kept: `+1,000` is `+1000`.
+fn ungrouped_signed(s: &str) -> Option<String> {
+    let digits = s.strip_prefix(['+', '-']).unwrap_or(s);
+    let sign = &s[..s.len() - digits.len()];
+    ungrouped(digits).map(|d| format!("{sign}{d}"))
+}
+
 /// An amount in the chain's currency (`12.5`) as base units.
 ///
 /// # Errors
@@ -369,10 +377,8 @@ pub fn units_of(s: &str, decimals: u32) -> Res<u128> {
 ///
 /// Not a whole number, or a comma that doesn't group thousands (usage).
 pub fn rating_of(s: &str) -> Res<i64> {
-    let s = s.trim();
-    let (sign, digits) = s.strip_prefix('-').map_or(("", s), |d| ("-", d));
-    ungrouped(digits)
-        .and_then(|d| format!("{sign}{d}").parse().ok())
+    ungrouped_signed(s.trim())
+        .and_then(|d| d.parse().ok())
         .ok_or_else(|| Fail::usage("--value: a whole number, such as 500 or -20"))
 }
 
@@ -382,7 +388,9 @@ pub fn rating_of(s: &str) -> Res<i64> {
 ///
 /// Not a whole number, or a comma that doesn't group thousands (usage).
 pub fn budget_of(s: &str, flag: &str) -> Res<u128> {
-    ungrouped(s.trim()).and_then(|d| d.parse().ok()).ok_or_else(|| Fail::usage(format!("{flag}: a whole number")))
+    ungrouped_signed(s.trim())
+        .and_then(|d| d.parse().ok())
+        .ok_or_else(|| Fail::usage(format!("{flag}: a whole number")))
 }
 
 /// Base units as the output writes them: two decimals, rounded down, with

@@ -88,10 +88,17 @@ fn token_ids_expiry_and_amounts_read_as_the_chain_keeps_them() {
         assert_eq!(rating_of(text).unwrap(), value, "{text}");
     }
     assert_eq!(budget_of("10,000", "--rep-budget").unwrap(), 10_000);
-    for bad in ["1,5", "1,50", "1000,000", ",5", "5,", "1.5", ""] {
+    // A plus sign may stand before grouped digits, as before plain ones.
+    for (text, value) in [("+1000", 1_000), ("+1,000", 1_000), ("+1,234,567", 1_234_567)] {
+        assert_eq!(rating_of(text).unwrap(), value, "{text}");
+        assert_eq!(budget_of(text, "--rep-budget").unwrap(), value as u128, "{text}");
+    }
+    for bad in ["1,5", "1,50", "1000,000", ",5", "5,", "1.5", "", "+", "+1,5", "+,100", "++5", "++1,000", "+-5", "-+5"]
+    {
         assert!(rating_of(bad).is_err() && budget_of(bad, "--nic-budget").is_err(), "{bad}");
     }
     assert!(rating_of("-1,5").is_err() && rating_of("--5").is_err() && budget_of("-1", "--nic-budget").is_err());
+    assert!(budget_of("-1,000", "--nic-budget").is_err() && rating_of("--1,000").is_err());
     assert_eq!(amount_text(1_234_567_000_000_000_000_000, 18), "1,234.56");
     assert_eq!(amount_text(9_999_999_999_999_999, 18), "0.00");
     assert_eq!(signed_text("-1234567"), "-1,234,567");
