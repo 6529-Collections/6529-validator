@@ -370,6 +370,8 @@ pub const HANDLE_CLAIM_WAIT: u16 = 0x2131;
 /// HANDLE_CLAIM by an identity whose seasoned wallets hold less than
 /// handleMinTdh TDH (rule version 8).
 pub const HANDLE_TDH_LOW: u16 = 0x2132;
+/// Ordinary HANDLE_CLAIM below the required on-chain level (Rule 21).
+pub const HANDLE_LEVEL_LOW: u16 = 0x2133;
 pub const SKIP_RANGE: u16 = 0x2201;
 pub const KEY_NOT_ACTIVE: u16 = 0x2202;
 pub const KEY_RESERVED: u16 = 0x2203;
@@ -1407,7 +1409,7 @@ pub const fn detail(f: u32, i: u32) -> u32 {
 
 /// Every code of P40 §4.2 and §4.3, and those CHAIN-SPEC (P61) adds, with
 /// its name, ascending.
-pub static REGISTRY: [(u16, &str); 718] = [
+pub static REGISTRY: [(u16, &str); 719] = [
     (OK, "OK"),
     (MALFORMED, "MALFORMED"),
     (TRAILING_BYTES, "TRAILING_BYTES"),
@@ -1573,6 +1575,7 @@ pub static REGISTRY: [(u16, &str); 718] = [
     (HANDLE_TOO_SHORT, "HANDLE_TOO_SHORT"),
     (HANDLE_CLAIM_WAIT, "HANDLE_CLAIM_WAIT"),
     (HANDLE_TDH_LOW, "HANDLE_TDH_LOW"),
+    (HANDLE_LEVEL_LOW, "HANDLE_LEVEL_LOW"),
     (SKIP_RANGE, "SKIP_RANGE"),
     (KEY_NOT_ACTIVE, "KEY_NOT_ACTIVE"),
     (KEY_RESERVED, "KEY_RESERVED"),
@@ -2233,8 +2236,9 @@ mod tests {
         // APPROVAL_ON_KEY_WALLET and 0x2128 APPROVER_SIGNS_BY_KEY.
         // Curation adds CURATION_CLOSED. Content changes add five more.
         // Six more codes cover pools and four cover delegates. NETWORK adds three.
-        // Rule version 20 names another 196 results.
-        assert_eq!(REGISTRY.len(), 522 + 196);
+        // Rule version 20 names another 196 results. Rule 21 adds HANDLE_LEVEL_LOW.
+        assert_eq!(REGISTRY.len(), 522 + 196 + 1);
+        assert_eq!(name(0x2133), "HANDLE_LEVEL_LOW");
         assert!(![APPROVAL_SIGNERS, APPROVAL_NOT_OWN, DESIGNATION_SAME].into_iter().any(is_inadmissible));
         assert_eq!((name(0x2214), name(0x2216)), ("APPROVAL_SIGNERS", "APPROVAL_NOT_OWN"));
         assert_eq!(name(0x2D0C), "DESIGNATION_SAME");
@@ -2271,6 +2275,7 @@ mod tests {
             !is_inadmissible(HANDLE_TOO_SHORT)
                 && !is_inadmissible(HANDLE_CLAIM_WAIT)
                 && !is_inadmissible(HANDLE_TDH_LOW)
+                && !is_inadmissible(HANDLE_LEVEL_LOW)
         );
         assert!(!is_inadmissible(NOT_MANAGER) && name(0x2122) == "NOT_MANAGER");
         assert_eq!((name(0x2123), name(0x2124)), ("DELEGATION_TERM", "PRIMARY_NOT_BOUND"));
