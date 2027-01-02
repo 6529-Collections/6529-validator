@@ -4,8 +4,8 @@
   "source": {
     "repository": "https://gitlab.torproject.org/tpo/applications/tor-browser-build",
     "path": "projects/moat-settings/config",
-    "commit": "c796c944b6ecb3c65da8930939128d0b9e32d86d",
-    "fetched": "2026-12-05",
+    "commit": "b2c0bdbe421b9248f95302def6c4edfd788c88d4",
+    "fetched": "2027-01-02",
     "lines": {
       "repository": "https://gitlab.torproject.org/tpo/anti-censorship/rdsys-admin",
       "path": "conf/builtin.json",
