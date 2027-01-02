@@ -38,17 +38,17 @@ pub(in super::super) struct Domain {
 }
 
 impl Domain {
-    // Only the first action row can carry an earlier same-currency
-    // approval. The retained frame binds the original profile and
-    // proves compatibility of every intervening schedule entry.
+    // The retained frame verifies the rule and profile at the opening
+    // slot. The first action row accepts earlier openings. Rule 21
+    // keeps that same action start and carries Rule 20 openings.
     fn carries_opening(&self, r: &chain_tx::Rules, opening: u32, at: u64) -> bool {
         opening.checked_add(1) == Some(r.version)
             && chain_tx::rules::joint_version(opening) == 19
             && r.joint_version() == 19
             && chain_tx::actions::active(r)
             && self.network == r.network_id
-            && self.binding.opens < r.actions_since_ms
             && r.actions_since_ms <= at
+            && (self.binding.opens < r.actions_since_ms || chain_tx::actions::keeps_opening(opening, r.version))
     }
 
     pub(in super::super) fn choices(&self) -> Result<u8, Fail> {

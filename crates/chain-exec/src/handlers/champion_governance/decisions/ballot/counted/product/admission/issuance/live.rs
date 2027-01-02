@@ -283,11 +283,11 @@ mod tests {
         let close = rules_switch(&mut schedule, after - 1, 1);
         let start = schedule.activated(close - 1).last().unwrap().activation_slot + (after - 1 - row19);
         assert_eq!(schedule.rules_at(close).unwrap().version, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION);
-        replay(schedule, start, close, 12_000);
+        replay(&schedule, start, start, close, 12_000);
     }
 
-    #[test]
-    fn ordinary_count_and_fresh_payment_keep_the_prior_opening_across_the_action_cut() {
+    // Space the three rule starts one day apart for short ballot terms.
+    fn daily_rows() -> (Schedule, u64, u64) {
         let (clock, after) = clock();
         let start = after - 1;
         let mut rows = clock.activated(start).to_vec();
@@ -295,17 +295,82 @@ mod tests {
         chain_tx::schedule::rows_to_switch(&mut rows, day);
         let schedule = Schedule::new(rows, NET);
         assert!(schedule.check().is_empty());
+        for (offset, version) in [(0, 19), (day, 20), (day * 2, 21)] {
+            assert_eq!(schedule.rules_at(start + offset).unwrap().version, version);
+        }
+        (schedule, start, day)
+    }
+
+    #[test]
+    fn ordinary_count_and_fresh_payment_keep_the_prior_opening_across_the_action_cut() {
+        let (schedule, start, day) = daily_rows();
         let close = start + day;
         let current = schedule.rules_at(close).unwrap();
         assert_eq!(current.version, 20);
         assert!(chain_tx::actions::active(current));
         assert_eq!(current.actions_since_ms, schedule.slot_start_ms(close).unwrap());
-        replay(schedule, start, close, 300_000);
+        replay(&schedule, start, start, close, 300_000);
     }
 
-    fn replay(schedule: Schedule, start: u64, close: u64, window: u64) {
+    #[test]
+    fn first_action_day_ballots_keep_both_close_views_under_rule_21() {
+        let (schedule, first, day) = daily_rows();
+        // The first and second slots of Rule 20 both use its prices.
+        // An empty closing slot selects the Rule 20 parent instead of
+        // the Rule 21 crossing. Both views must serve the original plan.
+        for start in [first + day, first + day + 1] {
+            assert_eq!(schedule.rules_at(start).unwrap().version, 20);
+            assert_eq!(schedule.rules_at(start + day).unwrap().version, 21);
+            replay(&schedule, start, start, start + day, 300_000);
+        }
+    }
+
+    #[test]
+    fn rule_19_ballots_keep_only_their_own_snapshot_when_served_under_rule_21() {
+        let (schedule, first, day) = daily_rows();
+        let cut = first + 2 * day;
+        // Neither a one-day ballot closing in the last Rule 20 slot nor
+        // a two-day ballot closing in the first Rule 21 slot can be paid
+        // in Rule 21. Their original Rule 19 parent remains countable.
+        for (start, close, read) in [(first + day - 1, cut - 1, 20), (first, cut, 21)] {
+            assert_eq!(schedule.rules_at(start).unwrap().version, 19);
+            assert_eq!(schedule.rules_at(close).unwrap().version, read);
+            assert_eq!(schedule.rules_at(close + 1).unwrap().version, 21);
+            replay(&schedule, start, start, close, 300_000);
+        }
+    }
+
+    #[test]
+    fn rule_20_ordinary_count_keeps_its_close_and_payment_window_in_rule_21() {
+        use chain_tx::schedule::{decode_schedule_file, node_schedule};
+        let rows = decode_schedule_file(include_bytes!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../chain-node/release/schedule.bin"
+        )))
+        .unwrap();
+        let schedule = node_schedule(&rows, &[], &rows[0], NET).unwrap();
+        let cut = 148_320;
+        let before = schedule.rules_at(cut - 1).unwrap();
+        let after = schedule.rules_at(cut).unwrap();
+        assert_eq!((before.version, after.version), (20, 21));
+        assert!(chain_tx::actions::active(before) && chain_tx::actions::active(after));
+        assert_eq!(before.actions_since_ms, after.actions_since_ms);
+        assert_eq!(before.slot_ms, 30_000);
+
+        // One day is 2,880 slots. Service starts one slot after the
+        // crossing, with ten slots from the scheduled close to expiry.
+        // A missed close can select a parent on either side of the cut.
+        for close in [cut - 2, cut - 1, cut, cut + 1] {
+            let start = close - 2_880;
+            assert_eq!(schedule.rules_at(start).unwrap().version, 20);
+            replay(&schedule, start, close - 1, close, 300_000);
+        }
+    }
+
+    fn replay(schedule: &Schedule, start: u64, parent_slot: u64, close: u64, window: u64) {
         let opens = schedule.slot_start_ms(start).unwrap();
-        let deadline = opens + 86_400_000 + window;
+        let closes = schedule.slot_start_ms(close).unwrap();
+        let deadline = closes + window;
         let cutoff = schedule.slot_at_ms(deadline - 1).unwrap() + 1;
         let rules = schedule.rules_at(start).unwrap();
         let per_slot = 2 * u64::from(rules.section_cap(SECTION_TXS).max_items);
@@ -323,7 +388,7 @@ mod tests {
             opening_ru: price::tests::enrollment(rules),
             opening_limit: plan.required().unwrap(),
         };
-        let (d, terms, parties) = issuer::retained_ballot(NET, opens, deadline, &plan, rate, capacity);
+        let (d, terms, parties) = issuer::retained_ballot(NET, opens, closes, deadline, &plan, rate, capacity);
         let id = digest(&d).unwrap();
         let ticket = terms.commitment(&d, &plan, rate).unwrap();
         let who = [57; 32];
@@ -358,19 +423,25 @@ mod tests {
         let mut post = state.fork();
         duties::admit_all(&mut post, &NET, &champion, &[70; 32], &[(who, ZERO32)], d.binding.closes).unwrap();
         let before = (state.roots(), post.roots());
-        let (mut parent, mut prior) = point(&schedule, start, 42, [80; 32], &state);
+        let (mut parent, mut prior) = point(schedule, parent_slot, 42, [80; 32], &state);
         // The parent carries the rule version in force at its slot.
-        prior.rule_version = rules.version;
-        parent.rule_version = rules.version;
+        prior.rule_version = schedule.rules_at(parent_slot).unwrap().version;
+        parent.rule_version = prior.rule_version;
         parent.state_commitment = prior.hash();
-        for next in [close, cutoff + 500] {
-            let (mut header, mut fields) = point(&schedule, next, 43, parent.block_root(), &post);
+        let mut crossings = vec![close, cutoff + 500];
+        if close + 2 < cutoff {
+            // Skip the closing slot, then test service on the last
+            // payable slot and at the exclusive deadline.
+            crossings.extend([close + 1, cutoff - 2, cutoff - 1]);
+        }
+        for next in crossings {
+            let (mut header, mut fields) = point(schedule, next, 43, parent.block_root(), &post);
             fields.rule_version = schedule.rules_at(next).unwrap().version;
             header.rule_version = fields.rule_version;
             header.state_commitment = fields.hash();
             let frame = Frame {
                 tip: header.block_root(),
-                schedule: &schedule,
+                schedule,
                 parent: Point { header: &parent, fields: &prior },
                 crossing: Point { header: &header, fields: &fields },
                 parent_state: &state,
@@ -388,8 +459,8 @@ mod tests {
             assert!(recover(0, &terms, &Meter::new(used - 1, 0, 0)).is_err());
             let replay = recover(0, &terms, &Meter::new(used, 0, 0)).unwrap();
             assert_eq!(replay.cut(), pin.cut());
-            if terms.capacity.rules == 19 && fields.rule_version == 20 {
-                carry(&frame, &replay, &d, &plan, &terms);
+            if schedule.rules_at(next + 1).unwrap().version != chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION {
+                service(&frame, &replay, &d, &plan, &terms);
             }
             let view = replay.view(&meter).unwrap();
             assert_eq!(view.weight(view.ledger(), &pin.cut(), &who), Ok(Some(37)));
@@ -407,7 +478,7 @@ mod tests {
 
     // This checks the shared history and payment gates, without
     // producing a committee endorsement or authorizing a transfer.
-    fn carry(frame: &Frame<'_>, pin: &Snapshot, d: &Domain, p: &Plan, terms: &Reservation) {
+    fn service(frame: &Frame<'_>, pin: &Snapshot, d: &Domain, p: &Plan, terms: &Reservation) {
         use crate::{consensus::NoRosters, Block, EntryOrdinal, EpochClock, Params, Signer};
         use chain_tx::header::TxHeader;
         let schedule = frame.schedule;
@@ -434,22 +505,59 @@ mod tests {
         let group = (terms.group, terms.group_version);
         let check = |root, rule, first| pin.check_paid_plan(&cx, root, rule, group, true, first);
         let root = terms.capacity.profile;
-        check(root, 19, p.close_slot).unwrap();
-        assert!(check(root, 20, p.close_slot).is_err());
-        assert!(check([55; 32], 19, p.close_slot).is_err());
-        assert!(check(root, 19, p.close_slot + 1).is_err());
+        let opening = terms.capacity.rules;
+        let service = params.rules.version;
+        let selected = if frame.before_transactions.is_some() { frame.crossing } else { frame.parent };
+        let original = selected.fields.rule_version == opening;
+        let count = check(root, opening, p.close_slot);
+        assert_eq!(check([55; 32], opening, p.close_slot), Err(invariant()));
+        assert_eq!(check(root, opening, p.close_slot + 1), Err(invariant()));
+        if (opening, service) == (19, 21) {
+            let refusal = Err(Fail::field(codes::FIELD_RULE, 0));
+            assert_eq!(count, if original { Ok(()) } else { refusal.clone() });
+            assert!(!payment_profile(&cx, d, p, terms));
+            assert_eq!(check_clock(&cx, p, terms, Some(d)).map(|_| ()), refusal);
+            return;
+        }
+        count.unwrap();
+        joint(&cx).unwrap();
+        assert!(ordinary_limits::terms(&params.rules, p, terms));
+        assert!(slot >= p.close_slot);
+        assert!(payment_profile(&cx, d, p, terms));
+        // Derive the payment decision from the original wall-clock
+        // deadline, independent of the slot cutoff computed for the plan.
+        let payable = cx.block.time_ms < terms.deadline;
+        assert_eq!(slot < p.cutoff, payable);
+        assert_eq!(check_clock(&cx, p, terms, Some(d)).is_ok(), payable);
+        if opening == service {
+            return;
+        }
+        assert_eq!(opening + 1, service);
+        assert_eq!(check(root, service, p.close_slot), Err(invariant()));
         assert!(check_clock(&cx, p, terms, None).is_err());
-        assert_eq!(check_clock(&cx, p, terms, Some(d)).is_ok(), slot < p.cutoff);
-        let stale = Cx { header: &TxHeader { rule_version: 19, ..Default::default() }, ..cx };
+        let stale = Cx { header: &TxHeader { rule_version: opening, ..Default::default() }, ..cx };
         assert!(!payment_profile(&stale, d, p, terms));
         let mut changed = *terms;
         changed.capacity.guaranteed_ru = 1;
         assert!(!payment_profile(&cx, d, p, &changed));
         let wrong = Domain { network: [77; 32], ..d.clone() };
         assert!(!payment_profile(&cx, &wrong, p, terms));
-        let mut late = d.clone();
-        late.binding.opens = params.rules.actions_since_ms;
-        assert!(!payment_profile(&cx, &late, p, terms));
+        let first = params.rules.actions_since_ms;
+        assert!(!d.carries_opening(&params.rules, opening, first - 1));
+        if opening == 19 {
+            let mut late = d.clone();
+            late.binding.opens = first;
+            assert!(!payment_profile(&cx, &late, p, terms));
+            // The original action cut still requires an earlier opening.
+            // Preserve the legacy outcome when the times coincide.
+            let mut legacy = params.clone();
+            legacy.rules.actions_since_ms = d.binding.opens;
+            let old = Cx { params: &legacy, ..cx };
+            let old_count = pin.check_paid_plan(&old, root, opening, group, true, p.close_slot);
+            assert_eq!(old_count, if original { Ok(()) } else { Err(invariant()) });
+        } else {
+            assert!(d.binding.opens >= first);
+        }
         let mut retired = *p;
         retired.asset = chain_tx::ids::asset_6529();
         assert!(!payment_profile(&cx, d, &retired, terms));
