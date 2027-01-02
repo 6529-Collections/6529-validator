@@ -1371,7 +1371,7 @@ pub fn registered(rule_version: u32) -> Vec<u16> {
 /// (`rules::LIVENESS_RULE_VERSION`); rule version 4, 8.2's backup maker
 /// (`rules::BACKUP_RULE_VERSION`); rule version 5, TDH agreement on the
 /// chain (`rules::TDH_AGREE_RULE_VERSION`); and the first chain's switch
-/// after the last row (`rules::FIRST_CHAIN_SWITCH_RULE_VERSION`, 6). Every
+/// after the last row (`rules::FIRST_CHAIN_SWITCH_RULE_VERSION`). Every
 /// version from 1 to the switch's is one of these, so the range is the
 /// set; a row added before the switch moves the switch's number with it.
 pub const fn is_known_version(rule_version: u32) -> bool {
@@ -2115,10 +2115,8 @@ mod tests {
         let p = r.params();
         assert_eq!(p.len(), 81);
         assert_eq!(registered(1).len(), 81);
-        // Rule version 2 registers rule version 1's keys; 3 those
-        // and KEYS_V3; 4, the backup maker, those and KEYS_V4; 5,
-        // TDH agreement, and 6, the first chain's switch, those and KEYS_V5;
-        // 0 and 7 none. Rule set L knows 1 to 3, each with the same keys.
+        // Rule version 2 registers rule version 1's keys. Rows 3 to 5 add
+        // KEYS_V3, KEYS_V4 and KEYS_V5. Rule set L keeps the same keys at 1 to 3.
         assert_eq!(registered(2), registered(1));
         assert_eq!((registered(3).len(), registered(4).len(), registered(5).len()), (83, 84, 90));
         // Row 6 (1.14) adds KEYS_ROW6, row 7 (1.15) KEYS_ROW7, row 8 the
@@ -2133,8 +2131,9 @@ mod tests {
         // row 16 keeps them, row 17 KEYS_ROW17_ADDED (the delayed payments'
         // three and walletCosignFromRuleVersion), row 18 KEYS_ROW18_ADDED
         // (the approvals', the bridge's, the decision export's and delivery
-        // jobs', the outbox's and the listed contracts' 66), and the switch
-        // after it, 19, keeps them; 0 and 20 register none.
+        // jobs', the outbox's and the listed contracts' 66). The joint row
+        // adds 52, row 20 adds 13, and row 21 adds the minimum handle Level.
+        // The unscheduled switch inherits all of these keys.
         assert_eq!(registered(6).len(), registered(5).len() + KEYS_ROW6.len());
         assert!(KEYS_ROW6.iter().all(|k| registered(6).contains(k)));
         assert_eq!(registered(7).len(), registered(6).len() + KEYS_ROW7.len());
@@ -2244,8 +2243,8 @@ mod tests {
         // 8 KEYS_HANDLES as well, 9 KEYS_ROW9 as well, 10 KEYS_ROW10 as well,
         // 11 KEYS_ROW11_ADDED as well, 12 KEYS_ROW12_ADDED as well, 13
         // KEYS_ROW13_ADDED as well, 14 KEYS_ROW14_ADDED as well, 15 and 16
-        // KEYS_ROW15_ADDED as well, 17 KEYS_ROW17_ADDED as well, 18 and 19
-        // KEYS_ROW18_ADDED as well; 20 registers nothing.
+        // KEYS_ROW15_ADDED as well, 17 KEYS_ROW17_ADDED as well, 18
+        // KEYS_ROW18_ADDED as well, then the additions in rows 19 to 21.
         assert_eq!(Rules::from_params(2, [5; 32], &p), Ok(Rules { version: 2, ..r.clone() }));
         assert_eq!(Rules::from_params(3, [5; 32], &p), Err(ParamError::Missing(2)));
         assert_eq!(Rules::from_params(4, [5; 32], &p), Err(ParamError::Missing(3)));

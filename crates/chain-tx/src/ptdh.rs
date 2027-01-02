@@ -140,7 +140,7 @@ mod tests {
         assert_eq!(rows[RULE_VERSION as usize + 5].what, "no change of rules", "row 16 follows 15");
         assert!(rows[RULE_VERSION as usize + 6].what.starts_with("submission edits"), "row 17 follows 16");
         assert!(rows[RULE_VERSION as usize + 7].what.starts_with("the 6529 NFT content"), "row 18 follows 17");
-        assert_eq!(crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION, RULE_VERSION + 11);
+        assert_eq!(crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION, RULE_VERSION + 12);
     }
 
     #[test]

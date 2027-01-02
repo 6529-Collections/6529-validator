@@ -1655,13 +1655,10 @@ pub const BACKUP_RULE_VERSION: u32 = 4;
 /// (`Rules::tdh_agree_mode`), so blocks before it run as they did.
 pub const TDH_AGREE_RULE_VERSION: u32 = 5;
 
-/// The first chain's switch to $6529 (3.6): the rule version after the
-/// last one before it, 6 now that rule version 5 is TDH agreement on the
-/// chain (5 when rule version 4
-/// became the backup maker; 6 from rc.25). It registers rule version 5's
-/// keys, keeps the rules before it, vestRule (3.4 rule 6) and tdhAgreeMode
-/// 1, and runs 3.6. Rules read it through `joint_version`; the switch is the entry
-/// that changes currencyAsset (3.4 rule 6). The vectors give the switch
+/// The first chain's switch to $6529 (3.6) follows the last row and
+/// inherits its parameter keys. The switch changes currencyAsset
+/// (3.4 rule 6). It remains unavailable to a release while the
+/// `SWITCH_SCHEDULABLE` guard is off. The vectors give the switch
 /// rule version 2 (`SWITCH_RULE_VERSION`) where no join rules come before
 /// it, grantJoin's rule version 3 (`GRANT_JOIN_SWITCH_RULE_VERSION`), and
 /// the linearVesting logs rule version 4
@@ -1674,8 +1671,7 @@ pub const FIRST_CHAIN_SWITCH_RULE_VERSION: u32 = crate::versions::FIRST_CHAIN.le
 /// Rule version `v` as the rules that name row 19 or the first chain's
 /// switch by number read it: 19 for row 19 and each row after it before
 /// the switch, 20 for the switch (`FIRST_CHAIN_SWITCH_RULE_VERSION`), and
-/// any other rule version as itself. While the switch is 20 it is `v`
-/// itself. Each such rule compares a rule version (a rule set's, a
+/// any other rule version as itself. Each such rule compares a rule version (a rule set's, a
 /// header's or minTxRuleVersion) with 19 or 20 through it, so a row added
 /// after row 19 keeps row 19's rules and the switch keeps its own
 /// (tests/joint_gates.rs scans for one that doesn't).
