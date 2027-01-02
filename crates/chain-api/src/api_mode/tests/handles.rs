@@ -66,6 +66,26 @@ fn the_next_slot_opens_test_handles_and_only_the_prefix_folds_for_signing() {
 }
 
 #[test]
+fn rule_21_requires_an_existing_identity_for_a_named_claim_check() {
+    let s = state();
+    let hub = hub_on("rv21-missing", at_level_slot(&s, LEVEL_SLOT - 1));
+    let missing = h32(&pid(99));
+    let holder = h32(&pid(3));
+    assert_eq!(get(&hub, &format!("/v1/identities/{missing}?at=head")).status, 404);
+    for name in ["T-test_123", "test_123"] {
+        let path = format!("/v1/handles/{name}?at=head");
+        assert_eq!(ok(&hub, &path)["data"]["available"], true);
+        let r = get(&hub, &format!("{path}&for={missing}"));
+        assert_eq!((r.status, r.json()["error"]["code"].clone()), (404, json!("not_found")));
+        let real = ok(&hub, &format!("{path}&for={holder}"));
+        assert_eq!(real["data"]["claimable"], name == "T-test_123");
+    }
+    // The finalized read still follows the earlier rules.
+    let old = ok(&hub, &format!("/v1/handles/test_123?for={missing}"));
+    assert_eq!(old["data"]["claimable"], false);
+}
+
+#[test]
 fn level_six_uses_current_inputs_and_only_applies_to_regular_names() {
     let mut s = state();
     let hub = hub_on("rv21-level", at_level_slot(&s, LEVEL_SLOT));

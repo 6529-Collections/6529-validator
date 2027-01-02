@@ -839,8 +839,14 @@ pub fn channel_rules(c: &Ctx<'_>) -> J {
 /// held back while the currency is $fake6529 makes it ineligible, with
 /// reason `"short"` (`/v1/handles/{handle}?for=p`).
 pub fn handle_claim_of(c: &Ctx<'_>, p: &B32, handle: &str) -> Result<J, ApiError> {
+    // No claim history and no score can mean a real Level 0 identity.
+    // Check it exists before offering it a test handle under Rule 21.
+    let level_rules = c.rules.filter(|r| r.level_handles());
+    if level_rules.is_some() && !exists(c.state, &keys::principal(p))? {
+        return Err(ApiError::not_found("no identity has that principal id"));
+    }
     let mut hc = handle_claim(c, p)?;
-    if let Some(rules) = c.rules.filter(|r| r.level_handles()) {
+    if let Some(rules) = level_rules {
         // A live take-back belongs to this principal alone. Like execution
         // it skips all three limits, even while the shared wait is running.
         if rules.identity_extras && take_back(c, p)?.is_some_and(|tb| tb["handle"] == handle) {
