@@ -1009,3 +1009,53 @@ fn go_and_the_friday_fallback_set_aside_the_days_from_c() {
         }
     }
 }
+
+#[test]
+fn details_follow_exported_wallets_and_only_the_matching_applied_day() {
+    let days = OwnDays::open(dir("details"), GENESIS).unwrap();
+    hand_over(&days, GENESIS).unwrap();
+    let (_, out, reg, _, _) = computed(GENESIS);
+    let ex = build_export(&out, &reg, Sinks::Kept).unwrap();
+    assert!(days.details(GENESIS, &ex.wallet_root, &ex.token_root).is_none());
+    days.keep_tokens();
+    let day = GENESIS + 1;
+    hand_over(&days, day).unwrap();
+    let (_, out, reg, _, _) = computed(day);
+    let ex = build_export(&out, &reg, Sinks::Kept).unwrap();
+    assert!(days.details(day, &[0; 32], &ex.token_root).is_none());
+    assert!(days.details(day, &ex.wallet_root, &[0; 32]).is_none());
+    let details = days.details(day, &ex.wallet_root, &ex.token_root).unwrap();
+    assert!(ex.wallet_leaves.iter().any(|l| l.wallet_count > 1));
+    for leaf in &ex.wallet_leaves {
+        let key = out.clusters.identity_key(&leaf.wallet);
+        for (f, r) in [
+            (details.wallet(&leaf.wallet.0).unwrap(), &out.wallets[&leaf.wallet]),
+            (details.cluster(&leaf.cid).unwrap(), &out.identities[&key]),
+        ] {
+            assert_eq!(f.wallets, r.wallets);
+            assert_eq!((f.balance, f.raw, f.base, f.final_tdh), (r.balance, r.raw, r.base, r.final_tdh));
+            assert_eq!((f.boost.beta(), f.rate_e4), (r.beta, r.rate_e4));
+            assert_eq!(f.tokens.len(), r.tokens.len());
+            assert_eq!(f.season_ids.len() as u128, f.boost.complete_seasons);
+            assert_eq!(f.max_edition, out.eligibility.h);
+            let mut rate = 0;
+            let mut total = 0;
+            for t in &f.tokens {
+                let k = (t.collection, t.id);
+                assert_eq!(t.contract, reg.address_of(k.0));
+                assert_ne!(t.denominator, 0);
+                assert_eq!(t.rate_cents, out.eligibility.rates[&k]);
+                assert_eq!(u128::from(t.raw), r.tokens[&k].raw);
+                assert_eq!(u128::from(t.base), r.tokens[&k].base);
+                assert_eq!(u128::from(t.final_tdh), r.token_finals[&k]);
+                rate += t.rate_cents * u128::from(t.positive_copies) * f.beta;
+                total += u128::from(t.final_tdh);
+            }
+            assert_eq!((total, rate), (r.final_tdh, r.rate_e4));
+        }
+    }
+    hand_over(&days, day + 1).unwrap();
+    assert!(days.details(day, &ex.wallet_root, &ex.token_root).is_some());
+    hand_over(&days, day + 2).unwrap();
+    assert!(days.details(day, &ex.wallet_root, &ex.token_root).is_none());
+}

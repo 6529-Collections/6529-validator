@@ -938,6 +938,8 @@ impl ChainRun {
         let days = self.pending.lock().unwrap_or_else(|e| e.into_inner()).as_ref().map(|p| p.days.clone());
         if let Some(days) = days {
             days.keep_tokens();
+            let source = days.clone();
+            hub.set_details(Arc::new(move |day, wallet, token| source.details(day, wallet, token)));
             hub.set_tokens(Arc::new(move |day, root, count| days.tokens(day, root, count)));
         }
         // `/v1/eth/prove`: the source and settings set_eth_proofs gave, its

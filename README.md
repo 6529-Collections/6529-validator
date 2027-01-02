@@ -74,7 +74,7 @@ These tests check the activation boundary and the transaction versions the clien
 | Blocks and transactions | [Block validity](crates/chain-block/src/validity.rs), [transaction formats](crates/chain-tx/src) |
 | State transitions | [Execution](crates/chain-exec/src), [state](crates/chain-state/src), [economics](crates/chain-econ/src) |
 | Daily holdings and voting weight | [Ethereum inputs](crates/eth/src), [TDH](crates/tdh-core/src), [second implementation](crates/tdh-b/src) |
-| Applications | [Chain API](crates/chain-api/src), [validator service](crates/node/src), [desktop application](crates/app/src) |
+| Applications | [Chain API](crates/chain-api/src), [daily TDH figures](docs/tdh-details.md), [validator service](crates/node/src), [desktop application](crates/app/src) |
 
 See the [documentation index](docs/README.md) and [contribution guide](CONTRIBUTING.md). Report security issues privately through the [security policy](SECURITY.md).
 

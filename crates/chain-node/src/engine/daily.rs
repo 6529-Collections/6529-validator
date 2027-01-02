@@ -25,9 +25,11 @@
 //! `chain-tdh-lists`, the chunks of an applied day's lists that a node
 //! serves and a node executing an old day fetches.
 
+pub mod cards;
 pub mod chunks;
 pub mod days;
 pub mod derive;
+pub mod details;
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
