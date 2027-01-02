@@ -73,6 +73,30 @@ fn a_split_reports_its_group_but_never_a_partial_or_invented_card_allocation() {
 }
 
 #[test]
+fn flooring_each_card_separately_loses_a_unit_of_the_split_credit() {
+    use tdh_core::arith::final_tdh;
+    // Both wallets hold the same three cards at base 50 and a 1.01 boost.
+    // Either wallet alone has 153 TDH. The group has 303, not 306.
+    let own = u64::try_from(3 * final_tdh(50, 101)).unwrap();
+    let group = u64::try_from(3 * final_tdh(100, 101)).unwrap();
+    assert_eq!((own, group), (153, 303));
+    let leaves = [wallet(1), wallet(2)].map(|wallet| TdhLeaf {
+        wallet,
+        wallet_count: 2,
+        wallet_tdh: own,
+        identity_tdh: group,
+        cid: [1; 32],
+    });
+    let mut lists = HeldLists::new();
+    lists.insert(1, leaves.to_vec(), vec![]).unwrap();
+    let day = lists.roots(1).unwrap();
+    let mine = [wallet(1)];
+    assert_eq!(cap_wallets_on(&lists, &day, &mine).unwrap(), 151);
+    assert_eq!(3 * (final_tdh(100, 101) / 2), 150);
+    assert_eq!(allocate(&lists, &day, &mine, None), Err(Unavailable::Split));
+}
+
+#[test]
 fn oversized_groups_count_only_the_wallets_own_cards() {
     let (_, _, details) = fixture("23-identity-sums");
     let mut lists = HeldLists::new();
