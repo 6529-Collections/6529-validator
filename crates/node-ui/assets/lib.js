@@ -454,10 +454,9 @@ export const DAY = 86400;
 const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-const tz = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"; } catch (_) { return "UTC"; } })();
-export const timeZone = tz;
-const tf = (z) => new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: z });
-const T_HERE = tf(tz), T_UTC = tf("UTC");
+// The zone at startup is useful for diagnostics. It can change while the page stays open.
+export const timeZone = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"; } catch (_) { return "UTC"; } })();
+const T_UTC = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "UTC" });
 // Every time on the page is in UTC unless Settings › Appearance › Show
 // this computer's time is on (`[ui] local_time`, off by default; B134: a
 // tester, "It can dox someone's geographical region/timezone if they
@@ -470,9 +469,10 @@ export const localTimeShown = () => LOCAL;
 // The install's choice, as the node's settings carry it: what config.toml
 // holds now, else what the running node read.
 export const localTimeOf = (setup) => { const s = setup && (setup.settings_saved || setup.settings); return !!(s && s.local_time); };
-// The local offset can change between a signature and the time we read it.
-// Pass the event instant; omitted defaults to now.
-export const utcHere = (unix = Date.now() / 1000) => !LOCAL || new Date(unix * 1000).getTimezoneOffset() === 0;
+// Read the current zone's offset at the event. Date gives UTC minus local
+// time in minutes. Use the same shift for the calendar and the clock.
+const offsetSeconds = (unix) => LOCAL ? new Date(unix * 1000).getTimezoneOffset() * 60 : 0;
+export const utcHere = (unix = Date.now() / 1000) => offsetSeconds(unix) === 0;
 
 // "Sat 14 Nov" (with the year: "Sat 14 Nov 2026"): the date of day n.
 export function dayDate(n, year) {
@@ -488,9 +488,9 @@ export function monthName(n) {
   return `${tr(MONTHS[d.getUTCMonth()])} ${d.getUTCFullYear()}`;
 }
 export const monthStart = (n) => { const d = new Date(n * DAY * 1000); return Math.floor(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1) / 1000 / DAY); };
-// "20:30" in this machine's time, or in UTC while the page shows UTC.
-export const hhmm = (unix) => (utcHere(unix) ? T_UTC : T_HERE).format(new Date(unix * 1000));
 export const hhmmUtc = (unix) => T_UTC.format(new Date(unix * 1000));
+// "20:30" in this machine's time, or in UTC while the page shows UTC.
+export const hhmm = (unix) => hhmmUtc(unix - offsetSeconds(unix));
 // Compact labels in the event list and the validator table.
 export const shortTime = (unix) => `${hhmm(unix)}${utcHere(unix) ? " UTC" : ""}`;
 // One rule for every time on the page: UTC, said once ("19:30 UTC"; B134).
@@ -506,18 +506,11 @@ export const hereUtc = here;
 // "16:05 your time (15:05 UTC)": the top bar, in B42's form like
 // every other time.
 export const clockText = (unix) => (utcHere(unix) ? tr`${hhmmUtc(unix)} UTC` : tr`${hhmm(unix)} your time (${hhmmUtc(unix)} UTC)`);
-// This machine's calendar date as numbers, so the words are this file's
-// own ("Sep", never "Sept").
-const D_HERE = (() => { try { return new Intl.DateTimeFormat("en-US", { day: "numeric", month: "numeric", year: "numeric", timeZone: tz }); } catch (_) { return null; } })();
 // The day number of this machine's own calendar date at `unix`: compared
 // with a protocol day (named by its UTC date) it says whether that day is
 // today, yesterday or tomorrow here.
 export function localDay(unix) {
-  if (!D_HERE || utcHere(unix)) return Math.floor(unix / DAY);
-  const p = Object.fromEntries(D_HERE.formatToParts(new Date(unix * 1000)).map((x) => [x.type, x.value]));
-  const y = Number(p.year), m = Number(p.month), d = Number(p.day);
-  if (!y || !m || !d) return Math.floor(unix / DAY);
-  return Math.floor(Date.UTC(y, m - 1, d) / 1000 / DAY);
+  return Math.floor((unix - offsetSeconds(unix)) / DAY);
 }
 // The date on this machine's own calendar at `unix` ("Mon 2 Nov"): the top
 // bar's clock, so its date and its local time always agree (

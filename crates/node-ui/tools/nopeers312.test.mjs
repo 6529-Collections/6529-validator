@@ -8,19 +8,19 @@
 //
 //   node --test crates/node-ui/tools/nopeers312.test.mjs
 
-// Athens, two hours ahead of UTC in December, where the zone takes
+// Set the zone before the fixtures import the page. Athens is two hours ahead in November.
 process.env.TZ = "Europe/Athens";
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { installDom } from "./dom.mjs";
-import { DAY, ACCOUNT, status, state } from "./fixtures.mjs";
+const { DAY, ACCOUNT, status, state } = await import("./fixtures.mjs");
 
 installDom();
 const L = await import("../assets/lib.js");
 const P = await import("../assets/pages.js");
 
-const T = 20760; // Thu 3 Dec 2026 is 20790; any day will do
+const T = 20760; // Tue 3 Nov 2026
 const H = 3600;
 const ALERT = { id: "NO_PEERS", code: "NO_PEERS", level: "AL3", cycle_day: null, message: "no other validator is connected", raised_unix: T * DAY + 600, acknowledged: false, needs_you: false };
 const BASE = "**No other validators connected.** Tor is working, but none of the validators this computer knows can be reached through it.";
@@ -56,7 +56,7 @@ test("must fail on 18d849c86: a next restart already past is never said", () => 
   L.setLocalTime(false);
   assert.equal(P.alertText(ALERT, at(now, alone, trouble)), `${BASE} It restarted its Tor connection at 15:00 UTC, and keeps trying.`);
   L.setLocalTime(true);
-  assert.equal(P.alertText(ALERT, at(now, alone, trouble)), `${BASE} It restarted its Tor connection at ${L.hhmm(T * DAY + 15 * H)} your time (15:00 UTC), and keeps trying.`);
+  assert.equal(P.alertText(ALERT, at(now, alone, trouble)), `${BASE} It restarted its Tor connection at 17:00 your time (15:00 UTC), and keeps trying.`);
   L.setLocalTime(false);
   // the same at 15:10, the next still ahead
   const soon = T * DAY + 15 * H + 600;
@@ -71,13 +71,13 @@ test("must fail on 18d849c86: the restart times follow the page's one time rule,
   L.setLocalTime(false);
   assert.equal(P.alertText(ALERT, at(now, alone, two)), `${BASE} It restarted its Tor connection at 15:00 and won't restart it again before 15:30 UTC. ${menu}`);
   L.setLocalTime(true);
-  assert.equal(P.alertText(ALERT, at(now, alone, two)), `${BASE} It restarted its Tor connection at ${L.hhmm(T * DAY + 15 * H)} and won't restart it again before ${L.hhmm(T * DAY + 15 * H + 1800)} your time (15:30 UTC). ${menu}`);
+  assert.equal(P.alertText(ALERT, at(now, alone, two)), `${BASE} It restarted its Tor connection at 17:00 and won't restart it again before 17:30 your time (15:30 UTC). ${menu}`);
   L.setLocalTime(false);
   // a new spell the day's record still holds back: the earliest, never "at"
   const held = { since_unix: now - 60, restarts: 0, restarts_tor: true, next_offer_unix: now + 900 };
   assert.equal(P.alertText(ALERT, at(now, { since_unix: now - 360, cause: "ONIONS_ONLY" }, held)), `${BASE} It won't restart its Tor connection before 15:25 UTC, and keeps trying.`);
   L.setLocalTime(true);
-  assert.equal(P.alertText(ALERT, at(now, { since_unix: now - 360, cause: "ONIONS_ONLY" }, held)), `${BASE} It won't restart its Tor connection before ${L.hhmm(now + 900)} your time (15:25 UTC), and keeps trying.`);
+  assert.equal(P.alertText(ALERT, at(now, { since_unix: now - 360, cause: "ONIONS_ONLY" }, held)), `${BASE} It won't restart its Tor connection before 17:25 your time (15:25 UTC), and keeps trying.`);
   L.setLocalTime(false);
 });
 
