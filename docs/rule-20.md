@@ -12,7 +12,7 @@ Some transactions need information that the release leaves unset. The three [NFT
 
 ## What changes for operators?
 
-Install 0.31.21 before the new rules take effect. The [schedule](../crates/chain-node/release/schedule.json) moves the cutoff for Ethereum headers and approval facts to 26 January 2027 at 14:40:23 UTC. Both checks require timestamps before that instant. The [TDH calculation](../tools/tdhpage/calculation.md) stays at `tdh-v1.4`.
+Version 0.31.21 introduced these checks. For the next change, see [Rule Set 21](rule-21.md). The [schedule](../crates/chain-node/release/schedule.json) moves the cutoff for Ethereum headers and approval facts to 26 January 2027 at 14:40:23 UTC. Both checks require timestamps before that instant. The [TDH calculation](../tools/tdhpage/calculation.md) stays at `tdh-v1.4`.
 
 ## When does a client write the first roster handover?
 
@@ -25,7 +25,7 @@ Both records contribute to the registration root. The handover links the two ros
 
 ## Compare the source with the release
 
-The signed 0.31.21 downloads identify revision `08edd1ff0adf7e658b39484398afb15d03aa4542`. This public commit has a different Git history. The [compiled schedule](../crates/chain-node/release/schedule.bin) has SHA-256 `858949779b6252fdbfa903991c2f154e9be2dcc4ce1f51585a5ce4c35c178a0c`. The [preceding schedule](../crates/chain-node/release/schedule.prev.bin) has SHA-256 `fffa65545fd4f3a94d1870739c4e0df32b800f4b60ec2e8dedcc39ffed14a769`.
+The signed 0.31.21 downloads identify revision `08edd1ff0adf7e658b39484398afb15d03aa4542`. This public commit has a different Git history. The [compiled Rule Set 20 schedule](../crates/chain-node/release/schedule.prev.bin) has SHA-256 `858949779b6252fdbfa903991c2f154e9be2dcc4ce1f51585a5ce4c35c178a0c`. The preceding schedule in the [Rule Set 20 clock tests](../crates/chain-node/tests/rule20_release_clock.rs) has SHA-256 `fffa65545fd4f3a94d1870739c4e0df32b800f4b60ec2e8dedcc39ffed14a769`.
 
 Follow the [build and test instructions](development.md#check-the-change-of-rules) to check the schedule, operations and settings. This checkout produces a development build. It includes the expected genesis hashes. The distributed app also contains the genesis records. Public documentation, example data and build tools differ. The public lockfile uses `field-offset` 0.3.8 in place of the withdrawn 0.3.6 dependency of GTK.
 

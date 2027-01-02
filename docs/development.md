@@ -24,7 +24,7 @@ Run the executable with `--version --json` to print the build record and exit. C
 
 | Field | Expected value in a fresh source build |
 | --- | --- |
-| `release` | `0.31.21` |
+| `release` | `0.31.22` |
 | `tdh_rule_version` | `tdh-v1.4` |
 | `build` | `development` |
 | `chain_genesis` | `null` |
@@ -33,29 +33,29 @@ The `commit` field identifies the revision when Git can supply it. It can say `u
 
 ## Check the change of rules
 
-Each block keeps the rules for its slot. Slot 133,920 marks the start of [Rule Set 20](rule-20.md), even if the first block arrives later.
+Each block keeps the rules for its slot. [Rule Set 20](rule-20.md) starts at slot 133,920 and [Rule Set 21](rule-21.md) at slot 148,320. Both changes apply even if the first block arrives later.
 
 ~~~sh
-cargo test --locked --offline -p chain-node --test rule20_release_clock --test rule20_storage --test rule20_fix
+cargo test --locked --offline -p chain-node --test rule21_release_clock --test rule20_release_clock --test rule20_storage --test rule20_fix
 cargo test --locked --offline -p chain-tx --test operation_guide
 cargo test --locked --offline -p chain-tx --features test-clock --test rule20_parameters
 python3 -I -B scripts/rule_parameters.py --check
 ~~~
 
-1. The [clock tests](../crates/chain-node/tests/rule20_release_clock.rs) check the schedule digest and where an older client stops. The other two tests cover storage and the validator list.
+1. The clock tests for [Rule Set 20](../crates/chain-node/tests/rule20_release_clock.rs) and [Rule Set 21](../crates/chain-node/tests/rule21_release_clock.rs) check the schedule digests and where an older client stops. The other two tests cover storage and the validator list.
 2. The [transaction tests](../crates/chain-tx/tests/operation_guide.rs) compare the [213 earlier forms](rule-19-operations.md) and [95 more forms](rule-20-operations.md) with the definitions. They also check the ten NETWORK instructions separately.
 3. The [parameter tests](../crates/chain-tx/tests/rule20_parameters.rs) compare the release schedule with synthetic clocks. These tests need the `test-clock` feature.
-4. The Python check verifies the 297 settings in Rule Set 19, the 310 in Rule Set 20 and both tables of changes. Use `python` if that is the name of your Python 3 interpreter.
+4. The Python check verifies the 297 settings in Rule Set 19, the 310 in Rule Set 20, the 311 in Rule Set 21 and all three tables of changes. Use `python` if that is the name of your Python 3 interpreter.
 
 ### Check how the client executes an operation
 
-The validator can recognize a transaction and still reject it under the [execution rules](rule-19.md). For a [handle claim](rule-19.md#when-can-an-identity-claim-a-handle), the client checks both the identity’s TDH and the age of each wallet link.
+The validator can recognize a transaction and still reject it under the [execution rules](rule-19.md). For a [handle claim](rule-21.md), compare the same identity under the rules on either side of the January change.
 
 ~~~sh
-cargo test --locked --offline -p chain-exec --test rv8_handles rule_19_
+cargo test --locked --offline -p chain-exec --test rv8_handles
 ~~~
 
-Two tests load the Rule Set 19 schedule from this release. One checks which wallets count toward the 1,000 TDH requirement. The other checks the wait between claims and the reservation on a released name. It compares the last millisecond of each restriction with the instant it ends.
+The earlier tests check the age of each linked wallet and the 1,000 TDH minimum. The [Rule Set 21 tests](../crates/chain-exec/tests/rv8_handles/rule21.rs) cover T- names at Level 0, regular names at Level 6 and the seven-day wait after a previous claim. They also check reservations, fees and replay of signed claims.
 
 ## Check the daily calculation
 

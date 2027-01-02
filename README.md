@@ -8,7 +8,7 @@ The 6529 protocol defines how participants establish their identities, acquire r
 
 We are publishing the validator as open source so anyone can inspect, build, test and modify the client. This repository does not include the blockchain design or the protocol specification. We will publish both in a separate repository independent of this client. We expect the design and the validator to evolve rapidly over the coming days and weeks.
 
-**Testnet · v0.31.21 · [Rule Set 20](docs/rule-20.md) · 30 December 2026 at 00:00 UTC**
+**Testnet · v0.31.22 · [Rule Set 21](docs/rule-21.md) · 4 January 2027 at 00:00 UTC**
 
 **The protocol is still a draft.** The rules can change until they are final. The testnet uses `$fake6529`.
 
@@ -40,9 +40,11 @@ The [protocol guide](docs/rule-19.md) gives the weight calculations, thresholds 
 
 ## Protocol versions
 
-[Rule Set 20](docs/rule-20.md) takes effect on the testnet at slot 133,920 on 30 December 2026 at 00:00 UTC. It keeps the 213 transaction forms from Rule Set 19 and adds [95 forms and two NETWORK proposal instructions](docs/rule-20-operations.md). The [release schedule](crates/chain-node/release/schedule.json) determines which rules apply at each slot. When replaying a block, the validator uses the rules in force at that block’s slot.
+[Rule Set 21](docs/rule-21.md) starts at slot 148,320 on 4 January 2027 at 00:00 UTC. Every identity can claim a T- handle. Regular names require Level 6. You can change your name after seven days. See the [four settings that change](docs/rule-21-parameters.md).
 
-See the [15 parameter changes](docs/rule-20-parameters.md) and the [source comparison for 0.31.21](docs/rule-20.md#compare-the-source-with-the-release).
+[Rule Set 20](docs/rule-20.md) applies from slot 133,920 through slot 148,319. It keeps the 213 transaction forms from Rule Set 19 and adds [95 forms and two NETWORK proposal instructions](docs/rule-20-operations.md). The [release schedule](crates/chain-node/release/schedule.json) determines which rules apply at each slot. When replaying a block, the validator uses the rules in force at that block’s slot.
+
+For Rule Set 20, see the [15 parameter changes](docs/rule-20-parameters.md) and the [source comparison for 0.31.21](docs/rule-20.md#compare-the-source-with-the-release).
 
 ## Run a node
 
@@ -60,7 +62,7 @@ With Rust 1.96.0 and the [build prerequisites](docs/development.md) installed, r
 
 ```sh
 cargo build --locked --offline -p validator
-cargo test --locked --offline -p chain-node --test rule20_release_clock
+cargo test --locked --offline -p chain-node --test rule20_release_clock --test rule21_release_clock
 cargo test --locked --offline -p chain-tx --test operation_guide
 ```
 

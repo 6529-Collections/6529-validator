@@ -4,7 +4,7 @@
 
 A **Signer** also signs daily results, votes on blocks and can propose blocks. You use your wallet to authorize a validator key on the computer that runs the client. The key cannot move your NFTs or funds.
 
-Version `0.31.21` applies [Rule Set 20](rule-20.md) from slot 133,920 on 30 December 2026 at 00:00 UTC. Install this version before then to keep following the testnet.
+Install `0.31.22` before **4 January 2027 at 00:00 UTC** to keep following the testnet. [Rule Set 21](rule-21.md) starts at slot 148,320. If you miss the change, update and let the validator catch up.
 
 ## Choose the release
 
