@@ -118,6 +118,23 @@ impl Who {
         }
     }
 
+    /// Match the complete canonical handle before using the returned identity.
+    /// A test name and its unprefixed suffix can belong to different people.
+    fn lookup(&self, api: &Api, at: &str) -> Res<Option<J>> {
+        let reply = id_get(api, &format!("{}{at}", self.route()))?;
+        if let (Self::Handle(expected), Some(v)) = (self, &reply) {
+            if v["data"]["handle"].as_str() != Some(expected.as_str()) {
+                return Err(Fail::failed(format!("The validator did not confirm {}.", self.words())));
+            }
+        }
+        Ok(reply)
+    }
+
+    fn target(&self, api: &Api) -> Res<J> {
+        self.lookup(api, "?at=head")?
+            .ok_or_else(|| Fail::failed(format!("{} has no identity on the 6529 chain", capital(&self.words()))))
+    }
+
     fn words(&self) -> String {
         match self {
             Who::Wallet(a) => format!("the wallet {a}"),
@@ -947,7 +964,7 @@ pub fn run_show(p: &Parsed) -> Res<()> {
         })?),
     };
     let at = if p.get("--at") == Some("head") { "?at=head" } else { "" };
-    let Some(identity) = id_get(&api, &format!("{}{at}", who.route()))? else {
+    let Some(identity) = who.lookup(&api, at)? else {
         let words = format!("{} has no identity on the 6529 chain.", capital(&who.words()));
         if json {
             println!("{}", json!({ "identity": null }));
@@ -2071,8 +2088,7 @@ pub fn run_rate(p: &Parsed) -> Res<()> {
         p.get("--target")
             .ok_or_else(|| Fail::usage("--target: whom to rate (a handle, a wallet or an identity's id)"))?,
     )?;
-    let target = id_get(&api, &format!("{}?at=head", target_who.route()))?
-        .ok_or_else(|| Fail::failed(format!("{} has no identity on the 6529 chain", capital(&target_who.words()))))?;
+    let target = target_who.target(&api)?;
     let tid = target["data"]["principalId"].as_str().unwrap_or("").to_string();
     if tid == pid {
         return Err(Fail::usage("--target: an identity rates others, not itself"));
@@ -2291,8 +2307,7 @@ fn fund(p: &Parsed, api: &Api, asset: &str) -> Res<()> {
         Some(t) => who_of(t)?,
         None => Who::Wallet(wallet.clone()),
     };
-    let target = id_get(api, &format!("{}?at=head", to.route()))?
-        .ok_or_else(|| Fail::failed(format!("{} has no identity on the 6529 chain", capital(&to.words()))))?;
+    let target = to.target(api)?;
     let pid = target["data"]["principalId"].as_str().unwrap_or("").to_string();
     let handle = target["data"]["handle"].as_str().map(String::from);
     let (symbol, decimals) = currency(api);

@@ -650,6 +650,46 @@ fn posts(rx: &std::sync::mpsc::Receiver<String>) -> Vec<String> {
     rx.try_iter().filter(|l| l.starts_with("POST ")).collect()
 }
 
+#[test]
+fn handle_lookups_require_the_whole_canonical_name_before_drafting() {
+    let route = |name: &str| format!("/api/v1/chain/id/identities/by-handle/{name}");
+    let head = |name: &str| format!("{}?at=head", route(name));
+    let reply = |handle: J| answer(200, &json!({ "data": { "principalId": PID, "handle": handle } }).to_string());
+    // Rule 6 keeps the legacy fund path open. Ratings use the same head lookup.
+    let mut routes = money_routes(Some(6), &J::Null);
+    for (requested, returned) in [("test_123", "t-test_123"), ("t-test_123", "test_123")] {
+        routes.push((route(requested), reply(json!(requested))));
+        routes.push((head(requested), reply(json!(returned))));
+    }
+    routes.push((head("t-other_12"), reply(J::Null)));
+    routes.push((head("ordinary"), answer(200, &json!({ "data": { "principalId": PID } }).to_string())));
+    routes.push((head("t-valid_13"), reply(json!("t-valid_12"))));
+    routes.push((head("t-valid_12"), reply(json!("t-valid_12"))));
+    routes.push((format!("/api/v1/chain/id/identities/{PID}?at=head"), reply(J::Null)));
+    let (url, rx) = serve_routes("tok", routes);
+    let api = Api::new(&url, "tok").unwrap();
+    for name in ["T-test_123", "TEST_123"] {
+        let who = who_of(name).unwrap();
+        assert_eq!(who.lookup(&api, "").unwrap().unwrap()["data"]["principalId"], PID);
+        let p = Parsed {
+            values: vec![("--wallet".into(), W1.into()), ("--to".into(), name.into()), ("--amount".into(), "1".into())],
+            ..Parsed::default()
+        };
+        assert_eq!(
+            fund(&p, &api, &asset()).unwrap_err().msg,
+            format!("The validator did not confirm {}.", who.words())
+        );
+    }
+    for name in ["t-other_12", "ordinary", "t-valid_13"] {
+        assert!(who_of(name).unwrap().target(&api).unwrap_err().msg.contains("did not confirm"));
+    }
+    assert_eq!(who_of("T-VALID_12").unwrap().target(&api).unwrap()["data"]["handle"], "t-valid_12");
+    assert_eq!(who_of(W1).unwrap().target(&api).unwrap()["data"]["handle"], "alpha");
+    assert_eq!(who_of(PID).unwrap().target(&api).unwrap()["data"]["principalId"], PID);
+    assert!(who_of("nobody").unwrap().lookup(&api, "").unwrap().is_none());
+    assert!(posts(&rx).is_empty());
+}
+
 /// P61 1.15, 6.3: from rule version 7 nothing goes into an identity.
 /// `identity fund`, `identity draft` of a transfer to a PRINCIPAL recipient
 /// (its kind written any way the draft takes it) and the sending of one
