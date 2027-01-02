@@ -30,6 +30,7 @@ Total Days Held (TDH) measures eligible 6529 NFT holdings over time. It determin
 | Document | Scope |
 | --- | --- |
 | [Operator guide](operating.md) | Install a release, verify synchronization, authorize a key and monitor signing |
+| [Check a release file](verify-release-downloads.md) | Verify a local copy or investigate a missing download |
 | [Development guide](development.md) | Build from source, run offline checks and reproduce an activation boundary |
 | [Test vectors](../vectors/README.md) | Compare an implementation with fixed inputs and expected outputs |
 | [Screen text](ui-words.md) | Conventions for the validator interface |
