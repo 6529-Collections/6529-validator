@@ -992,7 +992,10 @@ fn handle_routes(rv: u64, claim: Option<J>, draft: &J) -> Vec<(String, Vec<u8>)>
 
 #[test]
 fn rule_21_test_names_keep_their_prefix_in_lookup_review_and_the_saved_message() {
-    for name in ["@T-test_123", "t-test_123", "T-TEST_123"] {
+    let suffix = "test_123";
+    let mention = format!("@T-{suffix}");
+    let too_short = format!("@t-{}", &suffix[..7]);
+    for name in [mention.as_str(), "t-test_123", "T-TEST_123"] {
         let who = who_of(name).unwrap();
         assert_eq!(who.route(), "identities/by-handle/t-test_123");
         assert_eq!(who.words(), "the handle T-test_123");
@@ -1001,7 +1004,7 @@ fn rule_21_test_names_keep_their_prefix_in_lookup_review_and_the_saved_message()
     shown.identity["handle"] = json!("t-test_123");
     assert!(render(&shown, "$fake6529", 18).starts_with("Identity T-test_123\n"));
     assert_eq!(named(&Some("t-test_123".into()), PID), "T-test_123");
-    for name in ["@t-test_12", "T-test_123456789", "T-abcd-xyz"] {
+    for name in [too_short.as_str(), "T-test_123456789", "T-abcd-xyz"] {
         assert!(who_of(name).is_err());
     }
     let low = json!({"eligible":false, "level":0, "minLevel":6, "reason":"level",
@@ -1052,7 +1055,7 @@ fn rule_21_test_names_keep_their_prefix_in_lookup_review_and_the_saved_message()
         assert!(claim_handle(&parsed("T-test_123"), &a).unwrap_err().msg.contains("its handle"));
         assert!(!out.exists());
     }
-    for name in ["@T-test_123", "t-test_123"] {
+    for name in [mention.as_str(), "t-test_123"] {
         let (a, rx) = api(21, low.clone(), &draft);
         claim_handle(&parsed(name), &a).unwrap();
         let asked: Vec<_> = rx.try_iter().collect();
