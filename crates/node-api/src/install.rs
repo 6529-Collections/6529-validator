@@ -1056,7 +1056,9 @@ mod tests {
         assert_eq!(chain_floor(releases::RULE_19_FROM_DAY), Some("0.31.18"));
         assert_eq!(chain_floor(releases::RULE_20_FROM_DAY - 1), Some("0.31.18"));
         assert_eq!(chain_floor(releases::RULE_20_FROM_DAY), Some("0.31.21"));
-        assert_eq!(chain_floor(30_000), Some("0.31.21"));
+        assert_eq!(chain_floor(releases::RULE_21_FROM_DAY - 1), Some("0.31.21"));
+        assert_eq!(chain_floor(releases::RULE_21_FROM_DAY), Some("0.31.22"));
+        assert_eq!(chain_floor(30_000), Some("0.31.22"));
     }
 
     #[test]
