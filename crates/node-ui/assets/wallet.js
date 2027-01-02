@@ -1718,6 +1718,7 @@ async function reviewPay(S, A, w, bucket) {
     try {
       const v = await getJson(`${API.ID_API}/identities/by-handle/${handle}?at=head`);
       if (typed !== F.to || amount !== F.amt || (isTestHandle(handle) && !levelHandles(S.chain))) return;
+      if (!matchesHandle(handle, v.data)) return say(S, A, true, tr("This validator didn't say who that is. Try again in a minute."));
       const wallets = (v.data && v.data.wallets) || [];
       if (!wallets.length) return say(S, A, true, `@${displayHandle(handle)} has no wallet to pay yet.`);
       viaTest = isTestHandle(handle);
