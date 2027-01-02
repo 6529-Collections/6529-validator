@@ -1,6 +1,6 @@
 {
   "locale": "tr-TR",
-  "revision": "802f9d5f479f424175d3dee78465ea532ede758426be9348c87f3798d50942b5",
+  "revision": "709843a083b885ca0d7a567a48bf21ba6e4d978f4d641010d5c0a1dbdee57af2",
   "words": [
     "Yardım",
     "Ayarlar",
@@ -7578,6 +7578,12 @@
     "Parolası yanındaki bir dosyada bulunur, bu nedenle doğrulayıcı kendiliğinden başlar. {0} kullanan herkes anahtarı kopyalayabilir. Erişimi özel tutun.",
     "Aynı anahtarı iki bilgisayarda çalıştırmak, bir gün için iki farklı sonucu imzalamasına neden olabilir. Bu, doğrulayıcının klasörünü başka bir bilgisayara kopyalarsanız veya {0} kullanabilen biri anahtarı kopyalarsa gerçekleşebilir.",
     "Time Machine'den geri yüklerseniz, eski bilgisayardaki doğrulayıcıyı kapalı tutun.",
-    "File History veya OneDrive'dan geri yüklerseniz, eski bilgisayardaki doğrulayıcıyı kapalı tutun."
+    "File History veya OneDrive'dan geri yüklerseniz, eski bilgisayardaki doğrulayıcıyı kapalı tutun.",
+    "Doğrulayıcınız blok oluşturmadan da oy vererek ödül kazanabilir.",
+    "Ağın günlük ödül bütçesi",
+    "İki paydan birini kazanmak için anahtarın o güne ait bir TDH sonucunu imzalaması gerekir. Zincir, ertesi günün sonucunu uygulamadan önce imzayı kaydetmelidir.",
+    "En erken hesaplaşma zamanı {0}",
+    "“{0}” transfer ve ödül ödemesi ücretlerini kapsar. Diğer ücretler “{1}” ve “{2}” tutarlarını azaltır.",
+    "Günlük ödülünüz iki payın toplamıdır. Kaçırılan oylar ve boş slotlar nedeniyle bütçenin bir kısmı ödenmez."
   ]
 }

@@ -195,6 +195,10 @@ pub fn identity(c: &Ctx<'_>, p: &B32) -> Result<Option<J>, ApiError> {
         Principal::MERGED => "merged",
         _ => "other",
     };
+    // The identity and the regular-handle check share the same Level.
+    // Rule 21 needs no second read of a wallet's TDH for handle eligibility.
+    let inputs = level_inputs(c, p)?;
+    let claim = handle_claim_with_level(c, p, inputs.map(|(i, _)| i.level()))?;
     let mut view = json!({
         "principalId": h32(p),
         "kind": kind,
@@ -214,8 +218,8 @@ pub fn identity(c: &Ctx<'_>, p: &B32) -> Result<Option<J>, ApiError> {
         "profile": profile,
         "rep": { "total": rep.sum.to_string(), "raters": rep.raters },
         "nic": { "total": nic.sum.to_string(), "raters": nic.raters },
-        "level": level(c, p)?,
-        "handleClaim": handle_claim(c, p)?,
+        "level": level_json(inputs),
+        "handleClaim": claim,
         "validatorSeat": validator_seat(c, p)?,
         "seatDefault": seat_default(c, p)?,
         "mergedInto": if pr.merged_into == ZERO32 { J::Null } else { json!(h32(&pr.merged_into)) },
@@ -466,14 +470,18 @@ pub fn level_inputs(c: &Ctx<'_>, p: &B32) -> Result<Option<(levels::LevelInputs,
 /// p's level (INTERFACES 11: REP + TDH) at the read's TDH day: `null` when the state reads a day
 /// whose lists this node hasn't copied.
 pub fn level(c: &Ctx<'_>, p: &B32) -> Result<J, ApiError> {
-    let Some((inputs, day)) = level_inputs(c, p)? else { return Ok(J::Null) };
-    Ok(json!({
+    Ok(level_json(level_inputs(c, p)?))
+}
+
+fn level_json(value: Option<(levels::LevelInputs, Option<u32>)>) -> J {
+    let Some((inputs, day)) = value else { return J::Null };
+    json!({
         "level": inputs.level(),
         "raw": inputs.raw().to_string(),
         "rep": inputs.rep.to_string(),
         "tdh": inputs.tdh.to_string(),
         "tdhDay": day,
-    }))
+    })
 }
 
 /// What `/v1/level/{p}` finds for principal `p`.
@@ -553,7 +561,13 @@ pub enum TdhOf {
 /// before is null when the state no longer holds its TdhDay record or this
 /// node holds no lists of it. Before the first day: day null and TDH 0, as
 /// the level reads it.
-pub fn identity_tdh(hub: &super::Hub, c: &Ctx<'_>, p: &B32, day: Option<u32>) -> Result<TdhOf, ApiError> {
+pub fn identity_tdh(
+    hub: &super::Hub,
+    c: &Ctx<'_>,
+    p: &B32,
+    day: Option<u32>,
+    breakdown: bool,
+) -> Result<TdhOf, ApiError> {
     if !exists(c.state, &keys::principal(p))? {
         return Ok(TdhOf::Absent);
     }
@@ -562,24 +576,49 @@ pub fn identity_tdh(hub: &super::Hub, c: &Ctx<'_>, p: &B32, day: Option<u32>) ->
         None => tdh::current_day(c.state)?,
     };
     let Some(d) = found else {
-        return Ok(match day {
-            Some(n) => TdhOf::NoDay(n),
-            None => TdhOf::Found(json!({
-                "principalId": h32(p),
-                "day": null,
-                "tdh": "0",
-                "previousDay": null,
-                "previousTdh": null,
-                "change": null,
-            })),
+        if let Some(n) = day {
+            return Ok(TdhOf::NoDay(n));
+        }
+        let mut answer = json!({
+            "principalId": h32(p),
+            "day": null,
+            "tdh": "0",
+            "previousDay": null,
+            "previousTdh": null,
+            "change": null,
         });
+        if breakdown {
+            let wallets = bindings::bound_wallets(c.state, p)?;
+            answer["breakdown"] = json!({
+                "walletRoot": null, "tokenRoot": null,
+                "wallets": wallets.iter().map(addr).collect::<Vec<_>>(), "parts": [],
+            });
+        }
+        return Ok(TdhOf::Found(answer));
     };
     let mine = bindings::bound_wallets(c.state, p)?;
     let on = |d: &tdh::DayLists| -> Result<Option<u128>, ApiError> {
         let Some(t) = hub.tdh(d.day, &d.wallet_root) else { return Ok(None) };
         Ok(Some(chain_exec::ratings::cap::cap_wallets_on(&*t.lists, d, &mine)?))
     };
-    let Some(now) = on(&d)? else { return Ok(TdhOf::NoLists(d.day)) };
+    let Some(held) = hub.tdh(d.day, &d.wallet_root) else { return Ok(TdhOf::NoLists(d.day)) };
+    let mut explanation = None;
+    let now = if breakdown {
+        let applied: TdhDay = typed::get(c.state, &keys::tdh_day(d.day))?;
+        let details = hub.details(d.day, &d.wallet_root, &applied.token_root);
+        let mut parts = Vec::new();
+        let amount = chain_exec::ratings::cap::cap_wallets_with_parts(&*held.lists, &d, &mine, |part, credited| {
+            let figures = chain_node::engine::daily::cards::part_figures(&part, details.as_deref());
+            parts.push(tdh_part(part, credited, &mine, figures));
+        })?;
+        explanation = Some(json!({
+            "walletRoot": h32(&d.wallet_root), "tokenRoot": h32(&applied.token_root),
+            "wallets": mine.iter().map(addr).collect::<Vec<_>>(), "parts": parts,
+        }));
+        amount
+    } else {
+        chain_exec::ratings::cap::cap_wallets_on(&*held.lists, &d, &mine)?
+    };
     let before = match d.day.checked_sub(1) {
         Some(n) => tdh::day_lists(c.state, n)?,
         None => None,
@@ -588,32 +627,88 @@ pub fn identity_tdh(hub: &super::Hub, c: &Ctx<'_>, p: &B32, day: Option<u32>) ->
         Some(b) => on(b)?.map(|t| (b.day, t)),
         None => None,
     };
-    let signed = |x: u128| i128::try_from(x).unwrap_or(i128::MAX);
-    let change = then.map(|(_, t)| signed(now).saturating_sub(signed(t)));
-    Ok(TdhOf::Found(json!({
+    let change = then.map(|(_, t)| difference(now, t));
+    let mut answer = json!({
         "principalId": h32(p),
         "day": d.day,
         "tdh": now.to_string(),
         "previousDay": then.map(|(n, _)| n),
         "previousTdh": then.map(|(_, t)| t.to_string()),
-        "change": change.map(|x| x.to_string()),
-    })))
+        "change": change,
+    });
+    if let Some(parts) = explanation {
+        answer["breakdown"] = parts;
+    }
+    Ok(TdhOf::Found(answer))
 }
 
-/// Whether identity p may claim a handle now (P61, rule version 8's
-/// handle limits), by the handler's own pieces (chain-exec's
-/// `handlers::handle`): `eligible`, its `seasonedTdh` against `minTdh`,
-/// `nextClaimAt` while its 30-day wait runs, `shortNamesOpen`, and the
-/// `reason` it may not: `"wait"`, `"tdh"`, or `"tdh_unchecked"` when this
-/// node doesn't hold the read's TDH lists, so the TDH is checked when the
-/// transaction runs and `eligible` reflects the wait alone. Before rule
-/// version 8 every claim is open: `eligible` true, `minTdh` null.
-///
-/// `identity` builds it, so a list read (a page of identities, by level,
-/// by handle prefix) computes the seasoned cap for every row: a read of
-/// each row's wallets and their leaves. Fine at today's page sizes; a
-/// list that grows past them should leave it to the one-identity read.
+/// Signed decimal difference without narrowing either unsigned amount.
+pub(super) fn difference(now: u128, before: u128) -> String {
+    if now >= before {
+        (now - before).to_string()
+    } else {
+        format!("-{}", before - now)
+    }
+}
+
+/// Even without the node's intermediate records, the applied leaves and
+/// exact contribution are available. A split has no single profile boost.
+pub(super) fn tdh_part(
+    part: chain_exec::ratings::cap::CapPart<'_>,
+    credited: u128,
+    mine: &[[u8; 20]],
+    figures: Option<&chain_node::engine::daily::details::Figures>,
+) -> J {
+    use chain_exec::ratings::cap::CapPart;
+    let (kind, leaf, group, split) = match part {
+        CapPart::Missing(w) => {
+            return json!({
+                "kind": "missing", "wallet": addr(w), "creditedTdh": credited.to_string(),
+            })
+        }
+        CapPart::Wallet(l) => {
+            return json!({
+                "kind": "wallet", "wallet": addr(&l.wallet), "cid": h32(&l.cid),
+                "walletTdh": l.wallet_tdh.to_string(), "walletCount": l.wallet_count,
+                "creditedTdh": credited.to_string(), "figures": figures.map(detail_json),
+            });
+        }
+        CapPart::Whole(l, g) => ("whole", l, g, None),
+        CapPart::Split { leaf, cluster, own, all, share } => (
+            "split",
+            leaf,
+            cluster,
+            Some(json!({
+                "ownWalletTdh": own.to_string(), "allWalletTdh": all.to_string(), "flooredShare": share.to_string(),
+            })),
+        ),
+    };
+    let members: Vec<_> = group
+        .iter()
+        .map(|l| {
+            json!({
+                "wallet": addr(&l.wallet), "walletTdh": l.wallet_tdh.to_string(), "bound": mine.contains(&l.wallet),
+            })
+        })
+        .collect();
+    json!({
+        "kind": kind, "cid": h32(&leaf.cid), "members": members,
+        "clusterTdh": leaf.identity_tdh.to_string(), "split": split,
+        "creditedTdh": credited.to_string(), "figures": figures.map(detail_json),
+    })
+}
+
+/// Whether p may claim a regular handle. Rule 21 reports `testEligible`
+/// separately. Both names share `nextClaimAt` in Unix milliseconds. When
+/// lists are missing, `level_unchecked` (formerly `tdh_unchecked`) leaves
+/// the check to execution and `eligible` reflects the wait alone.
 pub fn handle_claim(c: &Ctx<'_>, p: &B32) -> Result<J, ApiError> {
+    let level =
+        if c.rules.is_some_and(Rules::level_handles) { level_inputs(c, p)?.map(|(i, _)| i.level()) } else { None };
+    handle_claim_with_level(c, p, level)
+}
+
+fn handle_claim_with_level(c: &Ctx<'_>, p: &B32, level: Option<u16>) -> Result<J, ApiError> {
     use chain_exec::handlers::handle;
     let Some(rules) = c.rules.filter(|r| r.handle_limits()) else {
         return Ok(json!({
@@ -623,6 +718,22 @@ pub fn handle_claim(c: &Ctx<'_>, p: &B32) -> Result<J, ApiError> {
     };
     let now = c.at.time_ms;
     let next = handle::next_claim_at(c.state, rules, p)?.filter(|t| now < *t);
+    if rules.level_handles() {
+        let reason = match (next, level) {
+            (Some(_), _) => Some("wait"),
+            (None, Some(l)) if l < rules.handle_min_level => Some("level"),
+            (None, None) => Some("level_unchecked"),
+            _ => None,
+        };
+        let mut claim = level_handle_terms(rules);
+        claim["level"] = json!(level);
+        claim["eligible"] = json!(next.is_none() && level.is_none_or(|l| l >= rules.handle_min_level));
+        claim["testEligible"] = json!(next.is_none());
+        claim["nextClaimAt"] = json!(next);
+        claim["reason"] = json!(reason);
+        claim["seasonedTdh"] = J::Null;
+        return Ok(claim);
+    }
     let day = tdh::current_day(c.state)?;
     let seasoned = match (&day, &c.tdh) {
         (None, _) => Some(0),
@@ -648,14 +759,26 @@ pub fn handle_claim(c: &Ctx<'_>, p: &B32) -> Result<J, ApiError> {
     }))
 }
 
-/// `GET /v1/handle-rules`: rule version 8's handle limits in the rule set
-/// at the read's next slot (`Ctx::rules`), for a screen with no identity
-/// yet, such as sign-up's name step: `minTdh`, the seasoned TDH a claim
-/// needs; `seasonDays`, how long a wallet's TDH seasons; `claimWaitDays`,
-/// the wait between two claims, in whole days rounded up; `shortNamesOpen`;
-/// and `minLength`, the fewest bytes a handle claimed now may have (the
-/// handler's own short-name rule). `null` before rule version 8, which
-/// limits nothing. No principal is read.
+/// Rule 21's limits for identity reads and the sign-up screen.
+fn level_handle_terms(rules: &Rules) -> J {
+    use chain_tx::text::{TEST_HANDLE_MAX_SUFFIX, TEST_HANDLE_MIN_SUFFIX, TEST_HANDLE_PREFIX};
+    json!({
+        "minLevel": rules.handle_min_level,
+        "testPrefix": TEST_HANDLE_PREFIX,
+        "testDisplayPrefix": "T-",
+        "testMinSuffix": TEST_HANDLE_MIN_SUFFIX,
+        "testMaxSuffix": TEST_HANDLE_MAX_SUFFIX,
+        "minTdh": null,
+        "claimWaitDays": rules.handle_claim_wait_ms.div_ceil(chain_tx::rules::DAY_MS),
+        "shortNamesOpen": chain_exec::handlers::handle::short_names_open(rules),
+    })
+}
+
+/// `GET /v1/handle-rules`: the handle limits in the rule set
+/// at the read's next slot (`Ctx::rules`). Rule 21 gives the minimum
+/// Level for regular names and the test namespace's prefix and lengths.
+/// Earlier rows give the minimum seasoned TDH. The wait between claims is
+/// in whole days rounded up. No principal is read.
 pub fn handle_rules(c: &Ctx<'_>) -> J {
     use chain_exec::handlers::handle;
     use chain_tx::text::{HANDLE_MAX, HANDLE_MIN};
@@ -665,6 +788,12 @@ pub fn handle_rules(c: &Ctx<'_>) -> J {
     };
     let min_length =
         (HANDLE_MIN..=HANDLE_MAX).find(|&n| !handle::short_name_held(rules, &"a".repeat(n))).unwrap_or(HANDLE_MAX);
+    if rules.level_handles() {
+        let mut terms = level_handle_terms(rules);
+        terms["seasonDays"] = json!(0);
+        terms["minLength"] = json!(min_length);
+        return terms;
+    }
     json!({
         "minTdh": rules.handle_min_tdh.to_string(),
         "seasonDays": rules.handle_season_days,
@@ -710,7 +839,31 @@ pub fn channel_rules(c: &Ctx<'_>) -> J {
 /// held back while the currency is $fake6529 makes it ineligible, with
 /// reason `"short"` (`/v1/handles/{handle}?for=p`).
 pub fn handle_claim_of(c: &Ctx<'_>, p: &B32, handle: &str) -> Result<J, ApiError> {
+    // No claim history and no score can mean a real Level 0 identity.
+    // Check it exists before offering it a test handle under Rule 21.
+    let level_rules = c.rules.filter(|r| r.level_handles());
+    if level_rules.is_some() && !exists(c.state, &keys::principal(p))? {
+        return Err(ApiError::not_found("no identity has that principal id"));
+    }
     let mut hc = handle_claim(c, p)?;
+    if let Some(rules) = level_rules {
+        // A live take-back belongs to this principal alone. Like execution
+        // it skips all three limits, even while the shared wait is running.
+        if rules.identity_extras && take_back(c, p)?.is_some_and(|tb| tb["handle"] == handle) {
+            hc["takeBack"] = json!(true);
+            hc["eligible"] = json!(true);
+            hc["reason"] = J::Null;
+            return Ok(hc);
+        }
+        if chain_tx::text::is_test_handle(handle) {
+            hc["minLevel"] = json!(0);
+            hc["eligible"] = hc["testEligible"].clone();
+            if hc["eligible"] == true {
+                hc["reason"] = J::Null;
+            }
+            return Ok(hc);
+        }
+    }
     let short =
         c.rules.filter(|r| r.handle_limits()).is_some_and(|r| chain_exec::handlers::handle::short_name_held(r, handle));
     if short {
@@ -927,13 +1080,20 @@ fn champion_row(c: &Ctx<'_>, i: u32, champion: &B32, rec: &Champion) -> Result<J
 
 /// Whether `handle` can be taken now, and by what rule.
 pub fn handle_status(c: &Ctx<'_>, handle: &str) -> Result<J, ApiError> {
-    if !chain_tx::text::is_handle(handle) {
+    let valid =
+        c.rules.map_or_else(|| chain_tx::text::is_handle(handle), |rules| chain_tx::text::is_handle_at(handle, rules));
+    if !valid {
+        let rule = if c.rules.is_some_and(Rules::level_handles) {
+            "Use 3 to 15 characters or T- followed by 8 to 13 characters. Use a-z, 0-9 and _."
+        } else {
+            "3 to 15 bytes of a-z, 0-9 and _, lowercase"
+        };
         return Ok(json!({
             "handle": handle,
             "valid": false,
             "available": false,
             "status": "invalid",
-            "rule": "3 to 15 bytes of a-z, 0-9 and _, lowercase",
+            "rule": rule,
         }));
     }
     let k = keys::handle(handle);
@@ -1543,6 +1703,53 @@ pub fn tdh_identities(t: &TdhHeld, after: Option<&B32>, limit: usize) -> (Rows, 
     let page = &rows[start..rows.len().min(start + limit)];
     let next = if start + page.len() < rows.len() { page.last().map(|r| h32(&r.cid)) } else { None };
     (page.iter().map(|r| (identity_row_json(r), h32(&r.cid))).collect(), next)
+}
+
+/// Keep the per-day calculation distinct from a change between two days.
+/// All TDH amounts and fixed-point factors are decimal strings.
+pub fn detail_json(f: &chain_node::engine::daily::details::Figures) -> J {
+    let b = &f.boost;
+    json!({
+        "wallets": f.wallets.iter().map(ToString::to_string).collect::<Vec<_>>(),
+        "tokenCount": f.tokens.len(), "maxEdition": f.max_edition.to_string(),
+        "balance": f.balance.to_string(), "raw": f.raw.to_string(), "base": f.base.to_string(),
+        "tdh": f.final_tdh.to_string(), "rateE4": f.rate_e4.to_string(),
+        "bonusTdh": difference(f.final_tdh, f.base),
+        "roundingCents": difference(f.final_tdh * 100, f.base * f.beta),
+        "boost": {
+            "multiplierCents": f.beta.to_string(), "fullSets": b.sets.to_string(),
+            "seasonIds": f.season_ids, "completeSeasons": b.complete_seasons.to_string(), "seasonsU": b.seasons_u.to_string(),
+            "additionalSetsU": b.additional_sets_u.to_string(), "genesisU": b.genesis_u.to_string(),
+            "nakamotoU": b.nakamoto_u.to_string(), "gradients": b.gradients.to_string(),
+            "countedGradients": b.counted_gradients.to_string(), "gradientsU": b.gradients_u.to_string(),
+        },
+    })
+}
+
+pub fn detail_rows(
+    f: &chain_node::engine::daily::details::Figures,
+    start: usize,
+    limit: usize,
+) -> Result<(Rows, Option<String>), ApiError> {
+    if start > f.tokens.len() {
+        return Err(ApiError::bad("after exceeds the token count"));
+    }
+    let end = start.saturating_add(limit).min(f.tokens.len());
+    let rows = f.tokens[start..end]
+        .iter()
+        .enumerate()
+        .map(|(i, t)| {
+            let row = json!({
+                "collection": t.collection.name(), "contract": t.contract.to_string(), "tokenId": t.id.to_string(),
+                "balance": t.balance.to_string(), "positiveCopies": t.positive_copies.to_string(),
+                "raw": t.raw.to_string(), "base": t.base.to_string(), "tdh": t.final_tdh.to_string(),
+                "rateCents": t.rate_cents.to_string(), "rateDenominator": t.denominator.to_string(),
+                "rateE4": (t.rate_cents * u128::from(t.positive_copies) * f.beta).to_string(),
+            });
+            (row, (start + i + 1).to_string())
+        })
+        .collect();
+    Ok((rows, (end < f.tokens.len()).then(|| end.to_string())))
 }
 
 /// A wallet's leaf on the day, its cluster, and its identity at the read.

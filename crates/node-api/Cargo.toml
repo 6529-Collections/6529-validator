@@ -1,6 +1,6 @@
 [package]
 name = "node-api"
-version = "0.31.21"
+version = "0.31.22"
 description = "The validator node's shared interfaces (docs/node/ARCHITECTURE.md): the ports between its parts (Clock, Store, Signer, Compute, DataSource, Network, Comparator, StatusApi), the shared types, the signing gate, the configuration, the data directory and the devnet genesis"
 edition.workspace = true
 # eth's: ethverify's pinned alloy crates require Rust 1.94.1.

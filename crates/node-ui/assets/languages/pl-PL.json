@@ -1,6 +1,6 @@
 {
   "locale": "pl-PL",
-  "revision": "802f9d5f479f424175d3dee78465ea532ede758426be9348c87f3798d50942b5",
+  "revision": "709843a083b885ca0d7a567a48bf21ba6e4d978f4d641010d5c0a1dbdee57af2",
   "words": [
     "Pomoc",
     "Ustawienia",
@@ -7578,6 +7578,12 @@
     "Jego hasło znajduje się w pliku obok niego, więc walidator uruchamia się sam. Każdy, kto używa {0}, może skopiować klucz. Zachowaj prywatny dostęp do niego.",
     "Uruchomienie tego samego klucza na dwóch komputerach może spowodować podpisanie dwóch różnych wyników dla jednego dnia. Może się to zdarzyć, jeśli skopiujesz folder walidatora na inny komputer lub ktoś, kto może używać {0}, skopiuje klucz.",
     "Jeśli przywracasz z Time Machine, wyłącz walidator na starym komputerze.",
-    "Jeśli przywracasz z File History lub OneDrive, wyłącz walidator na starym komputerze."
+    "Jeśli przywracasz z File History lub OneDrive, wyłącz walidator na starym komputerze.",
+    "Twój walidator może zdobywać nagrody za głosowanie, nawet jeśli nie utworzy bloku.",
+    "Dzienny budżet sieci na nagrody",
+    "Aby uzyskać udział w którejkolwiek części, klucz musi podpisać wynik TDH za dany dzień. Łańcuch musi zapisać podpis przed zastosowaniem wyniku z następnego dnia.",
+    "Najwcześniejszy termin rozliczenia {0}",
+    "„{0}” obejmuje opłaty za przelewy i wypłaty nagród. Pozostałe opłaty zmniejszają kwoty w polach „{1}” i „{2}”.",
+    "Dzienna nagroda to suma obu udziałów. Z powodu brakujących głosów i pustych slotów część budżetu pozostaje niewypłacona."
   ]
 }

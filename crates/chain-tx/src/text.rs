@@ -16,10 +16,28 @@ pub fn is_valid_text(s: &str) -> bool {
 pub const HANDLE_MIN: usize = 3;
 pub const HANDLE_MAX: usize = 15;
 
-/// A handle (P40 §5.3): 3-15 bytes of `[a-z0-9_]`, already lowercase.
+/// An ordinary handle (P40 §5.3) is 3–15 bytes of `[a-z0-9_]`.
+/// Historical imports, anchors and corrections keep this alphabet.
 pub fn is_handle(s: &str) -> bool {
     (HANDLE_MIN..=HANDLE_MAX).contains(&s.len())
         && s.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
+}
+
+/// Rule 21 keeps the prefix in the signed text and the Handle key.
+pub const TEST_HANDLE_PREFIX: &str = "t-";
+pub const TEST_HANDLE_MIN_SUFFIX: usize = 8;
+pub const TEST_HANDLE_MAX_SUFFIX: usize = HANDLE_MAX - TEST_HANDLE_PREFIX.len();
+
+/// The display prefix is T-. Signed text must already be canonical.
+pub fn is_test_handle(s: &str) -> bool {
+    s.strip_prefix(TEST_HANDLE_PREFIX).is_some_and(|suffix| {
+        (TEST_HANDLE_MIN_SUFFIX..=TEST_HANDLE_MAX_SUFFIX).contains(&suffix.len()) && is_handle(suffix)
+    })
+}
+
+/// The handle alphabet in force at the executing block's slot.
+pub fn is_handle_at(s: &str, rules: &crate::rules::Rules) -> bool {
+    is_handle(s) || (rules.level_handles() && is_test_handle(s))
 }
 
 /// Longest REP category name, in bytes.
@@ -56,6 +74,30 @@ mod tests {
         }
         for bad in ["ab", "0123456789abcdef", "Abc", "a-b", "a b", "", "abç", "ab\u{0}"] {
             assert!(!is_handle(bad), "{bad}");
+        }
+    }
+
+    #[test]
+    fn test_handles_have_a_distinct_canonical_spelling() {
+        for ok in ["t-abcdefgh", "t-00000000", "t-________", "t-a1_b2_c3_d4_e"] {
+            assert!(is_test_handle(ok), "{ok}");
+            assert!(!is_handle(ok), "historical handle rules must reject {ok}");
+        }
+        for bad in [
+            "abcdefghi",
+            "t_abcdefgh",
+            "T-abcdefgh",
+            "t-Abcdefgh",
+            "t-abcdefg",
+            "t-abcdefghijklmn",
+            "t-a-bcdefg",
+            "t-t-abcdef",
+            "t-abcdefg ",
+            " t-abcdefgh",
+            "t-abcdefgé",
+            "t‐abcdefgh",
+        ] {
+            assert!(!is_test_handle(bad), "{bad}");
         }
     }
 

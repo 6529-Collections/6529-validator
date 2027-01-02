@@ -1,6 +1,6 @@
 {
   "locale": "af-ZA",
-  "revision": "802f9d5f479f424175d3dee78465ea532ede758426be9348c87f3798d50942b5",
+  "revision": "709843a083b885ca0d7a567a48bf21ba6e4d978f4d641010d5c0a1dbdee57af2",
   "words": [
     "Hulp",
     "Instellings",
@@ -7578,6 +7578,12 @@
     "Die wagwoord staan in 'n lêer langsaan, so die validator begin vanself. Enigiemand wat {0} gebruik, kan die sleutel kopieer. Hou toegang daartoe privaat.",
     "Om dieselfde sleutel op twee rekenaars te laat loop, kan veroorsaak dat dit twee verskillende resultate vir een dag onderteken. Dit kan gebeur as jy die validator se gids na 'n ander rekenaar kopieer of as iemand wat {0} kan gebruik, die sleutel kopieer.",
     "As jy vanaf Time Machine herstel, hou die validator op die ou rekenaar af.",
-    "As jy vanaf File History of OneDrive herstel, hou die validator op die ou rekenaar af."
+    "As jy vanaf File History of OneDrive herstel, hou die validator op die ou rekenaar af.",
+    "Jou valideerder kan deur te stem verdien sonder om ’n blok te maak.",
+    "Die netwerk se daaglikse begroting vir belonings",
+    "Om een van die twee dele te verdien, moet ’n sleutel ’n TDH-uitslag vir daardie dag onderteken. Die ketting moet die handtekening aanteken voordat dit die volgende dag se uitslag toepas.",
+    "Vroegste vereffening {0}",
+    "“{0}” dek oorplasings en uitbetalings van belonings. Ander fooie verminder “{1}” en “{2}”.",
+    "Jou daaglikse beloning is die som van albei dele. As stemme gemis word of tydgleuwe leeg bly, word ’n deel van die begroting nie uitbetaal nie."
   ]
 }

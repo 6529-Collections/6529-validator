@@ -53,7 +53,7 @@ import { tr } from "./language.js";
 // (checkSettleDraft).
 
 import { h, icon, btn, getJson, postJson, lostAnswer, whenHere, store, opsOpen } from "./lib.js";
-import { feeAmount, amount, eip712Digest, addressWord, isAddress, rulesV7, keccak256, TX_HEADER, TX_TYPES, MAINNET_NETWORK_ID, MAX_WINDOW_MS, pollChoices } from "./chain.js";
+import { displayHandle, feeAmount, amount, eip712Digest, addressWord, isAddress, rulesV7, keccak256, TX_HEADER, TX_TYPES, MAINNET_NETWORK_ID, MAX_WINDOW_MS, pollChoices } from "./chain.js";
 import { tdhText, dayText, listWords } from "./ptdh.js";
 import { myWallet } from "./chainauth.js";
 import { discover } from "./grant.js";
@@ -713,7 +713,7 @@ function doneCard(S, key, F) {
 
 function payerCard(S, A, list, payer) {
   const T = st(S), C = T.conn;
-  const label = (p) => (p.kind === "validator" ? `This validator's wallet, ${short(p.address)}` : `${p.handle ? `@${p.handle}` : "Your 6529 wallet"}, ${short(p.address)}${p.mine ? ", this validator's" : ""}`);
+  const label = (p) => (p.kind === "validator" ? `This validator's wallet, ${short(p.address)}` : `${p.handle ? `@${displayHandle(p.handle)}` : "Your 6529 wallet"}, ${short(p.address)}${p.mine ? ", this validator's" : ""}`);
   const kids = [h("span.label", tr("Pays the fee"))];
   if (list.length > 1) {
     kids.push(h("div.wv-payers", { role: "radiogroup", "aria-label": tr("Pays the fee") }, list.map((p) => h("button.wv-payer", {

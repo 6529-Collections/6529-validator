@@ -16,7 +16,7 @@ import { tr } from "./language.js";
 
 import { whenHere, dayDate } from "./lib.js";
 import { takeBackOf, HANDLE_BACK_PATH } from "./idextras.js";
-import { amount } from "./chain.js";
+import { displayHandle, amount } from "./chain.js";
 import { ID_API, heldJoin, heldMergeOf, mergesOpen, MERGE_PATH, MERGE_STEP_PATH } from "./identity.js";
 import { loadMemory, waitingOf, holdsPasskey, ownMemory } from "./wallet-api.js";
 import { pendingDone, pendChainOf } from "./wallet.js";
@@ -79,7 +79,7 @@ export function needsOf(ctx, data) {
   const out = [];
   // a handle given up that only this identity can take back, for a while
   const tb = takeBackOf(id, ctx.now);
-  if (tb) out.push({ key: "handle-back", words: tr`${tb.handle} is no longer your handle. Only your identity can take it back, until ${whenHere(Math.floor(tb.until / 1000))}.`, short: tr`Take back your old handle ${tb.handle} by ${dayDate(Math.floor(tb.until / 86400000))}`, action: ctx.can ? { label: tr("Take it back"), href: HANDLE_BACK_PATH } : null });
+  if (tb) out.push({ key: "handle-back", words: tr`${displayHandle(tb.handle)} is no longer your handle. Only your identity can take it back, until ${whenHere(Math.floor(tb.until / 1000))}.`, short: tr`Take back your old handle ${displayHandle(tb.handle)} by ${dayDate(Math.floor(tb.until / 86400000))}`, action: ctx.can ? { label: tr("Take it back"), href: HANDLE_BACK_PATH } : null });
   // $fake6529 waiting to claim, wallet by wallet, as each wallet's card says
   // it: a wallet this computer signs with claims it here; another is used on
   // this computer first (its card below has Use it on this computer)
@@ -137,7 +137,7 @@ export function needsOf(ctx, data) {
     const id = k.slice(5), acct = lc(p.account);
     const listed = Object.keys(data).filter((x) => x.startsWith("props:")).flatMap((x) => (ok(data[x]) && Array.isArray(dataOf(data[x])) ? dataOf(data[x]) : [])).find((r) => r && lc(r.proposalId) === id);
     const memRow = ws.flatMap((w) => memberAccounts(data[`mem:${w}`])).find((r) => r && lc(r.account) === acct);
-    const name = memRow && typeof memRow.handle === "string" && memRow.handle ? memRow.handle : /^0x[0-9a-f]+$/.test(acct) ? shortAddr(acct) : null;
+    const name = memRow && typeof memRow.handle === "string" && memRow.handle ? displayHandle(memRow.handle) : /^0x[0-9a-f]+$/.test(acct) ? shortAddr(acct) : null;
     const from = name ? `shared wallet ${name}` : "a shared wallet you're a member of";
     // the payment itself, as the proposal (else its row) gives it: how
     // much, and to which wallet or identity

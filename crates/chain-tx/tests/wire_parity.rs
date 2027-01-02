@@ -46,7 +46,7 @@ fn fixture(op_type: u16, rule_version: u32) -> SignedTx {
 
 #[test]
 fn the_switch_and_later_headers_cannot_add_a_schema() {
-    assert_eq!(FIRST_CHAIN_SWITCH_RULE_VERSION, 21);
+    assert_eq!(FIRST_CHAIN_SWITCH_RULE_VERSION, 22);
     assert_ne!(versions::definition(20), versions::definition(19));
     let past = FIRST_CHAIN_SWITCH_RULE_VERSION + 1;
     assert!(versions::definition(past).is_none());
@@ -152,8 +152,8 @@ fn variant_and_known_primaries_keep_their_original_errors() {
     for v in 1..=chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION {
         canonical.version = v;
         canonical.define(versions::definition(v).unwrap());
-        if v > 1 && v < 20 {
-            canonical.apply_params(&versions::entry_params(v).unwrap()).unwrap();
+        if let Some(values) = versions::entry_params(v) {
+            canonical.apply_params(&values).unwrap();
         }
         if v == chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION {
             canonical.currency_asset = chain_tx::ids::asset_6529();
@@ -164,7 +164,7 @@ fn variant_and_known_primaries_keep_their_original_errors() {
             lineage.push(canonical.clone());
         }
     }
-    for header in headers() {
+    for header in headers().chain([21, FIRST_CHAIN_SWITCH_RULE_VERSION]) {
         for op in [0x1136, 0x1137, 0x1004] {
             for version in [0, 2, 3, u16::MAX] {
                 let mut tx = fixture(op, header);

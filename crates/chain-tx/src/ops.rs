@@ -1700,10 +1700,10 @@ impl Op {
                 Ok(())
             }
             Op::HandleClaim(o) => {
-                if !text::is_handle(&o.handle) {
+                if !text::is_handle_at(&o.handle, rules) {
                     return Err(Reject::field(codes::BAD_TEXT, 1, 0));
                 }
-                if !o.expected_current.is_empty() && !text::is_handle(&o.expected_current) {
+                if !o.expected_current.is_empty() && !text::is_handle_at(&o.expected_current, rules) {
                     return Err(Reject::field(codes::BAD_TEXT, 2, 0));
                 }
                 if o.expected_current == o.handle {
@@ -1994,7 +1994,7 @@ impl Op {
             Op::PtdhEndSet(o) => po::check_end_set(o),
             Op::PtdhRate(o) => po::check_rate(o, rules),
             // Rule version 10: `identity_extras`.
-            Op::HandleRelease(o) => ie::check_handle_release(o),
+            Op::HandleRelease(o) => ie::check_handle_release_at(o, rules),
             Op::IdentityExit(o) => ie::check_identity_exit(o),
             Op::DelegationManagerSet(o) => ie::check_manager_set(o),
             Op::DelegationManagerRevoke(o) => ie::check_manager_revoke(o),
@@ -2199,7 +2199,7 @@ fn check_identity_create(o: &IdentityCreate, rules: &Rules) -> Result<(), Reject
         return Err(Reject::field(codes::FIELD_RULE, 1, 0));
     }
     if !o.handle.is_empty() {
-        if !text::is_handle(&o.handle) {
+        if !text::is_handle_at(&o.handle, rules) {
             return Err(Reject::field(codes::BAD_TEXT, 2, 0));
         }
         // Adoption takes the reserved handle, so a body with a `legacyId`

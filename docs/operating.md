@@ -4,7 +4,7 @@
 
 A **Signer** also signs daily results, votes on blocks and can propose blocks. You use your wallet to authorize a validator key on the computer that runs the client. The key cannot move your NFTs or funds.
 
-Version `0.31.21` applies [Rule Set 20](rule-20.md) from slot 133,920 on 30 December 2026 at 00:00 UTC. Install this version before then to keep following the testnet.
+Install `0.31.22` before **4 January 2027 at 00:00 UTC** to keep following the testnet. [Rule Set 21](rule-21.md) starts at slot 148,320. If you miss the change, update and let the validator catch up.
 
 ## Choose the release
 
@@ -59,12 +59,22 @@ A new authorization replaces the whole list. To add a second computer, give it i
 
 **Today** shows what your validator computed and signed. It also shows how far the network has progressed. **Applied** means a block used the day’s result. **Final** means the chain finalized that block.
 
+Times appear in UTC by default. In **Settings**, under **Appearance**, turn on **Show this computer's time** to see local times beside UTC. The validator uses the offset in effect at each event and at each end of a signing window, even when the clocks change during that window. If the validator stops answering, **Last heard** shows the date and time of its last answer.
+
 1. Choose **See the certificate** when it appears. Check the date and the name of the result before comparing it with another computer’s.
 2. Read **Identities that signed**. Each identity counts once, even if several of its keys signed.
 3. Open **Details**. If **Your keys** appears, find your key’s code. The words **in it** mean this certificate includes your signature.
 4. Read **Signed TDH**. It gives the weight behind the result as a share of the total weight on this certificate’s list.
 
 The ring on **Today** stops changing when the chain applies the result. Your [certificate](glossary.md#certificate) can include later signatures. The two percentages can therefore differ for the same result.
+
+## Check what your validator earned
+
+Your validator can earn by voting without making a block. On **Balance**, **Earned so far** shows settled earnings. **Today so far** is a separate estimate. The chain can settle later than the time shown.
+
+The network sets aside half its [daily award budget](rule-19.md#issuance-and-settlement) for votes and half for blocks. Your share depends on the weight of your recorded votes and the blocks you make. Missed votes and empty slots leave part of the budget unpaid. To earn either share, a key must sign a TDH result for that day. The chain must record the signature before it applies the next day’s result.
+
+Under **Each day**, **Your awards** shows the latest final day available for this wallet. Add **For votes** and **For blocks** to get that day’s award. For example, if votes earned 8 $fake6529 and blocks earned zero, the full award is 8 $fake6529. **Released** shows what finished vesting that day, which can include earlier awards. The ledger lists fees separately.
 
 ## When the validator waits
 

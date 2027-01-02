@@ -1,4 +1,4 @@
-import { tr } from "./language.js";
+import { tr, language } from "./language.js";
 // Awards (rc.16): what this wallet's validator earned on the 6529 chain,
 // and what is vesting and when it is released.
 // Every number comes from the node (GET /api/v1/chain,
@@ -10,7 +10,7 @@ import { tr } from "./language.js";
 // Under vestRule 1 the curve is computed here with the chain's own rule
 // (chain.js); under vestRule 2 the node gives it.
 
-import { h, s, icon, btn, howBox, nothingToDo, dayDate, here, lineOnce, UNREAD } from "./lib.js";
+import { h, s, icon, btn, howBox, helpLink, nothingToDo, dayDate, here, whenHere, lineOnce, UNREAD } from "./lib.js";
 import { units, amount, feeAmount, projection, nodeProjection, linearProjection, vestsLinearly, linearFallback, accountLines, vestingCents, centsText } from "./chain.js";
 import { chainSigning, selfJoin, joinRules, tdhApplied, notVotingNext, joinsWhen, rejoinsLine, cantRejoin, inLine, IN_LINE_KEY, dailyRegistered, waitLine, leftByChoice, rejoinNoVote, leftOut, leftOutWords, checkNetwork, startsAt, chainSeat, seatedAccount, authUnknown, switchWords, takesOver, seatLine, ON_CHAIN, SEAT_H1 } from "./chainauth.js";
 import { dailyGoesOn } from "./views.js";
@@ -115,7 +115,7 @@ function eyebrow(S, cur) {
   const c = S.chain, a = S.awards;
   const sw = c && c.switch;
   return h("div.eyebrow", h("span.label", a && a.account ? [tr("Wallet "), h("span.mono", short(a.account))] : BALANCE_TAB),
-    c && c.currency.test ? (sw ? h("details.how.tagfold", { "data-key": "how:awards:test-currency" }, h("summary", h("span.tag.tagtest", SWITCH_WORDS.tag)), h("p.small.dim", SWITCH_WORDS.how(dayDate(sw.day, true)))) : h("span.tag.tagtest", SWITCH_WORDS.tag)) : null,
+    c && c.currency.test ? (sw ? h("details.how.tagfold", { "data-key": "how:awards:test-currency" }, h("summary", h("span.tag.tagtest", tr(SWITCH_WORDS.tag))), h("p.small.dim", SWITCH_WORDS.how(dayDate(sw.day, true)))) : h("span.tag.tagtest", tr(SWITCH_WORDS.tag))) : null,
     // the whole network's awards, day by day (rc.18, netawards.js)
     c && c.state !== "before_start" ? h("a.awnet", { href: "/awards/network", "data-nav": "" }, tr("Network awards"), icon("arrow", "gi")) : null);
 }
@@ -179,7 +179,7 @@ function payoutWords(S, np) {
     return tr` About ${about} of it should reach you around ${dayDate(np.day)}.`;
   }
   const several = np.first_day != null && np.last_day != null && np.last_day > np.first_day;
-  const when = np.day === today + 1 ? "tomorrow" : dayDate(np.day);
+  const when = np.day === today + 1 && language().locale.startsWith("en-") ? "tomorrow" : dayDate(np.day);
   // several days: released on their own days, they reach the wallet together
   if (several) return tr` ${amt} of it, for ${spanWords(np.first_day, np.last_day)}, reaches you ${when} after 00:04 UTC.`;
   return tr` ${amt} of it is released ${when} after 00:04 UTC.`;
@@ -226,6 +226,58 @@ export function figures(a) {
   return { earned: figure(() => amount(a.totals.earned)), released: figure(() => amount(a.totals.released)), vesting: vc == null ? DASH : centsText(vc), vestingCents: vc, balance: figure(() => amount(a.spendable)) };
 }
 
+export const VOTE_AWARDS = "Your validator can earn by voting without making a block.";
+
+function showAwardBudget(S) {
+  const a = S.awards;
+  return S.chain.state === "live" && a.role === "signer" && (!a.roster || a.roster.on) && !(a.next_payout && a.next_payout.expected);
+}
+
+// The schedule reserves these shares for the whole network. The node
+// reports only a combined estimate for today, never a personal 50/50 split.
+function awardBudget() {
+  return h("dl.small.mt12.award-budget", { "data-words": "data" },
+    h("dt", tr("The network’s daily award budget")),
+    h("dd", tr("For votes"), " ", h("bdi", "50%")),
+    h("dd", tr("For blocks"), " ", h("bdi", "50%")));
+}
+
+function voteLine() {
+  return h("span", tr(VOTE_AWARDS), " ", helpLink("awards", "earn", tr("How?")));
+}
+
+const exactAward = (n) => amount(n, { dp: 18 }).replace(/(\.\d\d\d*?)0+$/, "$1");
+
+// The two reads can arrive in either order. Only compare a complete
+// settled day for this wallet in this currency. Keep all base units in
+// the breakdown so that even two fractions of a cent add up exactly.
+function awardDetail(S, d) {
+  const a = S.awards;
+  if (!d || !a.account || S.awardsDays.account !== a.account || !Number.isSafeInteger(d.day)
+    || d.day < 0 || !Number.isSafeInteger(a.today?.day) || d.day >= a.today.day) return null;
+  const votes = units(d.award.votes_part), blocks = units(d.award.blocks_part), total = units(d.award.total);
+  if (votes + blocks !== total) return null;
+  const pair = (label, n) => h("div", h("dt", label), h("dd", h("bdi", { dir: "ltr" }, exactAward(n))));
+  return h("div.award-detail",
+    h("h2", tr("Your awards"), " · ", dayDate(d.day), " · ", h("bdi", { dir: "ltr" }, S.chain.currency.symbol)),
+    h("dl", { "data-words": "data" }, pair(tr("For votes"), votes), pair(tr("For blocks"), blocks), pair(tr("Total"), total)));
+}
+
+// A small positive award can otherwise round down to "About 0".
+const about = (n) => n < 10n ** 18n ? exactAward(n) : amount(n, { dp: 0, mode: "round" });
+
+function awardEstimate(t) {
+  const estimate = t && t.estimate ? lineOnce(() => units(t.estimate), () => 0n) : 0n;
+  if (estimate <= 0n) return null;
+  // The shared “About” label can mean “on the subject of”. Keep the
+  // approximation sign with the number even on right-to-left pages.
+  const prefix = language().locale.startsWith("en-") ? "About " : "≈ ";
+  const value = h("bdi", { dir: "ltr" }, prefix, h("b", about(estimate)));
+  return h("p.tl-today", h("i.tl-dash", { "aria-hidden": "true" }),
+    h("span", tr("Today so far"), " · ", value),
+    t.settles_at > 0 ? h("span.tl-settle", tr`Earliest settlement ${whenHere(sec(t.settles_at))}`) : null);
+}
+
 // The headline (HEADLINE above): what was earned, big; today so far and
 // when it settles; then the balance and what is still vesting, with
 // the next payout under it. The state's own line goes above it: off the
@@ -236,13 +288,11 @@ export function headline(S, cur) {
   const np = a.next_payout && !(sw && test && a.next_payout.day >= sw.day) ? a.next_payout : null;
   const F = figures(a);
   const hold = holdingsShown(S);
-  const t = a.today;
-  const est = t && t.estimate ? lineOnce(() => units(t.estimate), () => 0n) : 0n;
   const next = linearFallback(S.chain, a) ? "Next payout: —." : np ? payoutWords(S, np).trim() : null;
   const head = h("div.tl-head", { "data-answer": "" },
     h("span.tl-lab", tr("Earned so far")),
     h("h1.tl-big", h("span.tl-n", F.earned), h("span.cur", cur)),
-    est > 0n ? h("p.tl-today", h("i.tl-dash", { "aria-hidden": "true" }), h("span", "+ about ", h("b", amount(t.estimate, { dp: 0, mode: "round" })), tr(" today so far")), h("span.tl-settle", `settles ${here(sec(t.settles_at))}`)) : null,
+    awardEstimate(a.today),
     h("dl.tl-figs",
       // what the wallet can send: "Balance" (15 Nov: "balance
       // better in some places"), the word the ledger's sum and Send use;
@@ -294,6 +344,7 @@ function hero(S, cur, days) {
       ? h("div.hbody.mt16", h("p.cap.act", tr("Check that it's online and connected to other validators, on Network.")), h("div.btns", btn(tr("Open Network"), { href: "/network" })))
       : null;
   return h("section.tlhero", eyebrow(S, cur), hl.line, hl.head,
+    showAwardBudget(S) ? [h("p.small.mt12", voteLine()), awardBudget()] : null,
     stale ? h("p.small.dim.asof", icon("info", "g"), `As of ${here(sec(a.as_of.time))}: ${c.state === "no_peers" ? "no other validator is connected" : "no block has become final since"}.`) : null,
     act, timeline(S, cur, days));
 }
@@ -318,7 +369,6 @@ const fnum = (u) => Number(u / 10n ** 10n) / 1e8;
 const textW = (t, px = 12, bold = false) => [...t].reduce((x, ch) => x + (/[0-9]/.test(ch) ? 7.6 : ch === "," || ch === "." ? 3.2 : ch === " " ? 3.4 : /[A-Z]/.test(ch) ? 8.6 : 7), 0) * (px / 12) * (bold ? 1.05 : 1);
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const utcDate = (d) => new Date(d * DAY_MS).getUTCDate();
-const about = (u) => amount(u.toString(), { dp: 0, mode: "round" });
 
 // Under the table where a row's Still vesting is the node's own figure,
 // not the one the page works out from the totals (eachDay vestAfter): the
@@ -531,7 +581,7 @@ function tlSvg(S, T, F, size) {
   }
   kids.push(...(layout(false) || layout(true)));
   const label = `Earned ${F.earned}${T.est > 0n ? `, and about ${about(T.est)} today so far` : ""}. Released to you ${F.released}; still vesting ${F.vesting}${endWords ? `; ${endWords[0].toLowerCase()}: ${endWords[1]}` : ""}.`;
-  return s("svg", { class: `tl fig-${size}`, viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": label }, kids);
+  return s("svg", { class: `tl fig-${size}`, viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": label, "data-words": "data" }, kids);
 }
 
 // The card: the rule in one sentence, the chart at four widths; under it
@@ -721,7 +771,8 @@ function eachDay(S, A, days) {
         h("span.lowmark", np.expected ? tr("not paid yet") : `paid ${np.day === chainToday(S.chain) + 1 ? "tomorrow" : dayDate(np.day)}`)),
       h("td.num", "–"), h("td.num.r", linearFallback(S.chain, a) ? "—" : np.expected ? `about ${amount(np.amount, { dp: 0 })}` : amount(np.amount)), h("td.num.ph-hide", "–"), h("td.num.ph-hide", "–"))
     : null;
-  const todayRow = h("tr.today", h("td", { colspan: "5" }, h("b", dayDate(t.day)), off ? ", today: not validating, so your validator earns nothing." : `, today: ${t.blocks ? tr`${t.blocks.toLocaleString("en-US")} blocks and ` : ""}${t.votes.toLocaleString("en-US")} votes so far. Its award starts vesting ${dayDate(t.day + 1).slice(0, 3)} at 00:04 UTC.`));
+  const todayRow = h("tr.today", h("td", { colspan: "5" }, h("b", dayDate(t.day)), off ? ", today: not validating, so your validator earns nothing." :
+    [" · ", tr("Today so far"), " · ", tr("Votes"), " ", t.votes.toLocaleString(language().locale), " · ", tr("Blocks"), " ", t.blocks.toLocaleString(language().locale)]));
   const all = !!S.awardsAllDays;
   const groups = payoutRows(days);
   // still vesting after each row's newest day, by the page's one rule
@@ -767,6 +818,7 @@ function eachDay(S, A, days) {
       series.some((r) => r.gap && !r.unread) ? h("span", h("i.g"), tr("Not paid yet")) : null,
       t.estimate && lineOnce(() => units(t.estimate) > 0n, () => false) ? h("span", h("i.t"), tr("Today so far")) : null), h("span.cap", tr("Each day's award starts vesting at 00:04 UTC the next morning."))),
     days.length ? [dayChart(series, t, false), dayChart(series, t, false, true), dayChart(series.slice(-13), t, true)] : null,
+    lineOnce(() => awardDetail(S, days.find((d) => d.final === true)), () => null),
     off ? h("p.cap.mt8", tr("While it isn't validating, each day's release reaches you at the next payout.")) : null,
     h("table.table.daytable", { "data-words": "data" }, h("thead", h("tr", h("th", tr("Day")), h("th.num", tr("Earned")), h("th.num", tr("Released")), h("th.num.ph-hide", tr("Fees earned")), h("th.num.ph-hide", tr("Still vesting")))), h("tbody", todayRow, pendingRow, rows)),
     own ? h("p.cap.mt8", OWN_RECORD) : null,
@@ -853,7 +905,7 @@ function dayChart(list, today, narrow, mid = false) {
   if (list.length) kids.push(lab(0, dayDate(list[0].day).slice(4), "", "start"));
   if (!narrow && list.length > 8) kids.push(lab(Math.floor(n / 2), dayDate(list[Math.floor(n / 2)].day).slice(4), "", "middle"));
   kids.push(lab(n - 1, "Today", "now", "end"));
-  return s("svg", { class: `dc ${narrow ? "fig-n" : mid ? "fig-m" : "fig-w"}`, viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": tr("Each day's award, and what was released that day") }, kids);
+  return s("svg", { class: `dc ${narrow ? "fig-n" : mid ? "fig-m" : "fig-w"}`, viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": tr("Each day's award, and what was released that day"), "data-words": "data" }, kids);
 }
 function niceStep(x) {
   const p = 10 ** Math.floor(Math.log10(Math.max(x, 1e-9)));
@@ -972,17 +1024,20 @@ function firstDays(S, cur) {
   const today = chainToday(S.chain);
   // nothing is earned before the chain's first slot, even on its first day
   const joined = joins != null && joins <= today && S.chain.state !== "before_start";
+  const showBudget = (joined || (joins == null && S.awards.roster?.on)) && showAwardBudget(S);
   // collected for the first roster, or seated by the genesis (rc.16: by the
   // daily grant, in_roster from the first day): on it from that day
   const first1 = au.state === "collected" || (au.state === "in_roster" && S.chain.state === "before_start");
-  const line = joined
-    ? h("p.earnline.busy", icon("busy", "g"), tr("Your validator is earning today."))
+  const line = showBudget
+    ? h("p.earnline.busy", icon("busy", "g"), voteLine())
+    : joined ? null
     : first1 && joins == null ? h("p.earnline.calm", icon("clock", "g"), tr("Your key validates from the chain's first day."))
     : joins != null && first1 ? h("p.earnline.calm", icon("clock", "g"), tr`Your key validates from ${joins === today ? "today, " : joins === today + 1 ? "tomorrow, " : ""}${S.chain.state === "before_start" && joins === S.chain.start_day && startsAt(S.chain) ? startsAt(S.chain) : dayDate(joins)}, the chain's first day.`)
       : joins != null ? h("div.earnwrap", h("p.earnline.calm", icon("clock", "g"), tr`Your key joins the chain ${joins === today + 1 ? "tomorrow, " : ""}${dayDate(joins)}.`),
         howBox(au.cut_time != null ? tr("The chain's first validators were set before you signed. A later signature joins the day after the chain starts.") : tr("The chain starts with 6529's own validators. Everyone who signed before it starts joins the next day."), null, null, tr("Why not the first day"))) : null;
   return h("section.hero.awhero", h("div.htext", eyebrow(S, cur), line, h("div", { "data-answer": "" }, h("h1.h1", tr`No ${cur} yet.`),
     h("p.lede", [joined || joins == null ? "" : tr("It earns from that day. "), first != null ? tr`Your first ${cur} is available ${dayDate(first)} after 00:04 UTC.` : ""].join("")),
+    showBudget ? [awardEstimate(S.awards.today), awardBudget()] : null,
     h("div.hbody", nothingToDo()))),
   releaseFigure(S, cur, true));
 }

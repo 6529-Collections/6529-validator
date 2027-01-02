@@ -584,9 +584,10 @@ pub(super) fn delivery_inputs(state: &chain_state::State, op: &Op) -> Result<(u3
     })
 }
 
-/// What a draft says of a HANDLE_CLAIM whose seasoned TDH this node can't
-/// read (it doesn't hold the head's TDH lists): `handleClaimTdh`.
+/// The draft's `handleClaimTdh` note when this node lacks the head's TDH
+/// lists. A test handle needs no check on those lists.
 pub const TDH_AT_SUBMIT_WORDS: &str = "TDH checked when the transaction runs";
+pub const LEVEL_AT_SUBMIT_WORDS: &str = "Level checked when the transaction runs";
 /// Rule version 10's refusal of a bound wallet's own delegation of a MONEY
 /// use case while its identity has signing rules (0x0212, E29).
 pub const BOUND_DELEGATION_WORDS: &str = concat!(
@@ -597,14 +598,17 @@ pub const BOUND_DELEGATION_WORDS: &str = concat!(
 /// 0x010D's words for an IDENTITY_CREATE with a handle from rule version 8.
 pub const CREATE_NO_HANDLE_WORDS: &str = "Create the identity first, then claim a handle.";
 
-/// Words for rule version 8's three HANDLE_CLAIM refusals (P61), with the
-/// rule set's values.
+/// Words for a HANDLE_CLAIM refusal, with the rule set's values.
 pub fn handle_claim_words(code: u16, rules: &chain_tx::rules::Rules) -> String {
     match code {
         chain_tx::codes::HANDLE_TOO_SHORT => "Short handles open later.".into(),
         chain_tx::codes::HANDLE_CLAIM_WAIT => {
             format!("One handle change per {} days.", rules.handle_claim_wait_ms / 86_400_000)
         }
+        chain_tx::codes::HANDLE_LEVEL_LOW => {
+            format!("Regular handles need Level {} or higher.", rules.handle_min_level)
+        }
+        _ if rules.level_handles() => String::new(),
         _ => format!(
             "Handles need {} TDH from wallets held {} days.",
             thousands(u128::from(rules.handle_min_tdh)),
@@ -1217,9 +1221,8 @@ pub fn build_draft(views: &Views, o: &Map<String, J>, base_fees: Option<&[(u8, u
     build_draft_with(views, o, base_fees, None)
 }
 
-/// `build_draft` with the head's TDH lists when this node holds them, for
-/// rule version 8's handle claims: without them the draft can't read the
-/// seasoned TDH and says it is checked when the transaction runs.
+/// `build_draft` with the head's TDH lists when this node holds them.
+/// Without them the draft defers the Level or seasoned TDH check to execution.
 pub fn build_draft_with(
     views: &Views,
     o: &Map<String, J>,
@@ -1304,7 +1307,18 @@ pub fn build_draft_with(
     // most units, to 48, whose room fits maxTxWork with the list and the
     // rule set drafted (`chain_tx::merges::units_that_fit`), which the draft
     // fills in once it has the list.
-    let given = o.get("body").cloned().unwrap_or(J::Object(Map::new()));
+    let mut given = o.get("body").cloned().unwrap_or(J::Object(Map::new()));
+    // Accept the displayed T- only at draft input. The typed message,
+    // envelope and digest must all bind the same lowercase handle.
+    if rules.level_handles() && matches!(op_type, code::HANDLE_CLAIM | code::HANDLE_RELEASE) {
+        for field in ["handle", "expectedCurrent"] {
+            if let Some(J::String(name)) = given.get_mut(field) {
+                if name.starts_with("T-") {
+                    name[..1].make_ascii_lowercase();
+                }
+            }
+        }
+    }
     let units_max = op_type == code::IDENTITY_MERGE && given.get("maxUnits").and_then(J::as_str) == Some("max");
     let given = match units_max {
         true => {
@@ -1539,7 +1553,7 @@ pub fn build_draft_with(
     // Rule version 8's handle limits before anything is signed, in the
     // transaction's order: step 6 (`Op::check`), then the handler's P40
     // checks 1 and 2 and the claim's short-name rule, its wait and its
-    // seasoned TDH (`claim_checks_at`, `claim_limits_draft`); and no handle on
+    // Level or seasoned TDH (`claim_checks_at`, `claim_limits_draft`); and no handle on
     // IDENTITY_CREATE, step 6's own field 2 rule after its alphabet check.
     let mut tdh_note = None;
     if rules.handle_limits() {
@@ -1551,8 +1565,14 @@ pub fn build_draft_with(
                 }
                 match handle_limits(&head.state, rules, tdh, &principal, c, now)? {
                     chain_exec::handlers::handle::draft::Limits::Checked => {}
-                    chain_exec::handlers::handle::draft::Limits::TdhNotRead => tdh_note = Some(TDH_AT_SUBMIT_WORDS),
+                    chain_exec::handlers::handle::draft::Limits::TdhNotRead => {
+                        tdh_note =
+                            Some(if rules.level_handles() { LEVEL_AT_SUBMIT_WORDS } else { TDH_AT_SUBMIT_WORDS });
+                    }
                 }
+            }
+            Some(release @ Op::HandleRelease(_)) if rules.level_handles() => {
+                release.check(&header, rules).map_err(|r| reject_error(r, ""))?;
             }
             Some(create @ Op::IdentityCreate(c)) if !c.handle.is_empty() => {
                 let r = create.check(&header, rules).err().unwrap_or(Reject::field(chain_tx::codes::FIELD_RULE, 2, 0));

@@ -303,6 +303,7 @@ integer_keys! {
     0x0692 "holdDelayMs" U64 hold_delay_ms;
     0x0693 "holdLifeMs" U64 hold_life_ms;
     0x0694 "walletCosignFromRuleVersion" U32 wallet_cosign_from_rule_version;
+    0x0696 "handleMinLevel" U16 handle_min_level;
     // Contract wallets' approvals (P61 "6529 Approvals v2 on Ethereum: rule
     // version 18"), which the row that opens them registers
     // (`KEYS_APPROVALS`); approvalsContract, an address, is its own type.
@@ -615,6 +616,9 @@ pub const HANDLE_MIN_TDH: u16 = 0x065D;
 /// version before it registers them, nor does rule set L. Their entry
 /// values are `handles::ENTRY`.
 pub const KEYS_HANDLES: [u16; 3] = [0x065D, 0x065E, 0x065F];
+
+/// Minimum level for an ordinary handle. Its registration selects the Rule 21 claim rules.
+pub const HANDLE_MIN_LEVEL: u16 = 0x0696;
 
 /// Keys 3.2's table names that no row of the first chain's table registers
 /// yet: until a row lists them they are no rule version's, not rule version
@@ -1367,7 +1371,7 @@ pub fn registered(rule_version: u32) -> Vec<u16> {
 /// (`rules::LIVENESS_RULE_VERSION`); rule version 4, 8.2's backup maker
 /// (`rules::BACKUP_RULE_VERSION`); rule version 5, TDH agreement on the
 /// chain (`rules::TDH_AGREE_RULE_VERSION`); and the first chain's switch
-/// after the last row (`rules::FIRST_CHAIN_SWITCH_RULE_VERSION`, 6). Every
+/// after the last row (`rules::FIRST_CHAIN_SWITCH_RULE_VERSION`). Every
 /// version from 1 to the switch's is one of these, so the range is the
 /// set; a row added before the switch moves the switch's number with it.
 pub const fn is_known_version(rule_version: u32) -> bool {
@@ -1472,6 +1476,7 @@ pub fn registered_keys_l(rule_version: u32) -> &'static [u16] {
                     && !KEYS_BRIDGE.contains(k)
                     && !KEYS_DELIVERY.contains(k)
                     && !is_handles_key(*k)
+                    && *k != HANDLE_MIN_LEVEL
                     && !is_ai_models_key(*k)
                     && !is_wallet_rules_key(*k)
                     && !is_control_key(*k)
@@ -2110,10 +2115,8 @@ mod tests {
         let p = r.params();
         assert_eq!(p.len(), 81);
         assert_eq!(registered(1).len(), 81);
-        // Rule version 2 registers rule version 1's keys; 3 those
-        // and KEYS_V3; 4, the backup maker, those and KEYS_V4; 5,
-        // TDH agreement, and 6, the first chain's switch, those and KEYS_V5;
-        // 0 and 7 none. Rule set L knows 1 to 3, each with the same keys.
+        // Rule version 2 registers rule version 1's keys. Rows 3 to 5 add
+        // KEYS_V3, KEYS_V4 and KEYS_V5. Rule set L keeps the same keys at 1 to 3.
         assert_eq!(registered(2), registered(1));
         assert_eq!((registered(3).len(), registered(4).len(), registered(5).len()), (83, 84, 90));
         // Row 6 (1.14) adds KEYS_ROW6, row 7 (1.15) KEYS_ROW7, row 8 the
@@ -2128,8 +2131,9 @@ mod tests {
         // row 16 keeps them, row 17 KEYS_ROW17_ADDED (the delayed payments'
         // three and walletCosignFromRuleVersion), row 18 KEYS_ROW18_ADDED
         // (the approvals', the bridge's, the decision export's and delivery
-        // jobs', the outbox's and the listed contracts' 66), and the switch
-        // after it, 19, keeps them; 0 and 20 register none.
+        // jobs', the outbox's and the listed contracts' 66). The joint row
+        // adds 52, row 20 adds 13, and row 21 adds the minimum handle Level.
+        // The unscheduled switch inherits all of these keys.
         assert_eq!(registered(6).len(), registered(5).len() + KEYS_ROW6.len());
         assert!(KEYS_ROW6.iter().all(|k| registered(6).contains(k)));
         assert_eq!(registered(7).len(), registered(6).len() + KEYS_ROW7.len());
@@ -2195,6 +2199,11 @@ mod tests {
         row20.extend(KEYS_NFT_BRIDGES);
         row20.sort_unstable();
         assert_eq!(registered(20), row20);
+        let mut row21 = row20;
+        row21.push(HANDLE_MIN_LEVEL);
+        row21.sort_unstable();
+        assert_eq!(registered(21), row21);
+        assert_eq!(registered(FIRST_CHAIN_SWITCH_RULE_VERSION), row21);
         assert!(registered(0).is_empty() && registered(crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION + 1).is_empty());
         assert_eq!((registered_keys_l(2), registered_keys_l(3)), (registered_keys_l(1), registered_keys_l(1)));
         assert!(registered_keys_l(0).is_empty() && registered_keys_l(4).is_empty());
@@ -2234,8 +2243,8 @@ mod tests {
         // 8 KEYS_HANDLES as well, 9 KEYS_ROW9 as well, 10 KEYS_ROW10 as well,
         // 11 KEYS_ROW11_ADDED as well, 12 KEYS_ROW12_ADDED as well, 13
         // KEYS_ROW13_ADDED as well, 14 KEYS_ROW14_ADDED as well, 15 and 16
-        // KEYS_ROW15_ADDED as well, 17 KEYS_ROW17_ADDED as well, 18 and 19
-        // KEYS_ROW18_ADDED as well; 20 registers nothing.
+        // KEYS_ROW15_ADDED as well, 17 KEYS_ROW17_ADDED as well, 18
+        // KEYS_ROW18_ADDED as well, then the additions in rows 19 to 21.
         assert_eq!(Rules::from_params(2, [5; 32], &p), Ok(Rules { version: 2, ..r.clone() }));
         assert_eq!(Rules::from_params(3, [5; 32], &p), Err(ParamError::Missing(2)));
         assert_eq!(Rules::from_params(4, [5; 32], &p), Err(ParamError::Missing(3)));
@@ -2269,7 +2278,9 @@ mod tests {
         let switch = crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
         let row20 = row19 + 2 + KEYS_NFT_AGREEMENTS.len() + KEYS_NFT_BRIDGES.len();
         assert_eq!(Rules::from_params(20, [5; 32], &p), Err(ParamError::Missing(row20)));
-        assert_eq!(Rules::from_params(switch, [5; 32], &p), Err(ParamError::Missing(row20)));
+        let row21 = row20 + 1;
+        assert_eq!(Rules::from_params(21, [5; 32], &p), Err(ParamError::Missing(row21)));
+        assert_eq!(Rules::from_params(switch, [5; 32], &p), Err(ParamError::Missing(row21)));
         assert_eq!(Rules::from_params(switch + 1, [5; 32], &p), Err(ParamError::NotRegistered(0x0101)));
         // A value past its key's type is no value, never a cut one.
         let wide = Rules { max_tx_bytes: 1 << 32, max_payout_recipients: 1 << 16, ..r.clone() };
@@ -2348,6 +2359,7 @@ mod tests {
                         && !KEYS_ROW6.contains(k)
                         && !KEYS_ROW7.contains(k)
                         && !KEYS_HANDLES.contains(k)
+                        && *k != HANDLE_MIN_LEVEL
                         && !KEYS_AI_MODELS.contains(k)
                         && !KEYS_ROW9.contains(k)
                         && !KEYS_ROW10.contains(k)

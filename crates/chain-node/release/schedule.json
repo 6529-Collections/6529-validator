@@ -22,6 +22,7 @@
     { "ruleVersion": 17, "day": "2026-12-16", "what": "rule version 17" },
     { "ruleVersion": 18, "day": "2026-12-18", "what": "rule version 18" },
     { "ruleVersion": 19, "day": "2026-12-22", "what": "rule version 19" },
-    { "ruleVersion": 20, "day": "2026-12-30", "what": "rule version 20" }
+    { "ruleVersion": 20, "day": "2026-12-30", "what": "rule version 20" },
+    { "ruleVersion": 21, "day": "2027-01-04", "what": "rule version 21" }
   ]
 }

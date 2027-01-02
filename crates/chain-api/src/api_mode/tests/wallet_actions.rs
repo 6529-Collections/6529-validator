@@ -51,6 +51,10 @@ fn only_the_complete_action_table_exposes_the_additional_forms() {
     let forms = catalogue(&v);
     assert_eq!(forms, current.ops);
     assert_eq!(forms, actions::definition().ops);
+    let next = joint_fixture(21);
+    assert!(actions::active(&next));
+    assert_eq!(next.currency_asset, current.currency_asset);
+    assert_eq!(catalogue(&view(&next, false)), forms);
     let switch = joint_fixture(chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION);
     assert!(!actions::active(&switch));
     let switched = catalogue(&view(&switch, false));
@@ -65,13 +69,16 @@ fn only_the_complete_action_table_exposes_the_additional_forms() {
     for (code, version) in additions.chain(beyond::VERSIONS.iter().chain(actions::HIGH_FILLS).copied()) {
         assert!(forms.contains(&(code, version)));
         if matches!(code, 0x1435 | 0x1436) {
-            assert!(current.runs(code, version));
-            assert!(!current.accepts_op(code, version));
-            let refusal = draft::check_op(&current, code, version).unwrap_err();
-            assert_eq!(refusal.code, "not_admitted");
-            assert!(refusal.message.contains("seed"));
+            for rules in [&current, &next] {
+                assert!(rules.runs(code, version));
+                assert!(!rules.accepts_op(code, version));
+                let refusal = draft::check_op(rules, code, version).unwrap_err();
+                assert_eq!(refusal.code, "not_admitted");
+                assert!(refusal.message.contains("seed"));
+            }
         } else {
             assert!(draft::check_op(&current, code, version).is_ok());
+            assert!(draft::check_op(&next, code, version).is_ok());
         }
         assert!(draft::check_op(&old, code, version).is_err());
         assert!(!switch.accepts_op(code, version));
@@ -461,7 +468,7 @@ fn market_reserves_at_draft_and_review() {
     };
     const FLOOR: u128 = 1_000_000_000_000_000;
     assert_eq!(MARKET_LADDER_FLOOR, FLOOR);
-    for version in [19, 20] {
+    for version in [19, 20, 21] {
         let r = joint_fixture(version);
         let v = view(&r, true);
         let mut input = fixed_class_request();
@@ -485,7 +492,7 @@ fn market_reserves_at_draft_and_review() {
             input["body"]["price"] = json!(price.to_string());
             class.price = price;
             let op = Op::ClassAdd(class.clone());
-            if version == 20 && (1..FLOOR).contains(&price) {
+            if matches!(version, 20 | 21) && (1..FLOOR).contains(&price) {
                 let tx = SignedTx { body: op.to_value(), ..template.clone() };
                 let read = describe(&json!(h(&tx.unsigned_bytes().unwrap())));
                 let expected = Reject::field(codes::FIELD_BOUND, 13, 0);

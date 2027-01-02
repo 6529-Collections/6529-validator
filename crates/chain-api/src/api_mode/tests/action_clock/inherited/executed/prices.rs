@@ -30,7 +30,7 @@ pub(super) fn check(
         assert!(market.is_none());
         assert_eq!(version, 1);
         if profile == "mandate" {
-            assert_eq!((r.version, receipt.code), (21, 0));
+            assert_eq!((r.version, receipt.code), (SWITCH, 0));
             assert!(chain_tx::r19_bridge::prior_mirror_exit(code, r));
         } else {
             assert_eq!((profile, r.version), ("registered-bridge", 20));

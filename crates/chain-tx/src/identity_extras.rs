@@ -209,11 +209,19 @@ impl DelegationManagerSet {
     }
 }
 
-/// HANDLE_RELEASE's step 6: `expectedCurrent` a handle (0x010B, field 1).
-/// An identity with no handle has nothing to release, and the empty
-/// string is no handle.
+/// HANDLE_RELEASE's original step 6 for ordinary handles.
 pub fn check_handle_release(o: &HandleRelease) -> Result<(), Reject> {
-    if !text::is_handle(&o.expected_current) {
+    check_current(text::is_handle(&o.expected_current))
+}
+
+/// Check the complete signed spelling against the executing rules.
+pub fn check_handle_release_at(o: &HandleRelease, rules: &crate::rules::Rules) -> Result<(), Reject> {
+    check_current(text::is_handle_at(&o.expected_current, rules))
+}
+
+/// An identity with no handle has nothing to release (0x010B, field 1).
+fn check_current(valid: bool) -> Result<(), Reject> {
+    if !valid {
         return Err(Reject::field(codes::BAD_TEXT, 1, 0));
     }
     Ok(())

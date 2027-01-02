@@ -1,6 +1,6 @@
 [package]
 name = "node"
-version = "0.31.21"
+version = "0.31.22"
 description = "The validator node (docs/node/ARCHITECTURE.md): the daily cycle's state machine, the store, the signer, the roster and weights, certificate assembly, reports, the publish outbox, the local API's state, and the devnet's weights"
 edition.workspace = true
 # eth's, through node-api.

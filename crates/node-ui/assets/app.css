@@ -2885,6 +2885,17 @@ table.tspeed td.tst { white-space: nowrap; }
 .tl-figs dt { font-size: var(--fs-meta); line-height: var(--lh-meta); font-weight: 500; color: var(--ink-3); }
 .tl-figs dd { margin: 2px 0 0; font-size: 22px; line-height: 28px; font-weight: 600; color: var(--ink-1); font-variant-numeric: tabular-nums; }
 .tl-figs .tl-next { display: block; max-width: 300px; margin-top: 4px; font-size: var(--fs-meta); line-height: var(--lh-meta); color: var(--ink-3); }
+.award-budget { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-bottom: 0; overflow-wrap: anywhere; }
+.award-budget dd, .award-detail dd { margin: 0; color: var(--ink-1); font-variant-numeric: tabular-nums; }
+.award-budget bdi { font-weight: 600; }
+.award-detail { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 16px; font-size: var(--fs-meta); line-height: var(--lh-meta); overflow-wrap: anywhere; }
+.award-detail h2 { margin: 0; font: inherit; color: var(--ink-1); font-weight: 600; }
+.award-detail dl { display: flex; flex-wrap: wrap; gap: 12px 32px; margin: 8px 0 0; color: var(--ink-3); }
+.award-detail dl > div { min-width: 0; }
+.award-detail dl > div:last-child { font-weight: 600; }
+/* The plots use fixed x coordinates and start/end anchors. The time
+   axis and amounts still run left to right on a right-to-left page. */
+svg.tl, svg.dc, svg.rf { direction: ltr; }
 .tl-card { margin: 24px 0 0; }
 .tl-inner { padding: 20px 24px 14px; }
 .tl-cap { margin: 0 0 6px; font-size: var(--fs-title); line-height: var(--lh-title); font-weight: 600; color: var(--ink-1); }
@@ -2937,7 +2948,9 @@ svg.tl.fig-l, svg.tl.fig-m, svg.tl.fig-n { display: none; }
   .tlhero { display: flex; flex-direction: column; }
   .tlhero > .tl-head { display: contents; }
   .tlhero .tl-card { order: 1; margin-top: 18px; }
-  .tlhero .tl-figs { order: 2; gap: 0 24px; margin-top: 20px; }
+  .tlhero .tl-figs { order: 2; gap: 0 24px; margin-top: 20px; min-width: 0; overflow-wrap: anywhere; }
+  .award-detail dl { display: grid; gap: 6px; }
+  .award-detail dl > div { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: 12px; }
   .tl-figs dd { font-size: 18px; line-height: 24px; }
   .tl-inner { padding: 16px 16px 10px; }
   .tl-cap { font-size: 14px; line-height: 20px; margin-bottom: 4px; }
@@ -3097,8 +3110,9 @@ svg.pbar.sync { height: 8px; border-radius: 4px; }
   svg.rf.fig-n, svg.dc.fig-n { display: block; }
   .relfig .rfcard { padding: 16px 14px 10px; }
   .daycard { padding: 18px 16px 4px; }
-  .daytable td:first-child { white-space: nowrap; }
-  .daytable td.span { white-space: normal; }
+  .daytable th, .daytable td:first-child { white-space: normal; }
+  .daytable th, :root:not(:lang(en)) .daytable td:first-child { overflow-wrap: anywhere; }
+  .daytable th.num, .daytable td.num { padding-right: 6px; }
   .daytable td.span .lowmark { display: block; margin: 2px 0 0; }
   .daytable td.num { white-space: nowrap; }
   b.ph-show, span.ph-show { display: inline; }

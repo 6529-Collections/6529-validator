@@ -1,6 +1,6 @@
 [package]
 name = "ethverify"
-version = "0.31.21"
+version = "0.31.22"
 description = "Checked reads of Ethereum execution data for validator v1 and P52's program A: per-fork header schemas, hash chains, receipt and transaction tries, bloom absence, EIP-1186 proofs and the P26 cutoff. No I/O"
 edition.workspace = true
 # Not the workspace's 1.85: the pinned alloy-consensus and alloy-eips 2.5.0

@@ -89,12 +89,15 @@ impl Assessment {
 ///   release that follows the chain from slot 110880.
 /// - [Rule 20](RULE_20_FROM_DAY): from slot 133920, follow Chain 1
 ///   with 0.31.21 or later.
+/// - [Rule 21](RULE_21_FROM_DAY): from slot 148320, follow Chain 1
+///   with 0.31.22 or later.
 pub const CHAIN_FLOORS: &[(u32, &str)] = &[
     (keys::provisional::FIRST_SIGNED_DAY_2, "0.1.0-rc.9"),
     (TDH_DAYS_FROM_DAY, "0.1.0-rc.21"),
     (TDH_AGREE_FROM_DAY, "0.1.0-rc.25"),
     (RULE_19_FROM_DAY, "0.31.18"),
     (RULE_20_FROM_DAY, "0.31.21"),
+    (RULE_21_FROM_DAY, "0.31.22"),
 ];
 
 /// The day of the 6529 chain's switch to TDH days.
@@ -114,6 +117,10 @@ pub const RULE_19_FROM_DAY: u32 = 20_809;
 /// Chain 1, 30 December 2026 at 00:00 UTC. The updater checks the
 /// switch day against rule 20 in the carried schedule in its tests.
 pub const RULE_20_FROM_DAY: u32 = 20_817;
+
+/// Chain 1, 4 January 2027 at 00:00 UTC. The updater tests this
+/// against the Rule 21 entry in the carried schedule.
+pub const RULE_21_FROM_DAY: u32 = 20_822;
 
 /// The floor of cycle day `day` on mainnet ([`CHAIN_FLOORS`]), if any.
 pub fn chain_floor(day: u32) -> Option<&'static str> {
@@ -394,20 +401,28 @@ mod tests {
 
     #[test]
     fn update_rule20_chain_floor_keeps_the_signed_minimum_independent() {
-        let day = RULE_20_FROM_DAY;
+        check_signed_minimum(RULE_20_FROM_DAY, "0.31.20", "0.31.21", "0.31.22");
+    }
+
+    #[test]
+    fn update_rule21_chain_floor_keeps_the_signed_minimum_independent() {
+        check_signed_minimum(RULE_21_FROM_DAY, "0.31.21", "0.31.22", "0.31.23");
+    }
+
+    fn check_signed_minimum(day: u32, old: &str, floor: &str, next: &str) {
         let mut f = sample();
         f.min_supported = None;
-        f.releases = vec![release("0.31.21", TEST, 21), release("0.31.20", TEST, 20)];
-        assert!(meets_chain_floor("0.31.20", day - 1));
-        assert!(!meets_chain_floor("0.31.20", day));
-        assert!(!meets_chain_floor("0.31.21-rc.1", day));
-        assert!(meets_chain_floor("0.31.21", day));
-        assert!(may_go_back(&f, "0.31.20", "0.31.21", day - 1, true));
-        assert!(!may_go_back(&f, "0.31.20", "0.31.21", day, true));
-        assert!(may_go_back(&f, "0.31.21", "0.31.22", day, true));
-        f.min_supported = Some("0.31.22".into());
+        f.releases = vec![release(floor, TEST, 2), release(old, TEST, 1)];
+        assert!(meets_chain_floor(old, day - 1));
+        assert!(!meets_chain_floor(old, day));
+        assert!(!meets_chain_floor(&format!("{floor}-rc.1"), day));
+        assert!(meets_chain_floor(floor, day));
+        assert!(may_go_back(&f, old, floor, day - 1, true));
+        assert!(!may_go_back(&f, old, floor, day, true));
+        assert!(may_go_back(&f, floor, next, day, true));
+        f.min_supported = Some(next.into());
         for network in [true, false] {
-            assert!(!may_go_back(&f, "0.31.21", "0.31.22", day, network));
+            assert!(!may_go_back(&f, floor, next, day, network));
         }
     }
 
@@ -447,7 +462,9 @@ mod tests {
         assert_eq!((chain_floor(y), chain_floor(z - 1)), (Some("0.1.0-rc.25"), Some("0.1.0-rc.25")));
         let rule20 = RULE_20_FROM_DAY;
         assert_eq!((chain_floor(z), chain_floor(rule20 - 1)), (Some("0.31.18"), Some("0.31.18")));
-        assert_eq!((chain_floor(rule20), chain_floor(rule20 + 9000)), (Some("0.31.21"), Some("0.31.21")));
+        let rule21 = RULE_21_FROM_DAY;
+        assert_eq!((chain_floor(rule20), chain_floor(rule21 - 1)), (Some("0.31.21"), Some("0.31.21")));
+        assert_eq!((chain_floor(rule21), chain_floor(rule21 + 9000)), (Some("0.31.22"), Some("0.31.22")));
         assert!(CHAIN_FLOORS.windows(2).all(|w| w[0].0 < w[1].0), "in day order");
         f.unsafe_versions.clear();
         assert!(may_go_back(&f, "0.1.0-rc.5", "0.1.0-rc.6", day - 1, true));

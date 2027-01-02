@@ -857,7 +857,7 @@ mod bridge_proposals_tests {
     #[test]
     fn outbound_is_only_a_nested_network_instruction_in_the_bridge_profile() {
         for version in 0..=crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION + 1 {
-            assert_eq!(crate::versions::allows_outbound(version), version == 20);
+            assert_eq!(crate::versions::allows_outbound(version), matches!(version, 20 | 21));
         }
         assert!(!crate::versions::allows_outbound(u32::MAX));
         let material = Outbound {
@@ -882,11 +882,12 @@ mod bridge_proposals_tests {
             joint(18),
             joint(19),
             joint(20),
+            joint(21),
             joint(crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION),
             Rules::rule19_preview([7; 32]),
             Rules::rule19_devnet([7; 32]),
         ] {
-            let allowed = rules.version == 20;
+            let allowed = matches!(rules.version, 20 | 21);
             assert!(!rules.runs(OUTBOUND.0, 1));
             assert!(!rules.accepts_op(OUTBOUND.0, 1));
             assert_eq!(c.check(&rules).is_ok(), allowed);
@@ -989,11 +990,11 @@ mod bridge_proposals_tests {
             assert!(!listed(&preview, (c.action.pair.0, 2)));
             assert!(!preview.runs(c.action.pair.0, 1));
         }
-        for version in [19, 20, crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
+        for version in [19, 20, 21, crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
             let r = joint(version);
             let mut expected =
                 vec![PAIR, FREEZE_APPLY, FREEZE_LIFT, (0x0D03, 1), (0x0D04, 1), (0x0D05, 1), (0x1305, 1), (0x1306, 1)];
-            if version == 20 {
+            if matches!(version, 20 | 21) {
                 expected.insert(6, (0x0D07, 1));
                 expected.push(OUTBOUND);
             }
@@ -1081,7 +1082,7 @@ mod bridge_proposals_tests {
         }
         assert_eq!(measured, (517_400, 4096));
         assert_eq!(execute_bound(&preview), measured);
-        for version in [19, 20, crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
+        for version in [19, 20, 21, crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
             let mut r = joint(version);
             let expected = measured;
             assert_eq!(execute_bound(&r), expected);
@@ -1096,7 +1097,7 @@ mod bridge_proposals_tests {
 
     #[test]
     fn selected_names_and_versions_never_open_an_unrelated_action() {
-        for version in [19, 20, crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
+        for version in [19, 20, 21, crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
             let r = joint(version);
             let good = frame(&r, &proposal(NetworkAction::main_stage([7; 32])));
             let mut header_bytes = Vec::new();
@@ -1108,7 +1109,7 @@ mod bridge_proposals_tests {
             assert_eq!(&bytes[inner..inner + 2], &PAIR.0.to_be_bytes());
             assert_eq!(&bytes[inner + 2..inner + 4], &1u16.to_be_bytes());
             for a in ACTIONS {
-                let allowed = (version == 20 && matches!(a.pair, OUTBOUND | (0x0D07, 1)))
+                let allowed = (matches!(version, 20 | 21) && matches!(a.pair, OUTBOUND | (0x0D07, 1)))
                     || matches!(a.pair, PAIR | FREEZE_APPLY | FREEZE_LIFT)
                     || CANDIDATES.contains(&a.pair)
                     || matches!(a.pair, (CALL | VOID, 1));
@@ -1189,7 +1190,7 @@ mod bridge_proposals_tests {
 
     #[test]
     fn network_calls_verify_original_data_before_storing_only_its_hash() {
-        for version in [19, 20, crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
+        for version in [19, 20, 21, crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
             let r = joint(version);
             let too_short = proposal(eth_call(&[1], 604_799, 86_400, 0));
             assert_eq!(too_short.check(&r), Err(field(5, 0)));
@@ -1226,7 +1227,7 @@ mod bridge_proposals_tests {
 
     #[test]
     fn network_call_and_void_fit_existing_reservation_and_refuse_direct_headers() {
-        for version in [19, 20, crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
+        for version in [19, 20, 21, crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
             let r = joint(version);
             let exec = Op::ProposalExecute2([1; 32]);
             assert_eq!(execute_bound(&r), (517_400, 4096));
@@ -1274,7 +1275,7 @@ mod bridge_proposals_tests {
     #[test]
     fn pause_body_needs_a_full_proposal_on_both_sides_of_the_switch() {
         let prior = joint(18);
-        for version in [19, 20, crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
+        for version in [19, 20, 21, crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
             let r = joint(version);
             assert!(pause_proposals(&r));
             // A displaced period on APPLY and a ready-list append on LIFT

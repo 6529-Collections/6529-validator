@@ -373,7 +373,7 @@ fn public_post_references() {
     curation::sort_mixed(&mut mixed);
     assert_eq!(mixed, items(&vectors["ordered"]));
     let code = code::CURATION_POST_SET;
-    assert_eq!(versions::FIRST_CHAIN.len(), 20);
+    assert_eq!(versions::FIRST_CHAIN.len(), 21);
     assert!(!versions::dormant(19));
     assert_ne!(versions::definition(18), versions::definition(19));
     assert_ne!(versions::definition(19), versions::definition(20));

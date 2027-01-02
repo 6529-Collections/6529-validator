@@ -67,13 +67,16 @@ fn side(v: &Views, at: At) -> &Side {
 /// The read's stamp: the side it read (`at` of `holder`, the views a
 /// pinned read took) and the node's heights now (`now`).
 fn stamp(now: &Views, holder: &Views, at: At) -> J {
-    let s = side(holder, at);
+    stamp_point(now, side(holder, at).at, at)
+}
+
+fn stamp_point(now: &Views, point: super::Point, at: At) -> J {
     json!({
         "at": if at == At::Head { "head" } else { "finalized" },
-        "height": s.at.height,
-        "root": h32(&s.at.root),
-        "slot": s.at.slot,
-        "time": s.at.time_ms,
+        "height": point.height,
+        "root": h32(&point.root),
+        "slot": point.slot,
+        "time": point.time_ms,
         "finalizedHeight": now.finalized.at.height,
         "headHeight": now.head.at.height,
         "network": h32(&now.network_id),
@@ -97,7 +100,7 @@ pub(super) fn list_page(rows: Vec<J>, next: Option<String>) -> Answer {
 }
 
 /// A page of `rows` cut to the hub's byte budget ([`fit`]), and its cursor.
-fn list(hub: &Hub, rows: reads::Rows, next: Option<String>) -> Answer {
+pub(super) fn list(hub: &Hub, rows: reads::Rows, next: Option<String>) -> Answer {
     let (rows, next) = fit(rows, next, hub.page_bytes());
     Answer { data: J::Array(rows), next: Some(next) }
 }
@@ -250,6 +253,17 @@ fn get(hub: &Hub, req: &Request, parts: &[&str], limits: &Limits) -> Response {
     let Some(now) = hub.views() else {
         return error_response(503, "starting", "the node has no chain state to read yet; try again");
     };
+    // These reads have their own finalized application point. The matching
+    // live view can have aged out, and a head must never substitute for it.
+    if let ["tdh", "days", day, "profiles", tail @ ..] = parts {
+        return match super::tdh_profiles::read(hub, &now, req, day, tail) {
+            Ok((point, a)) => {
+                let read = stamp_point(&now, point, At::Finalized);
+                finish_read(Ok(a), read, limits, Cache::No, &now, point.height)
+            }
+            Err(e) => error_response(e.status, e.code, &e.message),
+        };
+    }
     // The views read: the latest, or those holding a pinned height.
     let (holder, at, pinned) = match pinned_views(hub, req) {
         Ok(Some((v, a))) => (v, a, true),
@@ -291,7 +305,18 @@ fn get(hub: &Hub, req: &Request, parts: &[&str], limits: &Limits) -> Response {
         (At::Finalized, true) => Cache::Long,
         (At::Finalized, false) => Cache::Short,
     };
-    let heights = Some((&*now, s.at.height));
+    finish_read(r, read, limits, cache, &now, s.at.height)
+}
+
+fn finish_read(
+    r: Result<Answer, ApiError>,
+    read: J,
+    limits: &Limits,
+    cache: Cache,
+    now: &Views,
+    height: u64,
+) -> Response {
+    let heights = Some((now, height));
     match r {
         Ok(a) => {
             let mut body = json!({ "read": read, "data": a.data });
@@ -571,7 +596,12 @@ fn route(hub: &Hub, v: &Views, at: At, c: &Ctx<'_>, req: &Request, parts: &[&str
                 None | Some("") => None,
                 Some(d) => Some(day_of(d)?),
             };
-            match reads::identity_tdh(hub, c, &p, day)? {
+            let breakdown = match req.query("breakdown") {
+                None | Some("false") => false,
+                Some("true") => true,
+                _ => return Err(ApiError::bad("breakdown must be true or false")),
+            };
+            match reads::identity_tdh(hub, c, &p, day, breakdown)? {
                 reads::TdhOf::Absent => Err(super::validators::no_identity("that principal id")),
                 reads::TdhOf::NoDay(d) => Err(no_record(d)),
                 reads::TdhOf::NoLists(d) => Err(no_lists(v, d)),
@@ -692,7 +722,7 @@ fn route(hub: &Hub, v: &Views, at: At, c: &Ctx<'_>, req: &Request, parts: &[&str
             if let Some(f) = req.query("for").filter(|f| !f.is_empty()) {
                 let p = need_word(f, "for")?;
                 let hc = reads::handle_claim_of(c, &p, &handle)?;
-                let claimable = j["available"].as_bool() == Some(true) && hc["eligible"].as_bool() == Some(true);
+                let claimable = (j["available"] == true || hc["takeBack"] == true) && hc["eligible"] == true;
                 j["handleClaim"] = hc;
                 j["claimable"] = json!(claimable);
             }
@@ -1062,6 +1092,43 @@ fn route(hub: &Hub, v: &Views, at: At, c: &Ctx<'_>, req: &Request, parts: &[&str
             });
             Ok(a)
         }
+        ["tdh", "days", day, "details", wallet] => {
+            let day = day_of(day)?;
+            let a = need_address(wallet)?;
+            let scope = match req.query("scope") {
+                Some(scope @ ("wallet" | "cluster")) => scope,
+                _ => return Err(ApiError::bad("scope must be wallet or cluster")),
+            };
+            let start = match req.query("after") {
+                None => 0,
+                Some(s) => s.parse::<usize>().map_err(|_| ApiError::bad("after must be a token offset"))?,
+            };
+            let limit = limit_of(req, 100)?.clamp(1, 100);
+            let t = read_lists(hub, v, s, day)?;
+            let leaves = t.leaves();
+            let i = leaves
+                .binary_search_by_key(&a, |l| l.wallet)
+                .map_err(|_| ApiError::not_found("no wallet leaf for this day"))?;
+            let leaf = &leaves[i];
+            let applied: chain_exec::typed::TdhDay = chain_exec::typed::get(s, &chain_state::keys::tdh_day(day))?;
+            let missing = || ApiError::not_found("this node does not hold matching local TDH details for this day");
+            let details = hub.details(day, &t.roots.wallet_root, &applied.token_root).ok_or_else(missing)?;
+            let f =
+                if scope == "cluster" { details.cluster(&leaf.cid) } else { details.wallet(&a) }.ok_or_else(missing)?;
+            let expected = if scope == "cluster" { leaf.identity_tdh } else { leaf.wallet_tdh };
+            if f.final_tdh != u128::from(expected) {
+                return Err(missing());
+            }
+            let (rows, next) = reads::detail_rows(f, start, limit)?;
+            let mut answer = list(hub, rows, next);
+            let figures = reads::detail_json(f);
+            answer.data = json!({
+                "day": day, "scope": scope, "wallet": h(&a), "cid": h32(&leaf.cid),
+                "walletRoot": h32(&t.roots.wallet_root), "tokenRoot": h32(&applied.token_root),
+                "figures": figures, "rows": answer.data,
+            });
+            Ok(answer)
+        }
         ["tdh", "days", day, "tokens"] => {
             // The token list, in tokenRoot's order, for the days whose
             // wallet lists this read gives: days its state reads, so their
@@ -1244,7 +1311,7 @@ fn route(hub: &Hub, v: &Views, at: At, c: &Ctx<'_>, req: &Request, parts: &[&str
     }
 }
 
-fn day_of(s: &str) -> Result<u32, ApiError> {
+pub(super) fn day_of(s: &str) -> Result<u32, ApiError> {
     s.parse::<u32>().map_err(|_| ApiError::bad(format!("{s}: a day is a UTC day number")))
 }
 

@@ -1,5 +1,15 @@
 # 6529 Validator release history
 
+## 0.31.22
+
+Update before **4 January 2027 at 00:00 UTC**. [Rule Set 21](docs/rule-21.md) starts at slot 148,320. Every identity can claim a T- handle. Regular names require Level 6, which starts at 1,000 points from current TDH and REP combined. You can change your name after seven days. Released names keep their separate 30-day reservation.
+
+- The [daily TDH routes](docs/tdh-details.md) let you list every profile at the same finalized block, including profiles with zero credit. You can check the calculation and the change since the previous day. The card route reports individual credits where the protocol assigns them.
+- Balance explains how you can earn an award by voting even on a day when you propose no blocks. Times use the UTC offset in effect at each event, including across daylight saving changes.
+- The validator checks TDH inputs and update notice dates more closely. It distinguishes release labels and explains what to do if you see the same validator key on another machine.
+- The app clarifies spending allowances and several translations, including Croatian and Slovenian. Operators running a validator off Earth can select Space as their location.
+- The release refreshes the Ethereum, history and chain checkpoints and checks the built-in Tor bridges against the current Tor Browser list.
+
 ## 0.31.21
 
 [Rule Set 20](docs/rule-20.md) starts at slot 133,920 on 30 December 2026 at 00:00 UTC. It adds 95 transaction forms and two NETWORK instructions. The validator checks the [new settings](docs/rule-20-parameters.md) when it reaches that slot. Daily TDH still uses `tdh-v1.4`.

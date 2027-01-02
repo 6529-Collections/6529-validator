@@ -1886,7 +1886,7 @@ fn network_discovery_matches_explicit_drafts_and_types() {
     for version in crate::tests_tx_ops::JOINT_VERSIONS {
         let rules = crate::tests_tx_ops::joint_fixture(version);
         let mut expected = vec![0x0D03, 0x0D04, 0x0D05, 0x0D08, 0x110E, 0x110F, 0x1305, 0x1306];
-        if version == 20 {
+        if matches!(version, 20 | 21) {
             expected.extend([0x0D07, 0x0D20]);
         }
         network_forms(&rules, &expected);

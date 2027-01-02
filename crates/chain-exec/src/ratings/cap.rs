@@ -59,30 +59,57 @@ pub fn cap_wallets<V: StateView + ?Sized>(
 /// it is the day execution reads now: the level function's TDH for day N
 /// (P61 1.14).
 pub fn cap_wallets_on(inputs: &dyn TdhInputs, day: &tdh::DayLists, mine: &[[u8; 20]]) -> Result<u128, ExecError> {
+    cap_wallets_with_parts(inputs, day, mine, |_, _| {})
+}
+
+/// The inputs selected by the cap for one contribution. A whole or split
+/// group appears once even if the profile owns more than one member.
+pub enum CapPart<'a> {
+    Missing(&'a [u8; 20]),
+    Wallet(&'a tdh::TdhLeaf),
+    Whole(&'a tdh::TdhLeaf, &'a [tdh::TdhLeaf]),
+    Split { leaf: &'a tdh::TdhLeaf, cluster: &'a [tdh::TdhLeaf], own: u128, all: u128, share: u128 },
+}
+
+/// Report each contribution at the point it enters the total. A reader
+/// never needs to repeat the selection, rounding or proportional cap.
+pub fn cap_wallets_with_parts(
+    inputs: &dyn TdhInputs,
+    day: &tdh::DayLists,
+    mine: &[[u8; 20]],
+    mut observe: impl FnMut(CapPart<'_>, u128),
+) -> Result<u128, ExecError> {
     let set: BTreeSet<[u8; 20]> = mine.iter().copied().collect();
     let mut seen: BTreeSet<B32> = BTreeSet::new();
     let mut total: u128 = 0;
     for w in mine {
-        let Some(leaf) = inputs.leaf(day, w)? else { continue };
+        let Some(leaf) = inputs.leaf(day, w)? else {
+            observe(CapPart::Missing(w), 0);
+            continue;
+        };
         // 5.2: a cluster above 16 wallets reads as {w}, whole and bound to
         // p, with its own walletTDH; no other leaf of it is read.
         if tdh::reads_alone(&leaf) {
-            total += u128::from(leaf.wallet_tdh);
+            let amount = u128::from(leaf.wallet_tdh);
+            observe(CapPart::Wallet(&leaf), amount);
+            total += amount;
             continue;
         }
         if !seen.insert(leaf.cid) {
             continue;
         }
         let cluster = tdh::cluster_of(inputs, day, &leaf)?;
-        total += if cluster.iter().all(|l| set.contains(&l.wallet)) {
-            u128::from(leaf.identity_tdh)
+        let (part, amount) = if cluster.iter().all(|l| set.contains(&l.wallet)) {
+            (CapPart::Whole(&leaf, &cluster), u128::from(leaf.identity_tdh))
         } else {
             let own: u128 = cluster.iter().filter(|l| set.contains(&l.wallet)).map(|l| u128::from(l.wallet_tdh)).sum();
             let all: u128 = cluster.iter().map(|l| u128::from(l.wallet_tdh)).sum();
             // 0 when all is 0; exact, though the product can pass 2^128.
             let share = if all == 0 { 0 } else { mul_div(u128::from(leaf.identity_tdh), own, all)? };
-            own.min(share)
+            (CapPart::Split { leaf: &leaf, cluster: &cluster, own, all, share }, own.min(share))
         };
+        observe(part, amount);
+        total += amount;
     }
     Ok(total)
 }
@@ -171,6 +198,16 @@ mod tests {
         typed::put(&mut s, &keys::meta(), &Meta { tdh_cycle_current: 9 }).unwrap();
         // mine 2m, all 3m: floor(m x 2m / 3m) = floor(2m / 3).
         assert_eq!(cap(&s, &lists, &p), Ok(2 * u128::from(m) / 3));
+        let mut seen = 0;
+        cap_wallets_with_parts(&lists, &lists.roots(9).unwrap(), &[a, b], |part, amount| {
+            let CapPart::Split { own, all, share, .. } = part else { panic!("expected a split") };
+            assert_eq!((own, all), (u128::from(m) * 2, u128::from(m) * 3));
+            assert_eq!(share, 2 * u128::from(m) / 3);
+            assert_eq!(amount, share);
+            seen += 1;
+        })
+        .unwrap();
+        assert_eq!(seen, 1);
     }
 
     #[test]
@@ -195,6 +232,13 @@ mod tests {
         typed::put(&mut s, &keys::tdh_day(9), &day).unwrap();
         typed::put(&mut s, &keys::meta(), &Meta { tdh_cycle_current: 9 }).unwrap();
         assert_eq!(cap(&s, &lists, &p), Ok(50));
+        let mut credits = vec![];
+        cap_wallets_with_parts(&lists, &lists.roots(9).unwrap(), &ws[..2], |part, amount| {
+            assert!(matches!(part, CapPart::Wallet(_)));
+            credits.push(amount);
+        })
+        .unwrap();
+        assert_eq!(credits, [50, 50]);
     }
 
     #[test]

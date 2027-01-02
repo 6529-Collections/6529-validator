@@ -62,9 +62,8 @@ function sendHere(cur) {
 // The node's Fees paid counts the fees of this wallet's own transfers and
 // the credit fees its award payouts paid (chain-api awards.rs totals); a
 // fee it paid for anything else, such as its identity's change, is left
-// out, and Earned and Released read that much lower (3 Dec: its own line
-// comes in 0.31.3).
-export const SHORT_NOTE = "Fees paid counts the fees of this wallet's transfers and its award payouts. A fee it paid for anything else, such as an identity change, leaves Earned and Released that much lower. A later update shows those fees on their own line.";
+// out, and Earned and Released read that much lower.
+export const shortNote = () => tr`“${tr("Fees paid")}” covers transfers and award payouts. Other fees reduce “${tr("Earned")}” and “${tr("Released")}”.`;
 function ledgerCard(S, cur, hold = null) {
   const a = S.awards, tt = a.totals;
   // The page's own figures (chain.js accountLines, direction A's rule):
@@ -81,14 +80,14 @@ function ledgerCard(S, cur, hold = null) {
   const c = S.chain, base = c.switch && !c.currency.test ? c.switch.day : c.start_day;
   const from = a.totals_from_day != null && (base == null || a.totals_from_day > base) ? a.totals_from_day : base;
   const since = from != null ? dayDate(Math.max(from, 0)) : "the start";
-  return [h("span", { class: `label${hold ? " acsince" : ""}` }, tr`Since ${since}`), h("div.card", h("dl", { class: `ledger${L && L.first && L.second ? "" : " nosigns"}` },
+  return [h("span", { class: `label${hold ? " acsince" : ""}` }, tr`Since ${since}`), h("div.card", h("dl", { class: `ledger${L && L.first && L.second ? "" : " nosigns"}`, "data-words": "data" },
     row("", tr("Earned"), show("earned", tt.earned)), row("−", tr("Still vesting"), show("vesting", a.vesting)),
     lineOnce(() => units(tt.forfeited ?? "0") > 0n, () => true) ? row("−", tr("Forfeited"), show("forfeited", tt.forfeited)) : null,
     row("=", tr("Released"), show("released", tt.released)),
     row("+", tr("Fees earned"), show("fees_earned", tt.fees_earned), null, true), row("+", tr("Received"), show("received", tt.received), null, true), row("−", tr("Sent"), show("sent", tt.sent), null, true), row("−", tr("Fees paid"), show("fees_paid", tt.fees_paid), null, true),
     h("span.rule2"), row("=", hold ? tr("In this wallet") : tr("Balance"), show("spendable", a.spendable), "sum", true)),
   sendHere(cur),
-  h("p.cap.mt8.acshort", SHORT_NOTE),
+  h("p.cap.mt8.acshort", shortNote()),
   h("div.holder", h("div.addr", h("span", tr("Held by "), h("span.mono", short(a.account))), h("button.linkbtn.copy", { type: "button", onclick: () => copyText(a.account) }, icon("copy", ""), tr("Copy"))),
     howBox(tr("Every transfer pays a fee. It goes, by weight, to the validators whose votes on its block reach the chain. Fees earned are your validator's part."), null, null, tr("Where fees earned come from")),
     howBox(tr("The chain counts all your identity's TDH through one of its wallets, and pays the awards to that wallet."), null, null, tr("Your identity's awards, in one wallet")),

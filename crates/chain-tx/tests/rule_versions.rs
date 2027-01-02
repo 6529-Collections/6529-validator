@@ -130,6 +130,7 @@ fn old_registry(v: u32) -> Vec<u16> {
             && !params::is_sponsor_key(*k)
             && !params::is_held_key(*k)
             && !params::is_handles_key(*k)
+            && *k != 0x0696
             && !params::is_asset_key(*k)
             && !params::is_ai_models_key(*k)
             && !params::KEYS_ETHIN.contains(k)
@@ -277,6 +278,9 @@ fn old_registry(v: u32) -> Vec<u16> {
                     0x1065,
                 ]);
             }
+            if v >= 21 {
+                k.push(0x0696);
+            }
             k.sort_unstable();
             k
         }
@@ -326,7 +330,8 @@ fn the_registry_is_the_old_ranges() {
     next.sort_unstable();
     assert_eq!(params::registered_keys(20), next);
     assert_eq!(params::registered_keys(20).len(), 310);
-    assert_eq!(FIRST_CHAIN_SWITCH_RULE_VERSION, 21);
+    assert_eq!(params::registered_keys(21).len(), 311);
+    assert_eq!(FIRST_CHAIN_SWITCH_RULE_VERSION, 22);
     let mut keys = old_registry(18);
     keys.extend(params::KEYS_NETWORK);
     keys.extend(params::KEYS_POOLS);

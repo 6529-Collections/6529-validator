@@ -40,8 +40,8 @@
 //!   agreement's keys, tdhApplyFromMs 0 and the fee floors) from N0 + 4,
 //!   rule version 6's entry (identities) from N0 + 5 on $fake6529.
 //!   The model puts the switch at 7. The replay inserts rows 7 through
-//!   19 before it, so the switch sets minTxRuleVersion 20, issuanceStartDay
-//!   and currencyAsset $6529 at N0 + 19 in the test only (3.6). The
+//!   21 before it, so the switch sets minTxRuleVersion 22, issuanceStartDay
+//!   and currencyAsset $6529 at N0 + 21 in the test only (3.6). The
 //!   fix runs at `rosterFixMs` on the first day of the case's rule version,
 //!   so `seat_by_source` reads the version and currency at that slot. Rule
 //!   versions 3 to 5 change the proposer, vesting, backup and TDH
@@ -189,7 +189,7 @@ const ROW6: u32 = 6;
 
 /// The additional rows in this crate, before the closed switch. Check
 /// each by name and compare the seat parameters with row 6.
-const EXTRA_ROWS: [&str; 14] = [
+const EXTRA_ROWS: [&str; 15] = [
     "waves, groups and decisions",
     "handle claims limited by TDH",
     "shared accounts, passkeys and rules on any wallet",
@@ -204,6 +204,7 @@ const EXTRA_ROWS: [&str; 14] = [
     "the 6529 NFT content changes, the listed contracts, the outbox and the bridge, decision export and delivery jobs, the strict Escrow read, batch payments, messaging devices, 6529 Approvals v2, curation and private groups",
     "wallet delegates, public posts, champion listings, network proposals, allowances, hashlocks, asset settings, stored orders, indexed blobs, edition rights, locks and attestor sets",
     "Ethereum dates, storage, AI, NFT instruments and NETWORK instructions",
+    "Level for ordinary handles, test handles and a seven-day rename wait",
 ];
 
 /// The crate's rule version for the file's `version`: the same below the

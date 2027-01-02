@@ -3,7 +3,7 @@
 // bar, footer), keeps the clock ticking and runs the two motion timelines
 // (§2.5). Nothing is fetched from anywhere but this validator.
 
-import { appTalks, tellApp, h, s, icon, btn, clear, getJson, postJson, setCsrf, sendChecked, CHECKING, controlError, store, clockText, localDate, localTimeShown, utcHere, reducedMotion, frameParam, focusMark, focusAgain, holdState, markDrawn, setLocalTime, localTimeOf, backParent, backButton, navMenu, phoneTabs, importKeyNames, staleStep, tabNote } from "./lib.js";
+import { appTalks, tellApp, h, s, icon, btn, clear, getJson, postJson, setCsrf, sendChecked, CHECKING, controlError, store, clockText, localDate, localTimeShown, utcHere, currentTimeZone, reducedMotion, frameParam, focusMark, focusAgain, holdState, markDrawn, setLocalTime, localTimeOf, backParent, backButton, navMenu, phoneTabs, importKeyNames, staleStep, tabNote } from "./lib.js";
 import { statusTarget, today, certificate, card, firstCertificate, momentDay, derive, machine, isFinal, isTest, testName, orderKeys, networkFirstDay, firstSigned, urgentUpdate, updateAvailable, updateBanner, imageWarning, runningVersion, mixedBanner, releaseShown, backgroundWords, torIsTheWay, torCarries, historyHeld } from "./views.js";
 import { network, keys, keysHow, history as historyPage, settings, update, releases as releasesPage, leave, thisMachine, needsYou, deadlineNeeds, reopenWords, signedOutWords, staleWords, startWords, restartWords, nextStartWords } from "./pages.js";
 import { welcome, lockKey, authorize, peak, peakFigure, testVersion, signedElsewhere } from "./setup.js";
@@ -625,13 +625,12 @@ const onTab = (on) => (on === "cert" ? "home" : on);
 function topbar(T, d) {
   const O = machine(S);
   const st = S.status;
-  // Always now, on this machine's own calendar (a viewed
-  // day's date beside the current time).
-  // Lost touch: the clock stops at the last answer, said as such
-  // (a clock that kept ticking beside "Lost touch").
-  const clockWords = () => [h("b", { id: "clockdate" }, localDate(S.now())), " ", h("span", { id: "clocktime" }, S.lost ? lastHeard() : clockText(S.now()))];
+  // The date, time and width follow one instant on the validator's clock.
+  // After losing contact, keep the date and time of the last answer.
+  const clockAt = S.lost && st ? st.now_unix : S.now();
+  const clockWords = () => [h("b", { id: "clockdate" }, localDate(clockAt)), " ", h("span", { id: "clocktime" }, S.lost ? lastHeard(clockAt) : clockText(clockAt))];
   // As wide as its widest words: UTC alone, or this computer's time too.
-  const clock = st ? h("div", { class: utcHere() ? "clock" : "clock local" }, clockWords()) : null;
+  const clock = st ? h("div", { class: utcHere(clockAt) ? "clock" : "clock local" }, clockWords()) : null;
   const day = st ? st.today : null;
   // One rose element per screen: no nav dot while a rose banner says it. The urgent-update strip outranks the deadline's.
   // The deadline needs the holder once a newer release is listed (pages.js
@@ -1194,9 +1193,14 @@ function render(force) {
       const minute = S.progress ? Math.floor(Date.now() / 60000) : null;
       // Chain follows the chain as it moves (rc.18)
       const chainNow = isChainPath(S.path) || isExplorerPath(S.path) ? { c: S.chain, a: S.awards, v: S.chainAuth, b: S.chainSeq, q: S.search } : null;
+      // The estimate, daily awards and transfers refresh at different intervals.
+      const balanceRead = S.path === "/account" || S.path === "/awards"
+        ? [S.chain && S.chain.state, S.awards, S.chainAuth, S.awardsDays, S.transfers] : null;
       // Refresh Today when the chain applies the day or the certificate's read time changes.
       const todayRead = st && S.path === "/" && S.chainDays && S.chainDays.active ? [S.chainDays, S.chainDaysStale, Math.floor(st.now_unix / 60)] : null;
-      const key = JSON.stringify([S.path, picked(S), st, todayRead, S.network, S.keys, S.alerts, S.cycles.length, detailsKey(S), S.torSpeed && { ...S.torSpeed, eta_secs: undefined }, S.setup, S.gf && S.gf.phase, S.flashMsg, S.lost, S.session, local, S.progress, S.build, S.releasesKey, S.netSeq, chainNow, minute], volatile);
+      // Repaint event times with the clock after a zone change, even if the node's answer is unchanged.
+      const displayZone = local && currentTimeZone();
+      const key = JSON.stringify([S.path, picked(S), st, todayRead, balanceRead, S.network, S.keys, S.alerts, S.cycles.length, detailsKey(S), S.torSpeed && { ...S.torSpeed, eta_secs: undefined }, S.setup, S.gf && S.gf.phase, S.flashMsg, S.lost, S.session, local, displayZone, S.progress, S.build, S.releasesKey, S.netSeq, chainNow, minute], volatile);
       if (!force && !fresh && key === lastKey) return tick();
       lastKey = key;
       view = route(d);
@@ -1397,9 +1401,18 @@ function runMotion(view) {
 function tick() {
   const el = document.getElementById("clocktime");
   if (!el || !S.status || S.lost) return;
-  el.textContent = clockText(S.now());
+  const now = S.now();
+  el.textContent = clockText(now);
   const dt = document.getElementById("clockdate");
-  if (dt) dt.textContent = localDate(S.now());
+  if (dt) dt.textContent = localDate(now);
+  const box = el.closest && el.closest(".clock");
+  if (box) {
+    const local = !utcHere(now);
+    if (box.classList.contains("local") !== local) {
+      box.classList.toggle("local", local);
+      fitSoon();
+    }
+  }
   // the menu's copy of the time (a phone's bar has no room for it)
   const mc = document.querySelector(".menuclock > span");
   if (mc && dt) mc.replaceChildren(dt.cloneNode(true), el.cloneNode(true));
@@ -1409,8 +1422,8 @@ function tick() {
 // "Last heard 14:05 UTC": the stopped clock while the validator doesn't
 // answer, by the page's one rule for times (B134: it was this computer's
 // time whatever the setting).
-function lastHeard() {
-  return S.fetchedAt ? tr`Last heard ${clockText(Math.floor(S.fetchedAt / 1000))}` : tr("Not answering");
+function lastHeard(at) {
+  return S.fetchedAt ? tr`Last heard ${clockText(at)}` : tr("Not answering");
 }
 
 // The node's restart warning in this system's words (the

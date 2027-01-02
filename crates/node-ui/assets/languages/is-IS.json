@@ -1,6 +1,6 @@
 {
   "locale": "is-IS",
-  "revision": "802f9d5f479f424175d3dee78465ea532ede758426be9348c87f3798d50942b5",
+  "revision": "709843a083b885ca0d7a567a48bf21ba6e4d978f4d641010d5c0a1dbdee57af2",
   "words": [
     "Hjálp",
     "Stillingar",
@@ -7578,6 +7578,12 @@
     "Lykilorðið er í skrá við hlið þess, svo validatorinn ræsist sjálfur. Sá sem notar {0} gæti afritað lykilinn. Haltu aðgangi að því lokuðum.",
     "Að keyra sama lykil á tveimur tölvum getur valdið því að hann undirriti tvær mismunandi niðurstöður fyrir einn dag. Þetta getur gerst ef þú afritar möppu validatorsins á aðra tölvu eða einhver sem getur notað {0} afritar lykilinn.",
     "Ef þú endurheimtir úr Time Machine skaltu hafa validatorinn á gömlu tölvunni slökktan.",
-    "Ef þú endurheimtir úr File History eða OneDrive skaltu hafa validatorinn á gömlu tölvunni slökktan."
+    "Ef þú endurheimtir úr File History eða OneDrive skaltu hafa validatorinn á gömlu tölvunni slökktan.",
+    "Staðfestirinn þinn getur unnið sér inn umbun með því að greiða atkvæði án þess að búa til blokk.",
+    "Daglegt fé netsins til umbunar",
+    "Til að fá hlut úr öðrum hvorum hlutanum þarf lykillinn að undirrita TDH-niðurstöðu fyrir þann dag. Keðjan þarf að skrá undirskriftina áður en hún notar niðurstöðu næsta dags.",
+    "Fyrsta mögulega uppgjör {0}",
+    "„{0}“ nær til gjalda vegna millifærslna og útgreiðslu umbunar. Önnur gjöld lækka upphæðirnar í „{1}“ og „{2}“.",
+    "Dagleg umbun þín er summa beggja hluta. Ef atkvæði vantar eða tímahólf eru tóm er hluti fjárins ekki greiddur út."
   ]
 }

@@ -21,7 +21,7 @@ import { tr } from "./language.js";
 // (GET /api/v1/chain/id/held/{address}) and nothing else.
 
 import { h, icon, btn, whenHere, short } from "./lib.js";
-import { amount, isAddress } from "./chain.js";
+import { isHandle, displayHandle, amount, isAddress } from "./chain.js";
 import { ID_API, refusalWords } from "./identity.js";
 import { layout, nodeNow } from "./send.js";
 import { signScreen, enterScreen, isBusy as escBusy } from "./escrow.js";
@@ -100,7 +100,7 @@ const unwrap = (b) => (b && typeof b === "object" && "data" in b ? b.data : b);
 const heldOf = (S, A, a) => asked(S, A, `h:${lc(a)}`, () => read(`${ID_API}/held/${lc(a)}?at=head`).then((r) => (r.status === 404 ? null : r.status === 200 ? heldFacts(unwrap(r.body)) || "?" : "?")), 15000);
 const seenHeld = (S, a) => { const v = S.held && S.held.ask[`h:${lc(a)}`]; return v && "value" in v ? v.value : undefined; };
 // A sender's name where the chain has one (its identity's handle).
-const nameOf = (S, A, a) => asked(S, A, `n:${lc(a)}`, () => read(isAddress(a) ? `${ID_API}/identities/by-wallet/${lc(a)}?at=head` : `${ID_API}/identities/${lc(a)}?at=head`).then((r) => { const d = r.status === 200 ? unwrap(r.body) : null; return d && typeof d === "object" && typeof d.handle === "string" && /^[a-z0-9_]{3,15}$/i.test(d.handle) ? d.handle : null; }), 60000);
+const nameOf = (S, A, a) => asked(S, A, `n:${lc(a)}`, () => read(isAddress(a) ? `${ID_API}/identities/by-wallet/${lc(a)}?at=head` : `${ID_API}/identities/${lc(a)}?at=head`).then((r) => { const d = r.status === 200 ? unwrap(r.body) : null; return d && typeof d === "object" && typeof d.handle === "string" && isHandle(d.handle.toLowerCase()) ? displayHandle(d.handle) : null; }), 60000);
 
 // ---------------------------------------------------------------- Send
 // The reads Send needs for a transfer from `m.from` to `m.to`: the

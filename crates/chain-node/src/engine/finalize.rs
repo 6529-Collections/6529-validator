@@ -163,6 +163,11 @@ impl<S: Store, P: Clone + Ord + core::fmt::Debug> Engine<S, P> {
             }
             super::history::remember(&mut self.store, h, &self.sched)?;
             self.store.commit_finalized(r, h.record.height, h.applied.prepared.diff())?;
+            // Finalization may cover several blocks. Only this exact
+            // post-state has the bindings at application of this day.
+            if let ([day], Some(index)) = (h.applied.tdh.as_slice(), self.daily.profile_history()) {
+                index.applied(h, self.store.finalized_state(), &self.tdh, self.daily.profile_details(day));
+            }
             if let (Some(k), Some(day), Some(height)) = (&self.membership, boundary, h.record.height.checked_sub(1)) {
                 k.grants.publish(day, self.store.finalized_state(), height);
             }

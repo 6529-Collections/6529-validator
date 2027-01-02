@@ -22,7 +22,7 @@ use chain_tx::schedule::{Entry, Schedule};
 pub const FILE_SWITCH: u32 = 7;
 
 /// The rows the crate's table holds beyond the vectors', by name.
-pub const EXTRA_ROWS: [&str; 14] = [
+pub const EXTRA_ROWS: [&str; 15] = [
     "waves, groups and decisions",
     "handle claims limited by TDH",
     "shared accounts, passkeys and rules on any wallet",
@@ -37,6 +37,7 @@ pub const EXTRA_ROWS: [&str; 14] = [
     "the 6529 NFT content changes, the listed contracts, the outbox and the bridge, decision export and delivery jobs, the strict Escrow read, batch payments, messaging devices, 6529 Approvals v2, curation and private groups",
     "wallet delegates, public posts, champion listings, network proposals, allowances, hashlocks, asset settings, stored orders, indexed blobs, edition rights, locks and attestor sets",
     "Ethereum dates, storage, AI, NFT instruments and NETWORK instructions",
+    "Level for ordinary handles, test handles and a seven-day rename wait",
 ];
 
 const MIN_TX_RULE_VERSION: u16 = 0x0601;

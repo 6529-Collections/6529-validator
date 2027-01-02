@@ -194,6 +194,86 @@ fn finalize(store: &mut impl Store, h: &Held, s: &Schedule) {
 
 mod export_checks;
 
+#[test]
+fn profiles_rebuild_from_finalized_journals_and_refuse_wrong_sources() {
+    use chain_block::codec::{Section, SEC_SYSTEM};
+    use chain_exec::daily::TdhDailyApply;
+    let s = schedule();
+    let mut store = MemStore::new();
+    let anchor = point(&mut store, &s, &[0; 32], &State::new(), 0, 3, Default::default());
+    finalize(&mut store, &anchor, &s);
+    let day = u32::try_from(s.cycle_day(start(&s).unwrap()).unwrap()).unwrap();
+    let mut lists = chain_exec::tdh::HeldLists::new();
+    let roots = lists.insert_lists(day, chain_block::testing::tdh_lists_of(&[[4; 20]], 123)).unwrap();
+    let item = TdhDailyApply {
+        cycle_day: day,
+        token_root: [42; 32],
+        wallet_root: roots.wallet_root,
+        wallet_count: 1,
+        changes_root: roots.changes_root,
+        pairs_root: roots.pairs_root,
+        actors_root: roots.actors_root,
+        identity_count: 1,
+        total_tdh: 123,
+        ..Default::default()
+    };
+    let bound = keys::bound_at(&[4; 32], 0);
+    let before = store.finalized_state().fork();
+    let mut h1 = point_with(&mut store, &s, &anchor.record.root, &before, 1, 4, Default::default(), |state| {
+        typed::put(state, &keys::meta(), &typed::Meta { tdh_cycle_current: day }).unwrap();
+        typed::put(state, &keys::tdh_day(day), &item.record()).unwrap();
+        typed::put(state, &bound, &typed::BoundAt { address: [4; 20] }).unwrap();
+    });
+    let sibling = h1.record.root;
+    let body = BlockBody { sections: vec![Section { id: SEC_SYSTEM, items: vec![item.system_item()] }] };
+    h1.header.body_root = body_roots::<()>(&body, |_, _| unreachable!()).unwrap().body_root;
+    h1.header.body_bytes = body.encoded_len().try_into().unwrap();
+    h1.record.root = h1.header.block_root();
+    h1.applied.tdh.push(item);
+    store.put_block(&h1.record, &Block { header: h1.header.clone(), body }.encode()).unwrap();
+    finalize(&mut store, &h1, &s);
+    let after = store.finalized_state().fork();
+    let h2 = point_with(&mut store, &s, &h1.record.root, &after, 2, 5, Default::default(), |state| {
+        typed::put(state, &bound, &typed::BoundAt { address: [5; 20] }).unwrap();
+    });
+    finalize(&mut store, &h2, &s);
+    assert_ne!(store.finalized_state().roots(), after.roots());
+    let path = super::profiles::Path::capture(&store, &s, day).unwrap();
+    let root = &h1.record.root;
+    let slot = h1.record.slot;
+    let fields = &h1.applied.commitment;
+    assert!(path.accepts(root, slot, fields, &item));
+    assert!(!path.accepts(&sibling, slot, fields, &item));
+    assert!(!path.accepts(root, slot + 1, fields, &item));
+    let mut wrong = fields.clone();
+    wrong.app_state_root[0] ^= 1;
+    assert!(!path.accepts(root, slot, &wrong, &item));
+    let other = TdhDailyApply { token_root: [43; 32], ..item };
+    assert!(!path.accepts(root, slot, fields, &other));
+    let mut seen = 0;
+    path.recover(&[item], |got, state, info, recovered| {
+        seen += 1;
+        assert_eq!(got, &item);
+        assert_eq!(info, h1.record.info());
+        assert_eq!(recovered, *fields);
+        assert_eq!(state.roots(), after.roots());
+    })
+    .unwrap();
+    assert_eq!(seen, 1);
+
+    // An API first opened after finalization: the current binding earns
+    // zero. The original day must still read 123, even without cache files.
+    let absent = std::env::temp_dir().join(format!("c1-frozen-profiles-unused-{}", std::process::id()));
+    assert!(!absent.exists());
+    let frozen = crate::engine::daily::profiles::frozen(&absent, &store, &s, &lists);
+    assert_eq!(frozen[&day].source.root, *root);
+    let row = frozen[&day].get(&[4; 32]).unwrap();
+    assert_eq!(row.wallets, [[4; 20]]);
+    assert_eq!(row.tdh, 123);
+    assert!(row.previous_tdh.is_none());
+    assert!(!absent.exists(), "no files written while restoring a frozen copy");
+}
+
 fn tree(store: &impl Store) -> Tree {
     let f = store.finalized().unwrap();
     let h = read_block(store, &f.root, f.height).unwrap().header;

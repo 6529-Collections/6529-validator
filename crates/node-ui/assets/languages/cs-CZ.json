@@ -1,6 +1,6 @@
 {
   "locale": "cs-CZ",
-  "revision": "802f9d5f479f424175d3dee78465ea532ede758426be9348c87f3798d50942b5",
+  "revision": "709843a083b885ca0d7a567a48bf21ba6e4d978f4d641010d5c0a1dbdee57af2",
   "words": [
     "Nápověda",
     "Nastavení",
@@ -7578,6 +7578,12 @@
     "Jeho heslo je v souboru vedle něj, takže validátor se spustí sám. Kdokoli, kdo používá {0}, by mohl zkopírovat klíč. Udržujte k němu přístup soukromý.",
     "Spuštění stejného klíče na dvou počítačích může způsobit, že podepíše dva různé výsledky pro jeden den. To se může stát, pokud zkopírujete složku validátoru na jiný počítač nebo pokud někdo, kdo může používat {0}, zkopíruje klíč.",
     "Pokud obnovujete z Time Machine, nechte validátor na starém počítači vypnutý.",
-    "Pokud obnovujete z File History nebo OneDrive, nechte validátor na starém počítači vypnutý."
+    "Pokud obnovujete z File History nebo OneDrive, nechte validátor na starém počítači vypnutý.",
+    "Váš validátor může získat odměnu za hlasování, i když nevytvoří blok.",
+    "Denní rozpočet sítě na odměny",
+    "K získání kteréhokoli z obou podílů musí klíč podepsat výsledek TDH za daný den. Řetězec musí podpis zaznamenat dříve, než použije výsledek za následující den.",
+    "Nejdřívější vypořádání {0}",
+    "„{0}“ zahrnuje poplatky za převody a výplaty odměn. Ostatní poplatky snižují částky „{1}“ a „{2}“.",
+    "Vaše denní odměna je součtem obou podílů. Kvůli zmeškaným hlasům a prázdným slotům zůstává část rozpočtu nevyplacená."
   ]
 }

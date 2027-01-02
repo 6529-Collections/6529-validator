@@ -17,7 +17,7 @@ import { tr } from "./language.js";
 import { h, s, icon, btn, dayDate, plural } from "./lib.js";
 import * as D from "./statements.js";
 import { ID_API, overLimit, ringFigure, detailRows, detailsOpen, accountPath, claimOf, claimWhy, LATER_HANDLE, DETAIL_PATH, DETAIL_REMOVE_PATH, DETAIL_MISSING, DETAIL_MISMATCH, DETAIL_KEPT, DETAIL_SWEPT, pendingSlots, whole } from "./identity.js";
-import { rulesV7, amount } from "./chain.js";
+import { displayHandle, rulesV7, amount } from "./chain.js";
 import { opsOpen, walletCap } from "./lib.js";
 import { RELEASE_PATH, EXTRAS_OP } from "./idextras.js";
 import { addrsWhole, coming, dataOf, isFailed, lc, same, shortAddr, ORDER } from "./idpage.js";
@@ -443,7 +443,7 @@ export function render(ctx, data) {
   const look = looks(id.principalId, f, docImages(data.doc));
   const line = docLine(id, data.doc, look);
   const lvl = id.level && id.level.level != null ? Number(id.level.level) : null;
-  const name = id.handle || (f && f.displayName) || shortAddr(id.primary || (id.wallets || [])[0]) || "This identity";
+  const name = displayHandle(id.handle) || (f && f.displayName) || shortAddr(id.primary || (id.wallets || [])[0]) || "This identity";
   const cls = f ? classWords(f.classification) : null;
   const since = data.since && !isFailed(data.since) ? Number((dataOf(data.since) || {}).time) : null;
   // the handle: Change (or Claim) only on your own page, and only when the

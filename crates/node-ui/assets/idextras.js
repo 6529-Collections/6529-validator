@@ -23,7 +23,7 @@ import { tr } from "./language.js";
 // from this validator's node.
 
 import { h, icon, btn, dayDate, opsOpen } from "./lib.js";
-import { addressWord, isAddress } from "./chain.js";
+import { displayHandle, addressWord, isAddress } from "./chain.js";
 
 // ---------------------------------------------------------------- paths
 export const RELEASE_PATH = "/identity/handle/release";
@@ -241,9 +241,10 @@ export function takeBackOf(id, nowMs) {
 // What giving up `handle` now does, by a release or a rename, as one
 // sentence: during a live right the name goes to anyone after the
 // cooldown; otherwise it stays this identity's to take back until then.
-export function giveUpWords(handle, id, nowMs, coolMs, whenHere) {
+export function giveUpWords(value, id, nowMs, coolMs, whenHere) {
+  const handle = displayHandle(value);
   const tb = takeBackOf(id, nowMs);
-  if (tb) return tr`You can still take back ${tb.handle}, so ${handle} can't be taken back: anyone can claim it after ${coolWords(coolMs)}.`;
+  if (tb) return tr`You can still take back ${displayHandle(tb.handle)}, so ${handle} can't be taken back: anyone can claim it after ${coolWords(coolMs)}.`;
   return tr`Only your identity can take ${handle} back, until ${whenHere(sec(nowMs + coolMs))}. After that anyone can claim it.`;
 }
 
@@ -302,17 +303,18 @@ export function releaseForm(C, id) {
   const live = takeBackOf(id, now);
   const typed = String(R.confirm || "").trim().toLowerCase().replace(/^@/, "");
   const ok = typed === id.handle;
+  const name = displayHandle(id.handle);
   const fields = h("div.card.sendcard",
-    h("div.idtarget", h("span.label", tr("Releasing")), h("div.idfull", h("b", id.handle))),
-    h("div.idwarn", h("p.statehead", icon("alert", "g"), h("span", live ? tr`You can't take ${id.handle} back after this.` : tr`Only your identity can take it back, until ${X.whenHere(sec(until))}.`)),
-      live ? h("p.small", tr`You can still take back ${live.handle}, until ${X.whenHere(sec(live.until))}, and an identity can take back one name at a time.`) : null,
-      h("p.small", `${live ? tr`Anyone can claim it after ${coolWords(cooldownMs(S))}` : tr("After that anyone can claim it")}, and links to ${id.handle} will point at whoever does.`),
+    h("div.idtarget", h("span.label", tr("Releasing")), h("div.idfull", h("b", name))),
+    h("div.idwarn", h("p.statehead", icon("alert", "g"), h("span", live ? tr`You can't take ${name} back after this.` : tr`Only your identity can take it back, until ${X.whenHere(sec(until))}.`)),
+      live ? h("p.small", tr`You can still take back ${displayHandle(live.handle)}, until ${X.whenHere(sec(live.until))}, and an identity can take back one name at a time.`) : null,
+      h("p.small", `${live ? tr`Anyone can claim it after ${coolWords(cooldownMs(S))}` : tr("After that anyone can claim it")}, and links to ${name} will point at whoever does.`),
       h("p.small", tr("Your identity keeps its wallets, REP, NIC and TDH."))),
-    field(tr`Type ${id.handle} to confirm`, null, h("span", { class: `inp${busy ? " locked" : ""}` }, h("input.v", { type: "text", autocomplete: "off", autocapitalize: "off", spellcheck: "false", placeholder: id.handle, value: R.confirm || "", disabled: busy, "aria-label": tr`Type ${id.handle} to confirm`, oninput: (e) => { R.confirm = e.target.value; C.A.rerender(); } })),
-      typed && !ok ? note(["bad", tr`That isn't ${id.handle}.`]) : null));
+    field(tr`Type ${name} to confirm`, null, h("span", { class: `inp${busy ? " locked" : ""}` }, h("input.v", { type: "text", autocomplete: "off", autocapitalize: "off", spellcheck: "false", placeholder: name, dir: "ltr", value: R.confirm || "", disabled: busy, "aria-label": tr`Type ${name} to confirm`, oninput: (e) => { R.confirm = e.target.value; C.A.rerender(); } })),
+      typed && !ok ? note(["bad", tr`That isn't ${name}.`]) : null));
   return {
     fields, ready: ok, who, payer: { kind: "identity", account: p },
-    what: ok ? tr`${id.handle} leaves your identity. ${giveUpWords(id.handle, id, now, cooldownMs(S), X.whenHere)}` : null,
+    what: ok ? tr`${name} leaves your identity. ${giveUpWords(id.handle, id, now, cooldownMs(S), X.whenHere)}` : null,
     spec: () => ({ op: "HANDLE_RELEASE", principal: p, signer: acct, body: { expectedCurrent: id.handle } }),
     probe: () => ({ opType: "HANDLE_RELEASE", principal: p, signer: acct, body: { expectedCurrent: id.handle } }),
     check: () => X.checkCard([["expectedCurrent", id.handle, "the handle you release"]]),
@@ -330,12 +332,13 @@ export function handleBackForm(C, id) {
   if (!tb) return shutForm(C, tr("Your identity has no handle to take back now."), who);
   const p = lc(id.principalId);
   const body = { handle: tb.handle, expectedCurrent: id.handle || "" };
+  const name = displayHandle(id.handle);
   const fields = h("div.card.sendcard",
-    h("div.idtarget", h("span.label", tr("Taking back")), h("div.idfull", h("b", tb.handle))),
-    id.handle ? h("p.cap.m0", tr`Taking it back uses your one take-back, so you can't take ${id.handle} back: anyone can claim it after ${cool}.`) : null);
+    h("div.idtarget", h("span.label", tr("Taking back")), h("div.idfull", h("b", displayHandle(tb.handle)))),
+    id.handle ? h("p.cap.m0", tr`Taking it back uses your one take-back, so you can't take ${name} back: anyone can claim it after ${cool}.`) : null);
   return {
     fields, ready: true, who, payer: { kind: "identity", account: p },
-    what: id.handle ? tr`${id.handle} becomes ${tb.handle} again.` : tr`Your identity takes ${tb.handle} back.`,
+    what: id.handle ? tr`${name} becomes ${displayHandle(tb.handle)} again.` : tr`Your identity takes ${displayHandle(tb.handle)} back.`,
     spec: () => ({ op: "HANDLE_CLAIM", principal: p, signer: acct, body }),
     probe: () => ({ opType: "HANDLE_CLAIM", principal: p, signer: acct, body }),
     check: () => X.checkCard([["handle", tb.handle, "the handle you take back"], ["expectedCurrent", id.handle || "(empty)", id.handle ? "the handle now" : "no handle now"]]),
@@ -397,10 +400,10 @@ export function exitForm(C, id) {
     fr.node);
   return {
     fields, ready: inside && !last && !fr.pending, blocked: last, who, payer: { kind: "wallet", account: w },
-    what: inside ? [X.mono(w), ` leaves ${id.handle || "this identity"}.`] : null,
+    what: inside ? [X.mono(w), ` leaves ${displayHandle(id.handle) || "this identity"}.`] : null,
     spec: () => ({ op: "IDENTITY_EXIT", principal: null, signer: w, body: { from: lc(id.principalId) } }),
     probe: () => ({ opType: "IDENTITY_EXIT", principal: null, signer: w || acct, body: { from: lc(id.principalId) } }),
-    check: () => X.checkCard([["from", X.tail4(id.principalId), `${id.handle || "your identity"}, the identity it leaves`, true]]),
+    check: () => X.checkCard([["from", X.tail4(id.principalId), `${displayHandle(id.handle) || "your identity"}, the identity it leaves`, true]]),
   };
 }
 
@@ -435,7 +438,7 @@ export function managerForm(C, id) {
   const cname = coll ? (same(coll, X.ALL_COLLECTIONS) ? "any collection" : X.collectionName(coll)) : null;
   return {
     fields, ready, who, payer: { kind: "identity", account: p },
-    what: ready ? [X.mono(lc(to)), tr` can set and remove delegations for every wallet in ${id.handle || "this identity"}, in ${cname}, until ${daySecText(until.expiry)}. You can cancel it at any time.`] : null,
+    what: ready ? [X.mono(lc(to)), tr` can set and remove delegations for every wallet in ${displayHandle(id.handle) || "this identity"}, in ${cname}, until ${daySecText(until.expiry)}. You can cancel it at any time.`] : null,
     spec: () => ({ op: "DELEGATION_SET", principal: p, signer: acct, body: X.delegationBody(record()) }),
     probe: () => ({ opType: "DELEGATION_SET", principal: p, signer: acct, body: X.delegationBody({ collection: coll || X.ALL_COLLECTIONS, delegate: to && isAddress(to) ? to : "0x" + "11".repeat(20), useCase: MANAGER, token: null, expiry: until.expiry || sec(now) + 30 * DAY_S }) }),
     check: () => X.checkCard([["delegate", to ? X.tail4(to) : "…", "the manager", true], ["useCase", String(MANAGER), "a delegation manager"], ["collection", coll ? X.tail4(coll) : "…", cname, true], ["expiry", until.expiry != null ? String(until.expiry) : "…", until.expiry != null ? `${daySecText(until.expiry)}, 00:00 UTC` : null]]),
@@ -475,7 +478,7 @@ const managerWho = (C, ap) => {
 // Who sends a manager's or a delegate's change: the identity its wallet is
 // in, so its leftover can pay; else the wallet as itself.
 const senderOf = (id, X, w) => (X.inIdentity(id, w) ? lc(id.principalId) : null);
-const handleBy = (X) => (pid) => { const v = X.lookup({ kind: "id", key: lc(pid) }); return v && typeof v === "object" ? v.handle || null : null; };
+const handleBy = (X) => (pid) => { const v = X.lookup({ kind: "id", key: lc(pid) }); return v && typeof v === "object" ? displayHandle(v.handle) || null : null; };
 
 export function managedSetForm(C, id) {
   const { S, busy, field, note, X } = C;
@@ -617,7 +620,7 @@ export function extrasReads(S, get, api) {
 }
 // HANDLE_CLAIM's word on a handle with the identity extras (E7): a handle this
 // identity released is its own to take back until its cooldown ends.
-export const takeBackWords = (hd, until, whenHere) => tr`${hd} is yours to take back, until ${whenHere(sec(until))}.`;
+export const takeBackWords = (hd, until, whenHere) => tr`${displayHandle(hd)} is yours to take back, until ${whenHere(sec(until))}.`;
 
 // ---------------------------------------------------------------- Identity
 // A handle given up by a release or a rename, on top of Identity, with
@@ -625,7 +628,7 @@ export const takeBackWords = (hd, until, whenHere) => tr`${hd} is yours to take 
 export function releasedBanner(S, id, can, X) {
   const tb = takeBackOf(id, X.nodeNow(S));
   if (!tb) return null;
-  const words = tr`${tb.handle} is no longer your handle. Only your identity can take it back, until ${X.whenHere(sec(tb.until))}.`;
+  const words = tr`${displayHandle(tb.handle)} is no longer your handle. Only your identity can take it back, until ${X.whenHere(sec(tb.until))}.`;
   return h("div.card.you.idhold", { role: "status" }, icon("info", "g you"), h("div.grow", h("b", words)),
     can ? btn(tr("Take it back"), { href: HANDLE_BACK_PATH, cls: "btn-sm btn-primary" }) : null);
 }
@@ -767,7 +770,7 @@ export const EXTRAS_LABEL = { HANDLE_RELEASE: "Handle", IDENTITY_EXIT: "Wallet",
 export function extrasDescribe(spec, X) {
   const b = spec.body || {};
   switch (spec.op) {
-    case "HANDLE_RELEASE": return { op: spec.op, what: b.expectedCurrent };
+    case "HANDLE_RELEASE": return { op: spec.op, what: displayHandle(b.expectedCurrent) };
     case "IDENTITY_EXIT": return { op: spec.op, what: spec.signer, payer: "wallet" };
     case "DELEGATION_SET": return Number(b.useCase) === MANAGER ? { op: "MANAGER_SET", what: `${shortOf(b.delegate)}, ${X.collectionName(b.collection)}, until ${daySecText(b.expiry)}` } : null;
     case "DELEGATION_MANAGER_SET":

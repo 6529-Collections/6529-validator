@@ -1026,7 +1026,7 @@ impl Schedule {
     }
 
     /// Follow the ordinary schedule up to row 18, open the local draft
-    /// at 19, and carry its definition to the rehearsal switch at 20.
+    /// at 19, and carry its definition to the rehearsal switch.
     /// The release schedule and first-chain table never call this.
     #[cfg(any(test, feature = "test-clock"))]
     pub fn rule19_devnet(entries: Vec<Entry>, network_id: B32) -> Schedule {
@@ -1850,7 +1850,7 @@ pub fn rules_before_switch_at(r: &Rules, first_action_ms: u64) -> Rules {
         let mut values = crate::versions::entry_params(v).unwrap_or_default();
         if regular {
             held.define(crate::versions::definition(v).expect("an intervening row"));
-            if crate::actions::candidate(v) {
+            if crate::actions::candidate(v) && held.actions_since_ms == 0 {
                 assert_ne!(first_action_ms, 0, "give the first action midnight");
                 held.actions_since_ms = first_action_ms;
             }
@@ -2254,7 +2254,7 @@ mod tests {
         let first = Schedule::new([upto_switch.clone(), vec![switch(k, SWITCH)]].concat(), domain);
         assert!(!Schedule::new(upto19.clone(), [5; 32]).check().is_empty());
         assert_eq!(first.check(), Vec::<String>::new());
-        assert_eq!((V4, V5, SWITCH), (4, 5, 21));
+        assert_eq!((V4, V5, SWITCH), (4, 5, 22));
         let r = |k: u64| first.rules_at(k * day_slots).unwrap();
         let (r3, r4, r5, r6, r7) = (r(2), r(3), r(4), r(5), r(k));
         assert_eq!(*r3, Rules { version: 3, ..v1.clone() });
@@ -2268,7 +2268,9 @@ mod tests {
         assert_eq!((r4.tdh_apply_from_ms, r5.tdh_apply_from_ms, r7.tdh_apply_from_ms), (7_200_000, 0, 0));
         assert!(r6.native_membership() && r6.identities() && !r5.identities());
         assert_eq!((r7.version, r7.currency_asset, r7.min_tx_rule_version), (SWITCH, crate::ids::asset_6529(), SWITCH));
-        assert_eq!(r7.registered(), r(19).registered());
+        assert_eq!(r7.registered(), r(20).registered());
+        assert!(!r(19).level_handles());
+        assert!(r(20).level_handles());
         assert!(!r(18).registered().contains(&crate::params::AUDIT_REF_MAX));
         assert!(r(19).registered().contains(&crate::params::AUDIT_REF_MAX));
         assert!(r(18).joint_19() && r7.joint_19());
@@ -2836,7 +2838,7 @@ mod tests {
         let n = rows.len();
         let previous = rows.last().unwrap();
         assert_eq!(previous.rule_version, 18);
-        assert_eq!(FIRST_CHAIN.len(), 20);
+        assert_eq!(FIRST_CHAIN.len(), 21);
         assert!(!crate::versions::dormant(19));
         assert_ne!(crate::versions::definition(19), crate::versions::definition(18));
         assert_ne!(crate::versions::definition(20), crate::versions::definition(19));
@@ -2926,7 +2928,7 @@ mod tests {
         let r = Rules::rule19_preview([7; 32]);
         let last = 18;
         let public = versions::FIRST_CHAIN.len() as u32 + 1;
-        assert_eq!(public, 21);
+        assert_eq!(public, 22);
         assert_eq!(versions::definition(public), versions::definition(public - 1));
         assert_ne!(versions::definition(public), versions::definition(last + 1));
         assert_ne!(versions::definition(last + 1), versions::definition(last));

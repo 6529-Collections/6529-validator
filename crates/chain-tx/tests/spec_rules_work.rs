@@ -246,8 +246,8 @@ fn rule_version_5s_keys_and_entry() {
 }
 
 /// The vectors know rows 1 to 6 and put the first chain's switch at 7.
-/// The crate registers rows 7 through 19 before its switch at 20.
-const EXTRA_ROWS: [&str; 14] = [
+/// The crate registers rows 7 through 21 before its switch at 22.
+const EXTRA_ROWS: [&str; 15] = [
     "waves, groups and decisions",
     "handle claims limited by TDH",
     "shared accounts, passkeys and rules on any wallet",
@@ -262,6 +262,7 @@ const EXTRA_ROWS: [&str; 14] = [
     "the 6529 NFT content changes, the listed contracts, the outbox and the bridge, decision export and delivery jobs, the strict Escrow read, batch payments, messaging devices, 6529 Approvals v2, curation and private groups",
     "wallet delegates, public posts, champion listings, network proposals, allowances, hashlocks, asset settings, stored orders, indexed blobs, edition rights, locks and attestor sets",
     "Ethereum dates, storage, AI, NFT instruments and NETWORK instructions",
+    "Level for ordinary handles, test handles and a seven-day rename wait",
 ];
 
 /// The vectors put the switch immediately after their six known rows.
@@ -323,6 +324,7 @@ fn the_crates_rows_beyond_the_vectors() {
             &params::KEYS_ROW18_ADDED,
             &chain_tx::versions::JOINT_KEYS,
             &[0x021d, 0x0b6d, 0x1052, 0x1053, 0x1054, 0x1055, 0x1056, 0x1060, 0x1061, 0x1062, 0x1063, 0x1064, 0x1065],
+            &[0x0696],
         ]
         .concat()
     );

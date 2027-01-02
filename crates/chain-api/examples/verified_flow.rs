@@ -761,7 +761,8 @@ mod tests {
                 let rules = published(version);
                 assert!(!rules.private_full_19());
                 assert_eq!(rules.runs(code, 1), version >= 20);
-                assert_eq!(rules.accepts_op(code, 1), version == 20);
+                let open = matches!(version, 20 | 21);
+                assert_eq!(rules.accepts_op(code, 1), open);
                 assert!(chain_tx::envelope::admit(&bytes, &rules).is_err());
                 let mut node = Local::with_rules(rules);
                 // The example bidder pays for its own requests.
@@ -773,7 +774,7 @@ mod tests {
                 }
                 assert!(draft::precheck(&node.hub.views().unwrap(), &bytes).is_err());
                 let answer = routes::handle(&node.hub, &request, &limits);
-                if version == 20 {
+                if open {
                     assert_eq!(answer.status, 200, "operation {code:04x}");
                     review_auction(&node, &answer.json()["data"], step, &tx);
                 } else {
@@ -803,6 +804,7 @@ mod tests {
         chain_tx::header::encode_signatures(&[], &mut wire);
         let tx = chain_tx::envelope::SignedTx::decode_admitted(&wire, rules).unwrap();
         assert!(tx.signatures.is_empty());
+        assert_eq!(tx.header.rule_version, rules.version);
         assert!(tx.action_registry(rules).is_some());
         assert_eq!(made["txId"], h32(&tx.tx_id().unwrap()));
         assert_eq!((tx.op_type, tx.op_version), (source.op_type, source.op_version));

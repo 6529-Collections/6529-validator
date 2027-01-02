@@ -31,7 +31,7 @@ import { tr } from "./language.js";
 // computer keeps (memberapprove.js), by that wallet's rule for POLICY.
 
 import { h, icon, whenHere } from "./lib.js";
-import { POLICY_SET_PAIR, createVersion } from "./chain.js";
+import { displayHandle, POLICY_SET_PAIR, createVersion } from "./chain.js";
 import { figures, HEADER_BYTES, ENTRY_BYTES } from "./fit.js";
 import { ID_API, lc, same, short, listWords, newRules, aloneWords } from "./cosign.js";
 import { nodeNow } from "./send.js";
@@ -274,7 +274,7 @@ export function proposalForm(C, o) {
       : ident === "?" ? { ok: false, words: tr("This validator didn't say which identity this wallet is in. It asks again in a moment.") }
         : mine === undefined ? { ok: false, words: tr("Checking this wallet's open proposals…") }
           : mine === true ? { ok: false, words: OWN_OPEN }
-            : inIdentity ? { ok: true, words: tr`A member of this shared wallet, so it can propose new rules. It proposes as your identity${ident.handle ? ` @${ident.handle}` : ""}.` }
+            : inIdentity ? { ok: true, words: tr`A member of this shared wallet, so it can propose new rules. It proposes as your identity${ident.handle ? ` @${displayHandle(ident.handle)}` : ""}.` }
               : { ok: true, words: tr("A member of this shared wallet, so it can propose new rules. It pays the fee from its own balance.") };
   const body = o.body && exp ? createBody(id, exp, o.body) : null;
   // why the node's reading stops it before any wallet signs; the

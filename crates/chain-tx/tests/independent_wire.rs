@@ -137,10 +137,11 @@ fn schedule() -> Schedule {
     rows.push(Entry::new(chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION, delta, next_slot, next_time));
     let bytes = encode_schedule_file(&rows).unwrap();
     let carried = Schedule::new(decode_schedule_file(&bytes).unwrap(), NET);
-    let missing = (18..rows.len()).map(|i| {
-        // The next row also needs the storage cap, panel limit, five
-        // agreement times and six bridge settings missing from this file.
-        let count = if i == 18 { 46 } else { 46 + 2 + 5 + 6 };
+    // Rule 20 adds the storage cap, panel limit, five agreement times and
+    // six bridge settings. Rule 21 adds handleMinLevel. The switch keeps it.
+    let row20 = 46 + 2 + 5 + 6;
+    let missing = [46, row20, row20 + 1, row20 + 1].into_iter().enumerate().map(|(offset, count)| {
+        let i = 18 + offset;
         format!("entry {i}: {count} registered keys without a value")
     });
     assert_eq!(carried.check(), missing.collect::<Vec<_>>());

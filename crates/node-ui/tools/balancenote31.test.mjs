@@ -97,14 +97,14 @@ test("a plain line under the ledger: Fees paid counts transfer and payout fees, 
   const v = AC.accountPage(S0(awards()), null);
   const notes = all(v.main, "p.acshort");
   assert.equal(notes.length, 1);
-  assert.equal(textOf(notes[0]), AC.SHORT_NOTE);
-  assert.equal(AC.SHORT_NOTE, "Fees paid counts the fees of this wallet's transfers and its award payouts. A fee it paid for anything else, such as an identity change, leaves Earned and Released that much lower. A later update shows those fees on their own line.");
+  assert.equal(textOf(notes[0]), AC.shortNote());
+  assert.equal(AC.shortNote(), "“Fees paid” covers transfers and award payouts. Other fees reduce “Earned” and “Released”.");
   // in the ledger's card, after Send, which stays right under the sum
   const ledger = all(v.main, "dl.ledger")[0];
   const card = ledger.parentNode;
   assert.equal(notes[0].parentNode, card);
   assert.ok(card.children.indexOf(notes[0]) > card.children.indexOf(ledger) + 1, "after Send");
-  assert.doesNotMatch(AC.SHORT_NOTE, /\byou\b|\byour\b/i, "it names no one");
+  assert.doesNotMatch(AC.shortNote(), /\byou\b|\byour\b/i, "it names no one");
 });
 
 test("Each day: where a row's Still vesting is the node's own figure, a line says so", () => {

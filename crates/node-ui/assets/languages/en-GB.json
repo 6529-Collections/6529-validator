@@ -1,6 +1,6 @@
 {
   "locale": "en-GB",
-  "revision": "802f9d5f479f424175d3dee78465ea532ede758426be9348c87f3798d50942b5",
+  "revision": "709843a083b885ca0d7a567a48bf21ba6e4d978f4d641010d5c0a1dbdee57af2",
   "words": [
     "Help",
     "Settings",
@@ -7578,6 +7578,12 @@
     "Its password sits in a file beside it, so the validator starts by itself. Anyone who uses {0} could copy the key. Keep access to it private.",
     "Running the same key on two computers can make it sign two different results for one day. This can happen if you copy the validator's folder to another computer or someone who can use {0} copies the key.",
     "If you restore from Time Machine, keep the validator on the old computer off.",
-    "If you restore from File History or OneDrive, keep the validator on the old computer off."
+    "If you restore from File History or OneDrive, keep the validator on the old computer off.",
+    "Your validator can earn by voting without making a block.",
+    "The network’s daily award budget",
+    "To earn either share, a key must sign a TDH result for that day. The chain must record the signature before it applies the next day’s result.",
+    "Earliest settlement {0}",
+    "“{0}” covers transfers and award payouts. Other fees reduce “{1}” and “{2}”.",
+    "Your daily award is the sum of both shares. Missed votes and empty slots leave part of the budget unpaid."
   ]
 }

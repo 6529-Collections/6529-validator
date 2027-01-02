@@ -1,6 +1,6 @@
 {
   "locale": "az-Latn-AZ",
-  "revision": "802f9d5f479f424175d3dee78465ea532ede758426be9348c87f3798d50942b5",
+  "revision": "709843a083b885ca0d7a567a48bf21ba6e4d978f4d641010d5c0a1dbdee57af2",
   "words": [
     "Kömək",
     "Parametrlər",
@@ -7578,6 +7578,12 @@
     "Onun parolu yanında olan faylda yerləşir, buna görə validator özü işə düşür. {0} istifadə edən hər kəs açarı kopyalaya bilər. Ona girişi məxfi saxlayın.",
     "Eyni açarı iki kompüterdə işlətmək onun bir gün üçün iki fərqli nəticə imzalamasına səbəb ola bilər. Bu, validatorun qovluğunu başqa kompüterə kopyalasanız və ya {0} istifadə edə bilən kimsə açarı kopyalasa baş verə bilər.",
     "Time Machine-dən bərpa etsəniz, köhnə kompüterdəki validatoru söndürülmüş saxlayın.",
-    "File History və ya OneDrive-dan bərpa etsəniz, köhnə kompüterdəki validatoru söndürülmüş saxlayın."
+    "File History və ya OneDrive-dan bərpa etsəniz, köhnə kompüterdəki validatoru söndürülmüş saxlayın.",
+    "Validatorunuz blok yaratmadan da səs verməklə mükafat qazana bilər.",
+    "Şəbəkənin gündəlik mükafat büdcəsi",
+    "İki paydan hər hansı birini qazanmaq üçün açar həmin günün TDH nəticəsini imzalamalıdır. Zəncir növbəti günün nəticəsini tətbiq etməzdən əvvəl imzanı qeydə almalıdır.",
+    "Ən erkən hesablaşma vaxtı {0}",
+    "“{0}” köçürmə və mükafat ödənişlərinin haqlarını əhatə edir. Digər haqlar “{1}” və “{2}” məbləğlərini azaldır.",
+    "Gündəlik mükafatınız hər iki payın cəmidir. Buraxılmış səslər və boş slotlar səbəbindən büdcənin bir hissəsi ödənilmir."
   ]
 }

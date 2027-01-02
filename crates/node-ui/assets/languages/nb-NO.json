@@ -1,6 +1,6 @@
 {
   "locale": "nb-NO",
-  "revision": "802f9d5f479f424175d3dee78465ea532ede758426be9348c87f3798d50942b5",
+  "revision": "709843a083b885ca0d7a567a48bf21ba6e4d978f4d641010d5c0a1dbdee57af2",
   "words": [
     "Hjelp",
     "Innstillinger",
@@ -7578,6 +7578,12 @@
     "Passordet ligger i en fil ved siden av den, så validatoren starter av seg selv. Alle som bruker {0}, kan kopiere nøkkelen. Hold tilgangen til den privat.",
     "Å kjøre samme nøkkel på to datamaskiner kan føre til at den signerer to forskjellige resultater for én dag. Dette kan skje hvis du kopierer validatorens mappe til en annen datamaskin, eller noen som kan bruke {0}, kopierer nøkkelen.",
     "Hvis du gjenoppretter fra Time Machine, må du holde validatoren på den gamle datamaskinen avslått.",
-    "Hvis du gjenoppretter fra File History eller OneDrive, må du holde validatoren på den gamle datamaskinen avslått."
+    "Hvis du gjenoppretter fra File History eller OneDrive, må du holde validatoren på den gamle datamaskinen avslått.",
+    "Validatoren din kan tjene belønninger ved å stemme uten å lage en blokk.",
+    "Nettverkets daglige budsjett for belønninger",
+    "For å få en av de to andelene må nøkkelen signere et TDH-resultat for den dagen. Kjeden må registrere signaturen før den tar i bruk neste dags resultat.",
+    "Tidligste oppgjør {0}",
+    "«{0}» omfatter gebyrer for overføringer og utbetalinger av belønninger. Andre gebyrer reduserer beløpene under «{1}» og «{2}».",
+    "Din daglige belønning er summen av begge andelene. Ved manglende stemmer og tomme tidsluker blir en del av budsjettet ikke utbetalt."
   ]
 }

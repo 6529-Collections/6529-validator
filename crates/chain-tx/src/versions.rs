@@ -693,7 +693,7 @@ pub struct Version {
 /// The first chain's rule versions, rule version 1 first. The switch to
 /// $6529 is the next after the last (`rules::FIRST_CHAIN_SWITCH_RULE_VERSION`).
 /// A row once shipped never changes (the module's doc).
-pub const FIRST_CHAIN: [Version; 20] = [
+pub const FIRST_CHAIN: [Version; 21] = [
     Version {
         what: "entry 0, the genesis's",
         keys_added: &[],
@@ -825,7 +825,25 @@ pub const FIRST_CHAIN: [Version; 20] = [
         define: crate::actions::open,
         outbound: true, dormant: false,
     },
+    Version {
+        what: "Level for ordinary handles, test handles and a seven-day rename wait",
+        keys_added: &[crate::params::HANDLE_MIN_LEVEL],
+        entry: row21_params,
+        define: unchanged,
+        outbound: true, dormant: false,
+    },
 ];
+
+/// Retire both TDH limits. The released-name reservation (0x060A) stays in force.
+fn row21_params() -> Vec<Param> {
+    let [tdh, wait, season] = crate::params::KEYS_HANDLES;
+    vec![
+        (tdh, 0u64.to_be_bytes().to_vec()),
+        (wait, (7 * crate::rules::DAY_MS).to_be_bytes().to_vec()),
+        (season, 0u16.to_be_bytes().to_vec()),
+        (crate::params::HANDLE_MIN_LEVEL, 6u16.to_be_bytes().to_vec()),
+    ]
+}
 
 /// New keys at the first-chain action boundary, in schedule order.
 /// The two dates change existing parameters.
@@ -1550,15 +1568,15 @@ mod tests {
     fn the_dormant_rows_are_last() {
         let first = FIRST_CHAIN.iter().position(|r| r.dormant).unwrap_or(FIRST_CHAIN.len());
         assert!(FIRST_CHAIN[first..].iter().all(|r| r.dormant), "a row a release may schedule after a dormant one");
-        // The release carries every rule through 19. Any dormant rows
+        // The release carries every rule through 21. Any dormant rows
         // added for future rehearsals have to come after them.
-        assert!((1..=19).all(|v| !dormant(v)), "rules 1 through 19 must be schedulable");
+        assert!((1..=21).all(|v| !dormant(v)), "rules 1 through 21 must be schedulable");
         assert!(!dormant(0) && !dormant(crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION), "no row, the switch");
     }
 
     #[test]
     fn first_chain_opens_both_champion_key_operations_together() {
-        for version in 1..=20 {
+        for version in 1..=21 {
             let row = definition(version).unwrap();
             assert_eq!(row.champion_keys, version >= 19);
             for &code in &crate::champion_keys::OPS {
@@ -1571,13 +1589,14 @@ mod tests {
     #[test]
     fn the_switch_follows_the_last_row() {
         assert_eq!(FIRST_CHAIN_SWITCH_RULE_VERSION, FIRST_CHAIN.len() as u32 + 1);
-        assert_eq!(FIRST_CHAIN_SWITCH_RULE_VERSION, 21);
-        assert!(!dormant(19) && !dormant(20));
+        assert_eq!(FIRST_CHAIN_SWITCH_RULE_VERSION, 22);
+        assert!(!dormant(19) && !dormant(20) && !dormant(21));
         assert_ne!(definition(19), definition(18));
         assert_eq!(definition(19).unwrap().ops.len(), 213);
         assert_eq!(definition(20).unwrap().ops.len(), 308);
         assert!(definition(20).unwrap().ops.starts_with(&definition(19).unwrap().ops));
         assert_eq!(definition(21), definition(20));
+        assert_eq!(definition(22), definition(21));
         assert_eq!(entry_params(19), Some(crate::rules::Rules::joint_entry()));
         let entry = entry_params(20).unwrap();
         assert_eq!(entry.len(), 15);
@@ -1586,7 +1605,8 @@ mod tests {
         assert_eq!(&entry[3..8], crate::params::nft_agreement_entry());
         assert_eq!(&entry[8..14], crate::params::nft_bridge_entry());
         assert_eq!([entry[1].clone(), entry[14].clone()].as_slice(), crate::glamsterdam::horizon_params());
-        assert!(entry_params(21).is_none());
+        assert_eq!(entry_params(21), Some(row21_params()));
+        assert!(entry_params(22).is_none());
         let draft = Definition::of(&crate::rules::Rules::rule19_devnet([7; 32]));
         assert_ne!(&draft, definition(18).unwrap());
         assert_ne!(definition(18), definition(17), "row 18 opens the bridge, devices, approvals, more");

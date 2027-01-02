@@ -293,6 +293,8 @@ pub struct OwnDays {
     placed: std::sync::atomic::AtomicBool,
     /// API mode's token rows ([`OwnDays::keep_tokens`]): off on a validator.
     tokens: std::sync::atomic::AtomicBool,
+    details: Arc<Mutex<super::details::Cache>>,
+    profiles: std::sync::OnceLock<super::profiles::History>,
     /// The days worked out again ([`OwnDays::computed_again`]), each marked
     /// by `<day>.again` in [`AGAIN_DIR`]; and of those, the ones another
     /// validator's block has matched (`<day>.matched`), and the other
@@ -523,6 +525,8 @@ impl OwnDays {
             switch: Mutex::new(None),
             placed: std::sync::atomic::AtomicBool::new(false),
             tokens: std::sync::atomic::AtomicBool::new(false),
+            details: Arc::default(),
+            profiles: std::sync::OnceLock::new(),
             genesis_day,
             held: Mutex::new(BTreeMap::new()),
             damaged: Mutex::new(Vec::new()),
@@ -1412,7 +1416,7 @@ impl OwnDays {
             self.devnet.as_ref(),
         )
         .map_err(BridgeError::Derive)?;
-        self.put_tokens(day, &export);
+        self.put_tokens(day, &export, c);
         Ok(Some(own))
     }
 
@@ -1556,7 +1560,7 @@ impl OwnDays {
             self.devnet.as_ref(),
         )
         .map_err(BridgeError::Derive)?;
-        self.put_tokens(day, &export);
+        self.put_tokens(day, &export, c);
         Ok(own)
     }
 
@@ -1569,12 +1573,36 @@ impl OwnDays {
         self.tokens.store(true, Ordering::Release);
     }
 
+    /// Cutoff details of a locally computed day matching both applied roots.
+    pub fn details(&self, day: u32, wallet: &B32, token: &B32) -> Option<Arc<super::details::Details>> {
+        lock(&self.details)
+            .get(day, wallet, token)
+            .or_else(|| self.profiles(day)?.details.clone().filter(|d| d.matches(wallet, token)))
+    }
+
+    /// API mode enables this before the engine opens its finalized state.
+    pub fn keep_profiles(&self, dir: PathBuf) -> io::Result<()> {
+        self.profiles
+            .set(super::profiles::History::open(dir, self.details.clone())?)
+            .map_err(|_| io::Error::other("TDH profile index already open"))
+    }
+
+    pub fn profiles(&self, day: u32) -> Option<Arc<super::profiles::Snapshot>> {
+        self.profiles.get()?.get(day)
+    }
+
     /// Writes `export`'s token leaves for `day` when [`OwnDays::keep_tokens`]
     /// is on, keeping the newest [`KEEP_DAYS`] days of them. Not consensus:
     /// a write that fails leaves the day without token rows.
-    fn put_tokens(&self, day: u32, export: &commit::tdh::Export) {
+    fn put_tokens(&self, day: u32, export: &commit::tdh::Export, c: &ComputedInput<'_>) {
         if !self.tokens.load(Ordering::Acquire) {
             return;
+        }
+        if let Some(details) = super::details::Details::capture(c, export) {
+            lock(&self.details).put(day, details);
+            if let Some(history) = self.profiles.get() {
+                history.refresh();
+            }
         }
         let dir = self.dir.join(TOKENS_DIR);
         if fs::create_dir_all(&dir).is_err() {
@@ -1797,6 +1825,14 @@ impl OwnDays {
 }
 
 impl Daily for OwnDays {
+    fn profile_history(&self) -> Option<&super::profiles::History> {
+        self.profiles.get()
+    }
+
+    fn profile_details(&self, item: &TdhDailyApply) -> Option<Arc<super::details::Details>> {
+        self.details(item.cycle_day, &item.wallet_root, &item.token_root)
+    }
+
     fn facts(&self, day: u32) -> Option<DayFacts> {
         OwnDays::facts(self, day)
     }

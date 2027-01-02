@@ -10,7 +10,7 @@ import { h, icon, btn, howBox, nothingToDo, dayDate, here, localDate, nb, getJso
 import { discover, foundWallets, sessionLink, deviceLinks } from "./grant.js";
 import { BALANCE_TAB } from "./nav.js";
 import { chainSigning, selfJoin, joinsWhen, waitLine, startsAt, seatedAccount, chainSeat, authUnknown, seatLine, switchWords } from "./chainauth.js";
-import { units, amount, feeAmount, parseAmount, rawParts, isAddress, checksumOk, linearFallback, rulesV7, addressWord, MAX_TRANSFER_WORK } from "./chain.js";
+import { testHandleFormat, levelHandles, paymentAddress, lookupHandle, displayHandle, units, amount, feeAmount, parseAmount, rawParts, isAddress, checksumOk, linearFallback, rulesV7, addressWord, MAX_TRANSFER_WORK } from "./chain.js";
 import { coverFor, coverFields, coverLocalFields, coverFee, coverRefused, coverLine, coverMost, coverPayerProblem, coverSetAside, sponsorRule, SPONSOR_BOUND, OTHER_PAYER } from "./sponsorfee.js";
 import { normalizeSig, refusalWords, rememberChange } from "./identity.js";
 import { noteSent, spaceOfHeader, staleWhy, sentIn, nextNonce, reserveNumbers, reserveAt, freeNumbers, gapWords, unsentWait, waitNote } from "./pending.js";
@@ -228,8 +228,6 @@ function othersHold(S, A) {
   askIdentity(S, A);
   return sourceWallets(S).slice(1).some((w) => { const b = askBalance(S, A, w); return typeof b === "string" && /^\d+$/.test(b) && BigInt(b) > 0n; });
 }
-// A handle as Send reads it: an @ in front is fine; null for anything else.
-const handleOf = (t) => { const x = String(t || "").trim().replace(/^@/, "").toLowerCase(); return /^[a-z0-9_]{3,15}$/.test(x) ? x : null; };
 // Where a handle sends to, by the chain's rule for an identity's one
 // address (P61 1.14, "the primary address"): the delegate of its newest
 // unexpired Primary Address (997) delegation still bound to it, else its
@@ -237,7 +235,7 @@ const handleOf = (t) => { const x = String(t || "").trim().replace(/^@/, "").toL
 // (`primarySource`). The words say which wallet, and why when it has more.
 export function handleWords(hd, id) {
   const to = lc(id.primary), n = (id.wallets || []).length;
-  const base = ["Goes to ", mono(to), `, @${hd}'s ${n > 1 ? "primary " : ""}wallet.`];
+  const base = ["Goes to ", mono(to), `, @${displayHandle(hd)}'s ${n > 1 ? "primary " : ""}wallet.`];
   if (n < 2) return base;
   return [...base, id.primarySource === "delegation"
     ? tr` It has ${n} wallets, and its Primary Address delegation names this one.`
@@ -483,14 +481,14 @@ export function sendModel(S) {
   const from = sourceOf(S), alt = from !== lc(a.account);
   let to = String(G.to || "").trim();
   // rule version 7: a handle goes to the address the chain names for it
-  const hd = v7 && to && !/^0x/i.test(to) ? handleOf(to) : null;
+  const hd = v7 && to && !/^0x/i.test(to) ? lookupHandle(to, levelHandles(c)) : null;
   let via = null, viaNote = null;
   if (hd) {
-    const t = seen(S, `h:${hd}`);
+    const t = seen(S, `h:${hd}`), primary = paymentAddress(hd, t);
     if (t === undefined) viaNote = ["dim", "Checking…"];
-    else if (t === false) viaNote = ["bad", `No identity has the handle ${hd}.`];
-    else if (t === "?" || !t || !isAddress(String(t.primary))) viaNote = ["dim", "This validator didn't say where that handle goes. Try again in a moment."];
-    else { via = { handle: hd, identity: t }; to = lc(t.primary); }
+    else if (t === false) viaNote = ["bad", tr`No identity has the handle ${displayHandle(hd)}.`];
+    else if (!primary) viaNote = ["dim", "This validator didn't say where that handle goes. Try again in a moment."];
+    else { via = { handle: hd, identity: t }; to = primary; }
   }
   const info = G.addr[to.toLowerCase()];
   // the source's balance: this validator's from Awards, another wallet's asked
@@ -521,6 +519,7 @@ export function sendModel(S) {
     // for what the node says it is (records.js intoWords); before it, the
     // address note
     if (v7 && !isAddress(to) && /^0x[0-9a-fA-F]{64}$/.test(to)) m.toNote = ["bad", intoWords(to, { name: () => kindName(seen(S, `k:${lc(to)}`)) })];
+    else if (!isAddress(to) && levelHandles(c) && /^@?t-/i.test(to)) m.toNote = ["bad", testHandleFormat()];
     else if (!isAddress(to)) m.toNote = ["bad", v7 && !/^0x/i.test(to) ? "An address is 0x and 40 characters, digits and a to f. A handle is 3 to 15 letters, digits or underscores." : "An address is 0x and 40 characters, digits and a to f."];
     else if (!checksumOk(to)) m.toNote = ["bad", "One letter's case is wrong. Check the address where you copied it."];
     else if (/^0x0{40}$/.test(to)) m.toNote = ["bad", "That's the zero address. Nothing sent there can be spent."];
@@ -567,7 +566,7 @@ function form(S, A, cur) {
   if (v7) {
     sourceOf(S, A);
     for (const w of sourceWallets(S).slice(1)) askBalance(S, A, w);
-    const hd = G.to && !/^0x/i.test(String(G.to).trim()) ? handleOf(G.to) : null;
+    const hd = G.to && !/^0x/i.test(String(G.to).trim()) ? lookupHandle(G.to, levelHandles(S.chain)) : null;
     if (hd) askHandle(S, A, hd);
     const typed = String(G.to || "").trim();
     if (/^0x[0-9a-fA-F]{64}$/.test(typed)) askKind(S, A, typed);
@@ -595,7 +594,7 @@ function form(S, A, cur) {
   // While the wallet is open the fields are locked: what is signed is the
   // checked draft, and the card shows that draft (chain.js).
   const fields = h("div.card.sendcard", pick,
-    h("label.fld", { for: "sendto" }, h("span.fl", h("span.flname", "To", busy ? icon("lock", "g lockmark") : null)), h("span", { class: `inp addr${busy ? " locked" : ""}` }, h("textarea#sendto.v.mono", { rows: "1", inputmode: "text", autocomplete: "off", autocapitalize: "off", spellcheck: "false", placeholder: v7 ? tr("0x… or a handle") : "0x…", disabled: busy, oninput: (e) => { G.to = e.target.value.replace(/\s+/g, ""); A.rerender(); } }, G.to)), note(m.toNote),
+    h("label.fld", { for: "sendto" }, h("span.fl", h("span.flname", "To", busy ? icon("lock", "g lockmark") : null)), h("span", { class: `inp addr${busy ? " locked" : ""}` }, h("textarea#sendto.v.mono", { rows: "1", inputmode: "text", autocomplete: "off", autocapitalize: "off", spellcheck: "false", placeholder: v7 ? tr("0x… or a handle") : "0x…", disabled: busy, oninput: (e) => { G.to = e.target.value.includes("-") ? e.target.value.trim() : e.target.value.replace(/\s+/g, ""); A.rerender(); } }, G.to)), note(m.toNote),
       m.toLower ? h("div.fnote.dim", icon("info", "g"), h("span", tr("Your wallet shows it in lowercase: "), h("span.mono", m.toLower))) : null),
     h("label.fld", { for: "sendamount" }, h("span.fl", h("span.flname", tr("Amount"), busy ? icon("lock", "g lockmark") : null), h("span", m.spend != null ? tr`In this wallet ${amount(m.spend.toString())}` : tr("In this wallet…"))),
       h("span", { class: `inp${busy ? " locked" : ""}` }, h("input#sendamount.v.big", { type: "text", inputmode: "decimal", autocomplete: "off", placeholder: "0", value: G.amt, disabled: busy, oninput: (e) => { G.amt = e.target.value; A.rerender(); } }), h("span.unit", cur),

@@ -632,6 +632,77 @@ Object.defineProperty(globalThis, "navigator", { value: { userAgent: "Mozilla/5.
 const AA = { rerender() {}, go() {}, flash() {} };
 const page = (S) => textOf(WL.walletPage(S, AA).main);
 
+test("a wallet open across activation discards the old handle rules even if they arrive last", async (t) => {
+  const before = { minTdh: "1000", seasonDays: 30, claimWaitDays: 30, shortNamesOpen: false, minLength: 5 };
+  const after = { minTdh: null, seasonDays: 0, claimWaitDays: 7, shortNamesOpen: false, minLength: 5,
+    minLevel: 6, testPrefix: "t-", testDisplayPrefix: "T-", testMinSuffix: 8, testMaxSuffix: 13 };
+  const fetchBefore = globalThis.fetch, reads = [];
+  t.after(() => { globalThis.fetch = fetchBefore; });
+  globalThis.fetch = (path) => {
+    assert.equal(path, API.HANDLE_RULES);
+    return new Promise((resolve) => reads.push((data) => resolve({ ok: true, status: 200, json: async () => ({ data }) })));
+  };
+  const S = { path: "/wallet", chain: { rule_version: 20 }, session: { wallets: { wallets: [memOf({ handle: null })] } } };
+  WL.resetWallet(S);
+  WL.walletPage(S, AA);
+  S.wl.reads[A0] = readOf();
+  assert.doesNotMatch(page(S), /Level 6|8–13/);
+  S.chain.rule_version = 21;
+  page(S);
+  assert.equal(reads.length, 2);
+  reads[1](after);
+  await new Promise((r) => setImmediate(r));
+  assert.match(page(S), /T-.*8–13.*Level 6.*7 days/);
+  reads[0](before);
+  await new Promise((r) => setImmediate(r));
+  assert.match(page(S), /T-.*8–13.*Level 6.*7 days/);
+  assert.doesNotMatch(page(S), /30 daily|eligible TDH/);
+  assert.equal(reads.length, 2);
+});
+
+test("Pay reviews the resolved test handle and its primary address before any approval", async (t) => {
+  const handle = "t-test_123", to = AT + "T-test_123";
+  const recipient = { handle, primary: R0, wallets: [B0, R0] };
+  const seen = [];
+  const fetchBefore = globalThis.fetch;
+  t.after(() => { globalThis.fetch = fetchBefore; });
+  globalThis.fetch = async (path) => {
+    seen.push(path);
+    return { status: 200, ok: true, json: async () => ({ data: recipient }) };
+  };
+  const review = async (rule_version, recipients = [], edit = false, typed = to) => {
+    const S = { path: "/wallet/pay", chain: { rule_version }, session: { wallets: { wallets: [memOf({ signers: [], recipients })] } } };
+    WL.resetWallet(S);
+    WL.walletPage(S, AA);
+    S.wl.reads[A0] = readOf();
+    S.wl.flow.pay = { to: typed, amt: "1" };
+    const v = WL.walletPage(S, AA);
+    all(v.main, "button").find((b) => textOf(b) === "Review").click();
+    if (edit) S.wl.flow.pay.to = B0;
+    await new Promise((r) => setImmediate(r));
+    return S;
+  };
+  assert.ok(!(await review(20)).wl.flow.pay.review);
+  assert.deepEqual(seen, []);
+  const S = await review(21);
+  assert.equal(S.wl.flow.pay.review.to, R0);
+  assert.ok(page(S).includes(to));
+  assert.ok(page(S).includes(Wd.groupedCase(R0)));
+  assert.ok(!(await review(21, [{ name: to, address: B0 }])).wl.flow.pay.review);
+  assert.ok(!(await review(21, [], true)).wl.flow.pay.review);
+  recipient.handle = "test_123";
+  assert.ok(!(await review(21)).wl.flow.pay.review);
+  assert.equal(seen.length, 3);
+  assert.ok(seen.every((path) => path.endsWith("/identities/by-handle/" + handle + "?at=head")));
+  recipient.handle = handle;
+  for (const typed of ["test_123", AT + "test_123"]) {
+    assert.ok(!(await review(21, [], false, typed)).wl.flow.pay.review);
+    assert.ok(seen.at(-1).endsWith("/identities/by-handle/test_123?at=head"));
+  }
+  delete recipient.handle;
+  assert.equal((await review(21, [], false, "test_123")).wl.flow.pay.review.to, B0);
+});
+
 test("the wallet page with no wallet: the sign-up's first screen", () => {
   const S = { path: "/wallet", chain: { currency: { asset_id: "0x" + "0".repeat(64) } }, session: {} };
   const t = page(S);

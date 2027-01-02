@@ -1,3 +1,4 @@
+import { isHandle, displayHandle } from "./chain.js";
 import { tr } from "./language.js";
 // Fees that just work (P61 "Fee sponsors", fee mode 1). When a live
 // sponsorship covers this operation for the connected wallet, a screen
@@ -75,7 +76,7 @@ export function coversOf(body) {
 const coverRead = (S, A, wallet) => asked(S, A, `for:${lc(wallet)}`, `${ID_API}/sponsors/for/${lc(wallet)}?at=head`,
   (r) => (r.status === 404 ? null : r.status === 200 ? coversOf(r.body) : "?"), 30000);
 const handleOf = (S, A, a) => asked(S, A, `who:${lc(a)}`, `${ID_API}/identities/by-wallet/${lc(a)}?at=head`,
-  (r) => { const d = r.status === 200 && r.body ? r.body.data : null; return d && typeof d.handle === "string" && /^[a-z0-9_]{3,15}$/i.test(d.handle) ? d.handle : null; }, 300000);
+  (r) => { const d = r.status === 200 && r.body ? r.body.data : null; return d && typeof d.handle === "string" && isHandle(d.handle.toLowerCase()) ? displayHandle(d.handle) : null; }, 300000);
 
 // ---------------------------------------------------------------- the choice
 // The best allowance of `list` for operation `code`, signed by the wallet

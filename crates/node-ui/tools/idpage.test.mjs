@@ -724,7 +724,7 @@ test("the page's tabs are its own parts, never a second list of the app's tabs (
 test("a sign-up in progress is the node's: saved from the browser it shows in the app's window, and the reverse", async () => {
   const API = await import("../assets/wallet-api.js");
   const PEND = "0x7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e";
-  const started = Date.UTC(2026, 11, 6, 15, 0, 0);
+  const started = new Date(2026, 11, 6, 15).getTime(); // Wallet notices show the local date.
   const node = { wallets: null };
   const was = globalThis.fetch;
   // the node: POST /api/v1/ui keeps the record and answers it back
@@ -758,7 +758,7 @@ test("a sign-up in progress is the node's: saved from the browser it shows in th
 
 test("Finish the wallet only where this browser holds the wallet's passkey", () => {
   const PEND = "0x7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e";
-  const started = Date.UTC(2026, 11, 6, 15, 0, 0);
+  const started = new Date(2026, 11, 6, 15).getTime();
   const notice = (S) => all(all(view(S).main, "section#idp-needs")[0], "li").filter((li) => li.getAttribute("data-need") === `signup:${PEND}`);
   try {
     // this browser made it: its passkey is here

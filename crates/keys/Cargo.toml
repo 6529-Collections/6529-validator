@@ -1,6 +1,6 @@
 [package]
 name = "keys"
-version = "0.31.21"
+version = "0.31.22"
 description = "Validator v1 keys: BLS12-381 validator keys, possession proofs, keyId, the vote and report digests, the EIP-712 grant with secp256k1 recovery, EIP-2335 keystores, the per-key signer state and the chain signer records (P61 §8.6)"
 edition.workspace = true
 # std::fs::File::lock (flock, LockFileEx) for the signer state, stable since

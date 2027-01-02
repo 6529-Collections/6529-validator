@@ -171,6 +171,48 @@ export const ruleKnown = (c) => !!c && c.rule_version != null && c.rule_version 
 // says the identity may (GET identities/{p} handleClaim). Told the same way.
 export const rulesV8 = (c) => Number(c && c.rule_version) >= 8;
 
+// Rule 21. Keep the full prefix in every lookup and in signed fields.
+// Only a display label changes case. Never apply these to arbitrary text.
+export const levelHandles = (c) => ruleKnown(c) && Number(c.rule_version) >= 21;
+export const isTestHandle = (value) => typeof value === "string" && /^t-[a-z0-9_]{8,13}$/.test(value);
+export const displayHandle = (value) => isTestHandle(value) ? "T-" + value.slice(2) : value;
+export const isHandle = (value, tests = true) =>
+  typeof value === "string" && (/^[a-z0-9_]{3,15}$/.test(value) || (tests && isTestHandle(value)));
+
+// A lookup accepts a leading @ and either case, unlike a claim. Check
+// ASCII first so Unicode case folding cannot turn a different name into one.
+export function lookupHandle(text, tests = true) {
+  const name = String(text || "").trim().replace(/^@/, "");
+  if (!/^[A-Za-z0-9_-]+$/.test(name)) return null;
+  const key = name.toLowerCase();
+  return isHandle(key, tests) ? key : null;
+}
+
+// Compare the whole name in either direction. Direct identity lookups
+// have no name to check. Older replies can omit a regular handle.
+export function matchesHandle(key, id) {
+  if (!isHandle(key)) return true;
+  return id?.handle == null ? !isTestHandle(key) : id.handle === key;
+}
+
+// A test handle pays the primary address from this identity. Its wallet
+// list is not ranked and the first entry need not be the primary.
+export function paymentAddress(key, id) {
+  if (!isAddress(id?.primary) || !matchesHandle(key, id)) return null;
+  const address = id.primary.toLowerCase();
+  if (isTestHandle(key) && (/^0x0{40}$/.test(address) || !Array.isArray(id.wallets) ||
+      !id.wallets.some((w) => isAddress(w) && w.toLowerCase() === address))) return null;
+  return address;
+}
+
+// The node supplies the same limits on handle-rules and handleClaim.
+export const testHandleFormat = (rules = {}) => `T- + ${rules.testMinSuffix ?? 8}–${rules.testMaxSuffix ?? 13} (a–z, 0–9, _)`;
+export const handleWait = (days) => `${tr("Change your handle")} · ${tr`a wait of ${tr`${days} days`}`}`;
+export function handleOptions(rules) {
+  const min = rules.shortNamesOpen === false ? 5 : 3;
+  return `${tr`Level ${0}`}+ · ${testHandleFormat(rules)}. ${tr`Level ${rules.minLevel}`}+ (REP + TDH) · ${min}–15 (a–z, 0–9, _).`;
+}
+
 // keccak256, for EIP-55 below: a browser has none built in, and the page
 // fetches nothing. 64-bit lanes as BigInt; an address is one block.
 const RC = [0x1n, 0x8082n, 0x800000000000808an, 0x8000000080008000n, 0x808bn, 0x80000001n, 0x8000000080008081n, 0x8000000000008009n, 0x8an, 0x88n, 0x80008009n, 0x8000000an, 0x8000808bn, 0x800000000000008bn, 0x8000000000008089n, 0x8000000000008003n, 0x8000000000008002n, 0x8000000000000080n, 0x800an, 0x800000008000000an, 0x8000000080008081n, 0x8000000000008080n, 0x80000001n, 0x8000000080008008n];

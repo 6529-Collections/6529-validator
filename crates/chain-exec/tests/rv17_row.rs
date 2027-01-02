@@ -181,7 +181,7 @@ fn row17() -> Rules {
 /// its entry sets holdWindowFactor 10, holdDelayMs two days, holdLifeMs
 /// seven days and walletCosignFromRuleVersion 17, and the rule set has no
 /// fault. Rule version 16's opens none of the three. Row 18 follows it,
-/// and the unscheduled switch at rule version 21 keeps row 20's definition.
+/// and the unscheduled switch at rule version 22 keeps row 21's definition.
 #[test]
 fn row_17_composes_its_three_families() {
     let r = row17();
@@ -194,11 +194,13 @@ fn row_17_composes_its_three_families() {
     assert_eq!(r.faults(), Vec::<String>::new());
     let r16 = composed(16);
     assert!(!r16.payments_held() && !r16.champions() && !r16.wallet_cosign_open());
-    assert_eq!(FIRST_CHAIN_SWITCH_RULE_VERSION, 21);
-    let last = versions::definition(20).expect("the last row");
+    assert_eq!(FIRST_CHAIN_SWITCH_RULE_VERSION, 22);
+    let last = versions::definition(21).expect("the last row");
+    assert_eq!(versions::definition(20), Some(last));
     assert_ne!(Some(last), versions::definition(19));
     assert_eq!(versions::definition(FIRST_CHAIN_SWITCH_RULE_VERSION), Some(last));
     assert!(versions::allows_outbound(20));
+    assert!(versions::allows_outbound(21));
     assert!(!versions::allows_outbound(FIRST_CHAIN_SWITCH_RULE_VERSION));
     const { assert!(!versions::SWITCH_SCHEDULABLE) };
 }

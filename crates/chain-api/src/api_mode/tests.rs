@@ -60,6 +60,7 @@ mod proposal_actions;
 mod ptdh_classes;
 mod session_keys;
 mod sponsored;
+mod tdh_profiles;
 mod tx_status;
 mod txs;
 mod validator_days;
@@ -4934,4 +4935,56 @@ fn a_draft_reads_the_approvals_gate() {
     assert_eq!(check(&Rules { approvals_contract: APPROVALS_CONTRACT, ..r18 }), Ok(()));
     let message = "rule version 17 doesn't run operation 0x0128 version 1".to_string();
     assert_eq!(check(&row(17)), Err((422, "not_admitted", message)));
+}
+
+#[test]
+fn tdh_details_require_scope_and_keep_cutoff_groups_separate() {
+    let hub = hub("details");
+    let s = state();
+    let applied: TdhDay = typed::get(&s, &keys::tdh_day(TDH_DAY)).unwrap();
+    hub.set_views(views_of(&s, None));
+    let path = format!("/v1/tdh/days/3/details/{}", h(&wallet(1)));
+    let single = format!("{path}?scope=wallet");
+    let group = format!("{path}?scope=cluster");
+    assert_eq!(get(&hub, &path).status, 400);
+    assert_eq!(get(&hub, &format!("{path}?scope=profile")).status, 400);
+    assert_eq!(get(&hub, &single).status, 404);
+    let held = Arc::new(chain_node::engine::daily::details::fixture_with_roots(
+        wallet(1),
+        wallet(2),
+        [0x11; 32],
+        applied.wallet_root,
+        applied.token_root,
+    ));
+    hub.set_details(Arc::new(move |day, w, t| {
+        (day == TDH_DAY && *w == applied.wallet_root && *t == applied.token_root).then(|| held.clone())
+    }));
+    let wallet_data = ok(&hub, &single)["data"].clone();
+    assert_eq!(wallet_data["figures"]["tdh"], "1000");
+    assert_eq!(wallet_data["figures"]["wallets"], json!([h(&wallet(1))]));
+    let profile = ok(&hub, &format!("/v1/identities/{}/tdh?breakdown=true", h32(&pid(1))));
+    let part = &profile["data"]["breakdown"]["parts"][0];
+    assert_eq!(part["kind"], "whole");
+    assert_eq!(part["creditedTdh"], "3000");
+    assert_eq!(part["figures"]["tdh"], "3000");
+    assert_eq!(part["figures"]["rateE4"], "24600");
+    let page = ok(&hub, &format!("{group}&limit=1"));
+    assert_eq!(page, ok(&hub, &format!("{group}&limit=0")));
+    assert_eq!(ok(&hub, &group), ok(&hub, &format!("{group}&limit=101")));
+    let d = &page["data"];
+    assert_eq!(d["scope"], "cluster");
+    assert_eq!(d["figures"]["wallets"], json!([h(&wallet(1)), h(&wallet(2))]));
+    assert_eq!(d["figures"]["tdh"], "3000");
+    assert_eq!(d["figures"]["rateE4"], "24600");
+    assert_eq!(d["figures"]["boost"]["multiplierCents"], "100");
+    assert_eq!(d["rows"][0]["rateE4"], "12300");
+    assert_eq!(d["rows"][0]["tokenId"], "1");
+    assert_eq!(page["next"], "1");
+    let last = ok(&hub, &format!("{group}&after=1"));
+    assert_eq!(last["data"]["rows"][0]["tokenId"], "2");
+    assert_eq!(last["next"], J::Null);
+    assert_eq!(get(&hub, &format!("{group}&after=3")).status, 400);
+    assert_eq!(get(&hub, &format!("{group}&after=-1")).status, 400);
+    assert_eq!(get(&hub, &group.replace("/3/", "/2/")).status, 404);
+    assert_eq!(get(&hub, &group.replace(&h(&wallet(1)), &h(&wallet(7)))).status, 404);
 }

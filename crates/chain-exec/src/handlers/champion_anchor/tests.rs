@@ -122,7 +122,7 @@ fn capture_only_the_first_root_in_the_two_slots() {
     assert!(post(&mut base, &earlier, 2, 120_000, batch()).is_err());
     for v in 19..=chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION {
         let p = params(v);
-        assert_eq!(p.rules.accepts_op(0x1015, 1), v == 20);
+        assert_eq!(p.rules.accepts_op(0x1015, 1), matches!(v, 20 | 21));
         assert!(p.rules.accepts_op(wire::CODE, 1));
         let close = 120_000 + 2 * u64::from(p.rules.slot_ms);
         let mut s = State::new();

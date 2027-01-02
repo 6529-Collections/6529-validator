@@ -1,6 +1,6 @@
 {
   "locale": "zu-ZA",
-  "revision": "802f9d5f479f424175d3dee78465ea532ede758426be9348c87f3798d50942b5",
+  "revision": "709843a083b885ca0d7a567a48bf21ba6e4d978f4d641010d5c0a1dbdee57af2",
   "words": [
     "Usizo",
     "Izilungiselelo",
@@ -7578,6 +7578,12 @@
     "Iphasiwedi yayo isefayelini eliseduze kwayo, ngakho i-validator iziqalisa yona. Noma ubani osebenzisa i-{0} angakopisha ukhiye. Gcina ukufinyelela kuyo kuyimfihlo.",
     "Ukusebenzisa ukhiye ofanayo kumakhompyutha amabili kungayenza isayine imiphumela emibili ehlukene ngosuku olulodwa. Lokhu kungenzeka uma ukopisha ifolda ye-validator kwenye ikhompyutha noma othile ongasebenzisa i-{0} ekopisha ukhiye.",
     "Uma ubuyisela kusuka ku-Time Machine, gcina i-validator kukhompyutha endala ivaliwe.",
-    "Uma ubuyisela kusuka ku-File History noma ku-OneDrive, gcina i-validator kukhompyutha endala ivaliwe."
+    "Uma ubuyisela kusuka ku-File History noma ku-OneDrive, gcina i-validator kukhompyutha endala ivaliwe.",
+    "Isiqinisekisi sakho singathola imiklomelo ngokuvota ngaphandle kokwakha ibhulokhi.",
+    "Isabelomali sansuku zonke semiklomelo yenethiwekhi",
+    "Ukuze uthole noma iyiphi ingxenye kulezi ezimbili, ukhiye kufanele usayine umphumela we-TDH walolo suku. Uchungechunge kufanele luqophe isiginesha ngaphambi kokusebenzisa umphumela wosuku olulandelayo.",
+    "Isikhathi sokuqala esingaba khona sokukhokhelana {0}",
+    "U-“{0}” uhlanganisa izindleko zokudlulisa nokukhokha imiklomelo. Ezinye izindleko zinciphisa amanani aku-“{1}” naku-“{2}”.",
+    "Umklomelo wakho wosuku uyisamba sazo zombili izingxenye. Uma kugejwa amavoti noma kusala izikhala ezingenamabhulokhi, enye ingxenye yesabelomali ayikhokhwa."
   ]
 }

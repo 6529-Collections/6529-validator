@@ -162,11 +162,8 @@ fn rule_version_5_after_rc24s_schedule() {
     let held = encode_schedule_file(&[entries.clone(), vec![p5.clone()]].concat()).unwrap();
     assert!(check_cut(&held, Some(&bytes), &entries[0], nid).contains(&placeholder_fault(4)));
     assert!(node_schedule(&[entries.clone(), vec![p5]].concat(), &[], &entries[0], nid).is_err());
-    // The switch isn't rule version 5 any more: rows 6 (1.14), 7 (1.15),
-    // 8 (the handle limits), 9 (1.9, 1.29), the pTDH row (P65) and rule
-    // versions 11's to 18's rows follow rule version 5's entry, and the
-    // switch after the dormant row, at 20, which no release builds yet.
-    assert_eq!(FIRST_CHAIN_SWITCH_RULE_VERSION, 21);
+    // Rows 6 through 21 all precede the unscheduled currency switch.
+    assert_eq!(FIRST_CHAIN_SWITCH_RULE_VERSION, 22);
     let e6 = rule_entry(&s, 6, Some(RV5_DAY + 1)).unwrap();
     let s6 = Schedule::new([with.clone(), vec![e6]].concat(), nid);
     let e7 = rule_entry(&s6, 7, Some(RV5_DAY + 2)).unwrap();

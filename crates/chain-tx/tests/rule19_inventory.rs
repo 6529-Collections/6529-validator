@@ -198,7 +198,8 @@ fn all_original_ids_have_only_the_declared_forms() {
                     2 => matches!(code, 0x1412 | 0x142c | 0x1431 | 0x1432 | 0x1437 | 0x1446 | 0x1452 | 0x1454),
                     _ => false,
                 };
-                let registered = (r.version >= 19 && forms.contains(&version)) || (r.version == 20 && added);
+                let registered =
+                    (r.version >= 19 && forms.contains(&version)) || (matches!(r.version, 20 | 21) && added);
                 let unavailable = registered && matches!(code, 0x1435 | 0x1436);
                 let direct = registered && !unavailable;
                 let error = probe(r, code, version, direct);
@@ -214,10 +215,10 @@ fn all_original_ids_have_only_the_declared_forms() {
             }
         }
     });
-    // Every joint row retains the 84 earlier forms. Row 20 also adds 41
-    // initial versions and eight second versions among the original numbers.
+    // Rows 20 and 21 each add 41 initial versions and eight second versions
+    // to the 84 earlier forms. Two of the additions stay unavailable.
     let versions = chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION as usize;
-    let allowed_all = 84 * (versions - 18) + 49 - 2;
+    let allowed_all = 84 * (versions - 18) + 2 * (49 - 2);
     assert_eq!((allowed, denied), (allowed_all, 5 * COHORT.len() * versions - allowed_all));
 }
 
@@ -239,7 +240,7 @@ fn the_carried_schedule_opens_only_the_selected_forms() {
             assert!(versions::dormant(19));
             assert_eq!(carried.as_slice(), prior.as_slice());
         }
-        19 | 20 => {
+        19..=21 => {
             assert!(!versions::dormant(19));
             let published = encode_schedule_file(&rows[..19]).unwrap();
             assert_eq!(format!("{:x}", Sha256::digest(&published)), DATED);
@@ -247,6 +248,10 @@ fn the_carried_schedule_opens_only_the_selected_forms() {
             if let Some(next) = rows.get(19) {
                 assert_eq!(next.rule_version, 20);
                 assert_eq!(Some(next.params.clone()), versions::entry_params(20));
+                if let Some(handles) = rows.get(20) {
+                    assert_eq!(handles.rule_version, 21);
+                    assert_eq!(Some(handles.params.clone()), versions::entry_params(21));
+                }
             } else {
                 assert_eq!(carried.as_slice(), published.as_slice());
             }
@@ -262,11 +267,16 @@ fn the_carried_schedule_opens_only_the_selected_forms() {
     each(|r| {
         if r.version >= 19 {
             assert_eq!(r.ops.len(), if r.version == 19 { 213 } else { 308 });
-            assert_eq!(r.keys_in_force().len(), if r.version == 19 { 297 } else { 310 });
+            let keys = match r.version {
+                19 => 297,
+                20 => 310,
+                _ => 311,
+            };
+            assert_eq!(r.keys_in_force().len(), keys);
             assert!(r.accepts_op(0x1415, 1));
         }
         probe(r, 0x1415, 2, r.version >= 19);
-        probe(r, 0x1415, 3, r.version == 20);
+        probe(r, 0x1415, 3, matches!(r.version, 20 | 21));
         for form in 1..=3 {
             probe(r, 0x0702, form, r.version >= 19 && form == 1);
             for code in [0x1033, 0x1111] {
@@ -290,18 +300,18 @@ fn bridge_actions_are_only_inside_complete_network_proposals() {
         // The outbound instruction is a proposal body only in the one
         // designated row. The shipped rows and the switch retain their lists.
         let outbound = (0x0d20, 1);
-        if r.version == 20 {
+        if matches!(r.version, 20 | 21) {
             expected.insert(6, (0x0d07, 1));
             expected.push(outbound);
         }
         assert_eq!(listed_pairs(r).collect::<Vec<_>>(), expected);
         for v in [0, 1, 2, u16::MAX] {
-            assert_eq!(listed(r, (outbound.0, v)), r.version == 20 && v == 1);
+            assert_eq!(listed(r, (outbound.0, v)), matches!(r.version, 20 | 21) && v == 1);
             assert!(!r.runs(outbound.0, v));
             probe(r, outbound.0, v, false);
         }
         for version in [0, 1, 2, u16::MAX] {
-            assert_eq!(listed(r, (0x0d07, version)), r.version == 20 && version == 1);
+            assert_eq!(listed(r, (0x0d07, version)), matches!(r.version, 20 | 21) && version == 1);
             assert!(!r.runs(0x0d07, version));
             probe(r, 0x0d07, version, false);
         }

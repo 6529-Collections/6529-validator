@@ -1,6 +1,6 @@
 [package]
 name = "geo"
-version = "0.31.21"
+version = "0.31.22"
 description = "Validator v1's own country, state and provider class: public-IP discovery outside Tor, local lookup in bundled open databases and the providers' published lists. The IP never leaves the crate"
 edition.workspace = true
 # The oldest Rust that builds the crate with these exact dependencies on

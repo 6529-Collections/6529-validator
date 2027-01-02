@@ -1,4 +1,4 @@
-# Key help text for Validator 0.31.21
+# Key help text for Validator 0.31.22
 
 The interface tests compare these ten answers with the English text in **How keys work**. The wallet section includes the wording shown before the app reads the chain rules. For setup instructions, see the [operating guide](../../../../../docs/operating.md).
 

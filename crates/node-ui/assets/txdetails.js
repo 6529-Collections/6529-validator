@@ -1,3 +1,4 @@
+import { displayHandle } from "./chain.js";
 import { tr } from "./language.js";
 // A transaction record's details list: each of the transaction's own values
 // under a plain name, as the node decodes them (GET /api/v1/chain/tx/{id},
@@ -131,7 +132,7 @@ const BOOL = (v) => (typeof v === "boolean" ? (v ? tr("Yes") : tr("No")) : null)
 const WORDV = (v, o, C, f) => wordOf(f, v);
 const WORDS = (v, o, C, f) => (Array.isArray(v) && v.length ? listWords(v.map((x) => wordOf(f, x))) : null);
 const TEXT = (v) => (typeof v === "string" && v ? v : null);
-const HANDLE = (v) => (typeof v === "string" && v ? `@${v}` : null);
+const HANDLE = (v) => (typeof v === "string" && v ? `@${displayHandle(v)}` : null);
 // A duration in ms: days, hours and minutes.
 function DURATION(v) {
   if (!/^\d+$/.test(String(v))) return null;

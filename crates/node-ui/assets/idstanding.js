@@ -1,3 +1,4 @@
+import { displayHandle } from "./chain.js";
 import { tr } from "./language.js";
 // The identity page's third section, standing: the way to the next level,
 // REP by category with its raters, and the REP and NIC this identity gave
@@ -375,7 +376,7 @@ export function render(ctx, data) {
   const S = ctx.S || {};
   const can = ctx.can && !!ctx.idv && !!ctx.idv.mine && opsOpen(S, "RATING_SET");
   const rate = !can ? null : ctx.mine ? btn(tr("Give REP or NIC"), { href: RATE_PATH, cls: "btn-sm btn-ghost" })
-    : id.handle ? btn(tr`Rate ${id.handle}`, { cls: "btn-sm btn-ghost", on: () => { const F = S.idf || (S.idf = { wallet: null, account: null, phase: "idle", msg: null, req: 0, form: {}, target: null, hold: null, ask: {} }); Object.assign(F, { phase: "idle", msg: null, form: { who: id.handle } }); ctx.go(RATE_PATH); } }) : null;
+    : id.handle ? btn(tr`Rate ${displayHandle(id.handle)}`, { cls: "btn-sm btn-ghost", on: () => { const F = S.idf || (S.idf = { wallet: null, account: null, phase: "idle", msg: null, req: 0, form: {}, target: null, hold: null, ask: {} }); Object.assign(F, { phase: "idle", msg: null, form: { who: displayHandle(id.handle) } }); ctx.go(RATE_PATH); } }) : null;
   const given = h("div.idp-givens",
     h("h3.idp-h3", tr("Given to others")),
     givenLine("REP", givenOf(data.givenRep)),

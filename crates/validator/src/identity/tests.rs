@@ -650,6 +650,46 @@ fn posts(rx: &std::sync::mpsc::Receiver<String>) -> Vec<String> {
     rx.try_iter().filter(|l| l.starts_with("POST ")).collect()
 }
 
+#[test]
+fn handle_lookups_require_the_whole_canonical_name_before_drafting() {
+    let route = |name: &str| format!("/api/v1/chain/id/identities/by-handle/{name}");
+    let head = |name: &str| format!("{}?at=head", route(name));
+    let reply = |handle: J| answer(200, &json!({ "data": { "principalId": PID, "handle": handle } }).to_string());
+    // Rule 6 keeps the legacy fund path open. Ratings use the same head lookup.
+    let mut routes = money_routes(Some(6), &J::Null);
+    for (requested, returned) in [("test_123", "t-test_123"), ("t-test_123", "test_123")] {
+        routes.push((route(requested), reply(json!(requested))));
+        routes.push((head(requested), reply(json!(returned))));
+    }
+    routes.push((head("t-other_12"), reply(J::Null)));
+    routes.push((head("ordinary"), answer(200, &json!({ "data": { "principalId": PID } }).to_string())));
+    routes.push((head("t-valid_13"), reply(json!("t-valid_12"))));
+    routes.push((head("t-valid_12"), reply(json!("t-valid_12"))));
+    routes.push((format!("/api/v1/chain/id/identities/{PID}?at=head"), reply(J::Null)));
+    let (url, rx) = serve_routes("tok", routes);
+    let api = Api::new(&url, "tok").unwrap();
+    for name in ["T-test_123", "TEST_123"] {
+        let who = who_of(name).unwrap();
+        assert_eq!(who.lookup(&api, "").unwrap().unwrap()["data"]["principalId"], PID);
+        let p = Parsed {
+            values: vec![("--wallet".into(), W1.into()), ("--to".into(), name.into()), ("--amount".into(), "1".into())],
+            ..Parsed::default()
+        };
+        assert_eq!(
+            fund(&p, &api, &asset()).unwrap_err().msg,
+            format!("The validator did not confirm {}.", who.words())
+        );
+    }
+    for name in ["t-other_12", "ordinary", "t-valid_13"] {
+        assert!(who_of(name).unwrap().target(&api).unwrap_err().msg.contains("did not confirm"));
+    }
+    assert_eq!(who_of("T-VALID_12").unwrap().target(&api).unwrap()["data"]["handle"], "t-valid_12");
+    assert_eq!(who_of(W1).unwrap().target(&api).unwrap()["data"]["handle"], "alpha");
+    assert_eq!(who_of(PID).unwrap().target(&api).unwrap()["data"]["principalId"], PID);
+    assert!(who_of("nobody").unwrap().lookup(&api, "").unwrap().is_none());
+    assert!(posts(&rx).is_empty());
+}
+
 /// P61 1.15, 6.3: from rule version 7 nothing goes into an identity.
 /// `identity fund`, `identity draft` of a transfer to a PRINCIPAL recipient
 /// (its kind written any way the draft takes it) and the sending of one
@@ -988,6 +1028,120 @@ fn handle_routes(rv: u64, claim: Option<J>, draft: &J) -> Vec<(String, Vec<u8>)>
         r.push((format!("/api/v1/chain/id/identities/by-wallet/{W1}?at=head"), answer(200, &v.to_string())));
     }
     r
+}
+
+#[test]
+fn rule_21_test_names_keep_their_prefix_in_lookup_review_and_the_saved_message() {
+    let suffix = "test_123";
+    let mention = format!("@T-{suffix}");
+    let too_short = format!("@t-{}", &suffix[..7]);
+    for name in [mention.as_str(), "t-test_123", "T-TEST_123"] {
+        let who = who_of(name).unwrap();
+        assert_eq!(who.route(), "identities/by-handle/t-test_123");
+        assert_eq!(who.words(), "the handle T-test_123");
+    }
+    let mut shown = Shown { identity: identity_json(), ..Default::default() };
+    shown.identity["handle"] = json!("t-test_123");
+    assert!(render(&shown, "$fake6529", 18).starts_with("Identity T-test_123\n"));
+    assert_eq!(named(&Some("t-test_123".into()), PID), "T-test_123");
+    for name in [too_short.as_str(), "T-test_123456789", "T-abcd-xyz"] {
+        assert!(who_of(name).is_err());
+    }
+    let low = json!({"eligible":false, "level":0, "minLevel":6, "reason":"level",
+                     "testPrefix":"t-", "testEligible":true, "shortNamesOpen":false});
+    assert!(claim_open(&low, "t-test_123"));
+    assert!(!claim_open(&low, "test_123"));
+    assert_eq!(claim_facts(&low), " This identity is Level 0.");
+    let mut wait = low.clone();
+    wait["reason"] = json!("wait");
+    wait["testEligible"] = json!(false);
+    assert!(!claim_open(&wait, "t-test_123"));
+    let out = std::env::temp_dir().join(format!("validator-identity-rv21-{}.json", std::process::id()));
+    let parsed = |name: &str| Parsed {
+        values: vec![
+            ("--wallet".into(), W1.into()),
+            ("--handle".into(), name.into()),
+            ("--out".into(), out.display().to_string()),
+        ],
+        switches: vec!["--json".into()],
+        ..Parsed::default()
+    };
+    let tx = format!("0x{}", "8a".repeat(32));
+    let claim = |handle: &str| {
+        let mut d =
+            op_draft(&tx, "HANDLE_CLAIM", Some(PID), W1, json!({"handle":handle,"expectedCurrent":"tester_one"}));
+        d["envelope"]["header"]["ruleVersion"] = json!(21);
+        d
+    };
+    let api = |rv, limits, d: &J| {
+        let (url, rx) = serve_routes("tok", handle_routes(rv, Some(limits), d));
+        (Api::new(&url, "tok").unwrap(), rx)
+    };
+    let draft = claim("t-test_123");
+    let (a, rx) = api(20, json!({"eligible":true}), &draft);
+    assert!(claim_handle(&parsed("T-test_123"), &a).unwrap_err().msg.contains("does not offer"));
+    assert!(posts(&rx).is_empty());
+    let (a, rx) = api(21, low.clone(), &draft);
+    assert!(claim_handle(&parsed("T-Test_123"), &a).is_err());
+    assert!(posts(&rx).is_empty());
+    let mut unchecked = claim("test_123");
+    unchecked["handleClaimTdh"] = json!("Level checked when the transaction runs");
+    assert_eq!(claim_note(&unchecked), Some(LEVEL_AT_RUN_WORDS));
+    let (a, _) = api(21, low.clone(), &unchecked);
+    assert!(claim_handle(&parsed("test_123"), &a).unwrap_err().msg.contains("last Level was too low"));
+    // Never sign the displayed spelling or treat the unprefixed name as equivalent.
+    for wrong in ["T-test_123", "test_123"] {
+        let (a, _) = api(21, low.clone(), &claim(wrong));
+        assert!(claim_handle(&parsed("T-test_123"), &a).unwrap_err().msg.contains("its handle"));
+        assert!(!out.exists());
+    }
+    for name in [mention.as_str(), "t-test_123"] {
+        let (a, rx) = api(21, low.clone(), &draft);
+        claim_handle(&parsed(name), &a).unwrap();
+        let asked: Vec<_> = rx.try_iter().collect();
+        assert_eq!(asked.iter().filter(|l| l.starts_with("POST ")).count(), 1);
+        assert!(asked.iter().any(|l| l.contains("/handles/t-test_123?at=head")));
+        let file = load(&out).unwrap();
+        assert_eq!(file.what, "change the handle tester_one to T-test_123");
+        assert_eq!(typed_body(&file.draft)["handle"], "t-test_123");
+        let typed: J = serde_json::from_slice(&std::fs::read(typed_name(&out)).unwrap()).unwrap();
+        assert_eq!(typed, file.draft["typedData"]);
+        assert!(file.signatures.is_empty() && file.sent.is_none());
+        std::fs::remove_file(&out).unwrap();
+        std::fs::remove_file(typed_name(&out)).unwrap();
+    }
+}
+
+#[test]
+fn a_release_draft_binds_the_exact_current_test_name() {
+    let out = std::env::temp_dir().join(format!("validator-rv21-release-{}.json", std::process::id()));
+    let p = Parsed {
+        values: vec![
+            ("--wallet".into(), W1.into()),
+            ("--identity".into(), PID.into()),
+            ("--op".into(), "HANDLE_RELEASE".into()),
+            ("--body".into(), json!({"expectedCurrent":"T-test_123"}).to_string()),
+            ("--out".into(), out.display().to_string()),
+        ],
+        switches: vec!["--json".into()],
+        ..Parsed::default()
+    };
+    let tx = format!("0x{}", "8a".repeat(32));
+    for current in ["T-test_123", "test_123", "t-test_123"] {
+        let mut d = op_draft(&tx, "HANDLE_RELEASE", Some(PID), W1, json!({"expectedCurrent":current}));
+        d["envelope"]["header"]["ruleVersion"] = json!(21);
+        let (url, _rx) = serve_routes("tok", handle_routes(21, None, &d));
+        let result = draft_op(&p, &Api::new(&url, "tok").unwrap());
+        if current == "t-test_123" {
+            result.unwrap();
+            assert_eq!(typed_body(&load(&out).unwrap().draft)["expectedCurrent"], current);
+            std::fs::remove_file(&out).unwrap();
+            std::fs::remove_file(typed_name(&out)).unwrap();
+        } else {
+            assert!(result.unwrap_err().msg.contains("its expectedCurrent"));
+            assert!(!out.exists() && !typed_name(&out).exists());
+        }
+    }
 }
 
 /// P61's handle limits from rule version 8. `identity create --handle` is

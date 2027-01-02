@@ -1,6 +1,6 @@
 {
   "locale": "id-ID",
-  "revision": "802f9d5f479f424175d3dee78465ea532ede758426be9348c87f3798d50942b5",
+  "revision": "709843a083b885ca0d7a567a48bf21ba6e4d978f4d641010d5c0a1dbdee57af2",
   "words": [
     "Bantuan",
     "Pengaturan",
@@ -7578,6 +7578,12 @@
     "Kata sandinya berada di file di sampingnya, jadi validator mulai dengan sendirinya. Siapa pun yang menggunakan {0} dapat menyalin kuncinya. Jaga akses ke sana tetap privat.",
     "Menjalankan kunci yang sama di dua komputer dapat membuatnya menandatangani dua hasil berbeda untuk satu hari. Ini dapat terjadi jika Anda menyalin folder validator ke komputer lain atau seseorang yang dapat menggunakan {0} menyalin kuncinya.",
     "Jika Anda memulihkan dari Time Machine, matikan validator di komputer lama.",
-    "Jika Anda memulihkan dari File History atau OneDrive, matikan validator di komputer lama."
+    "Jika Anda memulihkan dari File History atau OneDrive, matikan validator di komputer lama.",
+    "Validator Anda bisa mendapat imbalan dengan memberikan suara meski tidak membuat blok.",
+    "Anggaran imbalan harian jaringan",
+    "Untuk mendapat salah satu dari kedua bagian tersebut, kunci harus menandatangani hasil TDH untuk hari itu. Rantai harus mencatat tanda tangan sebelum menerapkan hasil hari berikutnya.",
+    "Waktu penyelesaian paling awal {0}",
+    "“{0}” mencakup biaya transfer dan pembayaran imbalan. Biaya lain mengurangi jumlah di “{1}” dan “{2}”.",
+    "Imbalan harian Anda adalah jumlah kedua bagian tersebut. Suara yang terlewat dan slot yang kosong membuat sebagian anggaran tidak dibayarkan."
   ]
 }

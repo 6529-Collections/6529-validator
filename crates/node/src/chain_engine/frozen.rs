@@ -337,6 +337,18 @@ pub fn serve(s: Setup<'_>) -> Result<Frozen, String> {
         .map_err(|e| format!("the chain's engine didn't open: {e}"))?;
     let hub = Hub::open(&chain.join("api")).map_err(|e| format!("API mode's files: {e}"))?;
     hub.freeze();
+    let profiles = Arc::new(chain_node::engine::daily::profiles::frozen(
+        &chain.join("api").join("tdh-profiles"),
+        engine.store(),
+        engine.sched(),
+        engine.tdh(),
+    ));
+    let figures = profiles.clone();
+    hub.set_details(Arc::new(move |day, wallet, token| {
+        let details = figures.get(&day)?.details.as_ref()?;
+        details.matches(wallet, token).then(|| details.clone())
+    }));
+    hub.set_profiles(Arc::new(move |day| profiles.get(&day).cloned()));
     hub.set_tokens(Arc::new(move |day, root, count| days.tokens(day, root, count)));
     api_mode::taps::publish_once(hub.clone(), &engine, 0);
     drop(engine);

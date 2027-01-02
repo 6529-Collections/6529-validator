@@ -1105,9 +1105,11 @@ error	0x2D17	ENTRY_CLOSED	P61	Decision export and delivery jobs	assigned
 scheduleKey	0x065D	handleMinTdh	P61	3.2, rule version 8's handle claims	assigned
 scheduleKey	0x065E	handleClaimWaitMs	P61	3.2, rule version 8's handle claims	assigned
 scheduleKey	0x065F	handleSeasonDays	P61	3.2, rule version 8's handle claims	assigned
+scheduleKey	0x0696	handleMinLevel	P61	3.2, rule version 21's handle claims	assigned
 error	0x2130	HANDLE_TOO_SHORT	P61	rule version 8's handle claims, B	assigned
 error	0x2131	HANDLE_CLAIM_WAIT	P61	rule version 8's handle claims, B	assigned
 error	0x2132	HANDLE_TDH_LOW	P61	rule version 8's handle claims, B	assigned
+error	0x2133	HANDLE_LEVEL_LOW	P61	rule version 21's handle claims	assigned
 family	0x0132	HandleClaimAt	P61	4.3, rule version 8's handle claims	assigned
 opType	0x0113	IDENTITY_MERGE	P61	1.3, identity merges (rule version 10)	assigned
 opType	0x0114	IDENTITY_MERGE_STEP	P61	1.3, identity merges (rule version 10)	assigned

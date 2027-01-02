@@ -58,8 +58,37 @@ fn calendar() -> &'static Arc<Schedule> {
     })
 }
 
+const CLEANUP_DAY: u32 = 20_837;
+const CLEANUP_AT: u64 = CLEANUP_DAY as u64 * DAY_MS;
+
+// Only the cleanup history extends the ordinary test calendar through
+// Rule 21. It keeps the action opening and stops at the currency change.
+fn cleanup() -> &'static Arc<Schedule> {
+    static CLOCK: OnceLock<Arc<Schedule>> = OnceLock::new();
+    CLOCK.get_or_init(|| {
+        let prior = calendar();
+        let mut entries = prior.entries().to_vec();
+        let first_day = prior.rules_at(0).unwrap().issuance_start_day;
+        entries.push(rule_entry(prior, 21, Some(first_day + 20)).unwrap());
+        let clock = Schedule::new(entries, NETWORK_ID_CHAIN_1);
+        assert_eq!(clock.check(), Vec::<String>::new());
+        let start = clock.entries().last().unwrap().activation_slot;
+        let old = clock.rules_at(start - 1).unwrap();
+        let new = clock.rules_at(start).unwrap();
+        assert_eq!((old.version, new.version), (20, 21));
+        assert_eq!(old.actions_since_ms, new.actions_since_ms);
+        assert_eq!(old.ops, new.ops);
+        assert!(actions::active(new));
+        Arc::new(clock)
+    })
+}
+
 pub(super) fn select(time: u64, version: u32, params: &str) -> Option<Arc<Schedule>> {
-    let clock = calendar();
+    let clock = match version {
+        20 => calendar(),
+        21 if time < CLEANUP_AT => cleanup(),
+        _ => return None,
+    };
     let rules = clock.rules_at(clock.slot_at_ms(time)?)?;
     (params.is_empty() && rules.version == version && actions::active(rules)).then(|| clock.clone())
 }
@@ -69,6 +98,9 @@ pub(super) fn select(time: u64, version: u32, params: &str) -> Option<Arc<Schedu
 pub(super) fn agreement(time: u64, version: u32, height: u64, params: &str) -> Option<(&'static str, Arc<Schedule>)> {
     use chain_tx::{params::KEYS_NFT_AGREEMENTS, rules::HOUR_MS as HOUR};
     const T: u64 = 1_800_000_000_000;
+    if version != 20 {
+        return None;
+    }
     let schedule = select(time, version, "")?;
     let base = schedule.rules_at(schedule.slot_at_ms(time)?)?;
     let start = schedule.slot_at_ms(T)?;
@@ -158,19 +190,21 @@ pub(super) fn prior_slot(clock: &Arc<Schedule>) -> bool {
 }
 
 // This currency change exists only in the synthetic cleanup history.
-// Keep the daily definitions through 20 and require the exact funding,
+// Keep the daily definitions through 21 and require the exact funding,
 // burn and receipt cases that follow the switch.
 pub(super) fn switched(time: u64, height: u64, params: &str) -> Option<Arc<Schedule>> {
     use chain_tx::{ids::asset_6529, rules::FIRST_CHAIN_SWITCH_RULE_VERSION as SWITCH};
-    let day = 20_837u32;
-    let at = u64::from(day) * DAY_MS;
+    let day = CLEANUP_DAY;
+    let at = CLEANUP_AT;
     if time != at || !matches!(height, 100 | 111 | 113 | 115 | 116) {
         return None;
     }
-    let prior = calendar();
+    let prior = cleanup();
     let slot = prior.slot_at_ms(at)?;
     let mut entries = prior.entries().to_vec();
     let before = prior.rules_at(slot - 1)?;
+    assert_eq!(before.version, 21);
+    assert!(actions::active(before));
     let mut next = before.clone();
     next.issuance_start_day = day;
     next.min_tx_rule_version = SWITCH;
@@ -190,13 +224,41 @@ pub(super) fn switched(time: u64, height: u64, params: &str) -> Option<Arc<Sched
     (params == expected).then(|| Arc::new(clock))
 }
 
-pub(super) fn check(wire: &[u8], tx: &SignedTx, trial: &Rules) {
+#[test]
+fn cleanup_keeps_the_registered_actions_until_the_synthetic_switch() {
+    let at = 20_837 * DAY_MS;
+    let first = cleanup().entries().last().unwrap().activation_time_ms;
+    assert!(select(first - 1, 21, "").is_none());
+    for time in [first, 1_800_000_000_000, at - 60_000, at - 1] {
+        assert!(Arc::ptr_eq(cleanup(), &select(time, 21, "").unwrap()));
+        assert!(Arc::ptr_eq(calendar(), &select(time, 20, "").unwrap()));
+    }
+    assert!(select(at, 21, "").is_none());
+    assert!(select(first, 21, "4208=0x08").is_none());
+    let start = chain_tx::params::encode_eth_start(&TEST_ETH_START);
+    let params = format!("2306={},4609={}", super::h(&20_837u32.to_be_bytes()), super::h(&start));
+    let clock = switched(at, 100, &params).unwrap();
+    let slot = clock.slot_at_ms(at).unwrap();
+    assert_eq!(slot, 195_840);
+    assert!(actions::active(clock.rules_at(slot - 1).unwrap()));
+    assert!(!actions::active(clock.rules_at(slot).unwrap()));
+    assert!(switched(at, 100, "").is_none());
+    assert!(switched(at, 101, &params).is_none());
+}
+
+pub(super) fn check(wire: &[u8], tx: &SignedTx, active: &Rules, trial: &Rules) {
     let clock = calendar();
     let start = clock.entries().last().unwrap().activation_slot;
     let before = clock.rules_at(start - 1).unwrap();
     let after = clock.rules_at(start).unwrap();
     assert_eq!(tx.network_id, NETWORK_ID_CHAIN_1);
-    assert!(tx.action_registry(after).is_some());
+    assert!(tx.action_registry(active).is_some());
+    if active.version == 21 {
+        assert!(tx.action_registry(after).is_none());
+        assert!(envelope::admit(wire, after).is_err());
+    } else {
+        assert!(tx.action_registry(after).is_some());
+    }
     assert!(tx.action_registry(before).is_none());
     assert!(tx.action_registry(trial).is_none());
     assert!(envelope::admit(wire, trial).is_err());

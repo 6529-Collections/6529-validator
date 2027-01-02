@@ -30,7 +30,7 @@ import { tr } from "./language.js";
 // "account 0x…". Nothing is looked up anywhere else.
 
 import { h, short, whenHere } from "./lib.js";
-import { amount, feeAmount, pollChoices } from "./chain.js";
+import { displayHandle, amount, feeAmount, pollChoices } from "./chain.js";
 import { typeOf } from "./statements.js";
 import { LOCK_ACTION } from "./wallet-api.js";
 import { FLAG, tdhText, dayText, listWords, joinGroups, EVERYTHING_WORDS, ptdhRefused } from "./ptdh.js";
@@ -61,7 +61,7 @@ export function accountWords(p, ctx = {}) {
   const n = (ctx.name && ctx.name(p.acct)) || null;
   const noun = n && n.kind === "identity" ? "identity" : n && n.kind === "shared" ? "shared wallet" : "ID";
   if (mine) return { text: p.as === "identity" ? `your ${noun}` : "you", you: true };
-  if (n && n.handle) return { text: p.as === "identity" ? `${noun} @${n.handle}` : `@${n.handle}`, handle: true };
+  if (n && n.handle) return { text: p.as === "identity" ? `${noun} @${displayHandle(n.handle)}` : `@${displayHandle(n.handle)}`, handle: true };
   return { text: `${noun} ${short(p.acct)}` };
 }
 const upFirst = (t) => (/^[a-z]/.test(t) ? t.charAt(0).toUpperCase() + t.slice(1) : t);
@@ -225,7 +225,7 @@ const TYPES = {
   // signing for it
   "0x0126": { label: "Signing wallet", did: (t) => [delegateWords(t, true)], ask: (t) => [delegateWords(t, false)] },
   "0x0127": { label: "Signing wallet", did: (t) => [renounceWords(t, true)], ask: (t) => [renounceWords(t, false)] },
-  "0x0130": withOp("Handle", (t) => !!opOf(t).handle, (t, a) => [`${a ? "release" : "released"} {its} handle, ${opOf(t).handle}`], ["released {its} handle", "release {its} handle"]),
+  "0x0130": withOp("Handle", (t) => !!opOf(t).handle, (t, a) => [`${a ? "release" : "released"} {its} handle, ${displayHandle(opOf(t).handle)}`], ["released {its} handle", "release {its} handle"]),
   // its own transactions (P40 6.5)
   "0x0201": plain("Cancelled transactions", "cancelled transactions one of {its} keys had waiting", "cancel transactions one of {its} keys had waiting"),
   // permissions (P40 6.6-6.8)
@@ -469,7 +469,7 @@ function keepWords(t, verb) {
 }
 const vb = (done, past, now) => (done ? past : now);
 const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
-const handleWords = (x) => (typeof x === "string" && x ? `@${x}` : null);
+const handleWords = (x) => (typeof x === "string" && x ? `@${displayHandle(x)}` : null);
 const NUMBER = /^-?\d+$/;
 // A time in Unix ms as its UTC day, with the year; a positive time only.
 const isTime = (ms) => Number.isSafeInteger(Number(ms)) && Number(ms) > 0;

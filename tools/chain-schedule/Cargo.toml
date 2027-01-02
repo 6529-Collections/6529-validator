@@ -1,6 +1,6 @@
 [package]
 name = "chain-schedule"
-version = "0.31.21"
+version = "0.31.22"
 description = "Checks a release list's chainSchedule before it is signed (CHAIN-SPEC 3.3's publisher rules), and encodes and decodes its entries, with chain-tx's own rule schedule code"
 edition.workspace = true
 # chain-tx's.

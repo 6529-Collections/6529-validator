@@ -1,6 +1,6 @@
 {
   "locale": "cy-GB",
-  "revision": "802f9d5f479f424175d3dee78465ea532ede758426be9348c87f3798d50942b5",
+  "revision": "709843a083b885ca0d7a567a48bf21ba6e4d978f4d641010d5c0a1dbdee57af2",
   "words": [
     "Cymorth",
     "Gosodiadau",
@@ -7578,6 +7578,12 @@
     "Mae ei gyfrinair mewn ffeil wrth ei ymyl, felly mae'r dilysydd yn cychwyn ar ei ben ei hun. Gall unrhyw un sy'n defnyddio {0} gopïo'r allwedd. Cadwch fynediad ato yn breifat.",
     "Gall rhedeg yr un allwedd ar ddau gyfrifiadur beri iddo lofnodi dau ganlyniad gwahanol ar gyfer un diwrnod. Gall hyn ddigwydd os ydych yn copïo ffolder y dilysydd i gyfrifiadur arall neu os yw rhywun sy'n gallu defnyddio {0} yn copïo'r allwedd.",
     "Os ydych yn adfer o Time Machine, cadwch y dilysydd ar yr hen gyfrifiadur i ffwrdd.",
-    "Os ydych yn adfer o File History neu OneDrive, cadwch y dilysydd ar yr hen gyfrifiadur i ffwrdd."
+    "Os ydych yn adfer o File History neu OneDrive, cadwch y dilysydd ar yr hen gyfrifiadur i ffwrdd.",
+    "Gall eich dilysydd ennill drwy bleidleisio heb greu bloc.",
+    "Cyllideb ddyddiol y rhwydwaith ar gyfer gwobrau",
+    "I ennill y naill gyfran neu’r llall, rhaid i allwedd lofnodi canlyniad TDH ar gyfer y diwrnod hwnnw. Rhaid i’r gadwyn gofnodi’r llofnod cyn defnyddio canlyniad y diwrnod canlynol.",
+    "Amser cynharaf y setliad {0}",
+    "Mae “{0}” yn cynnwys ffioedd trosglwyddo a thalu gwobrau. Mae ffioedd eraill yn lleihau “{1}” a “{2}”.",
+    "Cyfanswm y ddwy gyfran yw eich gwobr ddyddiol. Pan gollir pleidleisiau neu pan fydd slotiau’n wag, ni thelir rhan o’r gyllideb."
   ]
 }

@@ -1,6 +1,6 @@
 [package]
 name = "chain-api"
-version = "0.31.21"
+version = "0.31.22"
 description = "The local API's chain routes over the running chain engine: node-api's ChainApi implemented from the driver's read of each pass and the API's indexes, the fake node's answers its parity test checks against"
 edition.workspace = true
 # node-api's, through eth.

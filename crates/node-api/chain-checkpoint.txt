@@ -9,4 +9,4 @@
 # Written at the cut from the release's own node, with the history checkpoint:
 #
 #   python3 -I packaging/scripts/chain_checkpoint.py write --data-dir DIR
-0xf2da16732d8b1807cf341522824d9942be9c3d21def66ac1ee79610191c7dedf:16087:128696:0x04581049c88bc4ae0b8efc2b99edfe9ca59978afc80943ceff8903e0a0fcc315:20815:1798432080000
+0xf2da16732d8b1807cf341522824d9942be9c3d21def66ac1ee79610191c7dedf:17826:142608:0x0d7c15f5393a3b2c9fdafcb1bbb24d4c864adc991047d0accfe6bb2894d0f069:20820:1798849440000

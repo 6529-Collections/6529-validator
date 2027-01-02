@@ -71,9 +71,10 @@ fn placeholders_are_only_where_the_source_says() {
 /// writes for the first two payment steps and five shared writes.
 /// Row 20 adds two writes for the first freeze notice and four shared
 /// writes for the heads and carried buckets. The fill stays the same.
-const COMMIT_RECORDS: [u64; 20] = [
+/// Row 21 keeps both counts.
+const COMMIT_RECORDS: [u64; 21] = [
     13_805, 13_805, 13_861, 13_861, 13_861, 23_340, 23_271, 23_271, 23_271, 23_591, 23_596, 23_676, 8_015, 8_022,
-    8_022, 8_022, 8_024, 8_024, 8_055, 8_061,
+    8_022, 8_022, 8_024, 8_024, 8_055, 8_061, 8_061,
 ];
 
 /// The release's entries before any placeholder, and then each row of the
@@ -223,7 +224,7 @@ fn rule_19_cut() -> (Source, Vec<Entry>, Vec<u8>, String) {
     use chain_tx::schedule::{encode_schedule_file, released_through_eighteen};
     let (mut source, bin, _, hashes) = tree();
     let mut rows = decode_schedule_file(&bin).unwrap();
-    assert!(matches!(rows.len(), 19 | 20));
+    assert_eq!(rows.len(), 21);
     assert_eq!(source.rows.len(), rows.len());
     source.rows.truncate(19);
     rows.truncate(19);
@@ -241,50 +242,52 @@ fn rule_19_cut() -> (Source, Vec<Entry>, Vec<u8>, String) {
 }
 
 #[test]
-fn the_file_preserves_the_shipped_rows_and_only_the_horizon_may_follow() {
+fn the_last_two_cuts_preserve_their_exact_prefix_and_notice() {
     use chain_tx::schedule::encode_schedule_file;
     use sha2::{Digest, Sha256};
-    let (mut source, file, shipped, hashes) = tree();
-    let digest = "fffa65545fd4f3a94d1870739c4e0df32b800f4b60ec2e8dedcc39ffed14a769";
-    assert_eq!(format!("{:x}", Sha256::digest(&shipped)), digest);
-    let rows = decode_schedule_file(&shipped).unwrap();
-    assert_eq!(rows.len(), 19);
-    assert_eq!(rs::publish_by(&rows, rows.len(), source.network_id), None);
-    assert_eq!(rs::publish_by_normal(&rows, rows.len(), source.network_id), None);
-    // Keep the original maintenance cut exact, including the byte-for-byte
-    // previous file. Also check the complete cut if it has a new row.
+    let (source, file, shipped, hashes) = tree();
     let complete = decode_schedule_file(&file).unwrap();
-    assert_eq!(complete.len(), source.rows.len());
-    assert_eq!(&complete[..19], rows.as_slice());
-    match &complete[19..] {
-        [] => assert_eq!(file, shipped),
-        [next] => {
-            let day = source.rows[19].day;
-            let expected = rule_entry(&Schedule::new(rows.clone(), source.network_id), 20, day).unwrap();
-            assert_eq!(next, &expected);
-            assert_eq!(file, encode_schedule_file(&complete).unwrap());
-            assert_eq!(is_placeholder(next), day.is_none());
-            let text = source.text();
-            let published_ms = next.activation_time_ms.saturating_sub(rs::NOTICE_MS);
-            let trial = rs::Cut { source: &text, file: &file, previous: &shipped, hashes: &hashes, published_ms };
-            if day.is_some() {
-                assert_eq!(rs::cut_faults(&trial), Vec::<String>::new());
-                let late = rs::Cut { published_ms: published_ms + 1, ..trial };
-                let faults = rs::cut_faults(&late);
-                assert_eq!(faults.len(), 1);
-                assert!(faults[0].contains("rule version 20") && faults[0].contains("6 hours"));
-            } else {
-                assert!(!rs::cut_faults(&trial).is_empty());
-            }
-        }
-        _ => panic!("unexpected rows after rule 19"),
+    assert_eq!(complete.len(), 21);
+    assert_eq!(source.rows.len(), complete.len());
+    assert_eq!(encode_schedule_file(&complete).unwrap(), file);
+    assert_eq!(encode_schedule_file(&complete[..20]).unwrap(), shipped);
+    for (n, digest) in [
+        (19, "fffa65545fd4f3a94d1870739c4e0df32b800f4b60ec2e8dedcc39ffed14a769"),
+        (20, "858949779b6252fdbfa903991c2f154e9be2dcc4ce1f51585a5ce4c35c178a0c"),
+    ] {
+        let rows = &complete[..n];
+        let previous = encode_schedule_file(rows).unwrap();
+        assert_eq!(format!("{:x}", Sha256::digest(&previous)), digest);
+        assert_eq!(rs::publish_by(rows, n, source.network_id), None);
+        assert_eq!(rs::publish_by_normal(rows, n, source.network_id), None);
+
+        // A maintenance cut may carry that exact file unchanged.
+        let mut maintenance = source.clone();
+        maintenance.rows.truncate(n);
+        let text = maintenance.text();
+        assert_eq!(rs::file(&maintenance, rows).unwrap(), previous);
+        let published_ms = rows[n - 1].activation_time_ms + DAY_MS;
+        let cut = rs::Cut { source: &text, file: &previous, previous: &previous, hashes: &hashes, published_ms };
+        assert_eq!(rs::cut_faults(&cut), Vec::<String>::new());
+
+        // Each raise must append only the registered changes for its day.
+        let next = &complete[n];
+        let version = n as u32 + 1;
+        let day = source.rows[n].day.expect("the shipped row has a date");
+        let prior = Schedule::new(rows.to_vec(), source.network_id);
+        assert_eq!(*next, rule_entry(&prior, version, Some(day)).unwrap());
+        let mut release = source.clone();
+        release.rows.truncate(n + 1);
+        let text = release.text();
+        let through = encode_schedule_file(&complete[..=n]).unwrap();
+        let published_ms = next.activation_time_ms - rs::NOTICE_MS;
+        let trial = rs::Cut { source: &text, file: &through, previous: &previous, hashes: &hashes, published_ms };
+        assert_eq!(rs::cut_faults(&trial), Vec::<String>::new());
+        let late = rs::Cut { published_ms: published_ms + 1, ..trial };
+        let faults = rs::cut_faults(&late);
+        assert_eq!(faults.len(), 1);
+        assert!(faults[0].contains(&format!("rule version {version}")) && faults[0].contains("6 hours"));
     }
-    source.rows.truncate(19);
-    let text = source.text();
-    assert_eq!(rs::file(&source, &rows).unwrap(), shipped);
-    let published_ms = rows[18].activation_time_ms + DAY_MS;
-    let cut = rs::Cut { source: &text, file: &shipped, previous: &shipped, hashes: &hashes, published_ms };
-    assert_eq!(rs::cut_faults(&cut), Vec::<String>::new());
 }
 
 #[test]

@@ -1,6 +1,6 @@
 {
   "locale": "sv-SE",
-  "revision": "802f9d5f479f424175d3dee78465ea532ede758426be9348c87f3798d50942b5",
+  "revision": "709843a083b885ca0d7a567a48bf21ba6e4d978f4d641010d5c0a1dbdee57af2",
   "words": [
     "Hjälp",
     "Inställningar",
@@ -7578,6 +7578,12 @@
     "Dess lösenord ligger i en fil bredvid den, så validatorn startar av sig själv. Den som använder {0} kan kopiera nyckeln. Håll åtkomsten till den privat.",
     "Att köra samma nyckel på två datorer kan göra att den signerar två olika resultat för en dag. Detta kan hända om du kopierar validatorns mapp till en annan dator eller om någon som kan använda {0} kopierar nyckeln.",
     "Om du återställer från Time Machine ska du hålla validatorn på den gamla datorn avstängd.",
-    "Om du återställer från File History eller OneDrive ska du hålla validatorn på den gamla datorn avstängd."
+    "Om du återställer från File History eller OneDrive ska du hålla validatorn på den gamla datorn avstängd.",
+    "Din validerare kan få belöningar genom att rösta även utan att skapa block.",
+    "Nätverkets dagliga budget för belöningar",
+    "För att få del av någon av de två andelarna måste nyckeln signera ett TDH-resultat för den dagen. Kedjan måste registrera signaturen innan den tillämpar nästa dags resultat.",
+    "Tidigaste avräkning {0}",
+    "”{0}” omfattar avgifter för överföringar och utbetalningar av belöningar. Andra avgifter minskar beloppen under ”{1}” och ”{2}”.",
+    "Din dagliga belöning är summan av båda andelarna. Vid uteblivna röster och tomma tidsluckor betalas en del av budgeten inte ut."
   ]
 }

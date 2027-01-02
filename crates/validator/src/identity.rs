@@ -118,10 +118,27 @@ impl Who {
         }
     }
 
+    /// Match the complete canonical handle before using the returned identity.
+    /// A test name and its unprefixed suffix can belong to different people.
+    fn lookup(&self, api: &Api, at: &str) -> Res<Option<J>> {
+        let reply = id_get(api, &format!("{}{at}", self.route()))?;
+        if let (Self::Handle(expected), Some(v)) = (self, &reply) {
+            if v["data"]["handle"].as_str() != Some(expected.as_str()) {
+                return Err(Fail::failed(format!("The validator did not confirm {}.", self.words())));
+            }
+        }
+        Ok(reply)
+    }
+
+    fn target(&self, api: &Api) -> Res<J> {
+        self.lookup(api, "?at=head")?
+            .ok_or_else(|| Fail::failed(format!("{} has no identity on the 6529 chain", capital(&self.words()))))
+    }
+
     fn words(&self) -> String {
         match self {
             Who::Wallet(a) => format!("the wallet {a}"),
-            Who::Handle(h) => format!("the handle {h}"),
+            Who::Handle(h) => format!("the handle {}", shown_handle(h)),
             Who::Principal(p) => format!("the identity {p}"),
         }
     }
@@ -146,9 +163,18 @@ pub fn address_of(s: &str, what: &str) -> Res<String> {
     Ok(a)
 }
 
-/// A handle as the chain takes it: 3 to 15 of a-z, 0-9 and _.
+/// A canonical handle. The node's next-slot rules decide when a test
+/// handle can be claimed.
 pub fn handle_ok(h: &str) -> bool {
-    (3..=15).contains(&h.len()) && h.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
+    chain_tx::text::is_handle(h) || chain_tx::text::is_test_handle(h)
+}
+
+/// Keep the test prefix visible without changing any signed or stored bytes.
+fn shown_handle(h: &str) -> String {
+    match h.strip_prefix(chain_tx::text::TEST_HANDLE_PREFIX) {
+        Some(suffix) => format!("T-{suffix}"),
+        None => h.to_owned(),
+    }
 }
 
 /// The longest short name (P61's handle limits, rule version 8 on): one of
@@ -187,7 +213,8 @@ pub fn who_of(s: &str) -> Res<Who> {
         return Ok(Who::Handle(h));
     }
     Err(Fail::usage(format!(
-        "{s:?}: name a wallet (0x and 40 hex digits), an identity's id (0x and 64) or a handle (3 to 15 of a-z, 0-9, _)"
+        "{s:?}: name a wallet (0x and 40 hex digits), an identity's id (0x and 64) or a handle \
+         (3 to 15 of a-z, 0-9, _ or T- followed by 8 to 13 of those characters)"
     )))
 }
 
@@ -442,6 +469,7 @@ pub fn refusal_words(message: &str) -> String {
         ("HANDLE_TOO_SHORT", "Short handles open later."),
         ("HANDLE_CLAIM_WAIT", "This identity claimed a handle too recently."),
         ("HANDLE_TDH_LOW", "This identity's wallets hold too little TDH for a handle."),
+        ("HANDLE_LEVEL_LOW", "This identity's Level is too low for a regular handle."),
         ("HANDLE_RESERVED", "That handle is reserved."),
         ("BAD_SIGNATURE", "A signature isn't from the wallet the draft names."),
         ("KEY_NOT_BOUND", "The signing wallet isn't one of this identity's wallets."),
@@ -637,9 +665,7 @@ fn no_fund(api: &Api) -> Res<()> {
 
 /// The first rule version with the handle limits (P61): an identity starts
 /// without a name (IDENTITY_CREATE with a handle is refused, 0x010D naming
-/// field 2), and HANDLE_CLAIM needs seasoned TDH, waits 30 days after the
-/// last claim, and takes no short name while short names are closed
-/// (0x2130 to 0x2132, with a fee).
+/// field 2). The limits on later claims depend on the active rules.
 pub const HANDLE_LIMITS_RULE_VERSION: u64 = 8;
 
 /// What `identity create --handle` says from that rule version, before
@@ -647,36 +673,39 @@ pub const HANDLE_LIMITS_RULE_VERSION: u64 = 8;
 pub const CREATE_NO_HANDLE_WORDS: &str =
     "Create the identity first, without --handle, then claim a handle with validator identity handle.";
 
-/// The handler's refusals of a HANDLE_CLAIM from rule version 8: 0x2130
-/// HANDLE_TOO_SHORT, 0x2131 HANDLE_CLAIM_WAIT and 0x2132 HANDLE_TDH_LOW.
+/// The handler's refusals of a HANDLE_CLAIM, including Rule 21's Level check.
 /// The node words them with the rule set's own figures, which
 /// [`refusal_words`] passes through, words first; without the node's words
 /// (a failed operation's code alone) it says them with no figure.
-pub const HANDLE_REFUSALS: [&str; 3] = ["HANDLE_TOO_SHORT", "HANDLE_CLAIM_WAIT", "HANDLE_TDH_LOW"];
+pub const HANDLE_REFUSALS: [&str; 4] = ["HANDLE_TOO_SHORT", "HANDLE_CLAIM_WAIT", "HANDLE_TDH_LOW", "HANDLE_LEVEL_LOW"];
 
 /// What a claim says when this validator can't read the TDH it needs
 /// (`handleClaim.reason` "tdh_unchecked", the draft's `handleClaimTdh`):
 /// the chain checks it when the claim runs.
 pub const TDH_AT_RUN_WORDS: &str = "The TDH a handle needs is checked when the claim runs.";
+const LEVEL_AT_RUN_WORDS: &str = "The identity's Level is checked when the claim runs.";
 
 /// A claim whose identity last read too little TDH, when the node can't
 /// check the TDH now: stopped before anything is signed.
 pub const TDH_UNREAD_WORDS: &str = "This validator can't check the identity's TDH right now, and the last check \
      found too little for a handle. Nothing was signed; try again later.";
 
-/// A claim's note before it is signed: [`TDH_AT_RUN_WORDS`] when its draft
-/// says the TDH is checked when it runs (`handleClaimTdh`, which the node
-/// gives exactly when the identity's `handleClaim` reason is
-/// "tdh_unchecked"); `None` otherwise.
+/// A claim's note before it is signed. Rule 21 checks Level instead of
+/// seasoned TDH. A T- claim has no such note.
 pub fn claim_note(draft: &J) -> Option<&'static str> {
-    draft["handleClaimTdh"].is_string().then_some(TDH_AT_RUN_WORDS)
+    draft["handleClaimTdh"].as_str()?;
+    Some(if uint_of(&draft["envelope"]["header"]["ruleVersion"]).is_some_and(|v| v >= 21) {
+        LEVEL_AT_RUN_WORDS
+    } else {
+        TDH_AT_RUN_WORDS
+    })
 }
 
 /// Whether the identity's view lets a claim of `want` go as asked
 /// (`handleClaim`: `{ eligible, seasonedTdh, minTdh, nextClaimAt,
 /// shortNamesOpen, reason }`, rule version 8 on): false for a short handle
 /// while short handles are closed, and for a claim the view says isn't
-/// eligible for a reason this build knows ("short", "wait", "tdh"). Such a
+/// eligible for a reason this build knows ("short", "wait", "tdh", "level"). Such a
 /// claim skips the handle's own lookup, and the node's draft refuses it in
 /// its own words and figures, before anything is signed ([`claim_facts`]
 /// adds what the view knows). "tdh_unchecked" (this node lacks the TDH
@@ -690,7 +719,11 @@ pub fn claim_open(claim: &J, want: &str) -> bool {
     if !handle_ok_now(want, claim["shortNamesOpen"].as_bool().unwrap_or(true)) {
         return false;
     }
-    !(claim["eligible"] == J::Bool(false) && matches!(claim["reason"].as_str(), Some("short" | "wait" | "tdh")))
+    if chain_tx::text::is_test_handle(want) {
+        return claim["testEligible"] == true;
+    }
+    !(claim["eligible"] == J::Bool(false)
+        && matches!(claim["reason"].as_str(), Some("short" | "wait" | "tdh" | "level")))
 }
 
 /// What the identity's view adds to the node's refusal of a claim: when
@@ -705,6 +738,7 @@ pub fn claim_facts(claim: &J) -> String {
             .as_str()
             .and_then(|s| s.parse::<u128>().ok())
             .map_or_else(String::new, |t| format!(" This identity has {} TDH.", grouped(t))),
+        Some("level") => claim["level"].as_u64().map_or_else(String::new, |l| format!(" This identity is Level {l}.")),
         _ => String::new(),
     }
 }
@@ -765,7 +799,8 @@ pub fn render(s: &Shown, symbol: &str, decimals: u32) -> String {
     let id = &s.identity;
     let mut out = String::new();
     let handle = id["handle"].as_str();
-    let title = handle.map_or_else(|| "Identity with no handle".to_string(), |h| format!("Identity {h}"));
+    let title =
+        handle.map_or_else(|| "Identity with no handle".to_string(), |h| format!("Identity {}", shown_handle(h)));
     out.push_str(&format!("{title}\n"));
     let pid = id["principalId"].as_str().unwrap_or("");
     out.push_str(&format!("  id          {pid}\n"));
@@ -929,7 +964,7 @@ pub fn run_show(p: &Parsed) -> Res<()> {
         })?),
     };
     let at = if p.get("--at") == Some("head") { "?at=head" } else { "" };
-    let Some(identity) = id_get(&api, &format!("{}{at}", who.route()))? else {
+    let Some(identity) = who.lookup(&api, at)? else {
         let words = format!("{} has no identity on the 6529 chain.", capital(&who.words()));
         if json {
             println!("{}", json!({ "identity": null }));
@@ -1182,7 +1217,15 @@ pub fn check_draft(op: &Op, d: &J) -> Res<()> {
     let body = typed_body(d);
     if let Some(fields) = op.body.as_object() {
         for (k, v) in fields {
-            if !same(v, &body[k]) {
+            // Unlike a hex value, the exact case of the handle is signed.
+            let matches = if matches!(op.op.as_str(), "HANDLE_CLAIM" | "HANDLE_RELEASE")
+                && matches!(k.as_str(), "handle" | "expectedCurrent")
+            {
+                v == &body[k]
+            } else {
+                same(v, &body[k])
+            };
+            if !matches {
                 return differs(&format!("its {k}"));
             }
         }
@@ -1536,7 +1579,7 @@ fn identity_of_wallet(api: &Api, wallet: &str) -> Res<(String, Option<String>, J
 }
 
 fn named(handle: &Option<String>, pid: &str) -> String {
-    handle.clone().unwrap_or_else(|| format!("the identity {}", short(pid)))
+    handle.as_deref().map(shown_handle).unwrap_or_else(|| format!("the identity {}", short(pid)))
 }
 
 /// Opens the validator, and refuses while identities are closed.
@@ -1576,7 +1619,7 @@ fn create(p: &Parsed, api: &Api) -> Res<()> {
     let handle = match p.get("--handle") {
         Some(h) => {
             let h = h.trim_start_matches('@').to_ascii_lowercase();
-            if !handle_ok(&h) {
+            if !chain_tx::text::is_handle(&h) {
                 return Err(Fail::usage(format!("--handle {h:?}: 3 to 15 of a-z, 0-9 and _")));
             }
             h
@@ -1662,13 +1705,28 @@ fn claim_handle(p: &Parsed, api: &Api) -> Res<()> {
     let wallet = signer(p, api)?;
     let (pid, handle, d) = identity_of_wallet(api, &wallet)?;
     let want = p.get("--handle").ok_or_else(|| Fail::usage("--handle: the handle to claim"))?;
-    let want = want.trim_start_matches('@').to_ascii_lowercase();
+    let name = want.trim_start_matches('@');
+    let want = if let Some(suffix) = name.strip_prefix("T-").or_else(|| name.strip_prefix("t-")) {
+        let canonical = format!("{}{suffix}", chain_tx::text::TEST_HANDLE_PREFIX);
+        if !chain_tx::text::is_test_handle(&canonical) {
+            return Err(Fail::usage("Use T- followed by 8 to 13 characters from a-z, 0-9 and _."));
+        }
+        if d["handleClaim"]["testPrefix"] != chain_tx::text::TEST_HANDLE_PREFIX {
+            return Err(Fail::failed("This validator does not offer T- handles yet."));
+        }
+        canonical
+    } else {
+        name.to_ascii_lowercase()
+    };
     if !handle_ok(&want) {
-        return Err(Fail::usage(format!("--handle {want:?}: 3 to 15 of a-z, 0-9 and _")));
+        return Err(Fail::usage(format!(
+            "--handle {want:?}: use 3 to 15 of a-z, 0-9 and _ or T- followed by 8 to 13."
+        )));
     }
+    let shown = shown_handle(&want);
     let what = match &handle {
-        Some(old) => format!("change the handle {old} to {want}"),
-        None => format!("claim the handle {want} for the identity {}", short(&pid)),
+        Some(old) => format!("change the handle {} to {shown}", shown_handle(old)),
+        None => format!("claim the handle {shown} for the identity {}", short(&pid)),
     };
     let body = json!({ "handle": want, "expectedCurrent": handle.clone().unwrap_or_default() });
     let op = Op {
@@ -1689,7 +1747,7 @@ fn claim_handle(p: &Parsed, api: &Api) -> Res<()> {
     if let Some(h) = id_get(api, &format!("handles/{want}?at=head"))? {
         if h["data"]["available"] == J::Bool(false) && h["data"]["principalId"].as_str() != Some(pid.as_str()) {
             let status = h["data"]["status"].as_str().unwrap_or("taken");
-            return Err(Fail::failed(format!("the handle {want} is {status}; pick another")));
+            return Err(Fail::failed(format!("the handle {shown} is {status}; pick another")));
         }
     }
     draft_and_sign(p, api, op)
@@ -1707,8 +1765,14 @@ fn claim_handle(p: &Parsed, api: &Api) -> Res<()> {
 fn probe_claim(api: &Api, op: &Op, claim: &J) -> Res<()> {
     let d = post(api, "draft", &op.request()).map_err(|f| with_claim_facts(f, claim))?;
     check_draft(op, &d)?;
-    if claim["reason"] == "tdh" && claim_note(&d).is_some() {
-        return Err(Fail::failed(TDH_UNREAD_WORDS));
+    if claim_note(&d).is_some() {
+        match claim["reason"].as_str() {
+            Some("tdh") => return Err(Fail::failed(TDH_UNREAD_WORDS)),
+            Some("level") => return Err(Fail::failed(
+                "This validator can't check the identity's Level now. Its last Level was too low. Nothing was signed.",
+            )),
+            _ => {}
+        }
     }
     Ok(())
 }
@@ -2024,8 +2088,7 @@ pub fn run_rate(p: &Parsed) -> Res<()> {
         p.get("--target")
             .ok_or_else(|| Fail::usage("--target: whom to rate (a handle, a wallet or an identity's id)"))?,
     )?;
-    let target = id_get(&api, &format!("{}?at=head", target_who.route()))?
-        .ok_or_else(|| Fail::failed(format!("{} has no identity on the 6529 chain", capital(&target_who.words()))))?;
+    let target = target_who.target(&api)?;
     let tid = target["data"]["principalId"].as_str().unwrap_or("").to_string();
     if tid == pid {
         return Err(Fail::usage("--target: an identity rates others, not itself"));
@@ -2060,7 +2123,7 @@ pub fn run_rate(p: &Parsed) -> Res<()> {
         .find(|r| r["target"].as_str() == Some(tid.as_str()) && r["category"]["id"].as_str() == Some(category.as_str()))
         .and_then(|r| r["updatedHeight"].as_u64())
         .unwrap_or(0);
-    let tname = target["data"]["handle"].as_str().map_or_else(|| short(&tid), String::from);
+    let tname = target["data"]["handle"].as_str().map_or_else(|| short(&tid), shown_handle);
     let what = format!("rate {tname} {value} {label}, as {}", named(&handle, &pid));
     let body = json!({
         "matter": matter,
@@ -2244,8 +2307,7 @@ fn fund(p: &Parsed, api: &Api, asset: &str) -> Res<()> {
         Some(t) => who_of(t)?,
         None => Who::Wallet(wallet.clone()),
     };
-    let target = id_get(api, &format!("{}?at=head", to.route()))?
-        .ok_or_else(|| Fail::failed(format!("{} has no identity on the 6529 chain", capital(&to.words()))))?;
+    let target = to.target(api)?;
     let pid = target["data"]["principalId"].as_str().unwrap_or("").to_string();
     let handle = target["data"]["handle"].as_str().map(String::from);
     let (symbol, decimals) = currency(api);
@@ -2342,8 +2404,17 @@ fn draft_op(p: &Parsed, api: &Api) -> Res<()> {
         .get("--op")
         .ok_or_else(|| Fail::usage("--op: the operation's name, such as NONCE_SKIP"))?
         .to_ascii_uppercase();
-    let body: J = serde_json::from_str(p.get("--body").unwrap_or("{}"))
+    let mut body: J = serde_json::from_str(p.get("--body").unwrap_or("{}"))
         .map_err(|e| Fail::usage(format!("--body: JSON ({e})")))?;
+    if matches!(name.as_str(), "HANDLE_CLAIM" | "HANDLE_RELEASE") {
+        for field in ["handle", "expectedCurrent"] {
+            if let Some(J::String(value)) = body.get_mut(field) {
+                if value.starts_with("T-") {
+                    value[..1].make_ascii_lowercase();
+                }
+            }
+        }
+    }
     let principal = if p.has("--no-identity") {
         None
     } else {
