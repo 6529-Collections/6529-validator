@@ -108,7 +108,7 @@ The node indexes each day asynchronously and keeps the two most recent [finalize
 
 If a day finalizes before its lists arrive, a running node retries when it receives the matching lists. It uses the original application state. If the previous day becomes available later, the new report adds the comparison and gets a different snapshot identifier. Restart paging from the first page if the node reports `snapshot_mismatch`. Matching local calculation details can become available later without changing the profile totals or the snapshot identifier.
 
-In [frozen mode](../crates/node/src/chain_engine/frozen.rs), the node restores the available finalized profiles from its private copy before it starts serving requests. It leaves the original files untouched. A newer day at the selected head remains unavailable until it finalizes and you make a new snapshot.
+In [frozen mode](../crates/node/src/chain_engine/frozen.rs), the node restores the available finalized profiles from a temporary copy of the data before it starts serving requests. It leaves the original files untouched. A newer day at the selected head remains unavailable until it finalizes and you make a new snapshot.
 
 Only nodes in API mode keep intermediate token and bonus figures. The local calculation cache retains the two newest days computed, which can run ahead of finalization. A finalized snapshot can retain its own matching figures beyond that cache. The node can restore those records after a restart if it can verify them against the applied roots. A day received only from peers, an evicted record or a calculation too large to save can leave a node without figures. An exact profile report still shows the contribution list with null `figures` for affected parts.
 
