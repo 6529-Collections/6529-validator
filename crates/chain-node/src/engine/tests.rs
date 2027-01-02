@@ -643,6 +643,62 @@ fn profiles_index_only_the_finalized_apply_block_and_survive_restart() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+#[test]
+fn profiles_resume_after_matching_lists_arrive_on_a_live_day_and_on_restart() {
+    use super::daily::days::OwnDays;
+    use std::time::Duration;
+    agree::set_test_from(0);
+    let dir = std::env::temp_dir().join(format!("c1-engine-profiles-late-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let open = || {
+        let own = Arc::new(OwnDays::open(dir.clone(), N0).unwrap());
+        own.keep_profiles(dir.join("index")).unwrap();
+        own
+    };
+    let s = sched(vec![]);
+    let own = open();
+    let mut e =
+        Engine::<MemStore, u8>::from_anchor(MemStore::new(), &genesis(&s), s.clone(), Arc::new(Keyed), own.clone())
+            .unwrap();
+    let mut c = Chain::anchored(s.clone(), genesis(&s));
+    let item = tdh_day_of(&mut c, N0);
+    let key = lists_key(&item);
+    let b = next(&mut c, 1, Body { system: vec![item.system_item()], ..Body::default() });
+    let root = b.root();
+    sent(&mut e, &b, 1, 1);
+    e.set_head(&root).unwrap();
+    e.finalize(&root).unwrap();
+    let adopt = |e: &mut Eng, own: &OwnDays| {
+        assert!(e.tdh().roots(N0).is_none());
+        assert!(own.profiles(N0).is_none());
+        e.store_mut().put_tdh(N0, &key, &other_lists()).unwrap();
+        assert!(!e.adopt_for(&root).unwrap());
+        assert!(own.profiles(N0).is_none(), "a bad list cannot consume a pending application");
+        e.store_mut().drop_tdh(N0, &key).unwrap();
+        e.store_mut().put_tdh(N0, &key, &tdh_lists()).unwrap();
+        assert!(e.adopt_for(&root).unwrap());
+        let until = Instant::now() + Duration::from_secs(10);
+        while own.profiles(N0).is_none() {
+            assert!(Instant::now() < until, "the matching finalized lists must wake the index");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        let snap = own.profiles(N0).unwrap();
+        assert_eq!((snap.source.root, snap.source.height), (root, 1));
+        assert_eq!(snap.source.roots.wallet_root, item.wallet_root);
+        assert!(!e.adopt_for(&root).unwrap());
+        assert!(Arc::ptr_eq(&snap, &own.profiles(N0).unwrap()));
+    };
+    adopt(&mut e, &own);
+    e.store_mut().drop_tdh(N0, &key).unwrap();
+    drop(own);
+    let reopened = open();
+    let (mut e, _) =
+        Engine::<MemStore, u8>::open(e.into_store(), &genesis(&s), s.clone(), Arc::new(Keyed), reopened.clone(), 0)
+            .unwrap();
+    adopt(&mut e, &reopened);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 /// An engine on Peer, as the driver runs it, and `b` sent to it with each
 /// checked block kept.
 fn peer_engine() -> Engine<MemStore, crate::driver::inbox::Peer> {

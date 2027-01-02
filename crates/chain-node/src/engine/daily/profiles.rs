@@ -48,7 +48,7 @@ pub struct Source {
 
 /// One Principal, including those with no bindings or no qualifying holdings.
 /// Missing history and a known previous credit of zero are distinct.
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Profile {
     pub id: B32,
     pub handle: String,
@@ -62,6 +62,7 @@ pub struct Profile {
 
 /// One immutable, ID-ordered day. Its lists and any available intermediate
 /// figures stay with the index, independent of head and read-view eviction.
+#[derive(Clone)]
 pub struct Snapshot {
     pub source: Source,
     pub previous: Option<Source>,
@@ -246,7 +247,19 @@ enum Mode {
 pub struct History {
     days: Days,
     pending: Arc<Mutex<VecDeque<Work>>>,
+    waiting: Mutex<BTreeMap<u32, (TdhDailyApply, Waiting)>>,
     wake: mpsc::SyncSender<()>,
+}
+
+enum Waiting {
+    Live(Box<(Stamp, State)>),
+    Restart(archive::Recovery),
+}
+
+fn matching(lists: &HeldLists, item: &TdhDailyApply) -> Option<Arc<HeldLists>> {
+    let day = item.cycle_day;
+    let held = lists.one_day(day)?;
+    (held.roots(day)? == DayLists::of(day, &item.record())).then(|| Arc::new(held))
 }
 
 enum Work {
@@ -255,11 +268,11 @@ enum Work {
 }
 
 impl History {
-    pub(super) fn open(dir: PathBuf) -> std::io::Result<Self> {
+    pub(super) fn open(dir: PathBuf, figures: Arc<Mutex<super::details::Cache>>) -> std::io::Result<Self> {
         let (wake, receiver) = mpsc::sync_channel(1);
         let pending = Arc::new(Mutex::new(VecDeque::new()));
         let days = Days::default();
-        let history = Self { days: days.clone(), pending: pending.clone(), wake };
+        let history = Self { days: days.clone(), pending: pending.clone(), waiting: Mutex::default(), wake };
         std::thread::Builder::new().name("tdh-profiles".into()).spawn(move || {
             while receiver.recv().is_ok() {
                 loop {
@@ -270,6 +283,7 @@ impl History {
                         None => break,
                     }
                 }
+                enrich(&dir, &days, &figures);
             }
         })?;
         Ok(history)
@@ -286,6 +300,10 @@ impl History {
         }
         queue.push_back(job);
         drop(queue);
+        self.refresh();
+    }
+
+    pub(super) fn refresh(&self) {
         // A full channel means the worker already has a wake-up pending.
         let _ = self.wake.try_send(());
     }
@@ -298,20 +316,52 @@ impl History {
         details: Option<Arc<Details>>,
     ) {
         let [item] = block.applied.tdh.as_slice() else { return };
-        let Some(lists) = lists.one_day(item.cycle_day) else { return };
         let stamp = Stamp {
             fields: block.applied.commitment.clone(),
             root: block.record.root,
             slot: block.record.slot,
             item: *item,
         };
-        self.enqueue(Work::Applied(Box::new(Capture { stamp, state: state.fork(), lists: Arc::new(lists), details })));
+        let day = item.cycle_day;
+        let mut waiting = self.waiting.lock().unwrap_or_else(PoisonError::into_inner);
+        waiting.retain(|&d, _| d >= day.saturating_sub((KEEP - 1) as u32));
+        let Some(lists) = matching(lists, item) else {
+            // Agreement allows a day to be applied before its lists arrive.
+            // Keep only the exact finalized fork, never a later head state.
+            waiting.insert(day, (*item, Waiting::Live(Box::new((stamp, state.fork())))));
+            return;
+        };
+        drop(waiting);
+        self.enqueue(Work::Applied(Box::new(Capture { stamp, state: state.fork(), lists, details })));
     }
 
     pub(in crate::engine) fn restart(&self, store: &impl Store, schedule: &Schedule, lists: &HeldLists) {
         if let Some(recovery) = archive::Recovery::capture(store, schedule, lists) {
+            let mut waiting = self.waiting.lock().unwrap_or_else(PoisonError::into_inner);
+            for item in &recovery.missing {
+                waiting.insert(item.cycle_day, (*item, Waiting::Restart(recovery.deferred())));
+            }
+            drop(waiting);
             self.enqueue(Work::Restore(Box::new(recovery)));
         }
+    }
+
+    pub(in crate::engine) fn adopted(&self, item: &TdhDailyApply, lists: &HeldLists, details: Option<Arc<Details>>) {
+        let day = item.cycle_day;
+        let mut waiting = self.waiting.lock().unwrap_or_else(PoisonError::into_inner);
+        if waiting.get(&day).is_none_or(|(expected, _)| expected != item) {
+            return;
+        }
+        let Some(lists) = matching(lists, item) else { return };
+        let Some((_, source)) = waiting.remove(&day) else { return };
+        drop(waiting);
+        self.enqueue(match source {
+            Waiting::Live(c) => {
+                let (stamp, state) = *c;
+                Work::Applied(Box::new(Capture { stamp, state, lists, details }))
+            }
+            Waiting::Restart(r) => Work::Restore(Box::new(r.retry(*item, lists))),
+        });
     }
 }
 
@@ -331,10 +381,42 @@ fn publish(dir: &Path, days: &Days, capture: Capture, baseline: Option<Baseline<
 
 fn install(days: &Days, snapshot: Snapshot) {
     let mut held = days.lock().unwrap_or_else(PoisonError::into_inner);
-    held.entry(snapshot.source.day).or_insert_with(|| Arc::new(snapshot));
+    let day = snapshot.source.day;
+    let previous = held.entry(day).or_insert_with(|| Arc::new(snapshot)).clone();
     let newest = held.last_key_value().map_or(0, |(&k, _)| k);
     let current = held.split_off(&newest.saturating_sub((KEEP - 1) as u32));
     let retired = std::mem::replace(&mut *held, current);
+    let next = day.checked_add(1).and_then(|d| held.get(&d)).filter(|s| s.previous.is_none()).cloned();
     drop(held);
     drop(retired);
+    // Ordered finalization, but either day's lists can arrive first. The
+    // single writer compares a new copy off lock. An earlier page keeps
+    // its own Arc and the new comparison changes the pagination key.
+    if let Some(next) = next {
+        if let Some(complete) = (*next).clone().compare(Some(previous.baseline())) {
+            days.lock().unwrap_or_else(PoisonError::into_inner).insert(next.source.day, Arc::new(complete));
+        }
+    }
+}
+
+/// Optional calculations can follow the lists. Upgrade a missing
+/// explanation only once, on this same worker, leaving existing readers
+/// and the immutable credit, source and previous-day values untouched.
+fn enrich(dir: &Path, days: &Days, figures: &Mutex<super::details::Cache>) {
+    let current = days.lock().unwrap_or_else(PoisonError::into_inner).clone();
+    for (day, snapshot) in current {
+        if snapshot.details.is_some() {
+            continue;
+        }
+        let s = &snapshot.source;
+        let matched =
+            figures.lock().unwrap_or_else(PoisonError::into_inner).get(day, &s.roots.wallet_root, &s.token_root);
+        if let Some(details) = matched {
+            if details.save(dir, s).is_none() {
+                tracing::warn!(day, "API mode: could not persist the optional TDH figures");
+            }
+            let updated = Snapshot { details: Some(details), ..(*snapshot).clone() };
+            days.lock().unwrap_or_else(PoisonError::into_inner).insert(day, Arc::new(updated));
+        }
+    }
 }

@@ -160,7 +160,7 @@ pub fn fixture(wallet: [u8; 20], peer: [u8; 20], cid: B32) -> Details {
     fixture_with_roots(wallet, peer, cid, [0; 32], [0; 32])
 }
 
-#[cfg(feature = "test-utils")]
+#[cfg(any(test, feature = "test-utils"))]
 pub fn fixture_with_roots(wallet: [u8; 20], peer: [u8; 20], cid: B32, wallet_root: B32, token_root: B32) -> Details {
     let make = |members, n| {
         let token = |id| Token {

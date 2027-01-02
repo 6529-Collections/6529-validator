@@ -319,6 +319,11 @@ impl<S: Store, P: Clone + Ord + core::fmt::Debug> Engine<S, P> {
         self.tdh
             .insert_lists(day, lists)
             .map_err(|_| EngineError::Invariant("lists that gave their roots don't insert"))?;
+        // The day can finalize before its lists arrive. Only an exact,
+        // already finalized application can be waiting for this item.
+        if let Some(index) = self.daily.profile_history() {
+            index.adopted(item, &self.tdh, self.daily.profile_details(item));
+        }
         if self.ahead.as_ref().is_some_and(|(a, _, _)| *a == day) {
             self.ahead = None;
         }
