@@ -692,7 +692,7 @@ fn route(hub: &Hub, v: &Views, at: At, c: &Ctx<'_>, req: &Request, parts: &[&str
             if let Some(f) = req.query("for").filter(|f| !f.is_empty()) {
                 let p = need_word(f, "for")?;
                 let hc = reads::handle_claim_of(c, &p, &handle)?;
-                let claimable = j["available"].as_bool() == Some(true) && hc["eligible"].as_bool() == Some(true);
+                let claimable = (j["available"] == true || hc["takeBack"] == true) && hc["eligible"] == true;
                 j["handleClaim"] = hc;
                 j["claimable"] = json!(claimable);
             }

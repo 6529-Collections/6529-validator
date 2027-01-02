@@ -990,6 +990,82 @@ fn handle_routes(rv: u64, claim: Option<J>, draft: &J) -> Vec<(String, Vec<u8>)>
     r
 }
 
+#[test]
+fn rule_21_test_names_keep_their_prefix_in_lookup_review_and_the_saved_message() {
+    for name in ["@T-test_123", "t-test_123", "T-TEST_123"] {
+        let who = who_of(name).unwrap();
+        assert_eq!(who.route(), "identities/by-handle/t-test_123");
+        assert_eq!(who.words(), "the handle T-test_123");
+    }
+    let mut shown = Shown { identity: identity_json(), ..Default::default() };
+    shown.identity["handle"] = json!("t-test_123");
+    assert!(render(&shown, "$fake6529", 18).starts_with("Identity T-test_123\n"));
+    assert_eq!(named(&Some("t-test_123".into()), PID), "T-test_123");
+    for name in ["@t-test_12", "T-test_123456789", "T-abcd-xyz"] {
+        assert!(who_of(name).is_err());
+    }
+    let low = json!({"eligible":false, "level":0, "minLevel":6, "reason":"level",
+                     "testPrefix":"t-", "testEligible":true, "shortNamesOpen":false});
+    assert!(claim_open(&low, "t-test_123"));
+    assert!(!claim_open(&low, "test_123"));
+    assert_eq!(claim_facts(&low), " This identity is Level 0.");
+    let mut wait = low.clone();
+    wait["reason"] = json!("wait");
+    wait["testEligible"] = json!(false);
+    assert!(!claim_open(&wait, "t-test_123"));
+    let out = std::env::temp_dir().join(format!("validator-identity-rv21-{}.json", std::process::id()));
+    let parsed = |name: &str| Parsed {
+        values: vec![
+            ("--wallet".into(), W1.into()),
+            ("--handle".into(), name.into()),
+            ("--out".into(), out.display().to_string()),
+        ],
+        switches: vec!["--json".into()],
+        ..Parsed::default()
+    };
+    let tx = format!("0x{}", "8a".repeat(32));
+    let claim = |handle: &str| {
+        let mut d =
+            op_draft(&tx, "HANDLE_CLAIM", Some(PID), W1, json!({"handle":handle,"expectedCurrent":"tester_one"}));
+        d["envelope"]["header"]["ruleVersion"] = json!(21);
+        d
+    };
+    let api = |rv, limits, d: &J| {
+        let (url, rx) = serve_routes("tok", handle_routes(rv, Some(limits), d));
+        (Api::new(&url, "tok").unwrap(), rx)
+    };
+    let draft = claim("t-test_123");
+    let (a, rx) = api(20, json!({"eligible":true}), &draft);
+    assert!(claim_handle(&parsed("T-test_123"), &a).unwrap_err().msg.contains("does not offer"));
+    assert!(posts(&rx).is_empty());
+    let (a, rx) = api(21, low.clone(), &draft);
+    assert!(claim_handle(&parsed("T-Test_123"), &a).is_err());
+    assert!(posts(&rx).is_empty());
+    let mut unchecked = claim("test_123");
+    unchecked["handleClaimTdh"] = json!("Level checked when the transaction runs");
+    assert_eq!(claim_note(&unchecked), Some(LEVEL_AT_RUN_WORDS));
+    let (a, _) = api(21, low.clone(), &unchecked);
+    assert!(claim_handle(&parsed("test_123"), &a).unwrap_err().msg.contains("last Level was too low"));
+    // Never sign the displayed spelling or treat the unprefixed name as equivalent.
+    for wrong in ["T-test_123", "test_123"] {
+        let (a, _) = api(21, low.clone(), &claim(wrong));
+        assert!(claim_handle(&parsed("T-test_123"), &a).unwrap_err().msg.contains("its handle"));
+        assert!(!out.exists());
+    }
+    for name in ["@T-test_123", "t-test_123"] {
+        let (a, rx) = api(21, low.clone(), &draft);
+        claim_handle(&parsed(name), &a).unwrap();
+        let asked: Vec<_> = rx.try_iter().collect();
+        assert_eq!(asked.iter().filter(|l| l.starts_with("POST ")).count(), 1);
+        assert!(asked.iter().any(|l| l.contains("/handles/t-test_123?at=head")));
+        let file = load(&out).unwrap();
+        assert_eq!(file.what, "change the handle tester_one to T-test_123");
+        assert_eq!(typed_body(&file.draft)["handle"], "t-test_123");
+        assert!(file.signatures.is_empty() && file.sent.is_none());
+        std::fs::remove_file(&out).unwrap();
+    }
+}
+
 /// P61's handle limits from rule version 8. `identity create --handle` is
 /// refused before anything is read or drafted, and a create without one
 /// drafts; under rule version 7 a create with a handle drafts as before.

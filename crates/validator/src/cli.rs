@@ -2118,15 +2118,18 @@ pub const IDENTITY_HANDLE: Spec = Spec {
     lane: "id-pages",
     about: "claim a handle for an identity, or change it",
     synopsis: &["identity handle --handle NAME [--wallet 0xWALLET] [--out FILE] [--wait] [--data-dir DIR] [--json]"],
-    description: "Claims a free handle for the identity of the signing wallet, or changes its handle. A handle \
-         is 3 to 15 of a-z, 0-9 and _. It checks that the handle is free first. From rule version 8 a claim also \
-         needs TDH from wallets that have been in the identity for 30 days (imported wallets always count), waits \
-         after the identity's last claim, and takes no short handle until short handles open. The validator's draft \
-         refuses a claim that breaks one, in the chain's own words and figures, before anything is signed.",
+    description: "Claims or changes a handle for the signing wallet's identity. Under Rule 21, regular handles \
+         require Level 6 on the chain (REP plus current TDH). Every identity can claim a T- handle. Use a-z, \
+         0-9 and _ for a regular handle (3 to 15 characters) or after T- (8 to 13). The wallet signs lowercase t-. \
+         The seven-day wait applies across both kinds of handle. Earlier rules can require seasoned TDH and a \
+         longer wait. Short names stay closed until the chain opens them. Check the fee before signing.",
     options: &[("--handle NAME", "The handle."), ID_WALLET, ID_OUT, ID_WAIT, DATA_DIR, ID_JSON],
     exit: ID_EXIT,
     files: &[FILES_API],
-    examples: &[("validator identity handle --handle sample_holder", "Claim sample_holder.")],
+    examples: &[
+        ("validator identity handle --handle sample_holder", "Claim sample_holder."),
+        ("validator identity handle --handle T-sample_1", "Claim T-sample_1 under Rule 21."),
+    ],
     see_also: "validator identity submit",
 };
 
