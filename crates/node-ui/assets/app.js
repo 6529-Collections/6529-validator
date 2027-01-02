@@ -3,7 +3,7 @@
 // bar, footer), keeps the clock ticking and runs the two motion timelines
 // (§2.5). Nothing is fetched from anywhere but this validator.
 
-import { appTalks, tellApp, h, s, icon, btn, clear, getJson, postJson, setCsrf, sendChecked, CHECKING, controlError, store, clockText, localDate, localTimeShown, utcHere, reducedMotion, frameParam, focusMark, focusAgain, holdState, markDrawn, setLocalTime, localTimeOf, backParent, backButton, navMenu, phoneTabs, importKeyNames, staleStep, tabNote } from "./lib.js";
+import { appTalks, tellApp, h, s, icon, btn, clear, getJson, postJson, setCsrf, sendChecked, CHECKING, controlError, store, clockText, localDate, localTimeShown, utcHere, currentTimeZone, reducedMotion, frameParam, focusMark, focusAgain, holdState, markDrawn, setLocalTime, localTimeOf, backParent, backButton, navMenu, phoneTabs, importKeyNames, staleStep, tabNote } from "./lib.js";
 import { statusTarget, today, certificate, card, firstCertificate, momentDay, derive, machine, isFinal, isTest, testName, orderKeys, networkFirstDay, firstSigned, urgentUpdate, updateAvailable, updateBanner, imageWarning, runningVersion, mixedBanner, releaseShown, backgroundWords, torIsTheWay, torCarries, historyHeld } from "./views.js";
 import { network, keys, keysHow, history as historyPage, settings, update, releases as releasesPage, leave, thisMachine, needsYou, deadlineNeeds, reopenWords, signedOutWords, staleWords, startWords, restartWords, nextStartWords } from "./pages.js";
 import { welcome, lockKey, authorize, peak, peakFigure, testVersion, signedElsewhere } from "./setup.js";
@@ -1195,7 +1195,9 @@ function render(force) {
       const chainNow = isChainPath(S.path) || isExplorerPath(S.path) ? { c: S.chain, a: S.awards, v: S.chainAuth, b: S.chainSeq, q: S.search } : null;
       // Refresh Today when the chain applies the day or the certificate's read time changes.
       const todayRead = st && S.path === "/" && S.chainDays && S.chainDays.active ? [S.chainDays, S.chainDaysStale, Math.floor(st.now_unix / 60)] : null;
-      const key = JSON.stringify([S.path, picked(S), st, todayRead, S.network, S.keys, S.alerts, S.cycles.length, detailsKey(S), S.torSpeed && { ...S.torSpeed, eta_secs: undefined }, S.setup, S.gf && S.gf.phase, S.flashMsg, S.lost, S.session, local, S.progress, S.build, S.releasesKey, S.netSeq, chainNow, minute], volatile);
+      // Repaint event times with the clock after a zone change, even if the node's answer is unchanged.
+      const displayZone = local && currentTimeZone();
+      const key = JSON.stringify([S.path, picked(S), st, todayRead, S.network, S.keys, S.alerts, S.cycles.length, detailsKey(S), S.torSpeed && { ...S.torSpeed, eta_secs: undefined }, S.setup, S.gf && S.gf.phase, S.flashMsg, S.lost, S.session, displayZone, S.progress, S.build, S.releasesKey, S.netSeq, chainNow, minute], volatile);
       if (!force && !fresh && key === lastKey) return tick();
       lastKey = key;
       view = route(d);
