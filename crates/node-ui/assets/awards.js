@@ -1,4 +1,4 @@
-import { tr, parts, language } from "./language.js";
+import { tr, language } from "./language.js";
 // Awards (rc.16): what this wallet's validator earned on the 6529 chain,
 // and what is vesting and when it is released.
 // Every number comes from the node (GET /api/v1/chain,
@@ -269,9 +269,12 @@ const about = (n) => n < 10n ** 18n ? exactAward(n) : amount(n, { dp: 0, mode: "
 function awardEstimate(t) {
   const estimate = t && t.estimate ? lineOnce(() => units(t.estimate), () => 0n) : 0n;
   if (estimate <= 0n) return null;
-  const value = h("b", about(estimate));
+  // The shared “About” label can mean “on the subject of”. Keep the
+  // approximation sign with the number even on right-to-left pages.
+  const prefix = language().locale.startsWith("en-") ? "About " : "≈ ";
+  const value = h("bdi", { dir: "ltr" }, prefix, h("b", about(estimate)));
   return h("p.tl-today", h("i.tl-dash", { "aria-hidden": "true" }),
-    h("span", tr("Today so far"), " · ", ...parts`About ${value}`),
+    h("span", tr("Today so far"), " · ", value),
     t.settles_at > 0 ? h("span.tl-settle", tr`Earliest settlement ${whenHere(sec(t.settles_at))}`) : null);
 }
 

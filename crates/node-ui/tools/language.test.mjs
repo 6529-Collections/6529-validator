@@ -125,6 +125,10 @@ test("Balance and Help explain voting, the daily budget and the TDH deadline in 
       assert.ok(amounts.includes(normalized(tr("For votes")) + " 13,608.07"), tag);
       assert.ok(amounts.includes(normalized(tr("For blocks")) + " 0.00"), tag);
       assert.ok(amounts.includes(normalized(tr("Total")) + " 13,608.07"), tag);
+      const estimate = all(page, ".tl-today")[0];
+      const prefix = tag.startsWith("en-") ? "About" : "≈";
+      assert.ok(textOf(estimate).includes(prefix + " 8,200"), tag);
+      assert.equal(all(estimate, "bdi")[0].getAttribute("dir"), "ltr", tag);
       assert.ok(textOf(all(page, ".tl-settle")[0]).includes(fromFile("Earliest settlement {0}").replace("{0}", "").trim()), tag);
       for (const item of ["Fees paid", "Earned", "Released"]) assert.ok(textOf(all(page, ".acshort")[0]).includes(normalized(tr(item))), tag);
     }
