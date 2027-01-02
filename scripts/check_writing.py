@@ -13,8 +13,8 @@ historical examples and the change notes from third-party libraries.
 The shared 6529 Writer check runs separately.
 
 A hit is a reason to look again, not a verdict: a quoted screen label, a
-command or a term the page defines can be fine. The check reports and
-never fails; it exits 0, or 2 on a usage error.
+command or a term the page defines can be fine. Writing hits are informational; the check exits 0, or 2 on a usage
+error. The optional self-test fails if its regression check fails.
 
 Checks:
 
@@ -95,6 +95,7 @@ RULES: list[tuple[str, re.Pattern[str], bool]] = [
 
 LINK = re.compile(r"\[([^\]]*)\]\([^)]*\)")
 CODE_SPAN = re.compile(r"`[^`]*`")
+FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
 
 
 def pages(root: pathlib.Path) -> list[pathlib.Path]:
@@ -117,17 +118,21 @@ def blocks(lines: list[str]):
     """Yield (kind, [(line number, text)]): "prose" for a paragraph or a list
     item, its lines joined as one; "table" for a table row. Code blocks and
     headings are skipped."""
-    in_code = False
+    fence = None
     block: list[tuple[int, str]] = []
     for n, raw in enumerate(lines, 1):
         stripped = raw.strip()
-        if raw.startswith("```"):
+        match = FENCE.match(raw)
+        if fence:
+            if (match and match[1][0] == fence[0]
+                    and len(match[1]) >= len(fence) and not match[2].strip()):
+                fence = None
+            continue
+        if match and (match[1][0] != "`" or "`" not in match[2]):
             if block:
                 yield "prose", block
                 block = []
-            in_code = not in_code
-            continue
-        if in_code:
+            fence = match[1]
             continue
         starts_item = re.match(r"^([-*]|[0-9]+\.) ", stripped) is not None
         if not stripped or stripped.startswith("#") or stripped.startswith("|") or starts_item:
@@ -175,6 +180,26 @@ def check(path: pathlib.Path, rel: str) -> list[dict]:
     return hits
 
 
+def self_test() -> None:
+    from tempfile import TemporaryDirectory
+
+    with TemporaryDirectory() as folder:
+        path = pathlib.Path(folder) / "guide.md"
+        for fence, other in (("~~~~", "```"), ("````", "~~~")):
+            path.write_text(
+                f"This is a robust statement.\n   {fence}text\n"
+                f"{fence[:-1]}\nThis is a robust example.\n"
+                f"{fence} not a closing fence\nThis is a robust example.\n"
+                f"{other}\nThis is a robust example.\n{fence + fence[0]} \n"
+                "This is a robust statement.\n",
+                encoding="utf-8",
+            )
+            hits = check(path, "guide.md")
+            assert [(hit["line"], hit["rule"]) for hit in hits] == [
+                (1, "banned"), (10, "banned")
+            ], hits
+
+
 def main(argv: list[str]) -> int:
     # A hit can quote any character; a Windows console or pipe may not take it.
     if hasattr(sys.stdout, "reconfigure"):
@@ -182,8 +207,11 @@ def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("files", nargs="*", help="files to check (default: every page)")
     ap.add_argument("--summary", action="store_true", help="print the counts only")
+    ap.add_argument("--self-test", action="store_true", help="check fenced example handling")
     ap.add_argument("--json", metavar="FILE", help="also write the hits as JSON")
     a = ap.parse_args(argv)
+    if a.self_test:
+        self_test()
     if a.files:
         targets = []
         for f in a.files:

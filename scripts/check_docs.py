@@ -9,6 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PATHS = ("docs", "vectors", "crates", "tools", "packaging", ".github", "scripts")
 LINK = re.compile(r"\[[^\]]*\]\(([^)\s]+)(?:\s+[^)]*)?\)")
 HEADING = re.compile(r"^#{1,6}\s+(.+)$")
+FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
 
 
 def guides(root):
@@ -21,13 +22,16 @@ def guides(root):
 def prose(text):
     fence = None
     for number, line in enumerate(text.splitlines(), 1):
-        if line.lstrip().startswith(("\x60\x60\x60", "~~~")):
-            prefix = line.lstrip()[:3]
-            if not fence or fence == prefix:
-                fence = None if fence else prefix
+        match = FENCE.match(line)
+        if fence:
+            if (match and match[1][0] == fence[0]
+                    and len(match[1]) >= len(fence) and not match[2].strip()):
+                fence = None
             continue
-        if not fence:
-            yield number, line
+        if match and (match[1][0] != "`" or "`" not in match[2]):
+            fence = match[1]
+            continue
+        yield number, line
 
 
 def anchors(text):
@@ -93,6 +97,17 @@ def self_test():
         other = root / "docs/Test.md"
         other.write_text("# A test?\n## Examples\n## Examples\n", encoding="utf-8")
         first.write_text("[a](docs/Test.md#a-test)\n[b](docs/Test.md#examples-1)\n", encoding="utf-8")
+        check(root)
+        first.write_text(
+            "   ~~~~markdown\n~~~\n[example](missing.md)\n"
+            "~~~~ not a closing fence\n[example](missing.md)\n"
+            "```\n[example](missing.md)\n~~~~~ \n"
+            "[real](docs/Test.md#a-test)\n",
+            encoding="utf-8",
+        )
+        assert list(prose(first.read_text(encoding="utf-8"))) == [
+            (9, "[real](docs/Test.md#a-test)")
+        ]
         check(root)
         for url in ("docs/no.md", "docs/Test.md#void", "../outside", "http://example.org", "file:///foo"):
             first.write_text(f"[bad]({url})\n", encoding="utf-8")
