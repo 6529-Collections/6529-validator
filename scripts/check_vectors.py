@@ -44,7 +44,7 @@ def inventory(root):
             if not path.is_file() or path.suffix not in DATA:
                 raise ValueError(f"Decide how to check the new file type at {name}")
             entries[name] = hashlib.sha256(path.read_bytes()).hexdigest()
-    return {"validator": "0.31.21", "sha256": dict(sorted(entries.items()))}
+    return {"validator": "0.31.22", "sha256": dict(sorted(entries.items()))}
 
 
 def compare(expected, actual):

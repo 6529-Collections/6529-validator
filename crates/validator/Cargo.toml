@@ -1,6 +1,6 @@
 [package]
 name = "validator"
-version = "0.31.21"
+version = "0.31.22"
 description = "Run a 6529 node, verify blocks and certificates, manage validator keys and compute daily TDH from Ethereum"
 edition.workspace = true
 # eth's: ethverify's pinned alloy crates require Rust 1.94.1.

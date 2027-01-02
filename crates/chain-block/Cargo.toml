@@ -1,6 +1,6 @@
 [package]
 name = "chain-block"
-version = "0.31.21"
+version = "0.31.22"
 description = "The 6529 chain's blocks (CHAIN-SPEC sections 2 and 5.1): the header and body encoding, the block root and the digests a proposer signs, the copy check, block validity in order, and apply_block, which runs a block's slot processing, sections and end of block through chain-exec. Pure functions: no I/O, clock or threads"
 edition.workspace = true
 rust-version = "1.89"

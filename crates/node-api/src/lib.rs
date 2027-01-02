@@ -86,7 +86,7 @@ pub use ports::{
 /// status show it (language round 3: the page said "0.1.0" where every
 /// other screen said "0.1.0-rc.5"). Set it to the release's name when the
 /// release is cut; it is [`VERSION`] or a candidate of it.
-pub const RELEASE: &str = "0.31.21";
+pub const RELEASE: &str = "0.31.22";
 
 /// The version Cargo builds, which the archives, the installers and
 /// `release.json` carry: `0.1.0` for every candidate up to rc.26, the

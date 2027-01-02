@@ -1,6 +1,6 @@
 [package]
 name = "validator-app"
-version = "0.31.21"
+version = "0.31.22"
 description = "The 6529 Validator app (docs/INSTALL.md, packaging/README.md): a native window with the validator's local page, a tray or menu-bar icon with today's state, Pause and Resume, Stop and Start of the service, Start at login. The validator itself stays the background service; this program only talks to it."
 edition.workspace = true
 rust-version = "1.90"

@@ -1,6 +1,6 @@
 [package]
 name = "tdh-core"
-version = "0.31.21"
+version = "0.31.22"
 description = "TDH v1.4 core: integer-only, no I/O, standard library only"
 edition.workspace = true
 rust-version.workspace = true

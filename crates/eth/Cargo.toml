@@ -1,6 +1,6 @@
 [package]
 name = "eth"
-version = "0.31.21"
+version = "0.31.22"
 description = "Validator v1's Ethereum ingestion through checked reads: a JSON-RPC and beacon-API client behind a transport trait, the light-client anchor, the cutoff, the receipt scan, era1 files against the pre-merge accumulator, a crash-safe store, the Manifold floor adapter and the canonical cycle input of TDH v1.4"
 edition.workspace = true
 # Not the workspace's 1.85: ethverify's pinned alloy-consensus and

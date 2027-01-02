@@ -179,7 +179,7 @@ jobs:
           import json, os, sys
           from pathlib import Path
           data = json.loads(Path(sys.argv[1]).read_bytes())
-          expected = {"build": "development", "release": "0.31.21", "tdh_rule_version": "tdh-v1.4",
+          expected = {"build": "development", "release": "0.31.22", "tdh_rule_version": "tdh-v1.4",
                       "commit": os.environ["GITHUB_SHA"], "chain_genesis": None}
           for field, value in expected.items():
               if data[field] != value:

@@ -1,6 +1,6 @@
 [package]
 name = "chain-node"
-version = "0.31.21"
+version = "0.31.22"
 description = "The 6529 chain inside the validator: fork choice, the mempool, proposer and voter duties, the store, sync and the chain's local API, with their state machines as pure steps under sm/"
 edition.workspace = true
 rust-version = "1.89"

@@ -1,6 +1,6 @@
 [package]
 name = "compare"
-version = "0.31.21"
+version = "0.31.22"
 description = "Signer-state checks, digests and HTTPS interfaces, with a standalone tool for historical TDH analysis"
 edition.workspace = true
 rust-version.workspace = true

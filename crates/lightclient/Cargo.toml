@@ -1,6 +1,6 @@
 [package]
 name = "lightclient"
-version = "0.31.21"
+version = "0.31.22"
 description = "Ethereum beacon light-client verifier (Altair sync protocol through Fulu), fail-closed per the network P27 section 3.2: the finality anchor for checked reads (D118). No I/O."
 edition.workspace = true
 rust-version.workspace = true

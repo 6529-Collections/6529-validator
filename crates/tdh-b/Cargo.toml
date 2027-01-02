@@ -1,6 +1,6 @@
 [package]
 name = "tdh-b"
-version = "0.31.21"
+version = "0.31.22"
 description = "Program B: a clean-room TDH v1.4 (P26) with its P28 and P53 commitments, written from the specifications only"
 edition.workspace = true
 rust-version.workspace = true

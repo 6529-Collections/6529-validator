@@ -1,5 +1,5 @@
 {
-  "validator": "0.31.21",
+  "validator": "0.31.22",
   "sha256": {
     "crates/chain-block/vectors/p61-votes.json": "45bad6609d3afb28367faf8f8699c553e947a17e5bba4da07e1b24226482af9f",
     "crates/chain-econ/vectors/fee-market.json": "02bd35194782128272cef7aab5ee80210aae3c96ab13d35025a3ad041fdc632f",
