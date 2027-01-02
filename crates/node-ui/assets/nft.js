@@ -608,12 +608,12 @@ export function parseShare(text) {
   return { bps };
 }
 export const percentText = (bps) => { const b = Number(bps); return `${Math.floor(b / 100)}${b % 100 ? `.${String(b % 100).padStart(2, "0").replace(/0$/, "")}` : ""}%`; };
-// A whole number of units: 1 to `most`.
+// A whole number of units: 1 to `most`, thousands commas allowed.
 export function parseCount(text, most = MAX_QUANTITY) {
-  const t = String(text == null ? "" : text).trim().replace(/,/g, "");
+  const t = String(text == null ? "" : text).trim();
   if (!t) return { problem: tr("Enter a number.") };
-  if (!/^\d+$/.test(t)) return { problem: tr("Whole units only.") };
-  const n = BigInt(t);
+  if (!/^(\d+|\d{1,3}(,\d{3})+)$/.test(t)) return { problem: tr("Whole units only.") };
+  const n = BigInt(t.replace(/,/g, ""));
   if (n < 1n) return { problem: tr("At least 1.") };
   if (n > most) return { problem: tr`At most ${group(most.toString())}.` };
   return { n };

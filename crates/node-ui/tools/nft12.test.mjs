@@ -299,6 +299,8 @@ test("shares and counts as a person types them", () => {
   assert.equal(X.percentText(1), "0.01%");
   assert.deepEqual(X.parseCount("1,000"), { n: 1000n });
   assert.equal(X.parseCount("1.5").problem, "Whole units only.");
+  // A comma only groups thousands: 1,5 is not 15 units.
+  for (const t of ["1,5", "1,50", "1,0000", "1000,000", ",5", "5,"]) assert.equal(X.parseCount(t).problem, "Whole units only.", t);
   assert.equal(X.parseCount("0").problem, "At least 1.");
   assert.equal(X.parseCount("9223372036854775808").problem, "At most 9,223,372,036,854,775,807.");
   assert.equal(X.addressWords(P), "Units go to a wallet. Choose one of the identity's wallets.");
