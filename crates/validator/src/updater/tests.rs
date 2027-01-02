@@ -3514,20 +3514,21 @@ fn check_launch_across_midnight(name: &str, cut: u64, old: &str, new: &str) {
 
 #[test]
 fn update_rule19_windows_recovery_rechecks_both_copies_after_midnight() {
-    check_recovery_across_midnight(1_797_897_600, ["0.31.16", "0.31.17", "0.31.18", "0.31.19", "0.31.20"]);
+    check_recovery_across_midnight(1_797_897_600, ["0.31.16", "0.31.17", "0.31.18", "0.31.19", "0.31.20"], true);
 }
 
 #[test]
 fn update_rule20_windows_recovery_rechecks_both_copies_after_midnight() {
-    check_recovery_across_midnight(1_798_588_800, ["0.31.19", "0.31.20", "0.31.21", "0.31.22", "0.31.23"]);
+    check_recovery_across_midnight(1_798_588_800, ["0.31.19", "0.31.20", "0.31.21", "0.31.22", "0.31.23"], true);
 }
 
 #[test]
 fn update_rule21_windows_recovery_rechecks_both_copies_after_midnight() {
-    check_recovery_across_midnight(1_799_020_800, ["0.31.20", "0.31.21", "0.31.22", "0.31.23", "0.31.24"]);
+    // Rule 20 already excludes 0.31.20 before this midnight.
+    check_recovery_across_midnight(1_799_020_800, ["0.31.20", "0.31.21", "0.31.22", "0.31.23", "0.31.24"], false);
 }
 
-fn check_recovery_across_midnight(cut: u64, versions: [&str; 5]) {
+fn check_recovery_across_midnight(cut: u64, versions: [&str; 5], first_allowed_before: bool) {
     let [first, before, minimum, next, stricter] = versions;
     let keys = [key()];
     let trust = releases::testing::trust(&keys);
@@ -3553,7 +3554,7 @@ fn check_recovery_across_midnight(cut: u64, versions: [&str; 5]) {
             let c = recovery_choices(&ctx, trust, old, new, when);
             (c.previous, c.removed)
         };
-        assert_eq!(check(cut - 1), (true, true), "the interrupted job may use its stale signed snapshot");
+        assert_eq!(check(cut - 1), (old != first || first_allowed_before, true), "{old} or {new} before midnight");
         assert_eq!(check(cut), permitted, "{old} or {new}");
         let mut later = start.feed.clone();
         later.sequence += 1;
