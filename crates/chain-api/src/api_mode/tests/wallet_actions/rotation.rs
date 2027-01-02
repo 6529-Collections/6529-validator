@@ -75,7 +75,7 @@ fn check_display(review: &J, proof: &J, description: bool) {
 
 #[test]
 fn rotation_charges_the_champion_and_preserves_the_relay() {
-    for version in [20, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
+    for version in [20, 21, chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION] {
         let r = joint_fixture(version);
         let (v, relay) = fixture(&r);
         let input = request(&v, &relay, &r, 4096);

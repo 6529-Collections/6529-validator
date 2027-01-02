@@ -51,6 +51,10 @@ fn only_the_complete_action_table_exposes_the_additional_forms() {
     let forms = catalogue(&v);
     assert_eq!(forms, current.ops);
     assert_eq!(forms, actions::definition().ops);
+    let next = joint_fixture(21);
+    assert!(actions::active(&next));
+    assert_eq!(next.currency_asset, current.currency_asset);
+    assert_eq!(catalogue(&view(&next, false)), forms);
     let switch = joint_fixture(chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION);
     assert!(!actions::active(&switch));
     let switched = catalogue(&view(&switch, false));
@@ -65,13 +69,16 @@ fn only_the_complete_action_table_exposes_the_additional_forms() {
     for (code, version) in additions.chain(beyond::VERSIONS.iter().chain(actions::HIGH_FILLS).copied()) {
         assert!(forms.contains(&(code, version)));
         if matches!(code, 0x1435 | 0x1436) {
-            assert!(current.runs(code, version));
-            assert!(!current.accepts_op(code, version));
-            let refusal = draft::check_op(&current, code, version).unwrap_err();
-            assert_eq!(refusal.code, "not_admitted");
-            assert!(refusal.message.contains("seed"));
+            for rules in [&current, &next] {
+                assert!(rules.runs(code, version));
+                assert!(!rules.accepts_op(code, version));
+                let refusal = draft::check_op(rules, code, version).unwrap_err();
+                assert_eq!(refusal.code, "not_admitted");
+                assert!(refusal.message.contains("seed"));
+            }
         } else {
             assert!(draft::check_op(&current, code, version).is_ok());
+            assert!(draft::check_op(&next, code, version).is_ok());
         }
         assert!(draft::check_op(&old, code, version).is_err());
         assert!(!switch.accepts_op(code, version));
