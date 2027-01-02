@@ -458,6 +458,8 @@ pub struct Rules {
     /// handleSeasonDays (0x065F, [8]): the TDH cycles a wallet stays bound
     /// before its TDH backs a HANDLE_CLAIM.
     pub handle_season_days: u16,
+    /// handleMinLevel (0x0696, [21]) for ordinary handles.
+    pub handle_min_level: u16,
     /// The 6529 NFT's keys (catalogue F.7, NF1.9; `params::KEYS_NFT`),
     /// registered by the row that opens the NFT: maxMintRecipients
     /// (0x1001), the entries one NFT_MINT carries; maxRoyaltyBps (0x1002),
@@ -2982,6 +2984,7 @@ impl Rules {
             handle_min_tdh: 1_000,
             handle_claim_wait_ms: 2_592_000_000,
             handle_season_days: 30,
+            handle_min_level: 6,
             // The market's keys at their entry's values (`market::ENTRY`).
             max_open_orders_per_maker: 1_000,
             max_order_ms: 365 * DAY_MS,
@@ -3571,12 +3574,15 @@ impl Rules {
         self.identity_policies() && self.runs_proposal_create()
     }
 
-    /// Whether the rule set limits handle claims by TDH (P61, rule version
-    /// 8): it registers handleMinTdh (0x065D). Then IDENTITY_CREATE carries
-    /// no handle (step 6) and HANDLE_CLAIM checks the short-name rule, the
-    /// claim wait and the seasoned TDH (chain-exec's `claim_limits`).
+    /// Rule 8 separates identity creation from claiming a handle. Rule 21
+    /// keeps that separation and replaces the seasoned TDH check.
     pub fn handle_limits(&self) -> bool {
         self.keys_in_force().binary_search(&crate::params::HANDLE_MIN_TDH).is_ok()
+    }
+
+    /// The schedule registers handleMinLevel when claims start using Level.
+    pub fn level_handles(&self) -> bool {
+        self.holds_key(crate::params::HANDLE_MIN_LEVEL)
     }
 
     /// Whether the rule set has the Ethereum input and reading by proof
@@ -7775,8 +7781,8 @@ mod tests {
         assert!(at(LIVENESS_RULE_VERSION, fake).grant_join_open(), "rule version 3 on $fake6529");
         assert!(at(BACKUP_RULE_VERSION, fake).grant_join_open(), "rule version 4 on $fake6529");
         assert!(at(TDH_AGREE_RULE_VERSION, fake).grant_join_open(), "rule version 5 on $fake6529");
-        assert_eq!((TDH_AGREE_RULE_VERSION, FIRST_CHAIN_SWITCH_RULE_VERSION), (5, 21));
-        assert!(!at(FIRST_CHAIN_SWITCH_RULE_VERSION, real).grant_join_open(), "after the switch, rule version 21");
+        assert_eq!((TDH_AGREE_RULE_VERSION, FIRST_CHAIN_SWITCH_RULE_VERSION), (5, 22));
+        assert!(!at(FIRST_CHAIN_SWITCH_RULE_VERSION, real).grant_join_open(), "after the switch, rule version 22");
         assert!(!at(GRANT_JOIN_SWITCH_RULE_VERSION, real).grant_join_open(), "grantJoin's switch at rule version 3");
         assert!(!at(SWITCH_RULE_VERSION, real).grant_join_open(), "the vectors' switch at rule version 2");
         assert!(at(7, fake).grant_join_open(), "any later rule version on $fake6529");

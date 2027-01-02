@@ -63,11 +63,11 @@ pub(crate) fn open(d: &mut Definition) {
 /// The currency switch is a separate decision. A later definition must
 /// opt into these operations and their accounting rules explicitly.
 pub(crate) fn candidate(v: u32) -> bool {
-    crate::rules::joint_version(v) == 19 && versions::allows_outbound(v) && v == CALENDAR_ROW
+    crate::rules::joint_version(v) == 19 && versions::allows_outbound(v) && matches!(v, CALENDAR_ROW | 21)
 }
 #[cfg(feature = "test-clock")]
 pub(crate) fn predecessor(v: u32) -> bool {
-    crate::rules::joint_version(v) == 19 && v.checked_add(1).is_some_and(candidate)
+    crate::rules::joint_version(v) == 19 && v.checked_add(1) == Some(CALENDAR_ROW)
 }
 const CALENDAR_ROW: u32 = 20;
 
@@ -166,7 +166,7 @@ pub(crate) fn shape(r: &Rules) -> bool {
     }
     #[cfg(feature = "test-clock")]
     if r.action_fixture || r.action_prefix {
-        return r.action_fixture && !r.action_prefix && r.network_id == NET;
+        return r.action_fixture && !r.action_prefix && r.network_id == NET && matches!(r.version, CALENDAR_ROW);
     }
     r.network_id == crate::ids::NETWORK_ID_CHAIN_1
 }

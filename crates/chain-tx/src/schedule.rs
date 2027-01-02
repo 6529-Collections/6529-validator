@@ -1850,7 +1850,7 @@ pub fn rules_before_switch_at(r: &Rules, first_action_ms: u64) -> Rules {
         let mut values = crate::versions::entry_params(v).unwrap_or_default();
         if regular {
             held.define(crate::versions::definition(v).expect("an intervening row"));
-            if crate::actions::candidate(v) {
+            if crate::actions::candidate(v) && held.actions_since_ms == 0 {
                 assert_ne!(first_action_ms, 0, "give the first action midnight");
                 held.actions_since_ms = first_action_ms;
             }

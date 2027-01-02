@@ -303,6 +303,7 @@ integer_keys! {
     0x0692 "holdDelayMs" U64 hold_delay_ms;
     0x0693 "holdLifeMs" U64 hold_life_ms;
     0x0694 "walletCosignFromRuleVersion" U32 wallet_cosign_from_rule_version;
+    0x0696 "handleMinLevel" U16 handle_min_level;
     // Contract wallets' approvals (P61 "6529 Approvals v2 on Ethereum: rule
     // version 18"), which the row that opens them registers
     // (`KEYS_APPROVALS`); approvalsContract, an address, is its own type.
@@ -615,6 +616,9 @@ pub const HANDLE_MIN_TDH: u16 = 0x065D;
 /// version before it registers them, nor does rule set L. Their entry
 /// values are `handles::ENTRY`.
 pub const KEYS_HANDLES: [u16; 3] = [0x065D, 0x065E, 0x065F];
+
+/// Minimum level for an ordinary handle. Its registration selects the Rule 21 claim rules.
+pub const HANDLE_MIN_LEVEL: u16 = 0x0696;
 
 /// Keys 3.2's table names that no row of the first chain's table registers
 /// yet: until a row lists them they are no rule version's, not rule version
@@ -1472,6 +1476,7 @@ pub fn registered_keys_l(rule_version: u32) -> &'static [u16] {
                     && !KEYS_BRIDGE.contains(k)
                     && !KEYS_DELIVERY.contains(k)
                     && !is_handles_key(*k)
+                    && *k != HANDLE_MIN_LEVEL
                     && !is_ai_models_key(*k)
                     && !is_wallet_rules_key(*k)
                     && !is_control_key(*k)
@@ -2195,6 +2200,11 @@ mod tests {
         row20.extend(KEYS_NFT_BRIDGES);
         row20.sort_unstable();
         assert_eq!(registered(20), row20);
+        let mut row21 = row20;
+        row21.push(HANDLE_MIN_LEVEL);
+        row21.sort_unstable();
+        assert_eq!(registered(21), row21);
+        assert_eq!(registered(FIRST_CHAIN_SWITCH_RULE_VERSION), row21);
         assert!(registered(0).is_empty() && registered(crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION + 1).is_empty());
         assert_eq!((registered_keys_l(2), registered_keys_l(3)), (registered_keys_l(1), registered_keys_l(1)));
         assert!(registered_keys_l(0).is_empty() && registered_keys_l(4).is_empty());
@@ -2269,7 +2279,9 @@ mod tests {
         let switch = crate::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
         let row20 = row19 + 2 + KEYS_NFT_AGREEMENTS.len() + KEYS_NFT_BRIDGES.len();
         assert_eq!(Rules::from_params(20, [5; 32], &p), Err(ParamError::Missing(row20)));
-        assert_eq!(Rules::from_params(switch, [5; 32], &p), Err(ParamError::Missing(row20)));
+        let row21 = row20 + 1;
+        assert_eq!(Rules::from_params(21, [5; 32], &p), Err(ParamError::Missing(row21)));
+        assert_eq!(Rules::from_params(switch, [5; 32], &p), Err(ParamError::Missing(row21)));
         assert_eq!(Rules::from_params(switch + 1, [5; 32], &p), Err(ParamError::NotRegistered(0x0101)));
         // A value past its key's type is no value, never a cut one.
         let wide = Rules { max_tx_bytes: 1 << 32, max_payout_recipients: 1 << 16, ..r.clone() };
@@ -2348,6 +2360,7 @@ mod tests {
                         && !KEYS_ROW6.contains(k)
                         && !KEYS_ROW7.contains(k)
                         && !KEYS_HANDLES.contains(k)
+                        && *k != HANDLE_MIN_LEVEL
                         && !KEYS_AI_MODELS.contains(k)
                         && !KEYS_ROW9.contains(k)
                         && !KEYS_ROW10.contains(k)
