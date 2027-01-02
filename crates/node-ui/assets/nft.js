@@ -22,7 +22,7 @@ import { tr } from "./language.js";
 
 import { h, icon, btn, postJson, appTalks, lostAnswer, whenHere, short, opsOpen } from "./lib.js";
 import { discover, foundWallets, sessionLink, linkButton } from "./grant.js";
-import { amount, feeAmount, isAddress, checksumOk, eip712Digest, addressWord, keccak256, TX_HEADER, MAINNET_NETWORK_ID, MAX_WINDOW_MS } from "./chain.js";
+import { levelHandles, matchesHandle, lookupHandle, displayHandle, amount, feeAmount, isAddress, checksumOk, eip712Digest, addressWord, keccak256, TX_HEADER, MAINNET_NETWORK_ID, MAX_WINDOW_MS } from "./chain.js";
 import { ID_API, normalizeSig, payerFrom, reserveOf, leftoverOf, dayWords } from "./identity.js";
 import { layout, nodeNow } from "./send.js";
 import { myWallet } from "./chainauth.js";
@@ -751,8 +751,8 @@ const unitsOf = (S, A, a, w, c) => asked(S, A, `u:${lc(a)}:${lc(w)}:${c}`, () =>
 const waitingFor = (S, A, a) => asked(S, A, `rr:${lc(a)}`, () => read(`${ID_API}/receipts/by-recipient/${lc(a)}${HEAD}`).then(listOf("receipts")), 10000);
 const waitingFrom = (S, A, a) => asked(S, A, `rs:${lc(a)}`, () => read(`${ID_API}/receipts/by-sender/${lc(a)}${HEAD}`).then(listOf("receipts")), 15000);
 const identityIdOf = (S, A, a) => asked(S, A, `i:${lc(a)}`, () => read(`${ID_API}/identities/by-wallet/${lc(a)}${HEAD}`).then((r) => { const d = dataOf(r); return d && typeof d === "object" ? lc(d.principalId) : d; }), 60000);
-const handleOf = (S, A, p) => asked(S, A, `n:${lc(p)}`, () => read(`${ID_API}/identities/${lc(p)}${HEAD}`).then((r) => { const d = dataOf(r); return d && typeof d === "object" ? d.handle || "" : d; }), 300000);
-const byHandle = (S, A, n) => asked(S, A, `bh:${lc(n)}`, () => read(`${ID_API}/identities/by-handle/${lc(n)}${HEAD}`).then((r) => { const d = dataOf(r); return d && typeof d === "object" ? lc(d.principalId) : d; }), 60000);
+const handleOf = (S, A, p) => asked(S, A, `n:${lc(p)}`, () => read(`${ID_API}/identities/${lc(p)}${HEAD}`).then((r) => { const d = dataOf(r); return d && typeof d === "object" ? displayHandle(d.handle) || "" : d; }), 300000);
+const byHandle = (S, A, n) => asked(S, A, `bh:${lc(n)}`, () => read(`${ID_API}/identities/by-handle/${lc(n)}${HEAD}`).then((r) => { const d = dataOf(r); return d && typeof d === "object" ? (matchesHandle(n, d) ? lc(d.principalId) : "?") : d; }), 60000);
 const balanceOf = (S, A, a) => asked(S, A, `b:${lc(a)}`, () => read(`/api/v1/chain/account/${lc(a)}`).then((r) => {
   if (r.status === 404) return "0";
   if (r.status !== 200 || !r.body) return "?";
@@ -1128,9 +1128,10 @@ function workForm(S, A) {
   f.others.forEach((t, i) => {
     const v = String(t || "").trim();
     if (!v) return;
+    const handle = lookupHandle(v, levelHandles(S.chain));
     let p = null, why = null;
     if (/^0x[0-9a-fA-F]{64}$/.test(v)) p = lc(v);
-    else if (/^@?[a-z0-9_]{3,15}$/i.test(v)) { const r = byHandle(S, A, v.replace(/^@/, "")); p = r === undefined ? undefined : isId(r) ? r : null; if (r === null) why = tr("No identity has that handle."); else if (r === "?") why = DIDNT; }
+    else if (handle) { const r = byHandle(S, A, handle); p = r === undefined ? undefined : isId(r) ? r : null; if (r === null) why = tr("No identity has that handle."); else if (r === "?") why = DIDNT; }
     else why = "An identity's @handle, or its ID: 0x and 64 letters or digits.";
     if (p && (same(p, mine) || others.some((o) => same(o.p, p)))) why = tr("That identity is on the list already.");
     others.push({ i, p, why });

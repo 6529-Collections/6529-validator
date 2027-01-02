@@ -24,7 +24,7 @@ import { tr } from "./language.js";
 
 import { h, icon, btn, copyText, getJson, postJson, appTalks, lostAnswer, whenHere, timeMs } from "./lib.js";
 import { discover, foundWallets, sessionLink, linkButton } from "./grant.js";
-import { isAddress, eip712Digest, keccak256, amount, feeAmount, MAINNET_NETWORK_ID, TX_HEADER, TX_TYPES, CHAMPION_FORMS, championReview, MAX_WINDOW_MS, SIGN_FIRST_ONLY, txTypeOf } from "./chain.js";
+import { displayHandle, isAddress, eip712Digest, keccak256, amount, feeAmount, MAINNET_NETWORK_ID, TX_HEADER, TX_TYPES, CHAMPION_FORMS, championReview, MAX_WINDOW_MS, SIGN_FIRST_ONLY, txTypeOf } from "./chain.js";
 import { myWallet } from "./chainauth.js";
 import { layout, nodeNow, refusalOf, whyFold, signChecked } from "./send.js";
 import { draftCtx, checkDescribed, readWallet } from "./wallet-api.js";
@@ -644,7 +644,7 @@ export function aloneWords(policy, kind) {
 export function accountWords(d, o = {}) {
   const p = (d && d.principal) || {};
   if (p.kind === "shared") return tr`shared wallet ${short(p.id)}`;
-  if (p.kind === "identity") return p.handle ? `identity ${p.handle}` : o.mine ? "your identity" : `identity ${short(p.id)}`;
+  if (p.kind === "identity") return p.handle ? `identity ${displayHandle(p.handle)}` : o.mine ? "your identity" : `identity ${short(p.id)}`;
   return tr("your wallet");
 }
 // The lines under the title: what happens and when.

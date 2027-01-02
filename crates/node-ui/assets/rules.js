@@ -20,7 +20,7 @@ import { tr } from "./language.js";
 
 import { h, icon, btn, getJson, postJson, appTalks, whenHere, copyText, timeMs, opsOpen, walletCap, walletStop } from "./lib.js";
 import { sessionLink, discover } from "./grant.js";
-import { isAddress, checksumOk, addressWord, amount, feeAmount, parseAmount, keccak256, COVER_BEFORE_SEAT, VALIDATOR_COVER, STOLEN_COVER, coverWith, SEAT_COVER, seatRuleNow, controlRuleNow, ruleKnown } from "./chain.js";
+import { displayHandle, isAddress, checksumOk, addressWord, amount, feeAmount, parseAmount, keccak256, COVER_BEFORE_SEAT, VALIDATOR_COVER, STOLEN_COVER, coverWith, SEAT_COVER, seatRuleNow, controlRuleNow, ruleKnown } from "./chain.js";
 import { myWallet } from "./chainauth.js";
 import { layout, nodeNow, refusalOf, signChecked, FEE_NOT_SHOWN } from "./send.js";
 import { draftCtx, checkedDraft } from "./wallet-api.js";
@@ -2230,7 +2230,7 @@ function createScreen(S, A) {
       const fit = sharedFit(S, body);
       const idn = identityOfWallet(S, A, acct);
       const who = idn === undefined ? { ok: false, words: tr("Checking this wallet's identity…") }
-        : idn && idn !== "?" ? { ok: true, words: tr`A wallet of ${idn.handle ? idn.handle : "an identity"}, so it can create the shared wallet. It needn't be a member.` }
+        : idn && idn !== "?" ? { ok: true, words: tr`A wallet of ${idn.handle ? displayHandle(idn.handle) : "an identity"}, so it can create the shared wallet. It needn't be a member.` }
           : { ok: false, words: tr`Only a wallet in an identity can create a shared wallet. Switch in ${name} to one.` };
       return {
         fields: h("div.card.sendcard", M.fields, E.fields), ready: !!body && fit.ok, kindWords: "a new shared wallet", refused: fit.refusals,

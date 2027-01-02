@@ -1,3 +1,4 @@
+import { displayHandle } from "./chain.js";
 import { tr } from "./language.js";
 // The identity page's Control and safety (section 7): who can act for the
 // identity and for what, merges, the devices that sign for each wallet
@@ -176,7 +177,7 @@ function groups(ctx, data) {
   return h("div.idm-block.idm-groupsb", h("h3.idm-sub", tr("Groups")), body);
 }
 // A wallet's or an identity's handle, where the second round read one.
-const handleIn = (data, a) => { const v = answerOf((data || {})[`who:${lc(a)}`]); return v && typeof v === "object" && typeof v.handle === "string" && v.handle ? v.handle : null; };
+const handleIn = (data, a) => { const v = answerOf((data || {})[`who:${lc(a)}`]); return v && typeof v === "object" && typeof v.handle === "string" && v.handle ? displayHandle(v.handle) : null; };
 
 // ---------------------------------------------------------------- the old parts, on your own identity
 // The page's state, where the old parts can draw from it.
@@ -363,7 +364,7 @@ export function proxyOther(ctx, data) {
   const gave = answerOf((data || {}).lent), got = heldLoans(ctx, data);
   if ((gave === "gone" || gave === undefined) && (got === "gone" || got === undefined)) return null;
   const I = idOf(ctx), p = principalOf(ctx);
-  const name = I && typeof I.handle === "string" && I.handle ? I.handle : "this identity";
+  const name = I && typeof I.handle === "string" && I.handle ? displayHandle(I.handle) : "this identity";
   const live = (v) => (Array.isArray(v) ? v.filter((g) => g && g.status !== "ended") : null);
   const who = (x) => (!x ? "" : x.kind === "identity" || x.kind === undefined ? (lc(x.principalId || x.id) === lc(p) ? name : handleIn(data, x.principalId || x.id) || `identity ${short(x.principalId || x.id)}`) : `wallet ${short(x.wallet || x.address || x.id)}`);
   const tdh = (g) => `${fmt(Number(g.amount) || 0)} TDH`;

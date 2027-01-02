@@ -25,7 +25,7 @@ import { tr } from "./language.js";
 
 import { h, icon, btn, postJson, appTalks, lostAnswer, whenHere, short } from "./lib.js";
 import { discover, foundWallets, sessionLink, linkButton } from "./grant.js";
-import { amount, feeAmount, parseAmount, isAddress, checksumOk, eip712Digest, addressWord, TX_HEADER, TRANSFER_BODY, MAINNET_NETWORK_ID, MAX_WINDOW_MS } from "./chain.js";
+import { displayHandle, amount, feeAmount, parseAmount, isAddress, checksumOk, eip712Digest, addressWord, TX_HEADER, TRANSFER_BODY, MAINNET_NETWORK_ID, MAX_WINDOW_MS } from "./chain.js";
 import { ID_API, normalizeSig, refusalWords, payerFrom, reserveOf } from "./identity.js";
 import { layout, nodeNow } from "./send.js";
 import { exactAt } from "./records.js";
@@ -399,7 +399,7 @@ const oneHeldOf = (S, A, w, id) => asked(S, A, `o:${lc(w)}:${lc(id)}`, () => rea
 }), 10000);
 const identityIdOf = (S, A, a) => asked(S, A, `i:${lc(a)}`, () => read(`${ID_API}/identities/by-wallet/${lc(a)}${HEAD}`).then((r) => { const d = dataOf(r); return d && typeof d === "object" ? lc(d.principalId) : d; }), 60000);
 // An identity's handle, from the node's identity route; null without one.
-const handleOf = (S, A, id) => asked(S, A, `n:${lc(id)}`, () => read(`${ID_API}/identities/${lc(id)}${HEAD}`).then((r) => { const d = dataOf(r); return d && typeof d === "object" ? d.handle || null : d; }), 60000);
+const handleOf = (S, A, id) => asked(S, A, `n:${lc(id)}`, () => read(`${ID_API}/identities/${lc(id)}${HEAD}`).then((r) => { const d = dataOf(r); return d && typeof d === "object" ? displayHandle(d.handle) || null : d; }), 60000);
 const balanceOf = (S, A, a) => asked(S, A, `b:${lc(a)}`, () => read(`/api/v1/chain/account/${lc(a)}`).then((r) => (r.status === 404 ? "0" : r.status === 200 && r.body ? r.body.available || "?" : "?")), 15000);
 // What the node says of an address (GET /api/v1/address/{a}): whether it
 // has signed on the chain, and when this validator's wallet last sent it

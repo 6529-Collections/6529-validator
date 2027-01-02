@@ -6,7 +6,7 @@ import { tr } from "./language.js";
 // Auto-approve, daily limit, Lock; never a shortened address, never a key
 // type or a code number.
 
-import { amount, feeAmount, checksummed } from "./chain.js";
+import { handleOptions, handleWait, displayHandle, amount, feeAmount, checksummed } from "./chain.js";
 import { timeMs } from "./lib.js";
 import { nameOk, CUR, feeReserveWords, DRAFT_VALID_MS } from "./wallet-api.js";
 import { rolesOf, lockState, leftNow, payableAt, fullAt, isHelper, recoveryDelayMs, DAY_MS, pastItsDate } from "./wallet-rules.js";
@@ -300,6 +300,7 @@ export const TAKE = {
 // figure of its own: without the read's figures, the sentence without any.
 const thousands = (x) => String(x).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 export function nameLimitWords(hr) {
+  if (hr?.testPrefix === "t-") return `${SIGNUP.nameLater} ${handleOptions(hr)} ${handleWait(hr.claimWaitDays)}.`;
   const tdh = hr && typeof hr === "object" ? String(hr.minTdh == null ? "" : hr.minTdh).split(".")[0] : "";
   const days = hr && typeof hr === "object" ? Number(hr.seasonDays) : NaN;
   if (!/^\d+$/.test(tdh) || !(Number.isInteger(days) && days > 0)) return SIGNUP.nameLater;
@@ -651,7 +652,7 @@ export const HELP_ONLY_AGREED = "This computer didn't agree to help that wallet,
 export const helpAgreed = (label, ms, address, o = {}) => tr`You agreed to help ${label || "with their wallet"}${ms ? ` on ${when(ms, o).split(",")[0]}` : ""}. Their wallet: ${groupedCase(address)}.`;
 export const CHECK_FIRST = "Check with them another way first: a call or in person.";
 export const HELP_WHICH = `You agreed to help more than one wallet of this ${AT}name. Which one is it?`;
-export const helpedName = (hp) => (hp && hp.name) || (hp && hp.handle ? `@${hp.handle}` : null);
+export const helpedName = (hp) => (hp && hp.name) || (hp && hp.handle ? `@${displayHandle(hp.handle)}` : null);
 // "Alice's wallet", or "their wallet" with no name (should 4).
 export const whoseWallet = (name) => (name ? `${name}'s wallet` : "their wallet");
 export const contactSurprise = (owner) => (owner ? tr`A recovery of ${owner}'s wallet started. Call ${owner}; lock their wallet if you can't reach them.` : tr("A recovery of their wallet started. Call them; lock their wallet if you can't reach them."));
@@ -835,8 +836,8 @@ export function recordWords(r, o = {}) {
   switch (r.kind) {
     case "protect": return ex ? tr`Wallet rules set: an everyday signer up to ${num(r.limit)} a day, and a backup` : tr`Daily limit set to ${num(r.limit)} ${CUR} a day.`;
     case "rules": return ex ? tr`Wallet rules set: an everyday signer up to ${num(r.limit)} a day, and a backup` : tr`Wallet protected. ${d.Dev} pays up to ${num(r.limit)} a day; your recovery code approves the rest.`;
-    case "identity": return ex ? tr("Identity made") : r.handle ? `@${r.handle} is yours.` : tr("Your wallet is ready. Your picture and bio go on your identity.");
-    case "name": return ex ? `${AT}name claimed: @${r.handle}` : `@${r.handle} is yours.`;
+    case "identity": return ex ? tr("Identity made") : r.handle ? `@${displayHandle(r.handle)} is yours.` : tr("Your wallet is ready. Your picture and bio go on your identity.");
+    case "name": return ex ? `${AT}name claimed: @${displayHandle(r.handle)}` : `@${displayHandle(r.handle)} is yours.`;
     case "signer-added": return ex ? tr`Signer added, due ${when(r.at, { utc: true })} UTC` : r.done ? tr`${r.name} became a signer` : tr`${r.name} becomes a signer ${at(r.at)}`;
     case "signer-removed": return ex ? tr("Signer removed") : tr`${cap(r.name)} removed: it can't pay, and its Auto-approve ended.`;
     case "limit": return r.raise ? tr`Daily limit rises to ${num(r.limit)} on ${at(r.at)}` : tr`Daily limit lowered to ${num(r.limit)}`;

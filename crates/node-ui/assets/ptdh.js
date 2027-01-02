@@ -28,7 +28,7 @@ import { tr } from "./language.js";
 // ended at once, from either side.
 
 import { h, icon, btn, dayDate, whenHere, opsOpen } from "./lib.js";
-import { addressWord, isAddress, TX_TYPES } from "./chain.js";
+import { displayHandle, addressWord, isAddress, TX_TYPES } from "./chain.js";
 import { noteTx, SENT_GONE_MS, OVER_MS } from "./pending.js";
 
 // ---------------------------------------------------------------- paths
@@ -670,7 +670,7 @@ const upFirst = (t) => (t ? t.charAt(0).toUpperCase() + t.slice(1) : t);
 export const handleOf = (X) => (pid) => {
   if (!isId(pid)) return null;
   const v = X.lookup({ kind: "id", key: lc(pid) });
-  return v && typeof v === "object" ? v.handle || null : null;
+  return v && typeof v === "object" ? displayHandle(v.handle) || null : null;
 };
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
 // A wave or a decision as the giver names it: its number ("12", "wave
@@ -827,13 +827,13 @@ function recipient(C, id, raw) {
     if (v && same(v.principalId, id.principalId)) return { note: ["bad", self] };
     const base = { ok: true, grantee: { kind: GRANTEE.WALLET, id: addressWord(t.key) }, key: `w:${t.key}`, words: `wallet ${shortOf(t.key)}`, wallet: t.key, raw: t.raw };
     if (!v) return { ...base, note: ["ok", tr("A wallet with no identity. Only this wallet can use the proxy TDH you grant, and this app shows it only once it joins an identity.")] };
-    return { ...base, joined: v, note: ["ok", tr`A wallet of ${v.handle || `identity ${shortOf(v.principalId)}`}. Only this wallet can use the proxy TDH you grant.`] };
+    return { ...base, joined: v, note: ["ok", tr`A wallet of ${displayHandle(v.handle) || `identity ${shortOf(v.principalId)}`}. Only this wallet can use the proxy TDH you grant.`] };
   }
-  if (!v) return { note: ["bad", t.kind === "handle" ? tr`No identity has the handle ${t.key}.` : tr("No identity has that ID.")] };
+  if (!v) return { note: ["bad", t.kind === "handle" ? tr`No identity has the handle ${displayHandle(t.key)}.` : tr("No identity has that ID.")] };
   if (same(v.principalId, id.principalId)) return { note: ["bad", self] };
   if (v.kind !== "person") return { note: ["bad", tr("That's a shared wallet. Only a person's identity can be granted proxy TDH.")] };
   if (!["active", "held"].includes(v.status)) return { note: ["bad", tr("That identity can't take proxy TDH now.")] };
-  const words = v.handle || `identity ${shortOf(v.principalId)}`;
+  const words = displayHandle(v.handle) || `identity ${shortOf(v.principalId)}`;
   return { ok: true, grantee: { kind: GRANTEE.IDENTITY, id: lc(v.principalId) }, key: `i:${lc(v.principalId)}`, words, note: ["ok", [h("b", words), v.level && v.level.level != null ? `, level ${v.level.level}` : "", "."]] };
 }
 
@@ -902,7 +902,7 @@ export function lendForm(C, id) {
   const toRow = (raw, i) => {
     const r = rows[i];
     const t = X.targetOf(raw);
-    const instead = r.joined && !busy ? h("div.fnote.dim", icon("info", "g"), h("span", h("button.linkbtn", { type: "button", onclick: () => { L.who[i] = r.joined.handle || r.joined.principalId; A.rerender(); } }, tr`Grant it to ${r.joined.handle || "its identity"} instead`), ", so any of its wallets can use it.")) : null;
+    const instead = r.joined && !busy ? h("div.fnote.dim", icon("info", "g"), h("span", h("button.linkbtn", { type: "button", onclick: () => { L.who[i] = displayHandle(r.joined.handle) || r.joined.principalId; A.rerender(); } }, tr`Grant it to ${displayHandle(r.joined.handle) || "its identity"} instead`), ", so any of its wallets can use it.")) : null;
     return h("div.ptwho",
       h("div.ptwhorow", input(L.who, i, i ? `Recipient ${i + 1}` : "To", { mono: !!(t && t.kind && t.kind !== "handle"), placeholder: tr("A handle or a wallet address") }),
         L.who.length > 1 ? h("button.idwact.quiet", { type: "button", "aria-label": tr`Remove ${raw || `recipient ${i + 1}`}`, disabled: busy, onclick: () => { L.who.splice(i, 1); A.rerender(); } }, tr("Remove")) : null),
@@ -1236,14 +1236,14 @@ export function rateLentForm(C, id) {
     const v = X.lookup(t);
     if (v === undefined) tn = ["dim", "Checking…"];
     else if (v === "?") tn = ["dim", "This validator didn't say whose that is. Try again in a moment."];
-    else if (!v) tn = ["bad", t.kind === "handle" ? `No identity has the handle ${t.key}.` : t.kind === "wallet" ? "That wallet isn't in an identity." : "No identity has that ID."];
+    else if (!v) tn = ["bad", t.kind === "handle" ? `No identity has the handle ${displayHandle(t.key)}.` : t.kind === "wallet" ? "That wallet isn't in an identity." : "No identity has that ID."];
     else if (same(v.principalId, g)) tn = ["bad", `That's ${lenderName}, who granted you the proxy TDH. A rating with it can't go to them.`];
     else if (same(v.principalId, p)) tn = ["bad", "That's your own identity. You can rate other identities."];
     else if (v.kind !== "person") tn = ["bad", "That's a shared wallet. Only a person's identity takes REP and NIC."];
     else if (!["active", "held", "merging", "merged"].includes(v.status)) tn = ["bad", "That identity can't be rated now."];
-    else { target = v; tn = ["ok", [h("b", v.handle || shortOf(v.principalId)), v.level && v.level.level != null ? `, level ${v.level.level}` : "", "."]]; }
+    else { target = v; tn = ["ok", [h("b", displayHandle(v.handle) || shortOf(v.principalId)), v.level && v.level.level != null ? `, level ${v.level.level}` : "", "."]]; }
   }
-  const tname = target ? target.handle || shortOf(target.principalId) : null;
+  const tname = target ? displayHandle(target.handle) || shortOf(target.principalId) : null;
   // the category: any for REP in any category or everything (it may be a new
   // one), else one the proxy names
   const anyCat = !!(sc && (sc.unlimited || sc.repAnyCategory));
@@ -1524,16 +1524,16 @@ export function granteeWords(g, N = {}) {
 }
 const identityWords = (id, N = {}) => {
   const v = (N.ids || {})[lc(id)];
-  if (v && typeof v === "object" && v.handle) return tr`${v.handle} (identity ${lc(id)})`;
+  if (v && typeof v === "object" && v.handle) return tr`${displayHandle(v.handle)} (identity ${lc(id)})`;
   if (v === false) return tr`identity ${lc(id)}, which this validator doesn't know`;
   return `identity ${lc(id)}${v === undefined ? " (its name is still being read)" : ""}`;
 };
 const shortGrantee = (g, N = {}) => {
   if (Number(g.kind) === GRANTEE.WALLET) return `wallet ${shortOf(addressOfWord(g.id))}`;
   const v = (N.ids || {})[lc(g.id)];
-  return v && typeof v === "object" && v.handle ? v.handle : `identity ${shortOf(g.id)}`;
+  return v && typeof v === "object" && v.handle ? displayHandle(v.handle) : `identity ${shortOf(g.id)}`;
 };
-const handleIn = (N) => (pid) => { const v = (N.ids || {})[lc(pid)]; return v && typeof v === "object" ? v.handle || null : null; };
+const handleIn = (N) => (pid) => { const v = (N.ids || {})[lc(pid)]; return v && typeof v === "object" ? displayHandle(v.handle) || null : null; };
 // The request in one sentence: the account (`who`, cosign.js
 // accountWords), how much each, to whom; or the proxy's new end date.
 export function ptdhRequestTitle(d, who, N = {}) {

@@ -20,7 +20,7 @@ import { tr } from "./language.js";
 // what waits to be claimed and every action but Copy.
 
 import { h, icon, btn, copyText, opsOpen, walletCap, walletStop } from "./lib.js";
-import { units, amount } from "./chain.js";
+import { displayHandle, units, amount } from "./chain.js";
 import { inApp, discover, foundWallets } from "./grant.js";
 import { num, helloName, platformOf } from "./wallet-words.js";
 import { rolesOf, lockState } from "./wallet-rules.js";
@@ -351,7 +351,7 @@ function championPanel(ctx, data) {
         const s = championStatus(row.level, target);
         const w = lc(who.wallets[0]);
         children.push(h("div.idw-row",
-          h("a", { href: `/identity/${lc(target)}`, "data-nav": "" }, who.handle || target),
+          h("a", { href: `/identity/${lc(target)}`, "data-nav": "" }, displayHandle(who.handle) || target),
           h("p.small.m0", tr("Wallet "), h("a.mono", { href: accountPath(w), "data-nav": "" }, w)),
           h("p.cap.m0", tr`Charter fingerprint ${row.charterHash}`),
           s && s.paused === row.paused && s.dailyOutCap === row.dailyOutCap ? status(s)
@@ -493,7 +493,7 @@ export function render(ctx, data = {}) {
   const codeOnce = () => { const f = firstCode; firstCode = false; return f; };
 
   // the head: the total across the wallets, and how many of the most it holds
-  const name = id.handle || W.noName;
+  const name = displayHandle(id.handle) || W.noName;
   const headLine = total === null
     ? (acct === undefined ? h("p.small.dim.m0", W.reading) : isFailed(acct) ? h("p.small.dim.m0", W.readFailed) : h("p.small.dim.m0", W.reading))
     : h("p.idw-total.m0", ws.length === 1 ? W.holdOne(name, money(total), cur) : W.holdMany(name, ws.length, money(total), cur));
@@ -587,7 +587,7 @@ export function render(ctx, data = {}) {
   // only you: Add a wallet and Lost access?
   const foot = own ? h("div.idw-foot",
     !full && id.champion !== true ? h("details.idw-add", h("summary.btn.btn-ghost.btn-sm", icon("plus", ""), h("span", W.add)),
-      h("div.idw-choices", btn(W.addApp, { href: addHref(ctx.S), cls: "btn-ghost btn-sm" }), h("p.cap.m0", W.noPhone), coming(W.comingNew(id.handle || W.noName.toLowerCase())))) : null,
+      h("div.idw-choices", btn(W.addApp, { href: addHref(ctx.S), cls: "btn-ghost btn-sm" }), h("p.cap.m0", W.noPhone), coming(W.comingNew(displayHandle(id.handle) || W.noName.toLowerCase())))) : null,
     id.champion === true ? h("p.cap.m0", tr("A Champion keeps a single wallet.")) : coming(W.comingAdd),
     ws.length < 2 ? h("p.cap.m0", W.lastWallet)
       : ctx.S && rulesInForce(ctx.S) ? h("p.cap.m0", `${W.rulesRemove} `, h("a", { href: "/identity/rules/remove", "data-nav": "" }, W.comingRemove))

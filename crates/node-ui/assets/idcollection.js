@@ -1,3 +1,4 @@
+import { displayHandle } from "./chain.js";
 import { tr } from "./language.js";
 // The identity page's Collected and created (section 6): what the
 // identity holds, summed across its wallets (NFTs on the 6529 chain and
@@ -114,9 +115,9 @@ const more = (n) => (n > 0 ? h("li.idm-more-n", `and ${fmt(n)} more`) : null);
 // Who made it, by handle where the page read one; this identity by its own.
 const whoName = (ctx, data, p) => {
   if (!isId(p)) return null;
-  if (lc(p) === principalOf(ctx)) { const hd = idOf(ctx).handle; return hd || null; }
+  if (lc(p) === principalOf(ctx)) { const hd = displayHandle(idOf(ctx).handle); return hd || null; }
   const v = answerOf((data || {})[`who:${lc(p)}`]);
-  return v && typeof v === "object" && v.handle ? v.handle : null;
+  return v && typeof v === "object" && v.handle ? displayHandle(v.handle) : null;
 };
 // Lines from what the reads serve (maker, day, editions), made distinct:
 // where two would read the same, each gets its edition count.

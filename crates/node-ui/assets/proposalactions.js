@@ -42,7 +42,7 @@ import { h, icon, btn, getJson, postJson, whenHere, appTalks } from "./lib.js";
 import { discover, sessionLink } from "./grant.js";
 import { chooseWallet, connectWallet, listen, doesFailWords } from "./cosign.js";
 import { nodeNow } from "./send.js";
-import { objectId, feeAmount, ACT } from "./chain.js";
+import { displayHandle, objectId, feeAmount, ACT } from "./chain.js";
 import * as API from "./wallet-api.js";
 import * as R from "./wallet-rules.js";
 import * as PK from "./passkey.js";
@@ -130,7 +130,7 @@ function keptWallets(S, members = []) {
   const isMember = (w) => members.some((m) => same(m.address || m, w.address));
   return [...all.filter(isMember), ...all.filter((w) => !isMember(w))];
 }
-const walletName = (w) => (w.handle ? `@${w.handle}` : short(w.address));
+const walletName = (w) => (w.handle ? `@${displayHandle(w.handle)}` : short(w.address));
 // What a step needs, in words.
 const needWords = (plan, d) => (plan.passkey && plan.code ? tr`${d.Dev} and your recovery code are needed.` : plan.code ? tr("Your recovery code is needed.") : tr`${d.Dev} is needed.`);
 // The rules a step is signed under, as wallet rules' classes: a proposal
@@ -301,12 +301,12 @@ function signsAs(S, A, F, wallet, label, proposes) {
   if (proposes) {
     if (ident === undefined) return { wait: "Checking which identity this wallet is in…" };
     if (ident === "?") return { wait: "This validator didn't say which identity this wallet is in, so nothing is offered to sign. It asks again in a moment." };
-    return inIdentity ? { principal: lc(ident.principalId), as: h("p.small.m0", tr`It proposes as your identity${ident.handle ? ` @${ident.handle}` : ""}.`) } : { principal: null, as: null };
+    return inIdentity ? { principal: lc(ident.principalId), as: h("p.small.m0", tr`It proposes as your identity${ident.handle ? ` @${displayHandle(ident.handle)}` : ""}.`) } : { principal: null, as: null };
   }
   const principal = inIdentity && F.as === "identity" ? lc(ident.principalId) : null;
   const pick = (k, t) => h("button", { type: "button", class: `idchip${(principal ? "identity" : "wallet") === k ? " on" : ""}`, "aria-pressed": (principal ? "identity" : "wallet") === k ? "true" : "false", onclick: () => { F.as = k; F.msg = null; A.rerender(); } }, t);
   const as = inIdentity ? h("div.fld.mt8", h("span.fl", h("span.flname", label)),
-    h("div.idchips", pick("wallet", "This wallet"), pick("identity", `Your identity${ident.handle ? ` @${ident.handle}` : ""}`))) : null;
+    h("div.idchips", pick("wallet", "This wallet"), pick("identity", `Your identity${ident.handle ? ` @${displayHandle(ident.handle)}` : ""}`))) : null;
   return { principal, as };
 }
 // The fee line of a step's fee read `q`, and who pays, in the chain's order

@@ -13,7 +13,7 @@ import { tr } from "./language.js";
 // Authorize and Send do.
 
 import { h, s, icon, btn, copyText, postJson, getJson, qrCode, lineOnce, UNREAD } from "./lib.js";
-import { parseAmount, isAddress, checksumOk, units, keccak256, checksummed } from "./chain.js";
+import { testHandleFormat, paymentAddress, isTestHandle, matchesHandle, displayHandle, levelHandles, lookupHandle, isHandle, parseAmount, isAddress, checksumOk, units, keccak256, checksummed } from "./chain.js";
 import { sessionLink, inApp, discover, foundWallets } from "./grant.js";
 import * as PK from "./passkey.js";
 import * as R from "./wallet-rules.js";
@@ -1023,7 +1023,7 @@ function signupPage(S, A) {
   }
   return [msgLine(S), ...kids.filter(Boolean)];
 }
-export const handleOk = (t) => /^[a-z0-9_]{3,15}$/.test(t);
+export const handleOk = isHandle;
 // The passkey saved before the page closed, and a new code (Part C 1.1,
 // failures), once the chain is read: rules an earlier try sent may have
 // landed after the page lost track of them, and a new code would then
@@ -1291,9 +1291,9 @@ function typedBack(S, A, inp) {
 // 0 with their nonces given, the code signing the rules as a new signer and
 // the other two as a co-signer.
 // Two transactions (1 Dec): the rules, then the identity.
-// From rule version 8 a HANDLE_CLAIM needs TDH from seasoned wallets, so a
-// new wallet's claim would fail in its block (0x2132) and still be charged:
-// the sign-up never sends one.
+// From rule version 8 the identity starts without a name. Even when a
+// Rule 21 test name is available the holder chooses it separately.
+// Sign-up never sends a HANDLE_CLAIM.
 // From rule version 11, money sent to the wallet before it signed anything
 // waits for it (`take`, the IDs of what waits): then the sign-up is three
 // transactions, the claim first. Its fee comes out of what it takes in, and
@@ -1518,7 +1518,7 @@ async function signupSent(S, A, F, ds, signed) {
 // print), printed from this page, so the code never leaves it.
 export function recoverySheet(code, handle, address, passkey = true) {
   return h("section.wlprint", { "aria-hidden": "true" }, h("h1", tr("Your 6529 recovery code")), h("p.wlprintcode", PK.recoveryShown(code)),
-    handle ? h("p", `For @${handle}'s 6529 wallet.`) : null,
+    handle ? h("p", `For @${displayHandle(handle)}'s 6529 wallet.`) : null,
     address ? h("div.wlprintaddr", h("p", W.SHEET_ADDRESS), h("p.wlprintcode", W.groupedCase(address)),
       (() => { try { return qrCode(checksummed(lc(address)), 3, tr("This wallet's address")); } catch (_) { return null; } })(),
       passkey ? h("p", W.WRONG_NETWORK) : null) : null,
@@ -1624,7 +1624,18 @@ function homePage(S, A, w) {
       again ? h("div.btns.mt12", btn(W.LIMIT.again, { href: "/wallet/protect", cls: "btn-ghost" })) : null,
       r.balance !== undefined && r.balance !== null ? lineOnce(() => h("p.small", tr`Balance: ${W.num(units(String(r.balance)))} ${W.CUR}`), () => h("p.small.dim", UNREAD)) : null, waitingCard(S, A, w, r, mem), W.NOT_PUSHED ? h("p.cap.mt8", W.NOT_PUSHED) : null];
   }
-  if (!mem.handle && st(S).hr === undefined) { st(S).hr = "asking"; API.readHandleRules().then((v) => { st(S).hr = v === undefined ? "none" : v; A.rerender(); }); }
+  const wl = st(S), level = levelHandles(S.chain);
+  // The wallet can stay open across activation. Expire the old rule read,
+  // and ignore an answer from before the change of rules.
+  if (!mem.handle && (wl.hr === undefined || (wl.hrLevel !== undefined && wl.hrLevel !== level))) {
+    wl.hrLevel = level;
+    wl.hr = "asking";
+    API.readHandleRules().then((v) => {
+      if (wl.hrLevel !== level) return;
+      wl.hr = v === undefined || (v?.testPrefix === "t-") !== level ? "none" : v;
+      A.rerender();
+    });
+  }
   const hr = st(S).hr === "asking" || st(S).hr === "none" ? undefined : st(S).hr;
   // a contact this browser doesn't know: the home page offers adding them again (E33)
   const ownRec = API.walletOf(API.ownMemory(), w.address);
@@ -1694,23 +1705,31 @@ async function reviewPay(S, A, w, bucket) {
   const a = parseAmount(F.amt);
   if (a.problem) return say(S, A, true, a.problem);
   const mem = API.walletOf(st(S).mem, w.address) || w;
-  let to = null, name = null, isNew = false;
+  let to = null, name = null, isNew = false, viaTest = false;
+  const typed = F.to, amount = F.amt;
+  const handle = lookupHandle(typed, levelHandles(S.chain));
+  F.review = null;
   const saved = (mem.recipients || []).find((x) => lc(x.name) === lc(F.to) || lc(x.address) === lc(F.to));
   const fromReq = F.request && F.reqCheck && F.reqCheck.ok && lc(F.request.wallet) === lc(F.to) ? F.request : null;
   if (fromReq) { to = lc(fromReq.wallet); name = F.reqName || null; }
+  else if (saved && isTestHandle(handle)) return say(S, A, true, "This name also matches a saved recipient. Enter the full wallet address.");
   else if (saved) { to = saved.address; name = saved.name || null; }
-  else if (/^@?[a-z0-9_]{3,15}$/i.test(F.to) && !isAddress(F.to)) {
+  else if (handle) {
     try {
-      const v = await getJson(`${API.ID_API}/identities/by-handle/${F.to.replace(/^@/, "").toLowerCase()}?at=head`);
+      const v = await getJson(`${API.ID_API}/identities/by-handle/${handle}?at=head`);
+      if (typed !== F.to || amount !== F.amt || (isTestHandle(handle) && !levelHandles(S.chain))) return;
       const wallets = (v.data && v.data.wallets) || [];
-      if (!wallets.length) return say(S, A, true, `@${F.to.replace(/^@/, "")} has no wallet to pay yet.`);
-      to = wallets[0]; name = "@" + F.to.replace(/^@/, "").toLowerCase();
-    } catch (_) { return say(S, A, true, `There's no @${F.to.replace(/^@/, "")}.`); }
+      if (!wallets.length) return say(S, A, true, `@${displayHandle(handle)} has no wallet to pay yet.`);
+      viaTest = isTestHandle(handle);
+      to = viaTest ? paymentAddress(handle, v.data) : wallets[0];
+      if (!to) return say(S, A, true, tr("This validator didn't say who that is. Try again in a minute."));
+      name = "@" + displayHandle(handle);
+    } catch (_) { return say(S, A, true, `There's no @${displayHandle(handle)}.`); }
   } else if (isAddress(F.to) && checksumOk(F.to)) {
     to = lc(F.to); isNew = !(mem.paid || []).some((x) => lc(x) === to);
   } else return say(S, A, true, tr`Pay to a saved recipient, an ${W.AT}name, or a full address.`);
   st(S).msg = null;
-  F.review = { to, name, isNew, amount: a.units, left: R.leftNow(bucket, now()), requestId: fromReq ? fromReq.id : null };
+  const review = F.review = { to, name, isNew, viaTest, amount: a.units, left: R.leftNow(bucket, now()), requestId: fromReq ? fromReq.id : null };
   F.fee = null;
   A.rerender();
   // the fee shown before any approval: the fee limit this computer's own
@@ -1720,6 +1739,7 @@ async function reviewPay(S, A, w, bucket) {
   try {
     const d = await draftFor(S, API.draftRequest({ op: API.OP.BALANCE_TRANSFER, wallet: w.address, signer: API.passkeySigner(kept), lane: API.LANE.EVERYDAY,
       body: { assetId: S.chain.currency.asset_id, amount: a.units.toString(), recipientKind: 2, recipient: R.addressWord(to), memo: ZERO32 } }));
+    if (F.review !== review) return;
     F.fee = API.maxFeeOf(d);
   } catch (e) {
     say(S, A, true, API.refusalWords(e));
@@ -1731,6 +1751,7 @@ function reviewBlock(S, A, w, F, bucket, pol, mem) {
   const rv = F.review, P = pf();
   const who = rv.name || W.grouped(rv.to);
   const kids = [];
+  if (rv.viaTest) kids.push(h("p.small", rv.name), h("p.mono.small", { dir: "ltr" }, W.groupedCase(rv.to)));
   if (rv.isNew) kids.push(h("p.small.bad", W.NEW_ADDRESS), h("p.mono.small", W.grouped(rv.to)));
   if (rv.amount <= rv.left) {
     if (F.fee === null || F.fee === undefined) { kids.push(h("p.loading", tr("Working out the fee…"))); return h("div.card.mt16.wlreview", kids); }
@@ -1763,6 +1784,7 @@ function reviewBlock(S, A, w, F, bucket, pol, mem) {
 // 10 minutes as a large first payment to a new address (Part C 3.3).
 async function sendPay(S, A, w, rv, o = {}) {
   const F = pay(S);
+  if (rv !== F.review || (rv.viaTest && !levelHandles(S.chain))) return;
   const mem = API.walletOf(st(S).mem, w.address) || w;
   const kept = (mem.signers || []).find((x) => x.keyType === 6);
   if (!kept) return say(S, A, true, tr("This computer has no passkey for this wallet."));
@@ -1886,7 +1908,7 @@ function payRequestCard(S, A, F, mem) {
       F.to = lc(F.request.wallet);
       F.amt = W.num(F.request.amount);
       checkRequest(F.request, API.readWallet, now()).then((c) => { F.reqCheck = c; A.rerender(); });
-      getJson(`${API.ID_API}/identities/by-wallet/${lc(F.request.wallet)}?at=head`).then((v) => { if (v.data && v.data.handle) { F.reqName = "@" + v.data.handle; A.rerender(); } }, () => {});
+      getJson(`${API.ID_API}/identities/by-wallet/${lc(F.request.wallet)}?at=head`).then((v) => { if (v.data && v.data.handle) { F.reqName = "@" + displayHandle(v.data.handle); A.rerender(); } }, () => {});
     }
   }
   if (!F.request) return null;
@@ -2630,7 +2652,7 @@ function joinPage(S, A) {
   if (ask && ask.ask === "cosign") return cosignPage(S, A, ask);
   if (!ask || ask.ask !== "contact") return [...head(tr("This link isn't a 6529 request")), h("p.lede", tr("Ask the person who sent it for a new one."))];
   const from = !ask.handle && API.nameOk(ask.from || "") ? ask.from : null;
-  const owner = ask.handle ? `@${ask.handle}` : from || "Someone";
+  const owner = ask.handle ? `@${displayHandle(ask.handle)}` : from || "Someone";
   const F = st(S).flow.join || (st(S).flow.join = {});
   const kids = [...head(tr`${ask.handle || !from ? owner : `'${from}'`} asks for your help`, W.contactInvite(owner)), from ? h("p.small.bad", W.contactClaim(from)) : null,
     /^0x[0-9a-fA-F]{40}$/.test(String(ask.wallet || "")) ? h("p.small.mt8", h("span", tr("Their wallet: ")), h("span.mono", W.groupedCase(ask.wallet))) : null, msgLine(S)];
@@ -2829,30 +2851,31 @@ function lostPage(S, A, w) {
 }
 // An at-name, or a wallet's address as the recovery sheet prints it (in
 // groups of four): {address} or {handle}, else null.
-export function whoOf(text) {
+export function whoOf(text, tests = true) {
   const t = String(text || "").trim();
   const bare = t.replace(/\s+/g, "");
   if (/^0x[0-9a-fA-F]{40}$/i.test(bare)) return checksumOk("0x" + bare.slice(2)) ? { address: lc(bare) } : { wrong: W.ADDRESS_WRONG };
-  const hd = t.replace(/^@/, "").toLowerCase();
-  return handleOk(hd) ? { handle: hd } : null;
+  const hd = lookupHandle(t, tests);
+  return hd ? { handle: hd } : null;
 }
 const WHO_WRONG = `That isn't an ${W.AT}name or a wallet address. An ${W.AT}name has 3 to 15 letters, digits or underscores; an address starts with 0x.`;
 async function findLost(S, A) {
   const F = st(S).flow.lost;
-  const who = whoOf(F.who);
-  if (!who) return say(S, A, true, WHO_WRONG);
+  const who = whoOf(F.who, levelHandles(S.chain));
+  if (!who) return say(S, A, true, levelHandles(S.chain) && /^@?t-/i.test(String(F.who || "").trim()) ? testHandleFormat() : WHO_WRONG);
   if (who.wrong) return say(S, A, true, who.wrong);
   if (who.address) { F.handle = ""; F.wallet = who.address; st(S).msg = null; st(S).reads[F.wallet] = await API.readWallet(F.wallet); return A.rerender(); }
   F.handle = who.handle;
   try {
     const v = await getJson(`${API.ID_API}/identities/by-handle/${F.handle}?at=head`);
+    if (!matchesHandle(F.handle, v.data)) return say(S, A, true, tr("This validator didn't say who that is. Try again in a minute."));
     const ws = (v.data && v.data.wallets) || [];
-    if (!ws.length) return say(S, A, true, `@${F.handle} has no wallet yet.`);
+    if (!ws.length) return say(S, A, true, `@${displayHandle(F.handle)} has no wallet yet.`);
     F.wallet = lc(ws[0]);
     st(S).msg = null;
     st(S).reads[F.wallet] = await API.readWallet(F.wallet);
     A.rerender();
-  } catch (_) { say(S, A, true, `There's no @${F.handle}.`); }
+  } catch (_) { say(S, A, true, `There's no @${displayHandle(F.handle)}.`); }
 }
 // A recovery draft pinned for a second app (DESIGN F5 notes 6): every field
 // the txId depends on is given, so the contact's node drafts the same bytes.
@@ -2930,7 +2953,7 @@ async function recover(S, A, F, r, codeText, o) {
     // its new rules are this browser's whole record when it knows each key
     const keep = !helper || knownContact ? withRules(base, { limit: lim.dailyLimit, days: R.DEFAULT_RECOVERY_DAYS, solo: helper ? R.SOLO_NONE : 0, kind: helper ? R.HELPER : null }, now() + delay) : base;
     if (o.withContact) {
-      F.link = `${location.origin}/wallet/join#${encodeAsk({ v: 1, ask: "cosign", owner: F.handle ? "@" + F.handle : (mem.handle ? "@" + mem.handle : null), what: "recovery", delayMs: delay, req: reqs[0], txId: ds[0].txId, sigs: sigs[0], need: { role: API.ROLE.COSIGNER, keyAddress: lc(o.withContact.address) } })}`;
+      F.link = `${location.origin}/wallet/join#${encodeAsk({ v: 1, ask: "cosign", owner: F.handle ? "@" + displayHandle(F.handle) : (mem.handle ? "@" + displayHandle(mem.handle) : null), what: "recovery", delayMs: delay, req: reqs[0], txId: ds[0].txId, sigs: sigs[0], need: { role: API.ROLE.COSIGNER, keyAddress: lc(o.withContact.address) } })}`;
       // asked, not started: the contact's app sends it, until the link's end
       st(S).mem = API.upsertWallet(st(S).mem, { ...keep, activity: [{ kind: "recovery", by: `your recovery code and ${o.cname}`, what: "this computer replaces your old one", at: now() + delay, txId: ds[0].txId, state: "asked", sentAt: now(), until: Number(reqs[0].expiresAt), contact: o.cname }, ...(mem.activity || [])] });
       await API.saveMemory(S, st(S).mem);
@@ -2994,7 +3017,7 @@ async function noCode(S, A, F, r, contact, cname) {
     const sigs = await API.approveDrafts([d], [{ signer: newP, newSigners: [fresh] }]);
     fresh.code.forget();
     const mine = sigs[0].map((e) => (e.role === API.ROLE.SIGNER ? { ...e, role: API.ROLE.NEW_SIGNER } : e));
-    F.link = `${location.origin}/wallet/join#${encodeAsk({ v: 1, ask: "cosign", owner: F.handle ? "@" + F.handle : null, req, txId: d.txId, sigs: mine, need: { role: API.ROLE.SIGNER, keyAddress: lc(contact.address) } })}`;
+    F.link = `${location.origin}/wallet/join#${encodeAsk({ v: 1, ask: "cosign", owner: F.handle ? "@" + displayHandle(F.handle) : null, req, txId: d.txId, sigs: mine, need: { role: API.ROLE.SIGNER, keyAddress: lc(contact.address) } })}`;
     F.showNewCode = true;
     F.noCode = null;
     const mem = API.walletOf(st(S).mem, F.wallet) || { address: F.wallet, handle: F.handle };
@@ -3218,8 +3241,8 @@ function helpPage(S, A) {
 export const helpedOf = (S, wallet) => (st(S).mem.helps || []).find((x) => lc(x.wallet) === lc(wallet)) || null;
 async function findHelped(S, A) {
   const F = st(S).flow.help;
-  const who = whoOf(F.who);
-  if (!who) return say(S, A, true, WHO_WRONG);
+  const who = whoOf(F.who, levelHandles(S.chain));
+  if (!who) return say(S, A, true, levelHandles(S.chain) && /^@?t-/i.test(String(F.who || "").trim()) ? testHandleFormat() : WHO_WRONG);
   if (who.wrong) return say(S, A, true, who.wrong);
   if (who.address) {
     if (!helpedOf(S, who.address)) return say(S, A, true, W.HELP_ONLY_AGREED);
@@ -3228,8 +3251,9 @@ async function findHelped(S, A) {
   F.handle = who.handle;
   try {
     const v = await getJson(`${API.ID_API}/identities/by-handle/${F.handle}?at=head`);
+    if (!matchesHandle(F.handle, v.data)) return say(S, A, true, tr("This validator didn't say who that is. Try again in a minute."));
     const ws = (v.data && v.data.wallets) || [];
-    if (!ws.length) return say(S, A, true, `@${F.handle} has no wallet yet.`);
+    if (!ws.length) return say(S, A, true, `@${displayHandle(F.handle)} has no wallet yet.`);
     // every wallet of the identity, matched against the wallets this
     // computer agreed to help: one goes on; several
     // are listed by this computer's own names for them
@@ -3238,7 +3262,7 @@ async function findHelped(S, A) {
     st(S).msg = null;
     if (mine.length > 1) { F.choices = mine.map((x) => lc(x.wallet)); return A.rerender(); }
     await pickHelped(S, A, mine[0].wallet);
-  } catch (_) { say(S, A, true, `There's no @${F.handle}.`); }
+  } catch (_) { say(S, A, true, `There's no @${displayHandle(F.handle)}.`); }
 }
 // The helps entries among `wallets`, in the identity's order.
 export const helpedWallets = (S, wallets) => (wallets || []).map((x) => helpedOf(S, x)).filter(Boolean);
@@ -3356,7 +3380,7 @@ async function replaceCode(S, A, w, r, typed, contact, cname) {
     d = again;
     const [sigs] = await API.approveDrafts([d], [{ signer: P, newSigners: [fresh] }]);
     fresh.code.forget();
-    F.link = `${location.origin}/wallet/join#${encodeAsk({ v: 1, ask: "cosign", owner: w.handle ? "@" + w.handle : null, req, txId: d.txId, sigs, need: { role: API.ROLE.COSIGNER, keyAddress: lc(contact.address) } })}`;
+    F.link = `${location.origin}/wallet/join#${encodeAsk({ v: 1, ask: "cosign", owner: w.handle ? "@" + displayHandle(w.handle) : null, req, txId: d.txId, sigs, need: { role: API.ROLE.COSIGNER, keyAddress: lc(contact.address) } })}`;
     F.raw = null;
     const next = API.upsertWallet(st(S).mem, { ...withRules(mem, valuesOf(t), now(), valuesOf(t)), signers: [...(mem.signers || []).filter((x) => x.keyType !== 5), { keyType: 5, keyAddress: fresh.keyAddress, label: "Recovery code", from: now() + R.POLICY_DELAY_MS }],
       activity: [{ kind: "signer-added", name: "Your new recovery code", at: now() + R.POLICY_DELAY_MS, txId: d.txId }, ...(mem.activity || [])] });

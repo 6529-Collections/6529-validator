@@ -24,7 +24,7 @@ import { tr } from "./language.js";
 // the page's own template (wallet-api.js) before any key signs.
 
 import { h, icon, btn, postJson } from "./lib.js";
-import { APPROVE3, ACT, structHashOf, feeAmount } from "./chain.js";
+import { displayHandle, APPROVE3, ACT, structHashOf, feeAmount } from "./chain.js";
 import * as API from "./wallet-api.js";
 import * as R from "./wallet-rules.js";
 import * as PK from "./passkey.js";
@@ -353,7 +353,7 @@ function card(S, A, id, p, m, w, what, nameOf) {
   const F = flowOf(S, id, w.address);
   const mem = API.walletOf(walletMemory(S), w.address) || w;
   const d = W.devOf(mem);
-  const name = w.handle ? `@${w.handle}` : short(w.address);
+  const name = w.handle ? `@${displayHandle(w.handle)}` : short(w.address);
   const pol = rulesOf(S, A, w.address);
   const head = h("p.statehead", icon("wallet", "g"), h("span", tr`Your wallet ${name}`));
   // sent: held until the read shows it, or its time runs out; released
