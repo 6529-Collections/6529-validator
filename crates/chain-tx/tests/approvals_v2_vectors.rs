@@ -407,3 +407,59 @@ fn the_four_sepolia_approvals() {
     }
     assert_eq!(SEPOLIA.iter().filter(|r| r.wallet == KEY_WALLET).count(), 1);
 }
+
+/// Sepolia block 12,435,791. Two RPC providers returned the same finalized
+/// block hash and state root. The fixture contains its RLP header and the
+/// nodes from eth_getProof for the v2 address and SEPOLIA's slots in order.
+/// This checks the storage side of the proof at H. An approval also needs
+/// proof of the wallet's code at G before the call and a valid transaction.
+#[test]
+fn the_sepolia_header_commits_to_all_four_words() {
+    use chain_tx::eth_proof::{self as ep, Walk};
+
+    fn nodes(proof: &Value) -> Vec<Vec<u8>> {
+        proof.as_array().unwrap().iter().map(|node| unhex(s(node)).unwrap()).collect()
+    }
+
+    fn present(root: &B32, path: &[u8], proof: &[Vec<u8>]) -> Vec<u8> {
+        let Walk::Present(value) = ep::verify(root, path, 0, proof, true).unwrap() else {
+            panic!("expected a complete proof of inclusion");
+        };
+        value
+    }
+
+    let capture: Value = serde_json::from_slice(include_bytes!("fixtures/approvals-sepolia.json")).unwrap();
+    let raw = unhex(s(&capture["header"])).unwrap();
+    assert_eq!(hex(&keccak256(&raw)), "0x7b9e722c5a8dea92872a9f8d868845fb9834e6cc59d681aa05a25e29f2c450fa");
+    // Sepolia already uses Amsterdam's 23 items. Rule 20 still takes 21.
+    assert!(!chain_tx::versions::definition(20).unwrap().amsterdam_headers);
+    assert!(ep::header_fields(&raw, &ep::HEADER_ITEMS).is_err());
+    let h = ep::header_fields(&raw, &ep::AMSTERDAM_HEADER_ITEMS).unwrap();
+    assert_eq!(h.number, 12_435_791);
+    let path = ep::path_state(&ap::APPROVALS_CONTRACT);
+    let account = ep::value_state(&present(&h.state_root, &path, &nodes(&capture["accountProof"]))).unwrap();
+    assert_eq!(account.code_hash, ap::RUNTIME_CODE_HASH);
+
+    let devnet = unhex32(DEVNET).unwrap();
+    let launch = chain_tx::ids::NETWORK_ID_CHAIN_1;
+    let proofs = capture["storageProofs"].as_array().unwrap();
+    assert_eq!(proofs.len(), SEPOLIA.len());
+    for (r, proof) in SEPOLIA.iter().zip(proofs) {
+        let wallet = unhex(r.wallet).unwrap().try_into().unwrap();
+        let change = unhex32(r.change_id).unwrap();
+        let path = |net| ep::path_storage(&ap::slot(&wallet, net, &change, r.root));
+        let proof = nodes(proof);
+        let word = ep::value_storage(&present(&account.storage_root, &path(&devnet), &proof)).unwrap();
+        assert_eq!(hex(&word), r.word);
+        // A contract's word has the expected shape even for kinds 2 and 3.
+        // The separate body check still admits only kind 1.
+        if r.root == ap::ROOT_WITH_CODE {
+            assert_eq!(ap::check_word(&word, h.number), Ok(Approval { block: r.block, facts: r.facts }));
+        } else {
+            assert!(ap::check_word(&word, h.number).is_err());
+        }
+        // The same evidence cannot establish a launch-network approval.
+        let other = ep::verify(&account.storage_root, &path(&launch), 0, &proof, true);
+        assert!(!matches!(other, Ok(Walk::Present(_))));
+    }
+}
