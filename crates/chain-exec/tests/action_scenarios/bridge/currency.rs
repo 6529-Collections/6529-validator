@@ -5,8 +5,22 @@ use chain_exec::{numbers, switch as deletion, typed::Asset};
 use chain_tx::{rules::FIRST_CHAIN_SWITCH_RULE_VERSION as SWITCH, work::bridge as charge};
 
 fn switch(prior: &Schedule, mut extra: Vec<(u16, Vec<u8>)>) -> Schedule {
-    let base = prior.rules_at(u64::MAX).unwrap();
-    let mut rows = prior.entries().to_vec();
+    // Raise to rule 21 on the synthetic listing day, keeping the same
+    // time to mint or burn an outstanding export across the switch.
+    let mut rows = prior.entries()[..20].to_vec();
+    let day = (rows[19].activation_time_ms / DAY) as u32 + 1;
+    let old_clock = Schedule::new(rows.clone(), NETWORK_ID_CHAIN_1);
+    let mut row = chain_tx::schedule::rule_entry(&old_clock, 21, Some(day)).unwrap();
+    if let Some(listing) = prior.entries().get(20) {
+        assert_eq!(row.activation_slot, listing.activation_slot);
+        row.params.extend_from_slice(&listing.params);
+        row.params.sort_unstable_by_key(|p| p.0);
+        row.params_hash = params::params_hash(&row.params);
+    }
+    rows.push(row);
+    let clock = Schedule::new(rows.clone(), NETWORK_ID_CHAIN_1);
+    assert_eq!(clock.check(), Vec::<String>::new());
+    let base = clock.rules_at(u64::MAX).unwrap();
     let last = rows.last().unwrap();
     let slot = last.activation_slot + DAY / u64::from(base.slot_ms);
     let time = last.activation_time_ms + DAY;
@@ -55,7 +69,9 @@ fn retire(x: &mut Run, during: impl FnOnce(&mut Run)) {
         numbers::assign(&mut x.s, numbers::kind::ADDRESS, &ZERO32, &addr(i), 0).unwrap();
         numbers::assign(&mut x.s, numbers::kind::PRINCIPAL, &ZERO32, &person(i), 0).unwrap();
     }
-    let prev = &x.p.rules;
+    let prev = s.rules_at(last.activation_slot - 1).unwrap();
+    assert_eq!(prev.version, 21);
+    assert_eq!(prev.nft_bridges, x.p.rules.nft_bridges);
     let height = x.height;
     let step = replay(&mut x.s, |s| {
         let mut o = Overlay::new(s);

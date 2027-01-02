@@ -159,6 +159,14 @@ fn a_new_class_on_an_earlier_work_keeps_implicit_terms() {
 }
 
 pub(crate) fn first_chain_calendar() -> chain_tx::schedule::Schedule {
+    daily_calendar(20)
+}
+
+pub(crate) fn first_chain_with_handles() -> chain_tx::schedule::Schedule {
+    daily_calendar(21)
+}
+
+fn daily_calendar(last: u32) -> chain_tx::schedule::Schedule {
     use chain_tx::{
         schedule::{rule_entry, with_eth_start, Entry, Schedule, TEST_ETH_START},
         Rules,
@@ -170,7 +178,7 @@ pub(crate) fn first_chain_calendar() -> chain_tx::schedule::Schedule {
     let first = Rules::v1(network);
     let day = first.issuance_start_day;
     let mut rows = vec![Entry::new(1, first.params(), 0, u64::from(day) * DAY)];
-    for v in 2..=20 {
+    for v in 2..=last {
         let prior = Schedule::new(rows.clone(), network);
         let row = rule_entry(&prior, v, Some(day + v - 1)).unwrap();
         rows.push(if v == 13 { with_eth_start(row, &TEST_ETH_START) } else { row });
