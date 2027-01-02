@@ -404,7 +404,7 @@ pub fn signature_of(s: &str) -> Res<[u8; 65]> {
 }
 
 fn short(s: &str) -> String {
-    if s.len() > 14 {
+    if s.len() > 14 && s.is_char_boundary(8) && s.is_char_boundary(s.len() - 4) {
         format!("{}…{}", &s[..8], &s[s.len() - 4..])
     } else {
         s.to_string()

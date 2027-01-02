@@ -93,6 +93,10 @@ fn a_signature_is_65_bytes_and_a_wallets_v_moves_up() {
     assert!(signature_of(&format!("{base}05")).is_err());
     assert!(signature_of(&base).is_err());
     assert!(signature_of("0xzz").is_err());
+    // A signature copied in its shortened form is refused, never a panic.
+    for cut in ["0x1234…56789abc", "0x12345678…6789é"] {
+        assert!(signature_of(cut).is_err(), "{cut}");
+    }
 }
 
 #[test]
