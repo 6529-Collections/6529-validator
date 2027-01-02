@@ -28,6 +28,7 @@
 pub mod chunks;
 pub mod days;
 pub mod derive;
+pub mod details;
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
