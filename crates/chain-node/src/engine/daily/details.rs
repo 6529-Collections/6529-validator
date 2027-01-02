@@ -1,6 +1,8 @@
 //! Optional API-mode explanations. Never used to derive or accept a day.
 //! Share singleton records. Retain no transfer lots, input history or JSON.
 
+mod disk;
+
 use super::days::ComputedInput;
 use chain_tx::hash::B32;
 use commit::tdh::Export;
@@ -24,7 +26,7 @@ impl Cache {
 
     pub(super) fn get(&self, day: u32, wallet: &B32, token: &B32) -> Option<Arc<Details>> {
         let d = self.0.get(&day)?;
-        (d.wallet_root == *wallet && d.token_root == *token).then(|| d.clone())
+        d.matches(wallet, token).then(|| d.clone())
     }
 }
 
@@ -35,6 +37,7 @@ pub struct Details {
     clusters: BTreeMap<B32, Arc<Figures>>,
 }
 
+#[derive(Debug, PartialEq, Eq)]
 pub struct Figures {
     pub wallets: Vec<Address>,
     pub balance: u128,
@@ -49,6 +52,7 @@ pub struct Figures {
     pub tokens: Vec<Token>,
 }
 
+#[derive(Debug, PartialEq, Eq)]
 pub struct Token {
     pub collection: Collection,
     pub contract: Address,
@@ -110,6 +114,12 @@ impl Figures {
 }
 
 impl Details {
+    /// Both applied lists must match. Equal aggregate scores alone say
+    /// nothing about the membership or the token calculation.
+    pub fn matches(&self, wallet_root: &B32, token_root: &B32) -> bool {
+        self.wallet_root == *wallet_root && self.token_root == *token_root
+    }
+
     pub(super) fn capture(c: &ComputedInput<'_>, export: &Export) -> Option<Self> {
         let mut wallets = BTreeMap::new();
         let mut clusters = BTreeMap::new();
@@ -147,6 +157,11 @@ impl Details {
 /// Two token rows and one cutoff group for the API's paging tests.
 #[cfg(feature = "test-utils")]
 pub fn fixture(wallet: [u8; 20], peer: [u8; 20], cid: B32) -> Details {
+    fixture_with_roots(wallet, peer, cid, [0; 32], [0; 32])
+}
+
+#[cfg(feature = "test-utils")]
+pub fn fixture_with_roots(wallet: [u8; 20], peer: [u8; 20], cid: B32, wallet_root: B32, token_root: B32) -> Details {
     let make = |members, n| {
         let token = |id| Token {
             collection: Collection::Memes,
@@ -175,8 +190,8 @@ pub fn fixture(wallet: [u8; 20], peer: [u8; 20], cid: B32) -> Details {
         })
     };
     Details {
-        wallet_root: [0; 32],
-        token_root: [0; 32],
+        wallet_root,
+        token_root,
         wallets: BTreeMap::from([(wallet, make(vec![Address(wallet)], 500))]),
         clusters: BTreeMap::from([(cid, make(vec![Address(wallet), Address(peer)], 1500))]),
     }

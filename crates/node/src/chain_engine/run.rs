@@ -938,6 +938,9 @@ impl ChainRun {
         let days = self.pending.lock().unwrap_or_else(|e| e.into_inner()).as_ref().map(|p| p.days.clone());
         if let Some(days) = days {
             days.keep_tokens();
+            days.keep_profiles(dir.join("tdh-profiles")).map_err(|e| format!("API mode's TDH profiles: {e}"))?;
+            let profiles = days.clone();
+            hub.set_profiles(Arc::new(move |day| profiles.profiles(day)));
             let source = days.clone();
             hub.set_details(Arc::new(move |day, wallet, token| source.details(day, wallet, token)));
             hub.set_tokens(Arc::new(move |day, root, count| days.tokens(day, root, count)));

@@ -172,6 +172,15 @@ fn before_the_first_day() {
             "change": null,
         })
     );
+    let mut explained = tdh(&hub, &p, "?breakdown=true");
+    let parts = explained.as_object_mut().unwrap().remove("breakdown").unwrap();
+    assert_eq!(explained, tdh(&hub, &p, ""));
+    assert_eq!(
+        parts,
+        json!({
+            "walletRoot":null, "tokenRoot":null, "wallets":[h(&wallet(1)), h(&wallet(2))], "parts":[],
+        })
+    );
 }
 
 /// `?height=` takes the views that held the height: before day 3 was

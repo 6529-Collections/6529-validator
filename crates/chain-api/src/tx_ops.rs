@@ -220,7 +220,7 @@ fn uuid(u: &[u8; 16]) -> Value {
 }
 
 /// A big-endian uint256 as a decimal string.
-fn uint256(b: &B32) -> String {
+pub(crate) fn uint256(b: &B32) -> String {
     let mut n = *b;
     let mut digits = Vec::new();
     while n.iter().any(|x| *x != 0) {

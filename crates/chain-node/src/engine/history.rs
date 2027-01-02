@@ -6,6 +6,7 @@
 
 pub(crate) mod export;
 mod numbers;
+pub(super) mod profiles;
 mod recover;
 pub(super) use numbers::Cache;
 mod rosters;

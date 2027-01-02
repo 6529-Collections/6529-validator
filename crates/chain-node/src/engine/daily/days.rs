@@ -294,6 +294,7 @@ pub struct OwnDays {
     /// API mode's token rows ([`OwnDays::keep_tokens`]): off on a validator.
     tokens: std::sync::atomic::AtomicBool,
     details: Mutex<super::details::Cache>,
+    profiles: std::sync::OnceLock<super::profiles::History>,
     /// The days worked out again ([`OwnDays::computed_again`]), each marked
     /// by `<day>.again` in [`AGAIN_DIR`]; and of those, the ones another
     /// validator's block has matched (`<day>.matched`), and the other
@@ -525,6 +526,7 @@ impl OwnDays {
             placed: std::sync::atomic::AtomicBool::new(false),
             tokens: std::sync::atomic::AtomicBool::new(false),
             details: Mutex::default(),
+            profiles: std::sync::OnceLock::new(),
             genesis_day,
             held: Mutex::new(BTreeMap::new()),
             damaged: Mutex::new(Vec::new()),
@@ -1573,7 +1575,20 @@ impl OwnDays {
 
     /// Cutoff details of a locally computed day matching both applied roots.
     pub fn details(&self, day: u32, wallet: &B32, token: &B32) -> Option<Arc<super::details::Details>> {
-        lock(&self.details).get(day, wallet, token)
+        lock(&self.details)
+            .get(day, wallet, token)
+            .or_else(|| self.profiles(day)?.details.clone().filter(|d| d.matches(wallet, token)))
+    }
+
+    /// API mode enables this before the engine opens its finalized state.
+    pub fn keep_profiles(&self, dir: PathBuf) -> io::Result<()> {
+        self.profiles
+            .set(super::profiles::History::open(dir)?)
+            .map_err(|_| io::Error::other("TDH profile index already open"))
+    }
+
+    pub fn profiles(&self, day: u32) -> Option<Arc<super::profiles::Snapshot>> {
+        self.profiles.get()?.get(day)
     }
 
     /// Writes `export`'s token leaves for `day` when [`OwnDays::keep_tokens`]
@@ -1807,6 +1822,14 @@ impl OwnDays {
 }
 
 impl Daily for OwnDays {
+    fn profile_history(&self) -> Option<&super::profiles::History> {
+        self.profiles.get()
+    }
+
+    fn profile_details(&self, item: &TdhDailyApply) -> Option<Arc<super::details::Details>> {
+        self.details(item.cycle_day, &item.wallet_root, &item.token_root)
+    }
+
     fn facts(&self, day: u32) -> Option<DayFacts> {
         OwnDays::facts(self, day)
     }

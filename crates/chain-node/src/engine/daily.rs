@@ -30,6 +30,7 @@ pub mod chunks;
 pub mod days;
 pub mod derive;
 pub mod details;
+pub mod profiles;
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -62,6 +63,16 @@ pub struct DayFacts {
 
 /// The daily path, as the engine reads it.
 pub trait Daily {
+    /// Optional API-only index. A validator doing ordinary daily work has
+    /// no index thread and takes no extra snapshots.
+    fn profile_history(&self) -> Option<&profiles::History> {
+        None
+    }
+
+    fn profile_details(&self, _item: &TdhDailyApply) -> Option<Arc<details::Details>> {
+        None
+    }
+
     /// TDH day `day` as this node computed it; `None` until it has. A
     /// block that applies the day waits until it is `Some`.
     fn day(&self, day: u32) -> Option<Arc<OwnDay>>;
