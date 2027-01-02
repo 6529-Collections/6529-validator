@@ -328,12 +328,15 @@ fn retained_fixture_uses_the_requested_network_and_closing_clock() {
 pub(in super::super::super::super) fn retained_ballot(
     network: B32,
     opens: u64,
+    closes: u64,
     deadline: u64,
     p: &Plan,
     r: Tariff,
     cap: Capacity,
 ) -> (Domain, Reservation, Parties) {
     let (mut d, mut row) = fixture(2, network, opens);
+    row.terms.duration_ms = closes - opens;
+    d.binding.closes = closes;
     d.binding.expires = deadline;
     row.deadline = deadline;
     for act in &mut row.acts {

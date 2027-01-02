@@ -678,11 +678,12 @@ impl Snapshot {
             && p.profile != profile;
         let successor =
             joint_version(rules) == 19 && joint_version(p.rules) == 20 && cx.params.rules.joint_version() == 20;
+        let covered = (p.profile == profile && p.rules == rules) || action_cut || successor;
         if !pre_tx
             || self.opening != Some((profile, rules))
             || profile == ZERO32
             || p.profile == ZERO32
-            || (!successor && !action_cut && (p.profile != profile || p.rules != rules))
+            || (cx.params.rules.version < 21 && !covered)
             || p.group != group
             || p.version != version
             || !matches!((joint_version(rules), cx.params.rules.joint_version()), (19, 19 | 20) | (20, 20))
@@ -698,7 +699,9 @@ impl Snapshot {
         {
             return Err(invariant());
         }
-        Ok(())
+        // Only after the retained record has been checked may Rule 21
+        // and later charge a normal refusal for an unsupported cut.
+        require(covered, codes::FIELD_RULE)
     }
 }
 

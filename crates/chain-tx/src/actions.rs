@@ -65,6 +65,13 @@ pub(crate) fn open(d: &mut Definition) {
 pub(crate) fn candidate(v: u32) -> bool {
     crate::rules::joint_version(v) == 19 && versions::allows_outbound(v) && matches!(v, CALENDAR_ROW | 21)
 }
+
+/// Rule 21 keeps the action calendar and prices of the first action row.
+/// A later rule needs its own decision on carrying paid count approvals.
+pub fn keeps_opening(opening: u32, service: u32) -> bool {
+    matches!((opening, service), (CALENDAR_ROW, 21)) && candidate(opening) && candidate(service)
+}
+
 #[cfg(feature = "test-clock")]
 pub(crate) fn predecessor(v: u32) -> bool {
     crate::rules::joint_version(v) == 19 && v.checked_add(1) == Some(CALENDAR_ROW)
