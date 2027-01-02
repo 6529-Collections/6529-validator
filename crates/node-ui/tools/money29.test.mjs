@@ -322,6 +322,49 @@ test("Send shows the full test handle and the same primary address the wallet ch
   }
 });
 
+test("Send keeps two recipients distinct after one changes their T- handle", async () => {
+  const person = (principalId, handle, primary) =>
+    OTHER({ principalId, handle, primary, anchor: primary, wallets: [primary], primarySource: "anchor" });
+  const otherId = "0x" + "cc".repeat(32);
+  const route = (name) => `/api/v1/chain/id/identities/by-handle/${name}?at=head`;
+  let renamed = false;
+  serve({
+    [route("test_123")]: () => [200, { data: person(otherId, "test_123", OUT) }],
+    [route("t-test_123")]: () => renamed ? [404, {}] : [200, { data: person(T, "t-test_123", OUT2) }],
+    [route("new_alias")]: () => renamed ? [200, { data: person(T, "new_alias", OUT2) }] : [404, {}],
+  });
+  const S = sendState(21, { amt: "10", look: { ...MINE } });
+  const used = { holdsNow: true, usedChain: true };
+  S.held = { ask: known({ [`h:${OUT}`]: used, [`h:${OUT2}`]: used, [`h:${ME}`]: { yourWaitingSends: [] } }) };
+  const check = async (name, id, address) => {
+    const to = all(sendView(S).main, "textarea").find((el) => el.id === "sendto");
+    to.listeners.input[0]({ target: { value: "@" + name } });
+    sendView(S);
+    await settle();
+    const m = SD.sendModel(S);
+    assert.equal(m.via?.identity.principalId, id);
+    assert.equal(m.to, address);
+    const words = sendWords(S);
+    assert.ok(words.includes(`@${name}'s wallet.`));
+    assert.ok(words.includes(`recipient ends in ${address.slice(-8)}`));
+    assert.equal(sendOff(S), false);
+  };
+  await check("test_123", otherId, OUT);
+  await check("T-test_123", T, OUT2);
+  renamed = true;
+  S.send.look["h:t-test_123"].at = 0; // Refresh the old name on the same form.
+  sendView(S);
+  await settle();
+  const retired = sendWords(S);
+  assert.match(retired, /No identity has the handle T-test_123\./);
+  assert.doesNotMatch(retired, /recipient ends in/);
+  assert.equal(SD.sendModel(S).via, null);
+  assert.equal(SD.sendModel(S).toOk, false);
+  assert.ok(sendOff(S));
+  await check("new_alias", T, OUT2);
+  await check("test_123", otherId, OUT);
+});
+
 test("Send at rule version 6: from this validator's wallet, to an address, as before", () => {
   const S = sendState(6, { to: TO, amt: "10" });
   const t = sendWords(S);
