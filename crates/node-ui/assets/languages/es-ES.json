@@ -1,6 +1,6 @@
 {
   "locale": "es-ES",
-  "revision": "802f9d5f479f424175d3dee78465ea532ede758426be9348c87f3798d50942b5",
+  "revision": "709843a083b885ca0d7a567a48bf21ba6e4d978f4d641010d5c0a1dbdee57af2",
   "words": [
     "Ayuda",
     "Ajustes",
@@ -7578,6 +7578,12 @@
     "Su contraseña está en un archivo junto a él, por lo que el validador se inicia solo. Cualquiera que use {0} podría copiar la clave. Mantén el acceso a ella en privado.",
     "Ejecutar la misma clave en dos ordenadores puede hacer que firme dos resultados distintos para un mismo día. Esto puede ocurrir si copias la carpeta del validador a otro ordenador o si alguien que puede usar {0} copia la clave.",
     "Si restauras desde Time Machine, mantén apagado el validador en el ordenador antiguo.",
-    "Si restauras desde el Historial de archivos o OneDrive, mantén apagado el validador en el ordenador antiguo."
+    "Si restauras desde el Historial de archivos o OneDrive, mantén apagado el validador en el ordenador antiguo.",
+    "Tu validador puede ganar recompensas por votar sin crear ningún bloque.",
+    "Presupuesto diario de recompensas de la red",
+    "Para ganar cualquiera de las dos partes, la clave debe firmar un resultado de TDH de ese día. La cadena debe registrar la firma antes de aplicar el resultado del día siguiente.",
+    "Primera liquidación posible el {0}",
+    "«{0}» incluye las comisiones por transferencias y pagos de recompensas. Las demás comisiones reducen los importes de «{1}» y «{2}».",
+    "Tu recompensa diaria es la suma de ambas partes. Los votos que faltan y los intervalos sin bloque dejan parte del presupuesto sin repartir."
   ]
 }

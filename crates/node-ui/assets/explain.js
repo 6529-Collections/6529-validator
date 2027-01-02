@@ -251,10 +251,12 @@ const GROUPS = {
   awards: [
     ["earn", "How do I earn awards?", (S, O) => [
       P(tr(VOTE_AWARDS)),
-      UL([tr("The network sets aside half its daily awards for votes. Your share depends on the weight of your votes that reach the chain."),
-        tr("The other half is for making blocks. Your share depends on how many blocks your validator makes.")]),
+      P(B(tr("The network’s daily award budget"))),
+      UL([tr("Half to the validators whose votes reached the chain, by each vote's weight."),
+        tr("Half to the validators that made blocks, by blocks made.")]),
+      P(tr("Your daily award is the sum of both shares. Missed votes and empty slots leave part of the budget unpaid.")),
       !ruleKnown(S.chain) || S.chain.rule_version >= 5
-        ? P(tr("To earn either share, your validator must sign a Total Days Held (TDH) result for that day. The chain must record the signature before it applies the next day’s result.")) : null,
+        ? P(tr("To earn either share, a key must sign a TDH result for that day. The chain must record the signature before it applies the next day’s result.")) : null,
       P(tr("Your validator also earns part of the fees that transfers pay. Fees don't vest.")),
       go("awards", "netAwards")]],
     ["payout", "When are awards paid out?", (S, O) => [

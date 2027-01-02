@@ -1,6 +1,6 @@
 {
   "locale": "ca-ES",
-  "revision": "802f9d5f479f424175d3dee78465ea532ede758426be9348c87f3798d50942b5",
+  "revision": "709843a083b885ca0d7a567a48bf21ba6e4d978f4d641010d5c0a1dbdee57af2",
   "words": [
     "Ajuda",
     "Configuració",
@@ -7578,6 +7578,12 @@
     "La seva contrasenya es troba en un fitxer al costat, de manera que el validador s'inicia sol. Qualsevol persona que utilitzi {0} podria copiar la clau. Mantén l'accés privat.",
     "Executar la mateixa clau en dos ordinadors pot fer que signi dos resultats diferents per a un mateix dia. Això pot passar si copies la carpeta del validador a un altre ordinador o si algú que pot utilitzar {0} copia la clau.",
     "Si restaures des de Time Machine, mantén el validador de l'ordinador antic aturat.",
-    "Si restaures des de File History o OneDrive, mantén el validador de l'ordinador antic aturat."
+    "Si restaures des de File History o OneDrive, mantén el validador de l'ordinador antic aturat.",
+    "El teu validador pot guanyar recompenses votant sense crear cap bloc.",
+    "Pressupost diari de recompenses de la xarxa",
+    "Per guanyar qualsevol de les dues parts, la clau ha de signar un resultat de TDH d’aquell dia. La cadena ha de registrar la signatura abans d’aplicar el resultat de l’endemà.",
+    "Primera liquidació possible el {0}",
+    "«{0}» inclou les comissions de les transferències i dels pagaments de recompenses. Les altres comissions redueixen els imports de «{1}» i «{2}».",
+    "La teva recompensa diària és la suma de les dues parts. Els vots que falten i els intervals sense bloc deixen part del pressupost sense repartir."
   ]
 }

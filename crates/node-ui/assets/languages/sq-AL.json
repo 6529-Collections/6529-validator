@@ -1,6 +1,6 @@
 {
   "locale": "sq-AL",
-  "revision": "802f9d5f479f424175d3dee78465ea532ede758426be9348c87f3798d50942b5",
+  "revision": "709843a083b885ca0d7a567a48bf21ba6e4d978f4d641010d5c0a1dbdee57af2",
   "words": [
     "Ndihmë",
     "Cilësimet",
@@ -7578,6 +7578,12 @@
     "Fjalëkalimi i tij ndodhet në një skedar pranë tij, kështu që validatori nis vetë. Kushdo që përdor {0} mund të kopjojë çelësin. Mbajeni aksesin ndaj tij privat.",
     "Ekzekutimi i të njëjtit çelës në dy kompjutera mund ta bëjë atë të nënshkruajë dy rezultate të ndryshme për një ditë. Kjo mund të ndodhë nëse kopjoni dosjen e validatorit në një kompjuter tjetër ose dikush që mund të përdorë {0} kopjon çelësin.",
     "Nëse riktheheni nga Time Machine, mbajeni validatorin në kompjuterin e vjetër të fikur.",
-    "Nëse riktheheni nga File History ose OneDrive, mbajeni validatorin në kompjuterin e vjetër të fikur."
+    "Nëse riktheheni nga File History ose OneDrive, mbajeni validatorin në kompjuterin e vjetër të fikur.",
+    "Vlerësuesi yt mund të fitojë shpërblime duke votuar edhe pa krijuar një bllok.",
+    "Buxheti ditor i rrjetit për shpërblime",
+    "Për të fituar njërën prej dy pjesëve, çelësi duhet të nënshkruajë një rezultat TDH për atë ditë. Zinxhiri duhet ta regjistrojë nënshkrimin përpara se të zbatojë rezultatin e ditës pasuese.",
+    "Koha më e hershme e shlyerjes {0}",
+    "“{0}” përfshin tarifat për transfertat dhe pagesat e shpërblimeve. Tarifat e tjera ulin shumat te “{1}” dhe “{2}”.",
+    "Shpërblimi yt ditor është shuma e të dyja pjesëve. Për shkak të votave të munguara dhe intervaleve pa bllok, një pjesë e buxhetit mbetet e papaguar."
   ]
 }

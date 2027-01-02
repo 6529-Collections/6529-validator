@@ -1,6 +1,6 @@
 {
   "locale": "pt-BR",
-  "revision": "802f9d5f479f424175d3dee78465ea532ede758426be9348c87f3798d50942b5",
+  "revision": "709843a083b885ca0d7a567a48bf21ba6e4d978f4d641010d5c0a1dbdee57af2",
   "words": [
     "Ajuda",
     "Configurações",
@@ -7578,6 +7578,12 @@
     "A senha fica em um arquivo ao lado dele, então o validador inicia sozinho. Qualquer pessoa que use {0} pode copiar a chave. Mantenha o acesso a ele privado.",
     "Executar a mesma chave em dois computadores pode fazê-la assinar dois resultados diferentes para um mesmo dia. Isso pode acontecer se você copiar a pasta do validador para outro computador ou se alguém que pode usar {0} copiar a chave.",
     "Se você restaurar do Time Machine, mantenha o validador no computador antigo desligado.",
-    "Se você restaurar do File History ou do OneDrive, mantenha o validador no computador antigo desligado."
+    "Se você restaurar do File History ou do OneDrive, mantenha o validador no computador antigo desligado.",
+    "Seu validador pode ganhar recompensas votando mesmo sem criar blocos.",
+    "Orçamento diário da rede para recompensas",
+    "Para receber parte de qualquer uma das duas parcelas, a chave precisa assinar um resultado de TDH daquele dia. A cadeia precisa registrar a assinatura antes de aplicar o resultado do dia seguinte.",
+    "Primeira data possível de liquidação {0}",
+    "“{0}” inclui as taxas de transferências e de pagamentos de recompensas. As demais taxas reduzem os valores de “{1}” e “{2}”.",
+    "Sua recompensa diária é a soma das duas parcelas. Votos perdidos e slots vazios deixam parte do orçamento sem distribuição."
   ]
 }

@@ -1,6 +1,6 @@
 {
   "locale": "fil-PH",
-  "revision": "802f9d5f479f424175d3dee78465ea532ede758426be9348c87f3798d50942b5",
+  "revision": "709843a083b885ca0d7a567a48bf21ba6e4d978f4d641010d5c0a1dbdee57af2",
   "words": [
     "Tulong",
     "Mga Setting",
@@ -7578,6 +7578,12 @@
     "Nasa file na katabi nito ang password nito, kaya nagsisimula ang validator nang mag-isa. Sinumang gumagamit ng {0} ay maaaring kopyahin ang key. Panatilihing pribado ang access dito.",
     "Ang pagpapatakbo ng parehong key sa dalawang computer ay maaaring magdulot ng pag-sign nito ng dalawang magkaibang resulta para sa isang araw. Maaari itong mangyari kung kokopyahin mo ang folder ng validator sa ibang computer o kokopyahin ng sinumang makakagamit ng {0} ang key.",
     "Kung mag-restore ka mula sa Time Machine, panatilihing naka-off ang validator sa lumang computer.",
-    "Kung mag-restore ka mula sa File History o OneDrive, panatilihing naka-off ang validator sa lumang computer."
+    "Kung mag-restore ka mula sa File History o OneDrive, panatilihing naka-off ang validator sa lumang computer.",
+    "Maaaring kumita ang validator mo sa pagboto kahit walang ginawang block.",
+    "Arawang badyet ng network para sa mga gantimpala",
+    "Para makakuha ng alinman sa dalawang bahagi, kailangang pumirma ang key sa isang resulta ng TDH para sa araw na iyon. Dapat itala ng chain ang pirma bago nito ilapat ang resulta ng susunod na araw.",
+    "Pinakamaagang oras ng pagtutuos {0}",
+    "Kasama sa “{0}” ang mga bayarin sa paglipat at pagbabayad ng gantimpala. Binabawasan ng iba pang bayarin ang “{1}” at “{2}”.",
+    "Ang arawang gantimpala mo ay ang kabuuan ng dalawang bahagi. Kapag may nalaktawang boto o bakanteng slot, may bahagi ng badyet na hindi naibabayad."
   ]
 }

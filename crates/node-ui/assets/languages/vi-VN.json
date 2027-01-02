@@ -1,6 +1,6 @@
 {
   "locale": "vi-VN",
-  "revision": "802f9d5f479f424175d3dee78465ea532ede758426be9348c87f3798d50942b5",
+  "revision": "709843a083b885ca0d7a567a48bf21ba6e4d978f4d641010d5c0a1dbdee57af2",
   "words": [
     "Trợ giúp",
     "Cài đặt",
@@ -7578,6 +7578,12 @@
     "Mật khẩu của nó nằm trong một tệp bên cạnh, nên trình xác thực tự khởi động. Bất kỳ ai sử dụng {0} đều có thể sao chép khóa. Hãy giữ quyền truy cập vào nó ở chế độ riêng tư.",
     "Chạy cùng một khóa trên hai máy tính có thể khiến nó ký hai kết quả khác nhau cho một ngày. Điều này có thể xảy ra nếu bạn sao chép thư mục của trình xác thực sang máy tính khác hoặc ai đó có thể sử dụng {0} sao chép khóa.",
     "Nếu bạn khôi phục từ Time Machine, hãy tắt trình xác thực trên máy tính cũ.",
-    "Nếu bạn khôi phục từ File History hoặc OneDrive, hãy tắt trình xác thực trên máy tính cũ."
+    "Nếu bạn khôi phục từ File History hoặc OneDrive, hãy tắt trình xác thực trên máy tính cũ.",
+    "Trình xác thực của bạn có thể nhận thưởng khi bỏ phiếu dù không tạo khối.",
+    "Ngân sách thưởng hằng ngày của mạng",
+    "Để nhận một trong hai phần thưởng, khóa phải ký vào một kết quả TDH của ngày đó. Chuỗi phải ghi nhận chữ ký trước khi áp dụng kết quả của ngày hôm sau.",
+    "Thời điểm quyết toán sớm nhất {0}",
+    "“{0}” gồm phí chuyển tiền và phí chi trả phần thưởng. Các phí khác làm giảm số tiền ở “{1}” và “{2}”.",
+    "Phần thưởng hằng ngày của bạn là tổng của hai phần. Khi thiếu phiếu bầu hoặc có khe thời gian trống, một phần ngân sách sẽ không được chi trả."
   ]
 }

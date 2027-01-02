@@ -1,6 +1,6 @@
 {
   "locale": "uz-Latn-UZ",
-  "revision": "802f9d5f479f424175d3dee78465ea532ede758426be9348c87f3798d50942b5",
+  "revision": "709843a083b885ca0d7a567a48bf21ba6e4d978f4d641010d5c0a1dbdee57af2",
   "words": [
     "Yordam",
     "Sozlamalar",
@@ -7578,6 +7578,12 @@
     "Uning paroli yonidagi faylda saqlanadi, shuning uchun validator o‘z-o‘zidan ishga tushadi. {0} dan foydalanadigan har qanday kishi kalitni nusxalashi mumkin. Unga kirishni maxfiy saqlang.",
     "Bir xil kalitni ikkita kompyuterda ishga tushirish bir kun uchun ikki xil natijani imzolashiga olib kelishi mumkin. Bu validator papkasini boshqa kompyuterga nusxalaganingizda yoki {0} dan foydalana oladigan kishi kalitni nusxalaganda yuz berishi mumkin.",
     "Time Machine dan tiklasangiz, eski kompyuterdagi validatorni o‘chirib qo‘ying.",
-    "File History yoki OneDrive dan tiklasangiz, eski kompyuterdagi validatorni o‘chirib qo‘ying."
+    "File History yoki OneDrive dan tiklasangiz, eski kompyuterdagi validatorni o‘chirib qo‘ying.",
+    "Validatoringiz blok yaratmasdan ham ovoz berib mukofot olishi mumkin.",
+    "Tarmoqning kunlik mukofot budjeti",
+    "Ikki ulushdan birini olish uchun kalit oʻsha kunning TDH natijasini imzolashi kerak. Zanjir keyingi kun natijasini qoʻllashdan oldin imzoni qayd etishi kerak.",
+    "Eng erta hisob-kitob vaqti {0}",
+    "“{0}” oʻtkazmalar va mukofot toʻlovlari uchun komissiyalarni oʻz ichiga oladi. Boshqa komissiyalar “{1}” va “{2}” summalarini kamaytiradi.",
+    "Kunlik mukofotingiz ikki ulush yigʻindisidir. Ovozlar oʻtkazib yuborilsa yoki slotlar boʻsh qolsa, budjetning bir qismi toʻlanmaydi."
   ]
 }

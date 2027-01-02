@@ -95,8 +95,17 @@ test("before T0, a validator the genesis seated (in_roster from the first day) v
   }
   const live = { ...base(chain({ state: "live", start_day: start }), aw), chainAuth: { ...seated, joins_day: start }, awardsDays: { days: [] } };
   assert.match(awardsText(live), /Your validator can earn by voting without making a block\./);
-  assert.match(awardsText(live), /The network’s daily award budget 50% for votes · 50% for blocks/);
+  assert.match(awardsText(live), /The network’s daily award budget For votes 50% For blocks 50%/);
   assert.doesNotMatch(awardsText(live), /is earning today/);
+  for (const state of ["no_peers", "stalled"]) {
+    const stale = { ...live, chain: { ...live.chain, state } };
+    assert.doesNotMatch(awardsText(stale), /is earning today|daily award budget|can earn by voting/);
+  }
+  const inactive = { ...live, awards: { ...aw, roster: { ...aw.roster, on: false } } };
+  assert.doesNotMatch(awardsText(inactive), /is earning today|daily award budget|can earn by voting/);
+  const early = { ...live, chainAuth: undefined, awards: { ...aw, today: { estimate: "25000000000000000000", settles_at: 0 } } };
+  assert.match(awardsText(early), /Today so far · About 25/);
+  assert.doesNotMatch(awardsText(early), /Earliest settlement|is earning today/);
 });
 
 test("the fake node's off-after-an-error story: Send and Awards say the chain isn't running, with the awards unread (503)", async () => {

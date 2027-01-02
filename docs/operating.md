@@ -70,9 +70,11 @@ The ring on **Today** stops changing when the chain applies the result. Your [ce
 
 ## Check what your validator earned
 
-Your validator can earn by voting without making a block. Open **Balance** to see today’s estimate and how the network divides its daily awards.
+Your validator can earn by voting without making a block. On **Balance**, **Earned so far** shows settled earnings. **Today so far** is a separate estimate. The chain can settle later than the time shown.
 
-The network sets aside half its [daily award budget](rule-19.md#issuance-and-settlement) for votes and half for blocks. Your share depends on the weight of your recorded votes and the blocks you make. To earn either share, your key must sign a TDH result for that day. The chain must record the signature before it applies the next day’s result.
+The network sets aside half its [daily award budget](rule-19.md#issuance-and-settlement) for votes and half for blocks. Your share depends on the weight of your recorded votes and the blocks you make. Missed votes and empty slots leave part of the budget unpaid. To earn either share, a key must sign a TDH result for that day. The chain must record the signature before it applies the next day’s result.
+
+Under **Each day**, **Your awards** shows the latest final day available for this wallet. Add **For votes** and **For blocks** to get that day’s award. For example, if votes earned 8 $fake6529 and blocks earned zero, the full award is 8 $fake6529. **Released** shows what finished vesting that day, which can include earlier awards. The ledger lists fees separately.
 
 ## When the validator waits
 

@@ -1,6 +1,6 @@
 {
   "locale": "hu-HU",
-  "revision": "802f9d5f479f424175d3dee78465ea532ede758426be9348c87f3798d50942b5",
+  "revision": "709843a083b885ca0d7a567a48bf21ba6e4d978f4d641010d5c0a1dbdee57af2",
   "words": [
     "Súgó",
     "Beállítások",
@@ -7578,6 +7578,12 @@
     "A jelszava mellette lévő fájlban van, ezért a validátor magától elindul. Bárki, aki használja a(z) {0} elemet, lemásolhatja a kulcsot. Tartsa privátan a hozzáférést.",
     "Ugyanazon kulcs futtatása két számítógépen azt eredményezheti, hogy egy nap két különböző eredményt ír alá. Ez akkor fordulhat elő, ha átmásolja a validátor mappáját egy másik számítógépre, vagy ha valaki, aki használhatja a(z) {0} elemet, lemásolja a kulcsot.",
     "Ha Time Machine-ből állít vissza, tartsa kikapcsolva a validátort a régi számítógépen.",
-    "Ha File Historyból vagy OneDrive-ból állít vissza, tartsa kikapcsolva a validátort a régi számítógépen."
+    "Ha File Historyból vagy OneDrive-ból állít vissza, tartsa kikapcsolva a validátort a régi számítógépen.",
+    "A validátorod szavazással akkor is szerezhet jutalmat, ha nem hoz létre blokkot.",
+    "A hálózat napi jutalomkerete",
+    "Bármelyik rész megszerzéséhez a kulccsal alá kell írni az adott nap egy TDH-eredményét. A láncnak rögzítenie kell az aláírást a következő napi eredmény alkalmazása előtt.",
+    "A legkorábbi elszámolás időpontja {0}",
+    "A „{0}” az átutalások és a jutalomkifizetések díjait tartalmazza. Más díjak csökkentik a „{1}” és a „{2}” összegét.",
+    "A napi jutalmad a két rész összege. A kimaradt szavazatok és üres időrések miatt a keret egy részét nem fizetik ki."
   ]
 }

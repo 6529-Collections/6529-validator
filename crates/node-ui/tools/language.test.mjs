@@ -12,6 +12,8 @@ installDom();
 const { h, s, phoneTabs, plural, dayDate, monthName, fmt } = await import("../assets/lib.js");
 const { TABS } = await import("../assets/nav.js");
 const { topic } = await import("../assets/explain.js");
+const { accountPage } = await import("../assets/account.js");
+const { VOTE_AWARDS } = await import("../assets/awards.js");
 const { grantCommands } = await import("../assets/grant.js");
 const { welcome, copyDoes } = await import("../assets/setup.js");
 const { KEY_FAQ, keysHow } = await import("../assets/pages.js");
@@ -85,6 +87,46 @@ test("every language shows the key's duties, signing rules and warnings in the g
       for (const [os, at] of [["win", onWindows], ["mac", onMac]]) {
         assert.equal(copyDoes({ os, this: name })[0], words[copy].replace("{0}", name) + " " + words[at], tag);
       }
+    }
+  } finally {
+    await useLanguage("en-US", [], catalog);
+  }
+});
+
+test("Balance and Help explain voting, the daily budget and the TDH deadline in every language", async () => {
+  const { chain, awards, days, transfers } = catalog("/tools/fakechain.json").stories.awardslinear;
+  const S = { ...state(status()), chain: { ...chain, rule_version: 20 }, awards, awardsDays: days, transfers };
+  const normalized = (line) => line.replace(/\s+/g, " ").trim();
+  const daily = "The network’s daily award budget";
+  const signature = "To earn either share, a key must sign a TDH result for that day. The chain must record the signature before it applies the next day’s result.";
+  const next = "Each day's award starts vesting at 00:04 UTC the next morning.";
+  try {
+    for (const tag of Object.keys(languages)) {
+      await useLanguage(tag, [], catalog);
+      assert.equal(language().locale, tag);
+      const fromFile = (line) => {
+        assert.ok(english.words.includes(line), line);
+        const word = tr(line);
+        if (!tag.startsWith("en-")) assert.notEqual(word, line, tag + " " + line);
+        return normalized(word);
+      };
+      const page = accountPage(S, null).main;
+      const help = textOf(topic(S, actions(), "awards").main);
+      assert.ok(textOf(page).includes(fromFile(VOTE_AWARDS)), tag);
+      assert.ok(help.includes(fromFile(VOTE_AWARDS)), tag);
+      assert.ok(help.includes(fromFile(daily)), tag);
+      assert.ok(help.includes(fromFile(signature)), tag);
+      assert.ok(help.includes(fromFile("Your daily award is the sum of both shares. Missed votes and empty slots leave part of the budget unpaid.")), tag);
+      assert.ok(textOf(all(page, ".dayhead")[0]).includes(fromFile(next)), tag);
+      const split = textOf(all(page, ".award-budget")[0]);
+      assert.ok(split.includes(fromFile(daily)), tag);
+      assert.equal(split.match(/50%/g)?.length, 2, tag);
+      const amounts = textOf(all(page, ".award-detail")[0]);
+      assert.ok(amounts.includes(normalized(tr("For votes")) + " 13,608.07"), tag);
+      assert.ok(amounts.includes(normalized(tr("For blocks")) + " 0.00"), tag);
+      assert.ok(amounts.includes(normalized(tr("Total")) + " 13,608.07"), tag);
+      assert.ok(textOf(all(page, ".tl-settle")[0]).includes(fromFile("Earliest settlement {0}").replace("{0}", "").trim()), tag);
+      for (const item of ["Fees paid", "Earned", "Released"]) assert.ok(textOf(all(page, ".acshort")[0]).includes(normalized(tr(item))), tag);
     }
   } finally {
     await useLanguage("en-US", [], catalog);

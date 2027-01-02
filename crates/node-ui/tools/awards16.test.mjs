@@ -67,10 +67,11 @@ test("Account (Awards until 14 Nov), a home over Tor on the test currency", asyn
   // direction A (14 Nov 2026: "why is the earned small and the
   // spend large, also i am not necessarily encouraging them to spend"):
   // what was earned is the headline, today so far beside it
-  assert.match(t, /Earned so far 274,608\.29 \$fake6529 \+ about 8,200 today so far settles 00:02 UTC/);
-  assert.match(textOf(all(v.main, "section.tlhero")[0]), /The network’s daily award budget 50% for votes · 50% for blocks/);
-  assert.doesNotMatch(t, /Each day's award starts vesting/);
-  assert.match(t, /Its award starts vesting Fri at 00:04 UTC/);
+  assert.match(t, /Earned so far 274,608\.29 \$fake6529 Today so far · About 8,200 Earliest settlement Fri 11 Dec, 00:02 UTC/);
+  assert.match(textOf(all(v.main, "section.tlhero")[0]), /The network’s daily award budget For votes 50% For blocks 50%/);
+  assert.match(t, /Your validator can earn by voting without making a block\./);
+  assert.ok(all(v.main, "a").some((a) => a.getAttribute("href") === "/help/awards#earn"));
+  assert.match(textOf(all(v.main, "div.dayhead")[0]), /Each day's award starts vesting at 00:04 UTC the next morning\./);
   assert.equal(textOf(all(v.main, "h1")[0]), "274,608.29 $fake6529", "the page's heading is what was earned");
   // the balance and still vesting: the smaller figures, the next payout
   // under them; "Balance" for what the wallet can send (15 Nov)
@@ -117,7 +118,7 @@ test("Account (Awards until 14 Nov), a home over Tor on the test currency", asyn
   assert.match(t, /About 63% of an award is released after 3 months\./, "the vesting words stay exact");
   assert.match(t, /This computer off 6 h/, "a low day says what this computer recorded");
   assert.match(t, /Show all 17 days/);
-  assert.match(t, /1,738 votes so far/);
+  assert.match(t, /Thu 10 Dec · Today so far · Votes 1,738 · Blocks 0/);
   assert.match(t, /Held by 0x7a3f…c91e/);
   assert.ok(!/daily TDH roots/.test(t));
   // Send is a small secondary button by the balance, never the hero's
@@ -138,13 +139,50 @@ test("Balance shows the network split with or without an estimate", () => {
   const estimate = () => textOf(all(page(S).main, "p.tl-today")[0]);
   for (const blocks of [0, 2]) {
     S.awards.today = { ...today, blocks };
-    assert.match(estimate(), /about 8,200 today so far/);
-    assert.match(text(S), /50% for votes · 50% for blocks/);
+    assert.match(estimate(), /Today so far · About 8,200/);
+    assert.match(text(S), /For votes 50% For blocks 50%/);
+    assert.ok(text(S).includes("Votes 1,738 · Blocks " + blocks));
   }
   for (const value of ["0", null, undefined]) {
     S.awards.today = { ...today, estimate: value };
     assert.equal(estimate(), "");
-    assert.match(text(S), /50% for votes · 50% for blocks/);
+    assert.match(text(S), /For votes 50% For blocks 50%/);
+  }
+  S.awards.today = { ...today, estimate: u(0.25), settles_at: 0 };
+  assert.equal(estimate(), "Today so far · About 0.25");
+  S.awards.today.estimate = "1";
+  assert.equal(estimate(), "Today so far · About 0.000000000000000001");
+});
+
+test("Your awards uses both recorded amounts from the latest final day, separate from today's estimate and the network budget", () => {
+  const a = awards();
+  const d = days(2);
+  d.account = a.account;
+  const S = { chain: chain(), awards: a, awardsDays: d, transfers };
+  const detail = () => textOf(all(page(S).main, ".award-detail")[0]);
+  const [latest, prior] = d.days;
+  latest.award = { votes_part: u(8), blocks_part: "0", total: u(8) };
+  assert.equal(detail(), "Your awards · Wed 9 Dec · $fake6529 For votes 8.00 For blocks 0.00 Total 8.00");
+  latest.award = { votes_part: "8000000000000000001", blocks_part: "1999999999999999999", total: u(10) };
+  assert.equal(detail(), "Your awards · Wed 9 Dec · $fake6529 For votes 8.000000000000000001 For blocks 1.999999999999999999 Total 10.00");
+  assert.match(text(S), /Earned so far 274,608\.29 \$fake6529 Today so far · About 8,200/);
+  latest.final = false;
+  prior.award = { votes_part: "0", blocks_part: u(5), total: u(5) };
+  assert.equal(detail(), "Your awards · Tue 8 Dec · $fake6529 For votes 0.00 For blocks 5.00 Total 5.00");
+  prior.final = false;
+  assert.equal(detail(), "");
+  latest.final = true;
+  latest.currency = "$6529";
+  assert.equal(detail(), "");
+  latest.currency = "$fake6529";
+  d.account = "another wallet";
+  assert.equal(detail(), "");
+  d.account = a.account;
+  for (const value of [undefined, "-1", "0"]) {
+    latest.award.votes_part = value;
+    assert.equal(detail(), "");
+    assert.match(text(S), /For votes 50% For blocks 50%/);
+    assert.match(text(S), /Each day's award starts vesting/);
   }
 });
 

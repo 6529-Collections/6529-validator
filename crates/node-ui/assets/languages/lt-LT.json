@@ -1,6 +1,6 @@
 {
   "locale": "lt-LT",
-  "revision": "802f9d5f479f424175d3dee78465ea532ede758426be9348c87f3798d50942b5",
+  "revision": "709843a083b885ca0d7a567a48bf21ba6e4d978f4d641010d5c0a1dbdee57af2",
   "words": [
     "Pagalba",
     "Nustatymai",
@@ -7578,6 +7578,12 @@
     "Jo slaptažodis yra šalia esančiame faile, todėl validatorius paleidžiamas pats. Kiekvienas, kuris naudoja {0}, galėtų nusikopijuoti raktą. Užtikrinkite, kad prieiga prie jo būtų privati.",
     "Naudojant tą patį raktą dviejuose kompiuteriuose, jis gali pasirašyti du skirtingus rezultatus vienai dienai. Taip gali nutikti, jei nukopijuosite validatoriaus aplanką į kitą kompiuterį arba kas nors, kas gali naudoti {0}, nusikopijuos raktą.",
     "Jei atkuriate iš Time Machine, išjunkite validatorų senajame kompiuteryje.",
-    "Jei atkuriate iš File History arba OneDrive, išjunkite validatorų senajame kompiuteryje."
+    "Jei atkuriate iš File History arba OneDrive, išjunkite validatorų senajame kompiuteryje.",
+    "Jūsų tikrintojas gali gauti atlygį už balsavimą net nesukūręs bloko.",
+    "Tinklo dienos atlygių biudžetas",
+    "Kad gautų bet kurią dalį, raktas turi pasirašyti tos dienos TDH rezultatą. Grandinė turi įrašyti parašą prieš taikydama kitos dienos rezultatą.",
+    "Ankstyviausias atsiskaitymo laikas {0}",
+    "„{0}“ apima pervedimų ir atlygio išmokėjimo mokesčius. Kiti mokesčiai sumažina sumas „{1}“ ir „{2}“.",
+    "Jūsų dienos atlygis yra abiejų dalių suma. Dėl praleistų balsų ir tuščių laiko intervalų dalis biudžeto lieka neišmokėta."
   ]
 }

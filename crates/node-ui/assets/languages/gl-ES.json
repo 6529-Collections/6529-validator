@@ -1,6 +1,6 @@
 {
   "locale": "gl-ES",
-  "revision": "802f9d5f479f424175d3dee78465ea532ede758426be9348c87f3798d50942b5",
+  "revision": "709843a083b885ca0d7a567a48bf21ba6e4d978f4d641010d5c0a1dbdee57af2",
   "words": [
     "Axuda",
     "Configuración",
@@ -7578,6 +7578,12 @@
     "O seu contrasinal está nun ficheiro ao seu carón, polo que o validador arrinca por si mesmo. Calquera persoa que use {0} podería copiar a chave. Mantén o acceso a el privado.",
     "Executar a mesma chave en dous ordenadores pode facer que asine dous resultados diferentes para un mesmo día. Isto pode ocorrer se copias a carpeta do validador a outro ordenador ou se alguén que pode usar {0} copia a chave.",
     "Se restauras desde Time Machine, mantén apagado o validador no ordenador antigo.",
-    "Se restauras desde File History ou OneDrive, mantén apagado o validador no ordenador antigo."
+    "Se restauras desde File History ou OneDrive, mantén apagado o validador no ordenador antigo.",
+    "O teu validador pode gañar recompensas ao votar sen crear ningún bloque.",
+    "Orzamento diario da rede para recompensas",
+    "Para gañar calquera das dúas partes, a chave ten que asinar un resultado de TDH dese día. A cadea debe rexistrar a sinatura antes de aplicar o resultado do día seguinte.",
+    "Primeira liquidación posible o {0}",
+    "«{0}» inclúe as comisións por transferencias e pagamentos de recompensas. As demais comisións reducen os importes de «{1}» e «{2}».",
+    "A túa recompensa diaria é a suma das dúas partes. Os votos que faltan e os intervalos sen bloque deixan parte do orzamento sen repartir."
   ]
 }

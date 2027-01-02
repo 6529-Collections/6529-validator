@@ -1,6 +1,6 @@
 {
   "locale": "hr-HR",
-  "revision": "802f9d5f479f424175d3dee78465ea532ede758426be9348c87f3798d50942b5",
+  "revision": "709843a083b885ca0d7a567a48bf21ba6e4d978f4d641010d5c0a1dbdee57af2",
   "words": [
     "Pomoć",
     "Postavke",
@@ -7578,6 +7578,12 @@
     "Njegova lozinka nalazi se u datoteci pokraj njega, pa se validator sam pokreće. Svatko tko koristi {0} mogao bi kopirati ključ. Održavajte pristup njemu privatnim.",
     "Pokretanje istog ključa na dva računala može uzrokovati da potpiše dva različita rezultata za jedan dan. To se može dogoditi ako kopirate mapu validatora na drugo računalo ili ako netko tko može koristiti {0} kopira ključ.",
     "Ako vraćate podatke iz Time Machinea, validator na starom računalu mora ostati isključen.",
-    "Ako vraćate podatke iz Povijesti datoteka ili OneDrivea, validator na starom računalu mora ostati isključen."
+    "Ako vraćate podatke iz Povijesti datoteka ili OneDrivea, validator na starom računalu mora ostati isključen.",
+    "Vaš validator može zaraditi glasovanjem i bez stvaranja bloka.",
+    "Dnevni proračun mreže za nagrade",
+    "Za stjecanje bilo kojeg od ta dva udjela ključ mora potpisati rezultat TDH-a za taj dan. Lanac mora zabilježiti potpis prije nego što primijeni rezultat za sljedeći dan.",
+    "Najraniji obračun {0}",
+    "„{0}” obuhvaća naknade za prijenose i isplate nagrada. Ostale naknade smanjuju iznose „{1}” i „{2}”.",
+    "Vaša je dnevna nagrada zbroj obaju udjela. Zbog propuštenih glasova i praznih slotova dio proračuna ostaje neisplaćen."
   ]
 }

@@ -1,6 +1,6 @@
 {
   "locale": "ms-MY",
-  "revision": "802f9d5f479f424175d3dee78465ea532ede758426be9348c87f3798d50942b5",
+  "revision": "709843a083b885ca0d7a567a48bf21ba6e4d978f4d641010d5c0a1dbdee57af2",
   "words": [
     "Bantuan",
     "Tetapan",
@@ -7578,6 +7578,12 @@
     "Kata laluannya terletak dalam fail di sebelahnya, jadi validator bermula dengan sendirinya. Sesiapa yang menggunakan {0} boleh menyalin kunci itu. Kekalkan akses kepadanya secara peribadi.",
     "Menjalankan kunci yang sama pada dua komputer boleh menyebabkan ia menandatangani dua keputusan berbeza untuk satu hari. Ini boleh berlaku jika anda menyalin folder validator ke komputer lain atau seseorang yang boleh menggunakan {0} menyalin kunci itu.",
     "Jika anda memulihkan daripada Time Machine, pastikan validator pada komputer lama dimatikan.",
-    "Jika anda memulihkan daripada File History atau OneDrive, pastikan validator pada komputer lama dimatikan."
+    "Jika anda memulihkan daripada File History atau OneDrive, pastikan validator pada komputer lama dimatikan.",
+    "Pengesah anda boleh memperoleh ganjaran dengan mengundi tanpa menghasilkan blok.",
+    "Belanjawan ganjaran harian rangkaian",
+    "Untuk memperoleh mana-mana bahagian, kunci mesti menandatangani keputusan TDH bagi hari itu. Rantaian mesti merekodkan tandatangan sebelum menggunakan keputusan hari berikutnya.",
+    "Waktu penyelesaian paling awal {0}",
+    "“{0}” merangkumi fi pindahan dan pembayaran ganjaran. Fi lain mengurangkan jumlah “{1}” dan “{2}”.",
+    "Ganjaran harian anda ialah jumlah kedua-dua bahagian. Undi yang terlepas dan slot kosong menyebabkan sebahagian belanjawan tidak dibayar."
   ]
 }
