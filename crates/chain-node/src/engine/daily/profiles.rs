@@ -222,6 +222,24 @@ impl Capture {
 
 type Days = Arc<Mutex<BTreeMap<u32, Arc<Snapshot>>>>;
 
+/// A stopped node's private copy. Open only sources on the finalized
+/// branch. Complete any bounded recovery before serving requests, without
+/// starting a worker or writing either index back into the copy.
+pub fn frozen(dir: &Path, store: &impl Store, schedule: &Schedule, lists: &HeldLists) -> BTreeMap<u32, Arc<Snapshot>> {
+    let days = Days::default();
+    if let Some(recovery) = archive::Recovery::capture(store, schedule, lists) {
+        recovery.restore(dir, &days, Mode::Frozen);
+    }
+    let mut held = days.lock().unwrap_or_else(PoisonError::into_inner);
+    std::mem::take(&mut *held)
+}
+
+#[derive(Clone, Copy)]
+enum Mode {
+    Live,
+    Frozen,
+}
+
 /// A worker takes ownership of a fork and a shared list. Even in rapid
 /// catch-up the queue holds at most the two visible days and their
 /// preceding baseline. Indexing never gates votes or block acceptance.
@@ -247,8 +265,8 @@ impl History {
                 loop {
                     let job = pending.lock().unwrap_or_else(PoisonError::into_inner).pop_front();
                     match job {
-                        Some(Work::Applied(c)) => publish(&dir, &days, *c, None),
-                        Some(Work::Restore(r)) => r.restore(&dir, &days),
+                        Some(Work::Applied(c)) => publish(&dir, &days, *c, None, Mode::Live),
+                        Some(Work::Restore(r)) => r.restore(&dir, &days, Mode::Live),
                         None => break,
                     }
                 }
@@ -297,7 +315,7 @@ impl History {
     }
 }
 
-fn publish(dir: &Path, days: &Days, capture: Capture, baseline: Option<Baseline<'_>>) {
+fn publish(dir: &Path, days: &Days, capture: Capture, baseline: Option<Baseline<'_>>, mode: Mode) {
     let day = capture.stamp.item.cycle_day;
     let Some(before) = day.checked_sub(1) else { return };
     let previous = days.lock().unwrap_or_else(PoisonError::into_inner).get(&before).cloned();
@@ -305,7 +323,7 @@ fn publish(dir: &Path, days: &Days, capture: Capture, baseline: Option<Baseline<
         tracing::warn!(day, "API mode: could not build the complete finalized TDH profile index");
         return;
     };
-    if archive::save(dir, &capture.stamp, &snapshot).is_none() {
+    if matches!(mode, Mode::Live) && archive::save(dir, &capture.stamp, &snapshot).is_none() {
         tracing::warn!(day, "API mode: could not persist the finalized TDH profile index");
     }
     install(days, snapshot);

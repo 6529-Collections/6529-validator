@@ -615,7 +615,7 @@ fn profiles_index_only_the_finalized_apply_block_and_survive_restart() {
     drop(own);
     let other = open();
     assert!(other.profiles(N0 + 2).is_none(), "cache files alone do not establish finality");
-    let (_node, _) =
+    let (node, _) =
         Engine::<MemStore, u8>::open(e.into_store(), &genesis(&s), s.clone(), Arc::new(Keyed), other.clone(), 0)
             .unwrap();
     for expected in [second, third] {
@@ -625,6 +625,21 @@ fn profiles_index_only_the_finalized_apply_block_and_survive_restart() {
         assert_eq!(again.previous, expected.previous);
     }
     assert!(other.profiles(N0).is_none(), "the prior baseline is not a third published day");
+    // This test clock predates retained journals. A damaged older file
+    // must remove only the unavailable comparisons, never manufacture zero.
+    let index = dir.join("index");
+    let frozen = || super::daily::profiles::frozen(&index, node.store(), &s, node.tdh());
+    let file = |day| index.join(format!("profiles-{}.bin", day % 3));
+    std::fs::write(file(N0), b"torn").unwrap();
+    let reopened = frozen();
+    assert_eq!(reopened.len(), 2);
+    assert!(reopened[&(N0 + 1)].previous.is_none());
+    assert_eq!(reopened[&(N0 + 2)].previous, Some(reopened[&(N0 + 1)].source));
+    std::fs::write(file(N0 + 1), b"torn").unwrap();
+    let last_only = frozen();
+    assert_eq!(last_only.len(), 1);
+    assert!(last_only[&(N0 + 2)].previous.is_none());
+    assert!(last_only[&(N0 + 2)].rows.iter().all(|r| r.previous_tdh.is_none() && r.change.is_none()));
     let _ = std::fs::remove_dir_all(&dir);
 }
 

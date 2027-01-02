@@ -106,6 +106,8 @@ The contribution list comes from the same applied data as the total. A missing f
 
 The node indexes each day asynchronously and keeps the two most recent [finalized profile snapshots](../crates/chain-node/src/engine/daily/profiles.rs) for reads. It can use an earlier record to calculate a delta without serving that earlier day as a page. After a restart, wait for the node to verify the saved records against finalized history. The index allows up to 500,000 profiles and 1,000,000 wallet bindings per day. If a day exceeds these limits or the node cannot recover it completely, it withholds the whole report. For a longer history, save complete pages and their sources.
 
+In [frozen mode](../crates/node/src/chain_engine/frozen.rs), the node restores the available finalized profiles from its private copy before it starts serving requests. It leaves the original files untouched. A newer day at the selected head remains unavailable until it finalizes and you make a new snapshot.
+
 Only nodes in API mode keep intermediate token and bonus figures. The local calculation cache retains the two newest days computed, which can run ahead of finalization. A finalized snapshot can retain its own matching figures beyond that cache. The node can restore those records after a restart if it can verify them against the applied roots. A day received only from peers, an evicted record or a calculation too large to save can leave a node without figures. An exact profile report still shows the contribution list with null `figures` for affected parts.
 
 The node checks the day’s wallet and token roots and compares the record’s final TDH with the applied leaf. The roots commit to the exported values. The profile index, card grouping, rate, bonus and rounding fields are derived explanations. The snapshot identifier helps readers keep pages together. None of these adds a new signed commitment or proves the calculation independently. For independent verification, replay the [calculation](../crates/tdh-core/src/scores.rs) against the same inputs and compare the [second implementation](../crates/tdh-b/src).
@@ -117,7 +119,9 @@ On the separate wallet details route a malformed scope or offset returns 400. A 
 ```sh
 cargo test --locked --offline -p tdh-core -p tdh-b --lib --test vectors
 cargo test --locked --offline -p chain-node --test daily_days
+cargo test --locked --offline -p chain-node --lib -- profiles daily::cards
 cargo test --locked --offline -p chain-api --lib
+cargo test --locked --offline -p node --test chain_api_mode --test chain_api_frozen
 cargo test --locked --offline -p chain-exec --lib
 cargo build --locked --offline -p validator
 ```

@@ -41,9 +41,13 @@ fn chain_data(tag: &str) -> DataDir {
 }
 
 fn open(data: &DataDir) -> Arc<ChainRun> {
+    open_at(data, 1_794_096_000)
+}
+
+fn open_at(data: &DataDir, now: u64) -> Arc<ChainRun> {
     let net = devnet();
     let signer = Arc::new(KeystoreSigner::open(data, &KeysSection::default(), &net).unwrap());
-    let clock: Arc<dyn Clock> = Arc::new(ManualClock::at(1_794_096_000));
+    let clock: Arc<dyn Clock> = Arc::new(ManualClock::at(now));
     Arc::new(run::open(ChainSetup {
         network: net,
         data: data.clone(),
@@ -261,6 +265,116 @@ fn a_frozen_snapshot_serves_a_stopped_nodes_copy_and_never_writes_the_data_dir()
     assert_eq!((code, String::from_utf8_lossy(&replayed)), (200, String::from_utf8_lossy(&first)));
     drop(again);
     assert!(!copy.exists() && files(data.root()) == before, "removed again, the data dir untouched");
+}
+
+#[test]
+fn frozen_profiles_restore_only_the_finalized_day_from_the_private_copy() {
+    use chain_block::testing::{tdh_day_of, tdh_lists, Body, Chain, N0};
+    use chain_node::engine::daily::{days::OwnDays, OwnDay};
+    use chain_node::engine::{import::Copy, Engine, Out};
+    use chain_node::sm::forkchoice::{ChainCheckpoint, Saved};
+    use chain_node::store::disk::DiskStore;
+    use chain_node::store::Store;
+    let data = chain_data("profiles");
+    let net = devnet();
+    let genesis =
+        chain_node::genesis::load_dir(&devnet_genesis_dir(&data), &net.network_id, &net.registry_domain, &Keyed)
+            .unwrap();
+    let now = genesis.schedule.slot_start_ms(5).unwrap() / 1000;
+    let store_dir = genesis.store_dir(&chain_dir(&data));
+    let store = DiskStore::open(&store_dir).unwrap();
+    let own = Arc::new(OwnDays::open(store_dir.join("days"), N0).unwrap());
+    let relative = Path::new("api").join("tdh-profiles");
+    let index = chain_dir(&data).join(&relative);
+    own.keep_profiles(index.clone()).unwrap();
+    let (mut engine, _) = Engine::<DiskStore, u8>::open(
+        store,
+        &genesis.anchor,
+        genesis.schedule.clone(),
+        Arc::new(Keyed),
+        own.clone(),
+        0,
+    )
+    .unwrap();
+    let mut chain = Chain::anchored(genesis.schedule, genesis.anchor);
+    for (day, slot) in [(N0, 1), (N0 + 1, 5)] {
+        let item = tdh_day_of(&mut chain, day);
+        own.put(OwnDay { item, lists: tdh_lists() }).unwrap();
+        let block = chain.build(slot, Body { system: vec![item.system_item()], ..Body::default() });
+        chain.apply(&block);
+        let copy = Copy { bytes: block.block.encode(), from: 1, received_ms: 1000 };
+        let out = engine.receive(copy, slot, &mut |_| {}).unwrap();
+        assert!(out.iter().any(|o| matches!(o, Out::Checked { root, .. } if root == &block.root())));
+        engine.keep(&block.root(), slot).unwrap();
+        engine.set_head(&block.root()).unwrap();
+        if day == N0 {
+            // The fixture drives the engine directly. Also persist the
+            // matching fork-choice record that an ordinary driver writes
+            // before finalization. Slot 2 is empty, so epoch 1 points at
+            // its slot-1 ancestor, never at the later selected block.
+            let cp = ChainCheckpoint { epoch: 1, root: block.root() };
+            let saved = Saved {
+                justified: cp,
+                finalized: cp,
+                unrealized_justified: cp,
+                unrealized_finalized: cp,
+                time_ms: now * 1000,
+                marks: None,
+            };
+            engine.store_mut().put_saved(&saved).unwrap();
+            engine.finalize(&block.root()).unwrap();
+        }
+    }
+    let until = Instant::now() + Duration::from_secs(10);
+    while own.profiles(N0).is_none() {
+        assert!(Instant::now() < until, "expected a finalized daily profile snapshot");
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    assert!(own.profiles(N0 + 1).is_none());
+    let source = own.profiles(N0).unwrap().source;
+    drop(engine);
+    drop(own);
+    let before = files(data.root());
+    let name = std::fs::read_dir(&index).unwrap().next().unwrap().unwrap().file_name();
+    let path = index.join(&name);
+    let bytes = std::fs::read(path).unwrap();
+    let parent = TempRoot::new("frozen-profile-parent");
+    let served = serve(&data, &parent, &AtomicBool::new(false), &Mutex::default()).unwrap();
+    assert_eq!(served.height, 1);
+    let addr = served.server.addr();
+    let url = |day| format!("/v1/tdh/days/{day}/profiles");
+    let (code, headers, page) = ask(addr, "GET", &url(N0), b"");
+    assert_eq!(code, 200, "{page}");
+    assert_eq!(header(&headers, "x-6529-frozen"), Some("1"));
+    assert_eq!(page["data"]["source"]["height"], source.height);
+    assert_eq!(page["data"]["source"]["root"], chain_tx::hash::hex(&source.root));
+    let (code, _, missing) = ask(addr, "GET", &url(N0 + 1), b"");
+    assert_eq!(code, 503, "the selected head is not final: {missing}");
+    assert_eq!(missing["error"]["code"], "snapshot_unavailable");
+    assert_eq!(std::fs::read(served.copy().join("chain").join(relative).join(name)).unwrap(), bytes);
+    drop(served);
+    assert_eq!(files(data.root()), before);
+
+    // An ordinary API restart over the original stopped store must select
+    // exactly the same application, even while it follows the later head.
+    let run = open_at(&data, now);
+    let live = run.api_mode(&data, "127.0.0.1:0".parse().unwrap(), false, Vec::new()).unwrap();
+    run.begin();
+    let until = Instant::now() + Duration::from_secs(20);
+    loop {
+        if let Some(stop) = run.chain().stopped() {
+            panic!("ordinary API restart stopped: {}", stop.detail);
+        }
+        let (code, headers, got) = ask(live.server.addr(), "GET", &url(N0), b"");
+        if code == 200 {
+            assert_eq!(header(&headers, "x-6529-frozen"), None);
+            assert_eq!(got["data"], page["data"]);
+            break;
+        }
+        assert!(code == 503 && Instant::now() < until, "ordinary API restart: {code} {got}");
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    assert_eq!(ask(live.server.addr(), "GET", &url(N0 + 1), b"").0, 503);
 }
 
 #[test]
