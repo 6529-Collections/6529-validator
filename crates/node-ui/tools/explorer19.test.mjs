@@ -12,6 +12,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { runInNewContext } from "node:vm";
 import { installDom, textOf, all } from "./dom.mjs";
 import { actions } from "./fixtures.mjs";
 
@@ -144,10 +145,51 @@ test("a query stays only where the page reads it: search's q and Chain's propose
   assert.equal(P.opensPage(url("/grant"), { path: "/grant", search: "" }), true, "the grant page always starts again");
   assert.match(APP, /if \(opensPage\(url, S\)\) \{/);
   assert.match(APP, /S\.search = q && keepsQuery\(S\.path, `\?\$\{q\}`\) \? `\?\$\{q\}` : "";/);
-  assert.match(APP, /window\.addEventListener\("popstate", \(\) => go\(location\.pathname \+ location\.search, false\)\);/);
+  assert.match(APP, /window\.addEventListener\("popstate", \(\) => go\(location\.pathname \+ location\.search \+ location\.hash, false\)\);/);
   assert.match(APP, /&& !keepsQuery\(location\.pathname, location\.search\)\) history\.replaceState\(null, "", location\.pathname\);/);
   assert.equal(E.queryOf({ search: "?q=0x5eed" }, "q"), "0x5eed");
   assert.equal(E.queryOf({ search: "" }, "q"), null);
+});
+
+// Execute the actual navigation and history callbacks with a small fictional
+// browser. A section may not exist until after a redraw (followHash retries).
+test("section navigation restores the target through Back and Forward", () => {
+  const start = APP.indexOf("function go(path, push = true)");
+  const end = APP.indexOf("// A page that comes back into view", start);
+  const S = { path: "/help", search: "", wantHash: null, hashScrolled: false };
+  const location = new URL("http://example.test/help");
+  const callbacks = {}, entries = [], draws = [], scrolls = [];
+  const ctx = {
+    S, location, URL, last: {}, keepsQuery: P.keepsQuery, opensPage: P.opensPage,
+    history: { pushState(_state, _title, path) { entries.push(path); location.href = new URL(path, location).href; } },
+    resetFlow() {}, leaveTransaction() {}, refresh() {},
+    render() { draws.push([S.path, S.search, S.wantHash, S.hashScrolled]); },
+    followHash() { scrolls.push([S.wantHash, S.hashScrolled]); },
+    document: { addEventListener(name, cb) { callbacks[name] = cb; } },
+    window: { addEventListener(name, cb) { callbacks[name] = cb; } },
+  };
+  runInNewContext(APP.slice(start, end), ctx);
+  const click = (path) => callbacks.click({ button: 0, target: { closest: () => ({ href: new URL(path, location).href }) }, preventDefault() {} });
+  click("/help/day#first");
+  assert.deepEqual(draws.at(-1), ["/help/day", "", "first", false]);
+  // A delayed section from the old visit must not suppress the new scroll.
+  S.hashScrolled = true;
+  click("/chain#blocks");
+  assert.deepEqual(draws.at(-1), ["/chain", "", "blocks", false]);
+  location.href = "http://example.test/help/day#first";
+  callbacks.popstate();
+  assert.deepEqual(draws.at(-1), ["/help/day", "", "first", false]);
+  location.href = "http://example.test/chain#blocks";
+  callbacks.popstate();
+  assert.deepEqual(draws.at(-1), ["/chain", "", "blocks", false]);
+  // Same-page fragment link is still handled without another history entry.
+  S.hashScrolled = true;
+  click("/chain#other");
+  assert.deepEqual(scrolls.at(-1), ["other", false]);
+  assert.deepEqual(entries, ["/help/day#first", "/chain#blocks"]);
+  location.href = "http://example.test/help";
+  callbacks.popstate();
+  assert.deepEqual(draws.at(-1), ["/help", "", null, false]);
 });
 
 // ---------------------------------------------------------------- what the box takes
