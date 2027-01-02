@@ -1,6 +1,6 @@
 # Rule Set 20 parameters
 
-[Rule Set 20](rule-20.md) adds 13 settings and changes two Ethereum time limits. This leaves [310 settings](rule-20-parameters.json) in force at slot 133,920. The first 19 entries still match the [previous schedule](../crates/chain-node/release/schedule.prev.bin).
+[Rule Set 20](rule-20.md) adds 13 settings and changes two Ethereum time limits. This leaves [310 settings](rule-20-parameters.json) in force at slot 133,920. The [Rule Set 20 schedule](../crates/chain-node/release/schedule.prev.bin) preserves all 19 earlier entries.
 
 The table gives the values in the order in which the validator reads them. For storage, the three numbers are the item count, byte limit and resource limit. Each NFT bridge entry holds two Ethereum line numbers and a closing flag. Three zeros mean the entry is empty.
 
@@ -22,4 +22,4 @@ The table gives the values in the order in which the validator reads them. For s
 | `0x1065` | `nftReturnWaitMs` | 8 | 2,592,000,000 | The return wait lasts 30 days. |
 | `0x1203` | `ethKnownUntil` | 8 | 1,800,974,423 | Validator stops reading Ethereum headers at this timestamp. |
 
-Run `python3 -I -B scripts/rule_parameters.py --check` to compare these values with the [binary schedule](../crates/chain-node/release/schedule.bin). The check also verifies the [Rule Set 19 table](rule-19-parameters.md) and the digest of each schedule.
+Run `python3 -I -B scripts/rule_parameters.py --check` to compare these values with the [binary schedule](../crates/chain-node/release/schedule.bin). The check also verifies the [Rule Set 19 table](rule-19-parameters.md), the [Rule Set 21 table](rule-21-parameters.md) and the digest of each schedule.
