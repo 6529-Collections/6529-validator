@@ -186,7 +186,7 @@ pub fn compute(input: &CycleInput, reg: &Registry) -> Result<CycleOutput, String
         let entry = grouped.entry(key).or_insert_with(|| (clusters.members(w), BTreeMap::new()));
         if let Some(toks) = wallet_tokens.get(w) {
             for (k, v) in toks {
-                let sum = entry.1.get(k).copied().unwrap_or_default().add(v);
+                let sum = entry.1.get(k).copied().unwrap_or_default().add(v)?;
                 entry.1.insert(*k, sum);
             }
         }
