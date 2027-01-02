@@ -15,6 +15,19 @@ const PREVIOUS: u64 = 1_799_971_200;
 const NEXT: u64 = 1_800_974_423;
 
 #[test]
+fn the_january_4_cut_keeps_the_rule_20_ethereum_horizon() {
+    let rows = decode_schedule_file(release::CARRIED).unwrap();
+    let sched = node_schedule(&rows, &[], &rows[0], NET).unwrap();
+    let cut = 1_799_020_800;
+    for (second, slot, version) in [(cut - 1, 148_319, 20), (cut, 148_320, 21), (cut + 1, 148_320, 21)] {
+        assert_eq!(sched.slot_at_ms(second * 1_000), Some(slot));
+        assert_eq!(sched.rules_at(slot).unwrap().version, version);
+        assert_eq!(eth_horizon(&sched, second), NEXT);
+        assert_eq!(of_file(release::CARRIED, NET, second), NEXT);
+    }
+}
+
+#[test]
 fn release_and_node_read_the_same_ethereum_dates() {
     let src = include_str!("../../chain-node/release/schedule.json");
     let hashes = include_str!("../../chain-node/genesis/genesis.hashes");

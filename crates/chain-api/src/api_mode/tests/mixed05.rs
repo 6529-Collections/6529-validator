@@ -606,7 +606,7 @@ include!("wallet_forms05.rs");
 // used by the wallet. Nothing here signs or sends a transaction.
 #[test]
 fn the_wallet_can_return_a_provider_bond_draft_at_its_own_rule() {
-    for version in [19, 20] {
+    for version in [19, 20, 21] {
         let rules = crate::tests_tx_ops::joint_fixture(version);
         let mut views = view(0, [9; 32], 1);
         views.schedule = Arc::new((*views.schedule).clone().map_rule_sets(|_| rules.clone()));

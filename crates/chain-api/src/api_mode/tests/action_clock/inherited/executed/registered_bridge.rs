@@ -1,6 +1,6 @@
 //! Replay the private listing on top of the candidate's first twenty rows.
 //! No capture can supply a new address, code hash, price or activation date.
-use super::{actions, Arc, Rules, Schedule};
+use super::{actions, Arc, Rules, Schedule, SWITCH};
 use chain_tx::{
     eth_lines::{self, EthLineParam, EthLineRole},
     ids::NETWORK_ID_CHAIN_1,
@@ -130,16 +130,25 @@ pub(super) fn label(clock: &Arc<Schedule>) -> &'static str {
     cases().iter().find(|c| Arc::ptr_eq(clock, &c.clock)).unwrap().label
 }
 
-// There is no scheduled currency switch in the release. Build the
-// additional day after the private listing from its three changed
-// parameters. The capture compares this with the default mandate.
+// Only the synthetic switch scenario lists the contracts on row 21.
+// Its interval from listing to switch stays one day, so the existing
+// expiry and return checks keep their exact timestamps.
 fn retained() -> &'static Case {
-    use chain_tx::{ids::asset_6529, rules::FIRST_CHAIN_SWITCH_RULE_VERSION as SWITCH};
+    use chain_tx::ids::asset_6529;
     static EXIT: OnceLock<Case> = OnceLock::new();
     EXIT.get_or_init(|| {
         let listing = cases().iter().find(|c| c.label == "listed").unwrap();
         let mut rows = listing.clock.entries().to_vec();
-        let before = last(&listing.clock);
+        let row = rows.pop().unwrap();
+        let mut params = row.params;
+        params.extend(chain_tx::versions::entry_params(21).unwrap());
+        params.sort_unstable_by_key(|p| p.0);
+        rows.push(Entry::new(21, params, row.activation_slot, row.activation_time_ms));
+        let active = Schedule::new(rows.clone(), NETWORK_ID_CHAIN_1);
+        assert!(active.check().is_empty());
+        let before = last(&active);
+        assert!(actions::active(before));
+        assert_eq!(before.nft_bridges, last(&listing.clock).nft_bridges);
         let start = listing.start + DAY_MS;
         let activation = listing.clock.slot_at_ms(start).unwrap();
         let mut next = before.clone();
@@ -195,14 +204,29 @@ pub(super) fn check_exit(clock: &Arc<Schedule>, height: u64, time: u64, tx: &sup
     let set = retained();
     assert!(Arc::ptr_eq(clock, &set.clock));
     assert!(EXITS.contains(&(time - set.start, height, tx.op_type, status)));
-    assert_eq!((tx.header.rule_version, tx.op_version), (21, 1));
+    assert_eq!((tx.header.rule_version, tx.op_version), (SWITCH, 1));
     assert_ne!(tx.header.principal, [0; 32]);
     let r = last(clock);
     assert!(tx.action_registry(r).is_some());
     assert!(tx.action_registry(clock.rules_at(139_679).unwrap()).is_none());
-    let plain = super::opening::mandate_rules(21);
+    let plain = super::opening::mandate_rules(SWITCH);
     assert!(tx.action_registry(&plain).is_none());
     assert!(!plain.accepts_op(tx.op_type, 1));
+}
+
+#[test]
+fn only_the_synthetic_switch_keeps_exit_operations_for_the_prior_listing() {
+    let case = retained();
+    let before = case.clock.rules_at(139_679).unwrap();
+    let after = case.clock.rules_at(139_680).unwrap();
+    assert_eq!((before.version, after.version), (21, SWITCH));
+    for code in [0x1461, 0x1468] {
+        assert!(!chain_tx::r19_bridge::prior_mirror_exit(code, before));
+        assert!(chain_tx::r19_bridge::prior_mirror_exit(code, after));
+    }
+    assert!(switched(case.start, 117, &case.delta).is_some());
+    assert!(switched(case.start - 1, 117, &case.delta).is_none());
+    assert!(switched(case.start, 117, "").is_none());
 }
 
 #[test]

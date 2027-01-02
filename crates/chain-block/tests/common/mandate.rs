@@ -10,6 +10,7 @@ use chain_tx::{
     hash::{hex, keccak256_parts},
     ids::{self, NETWORK_ID_CHAIN_1 as FIRST},
     ops::{BalanceTransfer, RECIPIENT_PRINCIPAL},
+    rules::FIRST_CHAIN_SWITCH_RULE_VERSION as SWITCH,
     schedule::{rule_entry, with_eth_start, Entry, TEST_ETH_START},
     shared::{class, node, Policy, PolicyMember, PolicyNode, MEMBER_WALLET},
 };
@@ -31,7 +32,7 @@ pub(crate) fn calendar() -> Schedule {
     let r = Rules::v1(FIRST);
     let day = r.issuance_start_day;
     let mut rows = vec![Entry::new(1, r.params(), 0, u64::from(day) * DAY)];
-    for v in 2..=20 {
+    for v in 2..SWITCH {
         let prior = Schedule::new(rows.clone(), FIRST);
         assert_eq!(prior.check(), Vec::<String>::new());
         let row = rule_entry(&prior, v, Some(day + v - 1)).unwrap();
@@ -41,14 +42,17 @@ pub(crate) fn calendar() -> Schedule {
     assert_eq!(s.check(), Vec::<String>::new());
     // This calendar ends at the last ordinary entry. The currency
     // switch has a rule definition but no schedulable entry here.
-    assert!(rule_entry(&s, 21, Some(day + 20)).is_err());
+    assert_eq!(s.entries().last().unwrap().rule_version, 21);
+    assert!(rule_entry(&s, SWITCH, Some(day + SWITCH - 1)).is_err());
     for (i, row) in s.entries().iter().enumerate() {
         let rule = s.rules(i).unwrap();
         assert_eq!(row.activation_slot, i as u64 * SLOTS);
         assert_eq!(rule.version, i as u32 + 1);
         // The first chain opens the mandate one row before the additional actions.
-        assert_eq!(actions::active(rule), rule.version == 20);
-        assert_eq!(rule.accepts_op(actions::FOLLOW, 1), rule.version == 20);
+        let opened = matches!(rule.version, 20 | 21);
+        assert_eq!(actions::active(rule), opened);
+        assert_eq!(rule.accepts_op(actions::FOLLOW, 1), opened);
+        assert_eq!(rule.actions_since_ms, if opened { u64::from(day + 19) * DAY } else { 0 });
         assert!(!rule.private_base_19() && !rule.private_full_19());
         assert_eq!(rule.accepts_op(life::MANDATE, 2), rule.version >= 19);
         assert_eq!(rule.currency_asset, ids::asset_fake6529());
