@@ -1,4 +1,4 @@
-"""Compare the public Rule 19 and 20 tables with the schedule compiled into the validator."""
+"""Compare the public parameter tables with the schedule compiled into the validator."""
 
 import argparse
 import hashlib
@@ -11,9 +11,14 @@ ROOT = Path(__file__).resolve().parents[1]
 SCHEDULE = ROOT / "crates/chain-node/release/schedule.bin"
 REGISTRY = ROOT / "crates/chain-tx/src/params.rs"
 # These digests also appear in the release clock and inventory tests.
-RELEASE = "858949779b6252fdbfa903991c2f154e9be2dcc4ce1f51585a5ce4c35c178a0c"
-RULE_19 = "fffa65545fd4f3a94d1870739c4e0df32b800f4b60ec2e8dedcc39ffed14a769"
-PREVIOUS = "6fddc88ad07ec294dffdc5b86f63609c097d2a71dd9266330eb7e7cc6eaadb9e"
+SCHEDULE_HASHES = {
+    18: "6fddc88ad07ec294dffdc5b86f63609c097d2a71dd9266330eb7e7cc6eaadb9e",
+    19: "fffa65545fd4f3a94d1870739c4e0df32b800f4b60ec2e8dedcc39ffed14a769",
+    20: "858949779b6252fdbfa903991c2f154e9be2dcc4ce1f51585a5ce4c35c178a0c",
+    21: "a8145c9e33cda64119d964ed7df18a00bcb3d6837a447a4892eaefe4a5371790",
+}
+# Total settings and number first registered by each rule.
+COUNTS = {19: (297, 52), 20: (310, 13), 21: (311, 1)}
 
 # Fields follow the wire order in params.rs, bridge.rs and eth_lines.rs.
 RECORDS = {
@@ -108,22 +113,16 @@ class Reader:
             raise ValueError(f"unexpected data at byte {self.offset}")
 
 
-def parameters(data, source, rule=20):
-    """Apply each entry to the settings in force in the preceding slot."""
+def parameter_tables(data, previous, source):
+    """Rebuild each published schedule prefix and its settings in one pass."""
+    rule = max(COUNTS)
     r = Reader(data)
     if (r.uint(2), r.uint(2), r.uint(4)) != (0x4111, 1, rule):
         raise ValueError(f"expected a version 1 schedule with {rule} entries")
     names = registry(source)
     active = {}
+    tables = {}
     for version in range(1, rule + 1):
-        if version == 20:
-            prior = data[:4] + (19).to_bytes(4, "big") + data[8:r.offset]
-            if prior != SCHEDULE.with_name("schedule.prev.bin").read_bytes():
-                raise ValueError("the first 19 entries differ from the previous schedule")
-        if version == 19:
-            prior = data[:4] + (18).to_bytes(4, "big") + data[8:r.offset]
-            if hashlib.sha256(prior).hexdigest() != PREVIOUS:
-                raise ValueError("the first 18 entries differ from the previous schedule")
         if r.uint(4) != version:
             raise ValueError(f"expected rule version {version}")
         count = r.uint(4)
@@ -145,17 +144,25 @@ def parameters(data, source, rule=20):
             value.finish()
         slot, time_ms = r.uint(8), r.uint(8)
         r.take(32)  # The program identifiers are outside the parameter list.
+        if version not in SCHEDULE_HASHES:
+            continue
+        prefix = data[:4] + version.to_bytes(4, "big") + data[8:r.offset]
+        digest = hashlib.sha256(prefix).hexdigest()
+        if digest != SCHEDULE_HASHES[version]:
+            raise ValueError(f"the file differs from the Rule {version} release schedule")
+        if version == rule - 1 and prefix != previous:
+            raise ValueError(f"the first {version} entries differ from the previous schedule")
+        if version in COUNTS:
+            added = sum(row["firstRule"] == version for row in active.values())
+            if (len(active), added) != COUNTS[version]:
+                raise ValueError(f"unexpected parameter count at Rule {version}")
+            tables[version] = {
+                "scheduleSha256": digest, "ruleVersion": version,
+                "activationSlot": slot, "activationTimeMs": time_ms,
+                "parameters": [active[key] for key in sorted(active)],
+            }
     r.finish()
-    if len(active) != {19: 297, 20: 310}[rule] or sum(row["firstRule"] == 19 for row in active.values()) != 52:
-        raise ValueError("unexpected parameter count")
-    digest = hashlib.sha256(data).hexdigest()
-    if digest != {19: RULE_19, 20: RELEASE}[rule]:
-        raise ValueError(f"the file differs from the Rule {rule} release schedule")
-    return {
-        "scheduleSha256": digest, "ruleVersion": rule,
-        "activationSlot": slot, "activationTimeMs": time_ms,
-        "parameters": [active[key] for key in sorted(active)],
-    }
+    return tables
 
 
 def check_guide(guide, rows, rule):
@@ -182,9 +189,9 @@ def main():
     options = parser.parse_args()
     try:
         registry_source = REGISTRY.read_text(encoding="utf-8")
-        for rule, path in [(19, SCHEDULE.with_name("schedule.prev.bin")), (20, SCHEDULE)]:
+        previous = SCHEDULE.with_name("schedule.prev.bin").read_bytes()
+        for rule, data in parameter_tables(SCHEDULE.read_bytes(), previous, registry_source).items():
             table = ROOT / f"docs/rule-{rule}-parameters.json"
-            data = parameters(path.read_bytes(), registry_source, rule)
             rendered = json.dumps(data, indent=2) + "\n"
             if options.write:
                 table.write_text(rendered, encoding="utf-8", newline="\n")
