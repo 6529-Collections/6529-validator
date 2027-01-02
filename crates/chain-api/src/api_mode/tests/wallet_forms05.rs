@@ -29,7 +29,7 @@ pub(super) mod named_forms {
 
     #[test]
     fn unsigned_review_preserves_the_selected_proposal_and_delegate_forms() {
-        for version in [19, 20] {
+        for version in [19, 20, 21] {
             let hub = with_rules(&crate::tests_tx_ops::joint_fixture(version));
             let id = h32(&[0x5b; 32]);
             let create = json!({"opType":0x108,"opVersion":2,"signer":h(&DIRECT),"body":{
@@ -59,10 +59,11 @@ pub(super) mod named_forms {
     #[test]
     fn mixed_review_checks_the_current_network_rule_and_exact_bytes() {
         let old = with_rules(&crate::tests_tx_ops::joint_fixture(19));
-        let next = with_rules(&crate::tests_tx_ops::joint_fixture(20));
+        let current = with_rules(&crate::tests_tx_ops::joint_fixture(20));
+        let next = with_rules(&crate::tests_tx_ops::joint_fixture(21));
         for five in [false, true] {
             let (req, _) = draft_input(&parts(five, 0, false));
-            for (hub, other) in [(&old, &next), (&next, &old)] {
+            for (hub, other) in [(&old, &current), (&current, &old), (&current, &next), (&next, &current)] {
                 let reply = post(hub, "/v1/draft", &req);
                 assert_eq!(reply.status, 200);
                 let d = &reply.json()["data"];
@@ -84,7 +85,7 @@ pub(super) mod named_forms {
 
     #[test]
     fn a_contract_appointment_still_requires_the_approval_setting() {
-        for version in [19, 20] {
+        for version in [19, 20, 21] {
             let mut rules = crate::tests_tx_ops::joint_fixture(version);
             let request = json!({"opType":0x126,"opVersion":1,"keyType":3,
                 "signer":h(&wallet(0xc5)),"nonceLane":15,"feeMode":3,
@@ -178,7 +179,7 @@ pub(super) mod named_forms {
 
     #[test]
     fn the_eight_operation_forms_return_the_advertised_body_and_identical_unsigned_bytes() {
-        for version in [19, 20] {
+        for version in [19, 20, 21] {
             let rules = crate::tests_tx_ops::joint_fixture(version);
             let mut views = view(0, [9; 32], 1);
             views.schedule = Arc::new((*views.schedule).clone().map_rule_sets(|_| rules.clone()));

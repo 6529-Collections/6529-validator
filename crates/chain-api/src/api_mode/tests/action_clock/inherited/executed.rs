@@ -414,7 +414,7 @@ fn read_signed_scenarios() {
             assert_eq!(model.files_root, [4; 32]);
         }
         if profile == "first-chain" {
-            first_chain::check(&wire, tx, latest);
+            first_chain::check(&wire, tx, r, latest);
             println!("FIRST_CHAIN_READ|{code:04X}|{}|{height}|{slot}|{}", tx.op_version, h32(&id));
         } else if profile == "registered-bridge" {
             let name = registered_bridge::label(&v.schedule);

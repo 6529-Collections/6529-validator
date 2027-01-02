@@ -3432,6 +3432,11 @@ fn champion_index_requires_the_selected_form_and_preserves_locked_fields() {
 
 #[test]
 fn outbound_details_require_the_nested_form_and_matching_block_rules() {
+    check_outbound_details(20, 21);
+    check_outbound_details(21, 20);
+}
+
+fn check_outbound_details(version: u32, other_version: u32) {
     use chain_tx::network::{account, NetworkAction, NetworkCreate, Outbound, OUTBOUND};
     let action = Outbound {
         destination_chain_id: 9_007_199_254_740_993,
@@ -3447,8 +3452,8 @@ fn outbound_details_require_the_nested_form_and_matching_block_rules() {
         action: NetworkAction { pair: OUTBOUND, body: action.value() },
         creator_indices: vec![1],
     });
-    let rules = joint_fixture(20);
-    let (item, id) = encoded(&op, TxHeader { rule_version: 20, ..header(P) }, |_| vec![]);
+    let rules = joint_fixture(version);
+    let (item, id) = encoded(&op, TxHeader { rule_version: version, ..header(P) }, |_| vec![]);
     let read = |r| tx_ops::read_indexed(&item, &id, op.code(), r);
     let row = read(Some(&rules)).unwrap().0.unwrap();
     assert_eq!(row.kind, "proposal_create");
@@ -3473,6 +3478,7 @@ fn outbound_details_require_the_nested_form_and_matching_block_rules() {
     for other in [
         unknown,
         joint_fixture(19),
+        joint_fixture(other_version),
         joint_fixture(chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION),
         chain_tx::rules::Rules::rule19_preview([7; 32]),
     ] {
