@@ -1,13 +1,179 @@
-//! Rule version 8's handle limits on the API's side (P61): a draft refuses
-//! a HANDLE_CLAIM the handler would refuse, and an IDENTITY_CREATE with a
-//! handle, before anything is signed, in plain words; the identity view's
-//! `handleClaim` says whether the identity may claim now. Under the handle
-//! limits over row 7 (`Rules::into_handles_preview`, as P61's rv8 vectors
-//! run them) and rule version 7's.
+//! Drafts and identity reads at the Rule 21 handle transition. Also
+//! exercise the earlier handle limits over row 7 and the take-back right.
 
 use chain_exec::typed::HandleClaimAt;
 
 use super::*;
+
+const LEVEL_SLOT: u64 = 148_320;
+
+/// The release's actual schedule at the boundary. Reads and drafts use
+/// the next slot of the chosen side, even when finality is still on 20.
+fn at_level_slot(s: &State, slot: u64) -> Views {
+    let network = chain_tx::ids::NETWORK_ID_CHAIN_1;
+    let entries = chain_tx::schedule::decode_schedule_file(chain_node::release_schedule::CARRIED).unwrap();
+    let mut v = views_with(s, None, Schedule::new(entries, network));
+    v.network_id = network;
+    v.head.at.slot = slot;
+    v.finalized.at.slot = slot - 2;
+    v.head.at.time_ms = v.schedule.slot_start_ms(slot).unwrap();
+    v.finalized.at.time_ms = v.schedule.slot_start_ms(slot - 2).unwrap();
+    v.made_ms = v.head.at.time_ms;
+    v
+}
+
+fn claim_for_c(name: &str) -> J {
+    json!({
+        "opType": "HANDLE_CLAIM", "principal": h32(&pid(3)), "signer": h(&wallet(4)),
+        "body": { "handle": name, "expectedCurrent": "" },
+    })
+}
+
+#[test]
+fn the_next_slot_opens_test_handles_and_only_the_prefix_folds_for_signing() {
+    let s = state();
+    let hub = hub_on("rv21-cutover", at_level_slot(&s, LEVEL_SLOT - 2));
+    let rule = |hub: &Hub| ok(hub, "/v1/handle-rules?at=head")["data"].clone();
+    let old = rule(&hub);
+    assert_eq!(old["minTdh"], "1000");
+    for name in ["T-test_123", "t-test_123"] {
+        assert_eq!(refused(&hub, &claim_for_c(name)).0, 422);
+    }
+    let next = at_level_slot(&s, LEVEL_SLOT - 1);
+    assert_eq!(next.schedule.slot_start_ms(LEVEL_SLOT), Some(1_799_020_800_000));
+    hub.set_views(next);
+    assert_eq!(ok(&hub, "/v1/handle-rules")["data"], old);
+    assert_eq!(
+        rule(&hub),
+        json!({"minLevel":6, "testPrefix":"t-", "testDisplayPrefix":"T-", "testMinSuffix":8, "testMaxSuffix":13,
+            "minTdh":null, "seasonDays":0, "claimWaitDays":7, "shortNamesOpen":false, "minLength":5})
+    );
+    for name in ["T-test_123", "T-test_12345678"] {
+        let lower = name.to_ascii_lowercase();
+        let draft = super::entry0::drafted(&hub, &claim_for_c(name));
+        assert_eq!(draft, super::entry0::drafted(&hub, &claim_for_c(&lower)));
+        assert_eq!(draft["envelope"]["header"]["ruleVersion"], 21);
+        assert_eq!(draft["typedData"]["message"]["body"]["handle"], lower);
+        let ce = super::super::json::bytes_of(&draft["unsigned"], None).unwrap();
+        assert!(ce.windows(lower.len()).any(|w| w == lower.as_bytes()));
+        assert!(!ce.windows(name.len()).any(|w| w == name.as_bytes()));
+    }
+    // A 14-character suffix exceeds the schema's 15-byte handle field.
+    assert_eq!(refused(&hub, &claim_for_c("T-test_123456789")).0, 400);
+    for name in ["t-test_12", "T-test-123", "T-Test_123", "t-TEST_123", "u-test_123"] {
+        assert_eq!(refused(&hub, &claim_for_c(name)).0, 422, "{name}");
+    }
+}
+
+#[test]
+fn level_six_uses_current_inputs_and_only_applies_to_regular_names() {
+    let mut s = state();
+    let hub = hub_on("rv21-level", at_level_slot(&s, LEVEL_SLOT));
+    let id = h32(&pid(3));
+    let read = || ok(&hub, &format!("/v1/identities/{id}?at=head"))["data"].clone();
+    let c = read();
+    assert_eq!(c["handleClaim"]["level"], 0);
+    assert_eq!(c["handleClaim"]["reason"], "level");
+    assert_eq!(c["handleClaim"]["eligible"], false);
+    assert_eq!(c["handleClaim"]["testEligible"], true);
+    let t = ok(&hub, &format!("/v1/handles/T-test_123?at=head&for={id}"))["data"].clone();
+    assert_eq!(t["handle"], "t-test_123");
+    assert_eq!(t["claimable"], true);
+    assert_eq!(t["handleClaim"]["minLevel"], 0);
+    assert_eq!(t["handleClaim"]["reason"], J::Null);
+    for (rep, level) in [(999, 5), (1000, 6)] {
+        typed::put(&mut s, &keys::rating_total(1, &pid(3), REP, &ALL), &RatingTotal { sum: rep, raters: 1 }).unwrap();
+        hub.set_views(at_level_slot(&s, LEVEL_SLOT));
+        let c = read();
+        assert_eq!(c["level"]["level"], level);
+        assert_eq!(c["handleClaim"]["level"], level);
+        assert_eq!(c["handleClaim"]["eligible"], level == 6);
+        let r = ok(&hub, &format!("/v1/handles/test_123?at=head&for={id}"))["data"].clone();
+        assert_eq!(r["claimable"], level == 6);
+        let claim = claim_for_c("test_123");
+        if level == 5 {
+            assert!(refused(&hub, &claim).1.starts_with("0x2133 HANDLE_LEVEL_LOW"));
+        } else {
+            assert_eq!(super::entry0::drafted(&hub, &claim)["handleClaimTdh"], J::Null);
+        }
+    }
+    let hub = Hub::open(&dir("rv21-no-lists")).unwrap();
+    hub.set_views(at_level_slot(&s, LEVEL_SLOT));
+    let c = ok(&hub, &format!("/v1/identities/{id}?at=head"))["data"]["handleClaim"].clone();
+    assert_eq!(c["reason"], "level_unchecked");
+    assert_eq!(c["level"], J::Null);
+    assert_eq!(c["eligible"], true);
+    assert_eq!(super::entry0::drafted(&hub, &claim_for_c("T-test_123"))["handleClaimTdh"], J::Null);
+    assert_eq!(
+        super::entry0::drafted(&hub, &claim_for_c("test_123"))["handleClaimTdh"],
+        super::super::draft::LEVEL_AT_SUBMIT_WORDS
+    );
+}
+
+#[test]
+fn one_week_across_namespaces_does_not_cancel_a_live_take_back() {
+    let mut s = state();
+    let now = at_level_slot(&s, LEVEL_SLOT).made_ms;
+    let week = 7 * 86_400_000;
+    let p = pid(3);
+    let lock = keys::handle_claim_at(&p);
+    typed::put(&mut s, &lock, &HandleClaimAt { last_claim_ms: now - week + 1 }).unwrap();
+    let held =
+        Handle { principal_id: p, status: Handle::RESERVED, since: now - week, reserved_until: now + 23 * 86_400_000 };
+    typed::put(&mut s, &keys::handle("ally"), &held).unwrap();
+    typed::put(&mut s, &keys::handle_take_back(&p), &typed::HandleTakeBack { handle: "ally".into() }).unwrap();
+    let hub = hub_on("rv21-wait", at_level_slot(&s, LEVEL_SLOT));
+    let status =
+        |name: &str, id: &B32| ok(&hub, &format!("/v1/handles/{name}?at=head&for={}", h32(id)))["data"].clone();
+    for name in ["alice", "T-test_123"] {
+        let r = status(name, &p);
+        assert_eq!(r["claimable"], false);
+        assert_eq!(r["handleClaim"]["reason"], "wait");
+        assert_eq!(r["handleClaim"]["nextClaimAt"], now + 1);
+        assert_eq!(r["handleClaim"]["testEligible"], false);
+        let (code, words) = refused(&hub, &claim_for_c(name));
+        assert_eq!(code, 422);
+        assert!(words.starts_with("0x2131 HANDLE_CLAIM_WAIT") && words.contains("7 days"), "{words}");
+    }
+    let own = status("ally", &p);
+    assert_eq!(own["available"], false);
+    assert_eq!(own["claimable"], true);
+    assert_eq!(own["handleClaim"]["takeBack"], true);
+    assert_eq!(status("ally", &pid(1))["claimable"], false);
+    super::entry0::drafted(&hub, &claim_for_c("ally"));
+    typed::put(&mut s, &lock, &HandleClaimAt { last_claim_ms: now - week }).unwrap();
+    hub.set_views(at_level_slot(&s, LEVEL_SLOT));
+    let claim = super::entry0::drafted(&hub, &claim_for_c("T-test_123"));
+    assert_eq!(claim["envelope"]["header"]["notBefore"], now.to_string());
+    assert_eq!(status("alice", &p)["handleClaim"]["reason"], "level");
+}
+
+#[test]
+fn search_and_release_keep_the_prefix_and_the_same_identity() {
+    let mut s = state();
+    identity(&mut s, &pid(3), &[wallet(4)], "t-test_123");
+    let hub = hub_on("rv21-search", at_level_slot(&s, LEVEL_SLOT + 2));
+    for name in ["t-test_123", "T-test_123"] {
+        let by_name = ok(&hub, &format!("/v1/identities/by-handle/{name}?at=head"))["data"].clone();
+        assert_eq!(by_name["principalId"], h32(&pid(3)));
+        assert_eq!(by_name["handle"], "t-test_123");
+    }
+    assert_eq!(ok(&hub, "/v1/identities/by-handle-prefix/T-?at=head")["data"][0]["principalId"], h32(&pid(3)));
+    assert_eq!(ok(&hub, "/v1/handles?prefix=T-&at=head")["data"][0]["handle"], "t-test_123");
+    assert_eq!(ok(&hub, "/v1/handles/test_123?at=head")["data"]["available"], true);
+    for (op, body) in [
+        ("HANDLE_RELEASE", json!({"expectedCurrent":"T-test_123"})),
+        ("HANDLE_CLAIM", json!({"expectedCurrent":"T-test_123","handle":"T-next_123"})),
+    ] {
+        let mut req = claim_for_c("");
+        req["opType"] = json!(op);
+        req["body"] = body;
+        let d = super::entry0::drafted(&hub, &req);
+        assert_eq!(d["typedData"]["message"]["body"]["expectedCurrent"], "t-test_123");
+        req["body"]["expectedCurrent"] = json!("t-test_123");
+        assert_eq!(d, super::entry0::drafted(&hub, &req));
+    }
+}
 
 /// The views of `s` under rule version 8's handle limits over row 7.
 fn views8(s: &State) -> Views {
