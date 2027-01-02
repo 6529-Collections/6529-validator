@@ -490,7 +490,7 @@ export function refusalWords(e, ctx = {}) {
   if (m && m[1] === "POLICY_ON_MEMBER" && ctx.op === "IDENTITY_MERGE") { const r = refusedRow(msg, ctx.rows); return mergeRuleWords(r && r.signer); }
   // 0x0217 by the field its detail names, in the Wallet page's words
   if (m && m[1] === "OVER_DAILY_LIMIT") return tr`${dailyLimitWords(msg)} Nothing was changed.`;
-  if (m && m[1] === "HANDLE_CLAIM_WAIT" && ctx.ruleVersion >= 21) return handleWait(7);
+  if (m && m[1] === "HANDLE_CLAIM_WAIT" && ctx.ruleVersion !== undefined) return resultWords(m[1], null, ctx.ruleVersion);
   if (m && m[1] === "HANDLE_LEVEL_LOW") return levelWords(6);
   if (m && WORDS[m[1]]) return WORDS[m[1]];
   if (e && e.status === 404) return tr("This validator doesn't read identities, so nothing was changed.");
@@ -503,7 +503,13 @@ export function refusalWords(e, ctx = {}) {
 // A failed result's words (GET tx's result.name), naming the wallet when
 // the change was about one.
 export function resultWords(name, wallet, ruleVersion) {
-  if (name === "HANDLE_CLAIM_WAIT") return ruleVersion >= 21 ? handleWait(7) : ruleVersion == null ? tr`This identity can't claim a handle now. ${LATER_HANDLE}` : WORDS[name];
+  if (name === "HANDLE_CLAIM_WAIT") {
+    // A failed transaction can be read after a rule change. Its status
+    // carries no execution version. Only the claim form's current state
+    // can say when this identity may change its name again.
+    if (ruleVersion == null) return tr`This identity can't claim a handle now. ${LATER_HANDLE}`;
+    return ruleVersion >= 21 ? handleWait(7) : WORDS[name];
+  }
   if (name === "HANDLE_LEVEL_LOW") return levelWords(6);
   // A failed result never carries 0x0217: both its sources are step 9's,
   // and step 9's refusals are inadmissible (chain-exec tx.rs), so none ends
@@ -3469,7 +3475,7 @@ function refused(S, A, spec, e) {
     if (F.hold) dropJoin(S);
     return A.rerender();
   }
-  Object.assign(F, { phase: "idle", msg: withStands(refusalWords(e, { ruleVersion: S.chain?.rule_version }), spec.nothing) });
+  Object.assign(F, { phase: "idle", msg: withStands(refusalWords(e, { ruleVersion: S.chain?.rule_version ?? null }), spec.nothing) });
   return A.rerender();
 }
 // A refusal's words with what stands in place of "Nothing was changed."
@@ -3648,7 +3654,7 @@ async function submit(S, A, req, d, sigs, what0, join) {
       const m = /^0x[0-9a-fA-F]{4} ([A-Z0-9_]+)/.exec(String((e && e.data && e.data.error && e.data.error.message) || ""));
       if (m && (m[1] === "REJOIN_WAIT" || m[1] === "ADDRESS_BOUND")) return refused(S, A, { op: "IDENTITY_JOIN", joining: what.what }, e);
     }
-    Object.assign(F, { phase: join ? "second" : "idle", msg: refusalWords(e, { op: what.op, rows: d.signatures, ruleVersion: d.typedData?.message?.header?.ruleVersion }) });
+    Object.assign(F, { phase: join ? "second" : "idle", msg: refusalWords(e, { op: what.op, rows: d.signatures, ruleVersion: null }) });
     A.rerender();
   }
 }
@@ -3760,7 +3766,7 @@ function txView(S, A, rawId) {
     const from = rec && rec.payer === "sponsor" ? `${rec.sponsorName}'s sponsorship` : rec && rec.payer === "wallet" ? (rec.payerAccount ? `wallet ${short(rec.payerAccount)}` : "this wallet's balance") : "the identity's balance";
     // a wallet waiting out the chain's rejoin wait: when it left, and when it can join
     const left = wallet && name === "REJOIN_WAIT" ? leftOf(S, A, wallet) : null;
-    const lede = left && joinsFrom(left, rejoinMs(S)) ? leftWords(wallet, left, null, rejoinMs(S)) : resultWords(name, wallet, t.rule_version);
+    const lede = left && joinsFrom(left, rejoinMs(S)) ? leftWords(wallet, left, null, rejoinMs(S)) : resultWords(name, wallet);
     return col(h("div", { "data-answer": "" }, h("h1.h1.mb12", failWords), h("p.lede", lede)),
       rec && rec.op === "IDENTITY_JOIN" ? fig({ failed: wallet, pending: inIdentity(id, wallet) ? null : wallet }) : null,
       h("div.card.bad-card.failcard", h("p.statehead.bad", icon("alert", "g"), h("span", tr`Only the fee was paid${paid ? `: ${paid} from ${from}` : ""}, in block ${Number(t.height).toLocaleString("en-US")}.`))), kv);
