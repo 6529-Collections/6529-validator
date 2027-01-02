@@ -30,6 +30,9 @@ use chain_tx::rules::Rules;
 use chain_tx::sig::Native;
 use chain_tx::testing::Wallet;
 
+mod common;
+#[path = "common/world.rs"]
+mod pricing;
 #[path = "rv8_handles/rule21.rs"]
 mod rule21;
 
