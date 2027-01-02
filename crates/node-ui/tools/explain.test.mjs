@@ -176,13 +176,22 @@ test("every group's page: its title, each question as a section with an answer, 
   }
 });
 
+test("Help explains when a TDH signature counts for awards from rule version 5", () => {
+  const awards = (version) => words(E.topic({ ...S, chain: { rule_version: version } }, actions(), "awards"));
+  const deadline = /The chain must record the signature before it applies the next day’s result\./;
+  assert.doesNotMatch(awards(4), deadline);
+  assert.match(awards(5), deadline);
+  assert.match(awards(19), deadline);
+});
+
 test("Help covers the chain: what it is, the list, awards, vesting both ways, Send and time off", () => {
   const t = everything();
   for (const w of [
     "It's a test chain for now, and its currency, $fake6529, is a test currency.",
     "Running 24/7 earns the most. Time off isn't penalized: nothing you've earned is taken away, and what's vesting keeps being released.",
-    "Half to the validators that made blocks, by blocks made.",
-    "Half to the validators whose votes reached the chain, by each vote's weight.",
+    "Your validator can earn by voting without making a block.",
+    "The network sets aside half its daily awards for votes. Your share depends on the weight of your votes that reach the chain.",
+    "The other half is for making blocks. Your share depends on how many blocks your validator makes.",
     "Fees don't vest.",
     "No ETH gas. The transfer pays a fee in $fake6529, and the page shows it before you sign.",
     "The address gets it at once, even one that has never used the chain.",

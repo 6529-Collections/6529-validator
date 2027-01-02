@@ -1194,9 +1194,12 @@ function render(force) {
       const minute = S.progress ? Math.floor(Date.now() / 60000) : null;
       // Chain follows the chain as it moves (rc.18)
       const chainNow = isChainPath(S.path) || isExplorerPath(S.path) ? { c: S.chain, a: S.awards, v: S.chainAuth, b: S.chainSeq, q: S.search } : null;
+      // The estimate, daily awards and transfers refresh at different intervals.
+      const balanceRead = S.path === "/account" || S.path === "/awards"
+        ? [S.chain && S.chain.state, S.awards, S.chainAuth, S.awardsDays, S.transfers] : null;
       // Refresh Today when the chain applies the day or the certificate's read time changes.
       const todayRead = st && S.path === "/" && S.chainDays && S.chainDays.active ? [S.chainDays, S.chainDaysStale, Math.floor(st.now_unix / 60)] : null;
-      const key = JSON.stringify([S.path, picked(S), st, todayRead, S.network, S.keys, S.alerts, S.cycles.length, detailsKey(S), S.torSpeed && { ...S.torSpeed, eta_secs: undefined }, S.setup, S.gf && S.gf.phase, S.flashMsg, S.lost, S.session, local, S.progress, S.build, S.releasesKey, S.netSeq, chainNow, minute], volatile);
+      const key = JSON.stringify([S.path, picked(S), st, todayRead, balanceRead, S.network, S.keys, S.alerts, S.cycles.length, detailsKey(S), S.torSpeed && { ...S.torSpeed, eta_secs: undefined }, S.setup, S.gf && S.gf.phase, S.flashMsg, S.lost, S.session, local, S.progress, S.build, S.releasesKey, S.netSeq, chainNow, minute], volatile);
       if (!force && !fresh && key === lastKey) return tick();
       lastKey = key;
       view = route(d);

@@ -93,9 +93,10 @@ test("before T0, a validator the genesis seated (in_roster from the first day) v
     assert.match(page, /earns from \w{3} \d+ \w{3} at 11:00 UTC\./);
     assert.doesNotMatch(page, /been validating since|vote on the chain\.|roster/);
   }
-  // once live, the same answer reads as voting and earning
   const live = { ...base(chain({ state: "live", start_day: start }), aw), chainAuth: { ...seated, joins_day: start }, awardsDays: { days: [] } };
-  assert.match(awardsText(live), /Your validator is earning today/);
+  assert.match(awardsText(live), /Your validator can earn by voting without making a block\./);
+  assert.match(awardsText(live), /The network’s daily award budget 50% for votes · 50% for blocks/);
+  assert.doesNotMatch(awardsText(live), /is earning today/);
 });
 
 test("the fake node's off-after-an-error story: Send and Awards say the chain isn't running, with the awards unread (503)", async () => {
