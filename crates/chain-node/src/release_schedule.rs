@@ -2002,7 +2002,7 @@ mod tests {
         let s = Source::parse(&text).unwrap();
         let rows = &chain_tx::versions::FIRST_CHAIN;
         let first_dormant = rows.iter().position(|r| r.dormant).map(|i| i as u32 + 1);
-        assert!(first_dormant.is_none_or(|d| d > 19), "rules 1 through 19 must be schedulable");
+        assert!(first_dormant.is_none_or(|d| d > 21), "rules 1 through 21 must be schedulable");
         for r in &s.rows {
             assert!(unschedulable(r.rule_version).is_none(), "{SOURCE}: rule version {}", r.rule_version);
             assert!(first_dormant.is_none_or(|d| r.rule_version < d), "{SOURCE}: rule version {}", r.rule_version);
@@ -2017,16 +2017,16 @@ mod tests {
         let (text, shipped, _) = tree();
         let mut s = Source::parse(&text).unwrap();
         let switch = chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
-        assert_eq!(switch, 21);
-        assert!(matches!(s.rows.len(), 19 | 20));
+        assert_eq!(switch, 22);
+        assert_eq!(s.rows.len(), 21);
         let all = decode_schedule_file(CARRIED).unwrap();
         assert_eq!(all.len(), s.rows.len());
-        assert_eq!(shipped, chain_tx::schedule::encode_schedule_file(&all[..19]).unwrap());
+        assert_eq!(shipped, chain_tx::schedule::encode_schedule_file(&all[..20]).unwrap());
         // Replay the historical cut, including its original final entry.
         // The separate file check compares the complete source and bytes.
         s.rows.truncate(19);
         let previous = chain_tx::schedule::released_through_eighteen();
-        for v in 1..=19 {
+        for v in 1..=21 {
             assert!(unschedulable(v).is_none(), "rule version {v} is schedulable");
         }
         let last = s.rows.pop().unwrap();

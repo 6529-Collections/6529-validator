@@ -238,7 +238,7 @@ fn each_rows_count_is_the_references_part_by_part() {
     let rows = rows();
     let summed: Vec<&Rules> = rows.iter().filter(|r| r.version < JOINT_FROM).collect();
     assert_eq!(summed.len(), REFERENCE.len(), "a row with no reference figure here");
-    assert_eq!(rows.len(), REFERENCE.len() + 8, "rows 13 to 20 the joint rows");
+    assert_eq!(rows.len(), REFERENCE.len() + 9, "rows 13 to 21 the joint rows");
     let r13 = &rows[12];
     assert_eq!((r13.version, r13.import_records_per_block, r13.award_walk_days_max), (13, 6_293, 1));
     let (total13, c13) = r13.system_commit_records();
@@ -280,13 +280,14 @@ fn each_rows_count_is_the_references_part_by_part() {
         assert_eq!(commit_joint::joint_commit_records(r19, opening), (8_055, expected));
     }
     assert!(r19.commit_rule_holds());
-    let r20 = &rows[19];
-    assert_eq!((r20.version, r20.system_commit_records().0), (20, 8_061));
     let notices = commit_joint::JointParts { free: expected.free + 2, shared: expected.shared + 4, ..expected };
-    for opening in [false, true] {
-        assert_eq!(commit_joint::joint_commit_records(r20, opening), (8_061, notices));
+    for (v, r) in [(20, &rows[19]), (21, &rows[20])] {
+        assert_eq!((r.version, r.system_commit_records().0), (v, 8_061));
+        for opening in [false, true] {
+            assert_eq!(commit_joint::joint_commit_records(r, opening), (8_061, notices));
+        }
+        assert!(r.commit_rule_holds());
     }
-    assert!(r20.commit_rule_holds());
     for (r, want) in summed.into_iter().zip(REFERENCE) {
         let v = r.version;
         let (total, c) = r.system_commit_records();
@@ -299,8 +300,8 @@ fn each_rows_count_is_the_references_part_by_part() {
     assert_eq!(margins[..12], [9_971, 9_971, 9_915, 9_915, 9_915, 436, 505, 505, 505, 185, 180, 100]);
     assert_eq!(
         margins[12..],
-        [15_761, 15_754, 15_754, 15_754, 15_752, 15_752, 15_721, 15_715],
-        "rows 13 to 20, jointly"
+        [15_761, 15_754, 15_754, 15_754, 15_752, 15_752, 15_721, 15_715, 15_715],
+        "rows 13 to 21, jointly"
     );
     assert_eq!(rows[9].version, QUEUE_OWN_RULE_VERSION);
 }
