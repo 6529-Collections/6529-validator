@@ -59,6 +59,8 @@ A new authorization replaces the whole list. To add a second computer, give it i
 
 **Today** shows what your validator computed and signed. It also shows how far the network has progressed. **Applied** means a block used the day’s result. **Final** means the chain finalized that block.
 
+Times appear in UTC by default. In **Settings**, under **Appearance**, turn on **Show this computer's time** to see local times beside UTC. The validator uses the offset in effect at each event and at each end of a signing window, even when the clocks change during that window. If the validator stops answering, **Last heard** shows the date and time of its last answer.
+
 1. Choose **See the certificate** when it appears. Check the date and the name of the result before comparing it with another computer’s.
 2. Read **Identities that signed**. Each identity counts once, even if several of its keys signed.
 3. Open **Details**. If **Your keys** appears, find your key’s code. The words **in it** mean this certificate includes your signature.

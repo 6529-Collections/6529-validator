@@ -686,8 +686,11 @@ test("'You're in the record.' waits for the holder, whatever the day it opens th
 });
 
 // -------------------------------------------------------------- the clock and the styles
-test("the top bar's date is this machine's own date for now", () => {
+test("the top bar uses the UTC date unless local time is selected", (ctx) => {
+  ctx.after(() => L.setLocalTime(false));
   const t = 20760 * DAY + 23 * 3600 + 30 * 60;
+  assert.equal(L.localDate(t), "Tue 3 Nov");
+  L.setLocalTime(true);
   const d = new Date(t * 1000);
   const want = `${["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d.getDay()]} ${d.getDate()} ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][d.getMonth()]}`;
   assert.equal(L.localDate(t), want);
