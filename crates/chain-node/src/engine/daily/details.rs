@@ -1,6 +1,8 @@
 //! Optional API-mode explanations. Never used to derive or accept a day.
 //! Share singleton records. Retain no transfer lots, input history or JSON.
 
+mod disk;
+
 use super::days::ComputedInput;
 use chain_tx::hash::B32;
 use commit::tdh::Export;
@@ -35,6 +37,7 @@ pub struct Details {
     clusters: BTreeMap<B32, Arc<Figures>>,
 }
 
+#[derive(Debug, PartialEq, Eq)]
 pub struct Figures {
     pub wallets: Vec<Address>,
     pub balance: u128,
@@ -49,6 +52,7 @@ pub struct Figures {
     pub tokens: Vec<Token>,
 }
 
+#[derive(Debug, PartialEq, Eq)]
 pub struct Token {
     pub collection: Collection,
     pub contract: Address,

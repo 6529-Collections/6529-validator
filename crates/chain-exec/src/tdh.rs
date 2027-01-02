@@ -31,6 +31,7 @@
 //!   TDH_DAILY_APPLY (CHAIN-SPEC 5.3).
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
 
 use chain_state::keys;
 use chain_state::records::{self, AccessError};
@@ -351,7 +352,7 @@ pub fn cluster_of(inputs: &dyn TdhInputs, day: &DayLists, leaf: &TdhLeaf) -> Res
 /// commits before it answers.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct HeldLists {
-    days: BTreeMap<u32, Held>,
+    days: BTreeMap<u32, Arc<Held>>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -413,7 +414,7 @@ impl HeldLists {
         for l in &lists.leaves {
             clusters.entry(l.cid).or_default().push(*l);
         }
-        self.days.insert(day, Held { lists, roots, clusters });
+        self.days.insert(day, Arc::new(Held { lists, roots, clusters }));
         Ok(roots)
     }
 
@@ -427,6 +428,12 @@ impl HeldLists {
     /// The roots and counts of the lists held for `day`.
     pub fn roots(&self, day: u32) -> Option<DayLists> {
         self.days.get(&day).map(|h| h.roots)
+    }
+
+    /// Share only the requested immutable day with a long-lived reader.
+    /// Replacing or retiring a day in either set leaves the other intact.
+    pub fn one_day(&self, day: u32) -> Option<Self> {
+        Some(Self { days: BTreeMap::from([(day, self.days.get(&day)?.clone())]) })
     }
 
     /// Keeps only the days `keep(day, walletRoot)` is true for, as a node
@@ -923,6 +930,10 @@ mod tests {
             h
         };
         let mut held = held_of(&[7, 8, 9]);
+        let snapshot = held.one_day(8).unwrap();
+        assert!(Arc::ptr_eq(&snapshot.days[&8], &held.days[&8]));
+        assert_eq!(snapshot.days.len(), 1);
+        assert!(held.one_day(6).is_none());
         let root = |d: u32| held_of(&[d]).roots(d).unwrap().wallet_root;
         // What days_read names: days 7 and 9, under their roots.
         let named: BTreeSet<(u32, B32)> = [(7, root(7)), (9, root(9))].into_iter().collect();
@@ -934,6 +945,7 @@ mod tests {
         assert_eq!(held.leaf_under(7, &root(7), &a), Ok(Some(leaves(7)[0])));
         assert_eq!(held.leaf_under(9, &root(9), &a), Ok(Some(leaves(9)[0])));
         assert!(matches!(held.leaf_under(8, &root(8), &a), Err(ExecError::Input(_))), "day 8 dropped");
+        assert_eq!(snapshot.leaf_under(8, &root(8), &a), Ok(Some(leaves(8)[0])));
         let hashed = HASHED.with(|h| h.get());
         assert!(held.remove(9) && !held.remove(9) && !held.remove(8));
         held.retain(|_, _| true);

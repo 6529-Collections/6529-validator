@@ -187,6 +187,9 @@ impl<S: Store, P: Clone + Ord + core::fmt::Debug> Engine<S, P> {
         };
         let mut refused = e.load_rosters()?;
         refused.extend(e.load_tdh()?);
+        if let Some(index) = e.daily.profile_history() {
+            index.restart(&e.store, &e.sched, &e.tdh);
+        }
         let mut blocks = vec![e.base_block()?];
         let left = e.replay(own, &mut blocks, &mut refused)?;
         // The replay leaves the head at the finalized block: the points are

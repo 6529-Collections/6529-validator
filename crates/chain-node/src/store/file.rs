@@ -689,7 +689,7 @@ pub fn read_checked(path: &Path, magic: &[u8; 8]) -> Result<Option<(u16, Vec<u8>
 
 /// Read at most the payload budget and its framing, even if another
 /// process changes the file between the length check and the read.
-pub(super) fn read_bounded(path: &Path, magic: &[u8; 8], budget: usize) -> Result<Option<(u16, Vec<u8>)>, FileError> {
+pub(crate) fn read_bounded(path: &Path, magic: &[u8; 8], budget: usize) -> Result<Option<(u16, Vec<u8>)>, FileError> {
     let file = match File::open(path) {
         Ok(f) => f,
         Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(None),

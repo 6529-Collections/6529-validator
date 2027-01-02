@@ -554,6 +554,80 @@ fn a_block_waits_while_own_days_lacks_the_day() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+#[test]
+fn profiles_index_only_the_finalized_apply_block_and_survive_restart() {
+    use super::daily::{days::OwnDays, profiles::Snapshot};
+    use std::time::{Duration, Instant};
+    let dir = std::env::temp_dir().join(format!("c1-engine-profiles-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let open = || {
+        let own = Arc::new(OwnDays::open(dir.clone(), N0).unwrap());
+        own.keep_profiles(dir.join("index")).unwrap();
+        own
+    };
+    let published = |own: &OwnDays, day| -> Arc<Snapshot> {
+        let until = Instant::now() + Duration::from_secs(10);
+        loop {
+            if let Some(snapshot) = own.profiles(day) {
+                return snapshot;
+            }
+            assert!(Instant::now() < until, "the finalized TDH day should have been indexed");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    };
+    let s = sched(vec![]);
+    let own = open();
+    let mut e =
+        Engine::<MemStore, u8>::from_anchor(MemStore::new(), &genesis(&s), s.clone(), Arc::new(Keyed), own.clone())
+            .unwrap();
+    let mut c = Chain::anchored(s.clone(), genesis(&s));
+    let item = tdh_day_of(&mut c, N0);
+    own.put(OwnDay { item, lists: tdh_lists() }).unwrap();
+    let b1 = next(&mut c, 1, Body { system: vec![item.system_item()], ..Body::default() });
+    let roots = c.state.roots();
+    let b2 = next(&mut c, 2, Body::default());
+    sent(&mut e, &b1, 1, 1);
+    sent(&mut e, &b2, 1, 2);
+    e.set_head(&b2.root()).unwrap();
+    assert!(own.profiles(N0).is_none(), "neither the local day nor the chosen head is finality");
+    e.finalize(&b2.root()).unwrap();
+    let first = published(&own, N0);
+    let src = first.source;
+    assert_eq!((src.height, src.slot, src.root), (1, 1, b1.root()));
+    assert_eq!((src.app_state_root, src.registration_root), roots);
+    assert_eq!(first.lists.roots(N0), Some(src.roots));
+    assert_eq!(src.token_root, item.token_root);
+    assert!(first.previous.is_none());
+    for (day, slot) in [(N0 + 1, 5), (N0 + 2, 9)] {
+        let item = tdh_day_of(&mut c, day);
+        own.put(OwnDay { item, lists: tdh_lists() }).unwrap();
+        let block = next(&mut c, slot, Body { system: vec![item.system_item()], ..Body::default() });
+        assert_eq!(sent(&mut e, &block, 1, slot).0, kept(&[block.root()]));
+        e.set_head(&block.root()).unwrap();
+        e.finalize(&block.root()).unwrap();
+        assert_eq!(published(&own, day).source.root, block.root());
+    }
+    assert!(own.profiles(N0).is_none());
+    let second = published(&own, N0 + 1);
+    let third = published(&own, N0 + 2);
+    assert_eq!(second.previous, Some(first.source));
+    assert_eq!(third.previous, Some(second.source));
+    drop(own);
+    let other = open();
+    assert!(other.profiles(N0 + 2).is_none(), "cache files alone do not establish finality");
+    let (_node, _) =
+        Engine::<MemStore, u8>::open(e.into_store(), &genesis(&s), s.clone(), Arc::new(Keyed), other.clone(), 0)
+            .unwrap();
+    for expected in [second, third] {
+        let again = published(&other, expected.source.day);
+        assert_eq!(again.source, expected.source);
+        assert_eq!(again.rows, expected.rows);
+        assert_eq!(again.previous, expected.previous);
+    }
+    assert!(other.profiles(N0).is_none(), "the prior baseline is not a third published day");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 /// An engine on Peer, as the driver runs it, and `b` sent to it with each
 /// checked block kept.
 fn peer_engine() -> Engine<MemStore, crate::driver::inbox::Peer> {
