@@ -568,17 +568,25 @@ pub fn identity_tdh(
         None => tdh::current_day(c.state)?,
     };
     let Some(d) = found else {
-        return Ok(match day {
-            Some(n) => TdhOf::NoDay(n),
-            None => TdhOf::Found(json!({
-                "principalId": h32(p),
-                "day": null,
-                "tdh": "0",
-                "previousDay": null,
-                "previousTdh": null,
-                "change": null,
-            })),
+        if let Some(n) = day {
+            return Ok(TdhOf::NoDay(n));
+        }
+        let mut answer = json!({
+            "principalId": h32(p),
+            "day": null,
+            "tdh": "0",
+            "previousDay": null,
+            "previousTdh": null,
+            "change": null,
         });
+        if breakdown {
+            let wallets = bindings::bound_wallets(c.state, p)?;
+            answer["breakdown"] = json!({
+                "walletRoot": null, "tokenRoot": null,
+                "wallets": wallets.iter().map(addr).collect::<Vec<_>>(), "parts": [],
+            });
+        }
+        return Ok(TdhOf::Found(answer));
     };
     let mine = bindings::bound_wallets(c.state, p)?;
     let on = |d: &tdh::DayLists| -> Result<Option<u128>, ApiError> {
@@ -592,7 +600,8 @@ pub fn identity_tdh(
         let details = hub.details(d.day, &d.wallet_root, &applied.token_root);
         let mut parts = Vec::new();
         let amount = chain_exec::ratings::cap::cap_wallets_with_parts(&*held.lists, &d, &mine, |part, credited| {
-            parts.push(tdh_part(part, credited, &mine, details.as_deref()));
+            let figures = chain_node::engine::daily::cards::part_figures(&part, details.as_deref());
+            parts.push(tdh_part(part, credited, &mine, figures));
         })?;
         explanation = Some(json!({
             "walletRoot": h32(&d.wallet_root), "tokenRoot": h32(&applied.token_root),
@@ -610,15 +619,14 @@ pub fn identity_tdh(
         Some(b) => on(b)?.map(|t| (b.day, t)),
         None => None,
     };
-    let signed = |x: u128| i128::try_from(x).unwrap_or(i128::MAX);
-    let change = then.map(|(_, t)| signed(now).saturating_sub(signed(t)));
+    let change = then.map(|(_, t)| difference(now, t));
     let mut answer = json!({
         "principalId": h32(p),
         "day": d.day,
         "tdh": now.to_string(),
         "previousDay": then.map(|(n, _)| n),
         "previousTdh": then.map(|(_, t)| t.to_string()),
-        "change": change.map(|x| x.to_string()),
+        "change": change,
     });
     if let Some(parts) = explanation {
         answer["breakdown"] = parts;
@@ -626,13 +634,22 @@ pub fn identity_tdh(
     Ok(TdhOf::Found(answer))
 }
 
+/// Signed decimal difference without narrowing either unsigned amount.
+pub(super) fn difference(now: u128, before: u128) -> String {
+    if now >= before {
+        (now - before).to_string()
+    } else {
+        format!("-{}", before - now)
+    }
+}
+
 /// Even without the node's intermediate records, the applied leaves and
 /// exact contribution are available. A split has no single profile boost.
-fn tdh_part(
+pub(super) fn tdh_part(
     part: chain_exec::ratings::cap::CapPart<'_>,
     credited: u128,
     mine: &[[u8; 20]],
-    details: Option<&chain_node::engine::daily::details::Details>,
+    figures: Option<&chain_node::engine::daily::details::Figures>,
 ) -> J {
     use chain_exec::ratings::cap::CapPart;
     let (kind, leaf, group, split) = match part {
@@ -642,7 +659,6 @@ fn tdh_part(
             })
         }
         CapPart::Wallet(l) => {
-            let figures = details.and_then(|d| d.wallet(&l.wallet)).filter(|f| f.final_tdh == credited);
             return json!({
                 "kind": "wallet", "wallet": addr(&l.wallet), "cid": h32(&l.cid),
                 "walletTdh": l.wallet_tdh.to_string(), "walletCount": l.wallet_count,
@@ -667,7 +683,6 @@ fn tdh_part(
             })
         })
         .collect();
-    let figures = details.and_then(|d| d.cluster(&leaf.cid)).filter(|f| f.final_tdh == u128::from(leaf.identity_tdh));
     json!({
         "kind": kind, "cid": h32(&leaf.cid), "members": members,
         "clusterTdh": leaf.identity_tdh.to_string(), "split": split,
@@ -1629,6 +1644,8 @@ pub fn detail_json(f: &chain_node::engine::daily::details::Figures) -> J {
         "tokenCount": f.tokens.len(), "maxEdition": f.max_edition.to_string(),
         "balance": f.balance.to_string(), "raw": f.raw.to_string(), "base": f.base.to_string(),
         "tdh": f.final_tdh.to_string(), "rateE4": f.rate_e4.to_string(),
+        "bonusTdh": difference(f.final_tdh, f.base),
+        "roundingCents": difference(f.final_tdh * 100, f.base * f.beta),
         "boost": {
             "multiplierCents": f.beta.to_string(), "fullSets": b.sets.to_string(),
             "seasonIds": f.season_ids, "completeSeasons": b.complete_seasons.to_string(), "seasonsU": b.seasons_u.to_string(),

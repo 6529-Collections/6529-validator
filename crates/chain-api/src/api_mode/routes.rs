@@ -67,13 +67,16 @@ fn side(v: &Views, at: At) -> &Side {
 /// The read's stamp: the side it read (`at` of `holder`, the views a
 /// pinned read took) and the node's heights now (`now`).
 fn stamp(now: &Views, holder: &Views, at: At) -> J {
-    let s = side(holder, at);
+    stamp_point(now, side(holder, at).at, at)
+}
+
+fn stamp_point(now: &Views, point: super::Point, at: At) -> J {
     json!({
         "at": if at == At::Head { "head" } else { "finalized" },
-        "height": s.at.height,
-        "root": h32(&s.at.root),
-        "slot": s.at.slot,
-        "time": s.at.time_ms,
+        "height": point.height,
+        "root": h32(&point.root),
+        "slot": point.slot,
+        "time": point.time_ms,
         "finalizedHeight": now.finalized.at.height,
         "headHeight": now.head.at.height,
         "network": h32(&now.network_id),
@@ -97,7 +100,7 @@ pub(super) fn list_page(rows: Vec<J>, next: Option<String>) -> Answer {
 }
 
 /// A page of `rows` cut to the hub's byte budget ([`fit`]), and its cursor.
-fn list(hub: &Hub, rows: reads::Rows, next: Option<String>) -> Answer {
+pub(super) fn list(hub: &Hub, rows: reads::Rows, next: Option<String>) -> Answer {
     let (rows, next) = fit(rows, next, hub.page_bytes());
     Answer { data: J::Array(rows), next: Some(next) }
 }
@@ -250,6 +253,17 @@ fn get(hub: &Hub, req: &Request, parts: &[&str], limits: &Limits) -> Response {
     let Some(now) = hub.views() else {
         return error_response(503, "starting", "the node has no chain state to read yet; try again");
     };
+    // These reads have their own finalized application point. The matching
+    // live view can have aged out, and a head must never substitute for it.
+    if let ["tdh", "days", day, "profiles", tail @ ..] = parts {
+        return match super::tdh_profiles::read(hub, &now, req, day, tail) {
+            Ok((point, a)) => {
+                let read = stamp_point(&now, point, At::Finalized);
+                finish_read(Ok(a), read, limits, Cache::No, &now, point.height)
+            }
+            Err(e) => error_response(e.status, e.code, &e.message),
+        };
+    }
     // The views read: the latest, or those holding a pinned height.
     let (holder, at, pinned) = match pinned_views(hub, req) {
         Ok(Some((v, a))) => (v, a, true),
@@ -291,7 +305,18 @@ fn get(hub: &Hub, req: &Request, parts: &[&str], limits: &Limits) -> Response {
         (At::Finalized, true) => Cache::Long,
         (At::Finalized, false) => Cache::Short,
     };
-    let heights = Some((&*now, s.at.height));
+    finish_read(r, read, limits, cache, &now, s.at.height)
+}
+
+fn finish_read(
+    r: Result<Answer, ApiError>,
+    read: J,
+    limits: &Limits,
+    cache: Cache,
+    now: &Views,
+    height: u64,
+) -> Response {
+    let heights = Some((now, height));
     match r {
         Ok(a) => {
             let mut body = json!({ "read": read, "data": a.data });
@@ -1286,7 +1311,7 @@ fn route(hub: &Hub, v: &Views, at: At, c: &Ctx<'_>, req: &Request, parts: &[&str
     }
 }
 
-fn day_of(s: &str) -> Result<u32, ApiError> {
+pub(super) fn day_of(s: &str) -> Result<u32, ApiError> {
     s.parse::<u32>().map_err(|_| ApiError::bad(format!("{s}: a day is a UTC day number")))
 }
 
