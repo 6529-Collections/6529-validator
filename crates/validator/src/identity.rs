@@ -403,9 +403,13 @@ pub fn signature_of(s: &str) -> Res<[u8; 65]> {
     Ok(out)
 }
 
+/// The first 8 and last 4 characters of a long text, counted as characters
+/// so that no cut falls inside one and the result is never long.
 fn short(s: &str) -> String {
-    if s.len() > 14 && s.is_char_boundary(8) && s.is_char_boundary(s.len() - 4) {
-        format!("{}…{}", &s[..8], &s[s.len() - 4..])
+    let n = s.chars().count();
+    if n > 14 {
+        let (start, end): (String, String) = (s.chars().take(8).collect(), s.chars().skip(n - 4).collect());
+        format!("{start}…{end}")
     } else {
         s.to_string()
     }

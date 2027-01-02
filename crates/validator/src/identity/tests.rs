@@ -94,9 +94,19 @@ fn a_signature_is_65_bytes_and_a_wallets_v_moves_up() {
     assert!(signature_of(&base).is_err());
     assert!(signature_of("0xzz").is_err());
     // A signature copied in its shortened form is refused, never a panic.
-    for cut in ["0x1234…56789abc", "0x12345678…6789é"] {
-        assert!(signature_of(cut).is_err(), "{cut}");
-    }
+    // Here byte 8, then only the fourth byte from the end, falls inside a
+    // character; the message names the two ends and never the long middle.
+    let middle = "5".repeat(500);
+    let preview = |cut: &str| signature_of(cut).unwrap_err().msg;
+    assert!(signature_of("0x1234…56789abc").is_err());
+    let first = preview(&format!("0x1234…{middle}9abc"));
+    assert!(first.starts_with("--sig 0x1234…5…9abc: "), "{first}");
+    let tail = format!("0x123456{middle}é789");
+    assert!(tail.is_char_boundary(8) && !tail.is_char_boundary(tail.len() - 4));
+    let last = preview(&tail);
+    assert!(last.starts_with("--sig 0x123456…é789: "), "{last}");
+    let ascii = preview(&format!("0x123456{middle}9abc"));
+    assert!(ascii.starts_with("--sig 0x123456…9abc: "), "{ascii}");
 }
 
 #[test]
