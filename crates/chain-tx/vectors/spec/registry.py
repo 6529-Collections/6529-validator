@@ -1140,7 +1140,8 @@ space("error", "Result codes", 16,
           (0x2130, 0x2132, A, "P61", "HANDLE_TOO_SHORT, "
            "HANDLE_CLAIM_WAIT, HANDLE_TDH_LOW (rule version 8's handle "
            "claims)"),
-          (0x2133, 0x213F, R, "P40", "P24's other identity operations"),
+          (0x2133, 0x2133, A, "P61", "HANDLE_LEVEL_LOW (rule version 21)"),
+          (0x2134, 0x213F, R, "P40", "P24's other identity operations"),
           (0x2201, 0x2204, A, "P40", "Keys and nonces"),
           (0x2205, 0x2205, N, "-", "Held, never assigned: an early 1.9 "
            "draft used it for a threshold above the signers"),
@@ -1661,7 +1662,8 @@ space("scheduleKey", "Schedule keys", 16,
            "(co-signing through a wallet's own rules, rule version 17)"),
           (0x0695, 0x0695, A, "P61", "handleFixFileHash (handle "
            "corrections, rule version 13)"),
-          (0x0696, 0x069F, R, "P61", "Accounts and wallets, later"),
+          (0x0696, 0x0696, A, "P61", "handleMinLevel (rule version 21)"),
+          (0x0697, 0x069F, R, "P61", "Accounts and wallets, later"),
           (0x0701, 0x0702, A, "P61", "byteRu, stateRuPerByte"),
           (0x0711, 0x0712, A, "P61", "feeResource.1, feeResource.2 (0x0710 "
            "+ the resource id)"),

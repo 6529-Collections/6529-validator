@@ -3480,16 +3480,32 @@ fn update_rule20_refuses_an_old_installer_across_the_carried_switch() {
     assert_eq!(releases::chain_floor(day - 1), Some("0.31.18"));
     assert_eq!(releases::chain_floor(day), Some("0.31.21"));
 
-    let old = "0.31.20";
-    let new = "0.31.21";
-    let (data, sys) = computer_of("rule20-launch", true, &[], old, new, true);
+    check_launch_across_midnight("rule20-launch", cut, "0.31.20", "0.31.21");
+}
+
+#[test]
+fn update_rule21_refuses_an_old_installer_across_the_carried_switch() {
+    let entries = chain_tx::schedule::decode_schedule_file(chain_node::release_schedule::CARRIED).unwrap();
+    let rule = entries.iter().find(|entry| entry.rule_version == 21).unwrap();
+    assert_eq!((rule.activation_slot, rule.activation_time_ms), (148_320, 1_799_020_800_000));
+    let cut = rule.activation_time_ms / 1_000;
+    let day = u32::try_from(cut / 86_400).unwrap();
+    assert_eq!(day, releases::RULE_21_FROM_DAY);
+    assert_eq!(releases::chain_floor(day - 1), Some("0.31.21"));
+    assert_eq!(releases::chain_floor(day), Some("0.31.22"));
+
+    check_launch_across_midnight("rule21-launch", cut, "0.31.21", "0.31.22");
+}
+
+fn check_launch_across_midnight(name: &str, cut: u64, old: &str, new: &str) {
+    let (data, sys) = computer_of(name, true, &[], old, new, true);
     let keys = [key()];
     let trust = releases::testing::trust(&keys);
     let mut list = feed(11, vec![release(new, [2; 32]), release(old, [1; 32])]);
     list.published = releases::time::format_utc(cut - 86_400);
     node_holds(&data, &list, None);
     let check = |when, version, action| check_launch(&data, &sys.own, &list, trust, when, version, action);
-    for action in [Launch::Install, Launch::GoBack(new)] {
+    for action in [Launch::Install, Launch::GoBack(new), Launch::Restore] {
         assert!(check(cut - 1, old, action).is_ok());
         assert!(check(cut, old, action).is_err());
     }
@@ -3504,6 +3520,11 @@ fn update_rule19_windows_recovery_rechecks_both_copies_after_midnight() {
 #[test]
 fn update_rule20_windows_recovery_rechecks_both_copies_after_midnight() {
     check_recovery_across_midnight(1_798_588_800, ["0.31.19", "0.31.20", "0.31.21", "0.31.22", "0.31.23"]);
+}
+
+#[test]
+fn update_rule21_windows_recovery_rechecks_both_copies_after_midnight() {
+    check_recovery_across_midnight(1_799_020_800, ["0.31.20", "0.31.21", "0.31.22", "0.31.23", "0.31.24"]);
 }
 
 fn check_recovery_across_midnight(cut: u64, versions: [&str; 5]) {
