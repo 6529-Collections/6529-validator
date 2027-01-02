@@ -480,7 +480,16 @@ impl Run {
                 static FIRST: std::sync::OnceLock<chain_tx::schedule::Schedule> = std::sync::OnceLock::new();
                 let ordinary = FIRST.get_or_init(authority::first_chain_calendar).rules_at(u64::MAX).unwrap();
                 let (base, tag) = if r.actions_since_ms == ordinary.actions_since_ms {
-                    (ordinary, "first-chain")
+                    // Cleanup scenarios use the additional handle row before the
+                    // synthetic switch. Keep the earlier action captures on 20.
+                    static CLEANUP: std::sync::OnceLock<chain_tx::schedule::Schedule> = std::sync::OnceLock::new();
+                    let current = if r.level_handles() {
+                        CLEANUP.get_or_init(authority::first_chain_with_handles).rules_at(u64::MAX).unwrap()
+                    } else {
+                        ordinary
+                    };
+                    assert_eq!(r.version, current.version);
+                    (current, "first-chain")
                 } else {
                     static RELEASE: std::sync::OnceLock<chain_tx::schedule::Schedule> = std::sync::OnceLock::new();
                     let release = RELEASE.get_or_init(|| {

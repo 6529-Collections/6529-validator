@@ -1164,13 +1164,14 @@ fn the_switch_over_rule_version_6() {
         "the 6529 NFT content changes, the listed contracts, the outbox and the bridge, decision export and delivery jobs, the strict Escrow read, batch payments, messaging devices, 6529 Approvals v2, curation and private groups",
         "wallet delegates, public posts, champion listings, network proposals, allowances, hashlocks, asset settings, stored orders, indexed blobs, edition rights, locks and attestor sets",
         "Ethereum dates, storage, AI, NFT instruments and NETWORK instructions",
+        "Level for ordinary handles, test handles and a seven-day rename wait",
     ];
     let rows: Vec<&str> = chain_tx::versions::FIRST_CHAIN[rv as usize - 1..].iter().map(|r| r.what).collect();
     assert_eq!(rows, extra, "the crate's rows past the vector's, by name");
     let crate_switch = chain_tx::rules::FIRST_CHAIN_SWITCH_RULE_VERSION;
     assert_eq!(crate_switch, rv + extra.len() as u32, "the crate's switch");
     assert!(!chain_tx::versions::dormant(19));
-    assert_eq!(crate_switch, 21);
+    assert_eq!(crate_switch, 22);
     for (k, v) in (rv..crate_switch).enumerate() {
         let before = Schedule::new(es.clone(), net);
         // The Ethereum input's entry, once a row carries it, with an

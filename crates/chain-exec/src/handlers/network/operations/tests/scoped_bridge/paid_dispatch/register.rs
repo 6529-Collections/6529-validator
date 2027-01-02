@@ -107,19 +107,20 @@ fn open(s: &mut State, r: &Rules) {
 
 #[test]
 fn proposal_and_storage_have_distinct_lifetimes() {
-    for v in [19, 20, SWITCH] {
+    for v in [19, 20, 21, SWITCH] {
         let r = selected(v, false, false).rules;
         assert!(r.joint_19());
-        assert_eq!(r.outbound_authorizations(), v == 20);
+        let active = matches!(v, 20 | 21);
+        assert_eq!(r.outbound_authorizations(), active);
         assert_eq!(registered_ends(&r), v != 19);
         assert!(!r.runs(REGISTER, 1));
         for clear in [0, NOTICE] {
             let c = proposal(3, clear, TIME);
-            assert_eq!(network::listed(&r, c.action.pair), v == 20);
-            assert_eq!(c.check(&r).is_ok(), v == 20);
+            assert_eq!(network::listed(&r, c.action.pair), active);
+            assert_eq!(c.check(&r).is_ok(), active);
             let admitted = work::admission_op_work(&Op::NetworkCreate(c), &r);
             let extra = if clear == 0 { 500 } else { 2 * r.prices().read() };
-            assert_eq!(admitted, (v == 20).then_some(network::create_work(1) + extra));
+            assert_eq!(admitted, active.then_some(network::create_work(1) + extra));
         }
         let mut wrong = r.clone();
         wrong.network_id = [0xf8; 32];

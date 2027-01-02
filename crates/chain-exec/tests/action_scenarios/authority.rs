@@ -449,4 +449,4 @@ mod attested;
 mod declarations;
 #[path = "authority/firing.rs"]
 mod firing;
-pub(crate) use declarations::first_chain_calendar;
+pub(crate) use declarations::{first_chain_calendar, first_chain_with_handles};

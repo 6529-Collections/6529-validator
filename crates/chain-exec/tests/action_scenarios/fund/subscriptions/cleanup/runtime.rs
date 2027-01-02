@@ -18,10 +18,11 @@ const TOTAL: u128 = 13 * COIN + 1;
 mod requests;
 
 pub(crate) fn change() -> (Schedule, u64, Params) {
-    let before = crate::authority::first_chain_calendar();
+    let before = crate::authority::first_chain_with_handles();
     let mut rows = before.entries().to_vec();
     let last = rows.last().unwrap();
     let old = before.rules_at(last.activation_slot).unwrap();
+    assert_eq!(old.version, 21);
     let day = (T / DAY + 4) as u32;
     let at = u64::from(day) * DAY;
     let slot = last.activation_slot + (at - last.activation_time_ms) / u64::from(old.slot_ms);

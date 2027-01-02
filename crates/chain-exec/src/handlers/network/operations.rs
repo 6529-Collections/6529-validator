@@ -962,7 +962,8 @@ mod tests {
             }
             // These synthetic blocks start an hour after the fixture's midnight.
             // A real schedule supplies this timestamp on entry to Rule 20.
-            if v == 20 {
+            let active = matches!(v, 20 | 21);
+            if active {
                 r.actions_since_ms = u64::from(AT) * DAY;
             }
             if v == SWITCH {
@@ -984,11 +985,11 @@ mod tests {
             assert!(r.joint_19());
             let mut expected =
                 vec![PAIR, network::FREEZE_APPLY, network::FREEZE_LIFT, (CALL, 1), (VOID, 1), (LIMIT, 1)];
-            if v == 20 {
+            if active {
                 expected.push((chain_tx::actions::REGISTER_END, 1));
             }
             expected.extend([(SET, 1), (MOVE, 1)]);
-            if v == 20 {
+            if active {
                 expected.push(network::OUTBOUND);
             }
             assert_eq!(network::listed_pairs(&r).collect::<Vec<_>>(), expected);
@@ -1270,7 +1271,7 @@ mod tests {
 
         #[test]
         fn network_pause_cannot_target_an_unknown_champion_or_change_the_roots() {
-            for v in [19, 20, SWITCH] {
+            for v in [19, 20, 21, SWITCH] {
                 let params = selected(v, false, false);
                 for pair in [network::FREEZE_APPLY, network::FREEZE_LIFT] {
                     let mut s = world();
@@ -1940,7 +1941,7 @@ mod tests {
 
                 const UNHELD_LIFT: u64 = 67_100;
                 let id = [0xe7; 32];
-                for version in [19, 20, SWITCH] {
+                for version in [19, 20, 21, SWITCH] {
                     let params = selected(version, false, false);
                     let mut s = funded(&params, &params);
                     let mut principal = crate::handlers::testkit::principal();
