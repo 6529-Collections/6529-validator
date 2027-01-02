@@ -593,7 +593,7 @@ alone earns no share.
 The last block that can include the attestation is the one that
 applies the following day’s TDH result. The attestation must come
 before the result in that block. The key must be on the roster for
-the block’s UTC day.
+the UTC day of the block that includes its attestation.
 
 An [award vests](../crates/chain-econ/src/linear.rs) over 90 days.
 For an award of 905 smallest units, 10 vest on each of the first
