@@ -195,6 +195,10 @@ pub fn identity(c: &Ctx<'_>, p: &B32) -> Result<Option<J>, ApiError> {
         Principal::MERGED => "merged",
         _ => "other",
     };
+    // The identity and the regular-handle check share the same Level.
+    // Rule 21 needs no second read of a wallet's TDH for handle eligibility.
+    let inputs = level_inputs(c, p)?;
+    let claim = handle_claim_with_level(c, p, inputs.map(|(i, _)| i.level()))?;
     let mut view = json!({
         "principalId": h32(p),
         "kind": kind,
@@ -214,8 +218,8 @@ pub fn identity(c: &Ctx<'_>, p: &B32) -> Result<Option<J>, ApiError> {
         "profile": profile,
         "rep": { "total": rep.sum.to_string(), "raters": rep.raters },
         "nic": { "total": nic.sum.to_string(), "raters": nic.raters },
-        "level": level(c, p)?,
-        "handleClaim": handle_claim(c, p)?,
+        "level": level_json(inputs),
+        "handleClaim": claim,
         "validatorSeat": validator_seat(c, p)?,
         "seatDefault": seat_default(c, p)?,
         "mergedInto": if pr.merged_into == ZERO32 { J::Null } else { json!(h32(&pr.merged_into)) },
@@ -466,14 +470,18 @@ pub fn level_inputs(c: &Ctx<'_>, p: &B32) -> Result<Option<(levels::LevelInputs,
 /// p's level (INTERFACES 11: REP + TDH) at the read's TDH day: `null` when the state reads a day
 /// whose lists this node hasn't copied.
 pub fn level(c: &Ctx<'_>, p: &B32) -> Result<J, ApiError> {
-    let Some((inputs, day)) = level_inputs(c, p)? else { return Ok(J::Null) };
-    Ok(json!({
+    Ok(level_json(level_inputs(c, p)?))
+}
+
+fn level_json(value: Option<(levels::LevelInputs, Option<u32>)>) -> J {
+    let Some((inputs, day)) = value else { return J::Null };
+    json!({
         "level": inputs.level(),
         "raw": inputs.raw().to_string(),
         "rep": inputs.rep.to_string(),
         "tdh": inputs.tdh.to_string(),
         "tdhDay": day,
-    }))
+    })
 }
 
 /// What `/v1/level/{p}` finds for principal `p`.
@@ -600,20 +608,17 @@ pub fn identity_tdh(hub: &super::Hub, c: &Ctx<'_>, p: &B32, day: Option<u32>) ->
     })))
 }
 
-/// Whether identity p may claim a handle now (P61, rule version 8's
-/// handle limits), by the handler's own pieces (chain-exec's
-/// `handlers::handle`): `eligible`, its `seasonedTdh` against `minTdh`,
-/// `nextClaimAt` while its 30-day wait runs, `shortNamesOpen`, and the
-/// `reason` it may not: `"wait"`, `"tdh"`, or `"tdh_unchecked"` when this
-/// node doesn't hold the read's TDH lists, so the TDH is checked when the
-/// transaction runs and `eligible` reflects the wait alone. Before rule
-/// version 8 every claim is open: `eligible` true, `minTdh` null.
-///
-/// `identity` builds it, so a list read (a page of identities, by level,
-/// by handle prefix) computes the seasoned cap for every row: a read of
-/// each row's wallets and their leaves. Fine at today's page sizes; a
-/// list that grows past them should leave it to the one-identity read.
+/// Whether p may claim a regular handle. Rule 21 reports `testEligible`
+/// separately. Both names share `nextClaimAt` in Unix milliseconds. When
+/// lists are missing, `level_unchecked` (formerly `tdh_unchecked`) leaves
+/// the check to execution and `eligible` reflects the wait alone.
 pub fn handle_claim(c: &Ctx<'_>, p: &B32) -> Result<J, ApiError> {
+    let level =
+        if c.rules.is_some_and(Rules::level_handles) { level_inputs(c, p)?.map(|(i, _)| i.level()) } else { None };
+    handle_claim_with_level(c, p, level)
+}
+
+fn handle_claim_with_level(c: &Ctx<'_>, p: &B32, level: Option<u16>) -> Result<J, ApiError> {
     use chain_exec::handlers::handle;
     let Some(rules) = c.rules.filter(|r| r.handle_limits()) else {
         return Ok(json!({
@@ -623,6 +628,22 @@ pub fn handle_claim(c: &Ctx<'_>, p: &B32) -> Result<J, ApiError> {
     };
     let now = c.at.time_ms;
     let next = handle::next_claim_at(c.state, rules, p)?.filter(|t| now < *t);
+    if rules.level_handles() {
+        let reason = match (next, level) {
+            (Some(_), _) => Some("wait"),
+            (None, Some(l)) if l < rules.handle_min_level => Some("level"),
+            (None, None) => Some("level_unchecked"),
+            _ => None,
+        };
+        let mut claim = level_handle_terms(rules);
+        claim["level"] = json!(level);
+        claim["eligible"] = json!(next.is_none() && level.is_none_or(|l| l >= rules.handle_min_level));
+        claim["testEligible"] = json!(next.is_none());
+        claim["nextClaimAt"] = json!(next);
+        claim["reason"] = json!(reason);
+        claim["seasonedTdh"] = J::Null;
+        return Ok(claim);
+    }
     let day = tdh::current_day(c.state)?;
     let seasoned = match (&day, &c.tdh) {
         (None, _) => Some(0),
@@ -648,14 +669,26 @@ pub fn handle_claim(c: &Ctx<'_>, p: &B32) -> Result<J, ApiError> {
     }))
 }
 
-/// `GET /v1/handle-rules`: rule version 8's handle limits in the rule set
-/// at the read's next slot (`Ctx::rules`), for a screen with no identity
-/// yet, such as sign-up's name step: `minTdh`, the seasoned TDH a claim
-/// needs; `seasonDays`, how long a wallet's TDH seasons; `claimWaitDays`,
-/// the wait between two claims, in whole days rounded up; `shortNamesOpen`;
-/// and `minLength`, the fewest bytes a handle claimed now may have (the
-/// handler's own short-name rule). `null` before rule version 8, which
-/// limits nothing. No principal is read.
+/// Rule 21's limits for identity reads and the sign-up screen.
+fn level_handle_terms(rules: &Rules) -> J {
+    use chain_tx::text::{TEST_HANDLE_MAX_SUFFIX, TEST_HANDLE_MIN_SUFFIX, TEST_HANDLE_PREFIX};
+    json!({
+        "minLevel": rules.handle_min_level,
+        "testPrefix": TEST_HANDLE_PREFIX,
+        "testDisplayPrefix": "T-",
+        "testMinSuffix": TEST_HANDLE_MIN_SUFFIX,
+        "testMaxSuffix": TEST_HANDLE_MAX_SUFFIX,
+        "minTdh": null,
+        "claimWaitDays": rules.handle_claim_wait_ms.div_ceil(chain_tx::rules::DAY_MS),
+        "shortNamesOpen": chain_exec::handlers::handle::short_names_open(rules),
+    })
+}
+
+/// `GET /v1/handle-rules`: the handle limits in the rule set
+/// at the read's next slot (`Ctx::rules`). Rule 21 gives the minimum
+/// Level for regular names and the test namespace's prefix and lengths.
+/// Earlier rows give the minimum seasoned TDH. The wait between claims is
+/// in whole days rounded up. No principal is read.
 pub fn handle_rules(c: &Ctx<'_>) -> J {
     use chain_exec::handlers::handle;
     use chain_tx::text::{HANDLE_MAX, HANDLE_MIN};
@@ -665,6 +698,12 @@ pub fn handle_rules(c: &Ctx<'_>) -> J {
     };
     let min_length =
         (HANDLE_MIN..=HANDLE_MAX).find(|&n| !handle::short_name_held(rules, &"a".repeat(n))).unwrap_or(HANDLE_MAX);
+    if rules.level_handles() {
+        let mut terms = level_handle_terms(rules);
+        terms["seasonDays"] = json!(0);
+        terms["minLength"] = json!(min_length);
+        return terms;
+    }
     json!({
         "minTdh": rules.handle_min_tdh.to_string(),
         "seasonDays": rules.handle_season_days,
@@ -711,6 +750,24 @@ pub fn channel_rules(c: &Ctx<'_>) -> J {
 /// reason `"short"` (`/v1/handles/{handle}?for=p`).
 pub fn handle_claim_of(c: &Ctx<'_>, p: &B32, handle: &str) -> Result<J, ApiError> {
     let mut hc = handle_claim(c, p)?;
+    if let Some(rules) = c.rules.filter(|r| r.level_handles()) {
+        // A live take-back belongs to this principal alone. Like execution
+        // it skips all three limits, even while the shared wait is running.
+        if rules.identity_extras && take_back(c, p)?.is_some_and(|tb| tb["handle"] == handle) {
+            hc["takeBack"] = json!(true);
+            hc["eligible"] = json!(true);
+            hc["reason"] = J::Null;
+            return Ok(hc);
+        }
+        if chain_tx::text::is_test_handle(handle) {
+            hc["minLevel"] = json!(0);
+            hc["eligible"] = hc["testEligible"].clone();
+            if hc["eligible"] == true {
+                hc["reason"] = J::Null;
+            }
+            return Ok(hc);
+        }
+    }
     let short =
         c.rules.filter(|r| r.handle_limits()).is_some_and(|r| chain_exec::handlers::handle::short_name_held(r, handle));
     if short {
@@ -927,13 +984,20 @@ fn champion_row(c: &Ctx<'_>, i: u32, champion: &B32, rec: &Champion) -> Result<J
 
 /// Whether `handle` can be taken now, and by what rule.
 pub fn handle_status(c: &Ctx<'_>, handle: &str) -> Result<J, ApiError> {
-    if !chain_tx::text::is_handle(handle) {
+    let valid =
+        c.rules.map_or_else(|| chain_tx::text::is_handle(handle), |rules| chain_tx::text::is_handle_at(handle, rules));
+    if !valid {
+        let rule = if c.rules.is_some_and(Rules::level_handles) {
+            "Use 3 to 15 characters or T- followed by 8 to 13 characters. Use a-z, 0-9 and _."
+        } else {
+            "3 to 15 bytes of a-z, 0-9 and _, lowercase"
+        };
         return Ok(json!({
             "handle": handle,
             "valid": false,
             "available": false,
             "status": "invalid",
-            "rule": "3 to 15 bytes of a-z, 0-9 and _, lowercase",
+            "rule": rule,
         }));
     }
     let k = keys::handle(handle);
