@@ -293,7 +293,7 @@ pub struct OwnDays {
     placed: std::sync::atomic::AtomicBool,
     /// API mode's token rows ([`OwnDays::keep_tokens`]): off on a validator.
     tokens: std::sync::atomic::AtomicBool,
-    details: Mutex<super::details::Cache>,
+    details: Arc<Mutex<super::details::Cache>>,
     profiles: std::sync::OnceLock<super::profiles::History>,
     /// The days worked out again ([`OwnDays::computed_again`]), each marked
     /// by `<day>.again` in [`AGAIN_DIR`]; and of those, the ones another
@@ -525,7 +525,7 @@ impl OwnDays {
             switch: Mutex::new(None),
             placed: std::sync::atomic::AtomicBool::new(false),
             tokens: std::sync::atomic::AtomicBool::new(false),
-            details: Mutex::default(),
+            details: Arc::default(),
             profiles: std::sync::OnceLock::new(),
             genesis_day,
             held: Mutex::new(BTreeMap::new()),
@@ -1583,7 +1583,7 @@ impl OwnDays {
     /// API mode enables this before the engine opens its finalized state.
     pub fn keep_profiles(&self, dir: PathBuf) -> io::Result<()> {
         self.profiles
-            .set(super::profiles::History::open(dir)?)
+            .set(super::profiles::History::open(dir, self.details.clone())?)
             .map_err(|_| io::Error::other("TDH profile index already open"))
     }
 
@@ -1600,6 +1600,9 @@ impl OwnDays {
         }
         if let Some(details) = super::details::Details::capture(c, export) {
             lock(&self.details).put(day, details);
+            if let Some(history) = self.profiles.get() {
+                history.refresh();
+            }
         }
         let dir = self.dir.join(TOKENS_DIR);
         if fs::create_dir_all(&dir).is_err() {

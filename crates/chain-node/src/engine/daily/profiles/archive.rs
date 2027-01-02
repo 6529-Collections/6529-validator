@@ -106,8 +106,11 @@ impl Saved {
 }
 
 pub(super) struct Recovery {
-    chain: FinalizedPath,
+    // Shared only with the worker's retries for missing startup lists.
+    // A peer arrival must never start a fresh ancestry walk on the driver.
+    chain: Arc<Mutex<FinalizedPath>>,
     recent: Vec<(TdhDailyApply, Arc<HeldLists>)>,
+    pub(super) missing: Vec<TdhDailyApply>,
 }
 
 impl Recovery {
@@ -116,18 +119,30 @@ impl Recovery {
         let current = tdh::current_day(state).ok()??.day;
         let chain = FinalizedPath::capture(store, schedule, current)?;
         let mut recent = Vec::new();
+        let mut missing = Vec::new();
         for day in (1..=current).rev().take(KEEP) {
-            if let (Some(item), Some(held)) = (applied_item(state, day).ok()?, lists.one_day(day)) {
-                if held.roots(day) == Some(DayLists::of(day, &item.record())) {
-                    recent.push((item, Arc::new(held)));
-                }
+            let Some(item) = applied_item(state, day).ok()? else { continue };
+            if let Some(held) = matching(lists, &item) {
+                recent.push((item, held));
+            } else {
+                missing.push(item);
             }
         }
-        Some(Self { chain, recent })
+        Some(Self { chain: Arc::new(Mutex::new(chain)), recent, missing })
+    }
+
+    pub(super) fn deferred(&self) -> Self {
+        Self { chain: self.chain.clone(), recent: Vec::new(), missing: Vec::new() }
+    }
+
+    pub(super) fn retry(mut self, item: TdhDailyApply, lists: Arc<HeldLists>) -> Self {
+        self.recent.push((item, lists));
+        self
     }
 
     pub(super) fn restore(self, dir: &Path, days: &Days, mode: Mode) {
-        let Self { chain, recent } = self;
+        let Self { chain, recent, .. } = self;
+        let chain = chain.lock().unwrap_or_else(PoisonError::into_inner);
         let mut saved = BTreeMap::new();
         let mut missing = Vec::new();
         for (item, lists) in &recent {

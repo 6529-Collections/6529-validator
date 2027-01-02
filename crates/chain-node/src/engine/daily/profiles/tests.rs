@@ -95,6 +95,55 @@ fn daily_delta_uses_each_days_actual_principal_bindings() {
 }
 
 #[test]
+fn prior_lists_arriving_second_enrich_a_new_view_only() {
+    let prior = recorded(10, None, |s| person(s, 1, &[1]));
+    let today = recorded(11, Some(&prior), |s| person(s, 1, &[1, 2]));
+    let days = Days::default();
+    install(&days, today.build(None).unwrap());
+    let outstanding = days.lock().unwrap()[&11].clone();
+    install(&days, prior.build(None).unwrap());
+    let refreshed = days.lock().unwrap()[&11].clone();
+    assert!(outstanding.previous.is_none());
+    assert_eq!(outstanding.rows[0].change, None);
+    assert_eq!(refreshed.previous, Some(prior.stamp.source()));
+    assert_eq!(refreshed.rows[0].change, Some(901 - 540));
+    assert_eq!(outstanding.source, refreshed.source);
+    assert_eq!(outstanding.rows[0].tdh, refreshed.rows[0].tdh);
+    install(&days, prior.build(None).unwrap());
+    assert!(Arc::ptr_eq(&refreshed, &days.lock().unwrap()[&11]));
+}
+
+#[test]
+fn late_local_figures_require_both_roots_and_never_displace_a_published_match() {
+    use super::super::details::{fixture_with_roots, Cache};
+    let days = Days::default();
+    install(&days, recorded(10, None, |s| person(s, 1, &[1, 2])).build(None).unwrap());
+    let first = days.lock().unwrap()[&10].clone();
+    let wallet = first.source.roots.wallet_root;
+    let token = first.source.token_root;
+    let figures = Mutex::new(Cache::default());
+    let dir = std::env::temp_dir().join(format!("c1-late-figures-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let offer = |day, w, t| {
+        figures.lock().unwrap().put(day, fixture_with_roots([1; 20], [2; 20], [10; 32], w, t));
+        enrich(&dir, &days, &figures);
+    };
+    offer(11, wallet, token);
+    offer(10, [7; 32], token);
+    offer(10, wallet, [7; 32]);
+    assert!(Arc::ptr_eq(&first, &days.lock().unwrap()[&10]));
+    offer(10, wallet, token);
+    let second = days.lock().unwrap()[&10].clone();
+    assert!(first.checked_details().is_none());
+    assert!(second.checked_details().is_some());
+    assert_eq!(second.source, first.source);
+    assert_eq!(second.rows, first.rows);
+    offer(10, wallet, token);
+    assert!(Arc::ptr_eq(&second, &days.lock().unwrap()[&10]));
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+#[test]
 fn no_applied_day_or_partial_bindings_never_produce_zero_snapshots() {
     let absent = recorded(0, None, |s| person(s, 1, &[]));
     assert!(absent.build(None).is_none());

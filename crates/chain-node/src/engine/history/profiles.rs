@@ -84,11 +84,12 @@ impl Path {
     /// Visit only requested application blocks, newest first. An unavailable
     /// older ancestor does not invalidate a newer, already verified day.
     pub(in crate::engine) fn recover(
-        mut self,
+        &self,
         items: &[TdhDailyApply],
         mut target: impl FnMut(&TdhDailyApply, State, BlockInfo, StateCommitment),
     ) -> Option<()> {
         let mut undo = Diff::new();
+        let mut state = self.state.fork();
         let mut left = MAX_JOURNALS;
         let mut remaining = items.iter().peekable();
         for info in &self.chain {
@@ -99,14 +100,13 @@ impl Path {
             let (_, writes) = decode(raw)?;
             if writes.get(&keys::tdh_day(item.cycle_day)) == Some(&None) {
                 let (record, expected) = self.application(info, item)?;
-                self.state.apply(&undo).ok()?;
+                state.apply(&undo).ok()?;
                 undo.clear();
-                let fields =
-                    record.beside.finalized_commitment(&self.state, &self.schedule, info.slot, info.height).ok()?;
+                let fields = record.beside.finalized_commitment(&state, &self.schedule, info.slot, info.height).ok()?;
                 if fields.hash() != expected {
                     return None;
                 }
-                target(item, self.state.fork(), *info, fields);
+                target(item, state.fork(), *info, fields);
                 remaining.next();
             }
             // An older write's undo value takes precedence for the same key.
