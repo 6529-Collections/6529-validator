@@ -126,7 +126,7 @@ impl Recovery {
         Some(Self { chain, recent })
     }
 
-    pub(super) fn restore(self, dir: &Path, days: &Days) {
+    pub(super) fn restore(self, dir: &Path, days: &Days, mode: Mode) {
         let Self { chain, recent } = self;
         let mut saved = BTreeMap::new();
         let mut missing = Vec::new();
@@ -166,7 +166,7 @@ impl Recovery {
                 }
             } else if let Some((stamp, state)) = rebuilt.remove(&day) {
                 let details = Details::load(dir, &stamp.source(), &lists);
-                publish(dir, days, Capture { stamp, state, lists, details }, baseline);
+                publish(dir, days, Capture { stamp, state, lists, details }, baseline, mode);
             }
         }
     }
