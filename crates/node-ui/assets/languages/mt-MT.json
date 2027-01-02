@@ -1,6 +1,6 @@
 {
   "locale": "mt-MT",
-  "revision": "802f9d5f479f424175d3dee78465ea532ede758426be9348c87f3798d50942b5",
+  "revision": "709843a083b885ca0d7a567a48bf21ba6e4d978f4d641010d5c0a1dbdee57af2",
   "words": [
     "Għajnuna",
     "Settings",
@@ -7578,6 +7578,12 @@
     "Il-password tiegħu tinsab f'fajl ħdejh, għalhekk il-validator jibda waħdu. Kull min juża {0} jista' jikkopja l-key. Żomm l-aċċess għalih privat.",
     "L-użu tal-istess key fuq żewġ kompjuters jista' jagħmilha tiffirma żewġ riżultati differenti għal jum wieħed. Dan jista' jiġri jekk tikkopja l-folder tal-validator fuq kompjuter ieħor jew xi ħadd li jista' juża {0} jikkopja l-key.",
     "Jekk tirrestawra minn Time Machine, żomm il-validator fuq il-kompjuter il-qadim mitfi.",
-    "Jekk tirrestawra minn File History jew OneDrive, żomm il-validator fuq il-kompjuter il-qadim mitfi."
+    "Jekk tirrestawra minn File History jew OneDrive, żomm il-validator fuq il-kompjuter il-qadim mitfi.",
+    "Il-validatur tiegħek jista’ jaqla’ premji billi jivvota anki mingħajr ma joħloq blokka.",
+    "Il-baġit ta’ kuljum tan-network għall-premji",
+    "Biex taqla’ xi wieħed miż-żewġ ishma, iċ-ċavetta trid tiffirma riżultat tat-TDH għal dak il-jum. Il-katina trid tirreġistra l-firma qabel ma tapplika r-riżultat tal-għada.",
+    "L-aktar ħin bikri tas-saldu {0}",
+    "“{0}” jinkludi t-tariffi għat-trasferimenti u għall-ħlas tal-premji. Tariffi oħra jnaqqsu l-ammonti “{1}” u “{2}”.",
+    "Il-premju tiegħek ta’ kuljum huwa s-somma taż-żewġ ishma. Meta jintilfu l-voti jew ikun hemm slots vojta, parti mill-baġit ma titħallasx."
   ]
 }

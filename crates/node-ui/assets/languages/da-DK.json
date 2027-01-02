@@ -1,6 +1,6 @@
 {
   "locale": "da-DK",
-  "revision": "802f9d5f479f424175d3dee78465ea532ede758426be9348c87f3798d50942b5",
+  "revision": "709843a083b885ca0d7a567a48bf21ba6e4d978f4d641010d5c0a1dbdee57af2",
   "words": [
     "Hjælp",
     "Indstillinger",
@@ -7578,6 +7578,12 @@
     "Dens adgangskode ligger i en fil ved siden af den, så validatoren starter af sig selv. Alle, der bruger {0}, kan kopiere nøglen. Hold adgangen til den privat.",
     "Hvis du kører den samme nøgle på to computere, kan den signere to forskellige resultater for én dag. Det kan ske, hvis du kopierer validatorens mappe til en anden computer, eller hvis nogen, der kan bruge {0}, kopierer nøglen.",
     "Hvis du gendanner fra Time Machine, skal du holde validatoren på den gamle computer slukket.",
-    "Hvis du gendanner fra File History eller OneDrive, skal du holde validatoren på den gamle computer slukket."
+    "Hvis du gendanner fra File History eller OneDrive, skal du holde validatoren på den gamle computer slukket.",
+    "Din validator kan optjene belønninger ved at stemme uden at oprette en blok.",
+    "Netværkets daglige budget for belønninger",
+    "For at optjene en af de to andele skal nøglen underskrive et TDH-resultat for den pågældende dag. Kæden skal registrere underskriften, før den anvender næste dags resultat.",
+    "Tidligste afregning {0}",
+    "»{0}« dækker gebyrer for overførsler og udbetaling af belønninger. Andre gebyrer reducerer beløbene i »{1}« og »{2}«.",
+    "Din daglige belønning er summen af de to andele. Ved manglende stemmer og tomme tidsrum udbetales en del af budgettet ikke."
   ]
 }

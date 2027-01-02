@@ -1,6 +1,6 @@
 {
   "locale": "lv-LV",
-  "revision": "802f9d5f479f424175d3dee78465ea532ede758426be9348c87f3798d50942b5",
+  "revision": "709843a083b885ca0d7a567a48bf21ba6e4d978f4d641010d5c0a1dbdee57af2",
   "words": [
     "Palīdzība",
     "Iestatījumi",
@@ -7578,6 +7578,12 @@
     "Tās parole atrodas failā blakus tai, tāpēc validators startē pats. Ikviens, kas izmanto {0}, varētu nokopēt atslēgu. Ierobežojiet piekļuvi tai.",
     "Vienas un tās pašas atslēgas darbināšana divos datoros var likt tai parakstīt divus dažādus rezultātus vienai dienai. Tas var notikt, ja jūs kopējat validatora mapi uz citu datoru vai kāds, kas var izmantot {0}, nokopē atslēgu.",
     "Ja atjaunojat no Time Machine, izslēdziet validatoru vecajā datorā.",
-    "Ja atjaunojat no File History vai OneDrive, izslēdziet validatoru vecajā datorā."
+    "Ja atjaunojat no File History vai OneDrive, izslēdziet validatoru vecajā datorā.",
+    "Jūsu validators var nopelnīt atlīdzību balsojot, pat ja tas neizveido bloku.",
+    "Tīkla ikdienas atlīdzību budžets",
+    "Lai nopelnītu kādu no abām daļām, ar atslēgu jāparaksta attiecīgās dienas TDH rezultāts. Ķēdei jāreģistrē paraksts pirms nākamās dienas rezultāta piemērošanas.",
+    "Agrākais norēķina laiks {0}",
+    "“{0}” ietver maksu par pārskaitījumiem un atlīdzību izmaksām. Citas maksas samazina summas “{1}” un “{2}”.",
+    "Jūsu dienas atlīdzība ir abu daļu summa. Izlaistu balsu un tukšu laika intervālu dēļ daļa budžeta netiek izmaksāta."
   ]
 }

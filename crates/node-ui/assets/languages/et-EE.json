@@ -1,6 +1,6 @@
 {
   "locale": "et-EE",
-  "revision": "802f9d5f479f424175d3dee78465ea532ede758426be9348c87f3798d50942b5",
+  "revision": "709843a083b885ca0d7a567a48bf21ba6e4d978f4d641010d5c0a1dbdee57af2",
   "words": [
     "Abi",
     "Seaded",
@@ -7578,6 +7578,12 @@
     "Selle parool asub kõrval olevas failis, seega käivitub valideerija ise. Igaüks, kes kasutab {0}, võib võtme kopeerida. Hoidke juurdepääs sellele privaatsena.",
     "Sama võtme käitamine kahel arvutis võib panna selle ühe päeva jooksul allkirjastama kaks erinevat tulemust. See võib juhtuda, kui kopeerite valideerija kausta teise arvutisse või kui keegi, kes saab kasutada {0}, kopeerib võtme.",
     "Kui taastate Time Machine'ist, hoidke valideerija vanas arvutis välja lülitatud.",
-    "Kui taastate File History'st või OneDrive'ist, hoidke valideerija vanas arvutis välja lülitatud."
+    "Kui taastate File History'st või OneDrive'ist, hoidke valideerija vanas arvutis välja lülitatud.",
+    "Sinu valideerija saab hääletades tasu teenida ka plokki loomata.",
+    "Võrgu päevane tasude eelarve",
+    "Kummagi osa teenimiseks tuleb võtmega allkirjastada selle päeva TDH tulemus. Ahel peab allkirja registreerima enne järgmise päeva tulemuse rakendamist.",
+    "Varaseim arveldus {0}",
+    "„{0}“ hõlmab ülekannete ja preemiate väljamaksete teenustasusid. Muud teenustasud vähendavad summasid „{1}“ ja „{2}“.",
+    "Sinu päevatasu on kahe osa summa. Puuduvate häälte ja tühjade ajavahemike tõttu jääb osa eelarvest välja maksmata."
   ]
 }

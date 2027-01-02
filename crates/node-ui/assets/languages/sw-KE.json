@@ -1,6 +1,6 @@
 {
   "locale": "sw-KE",
-  "revision": "802f9d5f479f424175d3dee78465ea532ede758426be9348c87f3798d50942b5",
+  "revision": "709843a083b885ca0d7a567a48bf21ba6e4d978f4d641010d5c0a1dbdee57af2",
   "words": [
     "Msaada",
     "Mipangilio",
@@ -7578,6 +7578,12 @@
     "Nenosiri lake liko katika faili kando yake, kwa hivyo kithibitishaji huanza chenyewe. Yeyote anayetumia {0} anaweza kunakili ufunguo. Weka ufikiaji wake kuwa wa faragha.",
     "Kuendesha ufunguo uleule kwenye kompyuta mbili kunaweza kufanya utie sahihi matokeo mawili tofauti kwa siku moja. Hili linaweza kutokea ukikili folda ya kithibitishaji kwenye kompyuta nyingine au mtu anayeweza kutumia {0} akinakili ufunguo.",
     "Ukirejesha kutoka Time Machine, weka kithibitishaji kwenye kompyuta ya zamani kimezimwa.",
-    "Ukirejesha kutoka File History au OneDrive, weka kithibitishaji kwenye kompyuta ya zamani kimezimwa."
+    "Ukirejesha kutoka File History au OneDrive, weka kithibitishaji kwenye kompyuta ya zamani kimezimwa.",
+    "Mthibitishaji wako anaweza kupata zawadi kwa kupiga kura bila kutengeneza kizuizi.",
+    "Bajeti ya kila siku ya zawadi za mtandao",
+    "Ili kupata mojawapo ya sehemu hizi mbili, ufunguo lazima utie saini matokeo ya TDH ya siku hiyo. Mnyororo lazima urekodi saini kabla ya kutumia matokeo ya siku inayofuata.",
+    "Wakati wa mapema zaidi wa kufanya hesabu {0}",
+    "“{0}” inajumuisha ada za kuhamisha fedha na kulipa zawadi. Ada nyingine hupunguza kiasi cha “{1}” na “{2}”.",
+    "Zawadi yako ya kila siku ni jumla ya sehemu zote mbili. Kura zilizokosekana na nafasi tupu huacha sehemu ya bajeti bila kulipwa."
   ]
 }

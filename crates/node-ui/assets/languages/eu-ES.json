@@ -1,6 +1,6 @@
 {
   "locale": "eu-ES",
-  "revision": "802f9d5f479f424175d3dee78465ea532ede758426be9348c87f3798d50942b5",
+  "revision": "709843a083b885ca0d7a567a48bf21ba6e4d978f4d641010d5c0a1dbdee57af2",
   "words": [
     "Laguntza",
     "Ezarpenak",
@@ -7578,6 +7578,12 @@
     "Haren pasahitza ondoan duen fitxategi batean dago, beraz, balidatzailea bere kabuz abiarazten da. {0} erabiltzen duen edonork gakoa kopiatu dezake. Mantendu haren sarbidea pribatuan.",
     "Gako bera bi ordenagailutan exekutatzeak egun berean bi emaitza desberdin sinatzea eragin dezake. Hau gerta daiteke balidatzailearen karpeta beste ordenagailu batera kopiatzen baduzu edo {0} erabil dezakeen norbaitek gakoa kopiatzen badu.",
     "Time Machinetik leheneratzen baduzu, mantendu balidatzailea itzalita ordenagailu zaharrean.",
-    "File History edo OneDrivetik leheneratzen baduzu, mantendu balidatzailea itzalita ordenagailu zaharrean."
+    "File History edo OneDrivetik leheneratzen baduzu, mantendu balidatzailea itzalita ordenagailu zaharrean.",
+    "Zure baliozkotzaileak botoa emanez irabaz ditzake sariak, blokerik sortu gabe ere.",
+    "Sarearen eguneko sari-aurrekontua",
+    "Bi zatietako edozein irabazteko, gakoak egun horretako TDH emaitza bat sinatu behar du. Kateak sinadura erregistratu behar du hurrengo eguneko emaitza aplikatu aurretik.",
+    "Likidatzeko lehen unea {0}",
+    "«{0}» atalak transferentzien eta sari-ordainketen komisioak biltzen ditu. Beste komisioek «{1}» eta «{2}» ataletako zenbatekoak murrizten dituzte.",
+    "Eguneko saria bi zatien batura da. Botoak falta direnean edo tarteak hutsik geratzen direnean, aurrekontuaren zati bat ordaindu gabe geratzen da."
   ]
 }

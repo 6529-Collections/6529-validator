@@ -1,6 +1,6 @@
 {
   "locale": "ro-RO",
-  "revision": "802f9d5f479f424175d3dee78465ea532ede758426be9348c87f3798d50942b5",
+  "revision": "709843a083b885ca0d7a567a48bf21ba6e4d978f4d641010d5c0a1dbdee57af2",
   "words": [
     "Ajutor",
     "Setări",
@@ -7578,6 +7578,12 @@
     "Parola sa se află într-un fișier alături de el, așa că validatorul pornește singur. Oricine folosește {0} ar putea copia cheia. Păstrați accesul la el privat.",
     "Rularea aceleiași chei pe două computere poate face ca aceasta să semneze două rezultate diferite pentru o zi. Acest lucru se poate întâmpla dacă copiați folderul validatorului pe alt computer sau dacă cineva care poate folosi {0} copiază cheia.",
     "Dacă restaurați din Time Machine, păstrați validatorul de pe computerul vechi oprit.",
-    "Dacă restaurați din File History sau OneDrive, păstrați validatorul de pe computerul vechi oprit."
+    "Dacă restaurați din File History sau OneDrive, păstrați validatorul de pe computerul vechi oprit.",
+    "Validatorul tău poate câștiga recompense votând chiar și fără a crea un bloc.",
+    "Bugetul zilnic al rețelei pentru recompense",
+    "Pentru a câștiga oricare dintre cele două cote, cheia trebuie să semneze un rezultat TDH pentru ziua respectivă. Lanțul trebuie să înregistreze semnătura înainte de a aplica rezultatul zilei următoare.",
+    "Prima dată posibilă pentru decontare {0}",
+    "„{0}” include comisioanele pentru transferuri și plata recompenselor. Celelalte comisioane reduc sumele „{1}” și „{2}”.",
+    "Recompensa ta zilnică este suma celor două cote. Din cauza voturilor ratate și a intervalelor fără bloc, o parte din buget rămâne neplătită."
   ]
 }

@@ -1,6 +1,6 @@
 {
   "locale": "sk-SK",
-  "revision": "802f9d5f479f424175d3dee78465ea532ede758426be9348c87f3798d50942b5",
+  "revision": "709843a083b885ca0d7a567a48bf21ba6e4d978f4d641010d5c0a1dbdee57af2",
   "words": [
     "Pomoc",
     "Nastavenia",
@@ -7578,6 +7578,12 @@
     "Jeho heslo je v súbore vedľa neho, takže validátor sa spustí sám. Ktokoľvek, kto používa {0}, môže skopírovať kľúč. Udržujte prístup k nemu súkromný.",
     "Spustenie rovnakého kľúča na dvoch počítačoch môže spôsobiť, že podpíše dva rôzne výsledky pre jeden deň. Môže sa to stať, ak skopírujete priečinok validátora na iný počítač alebo ak niekto, kto môže používať {0}, skopíruje kľúč.",
     "Ak obnovujete z Time Machine, nechajte validátor na starom počítači vypnutý.",
-    "Ak obnovujete z File History alebo OneDrive, nechajte validátor na starom počítači vypnutý."
+    "Ak obnovujete z File History alebo OneDrive, nechajte validátor na starom počítači vypnutý.",
+    "Váš validátor môže získať odmenu hlasovaním aj bez vytvorenia bloku.",
+    "Denný rozpočet siete na odmeny",
+    "Na získanie ktoréhokoľvek z oboch podielov musí kľúč podpísať výsledok TDH za daný deň. Reťazec musí podpis zaznamenať pred použitím výsledku za nasledujúci deň.",
+    "Najskoršie zúčtovanie {0}",
+    "„{0}“ zahŕňa poplatky za prevody a výplaty odmien. Ostatné poplatky znižujú sumy „{1}“ a „{2}“.",
+    "Vaša denná odmena je súčtom oboch podielov. Pre vynechané hlasy a prázdne sloty zostáva časť rozpočtu nevyplatená."
   ]
 }

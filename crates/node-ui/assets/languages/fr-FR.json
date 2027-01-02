@@ -1,6 +1,6 @@
 {
   "locale": "fr-FR",
-  "revision": "802f9d5f479f424175d3dee78465ea532ede758426be9348c87f3798d50942b5",
+  "revision": "709843a083b885ca0d7a567a48bf21ba6e4d978f4d641010d5c0a1dbdee57af2",
   "words": [
     "Aide",
     "Paramètres",
@@ -7578,6 +7578,12 @@
     "Son mot de passe se trouve dans un fichier à côté, donc le validateur démarre tout seul. Toute personne qui utilise {0} pourrait copier la clé. Gardez-en l'accès privé.",
     "Exécuter la même clé sur deux ordinateurs peut lui faire signer deux résultats différents pour un même jour. Cela peut se produire si vous copiez le dossier du validateur sur un autre ordinateur ou si une personne pouvant utiliser {0} copie la clé.",
     "Si vous restaurez depuis Time Machine, gardez le validateur de l'ancien ordinateur éteint.",
-    "Si vous restaurez depuis l'historique des fichiers ou OneDrive, gardez le validateur de l'ancien ordinateur éteint."
+    "Si vous restaurez depuis l'historique des fichiers ou OneDrive, gardez le validateur de l'ancien ordinateur éteint.",
+    "Votre validateur peut gagner des récompenses en votant sans produire de bloc.",
+    "Budget quotidien du réseau pour les récompenses",
+    "Pour obtenir l’une ou l’autre part, la clé doit signer un résultat TDH du jour concerné. La chaîne doit enregistrer la signature avant d’appliquer le résultat du lendemain.",
+    "Règlement au plus tôt le {0}",
+    "« {0} » comprend les frais de transfert et de versement des récompenses. Les autres frais réduisent les montants « {1} » et « {2} ».",
+    "Votre récompense quotidienne est la somme des deux parts. Les votes manqués et les créneaux sans bloc laissent une partie du budget non distribuée."
   ]
 }

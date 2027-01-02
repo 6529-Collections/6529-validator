@@ -1,6 +1,6 @@
 {
   "locale": "de-DE",
-  "revision": "802f9d5f479f424175d3dee78465ea532ede758426be9348c87f3798d50942b5",
+  "revision": "709843a083b885ca0d7a567a48bf21ba6e4d978f4d641010d5c0a1dbdee57af2",
   "words": [
     "Hilfe",
     "Einstellungen",
@@ -7578,6 +7578,12 @@
     "Das Passwort liegt in einer Datei daneben, daher startet der Validator von selbst. Wer {0} nutzt, könnte den Schlüssel kopieren. Halte den Zugriff darauf privat.",
     "Denselben Schlüssel auf zwei Computern laufen zu lassen, kann dazu führen, dass er an einem Tag zwei verschiedene Ergebnisse signiert. Das kann passieren, wenn du den Ordner des Validators auf einen anderen Computer kopierst oder jemand, der {0} nutzen kann, den Schlüssel kopiert.",
     "Wenn du aus Time Machine wiederherstellst, halte den Validator auf dem alten Computer ausgeschaltet.",
-    "Wenn du aus Dateiversionsverlauf oder OneDrive wiederherstellst, halte den Validator auf dem alten Computer ausgeschaltet."
+    "Wenn du aus Dateiversionsverlauf oder OneDrive wiederherstellst, halte den Validator auf dem alten Computer ausgeschaltet.",
+    "Dein Validator kann durch Abstimmen verdienen, auch wenn er keinen Block erstellt.",
+    "Tägliches Belohnungsbudget des Netzwerks",
+    "Für beide Anteile gilt, dass der Schlüssel ein TDH-Ergebnis für diesen Tag signieren muss. Die Blockchain muss die Signatur erfassen, bevor sie das Ergebnis des Folgetags anwendet.",
+    "Früheste Abrechnung {0}",
+    "„{0}“ umfasst Gebühren für Überweisungen und Auszahlungen von Belohnungen. Andere Gebühren verringern die Beträge unter „{1}“ und „{2}“.",
+    "Deine tägliche Belohnung ist die Summe beider Anteile. Bei verpassten Stimmen und leeren Slots bleibt ein Teil des Budgets unausgezahlt."
   ]
 }

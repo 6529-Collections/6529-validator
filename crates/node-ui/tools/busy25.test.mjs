@@ -109,10 +109,10 @@ test("Balance refreshes the estimate, daily awards and transfers independently",
     transfers = stories.awardslinear.transfers;
     clock += 61000; // Both paths share the same refresh timers.
     await visit(path);
-    assert.match(textOf(root), /8,200 today so far/);
+    assert.match(textOf(root), /Today so far · About 8,200/);
     estimate = "9500000000000000000000";
     await refresh(11000);
-    assert.match(textOf(root), /9,500 today so far/);
+    assert.match(textOf(root), /Today so far · About 9,500/);
 
     await t.test(`${path} shows a new transfer`, async () => {
       assert.match(textOf(root), /Nothing sent or received yet/);

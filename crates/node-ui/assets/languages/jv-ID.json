@@ -1,6 +1,6 @@
 {
   "locale": "jv-ID",
-  "revision": "802f9d5f479f424175d3dee78465ea532ede758426be9348c87f3798d50942b5",
+  "revision": "709843a083b885ca0d7a567a48bf21ba6e4d978f4d641010d5c0a1dbdee57af2",
   "words": [
     "Pitulungan",
     "Setelan",
@@ -7578,6 +7578,12 @@
     "Tembung sandhine ana ing file ing sandhinge, mula validator wiwit dhewe. Sapa wae sing nggunakake {0} bisa nyalin kunci kasebut. Tetepake akses menyang file kasebut kanthi pribadi.",
     "Nglakokake kunci sing padha ing rong komputer bisa nggawe tandha rong asil sing beda kanggo sedina. Iki bisa kedadeyan yen sampeyan nyalin folder validator menyang komputer liya utawa wong sing bisa nggunakake {0} nyalin kunci kasebut.",
     "Yen sampeyan mulihake saka Time Machine, tetepake validator ing komputer lawas mati.",
-    "Yen sampeyan mulihake saka File History utawa OneDrive, tetepake validator ing komputer lawas mati."
+    "Yen sampeyan mulihake saka File History utawa OneDrive, tetepake validator ing komputer lawas mati.",
+    "Validator sampeyan bisa entuk ganjaran saka milih sanajan ora nggawe blok.",
+    "Anggaran ganjaran saben dina ing jaringan",
+    "Kanggo entuk salah siji saka rong bagean iki, kunci kudu nandhatangani asil TDH kanggo dina kuwi. Ranté kudu nyathet tandha tangan sadurungé ngetrapake asil dina sabanjuré.",
+    "Wektu petungan paling awal {0}",
+    "“{0}” nyakup ragad transfer lan pambayaran ganjaran. Ragad liya nyuda gunggungé “{1}” lan “{2}”.",
+    "Ganjaran saben dina iku gunggungé rong bagean mau. Yen ana swara sing kliwatan utawa slot kosong, sapérangan anggaran ora dibayaraké."
   ]
 }

@@ -1,6 +1,6 @@
 {
   "locale": "it-IT",
-  "revision": "802f9d5f479f424175d3dee78465ea532ede758426be9348c87f3798d50942b5",
+  "revision": "709843a083b885ca0d7a567a48bf21ba6e4d978f4d641010d5c0a1dbdee57af2",
   "words": [
     "Aiuto",
     "Impostazioni",
@@ -7578,6 +7578,12 @@
     "La sua password si trova in un file accanto ad esso, quindi il validatore si avvia da solo. Chiunque utilizzi {0} potrebbe copiare la chiave. Mantieni l'accesso privato.",
     "Eseguire la stessa chiave su due computer può farla firmare due risultati diversi per un giorno. Questo può accadere se copi la cartella del validatore su un altro computer o se qualcuno che può utilizzare {0} copia la chiave.",
     "Se ripristini da Time Machine, tieni spento il validatore sul vecchio computer.",
-    "Se ripristini da File History o OneDrive, tieni spento il validatore sul vecchio computer."
+    "Se ripristini da File History o OneDrive, tieni spento il validatore sul vecchio computer.",
+    "Il tuo validatore può guadagnare votando anche senza produrre blocchi.",
+    "Budget giornaliero della rete per le ricompense",
+    "Per guadagnare una delle due quote, la chiave deve firmare un risultato TDH di quel giorno. La catena deve registrare la firma prima di applicare il risultato del giorno successivo.",
+    "Prima data di liquidazione possibile {0}",
+    "«{0}» comprende le commissioni per i trasferimenti e il pagamento delle ricompense. Le altre commissioni riducono gli importi di «{1}» e «{2}».",
+    "La tua ricompensa giornaliera è la somma delle due quote. I voti mancanti e gli intervalli senza blocco lasciano parte del budget non distribuita."
   ]
 }

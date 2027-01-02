@@ -1,6 +1,6 @@
 {
   "locale": "fi-FI",
-  "revision": "802f9d5f479f424175d3dee78465ea532ede758426be9348c87f3798d50942b5",
+  "revision": "709843a083b885ca0d7a567a48bf21ba6e4d978f4d641010d5c0a1dbdee57af2",
   "words": [
     "Ohje",
     "Asetukset",
@@ -7578,6 +7578,12 @@
     "Sen salasana on sen vieressä olevassa tiedostossa, joten validaattori käynnistyy itsestään. Kuka tahansa, joka käyttää {0}, voi kopioida avaimen. Pidä pääsy siihen yksityisenä.",
     "Saman avaimen käyttäminen kahdella tietokoneella voi saada sen allekirjoittamaan kaksi eri tulosta yhdelle päivälle. Tämä voi tapahtua, jos kopioit validaattorin kansion toiselle tietokoneelle tai joku, joka voi käyttää {0}, kopioi avaimen.",
     "Jos palautat Time Machinesta, pidä validaattori vanhalla tietokoneella pois päältä.",
-    "Jos palautat File Historystä tai OneDrivesta, pidä validaattori vanhalla tietokoneella pois päältä."
+    "Jos palautat File Historystä tai OneDrivesta, pidä validaattori vanhalla tietokoneella pois päältä.",
+    "Validaattorisi voi ansaita palkkioita äänestämällä luomatta yhtään lohkoa.",
+    "Verkon päivittäinen palkkiobudjetti",
+    "Kummankin osuuden ehtona on, että avaimella allekirjoitetaan kyseisen päivän TDH-tulos. Ketjun on kirjattava allekirjoitus ennen seuraavan päivän tuloksen käyttöönottoa.",
+    "Aikaisin mahdollinen tilitys {0}",
+    "”{0}” sisältää siirtojen ja palkkioiden maksatuksen kulut. Muut kulut pienentävät kohtien ”{1}” ja ”{2}” summia.",
+    "Päiväpalkkiosi on molempien osuuksien summa. Puuttuvien äänien ja tyhjien aikavälien takia osa budjetista jää maksamatta."
   ]
 }

@@ -1,6 +1,6 @@
 {
   "locale": "nl-NL",
-  "revision": "802f9d5f479f424175d3dee78465ea532ede758426be9348c87f3798d50942b5",
+  "revision": "709843a083b885ca0d7a567a48bf21ba6e4d978f4d641010d5c0a1dbdee57af2",
   "words": [
     "Help",
     "Instellingen",
@@ -7578,6 +7578,12 @@
     "Het wachtwoord staat in een bestand ernaast, dus de validator start vanzelf. Iedereen die {0} gebruikt, kan de sleutel kopiëren. Houd de toegang ertoe privé.",
     "Dezelfde sleutel op twee computers draaien kan ertoe leiden dat hij op één dag twee verschillende resultaten ondertekent. Dit kan gebeuren als je de map van de validator naar een andere computer kopieert of als iemand die {0} kan gebruiken de sleutel kopieert.",
     "Als je herstelt vanuit Time Machine, houd de validator op de oude computer dan uit.",
-    "Als je herstelt vanuit File History of OneDrive, houd de validator op de oude computer dan uit."
+    "Als je herstelt vanuit File History of OneDrive, houd de validator op de oude computer dan uit.",
+    "Je validator kan met stemmen verdienen zonder een blok te maken.",
+    "Dagelijks beloningsbudget van het netwerk",
+    "Voor elk van beide delen moet de sleutel een TDH-resultaat voor die dag ondertekenen. De keten moet de handtekening vastleggen voordat het resultaat van de volgende dag wordt toegepast.",
+    "Vroegste afrekening {0}",
+    "‘{0}’ omvat de kosten voor overboekingen en uitbetaling van beloningen. Andere kosten verlagen de bedragen bij ‘{1}’ en ‘{2}’.",
+    "Je dagelijkse beloning is de som van beide delen. Bij gemiste stemmen en lege tijdvakken blijft een deel van het budget onuitbetaald."
   ]
 }

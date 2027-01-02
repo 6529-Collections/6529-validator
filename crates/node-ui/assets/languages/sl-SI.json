@@ -1,6 +1,6 @@
 {
   "locale": "sl-SI",
-  "revision": "802f9d5f479f424175d3dee78465ea532ede758426be9348c87f3798d50942b5",
+  "revision": "709843a083b885ca0d7a567a48bf21ba6e4d978f4d641010d5c0a1dbdee57af2",
   "words": [
     "Pomoč",
     "Nastavitve",
@@ -7578,6 +7578,12 @@
     "Njegovo geslo je v datoteki poleg njega, zato se validator zažene sam. Kdor koli uporablja {0}, bi lahko kopiral ključ. Dostop do njega naj bo zaseben.",
     "Zagon istega ključa na dveh računalnikih lahko povzroči, da podpiše dva različna rezultata za en dan. To se lahko zgodi, če mapo validatorja kopirate na drug računalnik ali če nekdo, ki lahko uporablja {0}, kopira ključ.",
     "Če podatke obnovite s programom Time Machine, mora validator na starem računalniku ostati izklopljen.",
-    "Če podatke obnovite s funkcijo File History ali iz storitve OneDrive, mora validator na starem računalniku ostati izklopljen."
+    "Če podatke obnovite s funkcijo File History ali iz storitve OneDrive, mora validator na starem računalniku ostati izklopljen.",
+    "Vaš validator lahko zasluži z glasovanjem, tudi če ne ustvari bloka.",
+    "Dnevni proračun omrežja za nagrade",
+    "Za pridobitev katerega koli od obeh deležev mora ključ podpisati rezultat TDH za ta dan. Veriga mora zapisati podpis, preden uporabi rezultat naslednjega dne.",
+    "Najzgodnejši obračun {0}",
+    "»{0}« vključuje provizije za prenose in izplačila nagrad. Druge provizije zmanjšajo zneska »{1}« in »{2}«.",
+    "Vaša dnevna nagrada je vsota obeh deležev. Zaradi izpuščenih glasov in praznih časovnih intervalov del proračuna ostane neizplačan."
   ]
 }
