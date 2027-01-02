@@ -14,6 +14,33 @@ Follow the [security policy](SECURITY.md) for reports about exposed keys,
 personal data or a way to disrupt a validator. Keep these details out
 of public issues and pull requests.
 
+## Contributing inference
+
+Start with
+[`crates/chain-block/tests/block_replay.rs`](crates/chain-block/tests/block_replay.rs).
+
+### Compare replay results at a rule boundary
+
+Choose a documented rule and make a small local example with fictional accounts. Include
+a block on each side of the rule change. Ask one agent to derive the expected result
+from the rule and another to trace the existing replay test.
+
+Run the example yourself. Record the revision, starting state, slots, applicable rules
+and first difference between the predicted and observed results. If the rule is
+ambiguous, identify the passage and both interpretations. Keep changes to the rule
+separate from the regression test. Use no live validator data.
+
+You can give an AI agent this starting prompt.
+
+> Check whether two runs agree when they replay the same blocks. Identify the relevant
+> source and one counterexample to try. Give me a plan, the expected result and what
+> remains unverified. Use only public material. Do not post, push or take any live
+> action.
+
+Check each suggestion yourself. Share one reproducible example with the revision you
+checked and what you ruled out. Combine duplicate findings before submitting a report.
+Use [SECURITY.md](SECURITY.md) for sensitive reports.
+
 ## Changes to a rule
 
 The [network rules](docs/rule-19.md) are still a draft. Each block
